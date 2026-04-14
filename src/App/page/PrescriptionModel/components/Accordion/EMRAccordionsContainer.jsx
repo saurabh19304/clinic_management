@@ -1,22 +1,9 @@
-import React, { createContext, useContext, useCallback, useState } from "react";
-import PropTypes from "prop-types";
-
 /**
  * Context for managing accordion state across multiple EMR sections
  */
-const EMRAccordionContext = createContext(null);
-
 /**
  * Hook to use accordion context within EMRAccordionsContainer
  */
-export const useEMRAccordion = () => {
-  const context = useContext(EMRAccordionContext);
-  if (!context) {
-    throw new Error("useEMRAccordion must be used within EMRAccordionsContainer");
-  }
-  return context;
-};
-
 /**
  * EMRAccordionsContainer - Manages state for multiple EMR accordion sections
  * 
@@ -25,6 +12,20 @@ export const useEMRAccordion = () => {
  * @param {function} onAccordionChange - Callback when accordion state changes
  * @param {boolean} allowMultiple - Allow multiple accordions to be open simultaneously
  */
+
+import React, { createContext, useContext, useCallback, useState } from "react";
+import PropTypes from "prop-types";
+
+const EMRAccordionContext = createContext(null);
+
+export const useEMRAccordion = () => {
+  const context = useContext(EMRAccordionContext);
+  if (!context) {
+    throw new Error("useEMRAccordion must be used within EMRAccordionsContainer");
+  }
+  return context;
+};
+
 const EMRAccordionsContainer = ({
   children,
   defaultOpen = [],
@@ -44,11 +45,11 @@ const EMRAccordionsContainer = ({
         }
         next.add(sectionId);
       }
-      
+
       if (onAccordionChange) {
         onAccordionChange(Array.from(next), sectionId);
       }
-      
+
       return next;
     });
   }, [allowMultiple, onAccordionChange]);
@@ -60,11 +61,11 @@ const EMRAccordionsContainer = ({
         next.clear();
       }
       next.add(sectionId);
-      
+
       if (onAccordionChange) {
         onAccordionChange(Array.from(next), sectionId);
       }
-      
+
       return next;
     });
   }, [allowMultiple, onAccordionChange]);
@@ -73,11 +74,11 @@ const EMRAccordionsContainer = ({
     setOpenSections((prev) => {
       const next = new Set(prev);
       next.delete(sectionId);
-      
+
       if (onAccordionChange) {
         onAccordionChange(Array.from(next), sectionId);
       }
-      
+
       return next;
     });
   }, [onAccordionChange]);
@@ -90,11 +91,12 @@ const EMRAccordionsContainer = ({
   }, [onAccordionChange]);
 
   const openAllSections = useCallback((sectionIds) => {
-    setOpenSections(new Set(sectionIds));
+    const sectionsToOpen = allowMultiple ? sectionIds : sectionIds.slice(0, 1);
+    setOpenSections(new Set(sectionsToOpen));
     if (onAccordionChange) {
-      onAccordionChange(sectionIds, null);
+      onAccordionChange(sectionsToOpen, null);
     }
-  }, [onAccordionChange]);
+  }, [allowMultiple, onAccordionChange]);
 
   const isSectionOpen = useCallback((sectionId) => {
     return openSections.has(sectionId);

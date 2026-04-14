@@ -1,4 +1,4 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
@@ -11,7 +11,7 @@ import EMRAccordionHeader from "./EMRAccordionHeader";
 import EMRGroupDropdown from "./EMRGroupDropdown";
 import "./EMRFindingsAccordion.css";
 
-const EMRFindingsAccordion = ({
+const EMRFindingsAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
@@ -27,13 +27,12 @@ const EMRFindingsAccordion = ({
   onPastFindings,
   onCreateGroup,
   onClearAll,
-  ref,
-}) => {
+}, ref) => {
   const headerActions = (
     <>
       <Button className="findings-action-btn" onClick={onPastFindings}>
         <HistoryOutlined />
-        <span>Past Complaints</span>
+        <span>Past Findings</span>
       </Button>
       <Button className="findings-action-btn" onClick={onCreateGroup}>
         <PlusOutlined />
@@ -129,7 +128,7 @@ const EMRFindingsAccordion = ({
       </div>
     </EMRAccordion>
   );
-};
+});
 
 EMRFindingsAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
@@ -147,7 +146,6 @@ EMRFindingsAccordion.propTypes = {
   onPastFindings: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onClearAll: PropTypes.func,
-  ref: PropTypes.object,
 };
 
 EMRFindingsAccordion.defaultProps = {

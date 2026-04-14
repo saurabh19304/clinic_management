@@ -41,11 +41,6 @@ const EMRGroupDropdown = ({
     onChange(newSelection);
   };
 
-  const removeGroup = (group, e) => {
-    e.stopPropagation();
-    onChange(selectedGroups.filter((g) => g !== group));
-  };
-
   return (
     <div
       ref={dropdownRef}
@@ -109,13 +104,6 @@ EMRGroupDropdown.propTypes = {
   placeholder: PropTypes.string,
   className: PropTypes.string,
   id: PropTypes.string,
-};
-
-EMRGroupDropdown.defaultProps = {
-  options: [],
-  selectedGroups: [],
-  placeholder: "Select Group",
-  className: "",
 };
 
 export default EMRGroupDropdown;

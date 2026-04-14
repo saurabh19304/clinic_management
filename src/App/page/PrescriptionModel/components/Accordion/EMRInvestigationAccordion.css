@@ -1,0 +1,467 @@
+/* Investigation Accordion Styles */
+.investigation-accordion {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+}
+
+.investigation-accent-bar {
+  display: block;
+  width: 4px;
+  height: 24px;
+  background: #6366f1;
+  border-radius: 2px;
+  margin-right: 12px;
+}
+
+/* Header Styles */
+.investigation-accordion .clinic-notes-accordion-header {
+  padding: 10px 0;
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+
+.investigation-accordion.is-open .clinic-notes-accordion-header {
+  padding: 10px 0;
+}
+
+/* Action Buttons */
+.investigation-action-btn {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #475569;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  transition: all 0.2s ease;
+}
+
+.investigation-action-btn:hover,
+.investigation-action-btn:focus {
+  border-color: #6366f1 !important;
+  background: #eef2ff !important;
+  color: #6366f1 !important;
+}
+
+/* Calendar Button */
+.investigation-calendar-btn.ant-btn {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #64748b;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-right: 8px;
+  transition: all 0.2s ease;
+}
+
+.investigation-calendar-btn.ant-btn .anticon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.investigation-calendar-btn.ant-btn:hover,
+.investigation-calendar-btn.ant-btn:focus {
+  border-color: #6366f1 !important;
+  background: #eef2ff !important;
+  color: #6366f1 !important;
+}
+
+/* Clear All Button */
+.investigation-clear-all-btn.ant-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 10px;
+  gap: 10px;
+  width: 88px;
+  height: 22px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 5px;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
+  letter-spacing: -0.02em;
+  box-shadow: none;
+  margin-right: 8px;
+}
+
+.investigation-clear-all-btn.ant-btn:hover,
+.investigation-clear-all-btn.ant-btn:focus {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #7C3AED;
+}
+
+.investigation-clear-all-btn .fas {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.investigation-clear-all-btn.ant-btn:hover .fas {
+  color: #7C3AED;
+}
+
+/* Collapsed State - Investigation Text Display (Figma Style) */
+.investigation-collapsed-content {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 0 10px 10px;
+  gap: 10px;
+  width: 100%;
+}
+
+.investigation-collapsed-text {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0;
+  gap: 4px;
+  flex: 1;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: #1e293b;
+}
+
+.investigation-item {
+  display: inline;
+}
+
+.investigation-date {
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.investigation-detail {
+  color: #334155;
+}
+
+/* Override global CSS that hides collapsed content */
+#investigations.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content,
+.investigation-accordion.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+  display: flex;
+}
+
+/* Open Panel Layout */
+.investigation-open-panel {
+  padding: 10px;
+}
+
+/* Search Row */
+.investigation-search-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* Search Input */
+.investigation-search-input {
+  flex: 1;
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+  transition: all 0.2s ease;
+}
+
+.investigation-search-input:hover,
+.investigation-search-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.investigation-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.investigation-search-icon {
+  color: #64748b;
+  font-size: 16px;
+}
+
+/* Group Dropdown */
+.investigation-group-dropdown {
+  width: 130px;
+}
+
+.investigation-group-dropdown .ant-select-selector {
+  height: 40px !important;
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 10px !important;
+  display: flex;
+  align-items: center;
+  padding: 0 12px !important;
+}
+
+.investigation-group-dropdown .ant-select-selection-placeholder {
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+}
+
+.investigation-group-dropdown .ant-select-selection-item {
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+}
+
+/* Table Header */
+.investigation-table-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 10px 10px 0 0;
+  font-family: "Roboto", sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 0;
+  border-bottom: 1px solid #e2e8f0;
+  gap: 8px;
+  width: 100%;
+}
+
+.investigation-table-header span {
+  text-align: center;
+}
+
+.investigation-table-header span:first-child {
+  width: 24px;
+  min-width: 24px;
+  text-align: center;
+}
+
+.investigation-table-header span:nth-child(2) {
+  flex: 1;
+  min-width: 150px;
+  text-align: left;
+}
+
+.investigation-table-header span:nth-child(3),
+.investigation-table-header span:nth-child(4),
+.investigation-table-header span:nth-child(5),
+.investigation-table-header span:nth-child(6) {
+  width: 100px;
+  min-width: 80px;
+}
+
+.investigation-table-header span:nth-child(7) {
+  width: 80px;
+  min-width: 70px;
+}
+
+/* Table Container */
+.investigation-table-container {
+  margin-top: 0;
+}
+
+/* Investigation Table Styles - Figma Design */
+.investigation-table-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 10px 12px;
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 1px solid #f1f5f9;
+  width: 100%;
+  transition: background 0.2s ease;
+}
+
+.investigation-table-row:hover {
+  background: #f8fafc;
+}
+
+.investigation-table-row:last-child {
+  border-bottom: none;
+}
+
+.investigation-drag-handle {
+  width: 24px;
+  min-width: 24px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  cursor: default;
+  transition: color 0.2s ease;
+}
+
+.investigation-drag-handle:hover {
+  color: #6366f1;
+}
+
+.investigation-type-field {
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.investigation-type-field .ant-select,
+.investigation-type-field input {
+  height: 36px !important;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+  transition: all 0.2s ease;
+}
+
+.investigation-type-field .ant-select:hover,
+.investigation-type-field input:hover {
+  border-color: #6366f1;
+}
+
+.investigation-type-field .ant-select-selector {
+  height: 36px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  display: flex;
+  align-items: center;
+}
+
+.investigation-ref-range-field,
+.investigation-result-today-field,
+.investigation-date-field,
+.investigation-unit-field {
+  width: 100px;
+  min-width: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.investigation-ref-range-field input,
+.investigation-result-today-field input,
+.investigation-date-field input,
+.investigation-unit-field input {
+  height: 36px !important;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+  text-align: center;
+  padding: 0 6px;
+  transition: all 0.2s ease;
+}
+
+.investigation-ref-range-field input:hover,
+.investigation-result-today-field input:hover,
+.investigation-date-field input:hover,
+.investigation-unit-field input:hover {
+  border-color: #6366f1;
+}
+
+.investigation-date-field input {
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.investigation-actions {
+  width: 80px;
+  min-width: 70px;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+
+.investigation-delete-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  background: #fee2e2;
+  border-radius: 8px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.investigation-delete-btn:hover {
+  background: #fecaca;
+  transform: scale(1.05);
+}
+
+.investigation-delete-btn .anticon,
+.investigation-delete-btn i {
+  color: #ef4444;
+  font-size: 14px;
+}
+
+.investigation-add-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  background: #dcfce7;
+  border-radius: 8px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.investigation-add-btn:hover {
+  background: #bbf7d0;
+  transform: scale(1.05);
+}
+
+.investigation-add-btn .anticon,
+.investigation-add-btn i {
+  color: #22c55e;
+  font-size: 14px;
+}

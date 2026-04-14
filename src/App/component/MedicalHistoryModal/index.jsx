@@ -28,7 +28,7 @@ const ILLNESS_OPTIONS = [
 ];
 
 const FAMILY_HISTORY_OPTIONS = [
-  "Hypertension", "Hypothyroidism", "Hyperthyroidism", 
+  "Hypertension", "Hypothyroidism", "Hyperthyroidism",
   "BP+ High blood pressure", "Obesity", "CKD-Chronic kidney disease", "Retinopathy"
 ];
 
@@ -41,7 +41,7 @@ const RISK_FACTOR_OPTIONS = [
 ];
 
 const ALLERGY_OPTIONS = {
-  food: ["Peanuts", "Dairy", "Banana", "Shellfish", "Egg", "Banana"],
+  food: ["Peanuts", "Dairy", "Banana", "Shellfish", "Egg", "Soy"],
   drug: ["Sulfa drugs", "Amoxicillin", "aspirin", "Analgesics", "Paracetamol", "Not Known"],
   other: ["Insect Allergy", "Latex Allergy", "Mold Allergy", "Pet allergy", "Pollen allergy", "Animal Dander"]
 };
@@ -50,7 +50,7 @@ const SURGICAL_QUESTIONS = [
   { key: "undergone", question: "Have you undergone any Surgeries ?" }
 ];
 
-const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custom", chipLabel = "" }) => {
+const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custom", chipLabel = "", categories = null, loading = false }) => {
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
@@ -92,8 +92,8 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
   };
 
   const handleChipToggle = (item) => {
-    setSelectedItems(prev => 
-      prev.includes(item) 
+    setSelectedItems(prev =>
+      prev.includes(item)
         ? prev.filter(i => i !== item)
         : [...prev, item]
     );
@@ -145,7 +145,6 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         searchQuery: searchValue,
       };
     } else {
-      // Medical Problems, Family History, Lifestyle, Risk Factor
       payload = {
         ...payload,
         selectedItems,
@@ -210,6 +209,12 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
               shape="circle"
               icon={<DeleteOutlined />}
               className="preview-circle-btn"
+              onClick={() => {
+                if (selectedOption) {
+                  setOptions(options.filter(o => o !== selectedOption));
+                  setSelectedOption(null);
+                }
+              }}
             />
             <span className="preview-required-text">Required</span>
             <Switch
@@ -304,7 +309,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         }}
         className="chip-search-input"
       />
-      
+
       <div className="allergy-section">
         <div className="allergy-section-title">Food Allergies</div>
         <div className="chip-container">

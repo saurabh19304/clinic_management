@@ -1,30 +1,31 @@
 import React from "react";
-import { InputNumber, Select, DatePicker } from "antd";
+import { InputNumber, Select, DatePicker, Spin } from "antd";
 import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 
 /** Demo values from design mock — used when field is empty */
 export const VITAL_SIGNS_MOCK_DEFAULTS = {
-  weight: 105,
+  weight: 70,
   weight_unit: "kg",
   height: 5.6,
   height_unit: "feet",
-  temperature: 120,
-  temperature_unit: "f",
-  pulse: 105,
-  spo2: 105,
-  low_bp: 105,
-  high_bp: 120,
-  bp_unit: "MMHG",
-  bp_position: "Standing",
-  respiratory_rate: 105,
-  head_circumference: 105,
-  waist: 105,
-  hip: 105,
-  bmi: 5.6,
-  bmi_unit: "KG/2",
-  bsa: 105,
-  bsa_unit: "M2",
+  temperature: 98.6,
+  temperature_unit: "°F",
+  pulse: 72,
+  spo2: 98,
+  low_bp: 120,
+  high_bp: 80,
+  bp_unit: "mmHg",
+  bp_position: "Sitting",
+  respiratory_rate: 16,
+  head_circumference: 55,
+  waist: 80,
+  hip: 95,
+  bmi: 22,
+  bmi_unit: "kg/m²",
+  bsa: 1.8,
+  bsa_unit: "m²",
+  blood_glucose: 100,
 };
 
 function SplitField({ label, children, className = "" }) {
@@ -61,7 +62,19 @@ function ValueUnitSplit({
         controls={false}
         placeholder={placeholder}
         type="number"
-        onKeyPress={(event) => {
+        onKeyDown={(event) => {
+          // Allow: backspace, delete, tab, escape, enter
+          if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter'].includes(event.key)) return;
+          // Allow: Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X
+          if ((event.ctrlKey || event.metaKey) && ['a', 'c', 'v', 'x'].includes(event.key.toLowerCase())) return;
+          // Allow: home, end, left, right, arrow keys
+          if (['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+          // Allow: numbers (0-9) and decimal point, but prevent multiple decimals
+          const currentValue = event.target.value;
+          if (event.key === '.' && currentValue.includes('.')) {
+            event.preventDefault();
+            return;
+          }
           if (!/[0-9.]/.test(event.key)) {
             event.preventDefault();
           }
@@ -102,7 +115,19 @@ function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
         controls={false}
         placeholder={placeholder}
         type="number"
-        onKeyPress={(event) => {
+        onKeyDown={(event) => {
+          // Allow: backspace, delete, tab, escape, enter
+          if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter'].includes(event.key)) return;
+          // Allow: Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X
+          if ((event.ctrlKey || event.metaKey) && ['a', 'c', 'v', 'x'].includes(event.key.toLowerCase())) return;
+          // Allow: home, end, left, right, arrow keys
+          if (['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+          // Allow: numbers (0-9) and decimal point, but prevent multiple decimals
+          const currentValue = event.target.value;
+          if (event.key === '.' && currentValue.includes('.')) {
+            event.preventDefault();
+            return;
+          }
           if (!/[0-9.]/.test(event.key)) {
             event.preventDefault();
           }
@@ -114,197 +139,178 @@ function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
   );
 }
 
-export default function VitalSignsInlineForm({ vitalSign, setVitalSign }) {
-  const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
-
+// Render a single vital field based on row configuration
+function VitalField({ row, vitalSign, patch }) {
   const d = (key) => {
     const v = vitalSign?.[key];
-    // Allow empty string or null to be passed to InputNumber so it can be cleared
     if (v === "" || v === null || v === undefined) return null;
     return v;
   };
 
   const p = (key) => VITAL_SIGNS_MOCK_DEFAULTS?.[key]?.toString() || "";
+  const unitKey = `${row.id}_unit`;
+  const positionKey = `${row.id}_position`;
+
+  // Handle Blood Pressure specially (dual input)
+  if (row.id === "bp") {
+    return (
+      <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
+        <div className="vs-bp-row">
+          <div className="vs-value-unit vs-value-unit--wide">
+            <InputNumber
+              className="vs-value-unit__value"
+              variant="borderless"
+              value={d("low_bp")}
+              placeholder={p("low_bp")}
+              onChange={(v) => patch({ low_bp: v })}
+              controls={false}
+              type="number"
+            />
+            <span className="vs-bp-slash">/</span>
+            <InputNumber
+              className="vs-value-unit__value"
+              variant="borderless"
+              value={d("high_bp")}
+              placeholder={p("high_bp")}
+              onChange={(v) => patch({ high_bp: v })}
+              controls={false}
+              type="number"
+            />
+            <span className="vs-value-unit__divider" aria-hidden />
+            <Select
+              className="vs-value-unit__unit"
+              value={d("bp_unit") || row.unit || "mmHg"}
+              onChange={(v) => patch({ bp_unit: v })}
+              dropdownMatchSelectWidth={false}
+              suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
+            >
+              {(row.unitOptions || ["mmHg", "kPa"]).map(opt => (
+                <Select.Option key={opt} value={opt}>{opt}</Select.Option>
+              ))}
+            </Select>
+            <span className="vs-value-unit__divider" aria-hidden />
+            <Select
+              className="vs-value-unit__unit bp-position-select"
+              value={d("bp_position") || row.mode || "Sitting"}
+              onChange={(v) => patch({ bp_position: v })}
+              dropdownMatchSelectWidth={false}
+              suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
+            >
+              {(row.modeOptions || ["Standing", "Sitting", "Lying"]).map(opt => (
+                <Select.Option key={opt} value={opt}>{opt}</Select.Option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      </SplitField>
+    );
+  }
+
+  // Handle fields with unit options
+  if (row.unitOptions && row.unitOptions.length > 0) {
+    const isObjectOptions = typeof row.unitOptions[0] === "object";
+    const options = isObjectOptions 
+      ? row.unitOptions 
+      : row.unitOptions.map(o => ({ value: o, label: o }));
+    
+    return (
+      <SplitField label={row.label} className="vs-split-field--metric">
+        <ValueUnitSplit
+          value={d(row.id)}
+          placeholder={p(row.id)}
+          onChange={(v) => patch({ [row.id]: v })}
+          unitValue={d(unitKey) || row.unit}
+          onUnitChange={(v) => patch({ [unitKey]: v })}
+          unitOptions={options}
+          min={0}
+        />
+      </SplitField>
+    );
+  }
+
+  // Handle simple text unit fields
+  return (
+    <SplitField label={row.label}>
+      <ValueUnitText
+        value={d(row.id)}
+        placeholder={p(row.id)}
+        onChange={(v) => patch({ [row.id]: v })}
+        unitLabel={row.unit}
+      />
+    </SplitField>
+  );
+}
+
+export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, loading }) {
+  const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
+
+  // Filter only visible rows
+  const visibleRows = (vitalSettingRows || []).filter(row => row.visible !== false);
+  
+  // Separate auto-calculated fields
+  const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
+  const autoRows = visibleRows.filter(row => row.mode === "Auto" || row.id === "bmi" || row.id === "bsa");
+
+  if (loading) {
+    return (
+      <div className="vs-form-card" style={{ padding: 40, textAlign: "center" }}>
+        <Spin size="large" tip="Loading vital signs configuration..." />
+      </div>
+    );
+  }
 
   return (
     <div className="vs-form-card">
+      {/* Manual Entry Fields */}
       <div className="vs-form-grid vs-form-grid--r1">
-        <SplitField label="Weight" className="vs-split-field--metric">
-          <ValueUnitSplit
-            value={d("weight")}
-            placeholder={p("weight")}
-            onChange={(v) => patch({ weight: v })}
-            unitValue={d("weight_unit") || VITAL_SIGNS_MOCK_DEFAULTS.weight_unit}
-            onUnitChange={(v) => patch({ weight_unit: v })}
-            unitOptions={["kg", "lbs", "g"]}
-            min={0}
-            max={700}
-          />
-        </SplitField>
-        <SplitField label="Height" className="vs-split-field--metric">
-          <ValueUnitSplit
-            value={d("height")}
-            placeholder={p("height")}
-            onChange={(v) => patch({ height: v })}
-            unitValue={d("height_unit") || VITAL_SIGNS_MOCK_DEFAULTS.height_unit}
-            onUnitChange={(v) => patch({ height_unit: v })}
-            unitOptions={[
-              { value: "feet", label: "Feet" },
-              { value: "cm", label: "CM" },
-              { value: "m", label: "Meter" },
-            ]}
-            min={0}
-          />
-        </SplitField>
-        <SplitField label="Temperature">
-          <ValueUnitSplit
-            value={d("temperature")}
-            placeholder={p("temperature")}
-            onChange={(v) => patch({ temperature: v })}
-            unitValue={d("temperature_unit") || VITAL_SIGNS_MOCK_DEFAULTS.temperature_unit}
-            onUnitChange={(v) => patch({ temperature_unit: v })}
-            unitOptions={[
-              { value: "f", label: "Fahrenheit" },
-              { value: "c", label: "Celsius" },
-            ]}
-          />
-        </SplitField>
-        <SplitField label="Pulse">
-          <ValueUnitText value={d("pulse")} placeholder={p("pulse")} onChange={(v) => patch({ pulse: v })} unitLabel="Min" />
-        </SplitField>
-        <SplitField label="SpO2">
-          <ValueUnitText value={d("spo2")} placeholder={p("spo2")} onChange={(v) => patch({ spo2: v })} unitLabel="%" />
-        </SplitField>
+        {manualRows.slice(0, 5).map(row => (
+          <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
+        ))}
       </div>
 
-      <div className="vs-form-grid vs-form-grid--r2">
-        <SplitField label="Blood Pressure (BP)" className="vs-split-field--bp">
-          <div className="vs-bp-row">
-            <div className="vs-value-unit vs-value-unit--wide">
-              <InputNumber
-                className="vs-value-unit__value"
-                variant="borderless"
-                value={d("low_bp")}
-                placeholder={p("low_bp")}
-                onChange={(v) => patch({ low_bp: v })}
-                controls={false}
-                type="number"
-                onKeyPress={(event) => {
-                  if (!/[0-9.]/.test(event.key)) {
-                    event.preventDefault();
-                  }
-                }}
-              />
-              <span className="vs-bp-slash">/</span>
-              <InputNumber
-                className="vs-value-unit__value"
-                variant="borderless"
-                value={d("high_bp")}
-                placeholder={p("high_bp")}
-                onChange={(v) => patch({ high_bp: v })}
-                controls={false}
-                type="number"
-                onKeyPress={(event) => {
-                  if (!/[0-9.]/.test(event.key)) {
-                    event.preventDefault();
-                  }
-                }}
-              />
-              <span className="vs-value-unit__divider" aria-hidden />
-              <Select
-                className="vs-value-unit__unit"
-                value={d("bp_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bp_unit}
-                onChange={(v) => patch({ bp_unit: v })}
-                suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
-              >
-                <Select.Option value="MMHG">MMHG</Select.Option>
-                <Select.Option value="kPa">kPa</Select.Option>
-              </Select>
-              <span className="vs-value-unit__divider" aria-hidden />
-              <Select
-                className="vs-value-unit__unit bp-position-select"
-                value={d("bp_position") || VITAL_SIGNS_MOCK_DEFAULTS.bp_position}
-                onChange={(v) => patch({ bp_position: v })}
-                suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
-              >
-                <Select.Option value="Standing">Standing</Select.Option>
-                <Select.Option value="Seating">Seating</Select.Option>
-              </Select>
-            </div>
-          </div>
-        </SplitField>
-        <SplitField label="Respiratory Rate">
-          <ValueUnitText
-            value={d("respiratory_rate")}
-            placeholder={p("respiratory_rate")}
-            onChange={(v) => patch({ respiratory_rate: v })}
-            unitLabel="bpm"
-          />
-        </SplitField>
-        <SplitField label="Head Circumference">
-          <ValueUnitText
-            value={d("head_circumference")}
-            placeholder={p("head_circumference")}
-            onChange={(v) => patch({ head_circumference: v })}
-            unitLabel="cm"
-          />
-        </SplitField>
-        <SplitField label="Waist">
-          <ValueUnitText value={d("waist")} placeholder={p("waist")} onChange={(v) => patch({ waist: v })} unitLabel="cm" />
-        </SplitField>
-        <SplitField label="Hip">
-          <ValueUnitText value={d("hip")} placeholder={p("hip")} onChange={(v) => patch({ hip: v })} unitLabel="cm" />
-        </SplitField>
-      </div>
-
-      <div className="vs-calc-section">
-        <div className="vs-calc-title">Calculate (Auto)</div>
-        <div className="vs-form-grid vs-form-grid--r3">
-          <SplitField label="BMI" className="vs-split-field--metric">
-            <ValueUnitSplit
-              value={d("bmi")}
-              placeholder={p("bmi")}
-              onChange={(v) => patch({ bmi: v })}
-              unitValue={d("bmi_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bmi_unit}
-              onUnitChange={(v) => patch({ bmi_unit: v })}
-              unitOptions={["KG/2"]}
-              min={0}
-            />
-          </SplitField>
-          <SplitField label="BSA" className="vs-split-field--metric">
-            <ValueUnitSplit
-              value={d("bsa")}
-              placeholder={p("bsa")}
-              onChange={(v) => patch({ bsa: v })}
-              unitValue={d("bsa_unit") || VITAL_SIGNS_MOCK_DEFAULTS.bsa_unit}
-              onUnitChange={(v) => patch({ bsa_unit: v })}
-              unitOptions={["M2"]}
-              min={0}
-            />
-          </SplitField>
-          <SplitField label="LMP">
-            <DatePicker
-              className="vs-date-picker"
-              value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
-              onChange={(date) => patch({ lmp: date ? date.format("YYYY-MM-DD") : null })}
-              format="DD/MM/YYYY"
-              placeholder="DD/MM/YYYY"
-              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-            />
-          </SplitField>
-          <SplitField label="EDO">
-            <DatePicker
-              className="vs-date-picker"
-              value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
-              onChange={(date) => patch({ edo: date ? date.format("YYYY-MM-DD") : null })}
-              format="DD/MM/YYYY"
-              placeholder="DD/MM/YYYY"
-              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-            />
-          </SplitField>
+      {manualRows.length > 5 && (
+        <div className="vs-form-grid vs-form-grid--r2">
+          {manualRows.slice(5).map(row => (
+            <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
+          ))}
         </div>
-      </div>
+      )}
 
+      {}
+      {autoRows.length > 0 && (
+        <div className="vs-calc-section">
+          <div className="vs-calc-title">Auto Calculated</div>
+          <div className="vs-form-grid vs-form-grid--r3">
+            {autoRows.map(row => (
+              <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {}
+      <div className="vs-form-grid vs-form-grid--r3" style={{ marginTop: 16 }}>
+        <SplitField label="LMP (Last Menstrual Period)">
+          <DatePicker
+            className="vs-date-picker"
+            value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
+            onChange={(date) => patch({ lmp: date ? date.format("YYYY-MM-DD") : null })}
+            format="DD/MM/YYYY"
+            placeholder="DD/MM/YYYY"
+            suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+          />
+        </SplitField>
+        <SplitField label="EDO (Expected Date of Delivery)">
+          <DatePicker
+            className="vs-date-picker"
+            value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
+            onChange={(date) => patch({ edo: date ? date.format("YYYY-MM-DD") : null })}
+            format="DD/MM/YYYY"
+            placeholder="DD/MM/YYYY"
+            suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+          />
+        </SplitField>
+      </div>
     </div>
   );
 }

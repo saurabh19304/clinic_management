@@ -1,8 +1,3 @@
-import React from "react";
-import PropTypes from "prop-types";
-import { BulbOutlined } from "@ant-design/icons";
-import EMRAccordionChips from "./EMRAccordionChips";
-
 /**
  * EMRAccordionChipGroup - A labeled group of chips for EMR accordions
  * 
@@ -11,6 +6,7 @@ import EMRAccordionChips from "./EMRAccordionChips";
  * @param {array} items - Chip items (passed to EMRAccordionChips)
  * @param {array} selectedItems - Selected items (passed to EMRAccordionChips)
  * @param {function} onToggle - Toggle callback (passed to EMRAccordionChips)
+ * @param {function} onClick - Click callback for chip click actions
  * @param {string} className - Additional CSS classes for container
  * @param {string} variant - Visual variant ('default' | 'most-used' | 'quick-add')
  * @param {string} searchFilter - Filter chips by search text
@@ -19,7 +15,15 @@ import EMRAccordionChips from "./EMRAccordionChips";
  * @param {function} getLabel - Function to extract label from item
  * @param {boolean} showPlusIcon - Show plus icon on chips
  * @param {boolean} showCloseIcon - Show close icon on chips
+ * @param {boolean} loading - Show loading spinner while data is loading
  */
+
+import React from "react";
+import PropTypes from "prop-types";
+import { BulbOutlined } from "@ant-design/icons";
+import { Spin } from "antd";
+import EMRAccordionChips from "./EMRAccordionChips";
+
 const EMRAccordionChipGroup = ({
   title,
   icon = <BulbOutlined className="emr-chip-group-icon" aria-hidden />,
@@ -35,10 +39,11 @@ const EMRAccordionChipGroup = ({
   getLabel,
   showPlusIcon = false,
   showCloseIcon = false,
+  loading = false,
 }) => {
   const getContainerClasses = () => {
     const classes = ["emr-accordion-chip-group"];
-    
+
     switch (variant) {
       case "most-used":
         classes.push("medical-history-most-used-wrap");
@@ -84,6 +89,7 @@ const EMRAccordionChipGroup = ({
         <div className={getTitleClasses()}>
           {icon}
           {title}
+          {loading && <Spin size="small" style={{ marginLeft: 8 }} />}
         </div>
       )}
       <EMRAccordionChips
@@ -106,7 +112,7 @@ const EMRAccordionChipGroup = ({
 EMRAccordionChipGroup.propTypes = {
   title: PropTypes.string,
   icon: PropTypes.node,
-  items: PropTypes.array.isRequired,
+  items: PropTypes.array,
   selectedItems: PropTypes.array,
   onToggle: PropTypes.func,
   onClick: PropTypes.func,
@@ -118,6 +124,7 @@ EMRAccordionChipGroup.propTypes = {
   getLabel: PropTypes.func,
   showPlusIcon: PropTypes.bool,
   showCloseIcon: PropTypes.bool,
+  loading: PropTypes.bool,
 };
 
 export default EMRAccordionChipGroup;

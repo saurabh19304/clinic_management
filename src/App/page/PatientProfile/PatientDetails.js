@@ -11,13 +11,10 @@ import {
   ReloadOutlined,
   RightOutlined,
   UploadOutlined,
-  UserOutlined,
   YoutubeFilled,
-  DeleteOutlined
 } from "@ant-design/icons";
 import {
   Avatar,
-  Badge,
   Button,
   Empty,
   Form,
@@ -32,14 +29,14 @@ import {
   message,
   notification,
 } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 
 import axios from "axios";
 import PrescriptionHistory from "./PrescriptionHistory";
 import dayjs from "dayjs";
-import { now, format, diff, isSame } from "../../utils/timeProvider";
+import { now, format, isSame } from "../../utils/timeProvider";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
 import { useForm } from "antd/es/form/Form";
@@ -137,7 +134,6 @@ function PatientDetails({
   });
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
-  const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
   
   const [viewedFiles, setViewedFiles] = useState(new Set());
@@ -149,12 +145,59 @@ function PatientDetails({
 
   const hasDraft = (details?.has_prescription_draft) || (details?.has_draft);
 
+  const fetchVitals = useCallback(() => {
+    setVitalLoading(true);
+    axios
+      .get(`apiV1/patient/${details?.patient}/`)
+      .then((res) => {
+        let patientVitals = {
+          avatar: res?.data?.avatar,
+          first_name: res.data?.first_name ?? null,
+          last_name: res.data?.last_name ?? null,
+          middle_name: res.data?.middle_name ?? null,
+          age: res.data?.age ?? null,
+          gender: res.data?.gender ?? null,
+          dob: res.data?.dob ?? null,
+          prefix: res.data?.prefix ?? null,
+        };
+        if (
+          res.data?.vital_updated_date &&
+          isSame(dayjs(res.data?.vital_updated_date), "day")
+        ) {
+          patientVitals = {
+            ...patientVitals,
+            weight: res.data?.weight,
+            high_bp: res.data?.high_bp,
+            low_bp: res.data?.low_bp,
+            temperature: res.data?.temperature,
+            pulse: res.data?.pulse,
+            respiratory_rate: res.data?.respiratory_rate,
+            height: res.data?.height,
+            height_unit: res.data?.height_unit,
+            menstrual: res.data?.menstrual,
+            glucose_level: res.data?.glucose_level,
+            blood_group: res.data?.blood_group,
+            referred_by: res.data?.referred_by ?? null,
+            medical_history: res.data?.medical_history ?? null,
+            allergy: res.data?.allergy ?? null,
+          };
+        }
+        setVitals(patientVitals);
+      })
+      .catch((error) => {
+        message.error(error.response?.data?.message ?? "Something went wrong!");
+      })
+      .finally(() => {
+        setVitalLoading(false);
+      });
+  }, [details?.patient]);
+
   useEffect(() => {
     fetchVitals();
     return () => {
       setVitals();
     };
-  }, [details]);
+  }, [details, fetchVitals]);
 
   const extractFileUrl = (file) => {
     if (file.file_url) {
@@ -181,8 +224,18 @@ function PatientDetails({
     return `file_${index}`;
   };
 
+  const MAX_VIEWED_FILES = 100; // Prevent unbounded memory growth
+
   const markFileAsViewed = (fileIdentifier) => {
-    setViewedFiles(prev => new Set([...prev, fileIdentifier]));
+    setViewedFiles(prev => {
+      const newSet = new Set([...prev, fileIdentifier]);
+      // If exceeded limit, remove oldest entries (FIFO)
+      if (newSet.size > MAX_VIEWED_FILES) {
+        const entries = Array.from(newSet);
+        return new Set(entries.slice(entries.length - MAX_VIEWED_FILES));
+      }
+      return newSet;
+    });
   };
 
   const isFileViewed = (fileIdentifier) => {
@@ -205,7 +258,7 @@ function PatientDetails({
     return String(symptom);
   };
 
-  const handleMarkFileAsOpened = async (fileIndex, fileIdentifier) => {
+  const handleMarkFileAsOpened = async (fileIndex, _fileIdentifier) => {
     try {
       let allFiles = [...fileHistory, ...extraFileList];
       const fileToUpdate = allFiles[fileIndex];
@@ -257,53 +310,6 @@ function PatientDetails({
       message.error('Failed to update file status');
     }
   };
-
-  function fetchVitals() {
-    setVitalLoading(true);
-    axios
-      .get(`apiV1/patient/${details?.patient}/`)
-      .then((res) => {
-        let patientVitals = {
-          avatar: res?.data?.avatar,
-          first_name: res.data?.first_name ?? null,
-          last_name: res.data?.last_name ?? null,
-          middle_name: res.data?.middle_name ?? null,
-          age: res.data?.age ?? null,
-          gender: res.data?.gender ?? null,
-          dob: res.data?.dob ?? null,
-          prefix: res.data?.prefix ?? null,
-        };
-        if (
-          res.data?.vital_updated_date &&
-          isSame(dayjs(res.data?.vital_updated_date), "day")
-        ) {
-          patientVitals = {
-            ...patientVitals,
-            weight: res.data?.weight,
-            high_bp: res.data?.high_bp,
-            low_bp: res.data?.low_bp,
-            temperature: res.data?.temperature,
-            pulse: res.data?.pulse,
-            respiratory_rate: res.data?.respiratory_rate,
-            height: res.data?.height,
-            height_unit: res.data?.height_unit,
-            menstrual: res.data?.menstrual,
-            glucose_level: res.data?.glucose_level,
-            blood_group: res.data?.blood_group,
-            referred_by: res.data?.referred_by ?? null,
-            medical_history: res.data?.medical_history ?? null,
-            allergy: res.data?.allergy ?? null,
-          };
-        }
-        setVitals(patientVitals);
-      })
-      .catch((error) => {
-        message.error(error.response?.data?.message ?? "Something went wrong!");
-      })
-      .finally(() => {
-        setVitalLoading(false);
-      });
-  }
 
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
@@ -566,7 +572,6 @@ function PatientDetails({
   }
 }
   const handleSubmitFiles = (files) => {
-    setFileUploadLoading(true);
     const fileList = files?.map((each) => {
       let obj = {
         file: each,
@@ -578,7 +583,7 @@ function PatientDetails({
     if (extraFileList?.length > 0) {
       axios
         .put(`/apiV1/electronics-health-record/${extraFileId}/`, formData)
-        .then((res) => {
+        .then(() => {
           message.success("Files added successfully!");
           setFileUploadModal(false);
           fetchExtraFiles();
@@ -588,14 +593,12 @@ function PatientDetails({
             err?.response?.data?.message ?? "Something went wrong!"
           );
         })
-        .finally(() => {
-          setFileUploadLoading(false);
-        });
+        .finally(() => {});
     } else {
       formData.patient = details?.patient;
       axios
         .post(`/apiV1/electronics-health-record/`, formData)
-        .then((res) => {
+        .then(() => {
           message.success("Files added successfully!");
           setFileUploadModal(false);
           fetchExtraFiles();
@@ -605,9 +608,7 @@ function PatientDetails({
             err?.response?.data?.message ?? "Something went wrong!"
           );
         })
-        .finally(() => {
-          setFileUploadLoading(false);
-        });
+        .finally(() => {});
     }
   };
 
@@ -1014,16 +1015,6 @@ function PatientDetails({
                   className="th-14 py-1 th-br-5 th-pointer"
                   color="geekblue"
                   onClick={() => {
-                    if (false) {
-                      setPaymentModal(true);
-                      setSkipOption({
-                        skip: true,
-                        skipCallback: () => handleRepeatLastCase(),
-                      });
-                      return notification.error({
-                        message: "Please pay to proceed!",
-                      });
-                    }
                     handleRepeatLastCase();
                   }}
                   icon={loadingLastCase ? <LoadingOutlined /> : <ReloadOutlined />}
@@ -1037,18 +1028,6 @@ function PatientDetails({
                 color="volcano"
                 icon={<FilePdfOutlined />}
                 onClick={() => {
-                  if (false) {
-                    setPaymentModal(true);
-                    setSkipOption({
-                      skip: true,
-                      skipCallback: () => {
-                        setTemplateDrawer(true);
-                      },
-                    });
-                    return notification.error({
-                      message: "Please pay to proceed!",
-                    });
-                  }
                   setTemplateDrawer(true);
                 }}
               >
@@ -1164,11 +1143,6 @@ function PatientDetails({
                       
                       return 'No file name';
                     };
-                    
-                    // Debug log to help identify the issue
-                    console.log('File object:', each);
-                    console.log('Extracted file URL:', fileUrl);
-                    console.log('File name:', getFileName());
                     
                     return (
                       <React.Fragment key={fileIdentifier}>

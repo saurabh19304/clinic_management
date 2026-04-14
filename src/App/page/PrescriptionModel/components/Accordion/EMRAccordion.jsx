@@ -1,7 +1,7 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 
-const EMRAccordion = ({
+const EMRAccordion = forwardRef(({
   sectionId,
   isOpen,
   onToggle,
@@ -10,9 +10,8 @@ const EMRAccordion = ({
   children,
   className = "",
   variant = "default",
-  ref,
   ...props
-}) => {
+}, ref) => {
   const getVariantClasses = () => {
     switch (variant) {
       case "medical-history":
@@ -25,6 +24,8 @@ const EMRAccordion = ({
         return "complaints-accordion";
       case "diagnosis":
         return "diagnosis-accordion";
+      case "investigation":
+        return "investigation-accordion";
       case "medicines":
         return "medicines-accordion";
       case "diagnostic-tests":
@@ -68,7 +69,7 @@ const EMRAccordion = ({
       ) : null}
     </div>
   );
-};
+});
 
 EMRAccordion.propTypes = {
   sectionId: PropTypes.string.isRequired,
@@ -78,8 +79,7 @@ EMRAccordion.propTypes = {
   collapsedContent: PropTypes.node,
   children: PropTypes.node,
   className: PropTypes.string,
-  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "complaints", "diagnosis", "medicines", "diagnostic-tests", "advice"]),
-  ref: PropTypes.object,
+  variant: PropTypes.oneOf(["default", "medical-history", "vital-signs", "findings", "complaints", "diagnosis", "investigation", "medicines", "diagnostic-tests", "advice"]),
 };
 
 export default EMRAccordion;

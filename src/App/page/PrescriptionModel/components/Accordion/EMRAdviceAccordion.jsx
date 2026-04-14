@@ -1,4 +1,4 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Radio } from "antd";
 import {
@@ -9,8 +9,9 @@ import {
 } from "@ant-design/icons";
 import EMRAccordion from "./EMRAccordion";
 import EMRAccordionHeader from "./EMRAccordionHeader";
+import EMRGroupDropdown from "./EMRGroupDropdown";
 
-const EMRAdviceAccordion = ({
+const EMRAdviceAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
@@ -23,8 +24,11 @@ const EMRAdviceAccordion = ({
   onPastInvestigate,
   onCreateGroup,
   onCalendarClick,
-  ref,
-}) => {
+  selectedGroup,
+  onGroupChange,
+  groupOptions,
+  onOpenGroupModal,
+}, ref) => {
   const headerActions = (
     <>
       <Button className="advice-action-btn" onClick={onPastInvestigate}>
@@ -35,6 +39,13 @@ const EMRAdviceAccordion = ({
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
+      <EMRGroupDropdown
+        options={groupOptions}
+        selectedGroups={selectedGroup ? [selectedGroup] : []}
+        onChange={(groups) => onGroupChange(groups[0] || null)}
+        placeholder="Select Group"
+        className="advice-group-dropdown"
+      />
       <Button
         className="advice-calendar-btn"
         shape="circle"
@@ -87,7 +98,7 @@ const EMRAdviceAccordion = ({
         <div className="advice-options-list">
           <Radio.Group
             className="advice-radio-group"
-            value={selectedAdvice?.[selectedAdvice.length - 1] || null}
+            value={selectedAdvice?.length > 0 ? selectedAdvice[selectedAdvice.length - 1] : undefined}
             onChange={(e) => onAdviceSelect(e.target.value)}
           >
             {adviceOptions?.map((option, index) => (
@@ -100,7 +111,7 @@ const EMRAdviceAccordion = ({
       </div>
     </EMRAccordion>
   );
-};
+});
 
 EMRAdviceAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
@@ -115,7 +126,10 @@ EMRAdviceAccordion.propTypes = {
   onPastInvestigate: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onCalendarClick: PropTypes.func,
-  ref: PropTypes.object,
+  selectedGroup: PropTypes.string,
+  onGroupChange: PropTypes.func,
+  groupOptions: PropTypes.array,
+  onOpenGroupModal: PropTypes.func,
 };
 
 EMRAdviceAccordion.defaultProps = {

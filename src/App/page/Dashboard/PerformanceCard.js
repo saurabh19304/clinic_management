@@ -22,13 +22,10 @@ const PerformanceCard = ({ performanceData }) => {
     switch (selectedPerformanceKey) {
       case "Online Services":
         return <OnlineServicesCard performanceData={performanceData} />;
-        break;
       case "New Patients":
         return <NewPatientsCard performanceData={performanceData} />;
-        break;
       case "Daily Services":
         return <DailyServicesCard performanceData={performanceData} />;
-        break;
       default:
         return null;
     }
@@ -36,7 +33,7 @@ const PerformanceCard = ({ performanceData }) => {
   return (
     <div className="shadow-sm px-3 py-3  th-br-20 detail-card h-100">
       <div className="d-flex align-items-center">
-        <img className="mr-2" src={PerformanceIcon} height={18} />
+        <img className="mr-2" src={PerformanceIcon} height={18} alt="Performance icon" />
         <p className="m-0 th-18 th-fw-500">Performance</p>
       </div>
       <div
@@ -47,6 +44,7 @@ const PerformanceCard = ({ performanceData }) => {
           const selected = selectedPerformanceKey === key;
           return (
             <div
+              key={key}
               onClick={() => {
                 setSelectedPerformanceKey(key);
               }}
@@ -181,6 +179,7 @@ const OnlineServicesCard = ({ performanceData }) => {
                   height: 25,
                   width: 25,
                 }}
+                alt="Decrease icon"
               />
               <div className="th-28 th-fw-600">
                 {performanceData?.online_service?.digital_opd}
@@ -196,6 +195,7 @@ const OnlineServicesCard = ({ performanceData }) => {
                   height: 25,
                   width: 25,
                 }}
+                alt="Increase icon"
               />
               <div className="th-28 th-fw-600">
                 {performanceData?.online_service?.physical_opd}
@@ -218,6 +218,7 @@ const OnlineServicesCard = ({ performanceData }) => {
                   height: 25,
                   width: 25,
                 }}
+                alt={percentage > 0 ? "Increase icon" : "Decrease icon"}
               />
             )}
             <p
@@ -269,6 +270,7 @@ const NewPatientsCard = ({ performanceData }) => {
                 height: 25,
                 width: 25,
               }}
+              alt="Increase icon"
             />
             <p className="m-0 th-fw-500" style={{ color: "#00A748" }}>
               {performanceData?.new_patient?.change_percentage}%
@@ -311,14 +313,15 @@ const NewPatientsCard = ({ performanceData }) => {
 
 const DailyServicesCard = ({ performanceData }) => {
   const graphData = performanceData?.daily_service?.daily_income;
-  const maxValue = _.sumBy(graphData, (e) => e?.total_paid) / graphData?.length; // Max height for each column
+  const maxValue = graphData?.length > 0
+    ? _.sumBy(graphData, (e) => e?.total_paid) / graphData.length
+    : 0; // Guard against division by zero
 
   // Extracting x-axis categories (days) and series data (total_paid)
   const categories = graphData.map((item) => dayjs(item.day).format("ddd"));
   const netAmounts = graphData?.map((item) =>
     Math.round(Number(item?.total_paid))
   );
-  const totalPaidAmt = _.sum(netAmounts);
   const remainingData = netAmounts.map((value) => maxValue - value);
   const chartOptions = {
     chart: {
@@ -390,6 +393,7 @@ const DailyServicesCard = ({ performanceData }) => {
                   height: 25,
                   width: 25,
                 }}
+                alt="Decrease icon"
               />
               <div className="th-28 th-fw-600">
                 {performanceData?.online_service?.digital_opd}
@@ -405,6 +409,7 @@ const DailyServicesCard = ({ performanceData }) => {
                   height: 25,
                   width: 25,
                 }}
+                alt="Increase icon"
               />
               <div className="th-28 th-fw-600">
                 {performanceData?.online_service?.physical_opd}

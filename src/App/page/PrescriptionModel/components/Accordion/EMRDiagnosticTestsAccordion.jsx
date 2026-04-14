@@ -1,4 +1,10 @@
-import React from "react";
+/**
+ * EMRDiagnosticTestsAccordion - Diagnostic Tests accordion matching Figma design
+ * 
+ * Orange accent variant with search, group selection, radio buttons, and suggested tests chips
+ */
+
+import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Select, AutoComplete, Radio } from "antd";
 import {
@@ -11,12 +17,7 @@ import EMRAccordion from "./EMRAccordion";
 import EMRAccordionHeader from "./EMRAccordionHeader";
 import EMRAccordionChipGroup from "./EMRAccordionChipGroup";
 
-/**
- * EMRDiagnosticTestsAccordion - Diagnostic Tests accordion matching Figma design
- * 
- * Orange accent variant with search, group selection, radio buttons, and suggested tests chips
- */
-const EMRDiagnosticTestsAccordion = ({
+const EMRDiagnosticTestsAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
@@ -35,8 +36,7 @@ const EMRDiagnosticTestsAccordion = ({
   onPastInvestigate,
   onCreateGroup,
   onCalendarClick,
-  ref,
-}) => {
+}, ref) => {
   const headerActions = (
     <>
       <Button
@@ -103,7 +103,7 @@ const EMRDiagnosticTestsAccordion = ({
       collapsedContent={collapsedSummary}
     >
       <div className="diagnostic-open-panel">
-        {/* Search Row */}
+        {}
         <div className="diagnostic-search-row">
           <AutoComplete
             className="diagnostic-search"
@@ -114,7 +114,7 @@ const EMRDiagnosticTestsAccordion = ({
             placeholder="Search for test"
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
-          
+
           <Select
             className="diagnostic-groups-select"
             value={selectedGroups}
@@ -133,7 +133,7 @@ const EMRDiagnosticTestsAccordion = ({
           </Select>
         </div>
 
-        {/* Radio Buttons */}
+        {}
         <div className="diagnostic-radio-group">
           <Radio.Group
             value={testType}
@@ -145,7 +145,7 @@ const EMRDiagnosticTestsAccordion = ({
           </Radio.Group>
         </div>
 
-        {/* Suggested Tests - stays in place, changes color when selected */}
+        {}
         {suggestedTests?.length > 0 && (
           <EMRAccordionChipGroup
             title="Suggested tests:"
@@ -160,7 +160,7 @@ const EMRDiagnosticTestsAccordion = ({
       </div>
     </EMRAccordion>
   );
-};
+});
 
 EMRDiagnosticTestsAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
@@ -181,7 +181,6 @@ EMRDiagnosticTestsAccordion.propTypes = {
   onPastInvestigate: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onCalendarClick: PropTypes.func,
-  ref: PropTypes.object,
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {

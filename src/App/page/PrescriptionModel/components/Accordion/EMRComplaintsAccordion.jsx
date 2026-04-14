@@ -1,8 +1,7 @@
-import React from "react";
+import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
-  CloseOutlined,
   HistoryOutlined,
   PlusOutlined,
   SettingOutlined,
@@ -13,7 +12,7 @@ import EMRAccordionHeader from "./EMRAccordionHeader";
 import EMRGroupDropdown from "./EMRGroupDropdown";
 import "./EMRComplaintsAccordion.css";
 
-const EMRComplaintsAccordion = ({
+const EMRComplaintsAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
@@ -31,8 +30,7 @@ const EMRComplaintsAccordion = ({
   onSettingsClick,
   onClearAll,
   enableSymptomPopup,
-  ref,
-}) => {
+}, ref) => {
   const headerActions = (
     <>
       <Button className="complaints-action-btn" onClick={onPastComplaints}>
@@ -144,7 +142,7 @@ const EMRComplaintsAccordion = ({
       </div>
     </EMRAccordion>
   );
-};
+});
 
 EMRComplaintsAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
@@ -164,7 +162,6 @@ EMRComplaintsAccordion.propTypes = {
   onSettingsClick: PropTypes.func,
   onClearAll: PropTypes.func,
   enableSymptomPopup: PropTypes.bool,
-  ref: PropTypes.object,
 };
 
 EMRComplaintsAccordion.defaultProps = {

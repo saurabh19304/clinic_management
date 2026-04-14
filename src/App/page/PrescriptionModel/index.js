@@ -23,6 +23,7 @@ import {
   CopyOutlined,
   FileTextOutlined,
   DownOutlined,
+  DragOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -109,6 +110,7 @@ import {
   EMRComplaintsAccordion,
   EMRFindingsAccordion,
   EMRDiagnosisAccordion,
+  EMRInvestigationAccordion,
   EMRCreateGroupModal
 } from "./components/Accordion";
 
@@ -126,14 +128,14 @@ const getWeekOfMonth = (date) => {
 
 const formatFollowUpDate = (date) => {
   if (!date || !dayjs(date).isValid()) return "Select Date";
-  
+
   const validDate = dayjs(date);
   const dayName = validDate.format('dddd');
   const dayOfMonth = validDate.format('DD');
   const monthName = validDate.format('MMM');
   const year = validDate.format('YYYY');
   const weekNumber = getWeekOfMonth(validDate);
-  
+
   return `${dayOfMonth} ${monthName} ${year} (${dayName}) - Week ${weekNumber} of ${monthName}`;
 };
 
@@ -147,36 +149,39 @@ const formatComplaintChipLabel = (label) => {
 const getComplaintChipKey = (label) =>
   formatComplaintChipLabel(label).toLowerCase();
 
-const MEDICAL_HISTORY_MOST_USED = [
+const DEFAULT_MEDICAL_HISTORY_MOST_USED = [
   "No Personal Medical History",
   "Heart Disease",
   "Asthma",
   "Diabetes",
   "Surgical History",
-  "Allergic Information",
-  "Risk factor",
+  "Allergies",
+  "Risk Factors",
   "Travel History",
-  "Other",
-  "Custom",
+  "Other Conditions",
+  "Custom Entry",
 ];
 
-const MEDICAL_HISTORY_GROUPS = [
+const MEDICAL_HISTORY_MOST_USED = DEFAULT_MEDICAL_HISTORY_MOST_USED;
+
+const DEFAULT_MEDICAL_HISTORY_GROUPS = [
   "Medical Problems",
   "Surgical History",
   "Family History",
-  "Life style",
-  "Social and Behavioral History",
-  "Other specified Disease",
-  "Risk factor",
-  "Allergic Information",
-  "Travel History",
+  "Lifestyle",
+  "Risk Factors",
+  "Allergies",
   "Other Medical History",
-  "Custom questions",
+  "Custom Questions",
 ];
+
+const MEDICAL_HISTORY_GROUPS = DEFAULT_MEDICAL_HISTORY_GROUPS;
 
 const COMPLAINT_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 const FINDING_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 const DIAGNOSIS_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
+const INVESTIGATION_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
+const ADVICE_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 
 const DEFAULT_VITAL_SETTING_ROWS = [
   {
@@ -184,69 +189,119 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     label: "Weight",
     type: "Number",
     unit: "kg",
-    unitOptions: ["kg", "lb"],
-    mode: "BMI",
-    modeOptions: ["BMI", "Manual", "Auto"],
+    unitOptions: ["kg", "lbs"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
     visible: true,
   },
   {
     id: "height",
     label: "Height",
     type: "Number",
-    unit: "Feet",
-    unitOptions: ["Feet", "cm", "m"],
-    mode: "BMI",
-    modeOptions: ["BMI", "Manual", "Auto"],
+    unit: "feet",
+    unitOptions: ["feet", "cm", "m"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
     visible: true,
   },
   {
     id: "temperature",
     label: "Temperature",
     type: "Number",
-    unit: "*F",
-    unitOptions: ["*F", "*C"],
-    mode: "BMI",
-    modeOptions: ["BMI", "Manual", "Auto"],
+    unit: "°F",
+    unitOptions: ["°F", "°C"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
     visible: true,
   },
   {
     id: "bp",
     label: "Blood Pressure",
     type: "Number",
-    unit: "BMI",
-    unitOptions: ["BMI", "MMHG", "kPa"],
-    mode: "Standing",
-    modeOptions: ["Standing", "BMI", "Manual", "Auto"],
+    unit: "mmHg",
+    unitOptions: ["mmHg", "kPa"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
     visible: true,
   },
   {
     id: "pulse",
     label: "Pulse",
     type: "Number",
-    unit: "BMI",
-    unitOptions: ["BMI", "Min", "bpm"],
-    mode: "BMI",
-    modeOptions: ["BMI", "Manual", "Auto"],
+    unit: "bpm",
+    unitOptions: ["bpm"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
     visible: true,
   },
   {
     id: "spo2",
-    label: "SPO2",
+    label: "SpO2",
     type: "Number",
-    unit: "BMI",
-    unitOptions: ["BMI", "%"],
-    mode: "BMI",
-    modeOptions: ["BMI", "Manual", "Auto"],
+    unit: "%",
+    unitOptions: ["%"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "blood_glucose",
+    label: "Blood Glucose",
+    type: "Number",
+    unit: "mg/dL",
+    unitOptions: ["mg/dL", "mmol/L"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
     visible: true,
   },
   {
     id: "waist",
     label: "Waist",
     type: "Number",
-    unit: "BMI",
-    unitOptions: ["BMI", "cm", "inch"],
-    mode: "BMI",
-    modeOptions: ["BMI", "Manual", "Auto"],
+    unit: "cm",
+    unitOptions: ["cm", "inch"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "hip",
+    label: "Hip",
+    type: "Number",
+    unit: "cm",
+    unitOptions: ["cm", "inch"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
+    visible: true,
+  },
+  {
+    id: "head_circumference",
+    label: "Head Circumference",
+    type: "Number",
+    unit: "cm",
+    unitOptions: ["cm", "inch"],
+    mode: "Manual",
+    modeOptions: ["Manual", "Auto"],
+    visible: false,
+  },
+  {
+    id: "bmi",
+    label: "BMI",
+    type: "Number",
+    unit: "kg/m²",
+    unitOptions: ["kg/m²"],
+    mode: "Auto",
+    modeOptions: ["Auto"],
+    visible: true,
+  },
+  {
+    id: "bsa",
+    label: "BSA",
+    type: "Number",
+    unit: "m²",
+    unitOptions: ["m²"],
+    mode: "Auto",
+    modeOptions: ["Auto"],
     visible: true,
   },
 ];
@@ -296,7 +351,14 @@ function PrescriptionModel() {
   const [selectedMedicineGroup, setSelectedMedicineGroup] = useState([]);
   const [emrSettings, setEmrSettings] = useState({});
   const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
-  const [_emrSettingsError, setEmrSettingsError] = useState(false);
+
+  const [medicalHistoryConfig, setMedicalHistoryConfig] = useState(null);
+  const [medicalHistoryConfigLoading, setMedicalHistoryConfigLoading] = useState(false);
+  const [vitalSettingsConfig, setVitalSettingsConfig] = useState(null);
+  const [vitalSettingsConfigLoading, setVitalSettingsConfigLoading] = useState(false);
+  const [medicalHistoryCategories, setMedicalHistoryCategories] = useState(null);
+  const [medicalHistoryCategoriesLoading, setMedicalHistoryCategoriesLoading] = useState(false);
+  const [, setEmrSettingsError] = useState(false);
 
   const [adviceSuggestionsEnabled] = useState(true);
 
@@ -325,7 +387,7 @@ function PrescriptionModel() {
   const adviceRef = useRef(null);
   const instructionsRef = useRef(null);
 
- 
+
   const diagnosticTestsRef = useRef(null);
   const smartSuggestDebounceRef = useRef(null);
   const basePayloadRef = useRef(null);
@@ -398,7 +460,7 @@ function PrescriptionModel() {
   const [adviceSearchOptions, setAdviceSearchOptions] = useState([]);
   const [adviceSearchLoading, setAdviceSearchLoading] = useState(false);
   const [recentAdvice, setRecentAdvice] = useState([]);
-  
+
   const [instructionSearchField, setInstructionSearchField] = useState("");
   const [instructionSearchOptions, setInstructionSearchOptions] = useState([]);
   const [instructionSearchLoading, setInstructionSearchLoading] = useState(false);
@@ -406,10 +468,7 @@ function PrescriptionModel() {
 
   const [adviceSearchTimeout, setAdviceSearchTimeout] = useState(null);
   const [instructionSearchTimeout, setInstructionSearchTimeout] = useState(null);
-  // const [savingAdvice, setSavingAdvice] = useState(false);
-  // const [savingInstruction, setSavingInstruction] = useState(false);
 
-  const [_medicineSearchTerm, _setMedicineSearchTerm] = useState("");
   const [medicineSearchResults, setMedicineSearchResults] = useState([]);
   const [medicineSearchLoading, setMedicineSearchLoading] = useState(false);
 
@@ -418,15 +477,14 @@ function PrescriptionModel() {
   const [compositionSearchLoading, setCompositionSearchLoading] = useState(false);
 
   const [clinicTimings, setClinicTimings] = useState([]);
-  const [_loadingTimings, setLoadingTimings] = useState(false);
+  const [, setLoadingTimings] = useState(false);
 
 
-const [_lastPrescriptionData, setLastPrescriptionData] = useState(null);
+const [, setLastPrescriptionData] = useState(null);
 const [dataSource, setDataSource] = useState(null);
-const [_loadingLastCase, setLoadingLastCase] = useState(false);
+const [, setLoadingLastCase] = useState(false);
 
   const validateSymptomInput = (input) => {
-    // const validRegex = /^[a-zA-Z0-9\s.,!?()-]*$/;
     const validRegex = /^[A-Za-z0-9 @#Ã‚Â£_&\-?/)(.,:]+$/;
 
     return validRegex.test(input);
@@ -439,7 +497,7 @@ const [_loadingLastCase, setLoadingLastCase] = useState(false);
 
   const scrollToSection = (sectionId, subsectionId = null) => {
     setActiveSection(subsectionId || sectionId);
-    setSidebarOpen(false); 
+    setSidebarOpen(false);
 
     const sectionRef = {
       'clinic-notes': clinicNotesRef,
@@ -469,7 +527,7 @@ const [_loadingLastCase, setLoadingLastCase] = useState(false);
 
   const fetchClinicTimings = useCallback(async () => {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-    
+
     if (!branchId) {
       console.error('Branch ID not found');
       return;
@@ -479,13 +537,13 @@ const [_loadingLastCase, setLoadingLastCase] = useState(false);
     try {
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/timings/?branch=${branchId}`);
       console.log('Full response:', response.data);
-    
+
       if (response.data && response.data.length > 0) {
         const timings = response.data[0].timing_json || [];
       setClinicTimings(timings);
-      
+
         console.log('Clinic timings loaded:', timings);
-        
+
          const sundayTiming = timings.find(timing => timing.day === 'Sunday');
         if (sundayTiming) {
         console.log('Sunday timing found:', sundayTiming);
@@ -498,7 +556,7 @@ const [_loadingLastCase, setLoadingLastCase] = useState(false);
         console.log('No Sunday timing found');
       }
     }
-  
+
     } catch (error) {
       console.error('Error fetching clinic timings:', error);
     } finally {
@@ -517,7 +575,7 @@ useEffect(() => {
     clinicTimings.forEach(timing => {
       console.log(`Day: ${timing.day}, is_open: ${timing.is_open}, isOpen: ${timing.isOpen}`);
     });
-    
+
     const sundayTiming = clinicTimings.find(timing => timing.day === 'Sunday');
     console.log('Sunday timing details:', sundayTiming);
     if (sundayTiming) {
@@ -532,21 +590,21 @@ useEffect(() => {
     console.log('No clinic timings available, assuming open');
     return true;
   }
-  
-    
+
+
     const dayName = date.format('dddd');
     const dayTiming = clinicTimings.find(timing => timing.day === dayName);
      console.log(`Checking ${dayName}:`, dayTiming);
-  
+
   if (!dayTiming) {
     console.log(`No timing found for ${dayName}, assuming open`);
     return true;
   }
-  
- 
+
+
 const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   console.log(`Clinic is ${isClosed ? 'CLOSED' : 'OPEN'} on ${dayName}`);
-  
+
   return !isClosed;
 }, [clinicTimings]);
 
@@ -580,17 +638,95 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     } finally {
       setEmrSettingsLoading(false);
     }
-  }
+  };
+
+  const fetchMedicalHistoryConfig = useCallback(async () => {
+    if (!selectedDoctor) return;
+    setMedicalHistoryConfigLoading(true);
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/medical-history-config/${selectedDoctor}/`);
+      setMedicalHistoryConfig(response.data);
+      return response.data;
+    } catch (error) {
+      console.warn("Medical history config not found, using defaults:", error);
+      setMedicalHistoryConfig(null);
+      return null;
+    } finally {
+      setMedicalHistoryConfigLoading(false);
+    }
+  }, [selectedDoctor]);
+
+  const fetchVitalSettingsConfig = useCallback(async () => {
+    if (!selectedDoctor) return;
+    setVitalSettingsConfigLoading(true);
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/vital-settings-config/${selectedDoctor}/`);
+      setVitalSettingsConfig(response.data?.vital_rows || null);
+      return response.data;
+    } catch (error) {
+      console.warn("Vital settings config not found, using defaults:", error);
+      setVitalSettingsConfig(null);
+      return null;
+    } finally {
+      setVitalSettingsConfigLoading(false);
+    }
+  }, [selectedDoctor]);
+
+  const fetchMedicalHistoryCategories = useCallback(async () => {
+    if (!selectedDoctor) return;
+    setMedicalHistoryCategoriesLoading(true);
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/medical-history-categories/${selectedDoctor}/`);
+      setMedicalHistoryCategories(response.data?.categories || null);
+      return response.data;
+    } catch (error) {
+      console.warn("Medical history categories not found, using defaults:", error);
+      setMedicalHistoryCategories(null);
+      return null;
+    } finally {
+      setMedicalHistoryCategoriesLoading(false);
+    }
+  }, [selectedDoctor]);
+
+  const fetchCalculatorConfig = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/calculator-config/${selectedDoctor}/`);
+      if (response.data?.calculators && Array.isArray(response.data.calculators)) {
+        setCalculatorConfigs(response.data.calculators);
+      }
+      return response.data;
+    } catch (error) {
+      console.warn("Calculator config not found, using defaults:", error);
+      return null;
+    }
+  }, [selectedDoctor]);
+
+  const fetchFrontendConfig = useCallback(async () => {
+    setFrontendConfigLoading(true);
+    try {
+      const response = await axios.get('/apiV1/frontend-config/');
+      if (response.data) {
+        setFrontendConfig(response.data);
+      }
+      return response.data;
+    } catch (error) {
+      console.warn("Frontend config not found, using defaults:", error);
+      setFrontendConfig(null);
+      return null;
+    } finally {
+      setFrontendConfigLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (selectedDoctor) {
-      fetchEMRSettings()
-        .then(settings => {
-          console.log("EMR settings loaded:", settings);
-        })
-        .catch(error => {
-          console.error("Failed to load EMR settings:", error);
-        });
+      fetchEMRSettings();
+      fetchMedicalHistoryConfig();
+      fetchVitalSettingsConfig();
+      fetchMedicalHistoryCategories();
+      fetchCalculatorConfig();
+      fetchFrontendConfig();
     }
   }, [selectedDoctor]);
 
@@ -715,7 +851,6 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [diagnosisTagList, setDiagnosisTagList] = useState([]);
   const [diagnosisFile, setDiagnosisFile] = useState([]);
   const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
-  
 
 
   const initialPrescription = [
@@ -748,7 +883,6 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   );
   const [value, setValue] = useState("");
   const [firstSuggestion, setFirstSuggestion] = useState(null);
-  // const [medicineSearching, setMedicineSearching] = useState(false);
   const [rowCount, setRowCount] = useState(0);
 
   const [files, setFiles] = useState([]);
@@ -806,9 +940,13 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [selectedComplaintGroups, setSelectedComplaintGroups] = useState([]);
   const [selectedFindingGroups, setSelectedFindingGroups] = useState([]);
   const [selectedDiagnosisGroups, setSelectedDiagnosisGroups] = useState([]);
+  const [selectedInvestigationGroups, setSelectedInvestigationGroups] = useState([]);
+  const [selectedAdviceGroups, setSelectedAdviceGroups] = useState([]);
   const [customComplaintGroups, setCustomComplaintGroups] = useState([]);
   const [customFindingGroups, setCustomFindingGroups] = useState([]);
   const [customDiagnosisGroups, setCustomDiagnosisGroups] = useState([]);
+  const [customInvestigationGroups, setCustomInvestigationGroups] = useState([]);
+  const [customAdviceGroups, setCustomAdviceGroups] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
   const [_smartSuggestions, _setSmartSuggestions] = useState(null);
 
@@ -820,7 +958,29 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
   const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     DEFAULT_VITAL_SETTING_ROWS.map((row) => ({ ...row }))
   );
+
+  useEffect(() => {
+    if (vitalSettingsConfig && Array.isArray(vitalSettingsConfig) && vitalSettingsConfig.length > 0) {
+      setVitalSettingRows(vitalSettingsConfig);
+    }
+  }, [vitalSettingsConfig]);
+
   const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
+
+  const [calculatorConfigs, setCalculatorConfigs] = useState([
+    { id: "bmi", label: "BMI", visible: true },
+    { id: "bsa", label: "BSA", visible: true },
+    { id: "edo", label: "EDO", visible: false },
+    { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
+    { id: "quicki", label: "Quicki", visible: false },
+    { id: "child", label: "Child", visible: false },
+    { id: "meld", label: "Meld", visible: false },
+    { id: "egfr", label: "eGFR (CKD-EPI 2021)", visible: false },
+  ]);
+
+  const [frontendConfig, setFrontendConfig] = useState(null);
+  const [frontendConfigLoading, setFrontendConfigLoading] = useState(false);
+
   const [nameModal, setNameModal] = useState(false);
   const [medicineNameModal, setMedicineNameModal] = useState(false);
   const [createGroupModal, setCreateGroupModal] = useState({ open: false, section: null });
@@ -900,6 +1060,18 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     setComplaintsGroupsMenuOpen(false);
   }, []);
 
+  const toggleInvestigationGroupSelection = useCallback((group) => {
+    setSelectedInvestigationGroups((prev) =>
+      prev[0] === group ? [] : [group]
+    );
+  }, []);
+
+  const toggleAdviceGroupSelection = useCallback((group) => {
+    setSelectedAdviceGroups((prev) =>
+      prev[0] === group ? [] : [group]
+    );
+  }, []);
+
   const toggleFindingGroupSelection = useCallback((group) => {
     setSelectedFindingGroups((prev) =>
       prev[0] === group ? [] : [group]
@@ -938,6 +1110,10 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
       setCustomFindingGroups((prev) => [...prev, groupName]);
     } else if (section === "Diagnosis") {
       setCustomDiagnosisGroups((prev) => [...prev, groupName]);
+    } else if (section === "Investigation") {
+      setCustomInvestigationGroups((prev) => [...prev, groupName]);
+    } else if (section === "Advice") {
+      setCustomAdviceGroups((prev) => [...prev, groupName]);
     }
     message.success(`${groupName} group created successfully`);
     closeCreateGroupModal();
@@ -965,14 +1141,28 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     ]);
   }, []);
 
-  const saveVitalSettingsDraft = useCallback(() => {
+  const saveVitalSettingsDraft = useCallback(async () => {
     if (vitalSettingsDraftRows.length) {
       setVitalSettingRows(vitalSettingsDraftRows.map((row) => ({ ...row })));
     }
+
+    try {
+      await axios.post(`https://apidemo.welldonehealth.in/apiV1/calculator-config/${selectedDoctor}/`, {
+        calculators: calculatorConfigs
+      });
+      message.success("Calculator settings saved successfully");
+    } catch (error) {
+      console.warn("Failed to save calculator config:", error);
+    }
+
     setVitalSettingsModalOpen(false);
-  }, [vitalSettingsDraftRows]);
+  }, [vitalSettingsDraftRows, calculatorConfigs, selectedDoctor]);
+
+  const AI_FEATURES_ENABLED = true;
 
   const fetchSmartSuggestions = useCallback(() => {
+    if (!AI_FEATURES_ENABLED) return;
+
     if (smartSuggestDebounceRef.current) {
       clearTimeout(smartSuggestDebounceRef.current);
     }
@@ -1069,11 +1259,11 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
             const newMedicineChips = response.data.suggested_medicines.map((name, idx) => ({
               value: name,
               label: name,
-              data: { 
-                id: `smart-med-${idx}`, 
-                product_name: name, 
-                drug_name: name, 
-                _isSmart: true 
+              data: {
+                id: `smart-med-${idx}`,
+                product_name: name,
+                drug_name: name,
+                _isSmart: true
               },
             }));
             setPreLoadedPresMedicineList(newMedicineChips);
@@ -1150,16 +1340,16 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   const id = each?.id;
   const severityData = id != null ? symptomSeverityData?.[id] : undefined;
   const name = each?.symptomes || each?.label || each?.name || '';
- 
+
   if (!severityData || Object.keys(severityData).length === 0) return name;
- 
-  const hasValidSeverityData = 
+
+  const hasValidSeverityData =
     (severityData?.facing_since && severityData.facing_since.trim() !== '') ||
     (severityData?.severity && severityData.severity.trim() !== '') ||
     (severityData?.note && severityData.note.trim() !== '');
-  
+
   if (!hasValidSeverityData) return name;
- 
+
   const parts = [];
   if (severityData?.facing_since && severityData.facing_since.trim() !== '') {
     parts.push(`Suffering since ${severityData.facing_since} days`);
@@ -1170,10 +1360,10 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   if (severityData?.note && severityData.note.trim() !== '') {
     parts.push(`Note: ${severityData.note}`);
   }
-  
+
   return parts.length > 0 ? `${name} (${parts.join(', ')})` : name;
 }),
-      
+
         symptoms_json: (selectedSymptoms || [])
           .map(each => {
             const id = each?.id;
@@ -1201,12 +1391,10 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         })).filter(s => s.id),
       observation: [],
       observation_str: [findings || []],
-     
+
       findings: findings || [],
       findings_data: findings || [],
       observations: observations || [],
-      //observations_data: observations || [],
-      //observations_data: [observations] || [[]],
       observations_data: observations || [[]],
         summary: (summaries || []).join(" "),
         lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
@@ -1264,7 +1452,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       console.warn('Failed to build draft payload', e);
       return null;
     }
-  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, getFollowUpDisplayText]); // Added getFollowUpDisplayText to dependencies
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, getFollowUpDisplayText]);
 
   const hydrateFromDraft = useCallback((draft) => {
     if (!draft) return;
@@ -1364,9 +1552,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         setSelectedDiagnosis(mergedDx);
       }
 
-      // if (Array.isArray(draft.observation_str)) {
-      //   const flat = draft.observation_str.flat().filter(Boolean);
-      //   setFindings(flat); // Updated from setObservations
       if (Array.isArray(draft.observation_str)) {
       const flat = draft.observation_str.flat().filter(Boolean);
       setFindings(flat);
@@ -1384,7 +1569,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     else if (Array.isArray(draft.observations_data)) {
       setObservations(draft.observations_data);
     }
-      
+
       if (typeof draft.summary === 'string') {
         const parts = draft.summary?.length ? [draft.summary] : [];
         setSummaries(parts);
@@ -1440,7 +1625,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
               const num = parseInt(unitMatch[1], 10);
               const unitRaw = unitMatch[2].toLowerCase();
               const unit = unitRaw.endsWith('s') ? unitRaw : `${unitRaw}s`;
-              const label = `${num} ${unit.charAt(0).toUpperCase()}${unit.slice(1)}`; // e.g., "3 Months"
+              const label = `${num} ${unit.charAt(0).toUpperCase()}${unit.slice(1)}`;
               const opt = (followupOptions || []).find(o => o?.label?.toLowerCase() === label.toLowerCase());
               if (opt) {
                 setSelectedFollowUp(opt.value);
@@ -1532,7 +1717,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     if (doctorId && patientId) {
       load('auto');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doctorId, patientId]);
 
   const saveDraft = useCallback(async () => {
@@ -1596,19 +1780,19 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      
+
       if (!branchId || !doctorId) {
         message.error("Branch ID or Doctor ID not found");
         return false;
       }
-      
+
       const payload = {
         advice: adviceText,
-        description: "", // We don't have a description in the input, so send empty
+        description: "",
         branch: parseInt(branchId),
         doctor: parseInt(doctorId)
       };
-      
+
       await axios.post('https://apidemo.welldonehealth.in/apiV1/advice-catlog/', payload);
       return true;
     } catch (error) {
@@ -1621,19 +1805,19 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      
+
       if (!branchId || !doctorId) {
         message.error("Branch ID or Doctor ID not found");
         return false;
       }
-      
+
       const payload = {
         instruction: instructionText,
-        description: "", // We don't have a description in the input, so send empty
+        description: "",
         branch: parseInt(branchId),
         doctor: parseInt(doctorId)
       };
-      
+
       await axios.post('https://apidemo.welldonehealth.in/apiV1/instruction-catlog/', payload);
       return true;
     } catch (error) {
@@ -1661,7 +1845,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           const exactMatch = existingResponse.data.find(
             item => item.symptomes.trim().toLowerCase() === findingText.trim().toLowerCase()
           );
-          
+
           if (exactMatch) {
             console.log('Finding already exists in backend:', exactMatch);
             return exactMatch;
@@ -1709,18 +1893,17 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
 const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
   try {
     const existingByName = labTest.some(
-      test => test.name && diagnosticText && 
+      test => test.name && diagnosticText &&
               test.name.toLowerCase() === diagnosticText.toLowerCase()
     );
-    
+
     if (existingByName) {
       message.info('This diagnostic test is already added');
       return false;
     }
 
-    // Get branch ID from localStorage
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-    
+
     if (!branchId) {
       message.error('Branch ID not found');
       return false;
@@ -1751,7 +1934,7 @@ const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
         ...prev.filter(item => item.data?.id !== response.data.id)
       ]);
     }
-    
+
     return true;
   } catch (error) {
     console.error('Failed to save diagnostic test:', error);
@@ -1770,7 +1953,7 @@ const handleSaveNewDiagnostic = useCallback(async () => {
   const isDuplicate = labTest.some(
     test => test.name && test.name.toLowerCase() === diagnosticText.toLowerCase()
   );
-  
+
   if (isDuplicate) {
     message.info('This diagnostic test is already added');
     setDiagnosticSearchField("");
@@ -1802,7 +1985,7 @@ const handleDiagnosticSearch = useCallback(async (searchText) => {
   setDiagnosticSearchLoading(true);
   try {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-    
+
     if (!branchId) {
       console.error('Branch ID not found');
       setDiagnosticSearchOptions([]);
@@ -1854,7 +2037,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     const newTimeout = setTimeout(() => {
       handleDiagnosticSearch(value);
     }, 500);
-    
+
     setDiagnosticSearchTimeout(newTimeout);
   } else {
     setDiagnosticSearchOptions([]);
@@ -1865,17 +2048,17 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       try {
         const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
         const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-        
+
         if (!doctorId || !branchId) return;
-        
+
         const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
-            branch: branchId  // Add branch parameter
+            branch: branchId
           }
         });
-        
+
         if (response.data) {
           setRecentAdvice(response.data);
         }
@@ -1889,17 +2072,17 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       try {
         const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
         const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-        
+
         if (!doctorId || !branchId) return;
-        
+
         const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
-            branch: branchId  // Add branch parameter
+            branch: branchId
           }
         });
-        
+
         if (response.data) {
           setRecentInstructions(response.data);
         }
@@ -1923,20 +2106,20 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     try {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
+
       if (!doctorId || !branchId) {
         setAdviceSearchOptions([]);
         return;
       }
-      
+
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
-          branch: branchId  // Add branch parameter
+          branch: branchId
         }
       });
-      
+
       if (response.data && Array.isArray(response.data)) {
         const existingAdvice = new Set(advice.map(item => item.toLowerCase()));
         const options = response.data
@@ -1946,7 +2129,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
             label: item.advice,
             data: item
           }));
-        
+
         setAdviceSearchOptions(options);
       } else {
         setAdviceSearchOptions([]);
@@ -1969,22 +2152,21 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     try {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
+
       if (!doctorId || !branchId) {
         setInstructionSearchOptions([]);
         return;
       }
-      
+
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
-          branch: branchId  // Add branch parameter
+          branch: branchId
         }
       });
-      
+
       if (response.data && Array.isArray(response.data)) {
-        // Filter out already added instructions and create options
         const existingInstructions = new Set(instruction.map(item => item.toLowerCase()));
         const options = response.data
           .filter(item => item.instruction && !existingInstructions.has(item.instruction.toLowerCase()))
@@ -1993,7 +2175,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
             label: item.instruction,
             data: item
           }));
-        
+
         setInstructionSearchOptions(options);
       } else {
         setInstructionSearchOptions([]);
@@ -2008,7 +2190,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
   const saveAdvice = useCallback(async (e) => {
     if (e) e.preventDefault();
-    
+
     const adviceText = adviceSearchField.trim();
     if (!adviceText) {
       message.warning('Please enter advice text');
@@ -2040,84 +2222,72 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
   const saveInstruction = useCallback(async (e) => {
     if (e) e.preventDefault();
-    
+
     const instructionText = instructionSearchField.trim();
     if (!instructionText) {
       message.warning('Please enter instruction text');
       return;
     }
 
-    // Check if already in the current instruction list
     if (instruction.some(item => item.toLowerCase() === instructionText.toLowerCase())) {
       message.info('This instruction is already added');
       setInstructionSearchField("");
       return;
     }
 
-    // setSavingInstruction(true);
     try {
       const success = await saveInstructionToBackend(instructionText);
       if (success) {
-        // Add to current instruction list
         setInstruction(prev => [...prev, instructionText]);
         setInstructionSearchField("");
         setInstructionSearchOptions([]);
         message.success('Instruction added successfully!');
 
-        // Trigger cascading AI prediction for remaining fields
         triggerCascadingPredictionRef.current?.('instructions');
       }
     } catch (error) {
       console.error('Error saving instruction:', error);
       message.error('Failed to save instruction');
     } finally {
-      // setSavingInstruction(false);
     }
   }, [instructionSearchField, instruction, saveInstructionToBackend]);
 
-  // Enhanced advice search with better debouncing
   const handleAdviceSearchChange = useCallback((value) => {
     setAdviceSearchField(value);
-    
-    // Clear existing timeout
+
     if (adviceSearchTimeout) {
       clearTimeout(adviceSearchTimeout);
     }
-    
-    // Set new timeout for search
+
     if (value && value.trim().length >= 2) {
       const newTimeout = setTimeout(() => {
         handleAdviceSearch(value);
-      }, 500); // Increased debounce time to 500ms
-      
+      }, 500);
+
       setAdviceSearchTimeout(newTimeout);
     } else {
       setAdviceSearchOptions([]);
     }
   }, [adviceSearchTimeout, handleAdviceSearch]);
 
-  // Enhanced instruction search with better debouncing
   const handleInstructionSearchChange = useCallback((value) => {
     setInstructionSearchField(value);
-    
-    // Clear existing timeout
+
     if (instructionSearchTimeout) {
       clearTimeout(instructionSearchTimeout);
     }
-    
-    // Set new timeout for search
+
     if (value && value.trim().length >= 2) {
       const newTimeout = setTimeout(() => {
         handleInstructionSearch(value);
-      }, 500); // Increased debounce time to 500ms
-      
+      }, 500);
+
       setInstructionSearchTimeout(newTimeout);
     } else {
       setInstructionSearchOptions([]);
     }
   }, [instructionSearchTimeout, handleInstructionSearch]);
 
-  // Cleanup timeouts on component unmount
   useEffect(() => {
     return () => {
       if (adviceSearchTimeout) {
@@ -2137,7 +2307,8 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         let template = storedPatient?.template;
         handleSelectTemplate(template);
       }
-      fetchVitals();
+      fetchPatientVitals();
+      fetchPatientInvestigations();
       fetchMostUsedSymptom({
         frequent: true,
         doctor_id: dataValue?.dataState?.selectedDoctor,
@@ -2156,7 +2327,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   const toggleSubSection = (sectionName) => {
     setOpenSubSections((prev) => {
       const next = new Set(prev);
-      // Only open if not already open; closing only via X button (closeSubSection)
       if (!next.has(sectionName)) {
         next.add(sectionName);
       }
@@ -2235,17 +2405,18 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       setShowAddQuestionModal(true);
       return;
     }
-    // Open AddNewQuestionModal for new categories
     const categoryMap = {
       "Medical Problems": "medicalProblems",
       "Surgical History": "surgicalHistory",
       "Family History": "familyHistory",
+      "Lifestyle": "lifestyle",
       "Life style": "lifestyle",
-      "Social and Behavioral History": "lifestyle",
       "Other specified Disease": "other",
+      "Risk Factors": "riskFactor",
       "Risk factor": "riskFactor",
-      "Travel History": "other",
+      "Allergies": "allergies",
       "Other Medical History": "other",
+      "Custom Questions": "custom",
       "Custom questions": "custom"
     };
     if (categoryMap[item]) {
@@ -2359,17 +2530,12 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return { id: each?.id, symptomes: each?.symptoms };
     });
     const symptom_severity_data = template?.symptom_severity_data ?? [];
-    //let observationValues = template?.observation_str?.flat();
-     // FIX: Safely handle observation_str data
   let observationValues = [];
   if (template?.observation_str) {
     try {
-      // Handle different possible formats for observation_str
       if (Array.isArray(template.observation_str)) {
-        // If it's already an array, flatten it safely
         observationValues = template.observation_str.flat().filter(Boolean);
       } else if (typeof template.observation_str === 'string') {
-        // If it's a string, try to parse it or use as single value
         observationValues = [template.observation_str];
       }
     } catch (error) {
@@ -2377,8 +2543,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       observationValues = [];
     }
   }
-  
-  // FIX: Also check for findings data as fallback
+
   if (observationValues.length === 0 && template?.findings) {
     if (Array.isArray(template.findings)) {
       observationValues = [...template.findings];
@@ -2388,7 +2553,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }
     setSelectedSymptoms([...selectedSymptoms, ...symptomValues]);
     setSymptomSeverityData(symptom_severity_data);
-    setFindings([...findings, ...observationValues]); // Updated from setObservations
+    setFindings([...findings, ...observationValues]);
     setSelectedDiagnosis([...diagnosisValues]);
     if (template?.summary?.trim()?.length > 0) {
       setSummaries([...summaries, template?.summary]);
@@ -2419,9 +2584,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         type: each?.drug_form,
         composition_name: each?.composition_name,
         number_of_tablets: null,
-        frequency: each?.additional?.frequency_obj?.title || "", // Use title
+        frequency: each?.additional?.frequency_obj?.title || "",
         frequency_obj: each?.additional?.frequency_obj,
-        Intake: each?.additional?.Intake_obj?.title || "", // Use title
+        Intake: each?.additional?.Intake_obj?.title || "",
         Intake_obj: each?.additional?.Intake_obj,
         durationNumber: each?.additional?.durationNumber,
         duration: each?.additional?.duration ?? "Days(s)",
@@ -2434,7 +2599,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         route_obj: "",
       };
     });
-    // Filter out medicines already present by id
     const existingIds = new Set((prescription || []).map((m) => m?.id));
     const newValues = (medicineValues || []).filter((m) => !existingIds.has(m?.id));
     if (newValues.length === 0) {
@@ -2456,9 +2620,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         type: each?.drug_form,
         composition_name: each?.composition_name,
         number_of_tablets: null,
-        frequency: each?.additional?.frequency_obj?.title || "", // Use title
+        frequency: each?.additional?.frequency_obj?.title || "",
         frequency_obj: each?.additional?.frequency_obj,
-        Intake: each?.additional?.Intake_obj?.title || "", // Use title
+        Intake: each?.additional?.Intake_obj?.title || "",
         Intake_obj: each?.additional?.Intake_obj,
         durationNumber: each?.additional?.durationNumber,
         duration: each?.additional?.duration ?? "Days(s)",
@@ -2471,7 +2635,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         route_obj: "",
       };
     });
-    // Filter out medicines already present by id
     const existingIds = new Set((prescription || []).map((m) => m?.id));
     const newValues = (medicineValues || []).filter((m) => !existingIds.has(m?.id));
     if (newValues.length === 0) {
@@ -2485,43 +2648,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }
 
-  function fetchVitals() {
-    axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${JSON.parse(sessionStorage.getItem('patientData'))?.id}/`).then((res) => {
-      const d = res.data;
-      setVitalSign((prev) => ({
-        ...prev,
-        weight: d?.weight ?? prev.weight,
-        weight_unit: d?.weight_unit || prev.weight_unit || "kg",
-        high_bp: d?.high_bp ?? prev.high_bp,
-        low_bp: d?.low_bp ?? prev.low_bp,
-        temperature: d?.temperature ?? prev.temperature,
-        temperature_unit: d?.temperature_unit || prev.temperature_unit || "f",
-        pulse: d?.pulse ?? prev.pulse,
-        respiratory_rate: d?.respiratory_rate ?? prev.respiratory_rate,
-        height: d?.height ?? prev.height,
-        height_unit: d?.height_unit || prev.height_unit || "cm",
-        menstrual: d?.menstrual ?? prev.menstrual,
-        glucose_level: d?.glucose_level ?? prev.glucose_level,
-        blood_group: d?.blood_group ?? prev.blood_group,
-        referred_by: d?.referred_by ?? prev.referred_by ?? null,
-        medical_history: d?.medical_history ?? prev.medical_history ?? null,
-        allergy: d?.allergy ?? prev.allergy ?? null,
-        spo2: d?.spo2 ?? prev.spo2,
-        bp_unit: d?.bp_unit || prev.bp_unit || "MMHG",
-        bp_position: (d?.bp_position === "Sitting" ? "Seating" : d?.bp_position) || prev.bp_position || "Standing",
-        head_circumference: d?.head_circumference ?? prev.head_circumference,
-        waist: d?.waist ?? prev.waist,
-        hip: d?.hip ?? prev.hip,
-        bmi: d?.bmi ?? prev.bmi,
-        bmi_unit: (d?.bmi_unit === "KG./2" ? "KG/2" : d?.bmi_unit) || prev.bmi_unit || "KG/2",
-        bsa: d?.bsa ?? prev.bsa,
-        bsa_unit: d?.bsa_unit || prev.bsa_unit || "M2",
-        lmp: d?.lmp ?? prev.lmp,
-        edo: d?.edo ?? prev.edo,
-      }));
-    });
-  }
-  
+
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (value?.length > 2) {
@@ -2529,11 +2656,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when value changes
+    return () => clearTimeout(debounceTimer);
   }, [value]);
 
   const handleSearch = useCallback((searchText) => {
-    // setMedicineSearching(true);
     const params = {
       doctor_id: dataValue?.dataState?.selectedDoctor,
     };
@@ -2556,11 +2682,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       })
       .catch((err) => console.log(err))
       .finally(() => {
-        // setMedicineSearching(false);
       });
   }, [dataValue?.dataState?.selectedDoctor]);
 
-  // Update first suggestion when medicine options change
   useEffect(() => {
     if (options && options.length > 0 && value && value.length > 0) {
       const firstMatch = options.find(option =>
@@ -2580,8 +2704,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     .then((res) => {
       const options = res?.data
         ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-        // Sort alphabetically by symptom name
-        // ?.sort((a, b) => a.symptomes.localeCompare(b.symptomes))
         ?.sort((a, b) => a.symptomes.toLowerCase().localeCompare(b.symptomes.toLowerCase()))
         ?.map((each) => {
           return {
@@ -2610,7 +2732,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       .catch((err) => console.log(err));
   }
 
-  // Helper function to check if a drug is a duplicate
   const isDrugDuplicate = useCallback((newDrug, existingDrugs) => {
     return existingDrugs.some(drug => {
       const sameName = (drug.drug_name || '').toLowerCase() === (newDrug.drug_name || '').toLowerCase();
@@ -2620,25 +2741,22 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     });
   }, []);
 
-  // Update the onMedicineSelect function
   const onMedicineSelect = useCallback((selectedValue, selectedDrug) => {
     setMedicineSerchValue("");
     setValue(selectedValue);
     const selId = selectedDrug?.data?.id;
 
-    // Extract the frequency title from frequency_obj, not the ID
     const frequencyTitle = selectedDrug?.data?.additional?.frequency_obj?.title || "";
-    
-    // Create the new drug object
+
     const newDrug = {
       id: selId,
       drug_name: selectedValue,
       type: selectedDrug?.data?.drug_form,
       composition_name: selectedDrug?.data?.composition_name,
       number_of_tablets: null,
-      frequency: frequencyTitle, // Use the title here, not the ID
+      frequency: frequencyTitle,
       frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
-      Intake: selectedDrug?.data?.additional?.Intake_obj?.title || "", // Also use title for Intake
+      Intake: selectedDrug?.data?.additional?.Intake_obj?.title || "",
       Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
       durationNumber: selectedDrug?.data?.additional?.durationNumber,
       duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
@@ -2651,7 +2769,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       route_obj: "",
     };
 
-    // Check for duplicate drug by name, type, and composition
     if (isDrugDuplicate(newDrug, prescription)) {
       message.info("This drug with the same details is already added.");
       setValue("");
@@ -2659,7 +2776,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
-    // Also check by ID for additional safety
     const existsById = prescription.some(m => m?.id === selId);
     if (existsById) {
       message.info('Medicine already added');
@@ -2668,21 +2784,17 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
-    // Add the drug if no duplicates found
     setPrescription([...prescription, newDrug]);
     const nextIds = new Set([...prescriptionIds, selId]);
     setPrescriptionIds(Array.from(nextIds));
     setValue("");
     setOptions([]);
 
-    // Auto-advance: open Investigations accordion as next step
     setOpenSubSections(prev => new Set([...prev, 'investigations']));
 
-    // Trigger cascading AI prediction for remaining fields
     triggerCascadingPredictionRef.current?.('medicines');
   }, [isDrugDuplicate, prescription, prescriptionIds]);
 
-  // Update the addDrugHandler function
   const addDrugHandler = useCallback(async (values) => {
     const { selectedBranch } = dataValue?.dataState;
     const formData = new FormData();
@@ -2703,17 +2815,16 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
     try {
       const res = await axios.post("apiV1/branch-medicine-catlog/", formData);
-      
-      // Create the new drug object
+
       const newDrug = {
         id: res?.data?.id,
         drug_name: res?.data?.product_name,
         type: res?.data?.drug_form,
         composition_name: res?.data?.composition_name,
         number_of_tablets: null,
-        frequency: res?.data?.additional?.frequency_obj?.title || "", // Use title, not ID
+        frequency: res?.data?.additional?.frequency_obj?.title || "",
         frequency_obj: res?.data?.additional?.frequency_obj,
-        Intake: res?.data?.additional?.Intake_obj?.title || "", // Use title, not ID
+        Intake: res?.data?.additional?.Intake_obj?.title || "",
         Intake_obj: res?.data?.additional?.Intake_obj,
         durationNumber: res?.data?.additional?.durationNumber,
         duration: res?.data?.additional?.duration ?? "Days(s)",
@@ -2726,18 +2837,16 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         route_obj: "",
       };
 
-      // Check for duplicate drug by name, type, and composition
       if (isDrugDuplicate(newDrug, prescription)) {
         message.info("This drug with the same details is already added.");
         onAddNewDrugDrawerClose();
         return;
       }
 
-      // Add the drug if no duplicates found
       setPrescription([...prescription, newDrug]);
       const nextIds = new Set([...prescriptionIds, res?.data?.id]);
       setPrescriptionIds(Array.from(nextIds));
-      
+
       message.success("Drug added successfully!");
       onAddNewDrugDrawerClose();
     } catch (error) {
@@ -2759,7 +2868,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   useEffect(() => {
     handleSearch();
   }, [handleSearch]);
-  
+
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (symptomFieldValue?.length > 2) {
@@ -2767,7 +2876,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+    return () => clearTimeout(debounceTimer);
   }, [symptomFieldValue]);
 
   useEffect(() => {
@@ -2781,10 +2890,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when symptomFieldValue changes
+    return () => clearTimeout(debounceTimer);
   }, [diagnosisField]);
 
-  // Handle findings search
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (findingsSearchField?.length > 2) {
@@ -2803,16 +2911,14 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
   setFindingsSearchLoading(true);
   try {
-    // Get branch ID from localStorage
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-    
+
     if (!branchId) {
       console.error('Branch ID not found in localStorage');
       setFindingsSearchOptions([]);
       return;
     }
 
-    // Updated API endpoint with branch ID and is_observation parameter
     const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
       params: {
         branch: parseInt(branchId),
@@ -2820,15 +2926,14 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         search: searchText
       }
     });
-    
-    // Map the response directly to options, preserving the order from the API
+
     const options = response?.data?.map((each, index) => ({
-      key: `finding-${index}`, // Add a key to preserve order
+      key: `finding-${index}`,
       value: each?.symptomes,
-      label: each?.symptomes, // Explicitly set label
+      label: each?.symptomes,
       data: each,
     }));
-    
+
     setFindingsSearchOptions(options);
   } catch (err) {
     console.error("Error fetching findings search results:", err);
@@ -2838,29 +2943,24 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }
 }, [dataValue?.dataState?.selectedBranch]);
 
-  // Function to save new finding to backend with duplicate check
   const saveNewFinding = useCallback(async () => {
     const findingText = findingsSearchField.trim();
     if (!findingText) return;
 
-    // Check for duplicates in a case-insensitive manner
     const isDuplicate = findings.some(
       existingFinding => existingFinding.trim().toLowerCase() === findingText.toLowerCase()
     );
-    
+
     if (isDuplicate) {
       message.warning("This finding already exists in the list");
       return;
     }
 
     try {
-      // Save to backend
       await saveFindingToBackend(findingText);
 
-      // Add to the findings list
       setFindings([...findings, findingText]);
 
-      // Clear the search field and options
       setFindingsSearchField("");
       setFindingsSearchOptions([]);
 
@@ -2871,24 +2971,21 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, [findings, findingsSearchField, saveFindingToBackend]);
 
   const onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
-  // Check if finding already exists by ID
   const findingExistsById = findings.some(
     finding => finding.id === selectedObj?.data?.id
   );
-  
-  // Check if finding already exists by name (case-insensitive)
+
   const findingNameExists = findings.some(
     finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
   );
-  
+
   if (findingExistsById || findingNameExists) {
     message.warning('This finding already exists in the list');
     setFindingsSearchField("");
     setFindingsSearchOptions([]);
     return;
   }
-  
-  // Add the finding if it's not a duplicate
+
   setFindings([...findings, selectedValue]);
   setFindingsSearchField("");
   setFindingsSearchOptions([]);
@@ -2901,7 +2998,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
     )
     .then((res) => {
-      // Get all symptoms from API response - API already returns them alphabetically
       const apiSymptoms = res?.data
         ?.filter((e) => !e.is_diagnosis && !e.is_observation)
         ?.map((each) => {
@@ -2911,9 +3007,8 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           };
         });
 
-      // Mark which symptoms are already selected
       const selectedSymptomIds = new Set(selectedSymptoms.map(s => s.id));
-      
+
       const options = apiSymptoms.map(symptom => ({
         ...symptom,
         isSelected: selectedSymptomIds.has(symptom.data.id),
@@ -2929,7 +3024,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
-    // If the selected option is marked as already selected, show message and return
     if (selectedObj?.isSelected) {
       message.info('This symptom is already added');
       setSymptomFieldValue("");
@@ -2937,41 +3031,36 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
-    // Check if symptom already exists by ID
     const symptomExists = selectedSymptoms.some(
       symptom => symptom.id === selectedObj?.data?.id
     );
-    
+
     if (symptomExists) {
       message.info('Symptom already added');
       setSymptomFieldValue("");
       setSymptomOptions([]);
       return;
     }
-    
-    // Check if symptom already exists by name (case-insensitive)
+
     const symptomNameExists = selectedSymptoms.some(
       symptom => symptom.symptomes.toLowerCase() === selectedValue.toLowerCase()
     );
-    
+
     if (symptomNameExists) {
       message.info('Symptom already added');
       setSymptomFieldValue("");
       setSymptomOptions([]);
       return;
     }
-    
-    // Add the symptom if it's not a duplicate
+
     setSymptomFieldValue(selectedValue);
     setSymptoms([...symptoms, selectedValue]);
     setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
 
-    // Auto-advance: open Findings accordion as next step
     setOpenSubSections(prev => new Set([...prev, 'findings']));
 
-    // Fetch related diagnosis and observations
     fetchPrefilledDiagnosis({
       is_diagnosis: true,
       symptomes_fk: selectedObj?.data?.id,
@@ -2983,7 +3072,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       branch: dataValue?.dataState?.selectedBranch,
     });
 
-    // Trigger cascading AI prediction for remaining fields
     triggerCascadingPredictionRef.current?.('symptoms');
   }, [selectedSymptoms, symptoms, dataValue?.dataState?.selectedBranch]);
 
@@ -3022,236 +3110,14 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       .finally(() => { });
   }
 
-  //   // ==========================================
-  // // AI MODEL PREDICTION INTEGRATION
-  // // ==========================================
 
-  // // 1. HELPER FUNCTION (Must be defined BEFORE fetchAIRecommendations)
-  // const getDoctorSpecialtyText = async (doctorDetails) => {
-  //   if (!doctorDetails) return "";
-
-  //   // If we already have the string name, return it
-  //   if (typeof doctorDetails.practice_specialty === 'string') {
-  //     return doctorDetails.practice_specialty;
-  //   }
-
-  //   // If we have an ID, fetch name from catalog
-  //   const specialtyId = doctorDetails.practice_specialty;
-  //   if (specialtyId && typeof specialtyId === 'number') {
-  //     try {
-  //       const res = await axios.get(`https://apidemo.welldonehealth.in/apiV1/practice-specialty/`);
-  //       const specialtyObj = res.data.find(s => s.id === specialtyId);
-  //       return specialtyObj ? specialtyObj.specialty : "";
-  //     } catch (error) {
-  //       console.warn("Failed to fetch doctor specialty:", error);
-  //       return "";
-  //     }
-  //   }
-  //   return "";
-  // };
-
-  // // 2. MAIN FUNCTION
-  // const fetchAIRecommendations = useCallback(async () => {
-  //   if (!patient?.id || !selectedDoctor) return;
-
-  //   try {
-  //     // -----------------------------------------------------
-  //     // 1. FETCH PATIENT DATA
-  //     // -----------------------------------------------------
-  //     const patientRes = await axios.get(`https://apidemo.welldonehealth.in/apiV1/patient/${patient.id}/`);
-  //     const pData = patientRes.data;
-
-  //     // --- FIX: patient_blood_group ---
-  //     const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "") 
-  //       ? pData.blood_group 
-  //       : "o+";
-
-  //     const patientGender = (pData?.gender?.toLowerCase() === 'female') ? 'female' : 'male';
-  //     const patientAge = parseInt(pData?.age) || 20;
-  //     const patientCity = pData?.city || "";
-
-  //     // -----------------------------------------------------
-  //     // 2. PREPARE DOCTOR DATA
-  //     // -----------------------------------------------------
-  //     const docDetails = selectedDoctorDetails || {};
-      
-  //     // --- FIX: doctor_practice_specialty ---
-  //     let specialtyText = await getDoctorSpecialtyText(docDetails);
-  //     if (!specialtyText || specialtyText.trim() === "") {
-  //       specialtyText = "General practitioner";
-  //     }
-
-  //     const doctorExperience = parseInt(docDetails?.total_experience) || 0;
-
-  //     // --- FIX: doctor_state ---
-  //     // const doctorState = (docDetails?.state && docDetails.state.trim() !== "") 
-  //     //   ? docDetails.state 
-  //     //   : "MAHARASHTRA";
-
-  //     const doctorState = docDetails?.state || "MAHARASHTRA";
-
-  //     const doctorCountry = docDetails?.country || "india";
-
-  //     // -----------------------------------------------------
-  //     // 3. PREPARE DATE DATA
-  //     // -----------------------------------------------------
-  //     const today = dayjs();
-  //     const monthStr = String(today.month() + 1);
-  //     const yearInt = today.year();
-  //     const dayOfWeekStr = String((today.day() + 6) % 7);
-
-  //     // -----------------------------------------------------
-  //     // 4. CONSTRUCT PAYLOAD
-  //     // -----------------------------------------------------
-  //     const payload = {
-  //       top_n: 10,
-  //       patient_gender: patientGender,
-  //       patient_age: patientAge,
-  //       patient_city: patientCity,
-  //       patient_blood_group: patientBloodGroup,
-  //       doctor_practice_specialty: specialtyText,
-  //       doctor_total_experience: doctorExperience,
-  //       doctor_state: doctorState,
-  //       doctor_country: doctorCountry,
-  //       month: monthStr,
-  //       year: yearInt,
-  //       dayofweek: dayOfWeekStr
-  //     };
-
-  //     console.log("Ã°Å¸Â¤â€“ Fetching AI Recommendations with payload:", payload);
-
-  //     // -----------------------------------------------------
-  //     // 5. POST REQUEST
-  //     // -----------------------------------------------------
-  //     const response = await axios.post(
-  //       'https://apidemo.welldonehealth.in/apiV1/emr-predictions/', 
-  //       payload, 
-  //       { timeout: 15000 }
-  //     );
-
-  //     const data = response.data;
-
-  //     // -----------------------------------------------------
-  //     // 6. MAP RESPONSE TO STATE VARIABLES
-  //     // -----------------------------------------------------
-      
-  //     // SYMPTOMS
-  //     if (data.symptoms && Array.isArray(data.symptoms)) {
-  //       const symptomOptions = data.symptoms.map(s => ({
-  //         value: s,
-  //         data: { symptomes: s, is_diagnosis: false, is_observation: false }
-  //       }));
-  //       setMostUsedSymptoms(symptomOptions);
-  //     }
-
-  //     // DIAGNOSIS
-  //     if (data.diagnosis && Array.isArray(data.diagnosis)) {
-  //       const diagnosisOptions = data.diagnosis.map(d => ({
-  //         value: d,
-  //         data: { symptomes: d, is_diagnosis: true }
-  //       }));
-  //       setPrefilledDiagnosis(diagnosisOptions);
-  //     }
-
-  //     // MEDICINES
-  //     if (data.medicines && Array.isArray(data.medicines)) {
-  //       const medOptions = data.medicines.map(m => ({
-  //         value: m,
-  //         label: m,
-  //         data: { product_name: m, id: null }
-  //       }));
-  //       setPreLoadedPresMedicineList(medOptions);
-  //       setOptions(medOptions);
-  //     }
-
-  //     // OBSERVATIONS / FINDINGS
-  //     if (data.observation && Array.isArray(data.observation)) {
-  //       const obsOptions = data.observation.map(o => ({
-  //         value: o,
-  //         data: { symptomes: o, is_observation: true }
-  //       }));
-  //       setPrefilledObservations(obsOptions);
-  //     }
-
-  //     // SUMMARY
-  //     if (data.summary && Array.isArray(data.summary)) {
-  //       const validSummaries = data.summary.filter(s => s && s.trim().length > 0);
-  //       if (validSummaries.length > 0) {
-  //           setSummaryTagList(validSummaries);
-  //       }
-  //     }
-
-  //     // ADVICE
-  //     if (data.advice && Array.isArray(data.advice)) {
-  //       const adviceData = data.advice.map(a => ({ advice: a }));
-  //       setRecentAdvice(adviceData);
-  //     }
-
-  //     // INSTRUCTIONS
-  //     if (data.instructions && Array.isArray(data.instructions)) {
-  //       const instructionData = data.instructions.map(i => ({ instruction: i }));
-  //       setRecentInstructions(instructionData);
-  //     }
-
-  //     // LAB TESTS
-  //     if (data.lab_test && Array.isArray(data.lab_test)) {
-  //       const labOptions = data.lab_test.map(l => ({
-  //         value: l,
-  //         data: { name: l, id: null }
-  //       }));
-  //       setMostUsedLabTests(labOptions);
-  //     }
-
-  //     console.log("Ã¢Å“â€¦ AI Recommendations loaded successfully.");
-
-  //   } catch (error) {
-  //     console.warn("Ã¢Å¡Â Ã¯Â¸Â AI Prediction failed or timed out, falling back to Catalog APIs.");
-      
-  //     // -----------------------------------------------------
-  //     // 7. FALLBACK LOGIC
-  //     // -----------------------------------------------------
-  //     if (patient?.id) {
-  //       fetchMostUsedSymptom({
-  //         frequent: true,
-  //         doctor_id: dataValue?.dataState?.selectedDoctor,
-  //       });
-  //       fetchMostUsedLabTests({
-  //         frequent: true,
-  //         doctor_id: dataValue?.dataState?.selectedDoctor,
-  //       });
-  //     }
-
-  //     const branchId = dataValue?.dataState?.selectedBranch;
-  //     const docId = dataValue?.dataState?.selectedDoctor;
-      
-  //     if (branchId && docId) {
-  //         axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
-  //            params: { frequent: true, doctor_id: docId, branch: branchId }
-  //         }).then(res => { if(res.data) setRecentAdvice(res.data); }).catch(() => {});
-
-  //         axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
-  //            params: { frequent: true, doctor_id: docId, branch: branchId }
-  //         }).then(res => { if(res.data) setRecentInstructions(res.data); }).catch(() => {});
-  //     }
-  //   }
-  // }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState]);
-
-
-
-    // ==========================================
-  // AI MODEL PREDICTION INTEGRATION
-  // ==========================================
-
-  // 1. HELPER FUNCTION (Must be defined BEFORE fetchAIRecommendations)
   const getDoctorSpecialtyText = async (doctorDetails) => {
     if (!doctorDetails) return "";
 
-    // If we already have the string name, return it
     if (typeof doctorDetails.practice_specialty === 'string') {
       return doctorDetails.practice_specialty;
     }
 
-    // If we have an ID, fetch name from catalog
     const specialtyId = doctorDetails.practice_specialty;
     if (specialtyId && typeof specialtyId === 'number') {
       try {
@@ -3266,10 +3132,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     return "";
   };
 
-  // 2. MAIN FUNCTION
-  // cascadingContext: { symptoms: [...], diagnosis: [...], medicines: [...], observation: [...], advice: [...], instructions: [...], lab_test: [...] }
-  // skipFields: Set of response keys to skip updating (e.g. the field just selected)
   const fetchAIRecommendations = useCallback(async (cascadingContext = null, skipFields = null) => {
+    if (!AI_FEATURES_ENABLED) return;
+
     if (!patient?.id || !selectedDoctor) return;
 
     const branchRaw = dataValue?.dataState?.selectedBranch;
@@ -3311,7 +3176,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
       if (branchRaw != null && branchRaw !== "" && docId) {
         axios
-          .get(`apiV1/advice-catlog/`, {
+          .get(`/apiV1/advice-catlog/`, {
             params: { frequent: true, doctor_id: docId, branch: branchRaw },
           })
           .then((res) => {
@@ -3320,7 +3185,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           .catch(() => {});
 
         axios
-          .get(`apiV1/instruction-catlog/`, {
+          .get(`/apiV1/instruction-catlog/`, {
             params: { frequent: true, doctor_id: docId, branch: branchRaw },
           })
           .then((res) => {
@@ -3336,15 +3201,11 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
 
     try {
-      // -----------------------------------------------------
-      // 1. FETCH PATIENT DATA
-      // -----------------------------------------------------
-      const patientRes = await axios.get(`apiV1/patient/${patient.id}/`);
+      const patientRes = await axios.get(`/apiV1/patient/${patient.id}/`);
       const pData = patientRes.data;
 
-      // --- FIX: patient_blood_group ---
-      const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "") 
-        ? pData.blood_group 
+      const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "")
+        ? pData.blood_group
         : "o+";
 
       const patientGender = (pData?.gender?.toLowerCase() === 'female') ? 'female' : 'male';
@@ -3352,8 +3213,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const patientCity = pData?.city || "";
 
       const docDetails = selectedDoctorDetails || {};
-      
-      // --- FIX: doctor_practice_specialty ---
+
       let specialtyText = await getDoctorSpecialtyText(docDetails);
       if (!specialtyText || specialtyText.trim() === "") {
         specialtyText = "General practitioner";
@@ -3366,7 +3226,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const today = dayjs();
       const _monthStr = String(today.month() + 1);
       const yearInt = today.year();
-      // Day.js day(): Sun=0, Mon=1, Tue=2, Wed=3, Thu=4, Fri=5, Sat=6
       const dayOfWeekInt = today.day();
       const monthInt = today.month() + 1;
 
@@ -3404,14 +3263,13 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
 
       const response = await axios.post(
-        `apiV1/emr-predictions/`,
+        `/apiV1/emr-predictions/`,
         payload,
         { timeout: 15000 }
       );
 
       const data = response.data;
 
-      // SYMPTOMS
       if (!skipFields?.has('symptoms') && data.symptoms && Array.isArray(data.symptoms)) {
         const symptomOptions = data.symptoms.map(s => ({
           value: s.symptomes,
@@ -3420,7 +3278,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setMostUsedSymptoms(symptomOptions);
       }
 
-      // DIAGNOSIS
       if (!skipFields?.has('diagnosis') && data.diagnosis && Array.isArray(data.diagnosis)) {
         const diagnosisOptions = data.diagnosis.map(d => ({
           value: d.symptomes,
@@ -3429,7 +3286,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setPrefilledDiagnosis(diagnosisOptions);
       }
 
-      // MEDICINES
       if (!skipFields?.has('medicines') && data.medicines && Array.isArray(data.medicines)) {
         const medOptions = data.medicines.map(m => ({
           value: m.product_name,
@@ -3440,7 +3296,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setOptions(medOptions);
       }
 
-      // OBSERVATIONS / FINDINGS
       if (!skipFields?.has('observation') && data.observation && Array.isArray(data.observation)) {
         const obsOptions = data.observation.map(o => ({
           value: o.symptomes,
@@ -3449,28 +3304,23 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setPrefilledObservations(obsOptions);
       }
 
-      // SUMMARY
       if (!skipFields?.has('summary') && data.summary && Array.isArray(data.summary)) {
-        // Map object array to string array
         const validSummaries = data.summary.map(s => s.summary).filter(s => s && s.trim().length > 0);
         if (validSummaries.length > 0) {
             setSummaryTagList(validSummaries);
         }
       }
 
-      // ADVICE
       if (!skipFields?.has('advice') && data.advice && Array.isArray(data.advice)) {
         const adviceData = data.advice.map(a => ({ ...a }));
         setRecentAdvice(adviceData);
       }
 
-      // INSTRUCTIONS
       if (!skipFields?.has('instructions') && data.instructions && Array.isArray(data.instructions)) {
         const instructionData = data.instructions.map(i => ({ ...i }));
         setRecentInstructions(instructionData);
       }
 
-      // LAB TESTS
       if (!skipFields?.has('lab_test') && data.lab_test && Array.isArray(data.lab_test)) {
         const labOptions = data.lab_test.map(l => ({
           value: l.name,
@@ -3502,68 +3352,50 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
   }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState]);
 
-  // Trigger AI Prediction when Patient or Doctor data is loaded
   useEffect(() => {
     if (patient?.id && selectedDoctor) {
        fetchAIRecommendations();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patient?.id, selectedDoctor]);
 
-  // -----------------------------------------------------
-  // CASCADING PREDICTION HELPER
-  // When a field is selected (symptom, diagnosis, medicine, etc.),
-  // re-trigger AI predictions for the remaining fields based on
-  // all currently selected items as context.
-  // -----------------------------------------------------
   const triggerCascadingPrediction = useCallback((skipFieldKey) => {
-    if (!basePayloadRef.current) return; // No base context yet
+    if (!basePayloadRef.current) return;
 
-    // Clear any pending debounce
     if (cascadeDebounceRef.current) {
       clearTimeout(cascadeDebounceRef.current);
     }
 
     cascadeDebounceRef.current = setTimeout(() => {
-      // Build cascading context from current selections
       const context = {};
 
-      // Symptoms: extract the text names
       if (selectedSymptoms && selectedSymptoms.length > 0) {
         context.symptoms = selectedSymptoms.map(s => s.symptomes || s.label || s.name).filter(Boolean);
       }
 
-      // Diagnosis: extract the text names
       if (selectedDiagnosis && selectedDiagnosis.length > 0) {
         context.diagnosis = selectedDiagnosis.map(d => d.symptomes || d.label || d.name).filter(Boolean);
       }
 
-      // Medicines: extract product names from prescription
       if (prescription && prescription.length > 0) {
         context.medicines = prescription.map(m => m.drug_name || m.product_name).filter(Boolean);
       }
 
-      // Observations / Findings
       if (observations && observations.length > 0) {
         context.observation = observations.filter(Boolean);
       }
 
-      // Advice
       if (advice && advice.length > 0) {
         context.advice = advice.filter(Boolean);
       }
 
-      // Instructions
       if (instruction && instruction.length > 0) {
         context.instructions = instruction.filter(Boolean);
       }
 
-      // Lab tests / Investigations
       if (labTest && labTest.length > 0) {
         context.lab_test = labTest.map(l => l.name).filter(Boolean);
       }
 
-      // Skip the field that was just selected (don't overwrite its suggestions)
       const skipFields = skipFieldKey ? new Set([skipFieldKey]) : null;
 
       if (process.env.NODE_ENV === "development") {
@@ -3571,10 +3403,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       }
 
       fetchAIRecommendations(context, skipFields);
-    }, 600); // 600ms debounce to avoid rapid re-fetches
+    }, 600);
   }, [selectedSymptoms, selectedDiagnosis, prescription, observations, advice, instruction, labTest, fetchAIRecommendations]);
 
-  // Assign to ref so early callbacks can access it without temporal dead zone
   useEffect(() => {
     triggerCascadingPredictionRef.current = triggerCascadingPrediction;
   }, [triggerCascadingPrediction]);
@@ -3593,11 +3424,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   axios
     .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
     .then((res) => {
-      // Map the response directly to options, preserving the order from the API
       const options = res?.data?.map((each, index) => ({
-        key: `diagnosis-${index}`, // Add a key to preserve order
+        key: `diagnosis-${index}`,
         value: each?.symptomes,
-        label: each?.symptomes, // Explicitly set label
+        label: each?.symptomes,
         data: each,
       }));
       setDiagnosisOptions(options);
@@ -3608,32 +3438,27 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     });
 }, []);
 const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
-  // Check if diagnosis already exists by ID
   const diagnosisExistsById = selectedDiagnosis.some(
     diagnosis => diagnosis.id === selectedObj?.data?.id
   );
-  
-  // Check if diagnosis already exists by name (case-insensitive)
+
   const diagnosisExistsByName = selectedDiagnosis.some(
     diagnosis => diagnosis.symptomes?.toLowerCase() === selectedValue.toLowerCase()
   );
-  
+
   if (diagnosisExistsById || diagnosisExistsByName) {
     message.info('Diagnosis already added');
     setDiagnosisField("");
     setDiagnosisOptions([]);
     return;
   }
-  
-  // Add the diagnosis if it's not a duplicate
+
   setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
   setDiagnosisField("");
   setDiagnosisOptions([]);
 
-  // Auto-advance: open Medicine List accordion as next step
   setOpenSubSections(prev => new Set([...prev, 'medicine-list']));
 
-  // Trigger cascading AI prediction for remaining fields
   triggerCascadingPredictionRef.current?.('diagnosis');
 }, [selectedDiagnosis]);
 
@@ -3644,7 +3469,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       }
     }, 300);
 
-    return () => clearTimeout(debounceTimer); // Clear the timer on unmount or when labTestFieldValue changes
+    return () => clearTimeout(debounceTimer);
   }, [labTestFieldValue]);
 
   const handleLabTestSearch = useCallback((params = {}) => {
@@ -3661,43 +3486,36 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       })
       .catch((err) => console.log(err));
   }, []);
-  
-  // Updated onLabTestSelect function with duplicate check
+
   const _onLabTestSelect = useCallback((_selectedValue, selectedOption) => {
-    // Check if selectedOption or selectedOption.data is undefined
     if (!selectedOption?.data) {
       console.error('Invalid lab test selection:', selectedOption);
       return;
     }
 
-    // Check if lab test already exists by ID
     const labTestExists = labTest.some(
       test => test?.id === selectedOption.data?.id
     );
-    
-    // Check if lab test already exists by name (case-insensitive)
+
     const labTestNameExists = labTest.some(
-      test => test?.name && selectedOption.value && 
+      test => test?.name && selectedOption.value &&
               test.name.toLowerCase() === selectedOption.value.toLowerCase()
     );
-    
+
     if (labTestExists || labTestNameExists) {
       message.info('This diagnostic test is already added');
       setLabTestFieldValue("");
       return;
     }
-    
-    // Add the lab test if it's not a duplicate
+
     setLabTest(prev => [...prev, selectedOption.data].filter(Boolean));
     setLabTestFieldValue("");
 
-    // Auto-advance: open Advice accordion as next step
     setOpenSubSections(prev => new Set([...prev, 'advice']));
 
-    // Trigger cascading AI prediction for remaining fields
     triggerCascadingPredictionRef.current?.('lab_test');
   }, [labTest]);
-  
+
   const handleRemoveLabTest = useCallback((id) => {
     setLabTest(labTest?.filter((e) => e?.id !== id));
   }, [labTest]);
@@ -3711,7 +3529,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       const key = data?.key;
       if (file.size > 2 * 1024 * 1024) {
         message.error("Enter file with size less than 2MB");
-        return; 
+        return;
       }
       const formData = new FormData();
       formData.append("file", file);
@@ -3824,16 +3642,13 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     }
   }, []);
 
-  // ==================== INVESTIGATION USEEFFECTS ====================
 
-  // Load investigation templates when branch changes
   useEffect(() => {
     if (dataValue?.dataState?.selectedBranch) {
       loadAllInvestigationTemplates();
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
-  // Ensure there's always at least one empty row available
   useEffect(() => {
     const hasEmptyRow = investigations.some(inv =>
       !inv.parameter || inv.parameter.trim() === ''
@@ -3851,16 +3666,13 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       };
 
       if (investigations.length === 0) {
-        // First row
         setInvestigations([newInvestigation]);
       } else if (!hasEmptyRow) {
-        // Add another empty row
         setInvestigations(prev => [...prev, newInvestigation]);
       }
     }
   }, [investigations.length]);
 
-  // ==================== END INVESTIGATION USEEFFECTS ====================
 
   const referDoctor = useCallback(() => {
     const doctor = dataValue?.dataState?.selectedDoctorDetails;
@@ -3890,7 +3702,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       });
   }, [dataValue?.dataState?.selectedDoctorDetails, patient, referredDoctor]);
 
-  // Updated saveNewInvestigationsToCatalog function
   const saveNewInvestigationsToCatalog = useCallback(async () => {
     const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
     if (!branchId) {
@@ -3898,7 +3709,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       return;
     }
 
-    // Filter only new and complete investigations
     const newInvestigations = investigations
       .filter(inv =>
         inv.isNewParameter &&
@@ -3911,7 +3721,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         unit: inv.unit,
         ref_range: inv.ref_range,
         branch: parseInt(branchId),
-        result: inv.result || ""  // Ensure result is always a string
+        result: inv.result || ""
       }));
 
     if (newInvestigations.length === 0) {
@@ -3934,7 +3744,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       );
 
       console.log('Successfully saved new investigations:', response.data);
-      await loadAllInvestigationTemplates(); // Refresh the list
+      await loadAllInvestigationTemplates();
       return response.data;
     } catch (error) {
       console.error('Failed to save investigations:', {
@@ -3942,35 +3752,101 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         data: error.response?.data,
         message: error.message
       });
-      throw error; // Re-throw to handle in the calling function
+      throw error;
     }
   }, [investigations, dataValue?.dataState?.selectedBranch]);
 
-  // Check if prescription is valid - MOVED BEFORE handleSubmit
+  const fetchPatientInvestigations = useCallback(async () => {
+    if (!patient?.id) return;
+    try {
+      const res = await axios.get(`/apiV1/patient/${patient.id}/investigations/`);
+      if (res?.data && Array.isArray(res.data)) {
+        const mappedInvestigations = res.data.map(inv => ({
+          id: inv.id || Date.now() + Math.random(),
+          parameter: inv.parameter || '',
+          result: inv.result || '',
+          unit: inv.unit || '',
+          ref_range: inv.ref_range || '',
+          backendId: inv.id || null,
+          isNewParameter: false,
+        }));
+        setInvestigations(mappedInvestigations.length > 0 ? mappedInvestigations : [{
+          id: Date.now(),
+          parameter: '',
+          result: '',
+          unit: '',
+          ref_range: '',
+          backendId: null,
+          isNewParameter: true,
+        }]);
+      }
+    } catch (err) {
+      console.warn('Could not load patient investigations:', err);
+    }
+  }, [patient?.id]);
+
+  const savePatientInvestigation = useCallback(async (investigation) => {
+    if (!patient?.id || !investigation?.parameter?.trim()) return;
+    try {
+      const res = await axios.post(`/apiV1/patient/${patient.id}/investigations/`, {
+        parameter: investigation.parameter,
+        result: investigation.result || '',
+        unit: investigation.unit || '',
+        ref_range: investigation.ref_range || '',
+      });
+      return res.data;
+    } catch (err) {
+      console.error('Error saving patient investigation:', err);
+      throw err;
+    }
+  }, [patient?.id]);
+
+  const updatePatientInvestigation = useCallback(async (investigationId, investigation) => {
+    if (!patient?.id || !investigationId) return;
+    try {
+      const res = await axios.put(`/apiV1/patient/${patient.id}/investigations/${investigationId}/`, {
+        parameter: investigation.parameter,
+        result: investigation.result || '',
+        unit: investigation.unit || '',
+        ref_range: investigation.ref_range || '',
+      });
+      return res.data;
+    } catch (err) {
+      console.error('Error updating patient investigation:', err);
+      throw err;
+    }
+  }, [patient?.id]);
+
+  const deletePatientInvestigation = useCallback(async (investigationId) => {
+    if (!patient?.id || !investigationId) return;
+    try {
+      await axios.delete(`/apiV1/patient/${patient.id}/investigations/${investigationId}/`);
+      message.success('Investigation deleted successfully');
+    } catch (err) {
+      console.error('Error deleting patient investigation:', err);
+      message.error('Could not delete investigation');
+    }
+  }, [patient?.id]);
+
   const isPrescriptionValid = useCallback(() => {
     let res = true;
 
-    // Check if there are incomplete investigations but don't block preview
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       console.log(`Ã¢Å¡Â Ã¯Â¸Â Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      // Show info message but continue with preview
       message.info(
         `Some investigations are incomplete`,
         4
       );
     }
 
-    // Check if medicines are empty
     if (prescription.length === 0) {
       message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
       res = false;
     }
     else {
-      // Check if all medicines have their required fields filled
       const incompleteMedicines = prescription.filter(med => {
-        // Check if any required field is missing or empty
-        return !med.drug_name || !med.frequency || !med.Intake || 
+        return !med.drug_name || !med.frequency || !med.Intake ||
                !med.durationNumber || !med.duration;
       });
 
@@ -3978,7 +3854,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         message.error(
           <><i className="fas fa-pills"></i>{" "}
           Some medicines are missing required information (name, frequency, intake, or duration).
-          </>, 
+          </>,
           10
         );
         res = false;
@@ -3989,7 +3865,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     return res;
   }, [investigations, isInvestigationRowIncomplete, prescription]);
 
-  // Handle submit - MOVED AFTER isPrescriptionValid
   const handleSubmit = useCallback(() => {
     if (!isPrescriptionValid()) {
       message.error("Cannot Preview prescription. Please check all fields.");
@@ -3999,18 +3874,15 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   }, [isPrescriptionValid]);
 
   const onSubmit = useCallback(async (print = false, addTranslation = false) => {
-    // Validate investigations before submission
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-      
-      // Show info message but continue with submission
+
       message.info(`Some investigations are incomplete`, 4);
     }
 
-    // Validate medicine fields before submission
     const incompleteMedicines = prescription.filter(med => {
-      return !med.drug_name || !med.frequency || !med.Intake || 
+      return !med.drug_name || !med.frequency || !med.Intake ||
              !med.durationNumber || !med.duration;
     });
 
@@ -4020,12 +3892,10 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       return;
     }
 
-    // Save new investigations to catalog before submitting prescription
     try {
       await saveNewInvestigationsToCatalog();
     } catch (error) {
       console.error('Failed to save investigations to catalog:', error);
-      // Continue with prescription submission even if saving investigations fails
     }
 
     const prescriptionDetails = getMinimisedPrescription();
@@ -4034,11 +3904,9 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     let translatedAdvice = prescriptionDetails.advice;
     let translatedInstruction = prescriptionDetails.instruction;
 
-    // Only perform translation if addTranslation is true
     if (addTranslation) {
       console.log("Translation enabled, attempting to translate content...");
 
-      // Enhanced error handling for translation with network error handling
       try {
         const translated = await getAllTranslated(
           prescriptionDetails.prescription,
@@ -4047,9 +3915,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           settings?.language ?? "en"
         );
 
-        // More robust validation of translated response
         if (translated && typeof translated === 'object') {
-          // Only update if the translated values exist and are valid
           if (translated.prescription !== undefined && translated.prescription !== null) {
             translatedPrescription = translated.prescription;
           }
@@ -4062,7 +3928,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         }
         console.log("Translation completed successfully");
       } catch (err) {
-        // Enhanced error logging and graceful fallback for network issues
         const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
         const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
 
@@ -4077,7 +3942,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           hasOriginalInstruction: !!prescriptionDetails.instruction
         });
 
-        // Show user-friendly message for network issues
         if (isNetworkError || isCorsError) {
           console.info("Translation service is temporarily unavailable, using original content");
         }
@@ -4116,49 +3980,42 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
       symptom_ids: selectedSymptoms?.map((each) => each?.id),
       symptom_file: symptomFile,
-      // Fixed version - only add brackets when there's actual severity data
       symptom_with_severity: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
         const symptomName = each?.symptomes || "";
-        
-        // If no severity data at all, return just the symptom name
+
         if (!severityData || Object.keys(severityData).length === 0) {
           return symptomName;
         }
-        
-        // Check if severity data has any meaningful (non-empty) values
-        const hasValidSeverityData = 
+
+        const hasValidSeverityData =
           (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
           (severityData?.severity && severityData.severity.trim() !== '') ||
           (severityData?.note && severityData.note.trim() !== '');
-        
-        // If no valid severity data, return just the symptom name
+
         if (!hasValidSeverityData) {
           return symptomName;
         }
-        
-        // Build parts array only for non-empty values
+
         const severityParts = [];
-        
+
         if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
           severityParts.push(`Suffering since ${severityData.facing_since} days`);
         }
-        
+
         if (severityData?.severity && severityData.severity.trim() !== '') {
           severityParts.push(severityData.severity);
         }
-        
+
         if (severityData?.note && severityData.note.trim() !== '') {
           severityParts.push(`Note: ${severityData.note}`);
         }
-        
-        // Only add parentheses if there are actual severity parts to show
-        return severityParts.length > 0 
+
+        return severityParts.length > 0
           ? `${symptomName} (${severityParts.join(", ")})`
           : symptomName;
       }),
       symptom_severity_data: symptomSeverityData,
-      // Structured params per symptom for backend consumption
       symptoms_params: (selectedSymptoms || []).map((each) => {
         const id = each?.id;
         const data = id != null ? symptomSeverityData?.[id] : undefined;
@@ -4173,27 +4030,15 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       summary: summaries,
       summary_file: summaryFile,
 
-       // FINDINGS SECTION (separate from observations)
-//   findings: findings || [],
-//   findings_file: findingsFile,
-  
-//   // OBSERVATIONS SECTION (separate from findings)
-//   observations: observations || [],
-//   observation_file: [], // Keep for backward compatibility
-  
-//   // Backward compatibility - map findings to observation_str
-//   observation_str: [findings || []],
 
-     // Ã°Å¸â€Â¥ CRITICAL FIX: Properly include findings and observations
     findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
     findings_file: findingsFile,
     observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
     observation_file: observationFile || [],
-    
-    // Keep backward compatibility
+
     observation_str: [Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : []],
-    
-  
+
+
       diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
       diagnosis_file: diagnosisFile,
@@ -4208,7 +4053,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit
-        // ref_range excluded from save
       })),
       vital_sign: vitalSign,
       followup_note: followupNote,
@@ -4230,10 +4074,9 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       console.log('Ã°Å¸â€œÂ¤ Submitting prescription with POST request...');
       const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
       console.log('Prescription POST request successful:', res.status);
-      
-      // Clear draft after successful submission
+
       clearLocalDraft();
-      
+
       try {
         await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
           is_prescription_generated: true,
@@ -4250,10 +4093,9 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         if (referredDoctor) {
           referDoctor();
         }
-        
-        // Show success message after all operations are complete
+
         message.success("Prescription Created Successfully!");
-        
+
         setPreviewModal(false);
         setPrescriptionGeneratedModal(true);
       } catch (err) {
@@ -4263,7 +4105,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         );
       }
     } catch (err) {
-      // Enhanced error handling for prescription creation
       const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
       const isCorsError = err.message?.includes('CORS');
 
@@ -4289,57 +4130,56 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       setSubmitLoading(false);
     }
   }, [
-    investigations, 
-    isInvestigationRowIncomplete, 
-    prescription, 
-    getMinimisedPrescription, 
-    selectedSymptoms, 
-    symptomFile, 
-    symptomSeverityData, 
+    investigations,
+    isInvestigationRowIncomplete,
+    prescription,
+    getMinimisedPrescription,
+    selectedSymptoms,
+    symptomFile,
+    symptomSeverityData,
     observations,
     observationFile,
-    findings, 
-    findingsFile, 
-    summaries, 
-    summaryFile, 
-    selectedDiagnosis, 
-    diagnosisFile, 
-    files, 
-    labTest, 
-    vitalSign, 
-    followupNote, 
-    settings, 
-    patient, 
-    selectedDoctorDetails, 
-    selectedBranchDetails, 
-    format, 
-    dataValue?.dataState, 
-    prescriptionIds, 
-    selectedFollowUp, 
-    selectedDate, 
-    add, 
-    clearLocalDraft, 
-    handlePrint, 
+    findings,
+    findingsFile,
+    summaries,
+    summaryFile,
+    selectedDiagnosis,
+    diagnosisFile,
+    files,
+    labTest,
+    vitalSign,
+    followupNote,
+    settings,
+    patient,
+    selectedDoctorDetails,
+    selectedBranchDetails,
+    format,
+    dataValue?.dataState,
+    prescriptionIds,
+    selectedFollowUp,
+    selectedDate,
+    add,
+    clearLocalDraft,
+    handlePrint,
     referDoctor,
     saveNewInvestigationsToCatalog
   ]);
 
-  
-// Function to fetch the last prescription
+
 const fetchLastPrescription = useCallback(async () => {
   if (!patient?.id || !doctorId) return null;
-  
+
   setLoadingLastCase(true);
   try {
     const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/prescription/`, {
       params: {
         patient: patient.id,
         doctor: doctorId,
-        ordering: '-created_at', // Get most recent first
-        limit: 1 // Only get the latest one
+        ordering: '-created_at',
+        limit: 1
       }
     });
-    
+
     if (response.data && response.data.length > 0) {
       const lastPrescription = response.data[0];
       setLastPrescriptionData(lastPrescription);
@@ -4355,16 +4195,14 @@ const fetchLastPrescription = useCallback(async () => {
   }
 }, [patient?.id, doctorId]);
 
-// Function to hydrate UI from last prescription (separate from draft hydration)
 const hydrateFromLastPrescription = useCallback((prescription) => {
   if (!prescription) return;
-  
+
   try {
     console.info('[LastCase] hydrateFromLastPrescription -> incoming prescription', prescription);
-    
+
     const presData = prescription.prescription;
-    
-    // Clear current state first
+
     setPrescription([]);
     setPrescriptionIds([]);
     setSelectedSymptoms([]);
@@ -4385,8 +4223,7 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
       isNewParameter: true,
       backendId: null
     }]);
-    
-    // Medicines
+
     if (Array.isArray(presData?.medicine_details)) {
       setPrescription(presData.medicine_details.map(m => ({
         id: m?.id ?? null,
@@ -4410,47 +4247,40 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
       })));
       setPrescriptionIds(presData.medicine_details.map(m => m?.id).filter(Boolean));
     }
-    
-    // Symptoms with severity
+
     if (Array.isArray(presData?.symptoms_data)) {
       setSelectedSymptoms(presData.symptoms_data);
     }
     if (presData?.symptom_severity_data) {
       setSymptomSeverityData(presData.symptom_severity_data);
     }
-    
-    // Diagnosis
+
     if (Array.isArray(presData?.diagnosis_data)) {
       setSelectedDiagnosis(presData.diagnosis_data);
     }
-    
-    // Findings and Observations
+
     if (Array.isArray(presData?.findings)) {
       setFindings(presData.findings);
     }
     if (Array.isArray(presData?.observations)) {
       setObservations(presData.observations);
     }
-    
-    // Summary
+
     if (presData?.summary) {
       setSummaries([presData.summary]);
     }
-    
-    // Lab Tests
+
     if (Array.isArray(presData?.lab_test_data)) {
       setLabTest(presData.lab_test_data);
     }
-    
-    // Advice & Instructions
+
     if (presData?.advice) {
       setAdvice(Array.isArray(presData.advice) ? presData.advice : [presData.advice]);
     }
     if (presData?.instruction) {
       setInstruction(Array.isArray(presData.instruction) ? presData.instruction : [presData.instruction]);
     }
-    
-    // Investigations
+
     if (Array.isArray(presData?.investigations)) {
       const investigationRows = presData.investigations.map(inv => ({
         id: Date.now() + Math.random(),
@@ -4461,7 +4291,6 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
         isNewParameter: false,
         backendId: null
       }));
-      // Add empty row
       investigationRows.push({
         id: Date.now() + Math.random(),
         parameter: '',
@@ -4473,10 +4302,8 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
       });
       setInvestigations(investigationRows);
     }
-    
-    // Follow Up
+
     if (presData?.next_follow_up) {
-      // Parse follow up date if it exists
       const dateMatch = presData.next_follow_up.match(/On\s+(\d+\s+\w+\s+\d+)/);
       if (dateMatch) {
         const parsedDate = dayjs(dateMatch[1]);
@@ -4486,28 +4313,26 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
         }
       }
     }
-    
+
     if (presData?.followup_note) {
       setFollowupNote(presData.followup_note);
     }
-    
-    // Medicinal Note
+
     if (presData?.medicinalNote) {
       setMedicinalNote({
         show: true,
         note: presData.medicinalNote
       });
     }
-    
+
     console.info('[LastCase] Successfully loaded last prescription data');
-    
+
   } catch (error) {
     console.error('Error hydrating from last prescription:', error);
     message.error('Failed to load last case data');
   }
 }, []);
 
-// Function to load last case data
 const loadLastCaseData = useCallback(async () => {
   const lastPrescription = await fetchLastPrescription();
   if (lastPrescription) {
@@ -4529,7 +4354,7 @@ const loadLastCaseData = useCallback(async () => {
       lab_test: labTest?.map((each) => each?.id),
       advice: advice?.toString(),
       instruction: instruction?.toString(),
-      observation_str: [findings], // Updated from observations
+      observation_str: [findings],
     };
     axios
       .post(`/apiV1/prescription-template/`, formData)
@@ -4551,32 +4376,30 @@ const loadLastCaseData = useCallback(async () => {
   const saveAsMedicineTemplate = useCallback(async (title) => {
     setMedicineTemplateLoading(true);
     try {
-      // First check if group name already exists
       const existingTemplates = await axios.get(`/apiV1/prescription-template/`, {
         params: {
           doctor: selectedDoctor,
           is_medicine_template: true
         }
       });
-      
+
       const isDuplicate = existingTemplates.data.some(
         template => template.template_name.toLowerCase() === title.toLowerCase()
       );
-      
+
       if (isDuplicate) {
         message.error("Group name already exists. Please use a different name.");
         setMedicineTemplateLoading(false);
         return;
       }
 
-      // Proceed with saving if no duplicates found
       const formData = {
         template_name: title,
         doctor: selectedDoctor,
         medicine: prescriptionIds,
         is_medicine_template: true,
       };
-      
+
       await axios.post(`/apiV1/prescription-template/`, formData);
       message.success("Template saved successfully!");
       setMedicineNameModal(false);
@@ -4587,9 +4410,7 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [selectedDoctor, prescriptionIds]);
 
-  // ==================== INVESTIGATION SYSTEM ====================
 
-  // Load all investigation templates from backend
   const loadAllInvestigationTemplates = useCallback(async () => {
     try {
       const branchId = dataValue?.dataState?.selectedBranch;
@@ -4602,12 +4423,11 @@ const loadLastCaseData = useCallback(async () => {
 
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
-          branch: branchId  // Branch in query params for GET
+          branch: branchId
         }
       });
 
       if (response.data && Array.isArray(response.data)) {
-        // Capitalize parameter names in templates
         const capitalizedTemplates = response.data.map(template => ({
           ...template,
           parameter: capitalizeFirstLetter(template.parameter)
@@ -4619,11 +4439,9 @@ const loadLastCaseData = useCallback(async () => {
         console.log(`Ã¢Å¡Â Ã¯Â¸Â No investigation templates found in backend response`);
       }
     } catch (error) {
-      // Set empty array to prevent UI errors
       setAllInvestigationTemplates([]);
       console.log(`Ã¢ÂÅ’ Failed to load investigation templates from backend:`, error.message);
 
-      // Silently handle the error - don't show UI message
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
@@ -4644,7 +4462,7 @@ const loadLastCaseData = useCallback(async () => {
     try {
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
-          branch: branchId,  // Branch in query params for GET
+          branch: branchId,
           search: searchTerm
         }
       });
@@ -4653,7 +4471,6 @@ const loadLastCaseData = useCallback(async () => {
 
       const data = response.data || [];
       if (Array.isArray(data)) {
-        // Create dropdown options
         const options = data.map((item) => ({
           value: capitalizeFirstLetter(item.parameter),
           label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
@@ -4670,7 +4487,6 @@ const loadLastCaseData = useCallback(async () => {
         url: error.config?.url
       });
 
-      // Fallback to local search
       const filtered = allInvestigationTemplates.filter(item =>
         item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
       );
@@ -4683,36 +4499,31 @@ const loadLastCaseData = useCallback(async () => {
 
       setInvestigationOptions(options);
       console.log(`Ã°Å¸â€œâ€¹ Found ${options.length} investigations from local cache for "${searchTerm}"`);
-      return []; // Return empty array on error
+      return [];
     }
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
 
-  // Find existing template by parameter name
   const findExistingTemplate = useCallback((parameterName) => {
     return allInvestigationTemplates.find(template =>
       template.parameter.toLowerCase() === parameterName.toLowerCase()
     );
   }, [allInvestigationTemplates]);
 
-  // Update investigation field with smart backend integration
   const updateInvestigation = useCallback((id, field, value) => {
-    // Capitalize parameter names
     const processedValue = field === 'parameter' ? capitalizeFirstLetter(value) : value;
 
     setInvestigations(prev => prev.map(inv =>
       inv.id === id ? { ...inv, [field]: processedValue } : inv
     ));
 
-    // Smart template detection when parameter is typed
     if (field === 'parameter' && value.trim()) {
       const existingTemplate = findExistingTemplate(value.trim());
       if (existingTemplate) {
-        // Mark as existing and populate template data (except result)
         setInvestigations(prev => prev.map(inv =>
           inv.id === id ? {
             ...inv,
             parameter: existingTemplate.parameter,
-            result: inv.result || '', // Keep current result, don't overwrite
+            result: inv.result || '',
             unit: existingTemplate.unit || '',
             ref_range: existingTemplate.ref_range || '',
             isNewParameter: false,
@@ -4720,23 +4531,19 @@ const loadLastCaseData = useCallback(async () => {
           } : inv
         ));
       } else {
-        // Mark as new parameter
         setInvestigations(prev => prev.map(inv =>
           inv.id === id ? { ...inv, isNewParameter: true, templateId: null } : inv
         ));
       }
     }
 
-    // Only ensure empty row when parameter field is being filled (not on every field update)
     if (field === 'parameter' && value.trim()) {
       setTimeout(() => ensureEmptyRow(), 100);
     }
   }, [findExistingTemplate]);
 
-  // Ensure there's always exactly one empty row available
   const ensureEmptyRow = useCallback(() => {
     setInvestigations(prev => {
-      // Count completely empty rows
       const emptyRows = prev.filter(inv =>
         (!inv.parameter || inv.parameter.trim() === '') &&
         (!inv.result || inv.result.trim() === '') &&
@@ -4744,7 +4551,6 @@ const loadLastCaseData = useCallback(async () => {
         (!inv.ref_range || inv.ref_range.trim() === '')
       );
 
-      // If no empty rows, add exactly one
       if (emptyRows.length === 0) {
         const newInvestigation = {
           id: Date.now() + Math.random(),
@@ -4758,7 +4564,6 @@ const loadLastCaseData = useCallback(async () => {
         return [...prev, newInvestigation];
       }
 
-      // If more than one empty row, keep only one
       if (emptyRows.length > 1) {
         const nonEmptyRows = prev.filter(inv =>
           (inv.parameter && inv.parameter.trim() !== '') ||
@@ -4766,25 +4571,21 @@ const loadLastCaseData = useCallback(async () => {
           (inv.unit && inv.unit.trim() !== '') ||
           (inv.ref_range && inv.ref_range.trim() !== '')
         );
-        return [...nonEmptyRows, emptyRows[0]]; // Keep only first empty row
+        return [...nonEmptyRows, emptyRows[0]];
       }
 
-      // Exactly one empty row exists - perfect
       return prev;
     });
   }, []);
 
-  // Handle Enter key press to add new investigation row
   const handleInvestigationEnterKey = useCallback((currentId) => {
     const currentInvestigation = investigations.find(inv => inv.id === currentId);
 
-    // Only ensure empty row if current row has some content
     if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
       setTimeout(() => ensureEmptyRow(), 100);
     }
   }, [investigations, ensureEmptyRow]);
 
-  // Handle dropdown selection
   const handleInvestigationSelect = useCallback((investigationId, selectedOption) => {
     const templateData = selectedOption.data;
 
@@ -4792,7 +4593,7 @@ const loadLastCaseData = useCallback(async () => {
       inv.id === investigationId ? {
         ...inv,
         parameter: capitalizeFirstLetter(templateData.parameter),
-        result: '', // Always empty - user enters current patient's result
+        result: '',
         unit: templateData.unit || '',
         ref_range: templateData.ref_range || '',
         isNewParameter: false,
@@ -4800,18 +4601,14 @@ const loadLastCaseData = useCallback(async () => {
       } : inv
     ));
 
-    // Ensure there's always an empty row available after template selection
     setTimeout(() => ensureEmptyRow(), 100);
 
     message.success(`Loaded template: ${templateData.parameter}`);
   }, [ensureEmptyRow]);
 
-  // Remove investigation
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
-      // Don't remove if it's the last one
       if (prev.length <= 1) {
-        // Reset the last one instead of removing
         return [{
           id: Date.now(),
           parameter: '',
@@ -4826,8 +4623,113 @@ const loadLastCaseData = useCallback(async () => {
     });
   }, []);
 
-  
-  // ==================== END INVESTIGATION SYSTEM ====================
+  const renderInvestigationRows = useCallback(() => {
+    return investigations.map((investigation, _index) => {
+      const isIncomplete = isInvestigationIncomplete(investigation);
+      const errorStyle = isIncomplete ? { borderColor: '#ffb3b3', boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)' } : {};
+      const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
+
+      return (
+        <div key={investigation.id} className="investigation-table-row">
+          <div className="investigation-drag-handle">
+            <HolderOutlined />
+          </div>
+          <div className="investigation-type-field">
+            <AutoComplete
+              value={investigation.parameter}
+              options={investigationOptions}
+              onSearch={(value) => {
+                updateInvestigation(investigation.id, 'parameter', value);
+                if (value.length >= 2) {
+                  searchInvestigationTemplates(value);
+                }
+              }}
+              onSelect={(_value, option) => {
+                handleInvestigationSelect(investigation.id, option);
+              }}
+              onChange={(value) => {
+                updateInvestigation(investigation.id, 'parameter', value);
+              }}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  handleInvestigationEnterKey(investigation.id);
+                }
+              }}
+              placeholder="Type"
+              style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
+            />
+          </div>
+          <div className="investigation-ref-range-field">
+            <Input
+              value={investigation.ref_range}
+              onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleInvestigationEnterKey(investigation.id);
+                }
+              }}
+              placeholder="0.6-1.3"
+              style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
+            />
+          </div>
+          <div className="investigation-result-today-field">
+            <Input
+              value={investigation.result}
+              onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleInvestigationEnterKey(investigation.id);
+                }
+              }}
+              placeholder="1.4"
+              style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
+            />
+          </div>
+          <div className="investigation-date-field">
+            <Input
+              value={investigation.result}
+              onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleInvestigationEnterKey(investigation.id);
+                }
+              }}
+              placeholder="1.4"
+              style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
+            />
+          </div>
+          <div className="investigation-unit-field">
+            <Input
+              value={investigation.unit}
+              onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  handleInvestigationEnterKey(investigation.id);
+                }
+              }}
+              placeholder="MG/DL"
+              style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
+            />
+          </div>
+          <div className="investigation-actions">
+            <button
+              className="investigation-delete-btn"
+              onClick={() => removeInvestigation(investigation.id)}
+            >
+              <DeleteOutlined />
+            </button>
+            <button
+              className="investigation-add-btn"
+              onClick={() => handleInvestigationEnterKey(investigation.id)}
+            >
+              <PlusOutlined />
+            </button>
+          </div>
+        </div>
+      );
+    });
+  }, [investigations, investigationOptions, isInvestigationIncomplete, updateInvestigation, searchInvestigationTemplates, handleInvestigationSelect, handleInvestigationEnterKey, removeInvestigation]);
+
 
   const handleSearchPatient = useCallback((params = {}) => {
     setPatientLoading(true);
@@ -4854,11 +4756,11 @@ const loadLastCaseData = useCallback(async () => {
     };
     setVitalSign({ ...newValues });
     axios
-      .put(`apiV1/patient/${patient?.id}/`, newValues)
+      .put(`/apiV1/patient/${patient?.id}/`, newValues)
       .then(() => {
         message.success("Vitals updated successfully!");
         setShowDetails(false);
-        fetchVitals();
+        fetchPatientVitals();
       })
       .catch((error) => {
         message.error(
@@ -4966,7 +4868,7 @@ const loadLastCaseData = useCallback(async () => {
   const fetchPrescriptionHistory = useCallback((params = {}) => {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
-      
+
       .then((res) => {
         if (res.data.length > 0) {
           setHistory(res?.data);
@@ -4984,7 +4886,7 @@ const loadLastCaseData = useCallback(async () => {
     if (!patient?.id) return;
     setPastMedsLoading(true);
     try {
-      const res = await axios.get('apiV1/prescription/', {
+      const res = await axios.get('/apiV1/prescription/', {
         params: { patient: patient.id, ordering: '-created_at' },
       });
       const records = (res?.data || []).map((record) => {
@@ -5005,10 +4907,102 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [patient?.id]);
 
-  // Search patient medical history from backend
+  const fetchPatientMedicalRecords = useCallback(async () => {
+    if (!patient?.id) return;
+    setPastMedsLoading(true);
+    try {
+      const res = await axios.get('/apiV1/electronics-health-record/', {
+        params: { patient: patient.id },
+      });
+      const records = (res?.data || []).map((record) => ({
+        date: moment(record?.created_at || record?.date).format('D MMMM YYYY'),
+        rawDate: record?.created_at || record?.date,
+        medicines: record?.medicines || [],
+        complaints: record?.complaints || record?.symptoms || [],
+        diagnosis: record?.diagnosis || [],
+        vitals: record?.vitals || {},
+        notes: record?.notes || record?.doctor_notes || '',
+        doctor: record?.doctor_name || record?.doctor || '',
+        prescriptionId: record?.id,
+        prescriptionData: record,
+      }));
+      setPastMedsHistory(records);
+    } catch (err) {
+      console.error('Error fetching medical records:', err);
+      message.error('Could not load medical records');
+    } finally {
+      setPastMedsLoading(false);
+    }
+  }, [patient?.id]);
+
+  const fetchPatientVitals = useCallback(async () => {
+    if (!patient?.id) return;
+    try {
+      const res = await axios.get(`/apiV1/patient/${patient.id}/vitals/`);
+      if (res?.data) {
+        const vitalsData = res.data;
+        setVitalSign(prev => ({
+          ...prev,
+          ...vitalsData,
+          lmp: vitalsData.lmp || null,
+          edo: vitalsData.edo || null,
+        }));
+      }
+    } catch (err) {
+      console.warn('Could not load patient vitals:', err);
+    }
+  }, [patient?.id]);
+
+  const savePatientVitals = useCallback(async () => {
+    if (!patient?.id) return;
+    try {
+      await axios.put(`/apiV1/patient/${patient.id}/vitals/`, vitalSign);
+      message.success('Vitals saved successfully');
+    } catch (err) {
+      console.error('Error saving vitals:', err);
+      message.error('Could not save vitals');
+    }
+  }, [patient?.id, vitalSign]);
+
+  const uploadEHRFile = useCallback(async (ehrId, file, metadata = {}) => {
+    if (!ehrId || !file) return;
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('metadata', JSON.stringify(metadata));
+
+      const res = await axios.patch(`/apiV1/electronics-health-record/${ehrId}/files/${file.name || 'new'}/`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      message.success('File uploaded successfully');
+      return res.data;
+    } catch (err) {
+      console.error('Error uploading EHR file:', err);
+      message.error('Could not upload file');
+      throw err;
+    }
+  }, []);
+
+  const bulkUpdateEHRFiles = useCallback(async (ehrId, filesData) => {
+    if (!ehrId || !filesData || !Array.isArray(filesData)) return;
+    try {
+      const res = await axios.patch(`/apiV1/electronics-health-record/${ehrId}/files/bulk/`, {
+        files: filesData,
+      });
+      message.success('Files updated successfully');
+      return res.data;
+    } catch (err) {
+      console.error('Error updating EHR files:', err);
+      message.error('Could not update files');
+      throw err;
+    }
+  }, []);
+
   const searchPatientHistory = useCallback(async (searchText) => {
     if (!patient?.id || !searchText || searchText.trim().length < 2) return;
-    
+
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       const params = {
@@ -5016,18 +5010,17 @@ const loadLastCaseData = useCallback(async () => {
         search: searchText.trim(),
         ...(branchId && { branch: branchId }),
       };
-      
-      const res = await axios.get('apiV1/patient-history/', { params });
+
+      const res = await axios.get('/apiV1/patient-history/', { params });
       const historyData = res?.data || [];
-      
-      // Map API response to chip format
+
       const historyItems = historyData.map((item) => ({
         id: item.id || item.name,
         label: item.name || item.description || item.diagnosis || item.symptom,
         type: item.type || 'history',
         data: item,
       })).filter(item => item.label);
-      
+
       setMedicalHistorySearchResults(historyItems);
     } catch (err) {
       console.error('Could not search patient history:', err);
@@ -5035,7 +5028,6 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [patient?.id, dataValue?.dataState?.selectedBranch]);
 
-  // Debounced search for medical history
   useEffect(() => {
     const timer = setTimeout(() => {
       if (medicalHistorySearch.trim().length >= 2) {
@@ -5055,13 +5047,11 @@ const loadLastCaseData = useCallback(async () => {
     setCompositionSearchResults([]);
   }, [addNewDrugForm]);
 
-  // Validate a specific section of the form
   const validateSection = useCallback((section) => {
-    // Get current form state
     const formState = {
       summaryField,
-      findingsField, // Updated from observationField
-      observationField, // Added for backwards compatibility
+      findingsField,
+      observationField,
       diagnosisField,
       symptomFieldValue,
       prescription,
@@ -5072,17 +5062,14 @@ const loadLastCaseData = useCallback(async () => {
       instructionField
     };
 
-    // Use imported validation module
     return validateSectionModule(section, formState);
   }, [summaryField, findingsField, observationField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
 
-  // For backwards compatibility with older code
   const _validateStep = useCallback(() => {
-    // Use imported validateAllSections function
     const formState = {
       summaryField,
-      findingsField, // Updated from observationField
-      observationField, // Added for backwards compatibility
+      findingsField,
+      observationField,
       diagnosisField,
       symptomFieldValue,
       prescription,
@@ -5095,27 +5082,26 @@ const loadLastCaseData = useCallback(async () => {
 
     return validateAllSections(formState);
   }, [summaryField, findingsField,observationField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
-  
+
   const handleAddSymptom = useCallback((source, symptomText = null) => {
   let formData = new FormData();
   formData.append("status", true);
   formData.append("branch", dataValue?.dataState?.selectedBranch);
   formData.append("symptomes", symptomText);
   formData.append("is_diagnosis", source !== "Symptom");
-  
-  // For diagnosis, check if it already exists before adding
+
   if (source === "Diagnosis") {
     const diagnosisExists = selectedDiagnosis.some(
       diagnosis => diagnosis.symptomes?.toLowerCase() === symptomText.toLowerCase()
     );
-    
+
     if (diagnosisExists) {
       message.info('Diagnosis already added');
       setNewDiagnosis("");
       return;
     }
   }
-  
+
   axios
     .post(`/apiV1/symptomes-catlog/`, formData)
     .then((response) => {
@@ -5148,7 +5134,7 @@ const loadLastCaseData = useCallback(async () => {
     return {
       vital_sign: {
       ...vitalSign,
-      weight_unit: vitalSign.weight_unit || "kg" // Ensure unit is included
+      weight_unit: vitalSign.weight_unit || "kg"
     },
       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
       summary: summaries,
@@ -5159,53 +5145,45 @@ const loadLastCaseData = useCallback(async () => {
         parameter: capitalizeFirstLetter(inv.parameter),
         result: inv.result,
         unit: inv.unit,
-       // ref_range: inv.ref_range,
       })),
       next_follow_up: days
         ? `After ${days} days`
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
-      //advice: advice,
       advice: advice,
-      findings: findings, 
-      observations:observations, // Updated from observations
-      // Fixed version - only add brackets when there's actual severity data
+      findings: findings,
+      observations:observations,
       symptoms: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
         const symptomName = each?.symptomes || "";
-        
-        // If no severity data at all, return just the symptom name
+
         if (!severityData || Object.keys(severityData).length === 0) {
           return symptomName;
         }
-        
-        // Check if severity data has any meaningful (non-empty) values
-        const hasValidSeverityData = 
+
+        const hasValidSeverityData =
           (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
           (severityData?.severity && severityData.severity.trim() !== '') ||
           (severityData?.note && severityData.note.trim() !== '');
-        
-        // If no valid severity data, return just the symptom name
+
         if (!hasValidSeverityData) {
           return symptomName;
         }
-        
-        // Build parts array only for non-empty values
+
         const severityParts = [];
-        
+
         if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
           severityParts.push(`Suffering since ${severityData.facing_since} days`);
         }
-        
+
         if (severityData?.severity && severityData.severity.trim() !== '') {
           severityParts.push(severityData.severity);
         }
-        
+
         if (severityData?.note && severityData.note.trim() !== '') {
           severityParts.push(`Note: ${severityData.note}`);
         }
-        
-        // Only add parentheses if there are actual severity parts to show
-        return severityParts.length > 0 
+
+        return severityParts.length > 0
           ? `${symptomName} (${severityParts.join(", ")})`
           : symptomName;
       }),
@@ -5217,7 +5195,7 @@ const loadLastCaseData = useCallback(async () => {
   function handlePrintAndSave() {
     onSubmit(true, false);
   }
-  
+
   async function handlePrint(prescriptionDetails, translations) {
     const { translatedPrescription, translatedAdvice, translatedInstruction } =
       translations;
@@ -5236,16 +5214,15 @@ const loadLastCaseData = useCallback(async () => {
       settings: settings,
     });
   }
-  
+
 
 function handleSelectFollowUp(value) {
   setSelectedFollowUp(value);
   if (value === -1) {
-    // Ensure we always have a valid date
-    const currentDate = selectedDate && dayjs(selectedDate).isValid() 
-      ? dayjs(selectedDate) 
+    const currentDate = selectedDate && dayjs(selectedDate).isValid()
+      ? dayjs(selectedDate)
       : dayjs();
-    
+
     setSelectedDate(currentDate);
     setFollowUpDateModal(true);
   }
@@ -5262,20 +5239,16 @@ function handleSelectFollowUp(value) {
       setObservationField("");
       return;
     }
-    // Add unique observation
     const nextObservations = [...observations, val];
     setObservations(nextObservations);
-    
-    // Save to backend
+
     saveObservationToBackend(val);
-    
-    // Persist merged unique tag list (if taglist provided)
+
     const merged = [...nextObservations, ...((observationTagList || []))].map(s => (s || '').trim()).filter(Boolean);
     const uniqueMerged = Array.from(new Set(merged));
     localStorage.setItem("observation-taglist", JSON.stringify(uniqueMerged));
     setObservationField("");
 
-    // Trigger cascading AI prediction for remaining fields
     triggerCascadingPredictionRef.current?.('observation');
   }, [observationField, observations, observationTagList, saveObservationToBackend]);
 
@@ -5289,10 +5262,8 @@ function handleSelectFollowUp(value) {
       setSummaryField("");
       return;
     }
-    // Add unique summary
     const nextSummaries = [...summaries, val];
     setSummaries(nextSummaries);
-    // Persist merged unique tag list (if taglist provided)
     const merged = [...nextSummaries, ...((summaryTagList || []))].map(s => (s || '').trim()).filter(Boolean);
     const uniqueMerged = Array.from(new Set(merged));
     localStorage.setItem("summary-taglist", JSON.stringify(uniqueMerged));
@@ -5319,19 +5290,16 @@ function handleSelectFollowUp(value) {
     }
   }, [navigate, patient, location?.state?.filter_date]);
 
- // Move getSeverityText function outside so it can be used in multiple places
 const getSeverityText = useCallback((data) => {
   if (!data || Object.keys(data).length === 0) return "";
-  
-  // Check if severity data has any meaningful values
-  const hasValidSeverityData = 
+
+  const hasValidSeverityData =
     (data?.facing_since !== undefined && data.facing_since !== null && data.facing_since !== '') ||
     (data?.severity && data.severity.trim() !== '') ||
     (data?.note && data.note.trim() !== '');
-  
+
   if (!hasValidSeverityData) return "";
-  
-  // Build parts only for non-empty values
+
   const parts = [];
   if (data?.facing_since !== undefined && data.facing_since !== null && data.facing_since !== '') {
     parts.push(`Suffering since ${data.facing_since} days`);
@@ -5342,11 +5310,10 @@ const getSeverityText = useCallback((data) => {
   if (data?.note && data.note.trim() !== '') {
     parts.push(`Note: ${data.note}`);
   }
-  
+
   return parts.length > 0 ? `(${parts.join(" | ")})` : "";
 }, []);
 
-// Update the renderSymptomTags function
 const _renderSymptomTags = useCallback(() => {
   const idsInMostUsed = new Set(mostUsedSymptoms.map(item => item.data.id));
 
@@ -5443,13 +5410,12 @@ const _renderSymptomTags = useCallback(() => {
   setPrefilledObservations,
   setPrefilledDiagnosis,
   setSymptomSeverityModalData,
-  getSeverityText, // Add getSeverityText to dependencies
-  enableSymptomPopup, // Add enableSymptomPopup to dependencies
+  getSeverityText,
+  enableSymptomPopup,
 ]);
 
 
   const renderFindingsTags = useCallback(() => {
-    // exclude findingsTagList and observationSuggestions
     const idsToExclude = new Set(
       findingsTagList.map(item => item)
     );
@@ -5466,7 +5432,6 @@ const _renderSymptomTags = useCallback(() => {
         !observationSuggestionsSet.has(finding)
     );
 
-    // Map the filtered findings to Tag components
     const result = filteredFindings
       .map((each, index) => (
         <Tag
@@ -5521,7 +5486,6 @@ const _renderSymptomTags = useCallback(() => {
               }}
               onClick={() => {
                 if (!isSelected) {
-                  // add
                   setFindings([...findings, valueToToggle]);
                 }
               }}
@@ -5537,7 +5501,6 @@ const _renderSymptomTags = useCallback(() => {
   }, [findings, observationSuggestions, findingsTagList]);
 
   const renderDiagnosisTags = useCallback(() => {
-    // Create a Set of IDs from the second array
     const idsToExclude = new Set(
       diagnosisTagList.map(item => item)
     );
@@ -5547,7 +5510,6 @@ const _renderSymptomTags = useCallback(() => {
       )
     );
 
-    // Filter out diagnosisTagList and diagnosisSuggestions
     const filteredDiagnosis = selectedDiagnosis?.filter(
       (each) =>
         !idsToExclude.has(each?.symptomes) &&
@@ -5620,7 +5582,6 @@ const _renderSymptomTags = useCallback(() => {
                           item?.value === valueToToggle
                       )
                     ) {
-                      // remove
                       setSelectedDiagnosis(
                         selectedDiagnosis.filter(
                           (item) =>
@@ -5629,7 +5590,6 @@ const _renderSymptomTags = useCallback(() => {
                         )
                       );
                     } else {
-                      // add
                       setSelectedDiagnosis([
                         ...selectedDiagnosis,
                         {
@@ -5653,7 +5613,6 @@ const _renderSymptomTags = useCallback(() => {
   }, [selectedDiagnosis, diagnosisSuggestions, diagnosisTagList]);
 
   const _renderLabTestTags = useCallback(() => {
-    // Filter out labTest that are already selected in mostUsedLabTests
     const idsToExclude = new Set(
       mostUsedLabTests.map(item => item.data.id)
     );
@@ -5682,7 +5641,6 @@ const _renderSymptomTags = useCallback(() => {
   }, [labTest, mostUsedLabTests, handleRemoveLabTest]);
 
   const _isAllStepValid = useCallback(() => {
-    // Use our section-based validation for all sections
     return (
       validateSection('clinic-notes') &&
       validateSection('medicines') &&
@@ -5690,7 +5648,6 @@ const _renderSymptomTags = useCallback(() => {
     );
   }, [validateSection]);
 
-  // Function to handle reordering
   const handleOnDragEnd = useCallback((result) => {
     if (!result.destination) return;
     const items = Array.from(prescription);
@@ -5699,7 +5656,6 @@ const _renderSymptomTags = useCallback(() => {
     setPrescription(items);
   }, [prescription]);
 
-  // Function to highlight matched text
   function highlightMatch(text, query) {
     const regex = new RegExp(`(${query})`, "gi");
     const parts = text.split(regex);
@@ -5716,44 +5672,36 @@ const _renderSymptomTags = useCallback(() => {
     );
   }
 
-  // Transform options to include highlighted label
   const medicineOptions = options.map((opt) => ({
     value: opt.value,
     label: highlightMatch(opt.value, value),
     data: opt.data,
   }));
 
-  // Function to check if all EMR settings are disabled
   const areAllEmrSettingsDisabled = useCallback(() => {
     if (emrSettingsLoading || !emrSettings || Object.keys(emrSettings).length === 0) {
-      return false; // Don't disable during loading or if no settings
+      return false;
     }
 
-    // Check if every section has show: false
-    return Object.keys(emrSettings).every(key => 
+    return Object.keys(emrSettings).every(key =>
       emrSettings[key]?.show === false
     );
   }, [emrSettings, emrSettingsLoading]);
 
-  // Handle exit without saving - Updated to preserve patient context
   const handleExitWithoutSaving = useCallback(() => {
-    // Get patient ID from current patient or sessionStorage
     const currentPatientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
-    
-    // Get filter date from sessionStorage or location state
+
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
-    
-    // Navigate back to patient profile with preserved context
+
     navigate(`/patient-profile`, {
       state: {
         filter_date: storedDate,
         patientId: currentPatientId,
-        selectedTab: 'Queue' // Ensure we go back to the queue tab
+        selectedTab: 'Queue'
       }
     });
   }, [navigate, patient, location?.state?.filter_date]);
 
-  // Effect for diagnostic search with debounce
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (diagnosticSearchField?.length > 2) {
@@ -5764,7 +5712,6 @@ const _renderSymptomTags = useCallback(() => {
     return () => clearTimeout(debounceTimer);
   }, [diagnosticSearchField, handleDiagnosticSearch]);
 
-// Medicine search handler for Add Drug drawer
 const handleMedicineSearch = async (searchTerm) => {
   if (!searchTerm || searchTerm.length < 2) {
     setMedicineSearchResults([]);
@@ -5774,13 +5721,12 @@ const handleMedicineSearch = async (searchTerm) => {
   setMedicineSearchLoading(true);
   try {
     const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-    
+
     if (!doctorId) {
       message.error("Doctor ID not found");
       return;
     }
 
-    // Use the same API endpoint format as the main search
     const params = {
       doctor_id: doctorId,
     };
@@ -5790,10 +5736,9 @@ const handleMedicineSearch = async (searchTerm) => {
 
     const response = await axios.get(`apiV1/medicine-catlog/`, { params });
 
-    // The API returns data directly as an array, not with a results property
     if (response.data && Array.isArray(response.data)) {
       setMedicineSearchResults(response.data);
-      console.log('Medicine search results:', response.data); // Debug log
+      console.log('Medicine search results:', response.data);
     } else {
       setMedicineSearchResults([]);
     }
@@ -5806,7 +5751,6 @@ const handleMedicineSearch = async (searchTerm) => {
   }
 };
 
-  // Composition search handler for Add Drug drawer
   const handleCompositionSearch = async (searchTerm) => {
     if (!searchTerm || searchTerm.length < 2) {
       setCompositionSearchResults([]);
@@ -5833,7 +5777,6 @@ const handleMedicineSearch = async (searchTerm) => {
     }
   };
 
-  // Save new composition to backend
   const saveNewComposition = async (compositionName) => {
     try {
       const payload = {
@@ -5852,9 +5795,7 @@ const handleMedicineSearch = async (searchTerm) => {
     }
   };
 
-  // Handle selection of a medicine from search results
   const _handleSelectMedicineFromSearch = (medicine) => {
-    // Populate form fields with the selected medicine data
     addNewDrugForm.setFieldsValue({
       product_name: medicine.product_name || "",
       manufacturer: medicine.manufacturer || "",
@@ -5868,19 +5809,15 @@ const handleMedicineSearch = async (searchTerm) => {
       intake: "",
       storage: ""
     });
-    
-    // Clear search results and term
+
     setMedicineSearchResults([]);
   };
 
-  // Handle selection of a composition from search results
   const _handleSelectCompositionFromSearch = (composition) => {
-    // Populate composition field with the selected composition
     addNewDrugForm.setFieldsValue({
       composition_name: composition.composition_name || ""
     });
-    
-    // Clear search results and term
+
     setCompositionSearchResults([]);
     setCompositionSearchField("");
   };
@@ -5901,10 +5838,8 @@ const handleMedicineSearch = async (searchTerm) => {
   instruction={instruction}
   tests={labTest?.map((each) => each?.name)}
   investigations={(() => {
-    // First ensure we have an array
     const invArray = Array.isArray(investigations) ? investigations : [];
 
-    // Filter to only include COMPLETE investigations (all 4 fields filled)
     const completeInvestigations = invArray.filter(inv => {
       return inv &&
         typeof inv === 'object' &&
@@ -5922,40 +5857,35 @@ const handleMedicineSearch = async (searchTerm) => {
   symptoms={selectedSymptoms?.map((each) => {
     const severityData = symptomSeverityData[each?.id];
     const symptomName = each?.symptomes || "";
-    
-    // If no severity data at all, return just the symptom name
+
     if (!severityData || Object.keys(severityData).length === 0) {
       return symptomName;
     }
-    
-    // Check if severity data has any meaningful (non-empty) values
-    const hasValidSeverityData = 
+
+    const hasValidSeverityData =
       (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') ||
       (severityData?.severity && severityData.severity.trim() !== '') ||
       (severityData?.note && severityData.note.trim() !== '');
-    
-    // If no valid severity data, return just the symptom name
+
     if (!hasValidSeverityData) {
       return symptomName;
     }
-    
-    // Build parts array only for non-empty values
+
     const severityParts = [];
-    
+
     if (severityData?.facing_since !== undefined && severityData.facing_since.toString().trim() !== '') {
       severityParts.push(`Suffering since ${severityData.facing_since} days`);
     }
-    
+
     if (severityData?.severity && severityData.severity.trim() !== '') {
       severityParts.push(severityData.severity);
     }
-    
+
     if (severityData?.note && severityData.note.trim() !== '') {
       severityParts.push(`Note: ${severityData.note}`);
     }
-    
-    // Only add parentheses if there are actual severity parts to show
-    return severityParts.length > 0 
+
+    return severityParts.length > 0
       ? `${symptomName} (${severityParts.join(", ")})`
       : symptomName;
   })}
@@ -6202,7 +6132,6 @@ const handleMedicineSearch = async (searchTerm) => {
               )}
               <Tag
                 className="th-14 py-1 th-br-5 th-pointer"
-                // color="green"
                 onClick={() => setPaymentModal(true)}
                 icon={<DollarCircleOutlined />}
               >
@@ -6327,7 +6256,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       Summary
                     </div>
                   )}
-                  
+
                   {getEmrSetting('observations', 'show') && (
                     <div
                       className={`sidebar-nav-child-item ${activeSection === 'observations-sub' ? 'active' : ''}`}
@@ -6456,7 +6385,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     </div>
                   </div>
                 )}
-                
+
                 <div className="mt-4">
                   <Button
                     onClick={handleSubmit}
@@ -6517,7 +6446,7 @@ const handleMedicineSearch = async (searchTerm) => {
               className="medical-history-past-btn"
               onClick={() => {
                 setPastMedsModal(true);
-                fetchPastMedicines();
+                fetchPatientMedicalRecords();
               }}
             >
               Past
@@ -6554,24 +6483,26 @@ const handleMedicineSearch = async (searchTerm) => {
           <EMRAccordionChipGroup
             title="Most used"
             variant="most-used"
-            items={MEDICAL_HISTORY_MOST_USED.map(item => ({ id: item, label: item }))}
+            items={(medicalHistoryConfig?.most_used || medicalHistoryConfig?.mostUsed || MEDICAL_HISTORY_MOST_USED).map(item => ({ id: item, label: item }))}
             selectedItems={selectedMedicalHistoryMostUsed}
             onToggle={(item) => toggleMedicalHistoryMostUsed(item.label)}
             searchFilter={medicalHistorySearch}
             getKey={(item) => item.id}
             getLabel={(item) => item.label}
+            loading={medicalHistoryConfigLoading}
           />
         </div>
 
         <div className="medical-history-quick-add-footer">
           <EMRAccordionChipGroup
             variant="quick-add"
-            items={MEDICAL_HISTORY_GROUPS.map(item => ({ id: item, label: item }))}
+            items={(medicalHistoryConfig?.groups || MEDICAL_HISTORY_GROUPS).map(item => ({ id: item, label: item }))}
             selectedItems={selectedMedicalHistoryGroups}
             onToggle={(item) => handleMedicalHistoryGroupClick(item.label)}
             showHeader={false}
             getKey={(item) => item.id}
             getLabel={(item) => item.label}
+            loading={medicalHistoryConfigLoading}
           />
         </div>
 
@@ -6587,6 +6518,8 @@ const handleMedicineSearch = async (searchTerm) => {
           }}
           initialCategory={addQuestionInitialCategory}
           chipLabel={addQuestionChipLabel}
+          categories={medicalHistoryCategories?.categories || medicalHistoryCategories}
+          loading={medicalHistoryCategoriesLoading}
         />
 
         <MedicalHistoryT2DMModal
@@ -6684,7 +6617,12 @@ const handleMedicineSearch = async (searchTerm) => {
       })()
     }
   >
-    <VitalSignsInlineForm vitalSign={vitalSign} setVitalSign={setVitalSign} />
+    <VitalSignsInlineForm
+      vitalSign={vitalSign}
+      setVitalSign={setVitalSign}
+      vitalSettingRows={vitalSettingRows}
+      loading={vitalSettingsConfigLoading}
+    />
   </EMRAccordion>
 )}
 
@@ -6937,7 +6875,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       }
                     </div>
                   )}
-                  
+
                   {getEmrSetting('observations', 'show') && (
                     <div ref={observationsSubRef} id="observations-sub" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("observations-sub") ? "is-open" : ""}`}>
                       <div
@@ -7158,13 +7096,13 @@ const handleMedicineSearch = async (searchTerm) => {
                           ) : (
                             <div className="d-flex align-items-center gap-2">
                               {prescription && prescription.length > 0 && (
-                                <Button 
-                                  size="small" 
-                                  icon={<i className="fas fa-eraser"></i>} 
+                                <Button
+                                  size="small"
+                                  icon={<i className="fas fa-eraser"></i>}
                                   style={{ borderRadius: '6px', fontSize: '13px', color: '#4b5563', borderColor: '#e5e7eb', height: 28 }}
-                                  onClick={(e) => { 
-                                    e.stopPropagation(); 
-                                    setPrescription([]); 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPrescription([]);
                                   }}
                                 >
                                   Clear all
@@ -7334,221 +7272,37 @@ const handleMedicineSearch = async (searchTerm) => {
                 {getEmrSetting('diagnostics', 'show') && (
                   <div id="investigations" ref={investigationsRef} className="section-container section-container-compact section-container-with-title">
                     <h4 className="section-title section-title-sub">Investigation</h4>
-                    <div className={`mb-4 clinic-notes-accordion w-100 ${openSubSections.has("investigations") ? "is-open" : ""}`}>
-                    <div
-                      className="clinic-notes-accordion-header d-flex mb-1 justify-content-between align-items-center"
-                      onClick={() => toggleSubSection('investigations')}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <SectionHeader
-                        title={"Investigation"}
-                        icon={<i className="fas fa-flask"></i>}
-                        iconBgColor={"#7C3AED"}
-                        iconColor={"#fff"}
-                      />
-                      {renderAccordionToggle("investigations", "Close investigations section")}
-                    </div>
-
-                    {!openSubSections.has('investigations') ? (
-                      <>
-                        <div className="mt-2 d-flex gap-3 flex-wrap">
-                          {investigations
-                            .filter(inv => inv.parameter?.trim())
-                            .map((inv, _index) => {
-                              const isComplete = inv.parameter?.trim() && inv.result?.trim() && inv.unit?.trim();
-                              // Build display text with parameter, unit, and ref_range
-                              let displayText = capitalizeFirstLetter(inv.parameter);
-                               if (inv.result && inv.result.trim()) {
-                                displayText += `: ${inv.result.trim()}`;
-                              }
-                              if (inv.unit && inv.unit.trim()) {
-                                displayText += ` (${inv.unit.trim()})`;
-                              }
-                              if (inv.ref_range && inv.ref_range.trim()) {
-                                displayText += ` [${inv.ref_range.trim()}]`;
-                              }
-                              const tooltip = `${capitalizeFirstLetter(inv.parameter)}${inv.result ? `: ${inv.result}` : ''}${inv.unit ? ` ${inv.unit}` : ''}${inv.ref_range ? ` (${inv.ref_range})` : ''}`;
-
-                              return (
-                                <Tooltip key={inv.id} title={tooltip}>
-                                  <Tag
-                                    color={isComplete ? 'purple' : 'blue'}
-                                    style={{ cursor: 'pointer', fontSize: '14px' }}
-                                    closable
-                                    onClose={(e) => {
-                                      e.preventDefault();
-                                      removeInvestigation(inv.id);
-                                    }}
-                                    onClick={() => toggleSubSection('investigations')}
-                                  >
-                                    {displayText}
-                                  </Tag>
-                                </Tooltip>
-                              );
-                            })}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        {investigations.map((investigation, _index) => {
-                          const isIncomplete = isInvestigationIncomplete(investigation);
-                          const errorStyle = isIncomplete ? { borderColor: '#ffb3b3', boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)' } : {};
-                          const hasAnyValue = investigation.parameter?.trim() || investigation.result?.trim() || investigation.unit?.trim() || investigation.ref_range?.trim();
-
-                          return (
-                            <div key={investigation.id} className="mb-3">
-                              {!hasAnyValue ? (
-                                // Show simple red-bordered input box when empty
-                                <div className="row align-items-center">
-                                  <div className="col-md-10">
-                                    <AutoComplete
-                                      value={investigation.parameter}
-                                      options={investigationOptions}
-                                      onSearch={(value) => {
-                                        updateInvestigation(investigation.id, 'parameter', value);
-                                        if (value.length >= 2) {
-                                          searchInvestigationTemplates(value);
-                                        }
-                                      }}
-                                      onSelect={(_value, option) => {
-                                        handleInvestigationSelect(investigation.id, option);
-                                      }}
-                                      onChange={(value) => {
-                                        updateInvestigation(investigation.id, 'parameter', value);
-                                      }}
-                                      onKeyPress={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleInvestigationEnterKey(investigation.id);
-                                        }
-                                      }}
-                                      placeholder="Enter investigation parameter..."
-                                      size="large"
-                                      className="w-100"
-                                      style={{
-                                        border: '2px solid #ffb3b3',
-                                        borderRadius: '6px',
-                                        boxShadow: '0 0 0 2px rgba(255, 179, 179, 0.15)'
-                                      }}
-                                    />
-                                  </div>
-                                  <div className="col-md-2">
-                                    {investigations.length > 1 && (
-                                      <Button
-                                        type="text"
-                                        danger
-                                        icon={<i className="fas fa-times"></i>}
-                                        onClick={() => removeInvestigation(investigation.id)}
-                                        size="large"
-                                      />
-                                    )}
-                                  </div>
-                                </div>
-                              ) : (
-                                // Show full row when user has entered any value
-                                <div className="row align-items-center">
-                                  <div className="col-md-3">
-                                    <AutoComplete
-                                      value={investigation.parameter}
-                                      options={investigationOptions}
-                                      onSearch={(value) => {
-                                        updateInvestigation(investigation.id, 'parameter', value);
-                                        if (value.length >= 2) {
-                                          searchInvestigationTemplates(value);
-                                        }
-                                      }}
-                                      onSelect={(_value, option) => {
-                                        handleInvestigationSelect(investigation.id, option);
-                                      }}
-                                      onChange={(value) => {
-                                        updateInvestigation(investigation.id, 'parameter', value);
-                                      }}
-                                      onKeyPress={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleInvestigationEnterKey(investigation.id);
-                                        }
-                                      }}
-                                      placeholder="Parameter"
-                                      size="large"
-                                      className="w-100"
-                                      style={isIncomplete && !investigation.parameter?.trim() ? errorStyle : {}}
-                                    />
-                                  </div>
-                                  <div className="col-md-2">
-                                    <Input
-                                      value={investigation.result}
-                                      onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleInvestigationEnterKey(investigation.id);
-                                        }
-                                      }}
-                                      placeholder="Result"
-                                      size="large"
-                                      style={isIncomplete && !investigation.result?.trim() ? errorStyle : {}}
-                                    />
-                                  </div>
-                                  <div className="col-md-2">
-                                    <Input
-                                      value={investigation.unit}
-                                      onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleInvestigationEnterKey(investigation.id);
-                                        }
-                                      }}
-                                      placeholder="Unit"
-                                      size="large"
-                                      style={isIncomplete && !investigation.unit?.trim() ? errorStyle : {}}
-                                    />
-                                  </div>
-                                  <div className="col-md-3">
-                                    <Input
-                                      value={investigation.ref_range}
-                                      onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                          handleInvestigationEnterKey(investigation.id);
-                                        }
-                                      }}
-                                      placeholder="Reference Range"
-                                      size="large"
-                                      style={isIncomplete && !investigation.ref_range?.trim() ? errorStyle : {}}
-                                    />
-                                  </div>
-                                  <div className="col-md-2">
-                                    {investigations.length > 1 && (
-                                      <Button
-                                        type="text"
-                                        danger
-                                        icon={<i className="fas fa-times"></i>}
-                                        onClick={() => removeInvestigation(investigation.id)}
-                                        size="large"
-                                      />
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        {investigations.some(inv => isInvestigationIncomplete(inv)) && (
-                          <div className="mt-2 mb-3">
-                            <div className="alert alert-warning d-flex align-items-center" style={{
-                              backgroundColor: '#fff3cd',
-                              borderColor: '#ffeaa7',
-                              color: '#856404',
-                              fontSize: '14px',
-                              padding: '8px 12px'
-                            }}>
-                              <i className="fas fa-exclamation-triangle me-2" style={{ color: '#f39c12' }}></i>
-                              <span>Please complete all fields for each investigation row (Parameter, Result, Unit, Reference Range)</span>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
+                    <EMRInvestigationAccordion
+                      isOpen={openSubSections.has("investigations")}
+                      onToggle={() => toggleSubSection('investigations')}
+                      onClose={(e) => closeSubSection(e, 'investigations')}
+                      investigations={investigations}
+                      onClearAll={() => {
+                        setInvestigations([{
+                          id: Date.now(),
+                          parameter: '',
+                          result: '',
+                          unit: '',
+                          ref_range: '',
+                          isNewParameter: true,
+                          backendId: null
+                        }]);
+                      }}
+                      searchValue=""
+                      onSearchChange={() => {}}
+                      onSearchSubmit={() => {}}
+                      onPastInvestigations={() => {}}
+                      onCreateGroup={() => openCreateGroupModal("Investigation")}
+                      onSettingsClick={() => {}}
+                      investigationLoading={false}
+                      selectedGroup={selectedInvestigationGroups[0] || null}
+                      onGroupChange={toggleInvestigationGroupSelection}
+                      groupOptions={[...INVESTIGATION_GROUP_OPTIONS, ...customInvestigationGroups].map((g) => ({ value: g, label: g }))}
+                      renderInvestigationRows={renderInvestigationRows}
+                      addInvestigation={handleInvestigationEnterKey}
+                      removeInvestigation={removeInvestigation}
+                      onOpenGroupModal={() => {}}
+                    />
                   </div>
                 )}
 
@@ -7585,13 +7339,13 @@ const handleMedicineSearch = async (searchTerm) => {
   : null
     :
     <>
-      <p className="mb-2 mt-2 th-12"> 
+      <p className="mb-2 mt-2 th-12">
         <InfoCircleOutlined /> Select one from the below options
       </p>
-      
+
       {/* <div className="mb-2">
-        <Button 
-          size="small" 
+        <Button
+          size="small"
           type={selectedFollowUp === null ? "primary" : "default"}
           onClick={() => {
             setSelectedFollowUp(null);
@@ -7603,10 +7357,9 @@ const handleMedicineSearch = async (searchTerm) => {
           No Follow Up
         </Button>
       </div> */}
-      
+
       <div
   onClick={(e) => {
-    //USING EVENT DELEGATION
     if (e?.target?.attributes["1"]?.value) {
       handleSelectFollowUp(
         e?.target?.attributes["1"]?.value
@@ -7616,20 +7369,17 @@ const handleMedicineSearch = async (searchTerm) => {
   className="date-filters d-flex flex-wrap align-items-between "
 >
   {followupOptions?.map(({ label, value }) => {
-    // Check if this option would fall on a Sunday or closed day
     let isDisabledOption = false;
     let disabledReason = "";
-    
+
     if (value !== -1) {
       const futureDate = dayjs().add(value, 'day');
       const dayName = futureDate.format('dddd');
-      
-      // Check if it's Sunday
-      if (futureDate.day() === 0) { // 0 is Sunday in dayjs
+
+      if (futureDate.day() === 0) {
         isDisabledOption = true;
         disabledReason = "Clinic is closed on Sundays";
       } else {
-        // Check if clinic is closed on this day
         const dayTiming = clinicTimings.find(timing => timing.day === dayName);
         if (dayTiming && dayTiming.is_open === false) {
           isDisabledOption = true;
@@ -7640,7 +7390,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
     const _DataSourceIndicator = () => {
   if (!dataSource) return null;
-  
+
   const getDataSourceInfo = () => {
     switch (dataSource) {
       case 'draft':
@@ -7659,10 +7409,10 @@ const handleMedicineSearch = async (searchTerm) => {
         return null;
     }
   };
-  
+
   const info = getDataSourceInfo();
   if (!info) return null;
-  
+
   return (
     <div className="data-source-indicator" style={{
       position: 'fixed',
@@ -7670,8 +7420,8 @@ const handleMedicineSearch = async (searchTerm) => {
       right: '20px',
       zIndex: 1000
     }}>
-      <Tag 
-        color={info.color} 
+      <Tag
+        color={info.color}
         icon={<i className={`fas fa-${info.icon}`} />}
         style={{ fontSize: '14px', padding: '6px 12px' }}
       >
@@ -7680,7 +7430,7 @@ const handleMedicineSearch = async (searchTerm) => {
     </div>
   );
 };
-    
+
     return (
       <div
         className={
@@ -7699,8 +7449,8 @@ const handleMedicineSearch = async (searchTerm) => {
       >
         <div
           className="date-filters__button__content d-flex align-items-center"
-          style={{ 
-            cursor: isDisabledOption ? 'not-allowed' : 'pointer', 
+          style={{
+            cursor: isDisabledOption ? 'not-allowed' : 'pointer',
             fontSize: '16px',
             textDecoration: isDisabledOption ? 'line-through' : 'none'
           }}
@@ -7750,13 +7500,16 @@ const handleMedicineSearch = async (searchTerm) => {
                         onInputSave={() => saveAdvice(adviceSearchField)}
                         selectedAdvice={advice}
                         onAdviceSelect={(selectedValue) => {
-                          // Toggle selection - if already selected, remove it; otherwise add it
                           if (advice.includes(selectedValue)) {
                             setAdvice(advice.filter(item => item !== selectedValue));
                           } else {
                             setAdvice([...advice, selectedValue]);
                           }
                         }}
+                        onCreateGroup={() => openCreateGroupModal("Advice")}
+                        selectedGroup={selectedAdviceGroups[0] || null}
+                        onGroupChange={toggleAdviceGroupSelection}
+                        groupOptions={[...ADVICE_GROUP_OPTIONS, ...customAdviceGroups].map((g) => ({ value: g, label: g }))}
                         adviceOptions={[
                           "Avoid cold water or cool drink",
                           "Avoid exposure to dust and pollen",
@@ -7958,16 +7711,16 @@ const handleMedicineSearch = async (searchTerm) => {
       searchOptions={diagnosticSearchOptions}
       onSearchSelect={(value, option) => {
         const isDuplicate = labTest.some(
-          test => test?.id === option.data?.id || 
+          test => test?.id === option.data?.id ||
           test?.name?.toLowerCase() === value?.toLowerCase()
         );
-        
+
         if (isDuplicate) {
           message.info('This diagnostic test is already added');
           setDiagnosticSearchField("");
           return;
         }
-        
+
         setLabTest(prev => [...prev, option.data]);
         setDiagnosticSearchField("");
         setDiagnosticSearchOptions([]);
@@ -7984,15 +7737,15 @@ const handleMedicineSearch = async (searchTerm) => {
       }
       onToggleTest={(test) => {
         const isDuplicate = labTest.some(
-          t => t.id === test.id || 
+          t => t.id === test.id ||
           t.name?.toLowerCase() === test.name?.toLowerCase()
         );
-        
+
         if (!isDuplicate) {
           setLabTest(prev => [...prev, test]);
           message.success('Diagnostic added!');
         } else {
-          setLabTest(prev => prev.filter(t => 
+          setLabTest(prev => prev.filter(t =>
             !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
           ));
         }
@@ -8098,7 +7851,7 @@ const handleMedicineSearch = async (searchTerm) => {
         )}
       </Modal>
 
-      {/* â”€â”€ Past Medicines Records Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {}
       <Modal
         open={pastMedsModal}
         onCancel={() => setPastMedsModal(false)}
@@ -8108,7 +7861,7 @@ const handleMedicineSearch = async (searchTerm) => {
         closable={false}
         className="past-meds-modal"
       >
-        {/* Header */}
+        {}
         <div className="past-meds-modal__header">
           <div className="past-meds-modal__title-row">
             <span className="past-meds-modal__accent" />
@@ -8126,7 +7879,7 @@ const handleMedicineSearch = async (searchTerm) => {
           </div>
         </div>
 
-        {/* Body */}
+        {}
         <div className="past-meds-modal__body">
           {pastMedsLoading ? (
             <div className="past-meds-modal__loading">
@@ -8137,7 +7890,7 @@ const handleMedicineSearch = async (searchTerm) => {
           ) : (
             pastMedsHistory.map((record, rIdx) => (
               <div key={rIdx} className="past-meds-modal__record">
-                {/* Date row */}
+                {}
                 <div className="past-meds-modal__date-row">
                   <span className="past-meds-modal__date">
                     Date : {record.date}
@@ -8163,7 +7916,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   </Button>
                 </div>
 
-                {/* Medicine Table */}
+                {}
                 <div className="past-meds-modal__table-wrap">
                   <table className="past-meds-modal__table">
                     <thead>
@@ -8197,7 +7950,7 @@ const handleMedicineSearch = async (searchTerm) => {
           )}
         </div>
       </Modal>
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {}
 
       <Drawer
         title={"Add Drug"}
@@ -8244,7 +7997,6 @@ const handleMedicineSearch = async (searchTerm) => {
               }))}
               onSearch={handleMedicineSearch}
               onSelect={(_value, option) => {
-                // When a medicine is selected, populate all form fields
                 const medicine = option.data;
                 addNewDrugForm.setFieldsValue({
                   product_name: medicine.product_name || "",
@@ -8269,7 +8021,7 @@ const handleMedicineSearch = async (searchTerm) => {
           >
             <Input type="text" />
           </Form.Item>
-          
+
           <Form.Item
   label="Drug Form"
   name="drug_form"
@@ -8522,16 +8274,7 @@ const handleMedicineSearch = async (searchTerm) => {
         ) : (
           <>
             <div className="vital-config-modal__table-body">
-              {[
-                { id: "bmi", label: "BMI", visible: true },
-                { id: "bsa", label: "BSA", visible: true },
-                { id: "edo", label: "EDO", visible: true },
-                { id: "waist_hip", label: "Waist-hip-ratio", visible: true },
-                { id: "quicki", label: "Quicki", visible: true },
-                { id: "child", label: "Child", visible: true },
-                { id: "meld", label: "Meld", visible: true },
-                { id: "egfr", label: "eGFR (CKD-EPI 2021)", visible: true },
-              ].map((calc) => (
+              {calculatorConfigs.map((calc) => (
                 <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
                   <div className="vital-config-modal__param-cell">
                     <svg className="vital-config-modal__drag" width="8" height="16" viewBox="0 0 8 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -8545,7 +8288,14 @@ const handleMedicineSearch = async (searchTerm) => {
                     <span>{calc.label}</span>
                   </div>
                   <div className="vital-config-modal__switch-cell">
-                    <Switch defaultChecked={calc.visible} />
+                    <Switch
+                      checked={calc.visible}
+                      onChange={(checked) => {
+                        setCalculatorConfigs(prev =>
+                          prev.map(c => c.id === calc.id ? { ...c, visible: checked } : c)
+                        );
+                      }}
+                    />
                   </div>
                 </div>
               ))}
@@ -8651,7 +8401,6 @@ const handleMedicineSearch = async (searchTerm) => {
             <div className="col-md-12">
               <p className=" th-16 th-fw-500">Primary Sign</p>
             </div>
-            
 
 
             <div className="col-md-6">
@@ -8778,7 +8527,7 @@ const handleMedicineSearch = async (searchTerm) => {
                 <InputNumber className="w-100" />
               </Form.Item>
             </div>
-           
+
             <div className="col-md-6">
   <Form.Item
   label="Height"
@@ -8872,7 +8621,6 @@ const handleMedicineSearch = async (searchTerm) => {
                       });
                       setMedicalHistoryInput("");
                     }}
-                    // size="large"
                     type="primary"
                   >
                     Add
@@ -8931,13 +8679,13 @@ const handleMedicineSearch = async (searchTerm) => {
         }}
         handleSelectTemplate={handleSelectTemplate}
       />
-    
+
                 <Modal
             open={followUpDateModal}
             title={
               <div className="d-flex justify-content-between align-items-center">
                 <div>Select Follow Up Date</div>
-                <CloseOutlined 
+                <CloseOutlined
                   onClick={() => setFollowUpDateModal(false)}
                   style={{ cursor: 'pointer' }}
                 />
@@ -8946,30 +8694,30 @@ const handleMedicineSearch = async (searchTerm) => {
             closable={false}
             footer={null}
           >
-          
+
 <DatePicker
   style={{ width: '100%' }}
   size="large"
   value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
   onChange={(date) => {
     if (!date || !date.isValid()) return;
-    
+
     const selectedDay = dayjs(date);
     const dayName = selectedDay.format('dddd');
     const isSunday = selectedDay.day() === 0;
-    
+
     console.log(`Selected date: ${selectedDay.format('YYYY-MM-DD')}, Day: ${dayName}, isSunday: ${isSunday}`);
-    
+
     if (isSunday) {
       message.error("Clinic is closed on Sundays");
       return;
     }
-    
+
     if (!isDayOpen(selectedDay)) {
       message.error(`Clinic is closed on ${dayName}s`);
       return;
     }
-    
+
     if (selectedDay.isAfter(dayjs().startOf('day'))) {
       setSelectedDate(selectedDay);
       setSelectedFollowUp(-1);
@@ -8981,14 +8729,14 @@ const handleMedicineSearch = async (searchTerm) => {
   }}
   disabledDate={(current) => {
     if (!current || !current.isValid()) return true;
-    
+
     const currentDate = dayjs(current);
     const isPastDate = currentDate.isBefore(dayjs().startOf('day'));
     const isSunday = currentDate.day() === 0;
     const isClinicClosed = !isDayOpen(currentDate);
-    
+
     console.log(`Date: ${currentDate.format('YYYY-MM-DD')}, Past: ${isPastDate}, Sunday: ${isSunday}, Closed: ${isClinicClosed}`);
-    
+
     return isPastDate || isSunday || isClinicClosed;
   }}
   allowClear={false}
@@ -9100,8 +8848,8 @@ const handleMedicineSearch = async (searchTerm) => {
             label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
           >
-            <Input 
-              placeholder="Name of the Complaint, Symptoms, Disease, Disorder" 
+            <Input
+              placeholder="Name of the Complaint, Symptoms, Disease, Disorder"
               className="w-100"
               onPressEnter={(e) => {
                 e.preventDefault();
@@ -9110,7 +8858,7 @@ const handleMedicineSearch = async (searchTerm) => {
             />
           </Form.Item>
         </Form>
-  
+
       </Modal>
       {showMedicineGroup && (
         <MedicineTemplateDrawer
@@ -9121,7 +8869,7 @@ const handleMedicineSearch = async (searchTerm) => {
         />
       )}
 
-      {/* Create Group Modal */}
+      {}
       <EMRCreateGroupModal
         open={createGroupModal.open}
         onClose={closeCreateGroupModal}

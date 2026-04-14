@@ -1,4 +1,10 @@
-import React from "react";
+/**
+ * EMRMedicinesAccordion - Medicines accordion matching Figma design
+ * 
+ * Purple accent variant with medicines table layout
+ */
+
+import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Select, AutoComplete } from "antd";
 import {
@@ -16,12 +22,7 @@ import {
 import EMRAccordion from "./EMRAccordion";
 import EMRAccordionHeader from "./EMRAccordionHeader";
 
-/**
- * EMRMedicinesAccordion - Medicines accordion matching Figma design
- * 
- * Purple accent variant with medicines table layout
- */
-const EMRMedicinesAccordion = ({
+const EMRMedicinesAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
@@ -41,8 +42,7 @@ const EMRMedicinesAccordion = ({
   onPastRx,
   onCreateGroup,
   onSettings,
-  ref,
-}) => {
+}, ref) => {
   const headerActions = (
     <>
       <Button
@@ -112,7 +112,7 @@ const EMRMedicinesAccordion = ({
       }
     >
       <div className="medicines-open-panel">
-        {/* Search Row */}
+        {}
         <div className="medicines-search-row">
           <AutoComplete
             className="medicines-search"
@@ -123,7 +123,7 @@ const EMRMedicinesAccordion = ({
             placeholder="Add Medicines"
             prefix={<SearchOutlined className="medicines-search-icon" />}
           />
-          
+
           <Select
             className="medicines-groups-select"
             value={selectedGroups}
@@ -142,7 +142,7 @@ const EMRMedicinesAccordion = ({
           </Select>
         </div>
 
-        {/* Table Header */}
+        {}
         <div className="medicines-table-header">
           <div className="medicines-th medicines-th-drag" />
           <div className="medicines-th medicines-th-type">Type</div>
@@ -156,14 +156,14 @@ const EMRMedicinesAccordion = ({
           <div className="medicines-th medicines-th-actions" />
         </div>
 
-        {/* Medicine Rows */}
+        {}
         <div className="medicines-table-body">
           {medicines?.map((medicine, index) => (
-            <div key={medicine.id || index} className="medicines-row">
+            <div key={medicine.id || medicine._tempId || `med-${index}-${medicine.name || 'empty'}`} className="medicines-row">
               <div className="medicines-td medicines-td-drag">
                 <HolderOutlined className="medicines-drag-handle" />
               </div>
-              
+
               <div className="medicines-td medicines-td-type">
                 <Select
                   className="medicines-type-select"
@@ -171,7 +171,6 @@ const EMRMedicinesAccordion = ({
                   onChange={(val) => onMedicineChange(index, 'type', val)}
                   options={[
                     { value: 'TAB', label: 'TAB' },
-                    { value: 'Tab', label: 'Tab' },
                     { value: 'CAP', label: 'CAP' },
                     { value: 'INJ', label: 'INJ' },
                     { value: 'SYR', label: 'SYR' },
@@ -205,7 +204,7 @@ const EMRMedicinesAccordion = ({
                         onMedicineChange(index, 'dosage', newDosage);
                       }}
                     >
-                      {medicine.dosage?.[doseIdx] || 0}
+                      {medicine.dosage?.[doseIdx] ? '✓' : ''}
                     </button>
                   ))}
                 </div>
@@ -279,7 +278,7 @@ const EMRMedicinesAccordion = ({
       </div>
     </EMRAccordion>
   );
-};
+});
 
 EMRMedicinesAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
@@ -301,7 +300,6 @@ EMRMedicinesAccordion.propTypes = {
   onPastRx: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onSettings: PropTypes.func,
-  ref: PropTypes.object,
 };
 
 EMRMedicinesAccordion.defaultProps = {

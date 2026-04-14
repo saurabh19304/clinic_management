@@ -64,7 +64,6 @@
   --sidebar-width: 250px;
 }
 
-
 .details_card {
   border: 1px solid var(--color-gray-300);
   background-color: var(--color-gray-100);
@@ -946,6 +945,7 @@
   width: 3px;
   height: 24px;
   border-radius: 50px;
+  align-self: center;
   background: #c3b800;
 }
 
@@ -1871,10 +1871,11 @@
 .clinic-notes-accordion-header .px-2::before {
   content: "";
   width: 3px;
-  height: 30px;
+  height: 24px;
   background: #407bff;
   border-radius: 1.5px;
   flex: 0 0 3px;
+  align-self: center;
 }
 
 .clinic-notes-accordion-header .px-2 h5 {
@@ -1961,6 +1962,13 @@
   min-height: 44px;
   padding: 10px 0;
   gap: 49px;
+  width: 100%;
+}
+
+.medical-history-accordion.is-open .clinic-notes-accordion-header {
+  min-height: 44px;
+  padding: 10px 0;
+  gap: 20px;
   width: 100%;
 }
 
@@ -4533,6 +4541,31 @@
   transform: rotate(0deg);
 }
 
+/* Matching open state to prevent title shift */
+#medical-history.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#vital-signs.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#complaints.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#findings.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#diagnosis.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#summary.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#observations-sub.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#instructions.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#diagnostic-tests.clinic-notes-accordion.is-open .clinic-notes-accordion-header {
+  min-height: 34px;
+  padding: 0;
+  gap: 10px;
+}
+
+#investigations.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#medicine-list.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#diagnosis.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#followup-date.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#advice.clinic-notes-accordion.is-open .clinic-notes-accordion-header {
+  min-height: 34px;
+  padding: 10px 0;
+  gap: 10px;
+}
+
 #medical-history.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
 #vital-signs.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
 #complaints.clinic-notes-accordion:not(.is-open) .clinic-notes-accordion-header .px-2,
@@ -5807,7 +5840,6 @@
   color: #407bff;
 }
 
-/* COMPLAINTS ACCORDION - Additional styles for accent bar and close button */
 .complaints-accent-bar {
   width: 3px;
   height: 24px;
@@ -5957,7 +5989,6 @@
   color: #ffffff;
 }
 
-/* COMPLAINTS ACCORDION - Additional styles for accent bar and close button */
 .complaints-accent-bar {
   width: 3px;
   height: 24px;
