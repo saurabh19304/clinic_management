@@ -1,0 +1,233 @@
+/* Advice Accordion Styles - Figma Design */
+.advice-accordion {
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0px 2px 2px rgba(191, 219, 254, 0.25);
+  border-radius: 10px;
+}
+
+/* Header Styles */
+.advice-accordion .clinic-notes-accordion-header {
+  padding: 10px 0;
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+
+.advice-accent-bar {
+  width: 3px;
+  height: 24px;
+  border-radius: 50px;
+  background: #f97316;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
+  align-self: center;
+  margin-right: 10px;
+}
+
+.advice-title {
+  font-family: "Inter", sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 17px;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* Action Buttons */
+.advice-action-btn {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  transition: all 0.2s ease;
+}
+
+.advice-action-btn:hover {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #7C3AED;
+}
+
+.advice-action-btn .anticon {
+  font-size: 14px;
+}
+
+/* Group Dropdown */
+.advice-group-dropdown {
+  width: 130px;
+  margin-right: 8px;
+}
+
+.advice-group-dropdown .ant-select-selector {
+  height: 32px !important;
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 8px !important;
+  display: flex;
+  align-items: center;
+  padding: 0 12px !important;
+}
+
+.advice-group-dropdown .ant-select-selection-placeholder {
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+}
+
+.advice-group-dropdown .ant-select-selection-item {
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+}
+
+/* Close Button */
+.advice-close-btn.ant-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #3b82f6;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.advice-close-btn.ant-btn:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+/* Open Panel */
+.advice-open-panel {
+  padding: 16px;
+}
+
+/* Search Input Row */
+.advice-input-row {
+  margin-bottom: 16px;
+}
+
+.advice-search-input {
+  width: 100%;
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+  transition: all 0.2s ease;
+}
+
+.advice-search-input:hover,
+.advice-search-input:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.advice-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.advice-search-icon {
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+/* Section Label */
+.advice-section-label {
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: #64748b;
+  margin-bottom: 12px;
+}
+
+/* Options List - Full width rows */
+.advice-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.advice-option-row {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.advice-option-row:hover {
+  background: #f8fafc;
+}
+
+.advice-option-row.is-selected {
+  background: #d1fae5;
+}
+
+/* Checkbox */
+.advice-checkbox {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.advice-checkbox.is-checked {
+  background: #059669;
+  border-color: #059669;
+}
+
+.advice-check-icon {
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Option Text */
+.advice-option-text {
+  font-family: "Inter", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: #1e293b;
+}

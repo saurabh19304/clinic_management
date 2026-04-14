@@ -1,15 +1,16 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, Radio } from "antd";
+import { Button, Input } from "antd";
 import {
-  CalendarOutlined,
   CloseOutlined,
   CopyOutlined,
   PlusOutlined,
+  SearchOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "./EMRAccordion";
 import EMRAccordionHeader from "./EMRAccordionHeader";
 import EMRGroupDropdown from "./EMRGroupDropdown";
+import "./EMRAdviceAccordion.css";
 
 const EMRAdviceAccordion = forwardRef(({
   isOpen,
@@ -23,11 +24,9 @@ const EMRAdviceAccordion = forwardRef(({
   adviceOptions,
   onPastInvestigate,
   onCreateGroup,
-  onCalendarClick,
   selectedGroup,
   onGroupChange,
   groupOptions,
-  onOpenGroupModal,
 }, ref) => {
   const headerActions = (
     <>
@@ -45,12 +44,6 @@ const EMRAdviceAccordion = forwardRef(({
         onChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="advice-group-dropdown"
-      />
-      <Button
-        className="advice-calendar-btn"
-        shape="circle"
-        icon={<CalendarOutlined />}
-        onClick={onCalendarClick}
       />
       <Button
         className="advice-close-btn"
@@ -87,26 +80,36 @@ const EMRAdviceAccordion = forwardRef(({
       <div className="advice-open-panel">
         <div className="advice-input-row">
           <Input
-            className="advice-input"
+            className="advice-search-input"
             value={inputValue}
             onChange={(e) => onInputChange(e.target.value)}
             onPressEnter={onInputSave}
             placeholder="Enter advice to save"
+            prefix={<SearchOutlined className="advice-search-icon" />}
           />
         </div>
 
+        <div className="advice-section-label">
+          Select one from the below option
+        </div>
+
         <div className="advice-options-list">
-          <Radio.Group
-            className="advice-radio-group"
-            value={selectedAdvice?.length > 0 ? selectedAdvice[selectedAdvice.length - 1] : undefined}
-            onChange={(e) => onAdviceSelect(e.target.value)}
-          >
-            {adviceOptions?.map((option, index) => (
-              <Radio key={index} value={option} className="advice-radio-item">
-                <span className="advice-radio-label">{option}</span>
-              </Radio>
-            ))}
-          </Radio.Group>
+          {adviceOptions?.map((option, index) => {
+            const isSelected = selectedAdvice?.includes(option);
+            return (
+              <button
+                key={index}
+                className={`advice-option-row ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => onAdviceSelect(option)}
+                type="button"
+              >
+                <span className={`advice-checkbox ${isSelected ? 'is-checked' : ''}`}>
+                  {isSelected && <span className="advice-check-icon">✓</span>}
+                </span>
+                <span className="advice-option-text">{option}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </EMRAccordion>
@@ -125,16 +128,15 @@ EMRAdviceAccordion.propTypes = {
   adviceOptions: PropTypes.array,
   onPastInvestigate: PropTypes.func,
   onCreateGroup: PropTypes.func,
-  onCalendarClick: PropTypes.func,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
-  onOpenGroupModal: PropTypes.func,
 };
 
 EMRAdviceAccordion.defaultProps = {
   inputValue: "",
   selectedAdvice: [],
+  groupOptions: [],
   adviceOptions: [
     "Avoid cold water or cool drink",
     "Avoid exposure to dust and pollen",

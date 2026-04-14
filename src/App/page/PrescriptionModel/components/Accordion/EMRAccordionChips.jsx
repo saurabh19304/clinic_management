@@ -26,14 +26,23 @@ const EMRAccordionChips = ({
   selectedItems = [],
   onToggle,
   onClick,
-  getKey = (item) => item.id || item.key || item,
-  getLabel = (item) => item.label || item.name || item.value || item,
+  getKey = (item) => {
+    if (item == null) return '';
+    if (typeof item === 'string') return item;
+    if (typeof item === 'number') return String(item);
+    return item.id || item.key || JSON.stringify(item) || String(item);
+  },
+  getLabel = (item) => {
+    if (item == null) return '';
+    if (typeof item === 'string') return item;
+    const label = item.label || item.name || item.value;
+    if (typeof label === 'string') return label;
+    return String(label || item);
+  },
   isSelected = (item, selected) => {
     const itemKey = getKey(item);
     return selected.some((sel) => {
-      const selKey = typeof sel === "string" || typeof sel === "number"
-        ? sel
-        : (sel.id || sel.key || sel);
+      const selKey = getKey(sel);
       return selKey === itemKey;
     });
   },

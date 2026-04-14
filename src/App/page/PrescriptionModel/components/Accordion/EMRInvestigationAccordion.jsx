@@ -1,14 +1,11 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, Tag, Tooltip } from "antd";
+import { Button, Input } from "antd";
 import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
   CalendarOutlined,
-  CloseOutlined,
-  DragOutlined,
-  DeleteOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "./EMRAccordion";
 import EMRAccordionHeader from "./EMRAccordionHeader";
@@ -20,24 +17,17 @@ const EMRInvestigationAccordion = forwardRef(({
   onToggle,
   onClose,
   investigations,
-  onInvestigationToggle,
   onClearAll,
   searchValue,
   onSearchChange,
   onSearchSubmit,
-  searchOptions,
-  onSearchSelect,
   onPastInvestigations,
   onCreateGroup,
   onSettingsClick,
-  investigationLoading,
   selectedGroup,
   onGroupChange,
   groupOptions,
   renderInvestigationRows,
-  addInvestigation,
-  removeInvestigation,
-  onOpenGroupModal,
 }, ref) => {
   const headerActions = isOpen ? (
     <>
@@ -151,7 +141,7 @@ const EMRInvestigationAccordion = forwardRef(({
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             onPressEnter={onSearchSubmit}
-            placeholder="Enter advice to save"
+            placeholder="Enter investigation to save"
             prefix={<SearchOutlined className="investigation-search-icon" />}
           />
         </div>
@@ -178,24 +168,17 @@ EMRInvestigationAccordion.propTypes = {
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
   investigations: PropTypes.array,
-  onInvestigationToggle: PropTypes.func,
   onClearAll: PropTypes.func,
   searchValue: PropTypes.string,
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
-  searchOptions: PropTypes.array,
-  onSearchSelect: PropTypes.func,
   onPastInvestigations: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onSettingsClick: PropTypes.func,
-  investigationLoading: PropTypes.bool,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   renderInvestigationRows: PropTypes.func,
-  addInvestigation: PropTypes.func,
-  removeInvestigation: PropTypes.func,
-  onOpenGroupModal: PropTypes.func,
 };
 
 EMRInvestigationAccordion.defaultProps = {

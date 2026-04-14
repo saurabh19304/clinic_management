@@ -149,7 +149,7 @@ function VitalField({ row, vitalSign, patch }) {
 
   const p = (key) => VITAL_SIGNS_MOCK_DEFAULTS?.[key]?.toString() || "";
   const unitKey = `${row.id}_unit`;
-  const positionKey = `${row.id}_position`;
+  const _positionKey = `${row.id}_position`;
 
   // Handle Blood Pressure specially (dual input)
   if (row.id === "bp") {
