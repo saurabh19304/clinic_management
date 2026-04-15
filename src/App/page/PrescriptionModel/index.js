@@ -175,6 +175,17 @@ const DIAGNOSIS_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 const INVESTIGATION_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 const ADVICE_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
 
+const DEFAULT_CALCULATOR_CONFIGS = [
+  { id: "bmi", label: "BMI", visible: true },
+  { id: "bsa", label: "BSA", visible: true },
+  { id: "edo", label: "EDO", visible: false },
+  { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
+  { id: "quicki", label: "Quicki", visible: false },
+  { id: "child", label: "Child", visible: false },
+  { id: "meld", label: "Meld", visible: false },
+  { id: "egfr", label: "eGFR (CKD-EPI 2021)", visible: false },
+];
+
 const DEFAULT_VITAL_SETTING_ROWS = [
   {
     id: "weight",
@@ -274,7 +285,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: ["cm", "inch"],
     mode: "Manual",
     modeOptions: ["Manual", "Auto"],
-    visible: false,
+    visible: true,
   },
   {
     id: "bmi",
@@ -529,25 +540,10 @@ const [, setLoadingLastCase] = useState(false);
     setLoadingTimings(true);
     try {
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/timings/?branch=${branchId}`);
-      console.log('Full response:', response.data);
 
       if (response.data && response.data.length > 0) {
         const timings = response.data[0].timing_json || [];
       setClinicTimings(timings);
-
-        console.log('Clinic timings loaded:', timings);
-
-         const sundayTiming = timings.find(timing => timing.day === 'Sunday');
-        if (sundayTiming) {
-        console.log('Sunday timing found:', sundayTiming);
-        if (sundayTiming.is_open === false) {
-          console.log('Clinic is closed on Sundays');
-        } else {
-          console.log('Clinic is open on Sundays');
-        }
-      } else {
-        console.log('No Sunday timing found');
-      }
     }
 
     } catch (error) {
@@ -561,45 +557,23 @@ const [, setLoadingLastCase] = useState(false);
     fetchClinicTimings();
   }, [fetchClinicTimings]);
 
-useEffect(() => {
-  console.log('=== CLINIC TIMINGS DEBUG ===');
-  console.log('Clinic timings array:', clinicTimings);
-  if (clinicTimings && clinicTimings.length > 0) {
-    clinicTimings.forEach(timing => {
-      console.log(`Day: ${timing.day}, is_open: ${timing.is_open}, isOpen: ${timing.isOpen}`);
-    });
-
-    const sundayTiming = clinicTimings.find(timing => timing.day === 'Sunday');
-    console.log('Sunday timing details:', sundayTiming);
-    if (sundayTiming) {
-      console.log('Is Sunday closed?', sundayTiming.is_open === false || sundayTiming.isOpen === false);
-    }
-  }
-  console.log('=== END DEBUG ===');
-  }, [clinicTimings]);
 
   const isDayOpen = useCallback((date) => {
-     if (!clinicTimings || clinicTimings.length === 0) {
-    console.log('No clinic timings available, assuming open');
-    return true;
-  }
-
+    if (!clinicTimings || clinicTimings.length === 0) {
+      return true;
+    }
 
     const dayName = date.format('dddd');
     const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-     console.log(`Checking ${dayName}:`, dayTiming);
 
-  if (!dayTiming) {
-    console.log(`No timing found for ${dayName}, assuming open`);
-    return true;
-  }
+    if (!dayTiming) {
+      return true;
+    }
 
+    const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
 
-const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
-  console.log(`Clinic is ${isClosed ? 'CLOSED' : 'OPEN'} on ${dayName}`);
-
-  return !isClosed;
-}, [clinicTimings]);
+    return !isClosed;
+  }, [clinicTimings]);
 
   const fetchEMRSettings = async () => {
     setEmrSettingsLoading(true);
@@ -686,7 +660,21 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
     try {
       const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/calculator-config/${selectedDoctor}/`);
       if (response.data?.calculators && Array.isArray(response.data.calculators)) {
-        setCalculatorConfigs(response.data.calculators);
+        // Only use saved values for BMI and BSA, force defaults for others
+        const mergedConfigs = DEFAULT_CALCULATOR_CONFIGS.map(defaultCalc => {
+          const savedCalc = response.data.calculators.find(c => c.id === defaultCalc.id);
+          if (savedCalc && (defaultCalc.id === "bmi" || defaultCalc.id === "bsa")) {
+            // For BMI and BSA, use saved preference (default to true)
+            return {
+              ...defaultCalc,
+              ...savedCalc,
+              visible: savedCalc.visible !== false
+            };
+          }
+          // For all other calculators, always use default (false)
+          return defaultCalc;
+        });
+        setCalculatorConfigs(mergedConfigs);
       }
       return response.data;
     } catch (error) {
@@ -954,22 +942,26 @@ const isClosed = dayTiming.is_open === false || dayTiming.isOpen === false;
 
   useEffect(() => {
     if (vitalSettingsConfig && Array.isArray(vitalSettingsConfig) && vitalSettingsConfig.length > 0) {
-      setVitalSettingRows(vitalSettingsConfig);
+      // Merge with defaults to ensure visible defaults to true for new/missing vitals
+      const mergedRows = DEFAULT_VITAL_SETTING_ROWS.map(defaultRow => {
+        const savedRow = vitalSettingsConfig.find(r => r.id === defaultRow.id);
+        if (savedRow) {
+          // Use saved visible value if explicitly set, otherwise default to true
+          return {
+            ...defaultRow,
+            ...savedRow,
+            visible: savedRow.visible !== false // default to true unless explicitly false
+          };
+        }
+        return defaultRow;
+      });
+      setVitalSettingRows(mergedRows);
     }
   }, [vitalSettingsConfig]);
 
   const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
 
-  const [calculatorConfigs, setCalculatorConfigs] = useState([
-    { id: "bmi", label: "BMI", visible: true },
-    { id: "bsa", label: "BSA", visible: true },
-    { id: "edo", label: "EDO", visible: false },
-    { id: "waist_hip", label: "Waist-hip-ratio", visible: false },
-    { id: "quicki", label: "Quicki", visible: false },
-    { id: "child", label: "Child", visible: false },
-    { id: "meld", label: "Meld", visible: false },
-    { id: "egfr", label: "eGFR (CKD-EPI 2021)", visible: false },
-  ]);
+    const [calculatorConfigs, setCalculatorConfigs] = useState(DEFAULT_CALCULATOR_CONFIGS);
 
   const [_frontendConfig, setFrontendConfig] = useState(null);
   const [_frontendConfigLoading, setFrontendConfigLoading] = useState(false);
@@ -4433,8 +4425,6 @@ const loadLastCaseData = useCallback(async () => {
         return;
       }
 
-      console.log(`Ã°Å¸â€Â Loading investigation templates from backend for branch: ${branchId}`);
-
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
         params: {
           branch: branchId
@@ -4447,15 +4437,11 @@ const loadLastCaseData = useCallback(async () => {
           parameter: capitalizeFirstLetter(template.parameter)
         }));
         setAllInvestigationTemplates(capitalizedTemplates);
-        console.log(`Ã¢Å“â€¦ Loaded ${capitalizedTemplates.length} investigation templates from backend`);
       } else {
         setAllInvestigationTemplates([]);
-        console.log(`Ã¢Å¡Â Ã¯Â¸Â No investigation templates found in backend response`);
       }
     } catch (error) {
       setAllInvestigationTemplates([]);
-      console.log(`Ã¢ÂÅ’ Failed to load investigation templates from backend:`, error.message);
-
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
@@ -4467,11 +4453,8 @@ const loadLastCaseData = useCallback(async () => {
 
     const branchId = dataValue?.dataState?.selectedBranch;
     if (!branchId) {
-      console.error('Ã¢ÂÅ’ No branch ID for investigation search');
       return [];
     }
-
-    console.log(`Ã°Å¸â€Â Searching investigations: "${searchTerm}" for branch ${branchId}`);
 
     try {
       const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
@@ -4481,8 +4464,6 @@ const loadLastCaseData = useCallback(async () => {
         }
       });
 
-      console.log('Ã°Å¸â€Â Search results:', response.data);
-
       const data = response.data || [];
       if (Array.isArray(data)) {
         const options = data.map((item) => ({
@@ -4491,16 +4472,9 @@ const loadLastCaseData = useCallback(async () => {
           data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
         }));
         setInvestigationOptions(options);
-        console.log(`Ã¢Å“â€¦ Found ${options.length} investigations from backend for "${searchTerm}"`);
       }
       return data;
     } catch (error) {
-      console.error('Ã¢ÂÅ’ Search failed:', {
-        status: error.response?.status,
-        data: error.response?.data,
-        url: error.config?.url
-      });
-
       const filtered = allInvestigationTemplates.filter(item =>
         item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
       );
@@ -4512,7 +4486,6 @@ const loadLastCaseData = useCallback(async () => {
       }));
 
       setInvestigationOptions(options);
-      console.log(`Ã°Å¸â€œâ€¹ Found ${options.length} investigations from local cache for "${searchTerm}"`);
       return [];
     }
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
@@ -8124,9 +8097,9 @@ const handleMedicineSearch = async (searchTerm) => {
           </Form.Item>
 
           <Form.Item
-            label="Shedule"
+            label="Schedule"
             name="shedule"
-            rules={[{ message: "Please enter Shedule!" }]}
+            rules={[{ message: "Please enter Schedule!" }]}
           >
             <Input type="text" />
           </Form.Item>

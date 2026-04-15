@@ -85,7 +85,7 @@ function ValueUnitSplit({
         className="vs-value-unit__unit"
         value={unitValue}
         onChange={onUnitChange}
-        dropdownMatchSelectWidth={false}
+        popupMatchSelectWidth={false}
         suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
       >
         {unitOptions.map((o) =>
@@ -181,7 +181,7 @@ function VitalField({ row, vitalSign, patch }) {
               className="vs-value-unit__unit"
               value={d("bp_unit") || row.unit || "mmHg"}
               onChange={(v) => patch({ bp_unit: v })}
-              dropdownMatchSelectWidth={false}
+              popupMatchSelectWidth={false}
               suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
             >
               {(row.unitOptions || ["mmHg", "kPa"]).map(opt => (
@@ -193,7 +193,7 @@ function VitalField({ row, vitalSign, patch }) {
               className="vs-value-unit__unit bp-position-select"
               value={d("bp_position") || row.mode || "Sitting"}
               onChange={(v) => patch({ bp_position: v })}
-              dropdownMatchSelectWidth={false}
+              popupMatchSelectWidth={false}
               suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
             >
               {(row.modeOptions || ["Standing", "Sitting", "Lying"]).map(opt => (
