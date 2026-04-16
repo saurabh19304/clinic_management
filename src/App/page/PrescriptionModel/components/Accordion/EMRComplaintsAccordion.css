@@ -56,9 +56,9 @@
 }
 
 .complaints-settings-btn.ant-btn {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   border: 1px solid #bfdbfe;
   border-radius: 50%;
   background: #ffffff;
@@ -71,7 +71,7 @@
 }
 
 .complaints-settings-btn.ant-btn .anticon {
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
 }
 
@@ -89,9 +89,9 @@
 }
 
 .complaints-close-btn.ant-btn {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   border: 0;
   background: #407bff;
   color: #fff;

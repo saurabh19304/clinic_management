@@ -30,6 +30,14 @@ const EMRFindingsAccordion = forwardRef(({
 }, ref) => {
   const headerActions = (
     <>
+      <Input
+        className="findings-search-input findings-search-input--header"
+        value={searchValue}
+        onChange={(e) => onSearchChange(e.target.value)}
+        onPressEnter={onSearchSubmit}
+        placeholder="Findings"
+        prefix={<SearchOutlined className="findings-search-icon" />}
+      />
       <Button className="findings-action-btn" onClick={onPastFindings}>
         <HistoryOutlined />
         <span>Past Findings</span>
@@ -90,21 +98,13 @@ const EMRFindingsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="findings-open-panel">
-        <div className="findings-search-row">
-          <Input
-            className="findings-search-input"
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onPressEnter={onSearchSubmit}
-            placeholder="Findings"
-            prefix={<SearchOutlined className="findings-search-icon" />}
-          />
+        <div className="findings-groups-row">
           <EMRGroupDropdown
             options={groupOptions}
             selectedGroups={selectedGroup ? [selectedGroup] : []}
             onChange={(groups) => onGroupChange(groups[0] || null)}
             placeholder="Select Groups"
-            className="findings-group-dropdown"
+            className="findings-group-dropdown findings-group-dropdown--full"
           />
         </div>
 
@@ -154,7 +154,7 @@ EMRFindingsAccordion.defaultProps = {
   groupOptions: [],
   selectedFindings: [],
   findingOptions: [
-    "FeetAbdominal aortic aneurysm (aaa)",
+    "Abdominal aortic aneurysm (aaa)",
     "Background Headache",
     "Cardiomyopathy",
     "Broken or missing teeth",

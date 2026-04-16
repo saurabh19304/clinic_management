@@ -10,7 +10,7 @@
  *                       (PrescriptionModel) can merge it into its state.
  */
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { Button, Input, message, Spin, Tooltip } from "antd";
 import axios from "axios";
 
@@ -30,6 +30,17 @@ const DictationParser = ({ onParsed }) => {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [lastResult, setLastResult] = useState(null);
+  const abortControllerRef = useRef(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   const handleParse = useCallback(async () => {
     const trimmed = text.trim();
@@ -41,9 +52,13 @@ const DictationParser = ({ onParsed }) => {
     setLoading(true);
     setLastResult(null);
 
+    abortControllerRef.current = new AbortController();
+
     try {
       const res = await axios.post("/apiV1/parse-text-prescription/", {
         text: trimmed,
+      }, {
+        signal: abortControllerRef.current.signal,
       });
 
       if (!res?.data) throw new Error("Empty response from API.");
@@ -61,6 +76,9 @@ const DictationParser = ({ onParsed }) => {
         `Parsed successfully — ${count} field${count !== 1 ? "s" : ""} filled.`
       );
     } catch (err) {
+      if (err.name === 'AbortError' || axios.isCancel(err)) {
+        return;
+      }
       console.error("DictationParser error:", err);
       const errMsg =
         err?.response?.data?.detail ||
@@ -69,7 +87,10 @@ const DictationParser = ({ onParsed }) => {
         "AI parsing failed. Please try again.";
       message.error(errMsg);
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
+      abortControllerRef.current = null;
     }
   }, [text, onParsed]);
 

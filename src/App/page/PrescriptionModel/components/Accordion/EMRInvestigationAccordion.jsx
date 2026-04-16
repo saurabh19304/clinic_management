@@ -31,6 +31,14 @@ const EMRInvestigationAccordion = forwardRef(({
 }, ref) => {
   const headerActions = isOpen ? (
     <>
+      <Input
+        className="investigation-search-input investigation-search-input--header"
+        value={searchValue}
+        onChange={(e) => onSearchChange(e.target.value)}
+        onPressEnter={onSearchSubmit}
+        placeholder="Enter investigation to save"
+        prefix={<SearchOutlined className="investigation-search-icon" />}
+      />
       <Button className="investigation-action-btn" onClick={onPastInvestigations}>
         <HistoryOutlined />
         <span>Past History</span>
@@ -135,17 +143,6 @@ const EMRInvestigationAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="investigation-open-panel">
-        <div className="investigation-search-row">
-          <Input
-            className="investigation-search-input"
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onPressEnter={onSearchSubmit}
-            placeholder="Enter investigation to save"
-            prefix={<SearchOutlined className="investigation-search-icon" />}
-          />
-        </div>
-
         <div className="investigation-table-header">
           <span></span>
           <span>Type</span>

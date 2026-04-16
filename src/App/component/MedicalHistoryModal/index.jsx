@@ -105,6 +105,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
   };
 
   const handleSubmit = () => {
+    console.log("Modal handleSubmit called, selectedItems:", selectedItems);
     const category = QUESTION_CATEGORIES.find(c => c.key === selectedCategory);
     let payload = {
       category: selectedCategory,

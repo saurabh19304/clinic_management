@@ -2,7 +2,7 @@ import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
-  CloseOutlined,
+  MinusOutlined,
   CopyOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -22,7 +22,7 @@ const EMRAdviceAccordion = forwardRef(({
   selectedAdvice,
   onAdviceSelect,
   adviceOptions,
-  onPastInvestigate,
+  onPastInvestigation,
   onCreateGroup,
   selectedGroup,
   onGroupChange,
@@ -30,11 +30,11 @@ const EMRAdviceAccordion = forwardRef(({
 }, ref) => {
   const headerActions = (
     <>
-      <Button className="advice-action-btn" onClick={onPastInvestigate}>
+      <Button type="button" className="advice-action-btn" onClick={onPastInvestigation}>
         <CopyOutlined />
-        <span>Past Investigate</span>
+        <span>Past Investigation</span>
       </Button>
-      <Button className="advice-action-btn" onClick={onCreateGroup}>
+      <Button type="button" className="advice-action-btn" onClick={onCreateGroup}>
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
@@ -46,9 +46,10 @@ const EMRAdviceAccordion = forwardRef(({
         className="advice-group-dropdown"
       />
       <Button
+        type="button"
         className="advice-close-btn"
         shape="circle"
-        icon={<CloseOutlined />}
+        icon={<MinusOutlined />}
         onClick={onClose}
       />
     </>
@@ -126,7 +127,7 @@ EMRAdviceAccordion.propTypes = {
   selectedAdvice: PropTypes.array,
   onAdviceSelect: PropTypes.func,
   adviceOptions: PropTypes.array,
-  onPastInvestigate: PropTypes.func,
+  onPastInvestigation: PropTypes.func,
   onCreateGroup: PropTypes.func,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,

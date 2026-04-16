@@ -31,6 +31,14 @@ const EMRDiagnosisAccordion = forwardRef(({
 }, ref) => {
   const headerActions = (
     <>
+      <Input
+        className="diagnosis-search-input diagnosis-search-input--header"
+        value={searchValue}
+        onChange={(e) => onSearchChange(e.target.value)}
+        onPressEnter={onSearchSubmit}
+        placeholder="Search by name/number"
+        prefix={<SearchOutlined className="diagnosis-search-icon" />}
+      />
       <Button className="diagnosis-action-btn" onClick={onPastDiagnosis}>
         <HistoryOutlined />
         <span>Past Complaints</span>
@@ -103,21 +111,13 @@ const EMRDiagnosisAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="diagnosis-open-panel">
-        <div className="diagnosis-search-row">
-          <Input
-            className="diagnosis-search-input"
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onPressEnter={onSearchSubmit}
-            placeholder="Search by name/number"
-            prefix={<SearchOutlined className="diagnosis-search-icon" />}
-          />
+        <div className="diagnosis-groups-row">
           <EMRGroupDropdown
             options={groupOptions}
             selectedGroups={selectedGroup ? [selectedGroup] : []}
             onChange={(groups) => onGroupChange(groups[0] || null)}
             placeholder="Select Groups"
-            className="diagnosis-group-dropdown"
+            className="diagnosis-group-dropdown diagnosis-group-dropdown--full"
           />
         </div>
 

@@ -6,10 +6,10 @@
 
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, Select, AutoComplete, Radio } from "antd";
+import { Button, Select, AutoComplete, Radio } from "antd";
 import {
   CalendarOutlined,
-  CloseOutlined,
+  MinusOutlined,
   SearchOutlined,
   DownOutlined,
 } from "@ant-design/icons";
@@ -33,17 +33,26 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   suggestedTests,
   onToggleTest,
   selectedTests,
-  onPastInvestigate,
+  onPastInvestigation,
   onCreateGroup,
   onCalendarClick,
 }, ref) => {
   const headerActions = (
     <>
+      <AutoComplete
+        className="diagnostic-search diagnostic-search--header"
+        value={searchValue}
+        options={searchOptions}
+        onSelect={onSearchSelect}
+        onChange={onSearchChange}
+        placeholder="Search for test"
+        prefix={<SearchOutlined className="diagnostic-search-icon" />}
+      />
       <Button
         className="diagnostic-action-btn"
-        onClick={onPastInvestigate}
+        onClick={onPastInvestigation}
       >
-        Past Investigate
+        Past Investigation
       </Button>
       <Button
         className="diagnostic-action-btn"
@@ -60,7 +69,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       <Button
         className="diagnostic-close-btn"
         shape="circle"
-        icon={<CloseOutlined />}
+        icon={<MinusOutlined />}
         onClick={onClose}
       />
     </>
@@ -104,19 +113,9 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
     >
       <div className="diagnostic-open-panel">
         {}
-        <div className="diagnostic-search-row">
-          <AutoComplete
-            className="diagnostic-search"
-            value={searchValue}
-            options={searchOptions}
-            onSelect={onSearchSelect}
-            onChange={onSearchChange}
-            placeholder="Search for test"
-            prefix={<SearchOutlined className="diagnostic-search-icon" />}
-          />
-
+        <div className="diagnostic-groups-row">
           <Select
-            className="diagnostic-groups-select"
+            className="diagnostic-groups-select diagnostic-groups-select--full"
             value={selectedGroups}
             onChange={onGroupsChange}
             placeholder="Select Groups"
@@ -178,7 +177,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   suggestedTests: PropTypes.array,
   onToggleTest: PropTypes.func,
   selectedTests: PropTypes.array,
-  onPastInvestigate: PropTypes.func,
+  onPastInvestigation: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onCalendarClick: PropTypes.func,
 };

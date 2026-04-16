@@ -497,25 +497,37 @@
 }
 
 .medical-history-search-row {
-  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .medical-history-search-input {
-  width: 100%;
-  max-width: 322px;
+  flex: 1;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
 }
 
-.medical-history-search-input.ant-input-affix-wrapper {
-  border-color: var(--color-gray-600);
-  border-radius: var(--radius-md);
-  height: 29px;
-  padding-top: 0;
-  padding-bottom: 0;
-  box-shadow: none;
+.medical-history-search-input:hover,
+.medical-history-search-input:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
 }
 
-.medical-history-search-input .ant-input {
-  height: 27px;
+.medical-history-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.medical-history-search-input.ant-input-affix-wrapper > input.ant-input {
+  height: 38px;
+  line-height: 38px;
+  padding: 0;
 }
 
 .medical-history-add-question-btn {
@@ -1001,9 +1013,9 @@
 }
 
 #complaints.clinic-notes-accordion .medical-history-close-btn.ant-btn {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
   border-radius: 50%;
 }
 
@@ -1653,23 +1665,23 @@
   }
 
   .complaints-open-settings-btn.ant-btn {
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
   }
 
   .complaints-open-settings-btn.ant-btn .anticon {
-    font-size: 20px;
+    font-size: 14px;
   }
 
   #complaints.clinic-notes-accordion .medical-history-close-btn.ant-btn {
-    width: 42px;
-    min-width: 42px;
-    height: 42px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
   }
 
   #complaints.clinic-notes-accordion .medical-history-close-btn.ant-btn .anticon {
-    font-size: 18px;
+    font-size: 14px;
   }
 
   .complaints-open-search.ant-select .ant-select-selector {
@@ -1853,7 +1865,7 @@
 }
 
 .clinic-notes-accordion-header-right {
-  gap: var(--spacing-md);
+  gap: 8px;
 }
 
 .clinic-notes-accordion-header .px-2 {
@@ -2107,6 +2119,64 @@
   transform: none !important;
 }
 
+/* Search inputs in accordion headers */
+.clinic-notes-accordion-header .complaints-search-input--header,
+.clinic-notes-accordion-header .findings-search-input--header,
+.clinic-notes-accordion-header .diagnosis-search-input--header,
+.clinic-notes-accordion-header .investigation-search-input--header,
+.clinic-notes-accordion-header .medicines-search--header,
+.clinic-notes-accordion-header .diagnostic-search--header,
+.clinic-notes-accordion-header .medical-history-search-input--header {
+  width: 240px;
+  min-width: 180px;
+  max-width: 300px;
+  margin-left: 8px;
+}
+
+.clinic-notes-accordion-header .complaints-search-input--header.ant-input-affix-wrapper,
+.clinic-notes-accordion-header .findings-search-input--header.ant-input-affix-wrapper,
+.clinic-notes-accordion-header .diagnosis-search-input--header.ant-input-affix-wrapper,
+.clinic-notes-accordion-header .investigation-search-input--header.ant-input-affix-wrapper,
+.clinic-notes-accordion-header .medicines-search--header.ant-select-auto-complete,
+.clinic-notes-accordion-header .diagnostic-search--header.ant-select-auto-complete,
+.clinic-notes-accordion-header .medical-history-search-input--header {
+  height: 32px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: none;
+  padding: 0 12px;
+  flex: 1;
+  max-width: 400px;
+}
+
+.clinic-notes-accordion-header .complaints-search-input--header .ant-input,
+.clinic-notes-accordion-header .findings-search-input--header .ant-input,
+.clinic-notes-accordion-header .diagnosis-search-input--header .ant-input,
+.clinic-notes-accordion-header .investigation-search-input--header .ant-input,
+.clinic-notes-accordion-header .medical-history-search-input--header .ant-input {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.clinic-notes-accordion-header .complaints-search-input--header .ant-input::placeholder,
+.clinic-notes-accordion-header .findings-search-input--header .ant-input::placeholder,
+.clinic-notes-accordion-header .diagnosis-search-input--header .ant-input::placeholder,
+.clinic-notes-accordion-header .investigation-search-input--header .ant-input::placeholder,
+.clinic-notes-accordion-header .medical-history-search-input--header .ant-input::placeholder {
+  color: #9ca3af;
+}
+
+.clinic-notes-accordion-header .complaints-search-input--header .ant-input-prefix,
+.clinic-notes-accordion-header .findings-search-input--header .ant-input-prefix,
+.clinic-notes-accordion-header .diagnosis-search-input--header .ant-input-prefix,
+.clinic-notes-accordion-header .investigation-search-input--header .ant-input-prefix,
+.clinic-notes-accordion-header .medical-history-search-input--header .ant-input-prefix,
+.clinic-notes-accordion-header .medicines-search--header .ant-select-selection-search-input,
+.clinic-notes-accordion-header .diagnostic-search--header .ant-select-selection-search-input {
+  color: #9ca3af;
+}
+
 .medical-history-open-panel {
   padding-top: 8px;
   display: flex;
@@ -2231,11 +2301,11 @@
   background: #ffffff;
   color: #6b7280;
   border-radius: 10px;
-  min-height: 34px;
-  padding: 10px;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 400;
+  min-height: 36px;
+  padding: 8px 12px;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.3;
   display: inline-flex;
   flex-direction: row;
@@ -2243,6 +2313,43 @@
   justify-content: center;
   transition: all 0.2s ease;
   user-select: none;
+  position: relative;
+  padding-right: 28px;
+}
+
+/* Remove button on Most Used chips */
+.medical-history-chip-btn.medical-history-chip-most .chip-remove-btn {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1;
+  padding: 0;
+  z-index: 10;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transition: all 0.15s ease;
+}
+
+.medical-history-chip-btn.medical-history-chip-most:hover .chip-remove-btn,
+.medical-history-chip-btn.medical-history-chip-most.selected .chip-remove-btn {
+  opacity: 1;
+}
+
+.chip-remove-btn:hover {
+  background: #dc2626;
+  transform: scale(1.1);
 }
 
 .medical-history-chip-btn.medical-history-chip-most:hover {
@@ -2251,6 +2358,17 @@
   background: #ffffff;
 }
 
+/* Most Used selected chips - higher specificity to override emr-accordion-chip.selected */
+.emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected,
+.emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected:hover,
+.emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected:focus,
+.emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected:focus-visible,
+.emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected:active,
+.medical-history-chip-btn.medical-history-chip-most.selected,
+.medical-history-chip-btn.medical-history-chip-most.selected:hover,
+.medical-history-chip-btn.medical-history-chip-most.selected:focus,
+.medical-history-chip-btn.medical-history-chip-most.selected:focus-visible,
+.medical-history-chip-btn.medical-history-chip-most.selected:active,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:hover,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:focus,
@@ -2278,6 +2396,13 @@
   border-radius: 0 0 10px 10px;
 }
 
+.medical-history-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
 .medical-history-group-grid {
   margin-top: 0;
 }
@@ -2287,10 +2412,10 @@
   background: #ffffff;
   color: #6b7280;
   border-radius: 10px;
-  min-height: 34px;
-  padding: 10px;
-  font-size: 13px;
-  font-weight: 400;
+  min-height: 40px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 500;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -2355,6 +2480,7 @@
   }
 }
 
+.medical-history-pill.ant-tag,
 .medical-history-accordion .medical-history-pill.ant-tag {
   box-sizing: border-box;
   display: inline-flex;
@@ -2372,6 +2498,9 @@
   box-shadow: none;
 }
 
+.medical-history-pill.ant-tag,
+.medical-history-pill.ant-tag a,
+.medical-history-pill.ant-tag a:hover,
 .medical-history-accordion .medical-history-pill.ant-tag,
 .medical-history-accordion .medical-history-pill.ant-tag a,
 .medical-history-accordion .medical-history-pill.ant-tag a:hover {
@@ -2599,17 +2728,18 @@
   box-sizing: border-box;
 }
 
-.vs-form-grid.vs-form-grid--r2 .vs-split-field--bp {
-  flex: 0 1 calc(2 * ((100% - 40px) / 5) + 10px);
-  min-width: min(100%, 220px);
+/* BP field takes 1.2 slots to fit dual inputs + unit + position dropdowns */
+.vs-form-grid > .vs-split-field--bp {
+  flex: 0 1 calc(1.2 * ((100% - 40px) / 5) + 2px);
+  min-width: 160px;
 }
 
 @media (max-width: 1200px) {
   .vs-form-grid > .vs-split-field {
     flex: 0 1 calc((100% - 20px) / 3);
   }
-
-  .vs-form-grid.vs-form-grid--r2 .vs-split-field--bp {
+  
+  .vs-form-grid > .vs-split-field--bp {
     flex: 0 1 calc((100% - 10px) / 2);
   }
 }
@@ -2618,8 +2748,8 @@
   .vs-form-grid > .vs-split-field {
     flex: 0 1 calc((100% - 10px) / 2);
   }
-
-  .vs-form-grid.vs-form-grid--r2 .vs-split-field--bp {
+  
+  .vs-form-grid > .vs-split-field--bp {
     flex: 0 1 100%;
   }
 }
@@ -2659,9 +2789,16 @@
 }
 
 .vs-value-unit--wide {
-  height: auto;
-  min-height: 38px;
-  padding: 4px 10px;
+  height: 40px;
+  min-height: 40px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+}
+
+.vs-value-unit--wide .vs-value-unit__value {
+  flex: 1 1 40px;
+  min-width: 30px;
 }
 
 .vs-value-unit__value.ant-input-number {
@@ -2704,6 +2841,20 @@
   min-width: 68px;
 }
 
+.vs-split-field .vs-value-unit__unit.ant-select .ant-select-arrow {
+  transition: transform 0.2s ease;
+  pointer-events: auto !important;
+  z-index: 1;
+}
+
+.vs-split-field .vs-value-unit__unit.ant-select.ant-select-open .ant-select-arrow {
+  transform: rotate(180deg);
+}
+
+.vs-split-field .vs-value-unit__unit.ant-select .ant-select-arrow .anticon {
+  pointer-events: auto !important;
+}
+
 .vs-split-field .vs-value-unit__unit.ant-select .ant-select-selector {
   height: 100% !important;
   min-height: 100% !important;
@@ -2722,8 +2873,8 @@
 .vs-split-field--bp .vs-value-unit {
   justify-content: flex-start;
   align-items: center;
-  gap: 8px;
-  padding-right: 10px;
+  gap: 4px;
+  padding-right: 4px;
 }
 
 .vs-split-field--bp .vs-value-unit__value .ant-input-number-input {
@@ -2731,13 +2882,40 @@
   line-height: 30px !important;
 }
 
+.vs-split-field--bp .vs-value-unit__unit.ant-select {
+  min-width: 38px;
+  width: auto;
+}
+
 .vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-selector {
-  height: 30px !important;
-  min-height: 30px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 4px !important;
 }
 
 .vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-selection-item {
-  line-height: 22px !important;
+  line-height: 16px !important;
+  font-size: 11px;
+  padding-right: 12px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-arrow {
+  right: 2px;
+  font-size: 10px;
+  transition: transform 0.2s ease;
+  pointer-events: auto !important;
+  z-index: 1;
+}
+
+.vs-split-field--bp .vs-value-unit__unit.ant-select.ant-select-open .ant-select-arrow {
+  transform: rotate(180deg);
+}
+
+.vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-arrow .anticon {
+  pointer-events: auto !important;
 }
 
 .vs-value-unit__divider {
@@ -2751,6 +2929,20 @@
   min-width: 55px;
   width: auto;
   max-width: 160px;
+}
+
+.vs-value-unit__unit.ant-select .ant-select-arrow {
+  transition: transform 0.2s ease;
+  pointer-events: auto !important;
+  z-index: 1;
+}
+
+.vs-value-unit__unit.ant-select.ant-select-open .ant-select-arrow {
+  transform: rotate(180deg);
+}
+
+.vs-value-unit__unit.ant-select .ant-select-arrow .anticon {
+  pointer-events: auto !important;
 }
 
 .vs-value-unit__unit.ant-select .ant-select-selector {
@@ -2803,11 +2995,18 @@
 
 .vs-bp-slash {
   flex: 0 0 auto;
-  padding: 0 6px;
+  padding: 0 2px;
   display: flex;
   align-items: center;
-  color: #94a3b8;
+  color: #64748b;
+  font-size: 14px;
   font-weight: 500;
+}
+
+.vs-split-field--bp .vs-value-unit--wide .vs-value-unit__value {
+  flex: 1 1 35px;
+  min-width: 25px;
+  max-width: 45px;
 }
 
 .vs-value-unit--wide .vs-value-unit__value {
@@ -2851,11 +3050,17 @@
 }
 
 .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
-  flex: 0 1 calc((100% - 30px) / 4);
+  flex: 0 1 calc((100% - 40px) / 5);
   min-width: 140px;
 }
 
-@media (max-width: 992px) {
+@media (max-width: 1200px) {
+  .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
+    flex: 0 1 calc((100% - 20px) / 3);
+  }
+}
+
+@media (max-width: 768px) {
   .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
     flex: 0 1 calc((100% - 10px) / 2);
   }
@@ -2871,7 +3076,7 @@
   width: 100%;
   height: 40px;
   border-radius: 10px;
-  border: 1px solid #bfdbfe !important;
+  border: 1px solid #bfdbfe;
   background: #fff;
 }
 
@@ -2882,6 +3087,96 @@
 
 .vs-date-picker .ant-picker-suffix .vs-date-icon {
   color: #64748b;
+}
+
+.vs-date-picker-inline.ant-picker {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+}
+
+.vs-date-picker-inline.ant-picker .ant-picker-input {
+  flex: 1;
+}
+
+.vs-date-picker-inline.ant-picker .ant-picker-input > input {
+  font-size: 14px;
+  color: #0f172a;
+  text-align: center;
+}
+
+.vs-date-picker-inline.ant-picker .ant-picker-suffix .vs-date-icon {
+  color: #64748b;
+}
+
+/* Error states for vital signs fields */
+.vs-field-error {
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.vs-date-picker-error.ant-picker {
+  border-color: #ef4444 !important;
+  background-color: #fef2f2;
+}
+
+.vs-date-picker-error.ant-picker:hover,
+.vs-date-picker-error.ant-picker-focused {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+}
+
+/* Read-only calculated fields */
+.vs-split-field .vs-value-unit--calculated,
+.vs-value-unit--disabled {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+.vs-split-field .vs-value-unit--calculated .ant-input-number-input,
+.vs-value-unit--disabled .ant-input-number-input {
+  color: #64748b;
+  font-style: italic;
+  cursor: not-allowed;
+}
+
+.vs-split-field--readonly .vs-value-unit {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.vs-split-field--readonly .vs-value-unit .ant-input-number-input {
+  color: #64748b;
+  font-style: italic;
+}
+
+/* Read-only date picker for auto-calculated dates */
+.vs-date-picker-readonly.ant-picker {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+.vs-date-picker-readonly.ant-picker .ant-picker-input > input {
+  color: #64748b;
+  font-style: italic;
+  cursor: not-allowed;
+}
+
+.vs-date-picker-readonly.ant-picker .ant-picker-suffix .vs-date-icon {
+  color: #94a3b8;
 }
 
 .vital-signs-settings-btn.ant-btn {
@@ -3113,6 +3408,7 @@
   background: #e2e8f0;
   border-radius: 50px;
   box-shadow: none;
+  transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .vital-config-modal__switch-cell .ant-switch-checked {
@@ -3124,6 +3420,7 @@
   left: 3px;
   width: 20px;
   height: 20px;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .vital-config-modal__switch-cell .ant-switch-checked .ant-switch-handle {
@@ -4998,6 +5295,83 @@
   text-transform: uppercase;
 }
 
+/* Prescription Preview Styles */
+.past-meds-modal__doctor {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.prescription-preview-content {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.preview-section {
+  margin-bottom: 16px;
+}
+
+.preview-section:last-child {
+  margin-bottom: 0;
+}
+
+.preview-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 8px 0;
+}
+
+.preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preview-tag {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 12px;
+}
+
+.preview-tag.diagnosis {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.preview-vitals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.preview-vitals span {
+  background: #f0fdf4;
+  color: #15803d;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.preview-notes {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.preview-meds-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
 .medicines-accordion.clinic-notes-accordion {
   box-sizing: border-box;
   display: flex;
@@ -5076,23 +5450,25 @@
 }
 
 .medicines-settings-btn {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  border: 0;
-  background: #3b82f6;
-  color: #fff;
-  box-shadow: none;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  border: 1px solid #bfdbfe !important;
+  background: #ffffff !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
 }
 
 .medicines-settings-btn:hover,
 .medicines-settings-btn:focus {
-  background: #2563eb;
-  color: #ffffff;
+  border-color: #93c5fd !important;
+  background: #f8fbff !important;
+  color: #407bff !important;
 }
 
 .medicines-close-btn {

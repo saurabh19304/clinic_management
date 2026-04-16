@@ -13,6 +13,7 @@ export { default as EMRMedicinesAccordion } from "./EMRMedicinesAccordion";
 export { default as EMRDiagnosticTestsAccordion } from "./EMRDiagnosticTestsAccordion";
 export { default as EMRAdviceAccordion } from "./EMRAdviceAccordion";
 export { default as EMRFindingsAccordion } from "./EMRFindingsAccordion";
+export { default as EMRMedicalHistoryAccordion } from "./EMRMedicalHistoryAccordion";
 export { default as EMRComplaintsAccordion } from "./EMRComplaintsAccordion";
 export { default as EMRDiagnosisAccordion } from "./EMRDiagnosisAccordion";
 export { default as EMRInvestigationAccordion } from "./EMRInvestigationAccordion";

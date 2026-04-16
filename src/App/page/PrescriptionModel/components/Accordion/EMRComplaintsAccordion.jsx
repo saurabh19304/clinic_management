@@ -33,6 +33,14 @@ const EMRComplaintsAccordion = forwardRef(({
 }, ref) => {
   const headerActions = (
     <>
+      <Input
+        className="complaints-search-input complaints-search-input--header"
+        value={searchValue}
+        onChange={(e) => onSearchChange(e.target.value)}
+        onPressEnter={onSearchSubmit}
+        placeholder="Search Complaints or enter new one"
+        prefix={<SearchOutlined className="complaints-search-icon" />}
+      />
       <Button className="complaints-action-btn" onClick={onPastComplaints}>
         <HistoryOutlined />
         <span>Past Complaints</span>
@@ -102,21 +110,13 @@ const EMRComplaintsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="complaints-open-panel">
-        <div className="complaints-search-row">
-          <Input
-            className="complaints-search-input"
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onPressEnter={onSearchSubmit}
-            placeholder="Search Complaints or enter new one"
-            prefix={<SearchOutlined className="complaints-search-icon" />}
-          />
+        <div className="complaints-groups-row">
           <EMRGroupDropdown
             options={groupOptions}
             selectedGroups={selectedGroup ? [selectedGroup] : []}
             onChange={(groups) => onGroupChange(groups[0] || null)}
             placeholder="Select Group"
-            className="complaints-group-dropdown"
+            className="complaints-group-dropdown complaints-group-dropdown--full"
           />
         </div>
 

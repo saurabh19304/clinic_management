@@ -12,7 +12,6 @@ import {
   FileTextOutlined,
   PlusOutlined,
   SettingOutlined,
-  CloseOutlined,
   SearchOutlined,
   DownOutlined,
   HolderOutlined,
@@ -37,7 +36,6 @@ const EMRMedicinesAccordion = forwardRef(({
   onMedicineChange,
   onAddMedicine,
   onDeleteMedicine,
-  onDragEnd,
   onAddDrug,
   onPastRx,
   onCreateGroup,
@@ -45,7 +43,17 @@ const EMRMedicinesAccordion = forwardRef(({
 }, ref) => {
   const headerActions = (
     <>
+      <AutoComplete
+        className="medicines-search medicines-search--header"
+        value={searchValue}
+        options={searchOptions}
+        onSelect={onSearchSelect}
+        onChange={onSearchChange}
+        placeholder="Add Medicines"
+        prefix={<SearchOutlined className="medicines-search-icon" />}
+      />
       <Button
+        type="button"
         className="medicines-action-btn"
         icon={<LinkOutlined />}
         onClick={onAddDrug}
@@ -53,6 +61,7 @@ const EMRMedicinesAccordion = forwardRef(({
         Add Drug
       </Button>
       <Button
+        type="button"
         className="medicines-action-btn"
         icon={<FileTextOutlined />}
         onClick={onPastRx}
@@ -60,6 +69,7 @@ const EMRMedicinesAccordion = forwardRef(({
         Past RX
       </Button>
       <Button
+        type="button"
         className="medicines-action-btn"
         icon={<PlusOutlined />}
         onClick={onCreateGroup}
@@ -67,6 +77,7 @@ const EMRMedicinesAccordion = forwardRef(({
         Create Group
       </Button>
       <Button
+        type="button"
         className="medicines-settings-btn"
         shape="circle"
         icon={<SettingOutlined />}
@@ -113,19 +124,9 @@ const EMRMedicinesAccordion = forwardRef(({
     >
       <div className="medicines-open-panel">
         {}
-        <div className="medicines-search-row">
-          <AutoComplete
-            className="medicines-search"
-            value={searchValue}
-            options={searchOptions}
-            onSelect={onSearchSelect}
-            onChange={onSearchChange}
-            placeholder="Add Medicines"
-            prefix={<SearchOutlined className="medicines-search-icon" />}
-          />
-
+        <div className="medicines-groups-row">
           <Select
-            className="medicines-groups-select"
+            className="medicines-groups-select medicines-groups-select--full"
             value={selectedGroups}
             onChange={onGroupsChange}
             placeholder="Select Groups"
@@ -159,7 +160,7 @@ const EMRMedicinesAccordion = forwardRef(({
         {}
         <div className="medicines-table-body">
           {medicines?.map((medicine, index) => (
-            <div key={medicine.id || medicine._tempId || `med-${index}-${medicine.name || 'empty'}`} className="medicines-row">
+            <div key={medicine.id || medicine._tempId || `med-${medicine.name || 'empty'}-${index}`} className="medicines-row">
               <div className="medicines-td medicines-td-drag">
                 <HolderOutlined className="medicines-drag-handle" />
               </div>
@@ -295,7 +296,6 @@ EMRMedicinesAccordion.propTypes = {
   onMedicineChange: PropTypes.func,
   onAddMedicine: PropTypes.func,
   onDeleteMedicine: PropTypes.func,
-  onDragEnd: PropTypes.func,
   onAddDrug: PropTypes.func,
   onPastRx: PropTypes.func,
   onCreateGroup: PropTypes.func,

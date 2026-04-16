@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
+import { MinusOutlined } from "@ant-design/icons";
 import "./EMRCreateGroupModal.css";
 
 const EMRCreateGroupModal = ({
@@ -27,7 +27,7 @@ const EMRCreateGroupModal = ({
     }
   };
 
-  const handleKeyPress = (e) => {
+  const handleKeyDown = (e) => {
     if (e.key === "Enter" && groupName.trim()) {
       handleSave();
     }
@@ -46,7 +46,7 @@ const EMRCreateGroupModal = ({
           <Button
             className="emr-create-group-close-btn"
             shape="circle"
-            icon={<CloseOutlined />}
+            icon={<MinusOutlined />}
             onClick={handleClose}
             aria-label="Close"
           />
@@ -57,7 +57,7 @@ const EMRCreateGroupModal = ({
             className="emr-create-group-input"
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyDown}
             placeholder={placeholder}
             autoFocus
           />

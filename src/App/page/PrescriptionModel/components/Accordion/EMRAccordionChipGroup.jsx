@@ -31,6 +31,7 @@ const EMRAccordionChipGroup = ({
   selectedItems = [],
   onToggle,
   onClick,
+  onRemove,
   className = "",
   variant = "default",
   searchFilter = "",
@@ -97,6 +98,7 @@ const EMRAccordionChipGroup = ({
         selectedItems={selectedItems}
         onToggle={onToggle}
         onClick={onClick}
+        onRemove={onRemove}
         getKey={getKey}
         getLabel={getLabel}
         className={getGridClasses()}
@@ -116,6 +118,7 @@ EMRAccordionChipGroup.propTypes = {
   selectedItems: PropTypes.array,
   onToggle: PropTypes.func,
   onClick: PropTypes.func,
+  onRemove: PropTypes.func,
   className: PropTypes.string,
   variant: PropTypes.oneOf(["default", "most-used", "quick-add"]),
   searchFilter: PropTypes.string,

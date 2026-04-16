@@ -26,6 +26,7 @@ const EMRAccordionChips = ({
   selectedItems = [],
   onToggle,
   onClick,
+  onRemove,
   getKey = (item) => {
     if (item == null) return '';
     if (typeof item === 'string') return item;
@@ -136,6 +137,18 @@ const EMRAccordionChips = ({
             {showCloseIcon && selected && (
               <CloseOutlined className="emr-accordion-chip-close" />
             )}
+            {onRemove && variant === "most-used" && (
+              <span
+                className="chip-remove-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove(item);
+                }}
+                title="Remove"
+              >
+                ×
+              </span>
+            )}
           </button>
         );
       })}
@@ -148,6 +161,7 @@ EMRAccordionChips.propTypes = {
   selectedItems: PropTypes.array,
   onToggle: PropTypes.func,
   onClick: PropTypes.func,
+  onRemove: PropTypes.func,
   getKey: PropTypes.func,
   getLabel: PropTypes.func,
   isSelected: PropTypes.func,

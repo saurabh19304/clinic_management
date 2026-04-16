@@ -1,7 +1,15 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { InputNumber, Select, DatePicker, Spin } from "antd";
 import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
+import { calculateBMI } from "../../../utils/calculateBMI";
+import { calculateBSA } from "../../../utils/calculateBSA";
+import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
+import { calculateEDO } from "../../../utils/calculateEDO";
+import { calculateMeld } from "../../../utils/calculateMeld";
+import { calculateEGFR } from "../../../utils/calculateEGFR";
+import { calculateChildPugh } from "../../../utils/calculateChildPugh";
+import { calculateQuicki } from "../../../utils/calculateQuicki";
 
 /** Demo values from design mock — used when field is empty */
 export const VITAL_SIGNS_MOCK_DEFAULTS = {
@@ -48,9 +56,10 @@ function ValueUnitSplit({
   step,
   inputClassName = "",
   placeholder,
+  disabled = false,
 }) {
   return (
-    <div className={`vs-value-unit ${inputClassName}`}>
+    <div className={`vs-value-unit ${inputClassName} ${disabled ? 'vs-value-unit--disabled' : ''}`}>
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
@@ -62,6 +71,8 @@ function ValueUnitSplit({
         controls={false}
         placeholder={placeholder}
         type="number"
+        disabled={disabled}
+        readOnly={disabled}
         onKeyDown={(event) => {
           // Allow: backspace, delete, tab, escape, enter
           if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter'].includes(event.key)) return;
@@ -104,9 +115,9 @@ function ValueUnitSplit({
   );
 }
 
-function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
+function ValueUnitText({ value, onChange, unitLabel, placeholder, disabled = false }) {
   return (
-    <div className="vs-value-unit">
+    <div className={`vs-value-unit ${disabled ? 'vs-value-unit--disabled' : ''}`}>
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
@@ -115,6 +126,8 @@ function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
         controls={false}
         placeholder={placeholder}
         type="number"
+        disabled={disabled}
+        readOnly={disabled}
         onKeyDown={(event) => {
           // Allow: backspace, delete, tab, escape, enter
           if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter'].includes(event.key)) return;
@@ -140,7 +153,7 @@ function ValueUnitText({ value, onChange, unitLabel, placeholder }) {
 }
 
 // Render a single vital field based on row configuration
-function VitalField({ row, vitalSign, patch }) {
+function VitalField({ row, vitalSign, patch, readOnly = false }) {
   const d = (key) => {
     const v = vitalSign?.[key];
     if (v === "" || v === null || v === undefined) return null;
@@ -214,15 +227,16 @@ function VitalField({ row, vitalSign, patch }) {
       : row.unitOptions.map(o => ({ value: o, label: o }));
     
     return (
-      <SplitField label={row.label} className="vs-split-field--metric">
+      <SplitField label={row.label} className={`vs-split-field--metric ${readOnly ? 'vs-split-field--readonly' : ''}`}>
         <ValueUnitSplit
           value={d(row.id)}
-          placeholder={p(row.id)}
-          onChange={(v) => patch({ [row.id]: v })}
+          placeholder={readOnly ? '0' : p(row.id)}
+          onChange={(v) => !readOnly && patch({ [row.id]: v })}
           unitValue={d(unitKey) || row.unit}
-          onUnitChange={(v) => patch({ [unitKey]: v })}
+          onUnitChange={(v) => !readOnly && patch({ [unitKey]: v })}
           unitOptions={options}
           min={0}
+          disabled={readOnly}
         />
       </SplitField>
     );
@@ -230,86 +244,329 @@ function VitalField({ row, vitalSign, patch }) {
 
   // Handle simple text unit fields
   return (
-    <SplitField label={row.label}>
+    <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
       <ValueUnitText
         value={d(row.id)}
-        placeholder={p(row.id)}
-        onChange={(v) => patch({ [row.id]: v })}
+        placeholder={readOnly ? '0' : p(row.id)}
+        onChange={(v) => !readOnly && patch({ [row.id]: v })}
         unitLabel={row.unit}
+        disabled={readOnly}
       />
     </SplitField>
   );
 }
 
-export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, loading }) {
+export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, calculatorConfigs = [], loading, error }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
+  
+  // All calculators are auto-calculated - no manual overrides allowed
+  // BMI, BSA from weight/height; EDO from LMP; others from respective source fields
 
-  // Filter only visible rows
+  // No manual overrides - all calculators auto-calculate from source fields
+
+  // Check if a field is visible in the configuration
+  const isFieldVisible = useCallback((fieldId) => {
+    return (vitalSettingRows || []).some(row => row.id === fieldId && row.visible !== false);
+  }, [vitalSettingRows]);
+
+  // Auto-calculate BMI when weight or height changes (if fields visible)
+  useEffect(() => {
+    
+    // Only calculate if both weight AND height fields are visible
+    if (!isFieldVisible('weight') || !isFieldVisible('height')) {
+      // Don't calculate if source fields hidden, but DON'T clear existing value
+      // This preserves manual entries when toggling visibility
+      return;
+    }
+    
+    const weight = vitalSign?.weight;
+    const height = vitalSign?.height;
+    const heightUnit = vitalSign?.height_unit || 'cm';
+
+    if (weight && height && weight > 0 && height > 0) {
+      const bmi = calculateBMI(weight, height, heightUnit);
+      if (bmi !== null && bmi !== vitalSign?.bmi) {
+        patch({ bmi });
+      }
+    }
+  }, [vitalSign?.weight, vitalSign?.height, vitalSign?.height_unit, vitalSettingRows]);
+
+  // Auto-calculate BSA when weight or height changes (if fields visible)
+  useEffect(() => {
+    
+    // Only calculate if both weight AND height fields are visible
+    if (!isFieldVisible('weight') || !isFieldVisible('height')) {
+      // Don't calculate if source fields hidden, but DON'T clear existing value
+      return;
+    }
+    
+    const weight = vitalSign?.weight;
+    const height = vitalSign?.height;
+    const heightUnit = vitalSign?.height_unit || 'cm';
+
+    if (weight && height && weight > 0 && height > 0) {
+      const bsa = calculateBSA(weight, height, heightUnit);
+      if (bsa !== null && bsa !== vitalSign?.bsa) {
+        patch({ bsa });
+      }
+    }
+  }, [vitalSign?.weight, vitalSign?.height, vitalSign?.height_unit, vitalSettingRows, isFieldVisible]);
+
+  // Auto-calculate Waist-Hip Ratio when waist or hip changes (if fields visible)
+  useEffect(() => {
+    
+    // Only calculate if both waist AND hip fields are visible
+    if (!isFieldVisible('waist') || !isFieldVisible('hip')) {
+      // Don't calculate if source fields hidden, but DON'T clear existing value
+      return;
+    }
+    
+    const waist = vitalSign?.waist;
+    const hip = vitalSign?.hip;
+    const waistUnit = vitalSign?.waist_unit || 'cm';
+    const hipUnit = vitalSign?.hip_unit || 'cm';
+
+    if (waist && hip && waist > 0 && hip > 0) {
+      const ratio = calculateWaistHipRatio(waist, hip, waistUnit, hipUnit);
+      if (ratio !== null && ratio !== vitalSign?.waist_hip_ratio) {
+        patch({ waist_hip_ratio: ratio });
+      }
+    }
+  }, [vitalSign?.waist, vitalSign?.hip, vitalSign?.waist_unit, vitalSign?.hip_unit, vitalSettingRows, isFieldVisible]);
+
+  // Auto-calculate EDO when LMP changes (if LMP visible)
+  const [lmpError, setLmpError] = React.useState(null);
+  
+  useEffect(() => {
+    
+    // Only calculate if LMP field is visible
+    if (!isFieldVisible('lmp')) {
+      // Don't calculate if LMP hidden, but DON'T clear existing value
+      setLmpError(null);
+      return;
+    }
+    
+    const lmp = vitalSign?.lmp;
+    if (lmp) {
+      // Default 28-day cycle = 280 days (40 weeks) gestation
+      const result = calculateEDO(lmp, 28, 'delivery');
+      setLmpError(result.error);
+      if (result.value !== null && result.value !== vitalSign?.edo) {
+        patch({ edo: result.value });
+      }
+    } else {
+      setLmpError(null);
+    }
+  }, [vitalSign?.lmp, vitalSettingRows, isFieldVisible]);
+
+  // Helper to check if calculator is visible
+  const isCalculatorVisible = useCallback((calcId) => {
+    return (calculatorConfigs || []).some(c => c.id === calcId && c.visible !== false);
+  }, [calculatorConfigs]);
+
+  // Auto-calculate QUICKI when insulin and glucose available (lab values + blood_glucose)
+  useEffect(() => {
+    // Only calculate if calculator is visible
+    if (!isCalculatorVisible('quicki')) return;
+    
+    const insulin = vitalSign?.insulin; // µU/mL - lab value
+    const glucose = vitalSign?.blood_glucose || vitalSign?.glucose; // mg/dL
+
+    if (insulin && glucose && insulin > 0 && glucose > 0) {
+      const quicki = calculateQuicki(insulin, glucose);
+      if (quicki !== null && quicki !== vitalSign?.quicki) {
+        patch({ quicki });
+      }
+    }
+  }, [vitalSign?.insulin, vitalSign?.blood_glucose, vitalSign?.glucose, calculatorConfigs, isCalculatorVisible]);
+
+  // Auto-calculate Child-Pugh (needs lab: bilirubin, albumin, INR + clinical: ascites, encephalopathy)
+  useEffect(() => {
+    if (!isCalculatorVisible('child')) return;
+    
+    const bilirubin = vitalSign?.bilirubin; // mg/dL
+    const albumin = vitalSign?.albumin; // g/dL
+    const inr = vitalSign?.inr;
+    const ascites = vitalSign?.ascites_score || 1; // 1-3
+    const encephalopathy = vitalSign?.encephalopathy_score || 1; // 1-3
+
+    if (bilirubin && albumin && inr && bilirubin > 0 && albumin > 0 && inr > 0) {
+      const childResult = calculateChildPugh(bilirubin, albumin, inr, ascites, encephalopathy);
+      if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
+        patch({ child: childResult.totalScore });
+      }
+    }
+  }, [vitalSign?.bilirubin, vitalSign?.albumin, vitalSign?.inr, vitalSign?.ascites_score, vitalSign?.encephalopathy_score, calculatorConfigs, isCalculatorVisible]);
+
+  // Auto-calculate MELD (needs lab: creatinine, bilirubin, INR, sodium, albumin)
+  useEffect(() => {
+    if (!isCalculatorVisible('meld')) return;
+    
+    const creatinine = vitalSign?.creatinine; // mg/dL
+    const bilirubin = vitalSign?.bilirubin; // mg/dL
+    const inr = vitalSign?.inr;
+    const sodium = vitalSign?.sodium; // mEq/L
+    const albumin = vitalSign?.albumin; // g/dL
+
+    if (creatinine && bilirubin && inr && creatinine > 0 && bilirubin > 0 && inr > 0) {
+      const meld = calculateMeld(creatinine, bilirubin, inr, sodium, albumin);
+      if (meld !== null && meld !== vitalSign?.meld) {
+        patch({ meld });
+      }
+    }
+  }, [vitalSign?.creatinine, vitalSign?.bilirubin, vitalSign?.inr, vitalSign?.sodium, vitalSign?.albumin, calculatorConfigs, isCalculatorVisible]);
+
+  // Auto-calculate eGFR (needs lab: creatinine + patient: age, gender)
+  useEffect(() => {
+    if (!isCalculatorVisible('egfr')) return;
+    
+    const creatinine = vitalSign?.creatinine; // mg/dL
+    const age = vitalSign?.age || vitalSign?.patient_age;
+    const gender = vitalSign?.gender || vitalSign?.patient_gender || 'male';
+
+    if (creatinine && age && creatinine > 0 && age > 0) {
+      const egfr = calculateEGFR(creatinine, age, gender);
+      if (egfr !== null && egfr !== vitalSign?.egfr) {
+        patch({ egfr });
+      }
+    }
+  }, [vitalSign?.creatinine, vitalSign?.age, vitalSign?.gender, calculatorConfigs, isCalculatorVisible]);
+
+  // Filter only visible rows from vitals
   const visibleRows = (vitalSettingRows || []).filter(row => row.visible !== false);
   
-  // Separate auto-calculated fields
+  // Get visible calculators
+  const visibleCalculators = (calculatorConfigs || []).filter(calc => calc.visible !== false);
+  
+  // Separate auto-calculated fields (BMI, BSA + LMP, EDO)
   const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
   const autoRows = visibleRows.filter(row => row.mode === "Auto" || row.id === "bmi" || row.id === "bsa");
+  
+  // Combine auto rows with visible calculators
+  const allAutoFields = [
+    ...autoRows,
+    ...visibleCalculators.map(calc => ({
+      ...calc,
+      type: "Number",
+      unit: calc.id === 'bmi' ? 'kg/m²' : 
+            calc.id === 'bsa' ? 'm²' :
+            calc.id === 'waist_hip_ratio' ? '' :
+            calc.id === 'quicki' ? '' :
+            calc.id === 'child' ? 'points' :
+            calc.id === 'meld' ? 'score' :
+            calc.id === 'egfr' ? 'mL/min' : '',
+      mode: "Auto"
+    }))
+  ];
 
   if (loading) {
     return (
       <div className="vs-form-card" style={{ padding: 40, textAlign: "center" }}>
-        <Spin size="large" tip="Loading vital signs configuration..." />
+        <Spin size="large" tip="Loading vital signs..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="vs-form-card" style={{ padding: 40, textAlign: "center" }}>
+        <div style={{ color: '#ef4444', marginBottom: 16 }}>
+          <span style={{ fontSize: 24 }}>⚠️</span>
+          <p style={{ marginTop: 8, color: '#dc2626' }}>{error}</p>
+        </div>
+        <button 
+          onClick={() => window.location.reload()}
+          style={{
+            padding: '8px 16px',
+            background: '#3b82f6',
+            color: 'white',
+            border: 'none',
+            borderRadius: 6,
+            cursor: 'pointer'
+          }}
+        >
+          Refresh Page
+        </button>
       </div>
     );
   }
 
   return (
     <div className="vs-form-card">
-      {/* Manual Entry Fields */}
+      {/* Manual Entry Fields - Row 1: First 5 fields */}
       <div className="vs-form-grid vs-form-grid--r1">
         {manualRows.slice(0, 5).map(row => (
           <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
         ))}
       </div>
 
+      {/* Manual Entry Fields - Row 2: Next 5 fields */}
       {manualRows.length > 5 && (
         <div className="vs-form-grid vs-form-grid--r2">
-          {manualRows.slice(5).map(row => (
+          {manualRows.slice(5, 10).map(row => (
             <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
           ))}
         </div>
       )}
 
-      {}
-      {autoRows.length > 0 && (
-        <div className="vs-calc-section">
-          <div className="vs-calc-title">Auto Calculated</div>
-          <div className="vs-form-grid vs-form-grid--r3">
-            {autoRows.map(row => (
-              <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
-            ))}
-          </div>
+      {/* Manual Entry Fields - Row 3: Remaining fields */}
+      {manualRows.length > 10 && (
+        <div className="vs-form-grid vs-form-grid--r2">
+          {manualRows.slice(10).map(row => (
+            <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
+          ))}
         </div>
       )}
 
-      {}
-      <div className="vs-form-grid vs-form-grid--r3" style={{ marginTop: 16 }}>
-        <SplitField label="LMP (Last Menstrual Period)">
-          <DatePicker
-            className="vs-date-picker"
-            value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
-            onChange={(date) => patch({ lmp: date ? date.format("YYYY-MM-DD") : null })}
-            format="DD/MM/YYYY"
-            placeholder="DD/MM/YYYY"
-            suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-          />
-        </SplitField>
-        <SplitField label="EDO (Expected Date of Delivery)">
-          <DatePicker
-            className="vs-date-picker"
-            value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
-            onChange={(date) => patch({ edo: date ? date.format("YYYY-MM-DD") : null })}
-            format="DD/MM/YYYY"
-            placeholder="DD/MM/YYYY"
-            suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-          />
-        </SplitField>
+      {/* Calculate (Auto) Section - BMI, BSA, LMP, EDO + Other Calculators */}
+      <div className="vs-calc-section">
+        <div className="vs-calc-title">Calculate (Auto)</div>
+        <div className="vs-form-grid vs-form-grid--r3">
+          {allAutoFields
+            .filter(row => row.id !== 'edo') // EDO has special DatePicker rendering below
+            .map(row => (
+              <VitalField 
+                key={row.id} 
+                row={row} 
+                vitalSign={vitalSign} 
+                patch={patch}
+                readOnly={['bmi', 'bsa', 'waist_hip_ratio', 'quicki', 'child', 'meld', 'egfr'].includes(row.id)}
+              />
+            ))}
+          <div className="vs-split-field">
+            <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
+            <DatePicker
+              className={`vs-value-unit vs-date-picker-inline ${lmpError ? 'vs-date-picker-error' : ''}`}
+              value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
+              onChange={(date) => {
+                const dateStr = date ? date.format("YYYY-MM-DD") : null;
+                patch({ lmp: dateStr });
+                // Validate immediately
+                if (dateStr) {
+                  // Default 28-day cycle = 280 days (40 weeks) gestation
+                  const result = calculateEDO(dateStr, 28, 'delivery');
+                  setLmpError(result.error);
+                } else {
+                  setLmpError(null);
+                }
+              }}
+              format="DD/MM/YYYY"
+              placeholder="DD/MM/YYYY"
+              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+            />
+          </div>
+          <SplitField label="EDO (Auto)">
+            <DatePicker
+              className="vs-value-unit vs-date-picker-inline vs-date-picker-readonly"
+              value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
+              onChange={() => {}} // No-op - EDO is auto-calculated only
+              format="DD/MM/YYYY"
+              placeholder="DD/MM/YYYY"
+              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+              disabled // Completely read-only - calculated from LMP
+            />
+          </SplitField>
+        </div>
       </div>
     </div>
   );
