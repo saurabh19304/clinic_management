@@ -452,9 +452,7 @@
 // };
 // export default SystemType;
 
-
-
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Card,
   Typography,
@@ -467,16 +465,15 @@ import {
   Select,
   Checkbox,
   message,
-} from "antd";
-import { useNavigate } from "react-router-dom";
-import { useForm } from "antd/es/form/Form";
-import axios from "axios";
-import BackButton from "../../../component/BackButton/BackButton";
+} from 'antd';
+import { useNavigate } from 'react-router-dom';
+import { useForm } from 'antd/es/form/Form';
+import axios from 'axios';
+import BackButton from '../../../component/BackButton/BackButton';
 
 const SPECIALTY_REGEX = /^[A-Za-z][A-Za-z\s&().'-]{2,49}$/;
 
-const normalizeSpecialty = (value = "") =>
-  value.replace(/\s+/g, " ").trim();
+const normalizeSpecialty = (value = '') => value.replace(/\s+/g, ' ').trim();
 
 const SystemType = () => {
   const [form] = useForm();
@@ -485,57 +482,57 @@ const SystemType = () => {
   const inputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [specialtyList, setSpecialtyList] = useState([]);
-  const [typeOfSector, setTypeOfSector] = useState("government_public");
+  const [typeOfSector, setTypeOfSector] = useState('government_public');
   const [id] = useState(
-    JSON.parse(localStorage.getItem("selectedDoctorDetails"))?.id
+    JSON.parse(localStorage.getItem('selectedDoctorDetails'))?.id,
   );
   const [submitLoading, setSubmitLoading] = useState(false);
   const [isPrefillSystemType, setIsPrefillSystemType] = useState(false);
-  const [systemTypeID, setSystemTypeID] = useState("");
+  const [systemTypeID, setSystemTypeID] = useState('');
   const [isPrefillMedicine, setIsPrefillMedicine] = useState(false);
-  const [medicineID, setMedicineID] = useState("");
+  const [medicineID, setMedicineID] = useState('');
   const [isPrefillSpecialty, setIsPrefillSpecialty] = useState(false);
-  const [specialtyID, setSPecialtyID] = useState("");
+  const [specialtyID, setSPecialtyID] = useState('');
   const [systemOfMedicineList, setSystemOfMedicineList] = useState([]);
   const [ownershipList, setOwnershipList] = useState([
-    { id: 1, name: "Government / Public Sector", value: "government_public" },
-    { id: 2, name: "Private Sector", value: "private" },
+    { id: 1, name: 'Government / Public Sector', value: 'government_public' },
+    { id: 2, name: 'Private Sector', value: 'private' },
   ]);
   const [privateSectorList, setPrivateSectorList] = useState([
     {
       id: 1,
-      name: "Individual Proprietorship",
-      value: "individual_proprietorship",
+      name: 'Individual Proprietorship',
+      value: 'individual_proprietorship',
     },
-    { id: 2, name: "Registered Partnership", value: "registered_partnership" },
-    { id: 3, name: "Registered Company", value: "registered_company" },
-    { id: 4, name: "Co-operative Society", value: "co_operative_society" },
-    { id: 5, name: "Trust Charitable", value: "trust_charitable" },
-    { id: 6, name: "Others", value: "others" },
+    { id: 2, name: 'Registered Partnership', value: 'registered_partnership' },
+    { id: 3, name: 'Registered Company', value: 'registered_company' },
+    { id: 4, name: 'Co-operative Society', value: 'co_operative_society' },
+    { id: 5, name: 'Trust Charitable', value: 'trust_charitable' },
+    { id: 6, name: 'Others', value: 'others' },
   ]);
   const [governmentSectorList, setGovernmentSectorList] = useState([
-    { id: 1, name: "Central Government", value: "central_goverment" },
-    { id: 2, name: "State Government", value: "state_goverment" },
-    { id: 3, name: "Local Government", value: "local_goverment" },
-    { id: 4, name: "Private Sector Undertaking", value: "public_sector" },
-    { id: 5, name: "Others", value: "others" },
+    { id: 1, name: 'Central Government', value: 'central_goverment' },
+    { id: 2, name: 'State Government', value: 'state_goverment' },
+    { id: 3, name: 'Local Government', value: 'local_goverment' },
+    { id: 4, name: 'Private Sector Undertaking', value: 'public_sector' },
+    { id: 5, name: 'Others', value: 'others' },
   ]);
   const [clinicalServicesList, setClinicalServicesList] = useState([
-    { id: 1, name: "General", value: "general" },
-    { id: 2, name: "Single Specialty", value: "single_specialty" },
-    { id: 3, name: "Multi Specialty", value: "multi_specialty" },
-    { id: 4, name: "Super Specialty", value: "super_specialty" },
-    { id: 5, name: "Others", value: "others" },
+    { id: 1, name: 'General', value: 'general' },
+    { id: 2, name: 'Single Specialty', value: 'single_specialty' },
+    { id: 3, name: 'Multi Specialty', value: 'multi_specialty' },
+    { id: 4, name: 'Super Specialty', value: 'super_specialty' },
+    { id: 5, name: 'Others', value: 'others' },
   ]);
   const [medicineOptions, setMedicineOptions] = useState([
-    { label: "Allopathy", value: "allopathy" },
-    { label: "Ayurveda", value: "ayurveda" },
-    { label: "Homeopathy", value: "homeopathy" },
-    { label: "Unani", value: "unani" },
-    { label: "Sidda", value: "siddha" },
-    { label: "Naturopathy", value: "naturopathy" },
-    { label: "Sowa-Rigpa", value: "sowa_rigpa" },
-    { label: "Yoga", value: "yoga" },
+    { label: 'Allopathy', value: 'allopathy' },
+    { label: 'Ayurveda', value: 'ayurveda' },
+    { label: 'Homeopathy', value: 'homeopathy' },
+    { label: 'Unani', value: 'unani' },
+    { label: 'Sidda', value: 'siddha' },
+    { label: 'Naturopathy', value: 'naturopathy' },
+    { label: 'Sowa-Rigpa', value: 'sowa_rigpa' },
+    { label: 'Yoga', value: 'yoga' },
   ]);
   const [validSpecialtyNames, setValidSpecialtyNames] = useState([]);
 
@@ -604,7 +601,7 @@ const SystemType = () => {
       .then((res) => {
         const names =
           res?.data
-            ?.map((each) => normalizeSpecialty(each?.specialty || ""))
+            ?.map((each) => normalizeSpecialty(each?.specialty || ''))
             .filter(Boolean) || [];
         setValidSpecialtyNames(names);
       })
@@ -619,9 +616,9 @@ const SystemType = () => {
   };
 
   const handlePrefillSector = (data) => {
-    if (data?.type_of_ownership === "government_public") {
+    if (data?.type_of_ownership === 'government_public') {
       form.setFieldsValue({ sector: data?.goverment_public }); // Note the typo in API response
-    } else if (data?.type_of_ownership === "private") {
+    } else if (data?.type_of_ownership === 'private') {
       form.setFieldsValue({ sector: data?.private_sector });
     }
   };
@@ -637,7 +634,9 @@ const SystemType = () => {
   };
 
   const prefillSpecialtyData = (data) => {
-    setSpecialtyList(data?.specialty.split(","));
+    setSpecialtyList(
+      data?.specialty.split(',').filter((item) => item.trim() !== ''),
+    );
     form.setFieldsValue({ clinical_service: data?.service });
   };
 
@@ -647,12 +646,12 @@ const SystemType = () => {
 
     // Fixed object structure to match API response
     let obj1 = { type_of_ownership };
-    if (type_of_ownership === "government_public") {
+    if (type_of_ownership === 'government_public') {
       obj1.goverment_public = sector; // Note: Using the API's field name with typo
       obj1.goverment_public_others = null;
       obj1.private_sector = null;
       obj1.private_sector_others = null;
-    } else if (type_of_ownership === "private") {
+    } else if (type_of_ownership === 'private') {
       obj1.private_sector = sector;
       obj1.private_sector_others = null;
       obj1.goverment_public = null;
@@ -676,7 +675,7 @@ const SystemType = () => {
 
     if (isPrefillSystemType && systemTypeID) {
       promises.push(
-        axios.put(`/apiV1/type-of-ownership/${systemTypeID}/`, obj1)
+        axios.put(`/apiV1/type-of-ownership/${systemTypeID}/`, obj1),
       );
     } else {
       promises.push(axios.post(`/apiV1/type-of-ownership/`, obj1));
@@ -684,7 +683,7 @@ const SystemType = () => {
 
     if (isPrefillMedicine && medicineID) {
       promises.push(
-        axios.put(`/apiV1/system-of-medicine/${medicineID}/`, obj2)
+        axios.put(`/apiV1/system-of-medicine/${medicineID}/`, obj2),
       );
     } else {
       promises.push(axios.post(`/apiV1/system-of-medicine/`, obj2));
@@ -692,7 +691,7 @@ const SystemType = () => {
 
     if (isPrefillSpecialty) {
       promises.push(
-        axios.put(`/apiV1/clinical-services/${specialtyID}/`, obj3)
+        axios.put(`/apiV1/clinical-services/${specialtyID}/`, obj3),
       );
     } else {
       promises.push(axios.post(`/apiV1/clinical-services/`, obj3));
@@ -703,11 +702,11 @@ const SystemType = () => {
         getSystemTypeData();
         getSystemOfMedicineData();
         getClinicalServicesData();
-        navigate('/config/office-details', { state: "4" });
+        navigate('/config/office-details', { state: '4' });
       })
       .catch((error) => {
         console.log(error);
-        message.error("Failed to submit data");
+        message.error('Failed to submit data');
       })
       .finally(() => {
         setSubmitLoading(false);
@@ -717,7 +716,7 @@ const SystemType = () => {
   const handleOwnershipChange = () => {
     const { type_of_ownership } = form.getFieldsValue();
     setTypeOfSector(type_of_ownership);
-    form.resetFields(["sector"]);
+    form.resetFields(['sector']);
   };
 
   const focusInput = () => {
@@ -727,38 +726,41 @@ const SystemType = () => {
   };
 
   const handleAddSpecialty = (value) => {
-    const specialty = normalizeSpecialty(value ?? form.getFieldValue("specialty"));
+    const specialty = normalizeSpecialty(
+      value ?? form.getFieldValue('specialty'),
+    );
 
     if (!specialty) {
-      return "Please enter a specialty.";
+      return 'Please enter a specialty.';
     }
 
     if (/\d/.test(specialty)) {
-      return "Specialty cannot contain numbers.";
+      return 'Specialty cannot contain numbers.';
     }
 
     if (!SPECIALTY_REGEX.test(specialty)) {
-      return "Enter a valid specialty (3-50 characters; letters, spaces, &, (, ), ., apostrophe, and hyphen only).";
+      return 'Enter a valid specialty (3-50 characters; letters, spaces, &, (, ), ., apostrophe, and hyphen only).';
     }
 
     if (validSpecialtyNames.length > 0) {
       const isKnownSpecialty = validSpecialtyNames.some(
-        (name) => name.toLowerCase() === specialty.toLowerCase()
+        (name) => name.toLowerCase() === specialty.toLowerCase(),
       );
       if (!isKnownSpecialty) {
-        return "Please enter a valid medical specialty.";
+        return 'Please enter a valid medical specialty.';
       }
     }
 
     const alreadyExists = specialtyList.some(
-      (each) => normalizeSpecialty(each).toLowerCase() === specialty.toLowerCase()
+      (each) =>
+        normalizeSpecialty(each).toLowerCase() === specialty.toLowerCase(),
     );
     if (alreadyExists) {
-      return "This specialty is already added.";
+      return 'This specialty is already added.';
     }
 
     setSpecialtyList([...specialtyList, specialty]);
-    form.setFieldsValue({ specialty: "" });
+    form.setFieldsValue({ specialty: '' });
     return null;
   };
 
@@ -797,35 +799,35 @@ const SystemType = () => {
 
   return (
     <>
-      <Row className="m-3">
+      <Row className='m-3'>
         <Col xs={22} sm={22} md={18}>
           <Title level={3}>System Type</Title>
         </Col>
-        <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
+        <Col xs={2} sm={2} md={6} className='d-flex justify-content-end'>
           <BackButton
-            className="ml-4 my-2"
+            className='ml-4 my-2'
             onClick={() => {
-              navigate("/config/office-details", { state: "4" });
+              navigate('/config/office-details', { state: '4' });
             }}
           />
         </Col>
       </Row>
       <Card
-        className="m-4"
+        className='m-4'
         loading={loading}
-        style={{ backgroundColor: "#FAFAFA" }}
+        style={{ backgroundColor: '#FAFAFA' }}
       >
-        <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
+        <Form form={form} id='form' layout='vertical' onFinish={handleSubmit}>
           <Row gutter={12}>
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name={"type_of_ownership"}
-                label="Type of ownership"
-                rules={[{ required: true, message: "Please select ownership" }]}
+                name={'type_of_ownership'}
+                label='Type of ownership'
+                rules={[{ required: true, message: 'Please select ownership' }]}
               >
                 <Select
                   allowClear
-                  placeholder={"Select Ownership"}
+                  placeholder={'Select Ownership'}
                   onChange={handleOwnershipChange}
                 >
                   {ownershipOptions}
@@ -835,46 +837,46 @@ const SystemType = () => {
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name={"sector"}
-                label="Select Sector"
-                rules={[{ required: true, message: "Please select sector" }]}
+                name={'sector'}
+                label='Select Sector'
+                rules={[{ required: true, message: 'Please select sector' }]}
               >
-                <Select allowClear placeholder={"Select Sector"}>
-                  {typeOfSector === "government_public"
+                <Select allowClear placeholder={'Select Sector'}>
+                  {typeOfSector === 'government_public'
                     ? governmentSectorOptions
-                    : typeOfSector === "private"
-                    ? privateSectorOptions
-                    : []}
+                    : typeOfSector === 'private'
+                      ? privateSectorOptions
+                      : []}
                 </Select>
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name={"clinical_service"}
-                label="Clinical Services"
+                name={'clinical_service'}
+                label='Clinical Services'
                 rules={[
                   {
                     required: true,
-                    message: "Please select clinical services",
+                    message: 'Please select clinical services',
                   },
                 ]}
               >
-                <Select allowClear placeholder={"Select Clinical Services"}>
+                <Select allowClear placeholder={'Select Clinical Services'}>
                   {clinicalServicesOptions}
                 </Select>
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={18}>
-            <Col span={24} style={{ marginTop: "10px" }}>
+            <Col span={24} style={{ marginTop: '10px' }}>
               <Form.Item
-                name={"medicine"}
-                label="System of Medicine"
+                name={'medicine'}
+                label='System of Medicine'
                 rules={[
                   {
                     required: true,
-                    message: "Please select at least one system of medicine",
+                    message: 'Please select at least one system of medicine',
                   },
                 ]}
               >
@@ -884,14 +886,14 @@ const SystemType = () => {
           </Row>
           <Row gutter={18}>
             <Col xs={24} sm={12} md={12} lg={12} xl={6}>
-              <Form.Item name={"specialty"} label="Specialty">
+              <Form.Item name={'specialty'} label='Specialty'>
                 <Input
                   ref={inputRef}
-                  placeholder="Add Specialty"
+                  placeholder='Add Specialty'
                   onChange={() => {
                     form.setFields([
                       {
-                        name: "specialty",
+                        name: 'specialty',
                         errors: [],
                       },
                     ]);
@@ -905,18 +907,18 @@ const SystemType = () => {
               md={4}
               lg={2}
               xl={2}
-              style={{ display: "flex", alignItems: "center" }}
+              style={{ display: 'flex', alignItems: 'center' }}
             >
               <Button
-                size="medium"
-                type="primary"
+                size='medium'
+                type='primary'
                 onClick={() => {
                   const specialty = inputRef.current?.input?.value;
                   const errorMessage = handleAddSpecialty(specialty);
                   if (errorMessage) {
                     form.setFields([
                       {
-                        name: "specialty",
+                        name: 'specialty',
                         errors: [errorMessage],
                       },
                     ]);
@@ -924,7 +926,7 @@ const SystemType = () => {
                   } else {
                     form.setFields([
                       {
-                        name: "specialty",
+                        name: 'specialty',
                         errors: [],
                       },
                     ]);
@@ -936,23 +938,23 @@ const SystemType = () => {
             </Col>
             <Col
               span={24}
-              title="Specialty List"
+              title='Specialty List'
               style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                padding: "10px",
-                borderRadius: "5px",
-                marginTop: "5px",
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                padding: '10px',
+                borderRadius: '5px',
+                marginTop: '5px',
               }}
             >
               {specialtyList?.length > 0 &&
                 specialtyList.map((each) => (
                   <Tag
-                    color="geekblue"
+                    color='geekblue'
                     key={each}
                     closable
-                    style={{ overflow: "hidden" }}
+                    style={{ overflow: 'hidden' }}
                     onClose={(e) => {
                       e.preventDefault();
                       handleRemoveSpecialty(each);
@@ -964,12 +966,12 @@ const SystemType = () => {
             </Col>
           </Row>
 
-          <div className="d-flex justify-content-end mt-4">
+          <div className='d-flex justify-content-end mt-4'>
             <Form.Item>
               <Button
-                type="primary"
-                htmlType="submit"
-                form={"form"}
+                type='primary'
+                htmlType='submit'
+                form={'form'}
                 loading={submitLoading}
               >
                 Submit
