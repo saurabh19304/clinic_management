@@ -301,7 +301,116 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     );
   }
 
-  // Handle simple text unit fields
+  // Handle Select fields (temperature_method, bp_position, blood_group)
+  if (row.type === "Select" && row.selectOptions) {
+    return (
+      <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
+        <div className={`vs-value-unit ${readOnly ? 'vs-value-unit--disabled' : ''}`}>
+          <Select
+            className="vs-value-unit__value vs-select-full"
+            variant="borderless"
+            value={d(row.id)}
+            onChange={handleChange}
+            placeholder={`Select ${row.label}`}
+            disabled={readOnly}
+            popupMatchSelectWidth={false}
+            suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
+          >
+            {row.selectOptions.map(opt => (
+              <Select.Option key={opt.value} value={opt.value}>{opt.label}</Select.Option>
+            ))}
+          </Select>
+        </div>
+      </SplitField>
+    );
+  }
+
+  // Handle Text fields (allergy)
+  if (row.type === "Text") {
+    return (
+      <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
+        <div className={`vs-value-unit ${readOnly ? 'vs-value-unit--disabled' : ''}`}>
+          <input
+            type="text"
+            className="vs-value-unit__value vs-text-input"
+            value={d(row.id) || ''}
+            onChange={(e) => handleChange(e.target.value)}
+            placeholder={`Enter ${row.label}`}
+            disabled={readOnly}
+            style={{
+              border: 'none',
+              background: 'transparent',
+              width: '100%',
+              outline: 'none',
+              fontSize: '14px',
+              padding: '8px 12px'
+            }}
+          />
+        </div>
+      </SplitField>
+    );
+  }
+
+  // Handle Tags fields (medical_history)
+  if (row.type === "Tags") {
+    const tags = d(row.id) ? (Array.isArray(d(row.id)) ? d(row.id) : d(row.id).split(',').filter(t => t.trim())) : [];
+    return (
+      <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
+        <div className="vs-tags-container" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', padding: '4px' }}>
+          {tags.map((tag, idx) => (
+            <span key={idx} className="vs-tag-item" style={{
+              background: '#ecfdf5',
+              color: '#065f46',
+              padding: '2px 8px',
+              borderRadius: '4px',
+              fontSize: '12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}>
+              {tag}
+              {!readOnly && (
+                <span 
+                  onClick={() => {
+                    const newTags = tags.filter((_, i) => i !== idx);
+                    patch({ [row.id]: newTags.join(',') });
+                  }}
+                  style={{ cursor: 'pointer', fontWeight: 'bold' }}
+                >×</span>
+              )}
+            </span>
+          ))}
+          {!readOnly && (
+            <input
+              type="text"
+              className="vs-tag-input"
+              placeholder="Add tag..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.target.value.trim()) {
+                  e.preventDefault();
+                  const newTag = e.target.value.trim();
+                  if (!tags.includes(newTag)) {
+                    patch({ [row.id]: [...tags, newTag].join(',') });
+                  }
+                  e.target.value = '';
+                }
+              }}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                outline: 'none',
+                fontSize: '12px',
+                padding: '2px 4px',
+                minWidth: '60px'
+              }}
+            />
+          )}
+        </div>
+      </SplitField>
+    );
+  }
+
+  // Handle simple text unit fields (default for numeric with units)
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
       <ValueUnitText

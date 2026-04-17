@@ -13,9 +13,9 @@ import {
   SearchOutlined,
   DownOutlined,
 } from "@ant-design/icons";
-import EMRAccordion from "./EMRAccordion";
-import EMRAccordionHeader from "./EMRAccordionHeader";
-import EMRAccordionChipGroup from "./EMRAccordionChipGroup";
+import EMRAccordion from "../EMRAccordion/EMRAccordion";
+import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
+import EMRAccordionChipGroup from "../EMRAccordion/EMRAccordionChipGroup";
 
 const EMRDiagnosticTestsAccordion = forwardRef(({
   isOpen,

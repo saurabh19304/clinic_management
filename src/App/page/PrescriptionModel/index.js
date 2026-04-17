@@ -49,7 +49,7 @@ import {
 
 import axios from "axios";
 import "./components/Medicines.css";
-import "./components/Accordion/VitalSignsAccordion.css";
+import "./components/Accordion/VitalSigns/VitalSignsAccordion.css";
 import { useEffect, useState, useRef, useCallback } from "react";
 import dayjs from "dayjs";
 import { add, format } from "../../utils/timeProvider";
@@ -386,6 +386,87 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: ["m²"],
     mode: "Auto",
     modeOptions: ["Auto"],
+    visible: true,
+  },
+  {
+    id: "temperature_method",
+    label: "Temperature Method",
+    type: "Select",
+    unit: "",
+    unitOptions: [],
+    mode: "TempMethod",
+    modeOptions: ["TempMethod"],
+    visible: true,
+    selectOptions: [
+      { value: "axillary", label: "Axillary (Armpit)" },
+      { value: "oral", label: "Oral (Mouth)" },
+      { value: "tympanic", label: "Tympanic (Ear)" },
+      { value: "temporal", label: "Temporal (Head)" },
+      { value: "rectal", label: "Rectal (Anus)" }
+    ]
+  },
+  {
+    id: "bp_position",
+    label: "BP Position",
+    type: "Select",
+    unit: "",
+    unitOptions: [],
+    mode: "BpPos",
+    modeOptions: ["BpPos"],
+    visible: true,
+    selectOptions: [
+      { value: "sitting", label: "Sitting" },
+      { value: "standing", label: "Standing" }
+    ]
+  },
+  {
+    id: "menstrual",
+    label: "Menstrual Cycle",
+    type: "Number",
+    unit: "days",
+    unitOptions: ["days"],
+    mode: "MC",
+    modeOptions: ["MC"],
+    visible: false, // Hidden by default, show for female patients
+  },
+  {
+    id: "blood_group",
+    label: "Blood Group",
+    type: "Select",
+    unit: "",
+    unitOptions: [],
+    mode: "BG",
+    modeOptions: ["BG"],
+    visible: true,
+    selectOptions: [
+      { value: "a+", label: "A+" },
+      { value: "a-", label: "A-" },
+      { value: "b+", label: "B+" },
+      { value: "b-", label: "B-" },
+      { value: "o+", label: "O+" },
+      { value: "o-", label: "O-" },
+      { value: "ab+", label: "AB+" },
+      { value: "ab-", label: "AB-" }
+    ]
+  },
+  {
+    id: "allergy",
+    label: "Allergy",
+    type: "Text",
+    unit: "",
+    unitOptions: [],
+    mode: "Allergy",
+    modeOptions: ["Allergy"],
+    visible: true,
+  },
+  {
+    id: "medical_history",
+    label: "Medical History",
+    type: "Tags",
+    unit: "",
+    unitOptions: [],
+    mode: "MedHist",
+    modeOptions: ["MedHist"],
     visible: true,
   },
 ];
@@ -7190,6 +7271,37 @@ const handleMedicineSearch = async (searchTerm) => {
         if (vitalSign.hip !== "" && vitalSign.hip != null) {
           const unit = vitalSign.hip_unit ? ` ${vitalSign.hip_unit}` : "";
           chips.push({ label: 'Hip', value: `${vitalSign.hip}${unit}` });
+        }
+        // Additional fields from Equeue
+        if (vitalSign.temperature_method && vitalSign.temperature_method !== "") {
+          const methodLabels = {
+            axillary: "Axillary",
+            oral: "Oral",
+            tympanic: "Tympanic",
+            temporal: "Temporal",
+            rectal: "Rectal"
+          };
+          chips.push({ label: 'Temp Method', value: methodLabels[vitalSign.temperature_method] || vitalSign.temperature_method });
+        }
+        if (vitalSign.bp_position && vitalSign.bp_position !== "") {
+          chips.push({ label: 'BP Position', value: vitalSign.bp_position === "sitting" ? "Sitting" : "Standing" });
+        }
+        if (vitalSign.menstrual !== "" && vitalSign.menstrual != null) {
+          chips.push({ label: 'Menstrual', value: `${vitalSign.menstrual} days` });
+        }
+        if (vitalSign.blood_group && vitalSign.blood_group !== "") {
+          chips.push({ label: 'Blood Group', value: vitalSign.blood_group.toUpperCase() });
+        }
+        if (vitalSign.allergy && vitalSign.allergy !== "") {
+          chips.push({ label: 'Allergy', value: vitalSign.allergy });
+        }
+        if (vitalSign.medical_history && vitalSign.medical_history !== "") {
+          const historyItems = Array.isArray(vitalSign.medical_history) 
+            ? vitalSign.medical_history 
+            : vitalSign.medical_history.split(",").filter(h => h.trim());
+          if (historyItems.length > 0) {
+            chips.push({ label: 'Medical History', value: `${historyItems.length} items` });
+          }
         }
         
         // Calculated values

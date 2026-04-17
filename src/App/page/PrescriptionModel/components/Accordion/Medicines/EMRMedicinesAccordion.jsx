@@ -18,8 +18,8 @@ import {
   CalendarOutlined,
   DeleteOutlined,
 } from "@ant-design/icons";
-import EMRAccordion from "./EMRAccordion";
-import EMRAccordionHeader from "./EMRAccordionHeader";
+import EMRAccordion from "../EMRAccordion/EMRAccordion";
+import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 
 const EMRMedicinesAccordion = forwardRef(({
   isOpen,

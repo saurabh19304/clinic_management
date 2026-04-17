@@ -2,8 +2,8 @@ import React, { forwardRef, useState, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import EMRAccordion from "./EMRAccordion";
-import EMRAccordionHeader from "./EMRAccordionHeader";
+import EMRAccordion from "../EMRAccordion/EMRAccordion";
+import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import "./EMRMedicalHistoryAccordion.css";
 
 const EMRMedicalHistoryAccordion = forwardRef(({

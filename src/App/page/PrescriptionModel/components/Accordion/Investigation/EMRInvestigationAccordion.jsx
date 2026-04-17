@@ -7,9 +7,9 @@ import {
   SearchOutlined,
   CalendarOutlined,
 } from "@ant-design/icons";
-import EMRAccordion from "./EMRAccordion";
-import EMRAccordionHeader from "./EMRAccordionHeader";
-import EMRGroupDropdown from "./EMRGroupDropdown";
+import EMRAccordion from "../EMRAccordion/EMRAccordion";
+import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
+import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import "./EMRInvestigationAccordion.css";
 
 const EMRInvestigationAccordion = forwardRef(({

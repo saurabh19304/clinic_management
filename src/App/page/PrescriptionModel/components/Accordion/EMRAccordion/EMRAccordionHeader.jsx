@@ -2,8 +2,8 @@ import React from "react";
 import PropTypes from "prop-types";
 import { Button } from "antd";
 import { MinusOutlined } from "@ant-design/icons";
-import SectionHeader from "../SectionHeader";
-import AccordionTriangleArrow from "../../../../assest/images/dashboard/accordion_triangle_arrow.svg";
+import SectionHeader from "../../SectionHeader";
+import AccordionTriangleArrow from "../../../../../assest/images/dashboard/accordion_triangle_arrow.svg";
 
 const EMRAccordionHeader = ({
   title,

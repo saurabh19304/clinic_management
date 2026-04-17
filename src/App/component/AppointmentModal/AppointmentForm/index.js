@@ -177,7 +177,7 @@ export default function AppointmentForm({
   const selectNextAvailableSlot = (slots, date) => {
     if (!slots || slots.length === 0) return null;
 
-    const now = dayjs();
+    const currentNow = dayjs();
     const today = dayjs().format('YYYY-MM-DD');
     const isToday = date === today;
 
@@ -191,7 +191,7 @@ export default function AppointmentForm({
       const futureSlots = availableSlots.filter((slot) => {
         const [hours, minutes] = slot.start_time.split(':');
         const slotTime = dayjs().hour(hours).minute(minutes);
-        return slotTime.isAfter(now);
+        return slotTime.isAfter(currentNow);
       });
 
       if (futureSlots.length > 0) {
