@@ -21,7 +21,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './ClinicPremises.css';
-import BackButton from "../../../component/BackButton/BackButton";
+import BackButton from '../../../component/BackButton/BackButton';
 
 const { Dragger } = Upload;
 const { Title, Text, Paragraph } = Typography;
@@ -100,7 +100,7 @@ const ClinicPremises = () => {
 
   const addressProofReady = useMemo(
     () => Boolean(uploads.addressProofType && uploads.addressProofFile),
-    [uploads.addressProofFile, uploads.addressProofType]
+    [uploads.addressProofFile, uploads.addressProofType],
   );
 
   const getFileExtension = (fileName = '') => {
@@ -130,7 +130,7 @@ const ClinicPremises = () => {
         return;
       }
 
-      const response = await axios.get("/apiV1/page-setup/", {
+      const response = await axios.get('/apiV1/page-setup/', {
         params: { branch: selectedBranch },
       });
       const draftResponse = await axios
@@ -172,7 +172,11 @@ const ClinicPremises = () => {
       }
 
       const draftData = draftResponse?.data;
-      if (draftData?.address_proof_type || draftData?.address_proof_name || draftData?.address_proof) {
+      if (
+        draftData?.address_proof_type ||
+        draftData?.address_proof_name ||
+        draftData?.address_proof
+      ) {
         updateUpload('addressProofType', draftData?.address_proof_type || '');
         updateUpload('addressProofFile', {
           uid: `address-proof-${selectedBranch}`,
@@ -243,7 +247,7 @@ const ClinicPremises = () => {
       const existing = uploads[fieldKey];
       if (existing?.id) {
         try {
-          await axios.delete("/apiV1/page-setup-images/", {
+          await axios.delete('/apiV1/page-setup-images/', {
             params: { image_id: existing.id },
           });
         } catch (deleteError) {
@@ -251,15 +255,11 @@ const ClinicPremises = () => {
         }
       }
 
-      const response = await axios.post(
-        "/apiV1/page-setup-images/",
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        }
-      );
+      const response = await axios.post('/apiV1/page-setup-images/', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
 
       updateUpload(fieldKey, {
         uid: response?.data?.id || Date.now(),
@@ -272,7 +272,11 @@ const ClinicPremises = () => {
       message.success(`${meta.title} uploaded successfully`);
     } catch (error) {
       console.error('Error uploading file:', error);
-      message.error(error?.response?.data?.message || error?.message || `Failed to upload ${meta.title}`);
+      message.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          `Failed to upload ${meta.title}`,
+      );
     } finally {
       setUploadingField('');
     }
@@ -317,7 +321,7 @@ const ClinicPremises = () => {
     }
 
     try {
-      await axios.delete("/apiV1/page-setup-images/", {
+      await axios.delete('/apiV1/page-setup-images/', {
         params: { image_id: currentFile.id },
       });
       updateUpload(fieldKey, null);
@@ -336,22 +340,25 @@ const ClinicPremises = () => {
     }
 
     if (!uploads.addressProofType || !uploads.addressProofFile?.originFileObj) {
-      message.error('Please select address proof type and upload the address proof.');
+      message.error(
+        'Please select address proof type and upload the address proof.',
+      );
       return;
     }
 
     setUploadingField('addressProofFile');
 
     const formData = new FormData();
-    formData.append("branch_id", selectedBranch);
-    formData.append("upload_type", "address_proof");
-    formData.append("file", uploads.addressProofFile.originFileObj);
+    formData.append('branch_id', selectedBranch);
+    formData.append('upload_type', 'address_proof');
+    formData.append('file', uploads.addressProofFile.originFileObj);
 
-    axios.post(`/apiV1/abdm/hfr/facility/upload/`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    })
+    axios
+      .post(`/apiV1/abdm/hfr/facility/upload/`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      })
       .then((response) => {
         updateUpload('addressProofFile', {
           uid: response?.data?.id || `address-proof-${selectedBranch}`,
@@ -364,7 +371,9 @@ const ClinicPremises = () => {
       })
       .catch((error) => {
         console.error('Error uploading address proof:', error);
-        message.error(error?.response?.data?.message || 'Failed to upload address proof');
+        message.error(
+          error?.response?.data?.message || 'Failed to upload address proof',
+        );
       })
       .finally(() => {
         setUploadingField('');
@@ -372,12 +381,22 @@ const ClinicPremises = () => {
   };
 
   const handleSave = (isDraft) => {
-    if (!uploads.buildingPhoto && !uploads.boardPhoto && !uploads.addressProofFile) {
-      message.warning('Please upload at least one document');
+    if (
+      !uploads.buildingPhoto &&
+      !uploads.boardPhoto &&
+      !uploads.addressProofFile
+    ) {
+      message.warning({
+        content: 'Please upload at least one document',
+        key: 'save-message',
+      });
       return;
     }
 
-    message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
+    message.success({
+      content: isDraft ? 'Saved as draft' : 'Saved successfully',
+      key: 'save-message',
+    });
   };
 
   const renderUploadBox = (fieldKey) => {
@@ -386,47 +405,47 @@ const ClinicPremises = () => {
     const isUploading = uploadingField === fieldKey;
 
     return (
-      <Card className="facility-upload-card" bordered={false}>
-        <Space className="facility-upload-header" size={12}>
-          <div className="facility-upload-icon">{meta.icon}</div>
+      <Card className='facility-upload-card' bordered={false}>
+        <Space className='facility-upload-header' size={12}>
+          <div className='facility-upload-icon'>{meta.icon}</div>
           <div>
-            <Title level={5} className="facility-upload-title">
+            <Title level={5} className='facility-upload-title'>
               {meta.title}
             </Title>
-            <Text type="secondary">{meta.description}</Text>
+            <Text type='secondary'>{meta.description}</Text>
           </div>
         </Space>
 
         <Dragger
-          className="facility-upload-dropzone"
+          className='facility-upload-dropzone'
           accept={meta.accept}
           multiple={false}
           showUploadList={false}
           beforeUpload={(file) => handleFileSelect(file, fieldKey)}
           disabled={isUploading}
         >
-          <p className="ant-upload-drag-icon">
+          <p className='ant-upload-drag-icon'>
             <InboxOutlined />
           </p>
-          <p className="ant-upload-text">Drag and drop files, or Browse</p>
-          <p className="ant-upload-hint">{meta.helper}</p>
-          {isUploading && <Spin size="small" />}
+          <p className='ant-upload-text'>Drag and drop files, or Browse</p>
+          <p className='ant-upload-hint'>{meta.helper}</p>
+          {isUploading && <Spin size='small' />}
         </Dragger>
 
         {currentFile && (
-          <div className="facility-upload-file">
+          <div className='facility-upload-file'>
             <div>
               <Text strong>{currentFile.name}</Text>
               {currentFile.url && (
-                <div className="facility-upload-preview-link">
-                  <a href={currentFile.url} target="_blank" rel="noreferrer">
+                <div className='facility-upload-preview-link'>
+                  <a href={currentFile.url} target='_blank' rel='noreferrer'>
                     View uploaded file
                   </a>
                 </div>
               )}
             </div>
             <Button
-              type="text"
+              type='text'
               danger
               icon={<DeleteOutlined />}
               onClick={() => handleRemove(fieldKey)}
@@ -440,37 +459,41 @@ const ClinicPremises = () => {
   };
 
   return (
-    <div className="clinic-premises-container">
+    <div className='clinic-premises-container'>
       <Row
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "10px",
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '10px',
         }}
       >
-        <Col className="d-flex align-items-center">
-          <Title level={3} className="m-0">
+        <Col className='d-flex align-items-center'>
+          <Title level={3} className='m-0'>
             Upload Facility Documents
           </Title>
         </Col>
         <Col>
           <BackButton
             onClick={() => navigate('/config/basic-details')}
-            className="ml-4 my-2"
+            className='ml-4 my-2'
           />
         </Col>
       </Row>
 
-      <div className="header-section" style={{ textAlign: "left", padding: "0 10px" }}>
-        <Paragraph type="secondary">
-          Upload facility photographs and address proof documents for verification.
+      <div
+        className='header-section'
+        style={{ textAlign: 'left', padding: '0 10px' }}
+      >
+        <Paragraph type='secondary'>
+          Upload facility photographs and address proof documents for
+          verification.
         </Paragraph>
       </div>
 
       {loading ? (
-        <div className="loading-container">
-          <Spin size="large" />
+        <div className='loading-container'>
+          <Spin size='large' />
         </div>
       ) : (
         <>
@@ -482,22 +505,24 @@ const ClinicPremises = () => {
               {renderUploadBox('boardPhoto')}
             </Col>
             <Col xs={24} md={12}>
-              <Card className="facility-upload-card" bordered={false}>
-                <Space className="facility-upload-header" size={12}>
-                  <div className="facility-upload-icon">
+              <Card className='facility-upload-card' bordered={false}>
+                <Space className='facility-upload-header' size={12}>
+                  <div className='facility-upload-icon'>
                     <FileTextOutlined />
                   </div>
                   <div>
-                    <Title level={5} className="facility-upload-title">
+                    <Title level={5} className='facility-upload-title'>
                       Address Proof Type
                     </Title>
-                    <Text type="secondary">Select the document you are uploading.</Text>
+                    <Text type='secondary'>
+                      Select the document you are uploading.
+                    </Text>
                   </div>
                 </Space>
 
                 <Select
-                  className="facility-upload-select"
-                  placeholder="Select address proof"
+                  className='facility-upload-select'
+                  placeholder='Select address proof'
                   value={uploads.addressProofType || undefined}
                   onChange={(value) => updateUpload('addressProofType', value)}
                   options={ADDRESS_PROOF_OPTIONS.map((item) => ({
@@ -512,10 +537,10 @@ const ClinicPremises = () => {
             </Col>
           </Row>
 
-          <div className="facility-upload-footer">
+          <div className='facility-upload-footer'>
             <Button
-              type="default"
-              size="large"
+              type='default'
+              size='large'
               disabled={!addressProofReady}
               onClick={handleAddAddressProof}
             >
@@ -523,18 +548,18 @@ const ClinicPremises = () => {
             </Button>
           </div>
 
-          <div className="action-buttons">
-            <Space size="middle">
+          <div className='action-buttons'>
+            <Space size='middle'>
               <Button
-                type="default"
-                size="large"
+                type='default'
+                size='large'
                 onClick={() => handleSave(true)}
               >
                 Save as Draft
               </Button>
               <Button
-                type="primary"
-                size="large"
+                type='primary'
+                size='large'
                 onClick={() => handleSave(false)}
               >
                 Save & Publish
