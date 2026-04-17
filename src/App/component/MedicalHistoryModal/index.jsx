@@ -687,16 +687,11 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         />
         <h3 className="mh-modal-title">{getCategoryTitle()}</h3>
         <Button
-          type="primary"
-          shape="round"
-          icon={<CheckOutlined />}
-          onClick={handleSubmit}
-          disabled={isSubmitDisabled() || isSubmitting}
-          loading={isSubmitting}
-          className="mh-submit-btn"
-        >
-          {isSubmitting ? "Saving..." : "Submit"}
-        </Button>
+          type="text"
+          icon={<CloseOutlined />}
+          onClick={onClose}
+          className="mh-modal-close-x-btn"
+        />
       </div>
 
       <div className="mh-modal-body">
@@ -717,6 +712,20 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
             {renderContent()}
           </div>
         </div>
+      </div>
+
+      <div className="mh-modal-footer">
+        <Button
+          type="primary"
+          shape="round"
+          icon={<CheckOutlined />}
+          onClick={handleSubmit}
+          disabled={isSubmitDisabled() || isSubmitting}
+          loading={isSubmitting}
+          className="mh-submit-btn"
+        >
+          {isSubmitting ? "Saving..." : "Submit"}
+        </Button>
       </div>
     </Modal>
   );

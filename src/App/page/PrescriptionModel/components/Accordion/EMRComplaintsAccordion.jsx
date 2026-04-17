@@ -164,19 +164,7 @@ EMRComplaintsAccordion.defaultProps = {
   selectedGroup: null,
   groupOptions: [],
   selectedComplaints: [],
-  complaintOptions: [
-    "Drinking Water",
-    "Cardiomyopathy",
-    "Broken or missing teeth",
-    "Stomach Pain",
-    "Fever",
-    "Jaundice in newborn",
-    "Joint pain",
-    "Dengue Fever",
-    "Abdominal aortic aneurysm",
-    "Cold intolerance",
-    "Prolonged Fever",
-  ],
+  complaintOptions: [], // Dynamic - loaded from backend
 };
 
 export default EMRComplaintsAccordion;

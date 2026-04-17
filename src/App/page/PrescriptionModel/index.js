@@ -84,6 +84,7 @@ import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
+import { getComplaints, getComplaintGroups, saveCustomComplaintGroups, createComplaintGroup, deleteComplaintGroup } from "../../services/complaints";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
 import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHypertensionModal";
@@ -231,11 +232,19 @@ const ALL_MEDICAL_HISTORY_CHIPS = Object.entries(MEDICAL_HISTORY_CHIP_DATABASE).
   ([category, chips]) => chips.map(chip => ({ label: chip, category }))
 );
 
-const COMPLAINT_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
-const FINDING_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
-const DIAGNOSIS_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
-const INVESTIGATION_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
-const ADVICE_GROUP_OPTIONS = ["Group 1", "Group 2", "Group 3", "Group 4"];
+// Default group options - will be overridden by backend data if available
+const DEFAULT_COMPLAINT_GROUP_OPTIONS = [];
+const DEFAULT_FINDING_GROUP_OPTIONS = [];
+const DEFAULT_DIAGNOSIS_GROUP_OPTIONS = [];
+const DEFAULT_INVESTIGATION_GROUP_OPTIONS = [];
+const DEFAULT_ADVICE_GROUP_OPTIONS = [];
+
+// Dynamic group options state (replaces hardcoded arrays)
+let COMPLAINT_GROUP_OPTIONS = [...DEFAULT_COMPLAINT_GROUP_OPTIONS];
+let FINDING_GROUP_OPTIONS = [...DEFAULT_FINDING_GROUP_OPTIONS];
+let DIAGNOSIS_GROUP_OPTIONS = [...DEFAULT_DIAGNOSIS_GROUP_OPTIONS];
+let INVESTIGATION_GROUP_OPTIONS = [...DEFAULT_INVESTIGATION_GROUP_OPTIONS];
+let ADVICE_GROUP_OPTIONS = [...DEFAULT_ADVICE_GROUP_OPTIONS];
 
 const DEFAULT_CALCULATOR_CONFIGS = [
   { id: "bmi", label: "BMI", visible: true },
@@ -793,6 +802,57 @@ const [, setLoadingLastCase] = useState(false);
     }
   }, []);
 
+  const fetchComplaintsConfig = useCallback(async () => {
+    if (!selectedDoctor) return;
+    setComplaintsConfigLoading(true);
+    try {
+      // Fetch both complaints and groups in parallel
+      const [complaintsData, groupsData] = await Promise.all([
+        getComplaints(selectedDoctor),
+        getComplaintGroups(selectedDoctor)
+      ]);
+
+      // Update complaint options
+      if (complaintsData && complaintsData.length > 0) {
+        const complaintNames = complaintsData.map(c => c.name || c.label || c.value || c);
+        setComplaintOptions(complaintNames);
+      }
+
+      // Update complaint groups
+      if (groupsData && groupsData.length > 0) {
+        setComplaintGroups(groupsData);
+        // Update global COMPLAINT_GROUP_OPTIONS for the dropdown
+        const groupNames = groupsData.map(g => g.name || g.label || g.value || g);
+        COMPLAINT_GROUP_OPTIONS.length = 0;
+        COMPLAINT_GROUP_OPTIONS.push(...groupNames);
+
+        // Load custom groups (groups with isCustom flag or user-created)
+        const customGroups = groupsData.filter(g => g.is_custom || g.isCustom || g.complaints);
+        if (customGroups.length > 0) {
+          setCustomComplaintGroups(customGroups.map(g => ({
+            name: g.name,
+            complaints: g.complaints || []
+          })));
+        }
+      }
+
+      setComplaintsConfig({
+        complaints: complaintsData,
+        groups: groupsData
+      });
+
+      return { complaints: complaintsData, groups: groupsData };
+    } catch (error) {
+      console.warn("Complaints config not found, using defaults:", error);
+      setComplaintsConfig(null);
+      // Use default empty arrays - no hardcoded fallbacks
+      COMPLAINT_GROUP_OPTIONS.length = 0;
+      return null;
+    } finally {
+      setComplaintsConfigLoading(false);
+    }
+  }, [selectedDoctor]);
+
   useEffect(() => {
     if (selectedDoctor) {
       fetchEMRSettings();
@@ -801,6 +861,7 @@ const [, setLoadingLastCase] = useState(false);
       fetchMedicalHistoryCategories();
       fetchCalculatorConfig();
       fetchFrontendConfig();
+      fetchComplaintsConfig();
     }
   }, [selectedDoctor]);
 
@@ -1032,6 +1093,11 @@ const [, setLoadingLastCase] = useState(false);
   const [customDiagnosisGroups, setCustomDiagnosisGroups] = useState([]);
   const [customInvestigationGroups, setCustomInvestigationGroups] = useState([]);
   const [customAdviceGroups, setCustomAdviceGroups] = useState([]);
+  // Complaints configuration from backend
+  const [complaintsConfig, setComplaintsConfig] = useState(null);
+  const [complaintsConfigLoading, setComplaintsConfigLoading] = useState(false);
+  const [complaintOptions, setComplaintOptions] = useState([]);
+  const [complaintGroups, setComplaintGroups] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
   const [_smartSuggestions, _setSmartSuggestions] = useState(null);
 
@@ -1264,7 +1330,7 @@ const [, setLoadingLastCase] = useState(false);
     
     // Create the group with proper complaints
     const newGroup = { name: trimmedName, complaints: [] };
-    
+
     if (section === "Complaints") {
       newGroup.complaints = selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '');
     } else if (section === "Findings") {
@@ -1276,18 +1342,43 @@ const [, setLoadingLastCase] = useState(false);
     } else if (section === "Advice") {
       newGroup.complaints = advice.map(a => a?.label || a?.name || a?.advice || '');
     }
-    
+
+    // Save to backend for Complaints section
+    if (section === "Complaints" && selectedDoctor) {
+      createComplaintGroup(selectedDoctor, newGroup)
+        .then(() => {
+          message.success(`${trimmedName} group created and saved to server`);
+        })
+        .catch((err) => {
+          console.error("Failed to save complaint group to server:", err);
+          message.warning(`${trimmedName} group created locally but failed to save to server`);
+        });
+    } else {
+      message.success(`${trimmedName} group created with ${newGroup.complaints.length} items`);
+    }
+
     setTargetGroups((prev) => [...prev, newGroup]);
-    message.success(`${trimmedName} group created with ${newGroup.complaints.length} items`);
     closeCreateGroupModal();
-  }, [createGroupModal.section, closeCreateGroupModal, selectedSymptoms, findings, diagnosis, investigations, advice, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups]);
+  }, [createGroupModal.section, closeCreateGroupModal, selectedSymptoms, findings, diagnosis, investigations, advice, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, selectedDoctor]);
 
   // Delete a custom group by name and section
   const deleteCustomGroup = useCallback((groupName, section) => {
     const confirmDelete = window.confirm(`Delete "${groupName}" group?`);
     if (!confirmDelete) return;
-    
+
     if (section === "Complaints") {
+      // Find the group in complaintGroups to get its ID
+      const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName);
+      if (groupToDelete?.id && selectedDoctor) {
+        deleteComplaintGroup(selectedDoctor, groupToDelete.id)
+          .then(() => {
+            message.success(`"${groupName}" group deleted from server`);
+          })
+          .catch((err) => {
+            console.error("Failed to delete complaint group from server:", err);
+            message.warning(`"${groupName}" deleted locally but failed to delete from server`);
+          });
+      }
       setCustomComplaintGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedComplaintGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Findings") {
@@ -1304,7 +1395,7 @@ const [, setLoadingLastCase] = useState(false);
       setSelectedAdviceGroups(prev => prev.filter(g => g !== groupName));
     }
     message.success(`"${groupName}" group deleted`);
-  }, []);
+  }, [complaintGroups, selectedDoctor]);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) =>
@@ -7167,7 +7258,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     onToggle={() => toggleSubSection('complaints')}
                     onClose={(e) => {
                       closeSubSection(e, 'complaints');
-                      
+
                       // Find next enabled accordion after complaints
                       const sectionOrder = [
                         { id: 'findings', setting: 'observations' },
@@ -7178,7 +7269,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         { id: 'advice', setting: 'advice' },
                         { id: 'diagnostic-tests', setting: 'diagnostics' }
                       ];
-                      
+
                       const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
                       if (nextSection) {
                         setOpenSubSections(prev => new Set([...prev, nextSection.id]));
@@ -7190,6 +7281,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     selectedGroup={selectedComplaintGroups[0] || null}
                     onGroupChange={(group) => toggleComplaintGroupSelection(group)}
                     groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
+                    complaintOptions={complaintOptions}
                     selectedComplaints={selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '')}
                     onComplaintToggle={(complaint) => {
                       const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === complaint);
