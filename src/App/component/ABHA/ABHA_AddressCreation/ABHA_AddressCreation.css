@@ -60,9 +60,9 @@
 
 .address-input-container:focus-within {
     ring: 2px;
-    ring-color: #3b82f6;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 2px #3b82f6;
+    ring-color: #01549A;
+    border-color: #01549A;
+    box-shadow: 0 0 0 2px #01549A;
 }
 
 .address-input {
@@ -111,7 +111,7 @@
 .suggestion-button {
     background: none;
     border: none;
-    color: #2563eb;
+    color: #013d6e;
     cursor: pointer;
     text-decoration: none;
     font-size: 0.875rem;

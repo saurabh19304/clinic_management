@@ -84,7 +84,7 @@
 
 .otp-input-large:focus,
 .otp-input-small:focus {
-    border-color: #3b82f6;
+    border-color: #01549A;
 }
 
 .otp-input-error {
@@ -111,7 +111,7 @@
 }
 
 .resend-button {
-    color: #2563eb;
+    color: #013d6e;
     font-weight: 500;
     background: none;
     border: none;
@@ -179,8 +179,8 @@
 }
 
 .mobile-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+    border-color: #01549A;
+    box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1);
 }
 
 .mobile-input-error {

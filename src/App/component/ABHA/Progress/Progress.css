@@ -51,7 +51,7 @@
 }
 
 .step-circle.active {
-    background-color: #2563eb;
+    background-color: #013d6e;
     color: white;
 }
 
@@ -65,7 +65,7 @@
 }
 
 .step-label.active {
-    color: #2563eb;
+    color: #013d6e;
 }
 
 /* Responsive Styles */

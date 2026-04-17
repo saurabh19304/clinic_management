@@ -1332,7 +1332,7 @@ const PheripheralOpd = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontSize: isMobile ? '12px' : '14px',
-                      backgroundColor: '#3b82f6',
+                      backgroundColor: '#01549A',
                       color: '#ffffff'
                     }}
                   >
@@ -1646,12 +1646,12 @@ const PheripheralOpd = () => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: isMobile ? '12px' : '14px',
-                  backgroundColor: '#3b82f6',
+                  backgroundColor: '#01549A',
                   color: '#ffffff',
                   width: isMobile ? '100%' : 'auto'
                 }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#2563eb'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#3b82f6'}
+                onMouseEnter={(e) => e.target.style.backgroundColor = '#013d6e'}
+                onMouseLeave={(e) => e.target.style.backgroundColor = '#01549A'}
               >
                 <Plus size={16} style={{ marginRight: '6px' }} />
                 Add New Branch
@@ -1828,7 +1828,7 @@ const PheripheralOpd = () => {
                           )}
                         </div>
                         {activeBranch === branch.name && (
-                          <CheckCircle size={16} style={{ color: '#3b82f6' }} />
+                          <CheckCircle size={16} style={{ color: '#01549A' }} />
                         )}
                       </div>
                     ))}
@@ -2051,7 +2051,7 @@ const PheripheralOpd = () => {
               alignItems: 'center',
               textAlign: 'center'
             }}>
-              <span style={{ marginRight: '8px', color: '#3b82f6' }}>⏰</span>
+              <span style={{ marginRight: '8px', color: '#01549A' }}>⏰</span>
               Manage Your Shifts
               <span style={{ 
                 marginLeft: '8px', 
@@ -2127,7 +2127,7 @@ const PheripheralOpd = () => {
                           marginRight: '8px', 
                           height: '16px', 
                           width: '16px', 
-                          color: '#3b82f6',
+                          color: '#01549A',
                           cursor: 'pointer',
                           display: 'none' // Hide the default checkbox
                         }}
@@ -2172,7 +2172,7 @@ const PheripheralOpd = () => {
                         onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
                       >
                         {shift.allowOnline ? (
-                          <CheckCircle size={16} style={{ color: '#3b82f6' }} />
+                          <CheckCircle size={16} style={{ color: '#01549A' }} />
                         ) : (
                           <div style={{
                             width: '16px',
@@ -2234,7 +2234,7 @@ const PheripheralOpd = () => {
                   justifyContent: 'center',
                   fontSize: isMobile ? '13px' : '14px',
                   backgroundColor: '#eff6ff',
-                  color: '#3b82f6',
+                  color: '#01549A',
                   width: isMobile ? '100%' : 'auto'
                 }}
                 onMouseEnter={(e) => e.target.style.backgroundColor = '#dbeafe'}
@@ -2322,7 +2322,7 @@ const PheripheralOpd = () => {
                         marginRight: '8px', 
                         height: '16px', 
                         width: '16px', 
-                        color: '#3b82f6',
+                        color: '#01549A',
                         cursor: 'default', // MODIFIED: Changed cursor to default
                         opacity: 0.8 // MODIFIED: Added opacity to indicate disabled state
                       }}
@@ -2434,7 +2434,7 @@ const PheripheralOpd = () => {
                                 marginRight: '6px', 
                                 height: '14px', 
                                 width: '14px', 
-                                color: '#3b82f6',
+                                color: '#01549A',
                                 cursor: 'pointer',
                                 display: 'none' // Hide the default checkbox
                               }}
@@ -2466,7 +2466,7 @@ const PheripheralOpd = () => {
                               onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
                             >
                               {shift.allowOnline ? (
-                                <CheckCircle size={14} style={{ color: '#3b82f6' }} />
+                                <CheckCircle size={14} style={{ color: '#01549A' }} />
                               ) : (
                                 <div style={{
                                   width: '14px',
@@ -2508,8 +2508,8 @@ const PheripheralOpd = () => {
                         width: '100%',
                         padding: '8px 16px',
                         backgroundColor: 'transparent',
-                        color: '#3b82f6',
-                        border: '1px solid #3b82f6',
+                        color: '#01549A',
+                        border: '1px solid #01549A',
                         borderRadius: '8px',
                         fontSize: isMobile ? '12px' : '14px',
                         fontWeight: '500',
@@ -2576,19 +2576,19 @@ const PheripheralOpd = () => {
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: isMobile ? '13px' : '14px',
-              backgroundColor: isSavingSchedule ? '#9ca3af' : '#3b82f6',
+              backgroundColor: isSavingSchedule ? '#9ca3af' : '#01549A',
               color: '#ffffff',
               width: isMobile ? '100%' : 'auto'
             }}
             onMouseEnter={(e) => {
               if (!isSavingSchedule) {
-                e.target.style.backgroundColor = '#2563eb';
-                e.target.style.boxShadow = '0 4px 6px -1px rgba(59, 130, 246, 0.3)';
+                e.target.style.backgroundColor = '#013d6e';
+                e.target.style.boxShadow = '0 4px 6px -1px rgba(1, 84, 154, 0.3)';
               }
             }}
             onMouseLeave={(e) => {
               if (!isSavingSchedule) {
-                e.target.style.backgroundColor = '#3b82f6';
+                e.target.style.backgroundColor = '#01549A';
                 e.target.style.boxShadow = 'none';
               }
             }}
@@ -2651,8 +2651,8 @@ const PheripheralOpd = () => {
         
         .form-input:focus {
           outline: none;
-          border-color: #3b82f6;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+          border-color: #01549A;
+          box-shadow: 0 0 0 3px rgba(1, 84, 154, 0.1);
         }
         
         .form-select {
@@ -2732,7 +2732,7 @@ const PheripheralOpd = () => {
         
         .establishment-type i {
           margin-right: 8px;
-          color: #3b82f6;
+          color: #01549A;
         }
         
         .step {
@@ -2745,7 +2745,7 @@ const PheripheralOpd = () => {
         }
         
         .step.active {
-          background-color: #3b82f6;
+          background-color: #01549A;
           color: white;
         }
         
@@ -2771,7 +2771,7 @@ const PheripheralOpd = () => {
         }
         
         .th-primary {
-          color: #3b82f6;
+          color: #01549A;
           font-weight: 500;
         }
         

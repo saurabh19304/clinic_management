@@ -86,10 +86,10 @@ const festivalThemes = [
     name: "normal",
     displayName: "Standard",
     colors: {
-      primary: "#3b82f6",
+      primary: "#01549A",
       secondary: "#10b981",
       accent: "#8b5cf6",
-      gradient: "linear-gradient(135deg, #3b82f6 0%, #10b981 100%)",
+      gradient: "linear-gradient(135deg, #01549A 0%, #10b981 100%)",
       lightGradient: "linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%)",
       cardBg: "#ffffff",
       text: "#1f2937",
@@ -606,7 +606,7 @@ const NewDashboard2 = () => {
             className="abd-card software-linkage-launcher-card"
             style={{
               background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
-              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#3b82f6"}18`,
+              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#01549A"}18`,
             }}
           >
             <div className="abd-card__header">
@@ -648,7 +648,7 @@ const NewDashboard2 = () => {
             className="abd-card add-healthcare-launcher-card"
             style={{
               background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
-              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#3b82f6"}18`,
+              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#01549A"}18`,
             }}
           >
             <div className="abd-card__header">
@@ -787,10 +787,10 @@ export default NewDashboard2;
 //     name: "normal",
 //     displayName: "Standard",
 //     colors: {
-//       primary: "#3b82f6",
+//       primary: "#01549A",
 //       secondary: "#10b981",
 //       accent: "#8b5cf6",
-//       gradient: "linear-gradient(135deg, #3b82f6 0%, #10b981 100%)",
+//       gradient: "linear-gradient(135deg, #01549A 0%, #10b981 100%)",
 //       lightGradient: "linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%)",
 //       cardBg: "#ffffff",
 //       text: "#1f2937",

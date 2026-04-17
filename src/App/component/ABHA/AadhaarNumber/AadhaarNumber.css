@@ -47,9 +47,9 @@
 .aadhaar-input:focus {
     outline: none;
     ring: 2px;
-    ring-color: #3b82f6;
+    ring-color: #01549A;
     border-color: transparent;
-    box-shadow: 0 0 0 2px #3b82f6;
+    box-shadow: 0 0 0 2px #01549A;
 }
 
 .separator {
@@ -111,15 +111,15 @@
     margin-top: 0.25rem;
     width: 1rem;
     height: 1rem;
-    accent-color: #2563eb;
+    accent-color: #013d6e;
     border: 1px solid #d1d5db;
     border-radius: 0.25rem;
 }
 
 .checkbox:focus {
     ring: 2px;
-    ring-color: #3b82f6;
-    box-shadow: 0 0 0 2px #3b82f6;
+    ring-color: #01549A;
+    box-shadow: 0 0 0 2px #01549A;
 }
 
 .checkbox-label {
@@ -206,9 +206,9 @@
 .otp-input:focus {
     outline: none;
     ring: 2px;
-    ring-color: #3b82f6;
+    ring-color: #01549A;
     border-color: transparent;
-    box-shadow: 0 0 0 2px #3b82f6;
+    box-shadow: 0 0 0 2px #01549A;
 }
 
 .otp-footer {
@@ -222,7 +222,7 @@
 }
 
 .resend-link {
-    color: #2563eb;
+    color: #013d6e;
     cursor: pointer;
     text-decoration: underline;
 }

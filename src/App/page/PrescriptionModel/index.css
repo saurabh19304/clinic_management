@@ -517,7 +517,7 @@
 .medical-history-search-input:hover,
 .medical-history-search-input:focus {
   border-color: #93c5fd;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1);
 }
 
 .medical-history-search-input .ant-input-prefix {
@@ -581,8 +581,8 @@
 }
 
 .mh-chip:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
@@ -594,9 +594,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  border: 1px solid #407bff;
+  border: 1px solid #01549A;
   color: #ffffff;
-  background: #407bff;
+  background: #01549A;
   padding: 10px;
   line-height: 1.3;
   font-size: 13px;
@@ -632,8 +632,8 @@
 }
 
 .mh-chip-add-more:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
@@ -804,15 +804,15 @@
 
 .accordion-shared-chip:hover,
 .accordion-shared-chip.ant-tag:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
 .accordion-shared-chip.is-selected,
 .accordion-shared-chip.ant-tag.is-selected {
-  border-color: #407bff !important;
-  background: #407bff !important;
+  border-color: #01549A !important;
+  background: #01549A !important;
   color: #ffffff !important;
 }
 
@@ -884,8 +884,8 @@
 }
 
 .complaints-chip-selected.ant-tag {
-  background: #407bff;
-  border-color: #407bff;
+  background: #01549A;
+  border-color: #01549A;
   color: #ffffff;
 }
 
@@ -900,8 +900,8 @@
 }
 
 .complaints-chip.ant-tag:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
@@ -912,8 +912,8 @@
 }
 
 .complaints-chip-add-more.ant-tag:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
@@ -1097,7 +1097,7 @@
 
 .complaints-open-search .ant-select-selection-placeholder .anticon {
   font-size: 16px;
-  color: #407bff;
+  color: #01549A;
 }
 
 .complaints-open-enter-btn {
@@ -1107,7 +1107,7 @@
   height: 34px;
   width: 34px;
   border-radius: 10px;
-  background: #407bff;
+  background: #01549A;
   color: #fff;
 }
 
@@ -1207,13 +1207,13 @@
 
 .complaints-open-groups-menu-item.selected {
   background: #eef5ff;
-  color: #2563eb;
+  color: #013d6e;
 }
 
 .complaints-open-selected-group-pill {
-  border: 1px solid #407bff;
+  border: 1px solid #01549A;
   border-radius: 10px;
-  background: #407bff;
+  background: #01549A;
   color: #ffffff;
   min-height: 32px;
   min-width: 172px;
@@ -1306,14 +1306,14 @@
 }
 
 .complaints-open-chip:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
 .complaints-open-chip.selected {
-  background: #407bff;
-  border-color: #407bff;
+  background: #01549A;
+  border-color: #01549A;
   color: #ffffff;
 }
 
@@ -1434,7 +1434,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -1445,7 +1445,7 @@
 
 .findings-open-close-btn.ant-btn:hover,
 .findings-open-close-btn.ant-btn:focus {
-  background: #2563eb !important;
+  background: #013d6e !important;
   color: #ffffff !important;
 }
 
@@ -1528,7 +1528,7 @@
 
 .findings-open-search .ant-select-selection-placeholder .anticon {
   font-size: 20px;
-  color: #407bff;
+  color: #01549A;
 }
 
 .findings-open-select-groups-btn.ant-btn {
@@ -1604,8 +1604,8 @@
 .emr-accordion-chip:hover,
 .emr-chip-default:hover,
 .medical-history-chip-btn:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
@@ -1614,8 +1614,8 @@
 .emr-chip-default.selected,
 .medical-history-chip-btn.selected,
 .complaints-open-chip.selected {
-  border-color: #407bff;
-  background: #407bff;
+  border-color: #01549A;
+  background: #01549A;
   color: #ffffff;
   font-weight: 400;
 }
@@ -1861,7 +1861,7 @@
 }
 
 .clinic-notes-accordion-header:hover .px-2::before {
-  background: #2563eb;
+  background: #013d6e;
 }
 
 .clinic-notes-accordion-header-right {
@@ -1884,7 +1884,7 @@
   content: "";
   width: 3px;
   height: 24px;
-  background: #407bff;
+  background: #01549A;
   border-radius: 1.5px;
   flex: 0 0 3px;
   align-self: center;
@@ -1985,7 +1985,7 @@
 }
 
 .medical-history-accordion .clinic-notes-accordion-header:hover .px-2::before {
-  background: #407bff;
+  background: #01549A;
 }
 
 .medical-history-accordion .clinic-notes-accordion-header .px-2 h5 {
@@ -2001,7 +2001,7 @@
   width: 3px;
   height: 24px;
   border-radius: 50px;
-  background: #407bff;
+  background: #01549A;
   flex: none;
   order: 0;
   flex-grow: 0;
@@ -2077,10 +2077,10 @@
   height: 32px;
   min-width: 48px;
   padding: 0 12px;
-  border: 1px solid #407bff;
+  border: 1px solid #01549A;
   border-radius: 8px;
   background: #e0f6fc;
-  color: #407bff;
+  color: #01549A;
   font-size: 14px;
   font-weight: 600;
   box-shadow: none;
@@ -2090,7 +2090,7 @@
 .medical-history-past-btn.ant-btn:focus {
   background: #d7f0fa !important;
   color: #3566d9 !important;
-  border-color: #407bff !important;
+  border-color: #01549A !important;
 }
 
 .medical-history-close-btn.ant-btn {
@@ -2098,7 +2098,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -2109,7 +2109,7 @@
 
 .medical-history-close-btn.ant-btn:hover,
 .medical-history-close-btn.ant-btn:focus {
-  background: #2563eb !important;
+  background: #013d6e !important;
   color: #fff !important;
 }
 
@@ -2230,7 +2230,7 @@
 }
 
 .medical-history-open-search .ant-input-prefix .anticon {
-  color: #407bff;
+  color: #01549A;
   font-size: 16px;
 }
 
@@ -2298,8 +2298,8 @@
 /* "Most used" — Selected chip style (always blue like preview chips) */
 .medical-history-chip-btn.medical-history-chip-most,
 .medical-history-chip-btn.medical-history-chip-most.selected {
-  background: #407bff;
-  border: 1px solid #3b82f6;
+  background: #01549A;
+  border: 1px solid #01549A;
   border-radius: 10px;
   color: #ffffff;
   min-height: 42px;
@@ -2321,8 +2321,8 @@
 }
 
 .medical-history-chip-btn.medical-history-chip-most:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #013d6e;
+  border-color: #013d6e;
 }
 
 /* Most Used selected chips - higher specificity to override emr-accordion-chip.selected */
@@ -2341,8 +2341,8 @@
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:focus,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:focus-visible,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-most.selected:active {
-  border: 1px solid #407bff !important;
-  background: #407bff !important;
+  border: 1px solid #01549A !important;
+  background: #01549A !important;
   color: #ffffff !important;
   box-shadow: none;
   outline: none !important;
@@ -2405,8 +2405,8 @@
 }
 
 .medical-history-chip-btn.medical-history-chip-quick.with-plus:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
@@ -2415,8 +2415,8 @@
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:focus,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:focus-visible,
 .medical-history-accordion .medical-history-chip-btn.medical-history-chip-quick.with-plus.selected:active {
-  border: 1px solid #407bff !important;
-  background: #407bff !important;
+  border: 1px solid #01549A !important;
+  background: #01549A !important;
   color: #ffffff !important;
   box-shadow: none;
   outline: none !important;
@@ -2459,8 +2459,8 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 1.3;
-  border: 1px solid #407bff !important;
-  background: #407bff !important;
+  border: 1px solid #01549A !important;
+  background: #01549A !important;
   color: #ffffff !important;
   box-shadow: none;
 }
@@ -2597,12 +2597,12 @@
 }
 
 .vital-signs-accordion .medical-history-close-btn.ant-btn {
-  background: #3b82f6;
+  background: #01549A;
 }
 
 .vital-signs-accordion .medical-history-close-btn.ant-btn:hover,
 .vital-signs-accordion .medical-history-close-btn.ant-btn:focus {
-  background: #2563eb !important;
+  background: #013d6e !important;
 }
 
 .vital-signs-accordion .medical-history-open-search.ant-input-affix-wrapper {
@@ -3013,13 +3013,13 @@
 }
 
 .vs-unit-dropdown .ant-select-selection-item {
-  color: #3b82f6 !important;
+  color: #01549A !important;
   font-weight: 500 !important;
   font-size: 14px !important;
 }
 
 .vs-unit-dropdown .ant-select-arrow {
-  color: #3b82f6 !important;
+  color: #01549A !important;
 }
 
 /* Custom dropdown menu styling */
@@ -3043,7 +3043,7 @@
 
 .vs-unit-dropdown-menu .ant-select-item-option-selected {
   background: #eff6ff !important;
-  color: #3b82f6 !important;
+  color: #01549A !important;
   font-weight: 500 !important;
 }
 
@@ -3207,7 +3207,7 @@
 .vital-signs-settings-btn.ant-btn:hover,
 .vital-signs-settings-btn.ant-btn:focus {
   border-color: #93c5fd !important;
-  color: #407bff !important;
+  color: #01549A !important;
   background: #f8fbff !important;
 }
 
@@ -3228,13 +3228,13 @@
 .vs-chip {
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: #01549A;
   color: white;
   border-radius: 20px;
   padding: 4px 12px;
   font-size: 12px;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 2px 4px rgba(1, 84, 154, 0.2);
 }
 
 .vs-chip-label {
@@ -3308,7 +3308,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   font-size: 14px;
   line-height: 1;
@@ -3322,7 +3322,7 @@
 
 .vital-config-modal__close-btn.ant-btn:hover,
 .vital-config-modal__close-btn.ant-btn:focus {
-  background: #2563eb !important;
+  background: #013d6e !important;
   color: #ffffff !important;
 }
 
@@ -3347,8 +3347,8 @@
 }
 
 .vital-config-modal__tab.active {
-  border-color: #407bff;
-  background: #407bff;
+  border-color: #01549A;
+  background: #01549A;
   color: #ffffff;
 }
 
@@ -3454,7 +3454,7 @@
 }
 
 .vital-config-modal__switch-cell .ant-switch-checked {
-  background: #3b82f6 !important;
+  background: #01549A !important;
 }
 
 .vital-config-modal__switch-cell .ant-switch-handle {
@@ -3565,8 +3565,8 @@
 }
 
 .vital-config-modal__add-btn.ant-btn:hover {
-  border-color: #407bff !important;
-  color: #407bff !important;
+  border-color: #01549A !important;
+  color: #01549A !important;
   background: #f0f6ff !important;
 }
 
@@ -3638,7 +3638,7 @@
 }
 
 .mh-t2dm-modal {
-  --t2dm-selected-blue: #407bff;
+  --t2dm-selected-blue: #01549A;
   --t2dm-selected-blue-rgb: 64, 123, 255;
 }
 
@@ -3675,7 +3675,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   font-size: 14px;
   line-height: 1;
@@ -3689,7 +3689,7 @@
 
 .mh-t2dm-modal__close-btn.ant-btn:hover,
 .mh-t2dm-modal__close-btn.ant-btn:focus {
-  background: #2563eb !important;
+  background: #013d6e !important;
   color: #ffffff !important;
 }
 
@@ -3775,17 +3775,17 @@
 
 .mh-t2dm-modal__segmented .ant-segmented-item-selected {
   background: #ffffff !important;
-  color: #3b82f6 !important;
-  border-bottom: 2px solid #3b82f6;
-  box-shadow: 0px 1px 2px #407bff;
+  color: #01549A !important;
+  border-bottom: 2px solid #01549A;
+  box-shadow: 0px 1px 2px #01549A;
   border-radius: 10px;
 }
 
 .mh-t2dm-modal__segmented .ant-segmented-thumb {
   background: #ffffff !important;
   border-radius: 10px;
-  box-shadow: 0px 1px 2px #407bff;
-  border-bottom: 2px solid #3b82f6;
+  box-shadow: 0px 1px 2px #01549A;
+  border-bottom: 2px solid #01549A;
 }
 
 .mh-t2dm-modal__segmented .ant-segmented-item:not(.ant-segmented-item-selected) {
@@ -3827,8 +3827,8 @@
 }
 
 .mh-dm-modal__add-btn.ant-btn:hover {
-  border-color: #407bff !important;
-  color: #407bff !important;
+  border-color: #01549A !important;
+  color: #01549A !important;
   background: #f0f6ff !important;
 }
 
@@ -4739,7 +4739,7 @@
 
 
 .clinic-notes-section #medical-history:not(.is-open) .clinic-notes-accordion-header .px-2::before {
-  background: #407bff;
+  background: #01549A;
 }
 
 .clinic-notes-section #vital-signs:not(.is-open) .clinic-notes-accordion-header .px-2::before {
@@ -4775,7 +4775,7 @@
 }
 
 #followup-date:not(.is-open) .clinic-notes-accordion-header .px-2::before {
-  background: #2563eb;
+  background: #013d6e;
 }
 
 #advice:not(.is-open) .clinic-notes-accordion-header .px-2::before {
@@ -4790,7 +4790,7 @@
   background: #0369a1;
 }
 
-#medical-history .clinic-notes-accordion-header .px-2::before { background: #407bff !important; }
+#medical-history .clinic-notes-accordion-header .px-2::before { background: #01549A !important; }
 #vital-signs .clinic-notes-accordion-header .px-2::before { background: #10b981 !important; }
 #complaints .clinic-notes-accordion-header .px-2::before { background: #c3b800 !important; }
 #findings .clinic-notes-accordion-header .px-2::before { background: #005ca8 !important; }
@@ -4802,7 +4802,7 @@
 #followup-date .clinic-notes-accordion-header .px-2::before { background: #334155 !important; }
 #advice .clinic-notes-accordion-header .px-2::before { background: #f97316 !important; }
 #instructions .clinic-notes-accordion-header .px-2::before { background: #8b5cf6 !important; }
-#diagnostic-tests .clinic-notes-accordion-header .px-2::before { background: #407bff !important; }
+#diagnostic-tests .clinic-notes-accordion-header .px-2::before { background: #01549A !important; }
 
 #medical-history .clinic-notes-arrow-icon,
 #vital-signs .clinic-notes-arrow-icon,
@@ -5168,7 +5168,7 @@
   display: block;
   width: 4px;
   height: 24px;
-  background: #2563eb;
+  background: #013d6e;
   border-radius: 2px;
 }
 
@@ -5202,7 +5202,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -5213,7 +5213,7 @@
 
 .past-meds-modal__close-btn.ant-btn:hover,
 .past-meds-modal__close-btn.ant-btn:focus {
-  background: #2563eb !important;
+  background: #013d6e !important;
   color: #ffffff !important;
 }
 
@@ -5269,8 +5269,8 @@
 }
 
 .past-meds-modal__copy-btn.ant-btn:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
 }
 
 /* Copied/Success state */
@@ -5305,7 +5305,7 @@
 }
 
 .past-meds-modal__table thead tr {
-  background: #3b82f6;
+  background: #01549A;
 }
 
 .past-meds-modal__table thead th {
@@ -5516,7 +5516,7 @@
 .medicines-settings-btn:focus {
   border-color: #93c5fd !important;
   background: #f8fbff !important;
-  color: #407bff !important;
+  color: #01549A !important;
 }
 
 .medicines-close-btn {
@@ -5524,7 +5524,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -5535,7 +5535,7 @@
 
 .medicines-close-btn:hover,
 .medicines-close-btn:focus {
-  background: #2563eb;
+  background: #013d6e;
   color: #ffffff;
 }
 
@@ -5688,8 +5688,8 @@
 }
 
 .medicines-dose-circle.active {
-  border-color: #407bff;
-  background: #407bff;
+  border-color: #01549A;
+  background: #01549A;
   color: #ffffff;
 }
 
@@ -5791,7 +5791,7 @@
   height: 28px;
   border: 0;
   background: transparent;
-  color: #407bff;
+  color: #01549A;
   padding: 0;
   display: flex;
   align-items: center;
@@ -5799,7 +5799,7 @@
 }
 
 .medicines-add-row-btn:hover {
-  color: #2563eb;
+  color: #013d6e;
   background: #eff6ff;
   border-radius: 4px;
 }
@@ -5819,7 +5819,7 @@
   border: 1px solid #bfdbfe;
   border-radius: 16px;
   font-size: 13px;
-  color: #407bff;
+  color: #01549A;
 }
 
 .medicine-summary-more {
@@ -5839,7 +5839,7 @@
 .medicines-instruction-select.ant-select-focused .ant-select-selector,
 .medicines-search .ant-select-focused .ant-select-selector,
 .medicines-groups-select.ant-select-focused .ant-select-selector {
-  border-color: #407bff !important;
+  border-color: #01549A !important;
   box-shadow: 0 0 0 2px rgba(64, 123, 255, 0.1) !important;
 }
 
@@ -5875,7 +5875,7 @@
   width: 3px;
   height: 24px;
   border-radius: 50px;
-  background: #407bff;
+  background: #01549A;
   flex: none;
   order: 0;
   flex-grow: 0;
@@ -5925,7 +5925,7 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #3b82f6;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -5936,7 +5936,7 @@
 
 .diagnostic-close-btn:hover,
 .diagnostic-close-btn:focus {
-  background: #2563eb;
+  background: #013d6e;
   color: #ffffff;
 }
 
@@ -6000,12 +6000,12 @@
 }
 
 .diagnostic-radio-buttons .ant-radio-wrapper-checked .ant-radio-inner {
-  background-color: #407bff;
-  border-color: #407bff;
+  background-color: #01549A;
+  border-color: #01549A;
 }
 
 .diagnostic-radio-buttons .ant-radio-wrapper:hover .ant-radio-inner {
-  border-color: #407bff;
+  border-color: #01549A;
 }
 
 .diagnostic-section-label {
@@ -6053,7 +6053,7 @@
 .diagnostic-search .ant-input-affix-wrapper-focused,
 .diagnostic-search .ant-input:focus,
 .diagnostic-groups-select.ant-select-focused .ant-select-selector {
-  border-color: #407bff !important;
+  border-color: #01549A !important;
   box-shadow: 0 0 0 2px rgba(64, 123, 255, 0.1) !important;
 }
 
@@ -6084,7 +6084,7 @@
 
 .diagnostic-selected-tests .emr-accordion-chip:hover,
 .diagnostic-suggested-tests .emr-accordion-chip:hover {
-  border-color: #407bff;
+  border-color: #01549A;
   background: #f8fbff;
 }
 
@@ -6226,14 +6226,14 @@
   height: 24px;
   width: 24px;
   border-radius: 6px;
-  background: #407bff;
+  background: #01549A;
   color: #fff;
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
 .complaints-open-enter-btn:hover {
-  background: #2563eb;
+  background: #013d6e;
 }
 
 @media (max-width: 768px) {
@@ -6248,8 +6248,8 @@
 }
 
 .diagnostic-selected-tests .emr-accordion-chip.selected {
-  background: #407bff;
-  border-color: #407bff;
+  background: #01549A;
+  border-color: #01549A;
   color: #ffffff;
 }
 
@@ -6261,7 +6261,7 @@
 .diagnostic-selected-tests .emr-accordion-chip-close,
 .diagnostic-suggested-tests .emr-accordion-chip-plus {
   font-size: 12px;
-  color: #407bff;
+  color: #01549A;
 }
 
 .complaints-accent-bar {
@@ -6280,7 +6280,7 @@
   min-width: 36px;
   height: 36px;
   border: 0;
-  background: #407bff;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -6291,7 +6291,7 @@
 
 .complaints-close-btn:hover,
 .complaints-close-btn:focus {
-  background: #2563eb;
+  background: #013d6e;
   color: #ffffff;
 }
 
@@ -6328,7 +6328,7 @@
 }
 
 .complaints-search-icon {
-  color: #407bff;
+  color: #01549A;
   font-size: 16px;
 }
 
@@ -6402,14 +6402,14 @@
 }
 
 .complaints-chip:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
 .complaints-chip.is-selected {
-  border-color: #407bff;
-  background: #407bff;
+  border-color: #01549A;
+  background: #01549A;
   color: #ffffff;
 }
 
@@ -6465,7 +6465,7 @@
   min-width: 36px;
   height: 36px;
   border: 0;
-  background: #407bff;
+  background: #01549A;
   color: #fff;
   box-shadow: none;
   border-radius: 50%;
@@ -6476,7 +6476,7 @@
 
 .complaints-close-btn:hover,
 .complaints-close-btn:focus {
-  background: #2563eb;
+  background: #013d6e;
   color: #ffffff;
 }
 
@@ -6513,7 +6513,7 @@
 }
 
 .complaints-search-icon {
-  color: #407bff;
+  color: #01549A;
   font-size: 16px;
 }
 
@@ -6587,14 +6587,14 @@
 }
 
 .complaints-chip:hover {
-  border-color: #407bff;
-  color: #407bff;
+  border-color: #01549A;
+  color: #01549A;
   background: #ffffff;
 }
 
 .complaints-chip.is-selected {
-  border-color: #407bff;
-  background: #407bff;
+  border-color: #01549A;
+  background: #01549A;
   color: #ffffff;
 }
 

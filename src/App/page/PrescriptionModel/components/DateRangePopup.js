@@ -46,14 +46,14 @@ const DateRangePopup = ({ open, onSave, onCancel, initialDate }) => {
     >
       <div className="date-modal-header">
         <div className="date-modal-title">
-          <CalendarOutlined style={{ color: '#3b82f6', fontSize: '20px' }} />
+          <CalendarOutlined style={{ color: '#01549A', fontSize: '20px' }} />
           <span style={{ fontSize: '18px', fontWeight: 600, color: '#1f2937' }}>Select Date range</span>
         </div>
         <Button 
           shape="circle" 
           icon={<CloseOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />} 
           onClick={onCancel}
-          style={{ backgroundColor: '#3b82f6', color: '#fff', border: 'none' }}
+          style={{ backgroundColor: '#01549A', color: '#fff', border: 'none' }}
         />
       </div>
 
@@ -92,7 +92,7 @@ const DateRangePopup = ({ open, onSave, onCancel, initialDate }) => {
         <div className="date-modal-calendar-container">
           <div className="custom-calendar-header">
             <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#111827' }}>
-              {currentDate.format('MMMM YYYY')} <RightOutlined style={{ fontSize: '12px', color: '#3b82f6', marginLeft: '4px' }}/>
+              {currentDate.format('MMMM YYYY')} <RightOutlined style={{ fontSize: '12px', color: '#01549A', marginLeft: '4px' }}/>
             </h4>
             <div className="calendar-nav-buttons">
               <Button type="text" icon={<LeftOutlined />} onClick={() => setCurrentDate(prev => prev.subtract(1, 'month'))} />
@@ -125,7 +125,7 @@ const DateRangePopup = ({ open, onSave, onCancel, initialDate }) => {
         <Button style={{ borderRadius: '8px', color: '#4b5563', borderColor: '#d1d5db',  height: '38px', padding: '0 24px' }} onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="primary" style={{ borderRadius: '8px', backgroundColor: '#3b82f6', height: '38px', padding: '0 24px' }} onClick={handleSave}>
+        <Button type="primary" style={{ borderRadius: '8px', backgroundColor: '#01549A', height: '38px', padding: '0 24px' }} onClick={handleSave}>
           Save
         </Button>
       </div>

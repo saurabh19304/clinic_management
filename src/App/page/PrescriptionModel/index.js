@@ -7856,7 +7856,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                 icon={<MinusOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />}
                                 onClick={(e) => closeSubSection(e, 'medicine-list')}
                                 aria-label="Close medicines section"
-                                style={{ backgroundColor: '#3b82f6', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                                style={{ backgroundColor: '#01549A', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
                               />
                             </>
                           ) : (
@@ -7888,7 +7888,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                 {prescription.map((med, index) => (
                                   <Tag
                                     key={index}
-                                    color="#3b82f6"
+                                    color="#01549A"
                                     className="th-pointer m-0"
                                     style={{ padding: '6px 14px', borderRadius: '16px', border: 'none', fontSize: '13px', display: 'flex', alignItems: 'center' }}
                                     closable={false}
@@ -8083,7 +8083,7 @@ const handleMedicineSearch = async (searchTerm) => {
     <SectionHeader
       title={"Next follow up"}
       icon={<i className="fas fa-calendar-check"></i>}
-      iconBgColor={"#2563EB"}
+      iconBgColor={"#013d6e"}
       iconColor={"#fff"}
     />
     {renderAccordionToggle("follow-up-date", "Close follow up section")}

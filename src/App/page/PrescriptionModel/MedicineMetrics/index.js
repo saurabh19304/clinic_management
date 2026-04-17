@@ -1395,14 +1395,14 @@ function MedicineMetrics({
                 <Button 
                     type="text" 
                     onClick={() => handleAddTaperStep(index)} 
-                    icon={<PlusOutlined style={{ color: '#3b82f6', fontSize: '18px' }} />} 
+                    icon={<PlusOutlined style={{ color: '#01549A', fontSize: '18px' }} />} 
                     style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
                 />
             ) : (
                 <Button 
                     type="text" 
                     onClick={() => handleToggleTapering(index)} 
-                    icon={<PlusOutlined style={{ color: '#3b82f6', fontSize: '18px' }} />} 
+                    icon={<PlusOutlined style={{ color: '#01549A', fontSize: '18px' }} />} 
                     style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
                 />
             )}

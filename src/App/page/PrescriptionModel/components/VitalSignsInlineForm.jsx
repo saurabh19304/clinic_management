@@ -80,7 +80,7 @@ function ValueUnitSplit({
         onChange={onUnitChange}
         popupMatchSelectWidth={false}
         dropdownClassName={unitDropdownClassName ? 'vs-unit-dropdown-menu' : ''}
-        suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: unitDropdownClassName ? '#3b82f6' : '#64748B' }} />}
+        suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
       >
         {unitOptions.map((o) =>
           typeof o === "string" ? (
@@ -627,7 +627,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
           onClick={() => window.location.reload()}
           style={{
             padding: '8px 16px',
-            background: '#3b82f6',
+            background: '#01549A',
             color: 'white',
             border: 'none',
             borderRadius: 6,

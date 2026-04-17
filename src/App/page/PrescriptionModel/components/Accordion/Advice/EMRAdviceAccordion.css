@@ -104,7 +104,7 @@
   height: 32px;
   border: 1px solid #bfdbfe;
   border-radius: 8px;
-  background: #3b82f6;
+  background: #01549A;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -114,8 +114,8 @@
 }
 
 .advice-close-btn.ant-btn:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #013d6e;
+  border-color: #013d6e;
 }
 
 /* Open Panel */

@@ -44,7 +44,7 @@
 }
 
 .abha-input:focus {
-    ring: 2px solid #3b82f6;
+    ring: 2px solid #01549A;
     border-color: transparent;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .otp-input:focus {
-    ring: 2px solid #3b82f6;
+    ring: 2px solid #01549A;
     border-color: transparent;
 }
 
@@ -136,7 +136,7 @@
 }
 
 .resend-link {
-    color: #2563eb;
+    color: #013d6e;
     cursor: pointer;
 }
 

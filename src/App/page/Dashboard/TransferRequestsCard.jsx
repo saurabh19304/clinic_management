@@ -56,7 +56,7 @@ const TransferRequestsCard = ({ theme, festivalMode, currentManager }) => {
       className="abd-card"
       style={{
         background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
-        boxShadow: `0 10px 28px ${theme?.colors?.primary || "#3b82f6"}18`,
+        boxShadow: `0 10px 28px ${theme?.colors?.primary || "#01549A"}18`,
       }}
     >
       <div className="abd-card__header">

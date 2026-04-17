@@ -56,14 +56,14 @@
   background: #ffffff;
   border: 1px solid #bfdbfe;
   border-radius: 50%;
-  color: #3b82f6;
+  color: #01549A;
 }
 
 .emr-create-group-close-btn.ant-btn:hover,
 .emr-create-group-close-btn.ant-btn:focus {
   background: #f8fbff;
   border-color: #93c5fd;
-  color: #407bff;
+  color: #01549A;
 }
 
 .emr-create-group-close-btn .anticon {
@@ -115,7 +115,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #407bff;
+  background: #01549A;
   border-radius: 10px;
   border: none;
   font-family: 'Roboto', sans-serif;
@@ -129,7 +129,7 @@
 
 .emr-create-group-save-btn.ant-btn:hover,
 .emr-create-group-save-btn.ant-btn:focus {
-  background: #2563eb;
+  background: #013d6e;
   color: #ffffff;
 }
 

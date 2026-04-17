@@ -35,7 +35,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  background: #407bff;
+  background: #01549A;
   color: #ffffff;
   border-radius: 6px;
   font-family: "Roboto", sans-serif;
@@ -92,7 +92,7 @@
 }
 
 .emr-group-dropdown-trigger.is-active {
-  border-color: #407bff;
+  border-color: #01549A;
   background: #ffffff;
 }
 
@@ -109,8 +109,8 @@
 
 /* Blue pill style when group is selected - entire button becomes blue */
 .emr-group-dropdown-trigger.has-selection {
-  background: #407bff !important;
-  border-color: #407bff !important;
+  background: #01549A !important;
+  border-color: #01549A !important;
   color: #ffffff !important;
 }
 
@@ -177,7 +177,7 @@
 
 .emr-group-dropdown-item.is-selected {
   background: #eff6ff;
-  color: #407bff;
+  color: #01549A;
 }
 
 .emr-group-dropdown-check {
@@ -190,7 +190,7 @@
 
 /* States for different variants */
 .emr-group-dropdown.is-open .emr-group-dropdown-trigger {
-  border-color: #407bff;
+  border-color: #01549A;
 }
 
 /* Size variants */

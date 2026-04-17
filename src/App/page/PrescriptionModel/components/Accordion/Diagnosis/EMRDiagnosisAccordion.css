@@ -186,7 +186,7 @@
 .diagnosis-search-input:hover,
 .diagnosis-search-input:focus {
   border-color: #93c5fd;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1);
 }
 
 .diagnosis-search-input .ant-input-prefix {

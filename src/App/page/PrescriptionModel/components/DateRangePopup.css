@@ -39,7 +39,7 @@
 
 .date-modal-tab.active {
   background-color: #fff;
-  color: #3b82f6;
+  color: #01549A;
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
@@ -83,7 +83,7 @@
 
 .qs-date {
   font-size: 14px;
-  color: #3b82f6;
+  color: #01549A;
 }
 
 .quick-select-item.active-item .qs-label,
@@ -105,7 +105,7 @@
 
 .calendar-nav-buttons Button {
   margin-left: 4px;
-  color: #3b82f6;
+  color: #01549A;
 }
 
 .custom-ant-calendar .ant-picker-calendar-header {
@@ -123,11 +123,11 @@
 }
 
 .custom-ant-calendar .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner {
-  background-color: #3b82f6 !important;
+  background-color: #01549A !important;
 }
 
 .custom-ant-calendar .ant-picker-cell-today .ant-picker-cell-inner::before {
-  border-color: #3b82f6 !important;
+  border-color: #01549A !important;
 }
 
 .date-modal-presets-section {
