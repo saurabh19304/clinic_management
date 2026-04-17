@@ -1,6 +1,6 @@
-import { Button, Input, Modal, Radio, Select, Space, Switch, Tooltip, Segmented } from "antd";
+import { Button, Input, Modal, Radio, Select, Space, Switch, Tooltip, Segmented } from 'antd';
 import { CheckOutlined, CopyOutlined, DeleteOutlined, MinusCircleOutlined, PlusOutlined, CloseOutlined } from "@ant-design/icons";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import "./index.css";
 
 // Fallback constants used when backend data is not available
@@ -37,11 +37,11 @@ const FALLBACK_QUESTIONS = {
 const validateBackendData = (data) => {
   if (!data || !Array.isArray(data)) {
     console.warn("[Medical History] Invalid backend data, using fallback");
-    return null;
+    return [];
   }
-  
+
   // Filter out invalid categories
-  return data.filter(cat => {
+  const valid = data.filter(cat => {
     if (!cat || typeof cat !== 'object') return false;
     if (!cat.key || !cat.label) {
       console.warn("[Medical History] Skipping invalid category:", cat);
@@ -49,15 +49,45 @@ const validateBackendData = (data) => {
     }
     return true;
   });
+
+  return valid;
 };
 
 const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custom", chipLabel = "", categories = null, loading = false }) => {
-  // Use backend categories if available, otherwise fallback to hardcoded
-  const categoryList = validateBackendData(categories) || FALLBACK_CATEGORIES;
-  
+  // Cache validated backend categories to prevent redundant validation
+  const validBackendCategories = useMemo(() => validateBackendData(categories), [categories]);
+
+  // Merge backend categories with fallback to ensure all 9 categories are present
+  const categoryList = useMemo(() => {
+    if (!validBackendCategories || validBackendCategories.length === 0) {
+      console.log("[Medical History] Using fallback categories:", FALLBACK_CATEGORIES.length);
+      return FALLBACK_CATEGORIES;
+    }
+
+    // Create a map of existing backend categories by key
+    const backendMap = new Map(validBackendCategories.map(cat => [cat.key, cat]));
+
+    // Merge: use backend data where available, fallback for missing categories
+    const merged = FALLBACK_CATEGORIES.map(fallbackCat => {
+      const backendCat = backendMap.get(fallbackCat.key);
+      if (backendCat) {
+        // Backend has this category - merge options if needed
+        return {
+          ...fallbackCat,
+          ...backendCat,
+          options: backendCat.options || fallbackCat.options || []
+        };
+      }
+      return fallbackCat;
+    });
+
+    console.log("[Medical History] Backend categories:", validBackendCategories.length, "Merged total:", merged.length);
+    return merged;
+  }, [validBackendCategories]);
+
   // Helper function to get category config from backend or fallback
   const getCategoryConfig = (key) => {
-    const backendCategory = categoryList.find(c => c.key === key);
+    const backendCategory = validBackendCategories?.find(c => c.key === key);
     if (backendCategory) return backendCategory;
     return FALLBACK_CATEGORIES.find(c => c.key === key);
   };
@@ -69,8 +99,8 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
     return FALLBACK_OPTIONS[key] || [];
   };
 
-  // Get validated categories
-  const validatedCategories = validateBackendData(categoryList) || FALLBACK_CATEGORIES;
+  // Get validated categories - now using merged list
+  const validatedCategories = categoryList;
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
