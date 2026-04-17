@@ -575,7 +575,7 @@
 //       )}
 
 //       {/* Enhanced Inline Styles */}
-//       <style jsx>{`
+//       <style>{`
 //         .enhanced-preview-container {
 //           position: fixed;
 //           top: 0;
@@ -1329,7 +1329,7 @@ const PatientElectronicHealthRecord = () => {
         />
       )}
 
-      <style jsx>{`
+      <style>{`
         .enhanced-preview-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(24, 24, 24, 0.95); z-index: 1000; display: flex; flex-direction: column; color: white; backdrop-filter: blur(5px); }
         .preview-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background-color: rgba(0, 0, 0, 0.4); border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
         .preview-title { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }

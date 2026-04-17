@@ -55,9 +55,6 @@ function VitalModal({
 }) {
   const [form] = useForm();
   const formRef = useRef(form);
-  useEffect(() => {
-    formRef.current = form;
-  }, [form]);
 
   const dataValue = useData();
   const storedData = dataValue?.dataState;
@@ -70,18 +67,25 @@ function VitalModal({
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("1");
-  const [bmi, setBmi] = useState(null);
   const [uploadFileList, setUploadFileList] = useState([]);
   const [tempUnit, setTempUnit] = useState("°F");
   const scrollContainerRef = useRef(null);
 
   const hasFetchedVitals = useRef(false);
 
-  const [allUploadedFiles, setAllUploadedFiles] = useState([...fileHistory]);
+  const [allUploadedFiles, setAllUploadedFiles] = useState(fileHistory);
   const [viewedFiles, setViewedFiles] = useState(new Set());
 
   useEffect(() => {
-    setAllUploadedFiles([...fileHistory]);
+    setAllUploadedFiles(prev => {
+      // Only update if content actually changed (prevent infinite loop from new array references)
+      // Use length check and reference equality for efficiency
+      if (prev === fileHistory) return prev;
+      if (prev.length === fileHistory.length && prev.every((f, i) => f === fileHistory[i])) {
+        return prev;
+      }
+      return fileHistory;
+    });
   }, [fileHistory]);
 
   const getFileIdentifier = (file, index) => {
@@ -136,57 +140,61 @@ function VitalModal({
     if (!patient || hasFetchedVitals.current) return;
 
     setVitalModalLoading(true);
-    axios
-      .get(`apiV1/patient/${patient}/`)
-      .then((res) => {
-        setPatientVitals(res.data);
+    // Fetch both patient demographics and vitals from dedicated endpoints
+    Promise.all([
+      axios.get(`/apiV1/patient/${patient}/`),
+      axios.get(`/apiV1/patient/${patient}/vitals/`).catch(() => ({ data: {} })) // Gracefully handle 404
+    ])
+      .then(([patientRes, vitalsRes]) => {
+        const patientData = patientRes.data;
+        const vitalsData = vitalsRes.data || {};
+        
+        // Merge patient demographics with vitals data
+        const mergedData = { ...patientData, ...vitalsData };
+        setPatientVitals(mergedData);
+        
+        // Check if vitals were updated today
+        const vitalDate = vitalsData.vital_updated_date || patientData.vital_updated_date;
         if (
-          res.data?.vital_updated_date &&
-          isSame(dayjs(res.data?.vital_updated_date), "day")
+          vitalDate &&
+          isSame(dayjs(vitalDate), "day")
         ) {
           const formValues = {
-            weight: res.data?.weight,
-            high_bp: res.data?.high_bp,
-            low_bp: res.data?.low_bp,
-            bp_position: res.data?.bp_position,
-            head_circumference: res.data?.head_circumference,
-            waist: res.data?.waist,
-            hip: res.data?.hip,
-            bsa: res.data?.bsa,
-            temperature: res.data?.temperature,
-            temperature_method: res.data?.temperature_method,
-            temperature_unit: res.data?.temperature_unit || "°F",
-            pulse: res.data?.pulse,
-            respiratory_rate: res.data?.respiratory_rate,
-            height: res.data?.height,
-            height_unit: res.data?.height_unit,
-            menstrual: res.data?.menstrual,
-            glucose_level: res.data?.glucose_level,
-            blood_group: res.data?.blood_group,
-            referred_by: res.data?.referred_by ?? null,
-            medical_history: res.data?.medical_history ?? null,
-            allergy: res.data?.allergy ?? null,
-            first_name: res.data?.first_name ?? null,
-            last_name: res.data?.last_name ?? null,
-            middle_name: res.data?.middle_name ?? null,
-            age: res.data?.age ?? null,
-            dob: res.data?.dob ?? null,
-            gender: res.data?.gender ?? null,
-            spo2: res.data?.spo2 ?? null,
+            weight: vitalsData?.weight ?? patientData?.weight,
+            high_bp: vitalsData?.high_bp ?? patientData?.high_bp,
+            low_bp: vitalsData?.low_bp ?? patientData?.low_bp,
+            bp_position: vitalsData?.bp_position ?? patientData?.bp_position,
+            head_circumference: vitalsData?.head_circumference ?? patientData?.head_circumference,
+            waist: vitalsData?.waist ?? patientData?.waist,
+            hip: vitalsData?.hip ?? patientData?.hip,
+            bsa: vitalsData?.bsa ?? patientData?.bsa,
+            temperature: vitalsData?.temperature ?? patientData?.temperature,
+            temperature_method: vitalsData?.temperature_method ?? patientData?.temperature_method,
+            temperature_unit: vitalsData?.temperature_unit ?? patientData?.temperature_unit ?? "°F",
+            pulse: vitalsData?.pulse ?? patientData?.pulse,
+            respiratory_rate: vitalsData?.respiratory_rate ?? patientData?.respiratory_rate,
+            height: vitalsData?.height ?? patientData?.height,
+            height_unit: vitalsData?.height_unit ?? patientData?.height_unit,
+            menstrual: vitalsData?.menstrual ?? patientData?.menstrual,
+            glucose_level: vitalsData?.glucose_level ?? patientData?.glucose_level,
+            blood_group: patientData?.blood_group,
+            referred_by: patientData?.referred_by ?? null,
+            medical_history: patientData?.medical_history ?? null,
+            allergy: patientData?.allergy ?? null,
+            first_name: patientData?.first_name ?? null,
+            last_name: patientData?.last_name ?? null,
+            middle_name: patientData?.middle_name ?? null,
+            age: patientData?.age ?? null,
+            dob: patientData?.dob ?? null,
+            gender: patientData?.gender ?? null,
+            spo2: vitalsData?.spo2 ?? patientData?.spo2 ?? null,
           };
 
           formRef.current.setFieldsValue(formValues);
-          setMedicalHistory(res.data?.medical_history?.split(",") ?? []);
+          setMedicalHistory(patientData?.medical_history?.split(",") ?? []);
           setTempUnit(formValues.temperature_unit);
 
-          if (res.data?.weight && res.data?.height) {
-            const calculatedBMI = calculateBMI(
-              res.data.weight,
-              res.data.height,
-              res.data.height_unit || 'ft'
-            );
-            setBmi(calculatedBMI);
-          }
+          // BMI is now computed via useMemo from form values automatically
         }
         hasFetchedVitals.current = true;
       })
@@ -202,19 +210,19 @@ function VitalModal({
     if (open && patient) {
       fetchVitals();
     }
-    return () => {
-      form.resetFields();
-      setBmi(null);
-      setUploadFileList([]);
-      setTempUnit("°F");
-    };
-  }, [open, patient, form]);
+  }, [open, patient, fetchVitals]);
 
+  // Separate effect for cleanup when modal closes
   useEffect(() => {
     if (!open) {
+      form.resetFields();
+      setUploadFileList([]);
+      setTempUnit("°F");
+      setMedicalHistory([]);
+      setMedicalHistoryInput("");
       hasFetchedVitals.current = false;
     }
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -266,21 +274,18 @@ function VitalModal({
   const height = Form.useWatch('height', form);
   const heightUnit = Form.useWatch('height_unit', form);
 
-  const calculatedBMI = useMemo(() => {
+  const bmi = useMemo(() => {
     return calculateBMI(weight, height, heightUnit);
   }, [weight, height, heightUnit]);
 
-  useEffect(() => {
-    setBmi(calculatedBMI);
-  }, [calculatedBMI]);
-
-  function updateVitals(vitals) {
+  const updateVitals = useCallback((vitals) => {
     setVitalSubmitLoading(true);
     vitals.medical_history =
       medicalHistory?.length > 0 ? medicalHistory?.toString() : "";
     vitals.vital_updated_date = format("YYYY-MM-DD");
+    // Save to dedicated vitals endpoint (same endpoint PrescriptionModel fetches from)
     axios
-      .put(`apiV1/patient/${patient}/`, vitals)
+      .put(`/apiV1/patient/${patient}/vitals/`, vitals)
       .then((response) => {
         message.success("Details updated successfully!");
         if (afterSubmitCallback) {
@@ -335,7 +340,7 @@ function VitalModal({
       .finally(() => {
         setVitalSubmitLoading(false);
       });
-  }
+  }, [medicalHistory, patient, afterSubmitCallback, onClose]);
 
   const handleDirectFileUpload = async (files) => {
     setFileUploadLoading(true);
@@ -596,7 +601,6 @@ function VitalModal({
       form.resetFields();
       setMedicalHistory([]);
       setMedicalHistoryInput("");
-      setBmi(null);
     } else if (activeTab === "2") {
       setUploadFileList([]);
     }
@@ -616,7 +620,7 @@ function VitalModal({
   const userData = user ? JSON.parse(user) : {};
   const role = userData?.roles?.id || 1;
 
-  const tabItems = [
+  const tabItems = useMemo(() => [
     {
       key: "1",
       label: "User Vital",
@@ -1218,7 +1222,7 @@ function VitalModal({
         </div>
       ),
     },
-  ];
+  ], [form, updateVitals, vitalModalLoading]);
 
   const getFooterButtons = () => {
     const baseButtons = [

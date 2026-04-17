@@ -55,39 +55,6 @@
   color: #0f172a !important;
 }
 
-.complaints-settings-btn.ant-btn {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  border: 1px solid #bfdbfe;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #64748b;
-  box-shadow: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-
-.complaints-settings-btn.ant-btn .anticon {
-  font-size: 14px;
-  line-height: 1;
-}
-
-.complaints-settings-btn.ant-btn:hover,
-.complaints-settings-btn.ant-btn:focus {
-  border-color: #93c5fd !important;
-  background: #f8fbff !important;
-  color: #407bff !important;
-}
-
-.complaints-settings-btn.ant-btn.active {
-  border-color: #407bff;
-  background: #407bff;
-  color: #ffffff;
-}
-
 .complaints-close-btn.ant-btn {
   width: 32px;
   min-width: 32px;
@@ -117,13 +84,14 @@
 .complaints-open-panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  padding-top: 20px;
 }
 
 .complaints-search-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  width: 100%;
 }
 
 .complaints-search-input {
@@ -131,15 +99,30 @@
   min-width: 0 !important;
   width: 100% !important;
   max-width: none !important;
-  height: 34px !important;
+  height: 40px !important;
   border: 1px solid #bfdbfe !important;
   border-radius: 10px !important;
   background: #ffffff !important;
-  padding: 5px 10px !important;
+  padding: 8px 12px !important;
   font-family: "Roboto", sans-serif !important;
-  font-size: 12px !important;
-  line-height: 14px !important;
+  font-size: 14px !important;
+  line-height: 16px !important;
   color: #0f172a !important;
+}
+
+/* Header search - legacy support */
+/* Bottom search - full width */
+.complaints-search-input--bottom {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.complaints-search-input--bottom .ant-input-prefix {
+  margin-right: 10px;
+}
+
+.complaints-search-input--bottom input {
+  font-size: 14px !important;
 }
 
 .complaints-search-input .ant-input-prefix {
@@ -164,15 +147,37 @@
   line-height: 24px !important;
 }
 
-/* EMRGroupDropdown styles */
+/* EMRGroupDropdown styles - Header placement */
 .complaints-group-dropdown {
   flex: 0 0 auto;
 }
 
-.complaints-group-dropdown .emr-group-dropdown-trigger {
-  height: 34px;
-  border-radius: 10px;
+.complaints-group-dropdown--header {
+  margin-left: 8px;
+}
+
+.complaints-group-dropdown--header .emr-group-dropdown-trigger {
+  height: 32px;
+  border-radius: 8px;
   border: 1px solid #bfdbfe;
+  background: #ffffff;
+  padding: 0 12px;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.complaints-group-dropdown--header .emr-group-dropdown-trigger:hover {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.complaints-group-dropdown--header .emr-group-dropdown-arrow {
+  font-size: 10px;
+  color: #64748b;
 }
 
 /* Legacy styles - keep for backward compatibility */
@@ -222,9 +227,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px;
+  padding: 10px 14px;
   gap: 10px;
-  height: 34px;
+  height: 38px;
   border: 1px solid #bfdbfe;
   border-radius: 10px;
   background: #ffffff;
@@ -232,9 +237,9 @@
   font-family: "Roboto", sans-serif;
   font-style: normal;
   font-weight: 400;
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: -0.02em;
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.01em;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
@@ -282,21 +287,56 @@
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  padding: 10px;
-  gap: 10px;
-  height: 34px;
+  padding: 10px 14px;
+  gap: 6px;
+  height: 42px;
   background: #407bff;
   border: 1px solid #3b82f6;
   border-radius: 10px;
   color: #ffffff;
   font-family: "Roboto", sans-serif;
   font-style: normal;
-  font-weight: 400;
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 16px;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   flex-shrink: 0;
+  position: relative;
+  cursor: pointer;
+}
+
+/* Remove button on chip */
+.complaints-chip-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1;
+  padding: 0;
+  z-index: 10;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.15s ease;
+}
+
+.complaints-chip-remove:hover {
+  background: #dc2626;
+  transform: scale(1.1);
+}
+
+.complaints-chip-remove:active {
+  transform: scale(0.95);
 }
 
 /* Clear All Button - Shown when collapsed */

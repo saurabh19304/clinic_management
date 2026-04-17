@@ -2,9 +2,9 @@ import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
+  ClearOutlined,
   HistoryOutlined,
   PlusOutlined,
-  SettingOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "./EMRAccordion";
@@ -27,44 +27,32 @@ const EMRComplaintsAccordion = forwardRef(({
   complaintOptions,
   onPastComplaints,
   onCreateGroup,
-  onSettingsClick,
   onClearAll,
-  enableSymptomPopup,
 }, ref) => {
   const headerActions = (
     <>
-      <Input
-        className="complaints-search-input complaints-search-input--header"
-        value={searchValue}
-        onChange={(e) => onSearchChange(e.target.value)}
-        onPressEnter={onSearchSubmit}
-        placeholder="Search Complaints or enter new one"
-        prefix={<SearchOutlined className="complaints-search-icon" />}
-      />
       <Button className="complaints-action-btn" onClick={onPastComplaints}>
         <HistoryOutlined />
-        <span>Past Complaints</span>
+        <span>Past History</span>
       </Button>
       <Button className="complaints-action-btn" onClick={onCreateGroup}>
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
-      <Button
-        type="default"
-        className={`complaints-settings-btn ${enableSymptomPopup ? "active" : ""}`}
-        shape="circle"
-        onClick={onSettingsClick}
-        aria-label="Toggle severity popup"
-      >
-        <SettingOutlined />
-      </Button>
+      <EMRGroupDropdown
+        options={groupOptions}
+        selectedGroups={selectedGroup ? [selectedGroup] : []}
+        onChange={(groups) => onGroupChange(groups[0] || null)}
+        placeholder="Select Group"
+        className="complaints-group-dropdown complaints-group-dropdown--header"
+      />
     </>
   );
 
   const collapsedActions = selectedComplaints?.length > 0 ? (
     <Button
       className="complaints-clear-all-btn"
-      icon={<i className="fas fa-eraser" />}
+      icon={<ClearOutlined />}
       onClick={(e) => {
         e.stopPropagation();
         onClearAll?.();
@@ -78,7 +66,15 @@ const EMRComplaintsAccordion = forwardRef(({
     <div className="complaints-collapsed-content">
       <div className="complaints-collapsed-chips">
         {selectedComplaints?.map((complaint, index) => (
-          <span key={index} className="complaints-collapsed-chip">
+          <span
+            key={index}
+            className="complaints-collapsed-chip"
+            onClick={(e) => {
+              e.stopPropagation();
+              onComplaintToggle(complaint);
+            }}
+            title="Click to remove"
+          >
             {complaint}
           </span>
         ))}
@@ -110,16 +106,6 @@ const EMRComplaintsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="complaints-open-panel">
-        <div className="complaints-groups-row">
-          <EMRGroupDropdown
-            options={groupOptions}
-            selectedGroups={selectedGroup ? [selectedGroup] : []}
-            onChange={(groups) => onGroupChange(groups[0] || null)}
-            placeholder="Select Group"
-            className="complaints-group-dropdown complaints-group-dropdown--full"
-          />
-        </div>
-
         {complaintOptions?.length > 0 && (
           <div className="complaints-chips-container">
             <div className="complaints-chips-row">
@@ -139,6 +125,17 @@ const EMRComplaintsAccordion = forwardRef(({
             </div>
           </div>
         )}
+
+        <div className="complaints-search-row">
+          <Input
+            className="complaints-search-input complaints-search-input--bottom"
+            value={searchValue}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onPressEnter={onSearchSubmit}
+            placeholder="Search Complaints or enter new one"
+            prefix={<SearchOutlined className="complaints-search-icon" />}
+          />
+        </div>
       </div>
     </EMRAccordion>
   );
@@ -159,9 +156,7 @@ EMRComplaintsAccordion.propTypes = {
   groupOptions: PropTypes.array,
   onPastComplaints: PropTypes.func,
   onCreateGroup: PropTypes.func,
-  onSettingsClick: PropTypes.func,
   onClearAll: PropTypes.func,
-  enableSymptomPopup: PropTypes.bool,
 };
 
 EMRComplaintsAccordion.defaultProps = {
@@ -170,20 +165,18 @@ EMRComplaintsAccordion.defaultProps = {
   groupOptions: [],
   selectedComplaints: [],
   complaintOptions: [
-    "Medical Problems",
-    "Background Headache",
+    "Drinking Water",
     "Cardiomyopathy",
     "Broken or missing teeth",
-    "Stomach pain",
+    "Stomach Pain",
     "Fever",
     "Jaundice in newborn",
     "Joint pain",
     "Dengue Fever",
     "Abdominal aortic aneurysm",
     "Cold intolerance",
-    "Prolonged fever",
+    "Prolonged Fever",
   ],
-  enableSymptomPopup: false,
 };
 
 export default EMRComplaintsAccordion;

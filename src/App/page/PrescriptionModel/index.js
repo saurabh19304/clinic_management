@@ -433,6 +433,7 @@ function PrescriptionModel() {
   const [vitalSettingsConfigLoading, setVitalSettingsConfigLoading] = useState(false);
   const [vitalsLoading, setVitalsLoading] = useState(false);
   const [vitalsError, setVitalsError] = useState(null);
+  const isSavingVitalsRef = useRef(false); // Guard to prevent duplicate API calls
   const [medicalHistoryCategories, setMedicalHistoryCategories] = useState(null);
   const [medicalHistoryCategoriesLoading, setMedicalHistoryCategoriesLoading] = useState(false);
   const [, setEmrSettingsError] = useState(false);
@@ -619,7 +620,7 @@ const [, setLoadingLastCase] = useState(false);
 
     setLoadingTimings(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/timings/?branch=${branchId}`);
+      const response = await axios.get(`/apiV1/timings/?branch=${branchId}`);
 
       if (response.data && response.data.length > 0) {
         const timings = response.data[0].timing_json || [];
@@ -659,7 +660,7 @@ const [, setLoadingLastCase] = useState(false);
     setEmrSettingsLoading(true);
     setEmrSettingsError(false);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/emr-settings/${selectedDoctor}/`);
+      const response = await axios.get(`/apiV1/emr-settings/${selectedDoctor}/`);
       setEmrSettings(response.data);
       return response.data;
     } catch (error) {
@@ -691,11 +692,22 @@ const [, setLoadingLastCase] = useState(false);
     if (!selectedDoctor) return;
     setMedicalHistoryConfigLoading(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/medical-history-config/${selectedDoctor}/`);
+      const response = await axios.get(`/apiV1/medical-history-config/${selectedDoctor}/`);
       setMedicalHistoryConfig(response.data);
+
+      // Initialize state from loaded config
+      if (response.data?.most_used) {
+        setSelectedMedicalHistoryMostUsed(response.data.most_used);
+        setSavedMedicalHistoryMostUsed(response.data.most_used);
+        prevMedicalHistoryMostUsedRef.current = [...response.data.most_used];
+      }
+      if (response.data?.groups) {
+        setSelectedMedicalHistoryGroups(response.data.groups);
+        prevMedicalHistoryGroupsRef.current = [...response.data.groups];
+      }
+
       return response.data;
     } catch (error) {
-      console.warn("Medical history config not found, using defaults:", error);
       setMedicalHistoryConfig(null);
       return null;
     } finally {
@@ -707,7 +719,7 @@ const [, setLoadingLastCase] = useState(false);
     if (!selectedDoctor) return;
     setVitalSettingsConfigLoading(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/vital-settings-config/${selectedDoctor}/`);
+      const response = await axios.get(`/apiV1/vital-settings-config/${selectedDoctor}/`);
       setVitalSettingsConfig(response.data?.vital_rows || null);
       return response.data;
     } catch (error) {
@@ -723,13 +735,21 @@ const [, setLoadingLastCase] = useState(false);
     if (!selectedDoctor) return;
     setMedicalHistoryCategoriesLoading(true);
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/medical-history-categories/${selectedDoctor}/`);
+      // Try new catalog endpoint first (includes categories + options)
+      const response = await axios.get(`/apiV1/medical-history-catalog/${selectedDoctor}/`);
       setMedicalHistoryCategories(response.data?.categories || null);
       return response.data;
     } catch (error) {
-      console.warn("Medical history categories not found, using defaults:", error);
-      setMedicalHistoryCategories(null);
-      return null;
+      // Fallback to old endpoint for backward compatibility
+      try {
+        const fallbackResponse = await axios.get(`/apiV1/medical-history-categories/${selectedDoctor}/`);
+        setMedicalHistoryCategories(fallbackResponse.data?.categories || null);
+        return fallbackResponse.data;
+      } catch (fallbackError) {
+        console.warn("Medical history catalog not found, using defaults:", fallbackError);
+        setMedicalHistoryCategories(null);
+        return null;
+      }
     } finally {
       setMedicalHistoryCategoriesLoading(false);
     }
@@ -738,7 +758,7 @@ const [, setLoadingLastCase] = useState(false);
   const fetchCalculatorConfig = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/calculator-config/${selectedDoctor}/`);
+      const response = await axios.get(`/apiV1/calculator-config/${selectedDoctor}/`);
       if (response.data?.calculators && Array.isArray(response.data.calculators)) {
         const mergedConfigs = DEFAULT_CALCULATOR_CONFIGS.map(defaultCalc => {
           const savedCalc = response.data.calculators.find(c => c.id === defaultCalc.id);
@@ -833,16 +853,17 @@ const [, setLoadingLastCase] = useState(false);
   }, [patient]);
 
   const [vitalSign, setVitalSign] = useState({
+    // All fields empty initially - data comes from backend only
     weight: "",
-    weight_unit: "kg",
+    weight_unit: "",
     high_bp: "",
     low_bp: "",
     temperature: "",
-    temperature_unit: "f",
+    temperature_unit: "",
     pulse: "",
     respiratory_rate: "",
     height: "",
-    height_unit: "cm",
+    height_unit: "",
     menstrual: "",
     glucose_level: "",
     blood_group: "",
@@ -850,19 +871,29 @@ const [, setLoadingLastCase] = useState(false);
     medical_history: "",
     allergy: "",
     spo2: "",
-    bp_unit: "MMHG",
-    bp_position: "Standing",
+    bp_unit: "",
+    bp_position: "",
     head_circumference: "",
     waist: "",
     hip: "",
+    head_circumference_unit: "",
+    waist_unit: "",
+    hip_unit: "",
     bmi: "",
-    bmi_unit: "KG/2",
     bsa: "",
-    bsa_unit: "M2",
+    waist_hip: "",
+    quicki: "",
+    child: "",
+    meld: "",
+    egfr: "",
     lmp: null,
     edo: null,
+    medical_history_hindi: "",
+    clinical_examination: "",
+    diet_preferences: "",
+    activity_level: "",
+    notes: "",
   });
-  const [_medicineTemplates, _setMedicineTemplates] = useState([]);
   const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [_newSymptom, setNewSymptom] = useState();
@@ -1112,11 +1143,30 @@ const [, setLoadingLastCase] = useState(false);
   }, [openSubSections]);
 
   const toggleComplaintGroupSelection = useCallback((group) => {
+    // Check if this is a custom group (object with name and complaints)
+    const customGroup = customComplaintGroups.find(g => g.name === group);
+    
+    if (customGroup && customGroup.complaints?.length > 0) {
+      // Load the group's complaints
+      const existingComplaints = selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '');
+      const newComplaints = customGroup.complaints.filter(c => !existingComplaints.includes(c));
+      
+      if (newComplaints.length > 0) {
+        setSelectedSymptoms(prev => [
+          ...prev,
+          ...newComplaints.map(c => ({ symptomes: c, label: c, name: c }))
+        ]);
+        message.success(`Added ${newComplaints.length} complaints from ${group}`);
+      } else {
+        message.info(`All complaints from ${group} are already selected`);
+      }
+    }
+    
     setSelectedComplaintGroups((prev) =>
       prev[0] === group ? [] : [group]
     );
     setComplaintsGroupsMenuOpen(false);
-  }, []);
+  }, [customComplaintGroups, selectedSymptoms]);
 
   const toggleInvestigationGroupSelection = useCallback((group) => {
     setSelectedInvestigationGroups((prev) =>
@@ -1162,20 +1212,99 @@ const [, setLoadingLastCase] = useState(false);
 
   const handleCreateGroupSave = useCallback((groupName) => {
     const section = createGroupModal.section;
-    if (section === "Complaints") {
-      setCustomComplaintGroups((prev) => [...prev, groupName]);
-    } else if (section === "Findings") {
-      setCustomFindingGroups((prev) => [...prev, groupName]);
-    } else if (section === "Diagnosis") {
-      setCustomDiagnosisGroups((prev) => [...prev, groupName]);
-    } else if (section === "Investigation") {
-      setCustomInvestigationGroups((prev) => [...prev, groupName]);
-    } else if (section === "Advice") {
-      setCustomAdviceGroups((prev) => [...prev, groupName]);
+    const trimmedName = groupName?.trim();
+    
+    // Validation: empty name
+    if (!trimmedName) {
+      message.error("Please enter a group name");
+      return;
     }
-    message.success(`${groupName} group created successfully`);
+    
+    // Validation: duplicate name check
+    const isDuplicate = (groups) => groups.some(g => 
+      (g.name || g).toLowerCase() === trimmedName.toLowerCase()
+    );
+    
+    let targetGroups = [];
+    let setTargetGroups = null;
+    let currentItems = [];
+    
+    if (section === "Complaints") {
+      targetGroups = customComplaintGroups;
+      setTargetGroups = setCustomComplaintGroups;
+      currentItems = selectedSymptoms;
+    } else if (section === "Findings") {
+      targetGroups = customFindingGroups;
+      setTargetGroups = setCustomFindingGroups;
+      currentItems = findings;
+    } else if (section === "Diagnosis") {
+      targetGroups = customDiagnosisGroups;
+      setTargetGroups = setCustomDiagnosisGroups;
+      currentItems = diagnosis;
+    } else if (section === "Investigation") {
+      targetGroups = customInvestigationGroups;
+      setTargetGroups = setCustomInvestigationGroups;
+      currentItems = investigations;
+    } else if (section === "Advice") {
+      targetGroups = customAdviceGroups;
+      setTargetGroups = setCustomAdviceGroups;
+      currentItems = advice;
+    }
+    
+    if (isDuplicate(targetGroups)) {
+      message.error(`A group named "${trimmedName}" already exists`);
+      return;
+    }
+    
+    // Validation: empty group (no items selected)
+    if (!currentItems || currentItems.length === 0) {
+      message.warning(`No ${section.toLowerCase()} selected. Please select items before creating a group.`);
+      return;
+    }
+    
+    // Create the group with proper complaints
+    const newGroup = { name: trimmedName, complaints: [] };
+    
+    if (section === "Complaints") {
+      newGroup.complaints = selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '');
+    } else if (section === "Findings") {
+      newGroup.complaints = findings.map(f => f?.label || f?.name || f?.finding || '');
+    } else if (section === "Diagnosis") {
+      newGroup.complaints = diagnosis.map(d => d?.label || d?.name || d?.diagnosis || '');
+    } else if (section === "Investigation") {
+      newGroup.complaints = investigations.map(i => i?.parameter || '');
+    } else if (section === "Advice") {
+      newGroup.complaints = advice.map(a => a?.label || a?.name || a?.advice || '');
+    }
+    
+    setTargetGroups((prev) => [...prev, newGroup]);
+    message.success(`${trimmedName} group created with ${newGroup.complaints.length} items`);
     closeCreateGroupModal();
-  }, [createGroupModal.section, closeCreateGroupModal]);
+  }, [createGroupModal.section, closeCreateGroupModal, selectedSymptoms, findings, diagnosis, investigations, advice, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups]);
+
+  // Delete a custom group by name and section
+  const deleteCustomGroup = useCallback((groupName, section) => {
+    const confirmDelete = window.confirm(`Delete "${groupName}" group?`);
+    if (!confirmDelete) return;
+    
+    if (section === "Complaints") {
+      setCustomComplaintGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedComplaintGroups(prev => prev.filter(g => g !== groupName));
+    } else if (section === "Findings") {
+      setCustomFindingGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedFindingGroups(prev => prev.filter(g => g !== groupName));
+    } else if (section === "Diagnosis") {
+      setCustomDiagnosisGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedDiagnosisGroups(prev => prev.filter(g => g !== groupName));
+    } else if (section === "Investigation") {
+      setCustomInvestigationGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedInvestigationGroups(prev => prev.filter(g => g !== groupName));
+    } else if (section === "Advice") {
+      setCustomAdviceGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedAdviceGroups(prev => prev.filter(g => g !== groupName));
+    }
+    message.success(`"${groupName}" group deleted`);
+  }, []);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) =>
@@ -1206,13 +1335,13 @@ const [, setLoadingLastCase] = useState(false);
 
     try {
       // Save vital settings
-      await axios.post(`https://apidemo.welldonehealth.in/apiV1/vital-settings-config/${selectedDoctor}/`, {
+      await axios.post(`/apiV1/vital-settings-config/${selectedDoctor}/`, {
         vital_rows: vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows
       });
       
       // Save calculator configs
       try {
-        await axios.post(`https://apidemo.welldonehealth.in/apiV1/calculator-config/${selectedDoctor}/`, {
+        await axios.post(`/apiV1/calculator-config/${selectedDoctor}/`, {
           calculators: calculatorConfigs
         });
       } catch (calcError) {
@@ -1864,7 +1993,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         doctor: parseInt(doctorId)
       };
 
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/advice-catlog/', payload);
+      await axios.post('/apiV1/advice-catlog/', payload);
       return true;
     } catch (error) {
       console.error("Error saving advice:", error);
@@ -1889,7 +2018,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         doctor: parseInt(doctorId)
       };
 
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/instruction-catlog/', payload);
+      await axios.post('/apiV1/instruction-catlog/', payload);
       return true;
     } catch (error) {
       console.error("Error saving instruction:", error);
@@ -1905,7 +2034,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         return;
       }
       try {
-        const existingResponse = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+        const existingResponse = await axios.get(`/apiV1/symptomes-catlog/`, {
           params: {
             branch: parseInt(branchId),
             is_observation: true,
@@ -1918,7 +2047,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           );
 
           if (exactMatch) {
-            console.log('Finding already exists in backend:', exactMatch);
             return exactMatch;
           }
         }
@@ -1931,8 +2059,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         is_observation: true
       };
 
-      const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
-      console.log('Finding saved to backend successfully');
+      const response = await axios.post('/apiV1/symptomes-catlog/', payload);
       return response.data;
     } catch (error) {
       console.error('Failed to save finding to backend:', error);
@@ -1953,8 +2080,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         is_observation: true
       };
 
-      await axios.post('https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/', payload);
-      console.log('Observation saved to backend successfully');
+      await axios.post('/apiV1/symptomes-catlog/', payload);
     } catch (error) {
       console.error('Failed to save observation to backend:', error);
     }
@@ -1985,7 +2111,7 @@ const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
       branch: parseInt(branchId)
     };
 
-    const response = await axios.post('https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/', payload);
+    const response = await axios.post('/apiV1/lab-test-catlog/', payload);
     if (response.data) {
       setLabTest(prev => [...prev, response.data]);
       setDiagnosticSearchOptions(prev => [
@@ -2063,7 +2189,7 @@ const handleDiagnosticSearch = useCallback(async (searchText) => {
       return;
     }
 
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/lab-test-catlog/`, {
+    const response = await axios.get(`/apiV1/lab-test-catlog/`, {
       params: {
         search: searchText.trim(),
         branch: parseInt(branchId)
@@ -2122,7 +2248,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
         if (!doctorId || !branchId) return;
 
-        const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+        const response = await axios.get(`/apiV1/advice-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
@@ -2146,7 +2272,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
         if (!doctorId || !branchId) return;
 
-        const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+        const response = await axios.get(`/apiV1/instruction-catlog/`, {
           params: {
             frequent: true,
             doctor_id: doctorId,
@@ -2183,7 +2309,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         return;
       }
 
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/advice-catlog/`, {
+      const response = await axios.get(`/apiV1/advice-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
@@ -2229,7 +2355,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         return;
       }
 
-      const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/instruction-catlog/`, {
+      const response = await axios.get(`/apiV1/instruction-catlog/`, {
         params: {
           search: searchText.trim(),
           doctor_id: doctorId,
@@ -2393,54 +2519,82 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   // Track Medical History changes for duplicate save prevention
   useEffect(() => {
     hasUnsavedMedicalHistoryChangesRef.current = true;
+    // Auto-save after a delay when changes are made
+    if (selectedDoctor) {
+      debouncedSaveMedicalHistory({ silent: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedMedicalHistoryMostUsed, selectedMedicalHistoryGroups]);
+
+  // Ref to track pending save promise and prevent duplicate calls
+  const pendingSaveRef = useRef(null);
 
   // Define saveMedicalHistory BEFORE the useEffect that references it
   const saveMedicalHistory = useCallback(async (options = {}) => {
     const { silent = false, force = false } = options;
+
     if (!selectedDoctor) return;
-    if (medicalHistorySaving) return; // Prevent duplicate calls
     
+    // Prevent duplicate concurrent calls - return existing promise if save is in progress
+    if (pendingSaveRef.current) {
+      return pendingSaveRef.current;
+    }
+    
+    // Check if already saving via state
+    if (medicalHistorySaving && !force) return;
+
     // Check if data actually changed (unless force save)
     if (!force) {
       const mostUsedChanged = JSON.stringify(prevMedicalHistoryMostUsedRef.current) !== JSON.stringify(selectedMedicalHistoryMostUsed);
       const groupsChanged = JSON.stringify(prevMedicalHistoryGroupsRef.current) !== JSON.stringify(selectedMedicalHistoryGroups);
-      
+
       if (!mostUsedChanged && !groupsChanged) {
-        console.log("Medical History: No changes detected, skipping save");
-        return; // No changes, skip save
+        console.log("[Medical History] No changes detected, skipping save");
+        return;
       }
     }
-    
+
     const hideLoading = silent ? () => {} : message.loading("Saving Medical History...", 0);
     setMedicalHistorySaving(true);
+
     try {
       const payload = {
         most_used: selectedMedicalHistoryMostUsed,
         groups: selectedMedicalHistoryGroups,
         timestamp: new Date().toISOString()
       };
-      
-      await axios.post(`https://apidemo.welldonehealth.in/apiV1/medical-history-config/${selectedDoctor}/`, payload);
+
+      await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
       if (!silent) hideLoading();
       if (!silent) message.success("Medical History saved successfully");
-      
+
       // Update refs to track saved state
       prevMedicalHistoryMostUsedRef.current = [...selectedMedicalHistoryMostUsed];
       prevMedicalHistoryGroupsRef.current = [...selectedMedicalHistoryGroups];
       hasUnsavedMedicalHistoryChangesRef.current = false;
-      
+
       // Update the preview items to show in collapsed state
       setSavedMedicalHistoryMostUsed([...selectedMedicalHistoryMostUsed]);
     } catch (error) {
       if (!silent) hideLoading();
-      console.error("Failed to save Medical History:", error);
       if (!silent) message.error("Failed to save Medical History. Please try again.");
-      throw error; // Re-throw to prevent navigation
+      throw error;
     } finally {
       setMedicalHistorySaving(false);
+      pendingSaveRef.current = null;
     }
   }, [selectedDoctor, selectedMedicalHistoryMostUsed, selectedMedicalHistoryGroups, medicalHistorySaving]);
+
+  // Debounced save to prevent rapid successive calls
+  const debouncedSaveRef = useRef(null);
+  const debouncedSaveMedicalHistory = useCallback((options = {}) => {
+    if (debouncedSaveRef.current) {
+      clearTimeout(debouncedSaveRef.current);
+    }
+    debouncedSaveRef.current = setTimeout(() => {
+      saveMedicalHistory(options).catch(() => {});
+    }, 500); // 500ms debounce
+  }, [saveMedicalHistory]);
 
   // Auto-save Medical History on page leave (beforeunload)
   useEffect(() => {
@@ -2475,11 +2629,63 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     const storedPatient = JSON.parse(sessionStorage.getItem("patientData")) || location?.state?.patient;
     if (storedPatient) {
       setPatient(storedPatient);
+      
+      // Initialize vitals from sessionStorage immediately (fast load)
+      // All data comes from the prescription stored in sessionStorage
+      if (storedPatient?.weight || storedPatient?.height || storedPatient?.temperature || 
+          storedPatient?.pulse || storedPatient?.spo2 || storedPatient?.bmi) {
+        setVitalSign(prev => ({
+          ...prev,
+          // Basic vitals
+          weight: storedPatient.weight || '',
+          weight_unit: storedPatient.weight_unit || '',
+          height: storedPatient.height || '',
+          height_unit: storedPatient.height_unit || '',
+          temperature: storedPatient.temperature || '',
+          temperature_unit: storedPatient.temperature_unit || '',
+          pulse: storedPatient.pulse || '',
+          respiratory_rate: storedPatient.respiratory_rate || '',
+          spo2: storedPatient.spo2 || '',
+          // BP
+          high_bp: storedPatient.high_bp || '',
+          low_bp: storedPatient.low_bp || '',
+          bp_unit: storedPatient.bp_unit || '',
+          bp_position: storedPatient.bp_position || '',
+          // Other fields
+          blood_group: storedPatient.blood_group || '',
+          glucose_level: storedPatient.glucose_level || '',
+          menstrual: storedPatient.menstrual || '',
+          allergy: storedPatient.allergy || '',
+          medical_history: storedPatient.medical_history || '',
+          // Measurements
+          head_circumference: storedPatient.head_circumference || '',
+          head_circumference_unit: storedPatient.head_circumference_unit || '',
+          waist: storedPatient.waist || '',
+          waist_unit: storedPatient.waist_unit || '',
+          hip: storedPatient.hip || '',
+          hip_unit: storedPatient.hip_unit || '',
+          // Calculated values
+          bmi: storedPatient.bmi || '',
+          bsa: storedPatient.bsa || '',
+          waist_hip: storedPatient.waist_hip || '',
+          quicki: storedPatient.quicki || '',
+          child: storedPatient.child || '',
+          meld: storedPatient.meld || '',
+          egfr: storedPatient.egfr || '',
+          // Dates
+          lmp: storedPatient.lmp || null,
+          edo: storedPatient.edo || null,
+        }));
+      }
+      
       if (storedPatient?.template) {
         let template = storedPatient?.template;
         handleSelectTemplate(template);
       }
-      fetchPatientVitals();
+      // Use storedPatient.id directly since setPatient is async
+      if (storedPatient?.id) {
+        fetchPatientVitals(storedPatient.id);
+      }
       fetchPatientInvestigations();
       fetchMostUsedSymptom({
         frequent: true,
@@ -2526,14 +2732,21 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         vitalSign.height || 
         vitalSign.temperature || 
         vitalSign.pulse || 
-        vitalSign.bp_systolic || 
-        vitalSign.bp_diastolic ||
+        vitalSign.low_bp || 
+        vitalSign.high_bp ||
         vitalSign.spo2 ||
         vitalSign.respiratory_rate ||
-        vitalSign.blood_glucose ||
+        vitalSign.glucose_level ||
         vitalSign.head_circumference ||
         vitalSign.waist ||
         vitalSign.hip ||
+        vitalSign.bmi ||
+        vitalSign.bsa ||
+        vitalSign.waist_hip ||
+        vitalSign.quicki ||
+        vitalSign.child ||
+        vitalSign.meld ||
+        vitalSign.egfr ||
         vitalSign.lmp ||
         vitalSign.edo
       );
@@ -3115,7 +3328,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/symptomes-catlog/`, {
+    const response = await axios.get(`/apiV1/symptomes-catlog/`, {
       params: {
         branch: parseInt(branchId),
         is_observation: true,
@@ -3317,7 +3530,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     const specialtyId = doctorDetails.practice_specialty;
     if (specialtyId && typeof specialtyId === 'number') {
       try {
-        const res = await axios.get(`https://apidemo.welldonehealth.in/apiV1/practice-specialty/`);
+        const res = await axios.get(`/apiV1/practice-specialty/`);
         const specialtyObj = res.data.find(s => s.id === specialtyId);
         return specialtyObj ? specialtyObj.specialty : "";
       } catch (error) {
@@ -3920,16 +4133,11 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         result: inv.result || ""
       }));
 
-    if (newInvestigations.length === 0) {
-      console.log('No new investigations to save');
-      return;
-    }
-
-    console.log('Ã°Å¸â€œÂ¤ Attempting to save new investigations:', newInvestigations);
+    if (newInvestigations.length === 0) return;
 
     try {
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/investigation-catalog/',
+        '/apiV1/investigation-catalog/',
         newInvestigations,
         {
           headers: {
@@ -3939,7 +4147,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         }
       );
 
-      console.log('Successfully saved new investigations:', response.data);
       await loadAllInvestigationTemplates();
       return response.data;
     } catch (error) {
@@ -4029,7 +4236,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
-      console.log(`Ã¢Å¡Â Ã¯Â¸Â Preview: Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
       message.info(
         `Some investigations are incomplete`,
         4
@@ -4072,8 +4278,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   const onSubmit = useCallback(async (print = false, addTranslation = false) => {
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
-      console.log(`Found ${incompleteInvestigations.length} incomplete investigation rows - these will be ignored`);
-
       message.info(`Some investigations are incomplete`, 4);
     }
 
@@ -4101,8 +4305,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     let translatedInstruction = prescriptionDetails.instruction;
 
     if (addTranslation) {
-      console.log("Translation enabled, attempting to translate content...");
-
       try {
         const translated = await getAllTranslated(
           prescriptionDetails.prescription,
@@ -4122,7 +4324,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
             translatedInstruction = translated.instruction;
           }
         }
-        console.log("Translation completed successfully");
       } catch (err) {
         const isNetworkError = err.code === 'ERR_NETWORK' || err.message === 'Network Error';
         const isCorsError = err.message?.includes('CORS') || err.config?.url?.includes('prescription-translator');
@@ -4142,8 +4343,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           console.info("Translation service is temporarily unavailable, using original content");
         }
       }
-    } else {
-      console.log("Translation disabled, using original content");
     }
 
     const body = getPrescriptionBody({
@@ -4267,14 +4466,12 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     formValue.prescription = prescriptionData;
 
     try {
-      console.log('Ã°Å¸â€œÂ¤ Submitting prescription with POST request...');
-      const res = await axios.post(`https://apidemo.welldonehealth.in/apiV1/prescription/`, formValue);
-      console.log('Prescription POST request successful:', res.status);
+      const res = await axios.post(`/apiV1/prescription/`, formValue);
 
       clearLocalDraft();
 
       try {
-        await axios.put(`https://apidemo.welldonehealth.in/apiV1/appointment/${patient?.appointment_id}/`, {
+        await axios.put(`/apiV1/appointment/${patient?.appointment_id}/`, {
           is_prescription_generated: true,
           is_accepted: true,
         });
@@ -4367,7 +4564,7 @@ const fetchLastPrescription = useCallback(async () => {
 
   setLoadingLastCase(true);
   try {
-    const response = await axios.get(`https://apidemo.welldonehealth.in/apiV1/prescription/`, {
+    const response = await axios.get(`/apiV1/prescription/`, {
       params: {
         patient: patient.id,
         doctor: doctorId,
@@ -4616,7 +4813,7 @@ const loadLastCaseData = useCallback(async () => {
         return;
       }
 
-      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
+      const response = await axios.get('/apiV1/investigation-catalog/', {
         params: {
           branch: branchId
         }
@@ -4648,7 +4845,7 @@ const loadLastCaseData = useCallback(async () => {
     }
 
     try {
-      const response = await axios.get('https://apidemo.welldonehealth.in/apiV1/investigation-catalog/', {
+      const response = await axios.get('/apiV1/investigation-catalog/', {
         params: {
           branch: branchId,
           search: searchTerm
@@ -5113,14 +5310,16 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [patient?.id]);
 
-  const fetchPatientVitals = useCallback(async () => {
-    if (!patient?.id) return;
+  const fetchPatientVitals = useCallback(async (patientId = null) => {
+    const id = patientId || patient?.id;
+    if (!id) return;
     setVitalsLoading(true);
     setVitalsError(null);
     try {
-      const res = await axios.get(`/apiV1/patient/${patient.id}/vitals/`);
+      const res = await axios.get(`/apiV1/patient/${id}/vitals/`);
       if (res?.data) {
-        const vitalsData = res.data;
+        // Extract vitals from nested structure - backend returns { patient_id, patient_name, vitals: {...} }
+        const vitalsData = res.data.vitals || res.data;
         setVitalSign(prev => ({
           ...prev,
           ...vitalsData,
@@ -5129,7 +5328,7 @@ const loadLastCaseData = useCallback(async () => {
         }));
       }
     } catch (err) {
-      console.warn('Could not load patient vitals:', err);
+      console.warn('[Vitals Fetch] Error:', err);
       // Only show error if it's not a 404 (new patient with no vitals yet)
       if (err.response?.status !== 404) {
         setVitalsError('Failed to load vitals. Please refresh the page.');
@@ -5142,11 +5341,23 @@ const loadLastCaseData = useCallback(async () => {
 
   const _savePatientVitals = useCallback(async () => {
     if (!patient?.id) throw new Error('No patient selected');
+    
+    // Prevent duplicate API calls
+    if (isSavingVitalsRef.current) {
+      console.log('[Vitals Save] Already in progress, skipping duplicate call');
+      return;
+    }
+    
+    isSavingVitalsRef.current = true;
+    
     try {
       await axios.put(`/apiV1/patient/${patient.id}/vitals/`, vitalSign);
-    } catch (err) {
-      console.error('Error saving vitals:', err);
-      throw err;
+      console.log('[Vitals Saved] Successfully saved vitals to backend');
+    } catch (error) {
+      console.error('[Vitals Save Error]', error);
+      throw error;
+    } finally {
+      isSavingVitalsRef.current = false;
     }
   }, [patient?.id, vitalSign]);
 
@@ -5935,7 +6146,7 @@ const handleMedicineSearch = async (searchTerm) => {
     setCompositionSearchLoading(true);
     try {
       const response = await axios.get(
-        `https://apidemo.welldonehealth.in/apiV1/medicine-composition/?search=${searchTerm}`
+        `/apiV1/medicine-composition/?search=${searchTerm}`
       );
 
       if (response.data && Array.isArray(response.data)) {
@@ -5959,7 +6170,7 @@ const handleMedicineSearch = async (searchTerm) => {
       };
 
       const response = await axios.post(
-        'https://apidemo.welldonehealth.in/apiV1/medicine-composition/',
+        '/apiV1/medicine-composition/',
         payload
       );
 
@@ -6162,106 +6373,6 @@ const handleMedicineSearch = async (searchTerm) => {
                           </Tag>
                         </a>
                       </Tooltip>
-                    )}
-                    <br />
-                    {vitalSign?.weight && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey fas fa-weight mx-2"></i>
-                          {vitalSign?.weight} {vitalSign?.weight_unit || "kg"}
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.blood_group && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey far fa-heart mx-2"></i>
-                          {vitalSign?.blood_group}
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.temperature && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey fas fa-temperature-high mx-2"></i>
-                          {vitalSign?.temperature}Ã‚Â° F
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.menstrual && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <img
-                            src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
-                            height={20}
-                            className="mx-2"
-                            alt="periods"
-                          />
-                          {vitalSign?.menstrual}M/c
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.low_bp && vitalSign?.high_bp && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <i className="th-grey fas fa-heartbeat mx-2"></i>
-                          {vitalSign?.high_bp}/{vitalSign?.low_bp} mmHg
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.glucose_level && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <img
-                            src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
-                            height={20}
-                            className="mx-2"
-                            alt="periods"
-                          />
-                          {vitalSign?.glucose_level} mg/DL
-                        </span>
-                      </Tag>
-                    )}
-                    {vitalSign?.pulse && (
-                      <Tag
-                        color="white"
-                        style={{ color: "#747474" }}
-                        className="mt-1 py-1"
-                      >
-                        <span>
-                          <img
-                            src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
-                            height={20}
-                            className="mx-2"
-                            alt="periods"
-                          />
-                          {vitalSign?.pulse}/min
-                        </span>
-                      </Tag>
                     )}
 
                     {vitalSign?.medical_history && (
@@ -6588,7 +6699,27 @@ const handleMedicineSearch = async (searchTerm) => {
                     ref={medicalHistoryRef}
                     isOpen={openSubSections.has("medical-history")}
                     onToggle={() => toggleSubSection('medical-history')}
-                    onClose={(e) => closeSubSection(e, 'medical-history')}
+                    onClose={(e) => {
+                      closeSubSection(e, 'medical-history');
+                      
+                      // Find next enabled accordion after medical history
+                      const sectionOrder = [
+                        { id: 'vital-signs', setting: 'vitals' },
+                        { id: 'complaints', setting: 'symptoms' },
+                        { id: 'findings', setting: 'observations' },
+                        { id: 'diagnosis', setting: 'diagnosis' },
+                        { id: 'summary', setting: 'summary' },
+                        { id: 'medicines', setting: 'medicines' },
+                        { id: 'investigations', setting: 'diagnostics' },
+                        { id: 'advice', setting: 'advice' },
+                        { id: 'diagnostic-tests', setting: 'diagnostics' }
+                      ];
+                      
+                      const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
+                      if (nextSection) {
+                        setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+                      }
+                    }}
                     searchValue={medicalHistorySearch}
                     onSearchChange={setMedicalHistorySearch}
                     searchSuggestions={ALL_MEDICAL_HISTORY_CHIPS}
@@ -6601,35 +6732,46 @@ const handleMedicineSearch = async (searchTerm) => {
                       message.success(`Added "${chipLabel}" to Most Used`);
                     }}
                     onClearAll={async () => {
-                      // Clear all state first using functional updates to ensure consistency
-                      setSelectedMedicalHistoryMostUsed([]);
-                      setSavedMedicalHistoryMostUsed([]);
-                      setSelectedMedicalHistoryGroups([]);
-                      setMedicalHistorySearch("");
-                      setMedicalHistorySearchResults([]);
-                      setT2dmModalOpen(false);
-                      setMedicalHistoryT2dmDetail({
-                        durationSince: null,
-                        secondaryYesNo: null,
-                        notes: "",
-                      });
-                      setAllergicInformationModalOpen(false);
-                      setMedicalHistoryAllergicInformationDetail({
-                        severity: null,
-                        notes: "",
-                      });
+                      // Show loading
+                      const hideLoading = message.loading("Clearing Medical History...", 0);
                       
-                      // Update tracking refs immediately to reflect cleared state
-                      prevMedicalHistoryMostUsedRef.current = [];
-                      prevMedicalHistoryGroupsRef.current = [];
-                      hasUnsavedMedicalHistoryChangesRef.current = false;
-                      
-                      // Save empty state to backend silently (no duplicate toasts)
+                      // Save empty state to backend FIRST (before clearing local state)
                       try {
-                        // Use silent:true to prevent saveMedicalHistory from showing its own toast
-                        await saveMedicalHistory({ force: true, silent: true });
+                        const payload = {
+                          most_used: [],
+                          groups: [],
+                          timestamp: new Date().toISOString()
+                        };
+                        await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
+                        
+                        // Now clear local state after successful save
+                        setSelectedMedicalHistoryMostUsed([]);
+                        setSavedMedicalHistoryMostUsed([]);
+                        setSelectedMedicalHistoryGroups([]);
+                        setMedicalHistorySearch("");
+                        setMedicalHistorySearchResults([]);
+                        setT2dmModalOpen(false);
+                        setMedicalHistoryT2dmDetail({
+                          durationSince: null,
+                          secondaryYesNo: null,
+                          notes: "",
+                        });
+                        setAllergicInformationModalOpen(false);
+                        setMedicalHistoryAllergicInformationDetail({
+                          severity: null,
+                          notes: "",
+                        });
+                        
+                        // Update tracking refs
+                        prevMedicalHistoryMostUsedRef.current = [];
+                        prevMedicalHistoryGroupsRef.current = [];
+                        hasUnsavedMedicalHistoryChangesRef.current = false;
+                        
+                        hideLoading();
                         message.success("Medical History cleared and saved");
                       } catch (error) {
+                        hideLoading();
+                        console.error("Failed to clear Medical History:", error);
                         message.error("Failed to clear Medical History from server");
                       }
                     }}
@@ -6641,13 +6783,28 @@ const handleMedicineSearch = async (searchTerm) => {
                       });
                     }}
                     previewItems={savedMedicalHistoryMostUsed}
-                    onRemoveChip={(chipLabel) => {
-                      setSelectedMedicalHistoryMostUsed(prev => 
-                        prev.filter(item => item !== chipLabel)
-                      );
-                      setSavedMedicalHistoryMostUsed(prev => 
-                        prev.filter(item => item !== chipLabel)
-                      );
+                    onRemoveChip={async (chipLabel) => {
+                      // Update local state first
+                      const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => item !== chipLabel);
+                      setSelectedMedicalHistoryMostUsed(newMostUsed);
+                      setSavedMedicalHistoryMostUsed(newMostUsed);
+                      
+                      // Immediately save to backend
+                      try {
+                        const payload = {
+                          most_used: newMostUsed,
+                          groups: selectedMedicalHistoryGroups,
+                          timestamp: new Date().toISOString()
+                        };
+                        await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
+                        
+                        // Update tracking refs to reflect saved state
+                        prevMedicalHistoryMostUsedRef.current = [...newMostUsed];
+                        message.success(`Removed "${chipLabel}"`);
+                      } catch (error) {
+                        console.error("Failed to save after chip removal:", error);
+                        message.error("Failed to save changes. Please try again.");
+                      }
                     }}
                     medicalHistorySaving={medicalHistorySaving}
                   >
@@ -6667,14 +6824,27 @@ const handleMedicineSearch = async (searchTerm) => {
             getKey={(item) => item.id}
             getLabel={(item) => item.label}
             loading={medicalHistoryConfigLoading}
-            onRemove={(item) => {
+            onClick={async (item) => {
               const chipLabel = item.label || item;
-              setSelectedMedicalHistoryMostUsed(prev => 
-                prev.filter(i => i !== chipLabel)
-              );
-              setSavedMedicalHistoryMostUsed(prev => 
-                prev.filter(i => i !== chipLabel)
-              );
+              // Remove the chip
+              const newMostUsed = selectedMedicalHistoryMostUsed.filter(i => i !== chipLabel);
+              setSelectedMedicalHistoryMostUsed(newMostUsed);
+              setSavedMedicalHistoryMostUsed(newMostUsed);
+              
+              // Immediately save to backend
+              try {
+                const payload = {
+                  most_used: newMostUsed,
+                  groups: selectedMedicalHistoryGroups,
+                  timestamp: new Date().toISOString()
+                };
+                await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
+                prevMedicalHistoryMostUsedRef.current = [...newMostUsed];
+                message.success(`Removed "${chipLabel}"`);
+              } catch (error) {
+                console.error("Failed to save after chip removal:", error);
+                message.error("Failed to save changes. Please try again.");
+              }
             }}
           />
         </div>
@@ -6704,13 +6874,33 @@ const handleMedicineSearch = async (searchTerm) => {
             setShowAddQuestionModal(false);
             setAddQuestionChipLabel("");
           }}
-          onSubmit={(selectedItems) => {
-            console.log("Modal submitted with selectedItems:", selectedItems);
+          categories={medicalHistoryCategories}
+          loading={medicalHistoryCategoriesLoading}
+          onSubmit={(payload) => {
+            console.log("Modal submitted with payload:", payload);
             console.log("addQuestionInitialCategory:", addQuestionInitialCategory);
             
+            // The MedicalHistoryModal returns different payload structures depending on category
+            // - Most categories: { selectedItems: [...] }
+            // - Surgical History: { surgicalAnswer: "Yes"/"No"/"Don't know" }
+            let rawItems = payload?.selectedItems;
+            
+            // Handle Surgical History which uses surgicalAnswer instead of selectedItems
+            if (!rawItems && payload?.surgicalAnswer) {
+              rawItems = [payload.surgicalAnswer];
+            }
+            
+            // Fallback to payload itself if no items found
+            if (!rawItems) {
+              rawItems = payload;
+            }
+            
+            // Use the categoryLabel from payload (e.g., "Surgical History") instead of the key (e.g., "surgicalHistory")
+            const categoryDisplayName = payload?.categoryLabel || addQuestionInitialCategory;
+            
             // Handle both array and single item
-            const itemsArray = Array.isArray(selectedItems) ? selectedItems : 
-                              selectedItems ? [selectedItems] : [];
+            const itemsArray = Array.isArray(rawItems) ? rawItems : 
+                              rawItems ? [rawItems] : [];
             
             if (itemsArray.length > 0) {
               setSelectedMedicalHistoryMostUsed(prev => {
@@ -6718,20 +6908,44 @@ const handleMedicineSearch = async (searchTerm) => {
                 const formattedItems = itemsArray.map(item => {
                   const itemStr = typeof item === 'string' ? item : 
                                  item?.label || item?.name || String(item);
-                  // Check if this is a Yes/No/Don't know response from category modal
-                  if (['Yes', 'No', "Don't know"].includes(itemStr)) {
-                    const formatted = `${addQuestionInitialCategory}(${itemStr})`;
+                  // Check if this is a Yes/No/Don't know response from category modal (case-insensitive)
+                  // Normalize by removing underscores and apostrophes for comparison
+                  const normalizedStr = itemStr?.toLowerCase().replace(/[_']/g, '');
+                  if (['yes', 'no', 'dontknow'].includes(normalizedStr)) {
+                    // Map to proper display format
+                    const displayMap = {
+                      'yes': 'Yes',
+                      'no': 'No',
+                      'dontknow': "Don't know"
+                    };
+                    const displayStr = displayMap[normalizedStr];
+                    const formatted = `${categoryDisplayName}(${displayStr})`;
                     console.log("Formatted item:", formatted);
                     return formatted;
                   }
                   return itemStr;
                 });
                 
-                // Filter out duplicates
-                const newItems = formattedItems.filter(item => !prev.includes(item));
+                // For Yes/No category responses, remove any existing item from the same category first
+                // This ensures switching from "Surgical History(Yes)" to "Surgical History(No)" replaces the chip
+                const isCategoryWithAnswer = formattedItems.some(item => {
+                  const match = item.match(/^(.+)\((Yes|No|Don't know)\)$/);
+                  return match !== null;
+                });
+                
+                let updatedPrev = prev;
+                if (isCategoryWithAnswer) {
+                  // Extract category name from the new item (e.g., "Surgical History" from "Surgical History(Yes)")
+                  const newItemCategory = formattedItems[0].replace(/\s*\([^)]+\)$/, '');
+                  // Remove any existing item from the same category
+                  updatedPrev = prev.filter(item => !item.startsWith(newItemCategory + '('));
+                }
+                
+                // Filter out exact duplicates from the remaining items
+                const newItems = formattedItems.filter(item => !updatedPrev.includes(item));
                 console.log("Adding new formatted items to Most Used:", newItems);
-                message.success(`Added ${newItems.length} item(s) to Most Used`);
-                return [...prev, ...newItems];
+                message.success(`${newItems.length > 0 ? 'Updated' : 'Added'} ${formattedItems[0]}`);
+                return [...updatedPrev, ...newItems];
               });
             }
             setShowAddQuestionModal(false);
@@ -6806,7 +7020,26 @@ const handleMedicineSearch = async (searchTerm) => {
         title="Vitals Signs"
         icon={<i className="fas fa-heartbeat"></i>}
         isOpen={openSubSections.has("vital-signs")}
-        onClose={(e) => closeSubSection(e, 'vital-signs')}
+        onClose={(e) => {
+          closeSubSection(e, 'vital-signs');
+          
+          // Find next enabled accordion after vitals
+          const sectionOrder = [
+            { id: 'complaints', setting: 'symptoms' },
+            { id: 'findings', setting: 'observations' },
+            { id: 'diagnosis', setting: 'diagnosis' },
+            { id: 'summary', setting: 'summary' },
+            { id: 'medicines', setting: 'medicines' },
+            { id: 'investigations', setting: 'diagnostics' },
+            { id: 'advice', setting: 'advice' },
+            { id: 'diagnostic-tests', setting: 'diagnostics' }
+          ];
+          
+          const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
+          if (nextSection) {
+            setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+          }
+        }}
         actions={
           <Button
             type="default"
@@ -6822,29 +7055,97 @@ const handleMedicineSearch = async (searchTerm) => {
     }
     collapsedContent={
       (() => {
-        const vitalSummary = [
-          vitalSign.weight !== "" && vitalSign.weight != null && `Weight ${vitalSign.weight} ${vitalSign.weight_unit || "kg"}`,
-          vitalSign.pulse !== "" && vitalSign.pulse != null && `Pulse ${vitalSign.pulse}`,
-          vitalSign.respiratory_rate !== "" && vitalSign.respiratory_rate != null && `RR ${vitalSign.respiratory_rate}`,
-          vitalSign.low_bp !== "" &&
-            vitalSign.low_bp != null &&
-            vitalSign.high_bp !== "" &&
-            vitalSign.high_bp != null &&
-            `BP ${vitalSign.low_bp}/${vitalSign.high_bp}`,
-          // Show calculated values
-          vitalSign.bmi !== "" && vitalSign.bmi != null && `BMI ${vitalSign.bmi}`,
-          vitalSign.bsa !== "" && vitalSign.bsa != null && `BSA ${vitalSign.bsa}`,
-          vitalSign.waist_hip_ratio !== "" && vitalSign.waist_hip_ratio != null && `WHR ${vitalSign.waist_hip_ratio}`,
-          // Other calculators
-          vitalSign.quicki !== "" && vitalSign.quicki != null && `QUICKI ${vitalSign.quicki}`,
-          vitalSign.child !== "" && vitalSign.child != null && `Child ${vitalSign.child}`,
-          vitalSign.meld !== "" && vitalSign.meld != null && `MELD ${vitalSign.meld}`,
-          vitalSign.egfr !== "" && vitalSign.egfr != null && `eGFR ${vitalSign.egfr}`,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-
-        return vitalSummary ? <div className="vs-collapsed-summary">{vitalSummary}</div> : null;
+        // Build chips array with all vitals and calculated values
+        const chips = [];
+        
+        // Manual vitals - all data from backend, no hardcoded fallbacks
+        if (vitalSign.weight !== "" && vitalSign.weight != null) {
+          const unit = vitalSign.weight_unit ? ` ${vitalSign.weight_unit}` : "";
+          chips.push({ label: 'Weight', value: `${vitalSign.weight}${unit}` });
+        }
+        if (vitalSign.height !== "" && vitalSign.height != null) {
+          const unit = vitalSign.height_unit ? ` ${vitalSign.height_unit}` : "";
+          chips.push({ label: 'Height', value: `${vitalSign.height}${unit}` });
+        }
+        if (vitalSign.temperature !== "" && vitalSign.temperature != null) {
+          const unit = vitalSign.temperature_unit ? ` ${vitalSign.temperature_unit}` : "";
+          chips.push({ label: 'Temperature', value: `${vitalSign.temperature}${unit}` });
+        }
+        if (vitalSign.pulse !== "" && vitalSign.pulse != null) {
+          chips.push({ label: 'Pulse', value: `${vitalSign.pulse} bpm` });
+        }
+        if (vitalSign.respiratory_rate !== "" && vitalSign.respiratory_rate != null) {
+          chips.push({ label: 'RR', value: `${vitalSign.respiratory_rate} bpm` });
+        }
+        if (vitalSign.spo2 !== "" && vitalSign.spo2 != null) {
+          chips.push({ label: 'SpO2', value: `${vitalSign.spo2}%` });
+        }
+        if (vitalSign.low_bp !== "" && vitalSign.low_bp != null && 
+            vitalSign.high_bp !== "" && vitalSign.high_bp != null) {
+          const unit = vitalSign.bp_unit ? ` ${vitalSign.bp_unit}` : "";
+          chips.push({ label: 'BP', value: `${vitalSign.low_bp}/${vitalSign.high_bp}${unit}` });
+        }
+        if (vitalSign.glucose_level !== "" && vitalSign.glucose_level != null) {
+          chips.push({ label: 'Glucose', value: `${vitalSign.glucose_level} mg/dL` });
+        }
+        if (vitalSign.head_circumference !== "" && vitalSign.head_circumference != null) {
+          const unit = vitalSign.head_circumference_unit ? ` ${vitalSign.head_circumference_unit}` : "";
+          chips.push({ label: 'Head Circ', value: `${vitalSign.head_circumference}${unit}` });
+        }
+        if (vitalSign.waist !== "" && vitalSign.waist != null) {
+          const unit = vitalSign.waist_unit ? ` ${vitalSign.waist_unit}` : "";
+          chips.push({ label: 'Waist', value: `${vitalSign.waist}${unit}` });
+        }
+        if (vitalSign.hip !== "" && vitalSign.hip != null) {
+          const unit = vitalSign.hip_unit ? ` ${vitalSign.hip_unit}` : "";
+          chips.push({ label: 'Hip', value: `${vitalSign.hip}${unit}` });
+        }
+        
+        // Calculated values
+        if (vitalSign.bmi !== "" && vitalSign.bmi != null) {
+          chips.push({ label: 'BMI', value: vitalSign.bmi });
+        }
+        if (vitalSign.bsa !== "" && vitalSign.bsa != null) {
+          chips.push({ label: 'BSA', value: `${vitalSign.bsa} m²` });
+        }
+        if (vitalSign.waist_hip !== "" && vitalSign.waist_hip != null) {
+          chips.push({ label: 'WHR', value: vitalSign.waist_hip });
+        }
+        if (vitalSign.quicki !== "" && vitalSign.quicki != null) {
+          chips.push({ label: 'QUICKI', value: vitalSign.quicki });
+        }
+        if (vitalSign.child !== "" && vitalSign.child != null) {
+          chips.push({ label: 'Child-Pugh', value: vitalSign.child });
+        }
+        if (vitalSign.meld !== "" && vitalSign.meld != null) {
+          chips.push({ label: 'MELD', value: vitalSign.meld });
+        }
+        if (vitalSign.egfr !== "" && vitalSign.egfr != null) {
+          chips.push({ label: 'eGFR', value: `${vitalSign.egfr} mL/min` });
+        }
+        
+        // LMP and EDO
+        if (vitalSign.lmp) {
+          chips.push({ label: 'LMP', value: dayjs(vitalSign.lmp).format('DD/MM/YYYY') });
+        }
+        if (vitalSign.edo) {
+          chips.push({ label: 'EDO', value: dayjs(vitalSign.edo).format('DD/MM/YYYY') });
+        }
+        
+        if (chips.length === 0) {
+          return null;
+        }
+        
+        return (
+          <div className="vs-collapsed-chips">
+            {chips.map((chip, idx) => (
+              <span key={idx} className="vs-chip">
+                <span className="vs-chip-label">{chip.label}</span>
+                <span className="vs-chip-value">{chip.value}</span>
+              </span>
+            ))}
+          </div>
+        );
       })()
     }
   >
@@ -6864,13 +7165,31 @@ const handleMedicineSearch = async (searchTerm) => {
                     ref={complaintsRef}
                     isOpen={openSubSections.has("complaints")}
                     onToggle={() => toggleSubSection('complaints')}
-                    onClose={(e) => closeSubSection(e, 'complaints')}
+                    onClose={(e) => {
+                      closeSubSection(e, 'complaints');
+                      
+                      // Find next enabled accordion after complaints
+                      const sectionOrder = [
+                        { id: 'findings', setting: 'observations' },
+                        { id: 'diagnosis', setting: 'diagnosis' },
+                        { id: 'summary', setting: 'summary' },
+                        { id: 'medicines', setting: 'medicines' },
+                        { id: 'investigations', setting: 'diagnostics' },
+                        { id: 'advice', setting: 'advice' },
+                        { id: 'diagnostic-tests', setting: 'diagnostics' }
+                      ];
+                      
+                      const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
+                      if (nextSection) {
+                        setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+                      }
+                    }}
                     searchValue={symptomFieldValue}
                     onSearchChange={setSymptomFieldValue}
                     onSearchSubmit={(value) => handleAddSymptom("Symptom", value)}
                     selectedGroup={selectedComplaintGroups[0] || null}
                     onGroupChange={(group) => toggleComplaintGroupSelection(group)}
-                    groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups].map((g) => ({ value: g, label: g }))}
+                    groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
                     selectedComplaints={selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '')}
                     onComplaintToggle={(complaint) => {
                       const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === complaint);
@@ -6888,11 +7207,6 @@ const handleMedicineSearch = async (searchTerm) => {
                       });
                     }}
                     onCreateGroup={() => openCreateGroupModal("Complaints")}
-                    onSettingsClick={() => {
-                      const checked = !enableSymptomPopup;
-                      setEnableSymptomPopup(checked);
-                      message.info(`Severity popup ${checked ? "enabled" : "disabled"}`);
-                    }}
                     onClearAll={() => {
                       setSelectedSymptoms([]);
                       setPrefilledObservations([]);
@@ -6900,7 +7214,6 @@ const handleMedicineSearch = async (searchTerm) => {
                       setSymptomSeverityData({});
                       message.success("All complaints cleared");
                     }}
-                    enableSymptomPopup={enableSymptomPopup}
                   />
                 )}
                   {getEmrSetting('findings', 'show') && (
@@ -6944,7 +7257,23 @@ const handleMedicineSearch = async (searchTerm) => {
                       ref={diagnosisRef}
                       isOpen={openSubSections.has("diagnosis")}
                       onToggle={() => toggleSubSection('diagnosis')}
-                      onClose={(e) => closeSubSection(e, 'diagnosis')}
+                      onClose={(e) => {
+                        closeSubSection(e, 'diagnosis');
+                        
+                        // Find next enabled accordion after diagnosis
+                        const sectionOrder = [
+                          { id: 'summary', setting: 'summary' },
+                          { id: 'medicines', setting: 'medicines' },
+                          { id: 'investigations', setting: 'diagnostics' },
+                          { id: 'advice', setting: 'advice' },
+                          { id: 'diagnostic-tests', setting: 'diagnostics' }
+                        ];
+                        
+                        const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
+                        if (nextSection) {
+                          setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+                        }
+                      }}
                       selectedDiagnosis={selectedDiagnosis}
                       onDiagnosisToggle={(diagnosis) => {
                         const id = diagnosis?.id ?? (diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || '');

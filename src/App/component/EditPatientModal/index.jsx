@@ -20,7 +20,7 @@ import {
 import TextArea from "antd/es/input/TextArea";
 import axios from "axios";
 import dayjs from "dayjs";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { patientPrefixes } from "../../utils/constants";
 
 const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBooking=true }) => {
@@ -30,9 +30,31 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   const [loading, setLoading] = useState(false);
   const [ageDisplay, setAgeDisplay] = useState("0");
   const [isAgeReadOnly, setIsAgeReadOnly] = useState(false);
-  
+  const isMountedRef = useRef(false);
+  const prevOpenRef = useRef(open);
+
   // Add state for print modal
   const [showPrintModal, setShowPrintModal] = useState(false);
+
+  // Track modal mount/unmount to prevent form calls on unmounted component
+  useEffect(() => {
+    // Mark as mounted on component mount
+    isMountedRef.current = true;
+
+    // Cleanup: mark as unmounted when component unmounts
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Separate effect to handle open state changes
+  useEffect(() => {
+    if (open && !prevOpenRef.current) {
+      // Modal was just opened
+      isMountedRef.current = true;
+    }
+    prevOpenRef.current = open;
+  }, [open]);
   const [patientData, setPatientData] = useState(null);
   const [tokenData, setTokenData] = useState(null); // Add state for token data
   const [fetchingToken, setFetchingToken] = useState(false); // Add loading state for token fetching
@@ -436,6 +458,9 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         // Set avatar if available
         setSelectedImage(data.avatar);
         
+        // Guard: Only update form if modal is still mounted
+        if (!isMountedRef.current) return;
+        
         if (data.dob) {
           // Calculate age from DOB
           const calculatedAge = calculateAge(data.dob);
@@ -485,6 +510,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   };
 
   useEffect(() => {
+    if (!open) return; // Only run when modal is open to avoid "not connected" warning
     if (patient) {
       fetchPatientDetails();
     } else {
@@ -595,7 +621,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                 <Form.Item name={"prefix"} label={"Prefix"}>
                   <Select placeholder="Prefix" allowClear>
                     {patientPrefixes?.map(({ label, value }) => (
-                      <Select.Option value={value}>{label}</Select.Option>
+                      <Select.Option key={value} value={value}>{label}</Select.Option>
                     ))}
                   </Select>
                 </Form.Item>
@@ -737,9 +763,9 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                   rules={[{ required: true, message: "Gender is required!" }]}
                 >
                   <Select className="w-100" placeholder={"Gender"}>
-                    <Select.Option value="male">Male</Select.Option>
-                    <Select.Option value="female">Female</Select.Option>
-                    <Select.Option value="others">
+                    <Select.Option key="male" value="male">Male</Select.Option>
+                    <Select.Option key="female" value="female">Female</Select.Option>
+                    <Select.Option key="others" value="others">
                       Prefer not to say
                     </Select.Option>
                   </Select>
@@ -946,7 +972,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       </Modal>
       
       {/* Add styles for thermal receipt */}
-      <style jsx>{`
+      <style>{`
         .thermal-receipt {
           width: 100%;
           max-width: 27mm;

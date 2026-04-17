@@ -52,40 +52,7 @@
   white-space: nowrap;
   flex-shrink: 0;
   position: relative;
-  padding-right: 28px;
-}
-
-/* Remove button on chip */
-.medical-history-chip-remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ef4444;
-  color: #ffffff;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
-  font-size: 12px;
-  font-weight: bold;
-  line-height: 1;
-  padding: 0;
-  z-index: 10;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: all 0.15s ease;
-}
-
-.medical-history-chip-remove:hover {
-  background: #dc2626;
-  transform: scale(1.1);
-}
-
-.medical-history-chip-remove:active {
-  transform: scale(0.95);
 }
 
 /* Search suggestions dropdown */

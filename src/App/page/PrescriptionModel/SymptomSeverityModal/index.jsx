@@ -372,7 +372,7 @@
 //         </div>
 //       </Modal>
       
-//       <style jsx>{`
+//       <style>{`
 //         .start-date {
 //           background-color: #1890ff !important;
 //           color: white !important;
@@ -811,7 +811,7 @@ const SymptomSeverityModal = ({
         </div>
       </Modal>
 
-      <style jsx>{`
+      <style>{`
         .calendar-date {
           display: flex;
           align-items: center;

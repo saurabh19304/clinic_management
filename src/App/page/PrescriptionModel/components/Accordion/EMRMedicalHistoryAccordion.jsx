@@ -149,18 +149,16 @@ const EMRMedicalHistoryAccordion = forwardRef(({
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
         {previewItems.map((item, index) => (
-          <span key={`${item}-${index}`} className="medical-history-collapsed-chip">
+          <span
+            key={`${item}-${index}`}
+            className="medical-history-collapsed-chip"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemoveChip?.(item);
+            }}
+            title="Click to remove"
+          >
             {item}
-            <button
-              className="medical-history-chip-remove"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveChip?.(item);
-              }}
-              title="Remove"
-            >
-              ×
-            </button>
           </span>
         ))}
       </div>

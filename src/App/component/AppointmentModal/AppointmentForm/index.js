@@ -1759,7 +1759,7 @@ export default function AppointmentForm({
         </div>
       </Modal>
       
-      <style jsx>{`
+      <style>{`
         .appointment-form-wrapper {
           display: flex;
           flex-direction: column;

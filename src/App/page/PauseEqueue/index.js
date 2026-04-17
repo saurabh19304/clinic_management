@@ -2338,29 +2338,27 @@ function PauseEqueue() {
             onChange={(key) => {
               setSelectedTab(key);
             }}
+            defaultActiveKey="1"
             activeKey={selectedTab}
-            defaultActiveKey="0"
-            size="large"
+            style={{ marginBottom: 16 }}
+            type="card"
+            className="mb-3"
             tabBarExtraContent={
-              <Button
-                onClick={() =>
-                  fetchQueue({
-                    date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                    date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                    doctor: selectedDoctor,
-                  })
-                }
-                loading={loadingQueue}
-                shape="circle"
-                type="primary"
-                icon={<RedoOutlined />}
-              />
+              !isMobile && (
+                <Badge
+                  count={selectedTab === "0" ? queue?.delayed?.length : selectedTab === "1" ? queue?.equeue?.length : queue?.accepted?.length}
+                  style={{
+                    backgroundColor: selectedTab === "0" ? "#ff4d4f" : selectedTab === "1" ? "#1890ff" : "#52c41a",
+                  }}
+                />
+              )
             }
-          >
-            <Tabs.TabPane tab="Delay" key={"0"} />
-            <Tabs.TabPane tab="Queue" key={"1"} />
-            <Tabs.TabPane tab="Done" key={"2"} />
-          </Tabs>
+            items={[
+              { label: "Delay", key: "0" },
+              { label: "Queue", key: "1" },
+              { label: "Done", key: "2" },
+            ]}
+          />
         )}
         
         {/* Refresh Button for Mobile */}
@@ -2385,7 +2383,7 @@ function PauseEqueue() {
         {/* Content Area - RESPONSIVE */}
         {loadingQueue ? (
           <div style={{ textAlign: 'center', padding: isMobile ? '30px 0' : '50px 0' }}>
-            <Spin size="large" tip="Loading queue data..." />
+            <Spin size="large"><span style={{ marginTop: 8, display: 'block' }}>Loading queue data...</span></Spin>
           </div>
         ) : (
           <>
@@ -2434,12 +2432,13 @@ function PauseEqueue() {
                   columns={getResponsiveColumns()}
                   loading={loadingQueue}
                   dataSource={
-                    selectedTab === "0" 
-                      ? queue?.delayed 
-                      : selectedTab === "1" 
-                        ? queue?.equeue 
+                    selectedTab === "0"
+                      ? queue?.delayed
+                      : selectedTab === "1"
+                        ? queue?.equeue
                         : queue?.accepted
                   }
+                  rowKey="id"
                   pagination={false}
                   rowClassName={(record, index) => {
                     // Apply different classes based on appointment type and booking type
@@ -2592,7 +2591,7 @@ function PauseEqueue() {
             
             {ehrModal.filesLoading ? (
               <div style={{ textAlign: 'center', padding: '20px' }}>
-                <Spin tip="Loading files..." />
+                <Spin><span style={{ marginTop: 8, display: 'block' }}>Loading files...</span></Spin>
               </div>
             ) : ehrModal.allUploadedFiles.length > 0 ? (
               <div className="uploaded-files-list">
@@ -2814,7 +2813,7 @@ function PauseEqueue() {
       )}
       
       {/* Add custom styles for mobile view - RESPONSIVE */}
-      <style jsx>{`
+      <style>{`
         .th-bg-slot {
           background-color: #e6f7ff !important; /* Light blue background for SLOT appointments */
         }

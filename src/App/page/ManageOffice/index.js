@@ -1264,7 +1264,7 @@
 //         </Tabs>
 //       </Modal>
 
-//       <style jsx>{`
+//       <style>{`
 //         .detail-list {
 //           display: flex;
 //           flex-direction: column;
@@ -2034,6 +2034,7 @@ function ManageOffice() {
           columns={columns}
           loading={branchLoading}
           dataSource={officeMembers}
+          rowKey="id"
           pagination={{
             pageSize: pageSize,
             total: officeMembers.length, // Use filtered count
@@ -2592,6 +2593,7 @@ function ManageOffice() {
               ]}
               loading={invitationLoading}
               dataSource={invitedDoctorList}
+              rowKey="id"
               pagination={{
                 showSizeChanger: false,
                 defaultPageSize: 5,
@@ -2609,6 +2611,7 @@ function ManageOffice() {
               loading={invitationLoading}
               columns={columnsOfInvitation}
               dataSource={invitedDoctorList}
+              rowKey="id"
               pagination={{
                 showSizeChanger: false,
                 defaultPageSize: 5,
@@ -2625,6 +2628,7 @@ function ManageOffice() {
               loading={invitationLoading}
               columns={columnsOfInvitation}
               dataSource={invitedDoctorList}
+              rowKey="id"
               pagination={{
                 showSizeChanger: false,
                 defaultPageSize: 5,
@@ -2638,7 +2642,7 @@ function ManageOffice() {
         </Tabs>
       </Modal>
 
-      <style jsx>{`
+      <style>{`
         .detail-list {
           display: flex;
           flex-direction: column;

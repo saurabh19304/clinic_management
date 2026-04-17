@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
-import { MinusOutlined } from "@ant-design/icons";
+import { CloseOutlined } from "@ant-design/icons";
 import "./EMRCreateGroupModal.css";
 
 const EMRCreateGroupModal = ({
@@ -46,7 +46,7 @@ const EMRCreateGroupModal = ({
           <Button
             className="emr-create-group-close-btn"
             shape="circle"
-            icon={<MinusOutlined />}
+            icon={<CloseOutlined />}
             onClick={handleClose}
             aria-label="Close"
           />
