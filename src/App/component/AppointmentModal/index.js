@@ -7,7 +7,7 @@ import {
   SearchOutlined,
   UserOutlined,
   YoutubeFilled,
-} from '@ant-design/icons';
+} from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -21,22 +21,22 @@ import {
   Tabs,
   message,
   notification,
-} from 'antd';
-import React, { useEffect, useState } from 'react';
-import PatientForm from './PatientForm';
-import './index.css';
-import AppointmentForm from './AppointmentForm';
-import MyDesktop from '../UtilComponents/MyDesktop';
-import axios from 'axios';
-import TabPane from 'antd/es/tabs/TabPane';
-import { useNavigate } from 'react-router-dom';
+} from "antd";
+import React, { useEffect, useState } from "react";
+import PatientForm from "./PatientForm";
+import "./index.css";
+import AppointmentForm from "./AppointmentForm";
+import MyDesktop from "../UtilComponents/MyDesktop";
+import axios from "axios";
+import TabPane from "antd/es/tabs/TabPane";
+import { useNavigate } from "react-router-dom";
 
 export default function AppointmentModal({ modalVisible, closeModal }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [patientDetails, setPatientDetails] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [searchText, setSearchText] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState();
   const [patientList, setPatientList] = useState([]);
@@ -44,40 +44,40 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
   const [activeStep, setActiveStep] = useState(0);
 
   // States for patient search persistence
-  const [searchContact, setSearchContact] = useState('');
-  const [searchName, setSearchName] = useState('');
+  const [searchContact, setSearchContact] = useState("");
+  const [searchName, setSearchName] = useState("");
   const [patientSearchList, setPatientSearchList] = useState([]);
   const [patientSearchLoading, setPatientSearchLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('1');
+  const [activeTab, setActiveTab] = useState("1");
 
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchDoctors({ roles: '4,7' });
+    fetchDoctors({ roles: "4,7" });
   }, []);
 
   const handleButtonClick = () => {
     // Switch to the second tab when the button is clicked
-    setActiveTab('2');
+    setActiveTab("2");
   };
 
   const handleClose = () => {
     setCurrentStep(0);
     closeModal();
-    setSearch('');
+    setSearch("");
     setSelectedPatient(false);
     setPatientList(false);
     setPatientDetails(null);
     setSelectedDoctor();
     setActiveStep(0);
     // Reset search states
-    setSearchContact('');
-    setSearchName('');
+    setSearchContact("");
+    setSearchName("");
     setPatientSearchList([]);
     setPatientSearchLoading(false);
   };
-
+  
   const handleSearchPatient = (params = {}) => {
     if (search?.length > 0) {
       setPatientLoading(true);
@@ -88,19 +88,15 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           setSearchText(search);
         })
         .catch((err) => {
-          message.error({
-            content: err?.response?.data?.message ?? 'Something went wrong!',
-            key: 'patientSearchErr',
-          });
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
         })
         .finally(() => {
           setPatientLoading(false);
         });
     } else {
-      message.error({
-        content: 'Search cannot be empty',
-        key: 'patientSearchErr',
-      });
+      message.error("Search cannot be empty");
     }
   };
 
@@ -111,15 +107,12 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         setDoctors(res?.data);
       })
       .catch((err) => {
-        message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
-          key: 'fetchDoctorsErr',
-        });
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
       });
   };
-
+  
   const [doctorLoading, setDoctorLoading] = useState({ show: false, id: null });
-
+  
   const handleSelectDoctor = (doctor) => {
     setDoctorLoading({
       show: true,
@@ -144,9 +137,9 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
               <div>
                 <div>No charges defined for this doctor!</div>
                 <Button
-                  className='mt-3'
+                  className="mt-3"
                   icon={<PlusOutlined />}
-                  type='primary'
+                  type="primary"
                   onClick={() => {
                     closeModal();
                     navigate(`/config/doctor-profile/profession-fees`);
@@ -160,10 +153,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         }
       })
       .catch((err) => {
-        message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
-          key: 'fetchDoctorsErr',
-        });
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
       })
       .finally(() => {
         setDoctorLoading({
@@ -224,59 +214,62 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
       case 1:
         return (
           <div>
-            <div className='th-16 th-fw-500 mb-2'>Select Doctor</div>
+            <div className="th-16 th-fw-500 mb-2">Select Doctor</div>
             {doctors?.length > 0 ? (
               doctors?.map((each) => {
-                let avatar = each?.user?.name?.split(' ');
+                let avatar = each?.user?.name?.split(" ");
                 return (
                   <Row
                     key={each?.id}
-                    className='mb-2 p-2 border th-br-5 th-pointer w-100'
+                    className="mb-2 p-2 border th-br-5 th-pointer w-100"
                     onClick={() => handleSelectDoctor(each)}
-                    justify={'space-between'}
-                    align={'middle'}
+                    justify={"space-between"}
+                    align={"middle"}
                   >
                     <Space>
-                      <Avatar className='mr-2' src={each?.user?.avatar}>
+                      <Avatar className="mr-2" src={each?.user?.avatar}>
                         {!each?.user?.avatar &&
                           [
                             avatar[0]?.substring(0, 1)?.toUpperCase(),
                             avatar[avatar.length - 1]
                               ?.substring(0, 1)
-                              ?.toUpperCase() ?? '',
-                          ]?.join('')}
+                              ?.toUpperCase() ?? "",
+                          ]?.join("")}
                       </Avatar>
-                      <div className=''>
-                        <div className=''>Dr. {each?.registration?.name}</div>
-                        <div className='th-12'>{each?.user?.contact}</div>
+                      <div className="">
+                        <div className="">
+                          Dr. {each?.registration?.name}
+                        </div>
+                        <div className="th-12">{each?.user?.contact}</div>
                       </div>
                     </Space>
-                    {doctorLoading?.show && each?.id === doctorLoading?.id ? (
+                    {doctorLoading?.show &&
+                    each?.id === doctorLoading?.id ? (
                       <LoadingOutlined
-                        className='th-primary'
-                        style={{ fontSize: '20px' }}
+                        className="th-primary"
+                        style={{ fontSize: "20px" }}
                       />
                     ) : (
                       <RightCircleFilled
-                        className='th-primary'
-                        style={{ fontSize: '20px' }}
+                        className="th-primary"
+                        style={{ fontSize: "20px" }}
                       />
                     )}
                   </Row>
                 );
               })
             ) : (
-              <Empty description='No doctors in branch' />
+              <Empty description="No doctors in branch" />
             )}
           </div>
         );
       case 2:
         return (
           <div
-            className='th-hidden-scrollbar'
+            className="th-hidden-scrollbar"
             style={{
-              maxHeight: '490px',
-              overflowY: 'scroll',
+              maxHeight: "490px",
+              overflowY: "scroll",
             }}
           >
             <AppointmentForm
@@ -290,35 +283,38 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
         return null;
     }
   };
-
+  
   return (
     <React.Fragment>
-      <div className=''>
+      <div className="">
         <Modal
           open={modalVisible}
           closable={null}
           style={{
-            top: '20px',
+            top: "20px",
           }}
           closeIcon={
             <CloseCircleOutlined
-              style={{ fontSize: '25px' }}
+              style={{ fontSize: "25px" }}
               onClick={handleClose}
             />
           }
           title={
             <div>
               {activeStep > 0 && (
-                <LeftOutlined className='mr-2' onClick={handleBackStep} />
+                <LeftOutlined
+                  className="mr-2"
+                  onClick={handleBackStep}
+                />
               )}
               Add Appointment
-              <div style={{ fontSize: '14px', marginTop: '5px' }} className=''>
+              <div style={{ fontSize: "14px", marginTop: "5px" }} className="">
                 <a
-                  href='https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s'
-                  target='__blank'
-                  className=''
+                  href="https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s"
+                  target="__blank"
+                  className=""
                 >
-                  <YoutubeFilled className='' style={{ color: '#FE0000' }} />{' '}
+                  <YoutubeFilled className="" style={{ color: "#FE0000" }} />{" "}
                   Need Help?
                 </a>
               </div>
@@ -327,16 +323,16 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
           footer={null}
           width={window.innerWidth > 700 ? 700 : window.innerWidth - 10}
           centered={false}
-          className='th-full-screen-modal'
+          className="th-full-screen-modal"
         >
-          <div style={{ marginBottom: '20px' }}>
+          <div style={{ marginBottom: "20px" }}>
             <Steps
               current={activeStep}
               items={stepItems}
-              size='small'
-              direction='horizontal'
-              status={doctorLoading.show ? 'process' : 'process'}
-              style={{ marginBottom: '10px' }}
+              size="small"
+              direction="horizontal"
+              status={doctorLoading.show ? "process" : "process"}
+              style={{ marginBottom: "10px" }}
             />
           </div>
           {renderStepContent()}

@@ -1,3 +1,4 @@
+
 import {
   PhoneOutlined,
   RightCircleFilled,
@@ -9,7 +10,7 @@ import {
   CalendarOutlined,
   CalculatorOutlined,
   IdcardOutlined,
-} from '@ant-design/icons';
+} from "@ant-design/icons";
 import {
   Avatar,
   Button,
@@ -29,22 +30,22 @@ import {
   Modal,
   Card,
   Divider,
-} from 'antd';
-import TextArea from 'antd/es/input/TextArea';
-import React, { useEffect, useRef, useState } from 'react';
-import { useData } from '../../../../context/data-context';
-import { useAuth } from '../../../../context/auth-context';
-import axios from 'axios';
-import dayjs from 'dayjs';
-import { patientPrefixes } from '../../../utils/constants';
-import { set } from 'lodash';
+} from "antd";
+import TextArea from "antd/es/input/TextArea";
+import React, { useEffect, useRef, useState } from "react";
+import { useData } from "../../../../context/data-context";
+import { useAuth } from "../../../../context/auth-context";
+import axios from "axios";
+import dayjs from "dayjs";
+import { patientPrefixes } from "../../../utils/constants";
+import { set } from "lodash";
 
 export default function PatientForm({
   setPatientDetails,
   contact,
-  searchContact = '',
+  searchContact = "",
   setSearchContact = () => {},
-  searchName = '',
+  searchName = "",
   setSearchName = () => {},
   patientList = [],
   setPatientList = () => {},
@@ -60,20 +61,20 @@ export default function PatientForm({
   const authData = useAuth();
   const storedData = dataValue?.dataState;
   const currUserData = authData?.currUser;
-  const [medicalHistoryInput, setMedicalHistoryInput] = useState('');
+  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   // Remove local patient list states as they're now passed as props
   const [newPatientForm, setNewPatientForm] = useState(false);
   const [cityOptions, setCityOptions] = useState([]);
   const [loadingCities, setLoadingCities] = useState(false);
-  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedCity, setSelectedCity] = useState("");
   const [calculatedAge, setCalculatedAge] = useState(null);
   const [isAgeFromDob, setIsAgeFromDob] = useState(false);
-  const [ageDisplayValue, setAgeDisplayValue] = useState('0');
+  const [ageDisplayValue, setAgeDisplayValue] = useState("0");
   const [isAgeFieldFocused, setIsAgeFieldFocused] = useState(false);
   // New state for search mode
-  const [searchMode, setSearchMode] = useState('contact'); // "contact", "name", "both", or "uhid"
+  const [searchMode, setSearchMode] = useState("contact"); // "contact", "name", "both", or "uhid"
   // New state for UHID search
-  const [searchUhid, setSearchUhid] = useState('');
+  const [searchUhid, setSearchUhid] = useState("");
 
   const isABHAVerified = (patient) => {
     const flagCandidates = [
@@ -89,7 +90,7 @@ export default function PatientForm({
     ];
 
     const explicitFlag = flagCandidates.find(
-      (value) => value !== undefined && value !== null,
+      (value) => value !== undefined && value !== null
     );
 
     if (explicitFlag !== undefined) {
@@ -98,7 +99,7 @@ export default function PatientForm({
 
     return statusCandidates.some(
       (status) =>
-        typeof status === 'string' && status.toLowerCase() === 'verified',
+        typeof status === "string" && status.toLowerCase() === "verified"
     );
   };
 
@@ -107,41 +108,38 @@ export default function PatientForm({
     if (!fullName || typeof fullName !== 'string') {
       return { first_name: '', middle_name: '', last_name: '' };
     }
-
+    
     // Trim and split by whitespace
     const nameParts = fullName.trim().split(/\s+/);
-
+    
     if (nameParts.length === 0) {
       return { first_name: '', middle_name: '', last_name: '' };
     }
-
+    
     if (nameParts.length === 1) {
       // Only one word - put it in first name
       return {
         first_name: nameParts[0].toUpperCase(),
         middle_name: '',
-        last_name: '',
+        last_name: ''
       };
     } else if (nameParts.length === 2) {
       // Two words - first and last name
       return {
         first_name: nameParts[0].toUpperCase(),
         middle_name: '',
-        last_name: nameParts[1].toUpperCase(),
+        last_name: nameParts[1].toUpperCase()
       };
     } else {
       // Three or more words - first, middle (all middle words), and last name
       const first_name = nameParts[0].toUpperCase();
       const last_name = nameParts[nameParts.length - 1].toUpperCase();
-      const middle_name = nameParts
-        .slice(1, nameParts.length - 1)
-        .join(' ')
-        .toUpperCase();
-
+      const middle_name = nameParts.slice(1, nameParts.length - 1).join(' ').toUpperCase();
+      
       return {
         first_name,
         middle_name,
-        last_name,
+        last_name
       };
     }
   };
@@ -159,21 +157,18 @@ export default function PatientForm({
     if (!dob) {
       setCalculatedAge(null);
       setIsAgeFromDob(false);
-      setAgeDisplayValue('0');
+      setAgeDisplayValue("0");
       formRef.setFieldsValue({ age: 0 });
       return;
     }
-
+    
     const birthDate = dayjs(dob);
     const today = dayjs();
-
+    
     let years = today.diff(birthDate, 'year');
     let months = today.diff(birthDate, 'month') % 12;
-    let days = today.diff(
-      birthDate.add(years, 'year').add(months, 'month'),
-      'day',
-    );
-
+    let days = today.diff(birthDate.add(years, 'year').add(months, 'month'), 'day');
+    
     // Adjust for negative days
     if (days < 0) {
       months--;
@@ -182,12 +177,9 @@ export default function PatientForm({
         months = 11;
       }
       // Recalculate days with adjusted months
-      days = today.diff(
-        birthDate.add(years, 'year').add(months, 'month'),
-        'day',
-      );
+      days = today.diff(birthDate.add(years, 'year').add(months, 'month'), 'day');
     }
-
+    
     // Create display value in "X Years, Y Months, Z Days" format
     const parts = [];
     if (years > 0) {
@@ -199,33 +191,30 @@ export default function PatientForm({
     if (days > 0 || (years === 0 && months === 0)) {
       parts.push(`${days}D`);
     }
-
+    
     const displayValue = parts.join(' ');
-
+    
     setAgeDisplayValue(displayValue);
     setCalculatedAge({ years, months, days });
     setIsAgeFromDob(true);
-
+    
     // Store numeric value for form submission (years + months/12 + days/365)
-    const numericValue = years + months / 12 + days / 365;
+    const numericValue = years + (months / 12) + (days / 365);
     formRef.setFieldsValue({ age: numericValue });
   };
 
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     setAvatar(file);
-    let allowedExtension = ['image/jpeg', 'image/jpg', 'image/png'];
+    let allowedExtension = ["image/jpeg", "image/jpg", "image/png"];
     let imgType = event.target?.files[0]?.type;
     if (allowedExtension.indexOf(imgType) === -1) {
-      message.error({
-        content: 'Only image(.jpeg, .jpg, .png) is acceptable!',
-        id: 'fileExtErr',
-      });
+      message.error("Only image(.jpeg, .jpg, .png) is acceptable!");
       return;
     }
     setSelectedImage(URL.createObjectURL(file));
   };
-
+  
   const onSubmit = (values) => {
     const { selectedBranch } = storedData;
     setLoading(true);
@@ -233,7 +222,7 @@ export default function PatientForm({
       ...values,
       medical_history: medicalHistory,
       branch: selectedBranch,
-      dob: values.dob ? dayjs(values.dob).format('YYYY-MM-DD') : null,
+      dob: values.dob ? dayjs(values.dob).format("YYYY-MM-DD") : null,
       // Ensure age is a number
       age: values.age ? parseFloat(values.age) : 0,
       // Include additional_contact in payload
@@ -247,21 +236,18 @@ export default function PatientForm({
       }
     }
     if (avatar) {
-      formData.append('avatar', avatar, avatar.name);
+      formData.append("avatar", avatar, avatar.name);
     }
     axios
-      .post('/apiV1/clinic-patient/', formData)
+      .post("/apiV1/clinic-patient/", formData)
       .then((res) => {
         setPatientDetails(res?.data);
         formRef.resetFields();
         // handleNext();
       })
       .catch((err) => {
-        message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
-          key: 'formSubmitErr',
-        });
-        console.log(err, 'err');
+        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        console.log(err, "err");
       })
       .finally(() => {
         setLoading(false);
@@ -270,80 +256,60 @@ export default function PatientForm({
 
   const handleSearchPatient = (params = {}) => {
     // Check if we have at least one search parameter
-    if (
-      searchContact?.length > 0 ||
-      searchName?.length > 0 ||
-      searchUhid?.length > 0
-    ) {
+    if (searchContact?.length > 0 || searchName?.length > 0 || searchUhid?.length > 0) {
       setPatientLoading(true);
       // Build the search parameters based on what's provided
       const searchParams = {};
-
+      
       if (searchContact?.length > 0) {
         searchParams.contact = searchContact;
         searchParams.additional_contact = searchContact;
       }
-
+      
       if (searchName?.length > 0) {
         searchParams.search = searchName;
       }
-
+      
       if (searchUhid?.length > 0) {
         searchParams.uhid = searchUhid;
       }
-
+      
       // Include any additional params passed to the function
       Object.assign(searchParams, params);
-
+      
       axios
         .get(`/apiV1/patient-basic-info/`, { params: searchParams })
         .then((res) => {
           setPatientList(res?.data?.result);
         })
         .catch((err) => {
-          message.error({
-            content: err?.response?.data?.message ?? 'Something went wrong!',
-            key: 'patientInfoErr',
-          });
+          message.error(
+            err?.response?.data?.message ?? "Something went wrong!"
+          );
         })
         .finally(() => {
           setPatientLoading(false);
         });
     } else {
-      message.error({
-        content:
-          'Please enter a mobile number, patient name, or UHID to search',
-        key: 'patientInfoErr',
-      });
+      message.error("Please enter a mobile number, patient name, or UHID to search");
     }
   };
 
   useEffect(() => {
     if (searchContact?.length === 10) {
-      handleSearchPatient({
-        contact: searchContact,
-        additional_contact: searchContact,
-      });
-    } else if (
-      searchContact?.length === 0 &&
-      searchName?.length === 0 &&
-      searchUhid?.length === 0
-    ) {
+      handleSearchPatient({ contact: searchContact, additional_contact: searchContact });
+    } else if (searchContact?.length === 0 && searchName?.length === 0 && searchUhid?.length === 0) {
       setPatientList([]);
     }
   }, [searchContact]);
-
+  
   useEffect(() => {
     if (searchName?.length > 0) {
       const timeoutId = setTimeout(() => {
         handleSearchPatient({ search: searchName });
       }, 300); // Debounce search by 300ms
       return () => clearTimeout(timeoutId);
-    } else if (
-      searchName?.length === 0 &&
-      searchContact?.length === 0 &&
-      searchUhid?.length === 0
-    ) {
+    } else if (searchName?.length === 0 && searchContact?.length === 0 && searchUhid?.length === 0) {
       setPatientList([]);
     }
   }, [searchName]);
@@ -355,11 +321,7 @@ export default function PatientForm({
         handleSearchPatient({ uhid: searchUhid });
       }, 300); // Debounce search by 300ms
       return () => clearTimeout(timeoutId);
-    } else if (
-      searchUhid?.length === 0 &&
-      searchContact?.length === 0 &&
-      searchName?.length === 0
-    ) {
+    } else if (searchUhid?.length === 0 && searchContact?.length === 0 && searchName?.length === 0) {
       setPatientList([]);
     }
   }, [searchUhid]);
@@ -368,13 +330,10 @@ export default function PatientForm({
     const fetchCities = async () => {
       setLoadingCities(true);
       try {
-        const response = await axios.get('/apiV1/clinic-patient-city/');
+        const response = await axios.get("/apiV1/clinic-patient-city/");
         setCityOptions(response.data?.result || []);
       } catch (error) {
-        message.error({
-          content: 'Failed to fetch cities',
-          key: 'fetchCityErr',
-        });
+        message.error("Failed to fetch cities");
       } finally {
         setLoadingCities(false);
       }
@@ -391,32 +350,27 @@ export default function PatientForm({
   return (
     <React.Fragment>
       {newPatientForm ? (
-        <Card
+        <Card 
           title={
-            <div className='d-flex align-items-center'>
-              <UserOutlined className='me-1' />
-              <span className='mobile-card-title'>New Patient</span>
+            <div className="d-flex align-items-center">
+              <UserOutlined className="me-1" />
+              <span className="mobile-card-title">New Patient</span>
             </div>
           }
           extra={
-            <Button
-              type='text'
+            <Button 
+              type="text" 
               icon={<LeftOutlined />}
               onClick={() => {
                 const formValues = formRef.getFieldsValue();
-                const hasFormData = Object.values(formValues).some(
-                  (value) =>
-                    value !== undefined &&
-                    value !== null &&
-                    value !== '' &&
-                    value !== 0,
+                const hasFormData = Object.values(formValues).some(value => 
+                  value !== undefined && value !== null && value !== "" && value !== 0
                 );
 
                 if (hasFormData || selectedImage || medicalHistory.length > 0) {
                   Modal.confirm({
                     title: 'Discard Changes?',
-                    content:
-                      'Are you sure you want to go back? All entered information will be lost.',
+                    content: 'Are you sure you want to go back? All entered information will be lost.',
                     okText: 'Yes, Go Back',
                     cancelText: 'Stay Here',
                     onOk: () => {
@@ -426,10 +380,10 @@ export default function PatientForm({
                       setSelectedImage(null);
                       setAvatar(null);
                       setMedicalHistory([]);
-                      setSelectedCity('');
+                      setSelectedCity("");
                       setCalculatedAge(null);
                       setIsAgeFromDob(false);
-                      setAgeDisplayValue('0');
+                      setAgeDisplayValue("0");
                     },
                   });
                 } else {
@@ -439,67 +393,67 @@ export default function PatientForm({
                   setSelectedImage(null);
                   setAvatar(null);
                   setMedicalHistory([]);
-                  setSelectedCity('');
+                  setSelectedCity("");
                   setCalculatedAge(null);
                   setIsAgeFromDob(false);
-                  setAgeDisplayValue('0');
+                  setAgeDisplayValue("0");
                 }
               }}
-              className='mobile-back-button'
+              className="mobile-back-button"
             >
-              <span className='mobile-back-text'>Back</span>
+              <span className="mobile-back-text">Back</span>
             </Button>
           }
-          className='patient-form-card'
+          className="patient-form-card"
         >
           <Form
             onFinish={(values) => {
               onSubmit(values);
             }}
             form={formRef}
-            id='patientForm'
-            layout='vertical'
+            id="patientForm"
+            layout="vertical"
             initialValues={{
               contact: contact,
               age: 0,
             }}
           >
-            <div className='patient-form-section'>
-              <h4 className='form-section-title'>
-                <UserOutlined className='me-1' />
+            <div className="patient-form-section">
+              <h4 className="form-section-title">
+                <UserOutlined className="me-1" />
                 <span>Personal</span>
               </h4>
-
+              
               <Row gutter={[8, 12]}>
                 <Col xs={24} md={6}>
-                  <div className='avatar-upload-section'>
-                    <div className='text-center mb-2'>
+                  <div className="avatar-upload-section">
+                    <div className="text-center mb-2">
                       {selectedImage ? (
-                        <Avatar shape='square' src={selectedImage} size={80} />
+                        <Avatar shape="square" src={selectedImage} size={80} />
                       ) : (
                         <Avatar
-                          shape='square'
+                          shape="square"
                           icon={<UserOutlined />}
                           size={80}
-                          className='avatar-placeholder'
+                          className="avatar-placeholder"
                         />
                       )}
                     </div>
-                    <div className='text-center'>
+                    <div className="text-center">
                       {!selectedImage ? (
                         <>
                           <label
-                            htmlFor='profile'
-                            role='button'
-                            className='ant-btn ant-btn-primary ant-btn-sm px-2 py-1 text-white'
+                            htmlFor="profile"
+                            role="button"
+                            className="ant-btn ant-btn-primary ant-btn-sm px-2 py-1 text-white"
                           >
                             Upload
                           </label>
                           <input
-                            id='profile'
-                            className='d-none'
-                            type='file'
-                            accept='image/png, image/jpg, image/jpeg'
+                            id="profile"
+                            className="d-none"
+                            type="file"
+                            accept="image/png, image/jpg, image/jpeg"
                             onChange={handlePhotoChange}
                           />
                         </>
@@ -509,8 +463,8 @@ export default function PatientForm({
                             e.preventDefault();
                             setSelectedImage(null);
                           }}
-                          type='default'
-                          size='small'
+                          type="default"
+                          size="small"
                           danger
                         >
                           Remove
@@ -519,77 +473,65 @@ export default function PatientForm({
                     </div>
                   </div>
                 </Col>
-
+                
                 <Col xs={24} md={18}>
                   <Row gutter={[8, 12]}>
                     <Col xs={24} sm={6}>
-                      <Form.Item
-                        name={'prefix'}
-                        label={'Prefix'}
-                        className='compact-form-item'
-                      >
-                        <Select placeholder='Select' allowClear size='middle'>
+                      <Form.Item name={"prefix"} label={"Prefix"} className="compact-form-item">
+                        <Select placeholder="Select" allowClear size="middle">
                           {patientPrefixes?.map(({ label, value }) => (
-                            <Select.Option key={value} value={value}>
-                              {label}
-                            </Select.Option>
+                            <Select.Option key={value} value={value}>{label}</Select.Option>
                           ))}
                         </Select>
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={18}>
                       <Form.Item
-                        name={'first_name'}
-                        label={'First Name'}
+                        name={"first_name"}
+                        label={"First Name"}
                         normalize={(value) => value?.toUpperCase()}
                         rules={[
-                          {
-                            required: true,
-                            message: 'First name is required!',
-                          },
+                          { required: true, message: "First name is required!" },
                           {
                             pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                            message:
-                              'Only letters, spaces, and special characters are allowed!',
+                            message: "Only letters, spaces, and special characters are allowed!",
                           },
                         ]}
-                        className='compact-form-item'
+                        className="compact-form-item"
                       >
-                        <Input placeholder='First name' size='middle' />
+                        <Input placeholder="First name" size="middle" />
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
                       <Form.Item
-                        name={'middle_name'}
-                        label={'Middle Name'}
+                        name={"middle_name"}
+                        label={"Middle Name"}
                         normalize={(value) => value?.toUpperCase()}
                         rules={[
                           {
                             pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                            message:
-                              'Only letters, spaces, and special characters are allowed!',
+                            message: "Only letters, spaces, and special characters are allowed!",
                           },
                         ]}
-                        className='compact-form-item'
+                        className="compact-form-item"
                       >
-                        <Input placeholder='Middle name' size='middle' />
+                        <Input placeholder="Middle name" size="middle" />
                       </Form.Item>
                     </Col>
                     <Col xs={24} sm={12}>
                       <Form.Item
-                        name={'last_name'}
-                        label={'Last Name'}
+                        name={"last_name"}
+                        label={"Last Name"}
                         normalize={(value) => value?.toUpperCase()}
                         rules={[
                           {
                             pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                            message:
-                              'Only letters, spaces, and special characters are allowed!',
+                            message: "Only letters, spaces, and special characters are allowed!",
                           },
                         ]}
-                        className='compact-form-item'
+                        className="compact-form-item"
                       >
-                        <Input placeholder='Last name' size='middle' />
+                        <Input placeholder="Last name" size="middle" />
                       </Form.Item>
                     </Col>
                   </Row>
@@ -597,69 +539,57 @@ export default function PatientForm({
               </Row>
             </div>
 
-            <Divider className='form-divider' />
+            <Divider className="form-divider" />
 
-            <div className='patient-form-section'>
-              <h4 className='form-section-title'>
-                <CalendarOutlined className='me-1' />
+            <div className="patient-form-section">
+              <h4 className="form-section-title">
+                <CalendarOutlined className="me-1" />
                 <span>Details</span>
               </h4>
-
+              
               <Row gutter={[8, 12]}>
                 <Col xs={24} sm={12} md={8}>
-                  <Form.Item
-                    name={'dob'}
-                    label={'DOB (Optional)'}
-                    className='compact-form-item'
+                  <Form.Item 
+                    name={"dob"} 
+                    label={"DOB (Optional)"}
+                    className="compact-form-item"
                     rules={[
                       ({ getFieldValue }) => ({
                         validator(_, value) {
-                          if (
-                            value &&
-                            dayjs(value).isAfter(dayjs().startOf('day'))
-                          ) {
-                            return Promise.reject(
-                              new Error(
-                                'Date of Birth cannot be in the future!',
-                              ),
-                            );
+                          if (value && dayjs(value).isAfter(dayjs().startOf('day'))) {
+                            return Promise.reject(new Error('Date of Birth cannot be in the future!'));
                           }
                           return Promise.resolve();
                         },
                       }),
                     ]}
                   >
-                    <DatePicker
-                      format={'YYYY-MM-DD'}
-                      style={{ width: '100%' }}
-                      size='middle'
+                    <DatePicker 
+                      format={"YYYY-MM-DD"} 
+                      style={{ width: "100%" }} 
+                      size="middle"
                       disabledDate={disableFutureDates}
                       onChange={(date) => {
                         calculateAge(date);
                       }}
-                      placeholder='Select DOB'
+                      placeholder="Select DOB"
                     />
                   </Form.Item>
                 </Col>
-
+                
                 <Col xs={24} sm={12} md={8}>
                   {/* Hidden field for form validation and submission */}
                   <Form.Item
-                    name='age'
+                    name="age"
                     rules={[
-                      {
-                        required: true,
-                        message: 'Age is required!',
+                      { 
+                        required: true, 
+                        message: "Age is required!" 
                       },
                       {
                         validator: (_, value) => {
-                          if (
-                            value &&
-                            (isNaN(value) || value < 0 || value > 150)
-                          ) {
-                            return Promise.reject(
-                              new Error('Please enter a valid age'),
-                            );
+                          if (value && (isNaN(value) || value < 0 || value > 150)) {
+                            return Promise.reject(new Error('Please enter a valid age'));
                           }
                           return Promise.resolve();
                         },
@@ -669,28 +599,24 @@ export default function PatientForm({
                   >
                     <Input />
                   </Form.Item>
-
+                  
                   {/* Visible input for display */}
                   <div>
-                    <label className='ant-form-item-label'>
+                    <label className="ant-form-item-label">
                       <span>Age *</span>
                     </label>
-                    <Input
-                      style={{ width: '100%' }}
-                      size='middle'
-                      placeholder={isAgeFromDob ? 'Auto' : 'Enter age'}
-                      value={
-                        isAgeFieldFocused && ageDisplayValue === '0'
-                          ? ''
-                          : ageDisplayValue
-                      }
+                    <Input 
+                      style={{ width: "100%" }} 
+                      size="middle"
+                      placeholder={isAgeFromDob ? "Auto" : "Enter age"}
+                      value={isAgeFieldFocused && ageDisplayValue === "0" ? "" : ageDisplayValue}
                       disabled={isAgeFromDob}
-                      addonAfter={isAgeFromDob ? '' : 'yrs'}
+                      addonAfter={isAgeFromDob ? "" : "yrs"}
                       onFocus={() => {
                         if (!isAgeFromDob) {
                           setIsAgeFieldFocused(true);
-                          if (ageDisplayValue === '0') {
-                            setAgeDisplayValue('');
+                          if (ageDisplayValue === "0") {
+                            setAgeDisplayValue("");
                           }
                         }
                       }}
@@ -700,17 +626,13 @@ export default function PatientForm({
                         const parts = value.split('.');
                         if (parts.length > 2) return;
                         const numericValue = parseFloat(value);
-                        if (
-                          !isNaN(numericValue) &&
-                          numericValue >= 0 &&
-                          numericValue <= 150
-                        ) {
+                        if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 150) {
                           setAgeDisplayValue(value);
                           formRef.setFieldsValue({ age: numericValue });
                           formRef.setFieldsValue({ dob: null });
                           setCalculatedAge(null);
                         } else if (value === '') {
-                          setAgeDisplayValue('');
+                          setAgeDisplayValue("");
                           formRef.setFieldsValue({ age: null });
                         }
                       }}
@@ -719,15 +641,9 @@ export default function PatientForm({
                         if (isAgeFromDob) return;
                         const value = e.target.value;
                         const numericValue = parseFloat(value);
-                        if (
-                          !isNaN(numericValue) &&
-                          numericValue >= 0 &&
-                          numericValue <= 150
-                        ) {
+                        if (!isNaN(numericValue) && numericValue >= 0 && numericValue <= 150) {
                           const years = Math.floor(numericValue);
-                          const months = Math.round(
-                            (numericValue - years) * 12,
-                          );
+                          const months = Math.round((numericValue - years) * 12);
                           let displayText = `${years}Y`;
                           if (months > 0) {
                             displayText += ` ${months}M`;
@@ -735,161 +651,162 @@ export default function PatientForm({
                           setAgeDisplayValue(displayText);
                           formRef.setFieldsValue({ age: numericValue });
                         } else if (value === '' || value === undefined) {
-                          setAgeDisplayValue('0');
+                          setAgeDisplayValue("0");
                           formRef.setFieldsValue({ age: 0 });
                         }
                       }}
                     />
                     {isAgeFromDob && calculatedAge && (
-                      <div className='age-source-indicator'>
-                        <CalculatorOutlined className='me-1' />
+                      <div className="age-source-indicator">
+                        <CalculatorOutlined className="me-1" />
                         <small>From DOB</small>
                       </div>
                     )}
                   </div>
                 </Col>
-
+                
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item
-                    name={'gender'}
-                    label={'Gender'}
-                    rules={[{ required: true, message: 'Gender is required!' }]}
-                    className='compact-form-item'
+                    name={"gender"}
+                    label={"Gender"}
+                    rules={[
+                      { required: true, message: "Gender is required!" }
+                    ]}
+                    className="compact-form-item"
                   >
-                    <Radio.Group className='gender-radio-group' size='middle'>
-                      <Radio.Button value='male'>Male</Radio.Button>
-                      <Radio.Button value='female'>Female</Radio.Button>
-                      <Radio.Button value='others'>Others</Radio.Button>
+                    <Radio.Group className="gender-radio-group" size="middle">
+                      <Radio.Button value="male">Male</Radio.Button>
+                      <Radio.Button value="female">Female</Radio.Button>
+                      <Radio.Button value="others">Others</Radio.Button>
                     </Radio.Group>
                   </Form.Item>
                 </Col>
-
+                
                 {/* FIRST SEPARATE INPUT FIELD - Mobile Contact */}
                 <Col xs={24} sm={24} md={24}>
                   <Form.Item
-                    name={'contact'}
-                    label={'Mobile'}
+                    name={"contact"}
+                    label={"Mobile"}
                     rules={[
-                      { required: true, message: 'Mobile is required!' },
+                      { required: true, message: "Mobile is required!" },
                       {
                         pattern: /^\d{10}$/,
-                        message: '10 digits required!',
+                        message: "10 digits required!",
                       },
                     ]}
-                    className='compact-form-item'
+                    className="compact-form-item"
                   >
                     <Input
                       maxLength={10}
-                      style={{ width: '100%' }}
-                      placeholder='10-digit mobile number'
-                      size='middle'
-                      type='tel'
-                      inputMode='numeric'
-                      pattern='[0-9]*'
+                      style={{ width: "100%" }} 
+                      placeholder="10-digit mobile number"
+                      size="middle"
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       prefix={<PhoneOutlined />}
                       onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, '');
+                        const value = e.target.value.replace(/\D/g, "");
                         formRef.setFieldsValue({ contact: value });
                       }}
                     />
                   </Form.Item>
                 </Col>
-
+                
                 {/* SECOND SEPARATE INPUT FIELD - Additional Contact */}
                 <Col xs={24} sm={24} md={24}>
                   <Form.Item
-                    name={'additional_contact'}
-                    label={'Additional Contact'}
+                    name={"additional_contact"}
+                    label={"Additional Contact"}
                     rules={[
                       {
                         pattern: /^\d{10}$/,
-                        message: '10 digits required!',
+                        message: "10 digits required!",
                       },
                     ]}
-                    className='compact-form-item'
+                    className="compact-form-item"
                   >
                     <Input
                       maxLength={10}
-                      style={{ width: '100%' }}
-                      placeholder='Enter additional contact number'
-                      size='middle'
-                      type='tel'
-                      inputMode='numeric'
-                      pattern='[0-9]*'
+                      style={{ width: "100%" }} 
+                      placeholder="Enter additional contact number"
+                      size="middle"
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       prefix={<PhoneOutlined />}
                       onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, '');
+                        const value = e.target.value.replace(/\D/g, "");
                         formRef.setFieldsValue({ additional_contact: value });
                       }}
                     />
                   </Form.Item>
                 </Col>
-
+                
                 <Col xs={24} sm={12} md={24}>
                   <Form.Item
-                    name={'email'}
-                    label={'Email'}
+                    name={"email"}
+                    label={"Email"}
                     rules={[
                       {
-                        type: 'email',
-                        message: 'Valid email required!',
+                        type: "email",
+                        message: "Valid email required!",
                       },
                     ]}
-                    className='compact-form-item'
+                    className="compact-form-item"
                   >
-                    <Input
-                      style={{ width: '100%' }}
-                      placeholder='Email address'
-                      size='middle'
+                    <Input 
+                      style={{ width: "100%" }} 
+                      placeholder="Email address" 
+                      size="middle"
                     />
                   </Form.Item>
                 </Col>
               </Row>
             </div>
 
-            <Divider className='form-divider' />
+            <Divider className="form-divider" />
 
-            <div className='patient-form-section'>
-              <h4 className='form-section-title'>
+            <div className="patient-form-section">
+              <h4 className="form-section-title">
                 <span>Location</span>
               </h4>
-
+              
               <Row gutter={[8, 12]}>
                 <Col xs={24} md={12}>
                   <Form.Item
-                    label='City'
-                    name='city'
-                    className='compact-form-item'
+                    label="City"
+                    name="city"
+                    className="compact-form-item"
                     rules={[
                       {
                         pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                        message:
-                          'Only letters, spaces, and special characters are allowed!',
+                        message: "Only letters, spaces, and special characters are allowed!",
                       },
                     ]}
                   >
                     <Input
-                      style={{ width: '100%' }}
-                      placeholder='City'
-                      size='middle'
+                      style={{ width: "100%" }}
+                      placeholder="City"
+                      size="middle"
                       value={selectedCity}
                       onChange={(e) => {
                         setSelectedCity(e.target.value);
                         formRef.setFieldsValue({ city: e.target.value });
                       }}
                     />
-                    <div className='city-tags-container'>
+                    <div className="city-tags-container">
                       {loadingCities ? (
-                        <Spin size='small' />
+                        <Spin size="small" />
                       ) : (
-                        <div className='city-tags'>
+                        <div className="city-tags">
                           {cityOptions.slice(0, 6).map((city) => (
                             <Tag
                               key={city.id}
                               color={
-                                selectedCity === city.name ? 'blue' : 'default'
+                                selectedCity === city.name ? "blue" : "default"
                               }
-                              className='city-tag'
+                              className="city-tag"
                               onClick={() => {
                                 setSelectedCity(city.name);
                                 formRef.setFieldsValue({ city: city.name });
@@ -906,21 +823,21 @@ export default function PatientForm({
 
                 <Col xs={24} md={12}>
                   <Form.Item
-                    label='Address'
-                    name='address'
-                    className='compact-form-item'
+                    label="Address"
+                    name="address"
+                    className="compact-form-item"
                     rules={[
                       {
                         max: 200,
-                        message: 'Max 200 chars!',
+                        message: "Max 200 chars!",
                       },
                     ]}
                   >
-                    <TextArea
-                      rows={3}
-                      placeholder='Address'
-                      size='middle'
-                      showCount
+                    <TextArea 
+                      rows={3} 
+                      placeholder="Address" 
+                      size="middle"
+                      showCount 
                       maxLength={200}
                     />
                   </Form.Item>
@@ -928,95 +845,95 @@ export default function PatientForm({
               </Row>
             </div>
           </Form>
-
-          <div className='form-actions'>
+          
+          <div className="form-actions">
             <Button
-              form='patientForm'
+              form="patientForm"
               loading={loading}
-              htmlType='submit'
-              type='primary'
-              size='middle'
+              htmlType="submit"
+              type="primary"
+              size="middle"
               icon={<RightOutlined />}
-              className='submit-button'
+              className="submit-button"
             >
-              <span className='submit-text'>Save</span>
+              <span className="submit-text">Save</span>
             </Button>
           </div>
         </Card>
       ) : (
-        <Card
+        <Card 
           title={
-            <div className='find-patient-title'>
+            <div className="find-patient-title">
               <SearchOutlined />
-              <span className='mobile-card-title'>Find Patient</span>
+              <span className="mobile-card-title">Find Patient</span>
             </div>
           }
-          className='patient-search-card'
+          className="patient-search-card"
         >
-          <div className='search-mode-selector mb-2'>
-            <Radio.Group
-              value={searchMode}
+          <div className="search-mode-selector mb-2">
+            <Radio.Group 
+              value={searchMode} 
               onChange={(e) => {
                 setSearchMode(e.target.value);
                 // Clear search fields when switching modes
-                setSearchContact('');
-                setSearchName('');
-                setSearchUhid('');
+                setSearchContact("");
+                setSearchName("");
+                setSearchUhid("");
                 setPatientList([]);
               }}
-              size='small'
+              size="small"
             >
-              <Radio.Button value='contact'>By Mobile</Radio.Button>
-              <Radio.Button value='name'>By Name</Radio.Button>
-              <Radio.Button value='uhid'>By UHID</Radio.Button>
-              <Radio.Button value='both'>Both</Radio.Button>
+              <Radio.Button value="contact">By Mobile</Radio.Button>
+              <Radio.Button value="name">By Name</Radio.Button>
+              <Radio.Button value="uhid">By UHID</Radio.Button>
+              <Radio.Button value="both">Both</Radio.Button>
             </Radio.Group>
           </div>
-
+          
           <Row gutter={[8, 12]}>
-            {(searchMode === 'contact' || searchMode === 'both') && (
-              <Col xs={24} sm={searchMode === 'both' ? 8 : 24}>
+            {(searchMode === "contact" || searchMode === "both") && (
+              <Col xs={24} sm={searchMode === "both" ? 8 : 24}>
                 <Input
-                  style={{ width: '100%' }}
-                  size='middle'
-                  placeholder='Mobile number'
+                  style={{ width: "100%" }}
+                  size="middle"
+                  placeholder="Mobile number"
                   prefix={<PhoneOutlined rotate={90} />}
                   maxLength={10}
                   value={searchContact}
                   onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, '');
+                    const value = e.target.value.replace(/\D/g, "");
                     setSearchContact(value);
                   }}
-                  type='tel'
-                  inputMode='numeric'
-                  pattern='[0-9]*'
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                 />
               </Col>
             )}
-
-            {(searchMode === 'name' || searchMode === 'both') && (
-              <Col xs={24} sm={searchMode === 'both' ? 8 : 24}>
+            
+            {(searchMode === "name" || searchMode === "both") && (
+              <Col xs={24} sm={searchMode === "both" ? 8 : 24}>
                 <Input
-                  style={{ width: '100%' }}
-                  size='middle'
-                  placeholder='Patient name'
+                  style={{ width: "100%" }}
+                  size="middle"
+                  placeholder="Patient name"
                   prefix={<UserOutlined />}
                   value={searchName}
                   onChange={(e) => {
                     setSearchName(e.target.value);
                   }}
-                  lang='auto'
-                  dir='auto'
+                  lang="auto"
+                  dir="auto"
                 />
               </Col>
             )}
-
-            {searchMode === 'uhid' && (
+            
+            {searchMode === "uhid" && (
               <Col xs={24} sm={24}>
                 <Input
-                  style={{ width: '100%' }}
-                  size='middle'
-                  placeholder='UHID (e.g., 212-20481)'
+                  style={{ width: "100%" }}
+                  size="middle"
+                  placeholder="UHID (e.g., 212-20481)"
                   prefix={<IdcardOutlined />}
                   value={searchUhid}
                   onChange={(e) => {
@@ -1027,19 +944,19 @@ export default function PatientForm({
             )}
           </Row>
 
-          <div className='patient-list-container mt-2'>
+          <div className="patient-list-container mt-2">
             {patientLoading ? (
-              <div className='text-center my-3'>
-                <Spin size='default' />
-                <div className='mt-2'>Searching...</div>
+              <div className="text-center my-3">
+                <Spin size="default" />
+                <div className="mt-2">Searching...</div>
               </div>
             ) : patientList?.length > 0 ? (
               <>
-                <div className='patient-list'>
+                <div className="patient-list">
                   {patientList?.map((each) => (
                     <div
                       key={each?.id}
-                      className='patient-item'
+                      className="patient-item"
                       onClick={() => {
                         setPatientDetails({
                           id: each?.id,
@@ -1047,139 +964,133 @@ export default function PatientForm({
                         });
                       }}
                     >
-                      <div className='patient-info'>
+                      <div className="patient-info">
                         <Avatar src={each?.avatar} size={40} />
-                        <div className='patient-details'>
-                          <div className='patient-name'>
-                            {each?.first_name ?? ''} {each?.middle_name ?? ''}{' '}
-                            {each?.last_name ?? ''}
-                            <span className='patient-gender'>
+                        <div className="patient-details">
+                          <div className="patient-name">
+                            {each?.first_name ?? ""} {each?.middle_name ?? ""}{" "}
+                            {each?.last_name ?? ""} 
+                            <span className="patient-gender">
                               ({each?.gender?.substring(0, 1)?.toUpperCase()})
                             </span>
                             {isABHAVerified(each) && (
-                              <Tag color='blue' className='ms-2'>
+                              <Tag color="blue" className="ms-2">
                                 ABHA
                               </Tag>
                             )}
                           </div>
-
+                          
                           {/* Display UHID if available */}
                           {each?.uhid && (
-                            <div className='patient-uhid'>
-                              <IdcardOutlined className='me-1' />
+                            <div className="patient-uhid">
+                              <IdcardOutlined className="me-1" />
                               UHID: {each?.uhid}
                             </div>
                           )}
-
+                          
                           {/* ALWAYS DISPLAY MAIN CONTACT */}
-                          <div className='patient-contact'>
-                            <PhoneOutlined className='me-1' />
+                          <div className="patient-contact">
+                            <PhoneOutlined className="me-1" />
                             Mobile: {each?.contact}
                           </div>
-
+                          
                           {/* ALWAYS DISPLAY ADDITIONAL CONTACT IF IT EXISTS */}
                           {each?.additional_contact && (
-                            <div className='patient-additional-contact'>
-                              <PhoneOutlined className='me-1' />
+                            <div className="patient-additional-contact">
+                              <PhoneOutlined className="me-1" />
                               Additional: {each?.additional_contact}
                             </div>
                           )}
-
+                          
                           {each?.last_appointment && (
-                            <div className='patient-last-visit'>
-                              Last visit:{' '}
-                              {dayjs(each.last_appointment).format(
-                                'DD MMM YYYY',
-                              )}
+                            <div className="patient-last-visit">
+                              Last visit: {dayjs(each.last_appointment).format('DD MMM YYYY')}
                             </div>
                           )}
                         </div>
                       </div>
-                      <RightCircleFilled className='patient-arrow' />
+                      <RightCircleFilled className="patient-arrow" />
                     </div>
                   ))}
                 </div>
               </>
             ) : (
-              <div className='text-center mt-3'>
-                <Empty
+              <div className="text-center mt-3">
+                <Empty 
                   description={
-                    (searchMode === 'contact' && searchContact.length === 10) ||
-                    (searchMode === 'name' && searchName.length > 0) ||
-                    (searchMode === 'uhid' && searchUhid.length > 0) ||
-                    (searchMode === 'both' &&
-                      (searchContact.length === 10 || searchName.length > 0))
-                      ? 'No patients found'
-                      : `Enter ${searchMode === 'contact' ? 'mobile number' : searchMode === 'name' ? 'patient name' : searchMode === 'uhid' ? 'UHID' : 'mobile number or patient name'}`
-                  }
+                    (searchMode === "contact" && searchContact.length === 10) || 
+                    (searchMode === "name" && searchName.length > 0) ||
+                    (searchMode === "uhid" && searchUhid.length > 0) ||
+                    (searchMode === "both" && (searchContact.length === 10 || searchName.length > 0))
+                      ? "No patients found" 
+                      : `Enter ${searchMode === "contact" ? "mobile number" : searchMode === "name" ? "patient name" : searchMode === "uhid" ? "UHID" : "mobile number or patient name"}`
+                  } 
                 />
-                {((searchMode === 'contact' && searchContact.length === 10) ||
-                  (searchMode === 'name' && searchName.length > 0) ||
-                  (searchMode === 'uhid' && searchUhid.length > 0) ||
-                  (searchMode === 'both' &&
-                    (searchContact.length === 10 ||
-                      searchName.length > 0))) && (
-                  <div className='text-center mt-2'>
+                {((searchMode === "contact" && searchContact.length === 10) || 
+                  (searchMode === "name" && searchName.length > 0) ||
+                  (searchMode === "uhid" && searchUhid.length > 0) ||
+                  (searchMode === "both" && (searchContact.length === 10 || searchName.length > 0))) && (
+                  <div className="text-center mt-2">
                     <Button
                       onClick={(e) => {
                         e.preventDefault();
                         setNewPatientForm(true);
                         // Split the full name into first, middle, and last name components
                         const nameComponents = splitFullName(searchName);
-
+                        
                         // Set form values with split name components
                         formRef.setFieldsValue({
                           contact: searchContact,
                           age: 0,
-                          ...nameComponents,
+                          ...nameComponents
                         });
-                        setAgeDisplayValue('0');
+                        setAgeDisplayValue("0");
                       }}
-                      type='primary'
-                      size='middle'
+                      type="primary"
+                      size="middle"
                       icon={<UserAddOutlined />}
-                      className='create-patient-button'
+                      className="create-patient-button"
                     >
-                      <span className='create-patient-text'>New Patient</span>
+                      <span className="create-patient-text">New Patient</span>
                     </Button>
                   </div>
                 )}
               </div>
             )}
-
+            
             {patientList?.length > 0 && (
               <div
-                className='new-patient-option'
+                className="new-patient-option"
                 onClick={(e) => {
                   e.preventDefault();
                   setNewPatientForm(true);
                   // Split the full name into first, middle, and last name components
                   const nameComponents = splitFullName(searchName);
-
+                  
                   // Set form values with split name components
                   formRef.setFieldsValue({
                     contact: searchContact,
                     age: 0,
-                    ...nameComponents,
+                    ...nameComponents
                   });
-                  setAgeDisplayValue('0');
+                  setAgeDisplayValue("0");
                 }}
               >
-                <div className='new-patient-content'>
+                <div className="new-patient-content">
                   <Avatar icon={<UserAddOutlined />} size={40} />
-                  <div className='new-patient-details'>
-                    <div className='new-patient-title'>Create New</div>
-                    <div className='new-patient-subtitle'>
-                      {searchName && `${searchName}`}
-                      {searchName && searchContact && ' • '}
+                  <div className="new-patient-details">
+                    <div className="new-patient-title">Create New</div>
+                    <div className="new-patient-subtitle">
+                      {searchName && `${searchName}`} 
+                      {searchName && searchContact && " • "}
                       {searchContact && `${searchContact}`}
-                      {searchContact && searchUhid && ' • '}
+                      {searchContact && searchUhid && " • "}
                       {searchUhid && `UHID: ${searchUhid}`}
                     </div>
                   </div>
                 </div>
-                <Tag color='blue' className='new-patient-tag'>
-                  <span className='new-patient-tag-text'>New</span>
+                <Tag color="blue" className="new-patient-tag">
+                  <span className="new-patient-tag-text">New</span>
                   <RightOutlined />
                 </Tag>
               </div>

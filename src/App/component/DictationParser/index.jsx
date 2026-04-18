@@ -10,9 +10,9 @@
  *                       (PrescriptionModel) can merge it into its state.
  */
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { Button, Input, message, Spin, Tooltip } from 'antd';
-import axios from 'axios';
+import React, { useState, useCallback, useRef, useEffect } from "react";
+import { Button, Input, message, Spin, Tooltip } from "antd";
+import axios from "axios";
 
 const { TextArea } = Input;
 
@@ -20,12 +20,14 @@ const { TextArea } = Input;
 
 /** Count how many fields have non-empty arrays. */
 const countParsedFields = (result = {}) =>
-  Object.values(result).filter((v) => Array.isArray(v) && v.length > 0).length;
+  Object.values(result).filter(
+    (v) => Array.isArray(v) && v.length > 0
+  ).length;
 
 // ── component
 
 const DictationParser = ({ onParsed }) => {
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [lastResult, setLastResult] = useState(null);
   const abortControllerRef = useRef(null);
@@ -43,7 +45,7 @@ const DictationParser = ({ onParsed }) => {
   const handleParse = useCallback(async () => {
     const trimmed = text.trim();
     if (!trimmed) {
-      message.warning('Please enter a dictation before parsing.');
+      message.warning("Please enter a dictation before parsing.");
       return;
     }
 
@@ -53,44 +55,37 @@ const DictationParser = ({ onParsed }) => {
     abortControllerRef.current = new AbortController();
 
     try {
-      const res = await axios.post(
-        '/apiV1/parse-text-prescription/',
-        {
-          text: trimmed,
-        },
-        {
-          signal: abortControllerRef.current.signal,
-        },
-      );
+      const res = await axios.post("/apiV1/parse-text-prescription/", {
+        text: trimmed,
+      }, {
+        signal: abortControllerRef.current.signal,
+      });
 
-      if (!res?.data) throw new Error('Empty response from API.');
+      if (!res?.data) throw new Error("Empty response from API.");
 
       const result = res.data;
       setLastResult(result);
 
       // Hand the result back to parent so it can merge into Canvas state
-      if (typeof onParsed === 'function') {
+      if (typeof onParsed === "function") {
         onParsed(result);
       }
 
       const count = countParsedFields(result);
       message.success(
-        `Parsed successfully — ${count} field${count !== 1 ? 's' : ''} filled.`,
+        `Parsed successfully — ${count} field${count !== 1 ? "s" : ""} filled.`
       );
     } catch (err) {
       if (err.name === 'AbortError' || axios.isCancel(err)) {
         return;
       }
-      console.error('DictationParser error:', err);
+      console.error("DictationParser error:", err);
       const errMsg =
         err?.response?.data?.detail ||
         err?.response?.data?.message ||
         err?.message ||
-        'AI parsing failed. Please try again.';
-      message.error({
-        content: errMsg,
-        key: 'err-msg',
-      });
+        "AI parsing failed. Please try again.";
+      message.error(errMsg);
     } finally {
       if (isMountedRef.current) {
         setLoading(false);
@@ -100,20 +95,17 @@ const DictationParser = ({ onParsed }) => {
   }, [text, onParsed]);
 
   const handleClear = useCallback(() => {
-    setText('');
+    setText("");
     setLastResult(null);
   }, []);
 
-  const handleKeyDown = useCallback(
-    (e) => {
-      // Ctrl+Enter to submit
-      if (e.ctrlKey && e.key === 'Enter') {
-        e.preventDefault();
-        handleParse();
-      }
-    },
-    [handleParse],
-  );
+  const handleKeyDown = useCallback((e) => {
+    // Ctrl+Enter to submit
+    if (e.ctrlKey && e.key === 'Enter') {
+      e.preventDefault();
+      handleParse();
+    }
+  }, [handleParse]);
 
   return (
     <div style={styles.wrapper}>
@@ -121,7 +113,7 @@ const DictationParser = ({ onParsed }) => {
       <div style={styles.header}>
         <span style={styles.headerIcon}>AI</span>
         <span style={styles.headerTitle}>AI Dictation Parser</span>
-        <Tooltip title='Type or paste a free-form clinical note. The AI will extract symptoms, observations, medicines, diagnosis, lab tests, advice, and instructions.'>
+        <Tooltip title="Type or paste a free-form clinical note. The AI will extract symptoms, observations, medicines, diagnosis, lab tests, advice, and instructions.">
           <span style={styles.infoIcon}>i</span>
         </Tooltip>
       </div>
@@ -142,18 +134,22 @@ const DictationParser = ({ onParsed }) => {
         <span style={styles.hint}>Press Ctrl + Enter to parse</span>
         <div style={styles.btnGroup}>
           {text && !loading && (
-            <Button size='small' onClick={handleClear} style={styles.clearBtn}>
+            <Button
+              size="small"
+              onClick={handleClear}
+              style={styles.clearBtn}
+            >
               Clear
             </Button>
           )}
           <Button
-            type='primary'
-            icon={loading ? <Spin size='small' /> : null}
+            type="primary"
+            icon={loading ? <Spin size="small" /> : null}
             onClick={handleParse}
             disabled={!text.trim() || loading}
             style={styles.parseBtn}
           >
-            {loading ? 'Parsing...' : 'Parse to Canvas'}
+            {loading ? "Parsing..." : "Parse to Canvas"}
           </Button>
         </div>
       </div>
@@ -178,86 +174,86 @@ const DictationParser = ({ onParsed }) => {
 
 const styles = {
   wrapper: {
-    background: 'linear-gradient(135deg, #f0f7ff 0%, #e8f4fd 100%)',
-    border: '1px solid #b3d9f7',
+    background: "linear-gradient(135deg, #f0f7ff 0%, #e8f4fd 100%)",
+    border: "1px solid #b3d9f7",
     borderRadius: 10,
-    padding: '12px 14px 10px',
+    padding: "12px 14px 10px",
     marginBottom: 12,
   },
   header: {
-    display: 'flex',
-    alignItems: 'center',
+    display: "flex",
+    alignItems: "center",
     gap: 8,
     marginBottom: 8,
   },
   headerIcon: {
-    color: '#1890ff',
+    color: "#1890ff",
     fontSize: 16,
     fontWeight: 700,
     width: 16,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerTitle: {
     fontWeight: 600,
     fontSize: 14,
-    color: '#1d3557',
+    color: "#1d3557",
     flex: 1,
   },
   infoIcon: {
-    color: '#8c8c8c',
+    color: "#8c8c8c",
     fontSize: 13,
-    cursor: 'help',
+    cursor: "help",
     width: 12,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   textArea: {
     borderRadius: 6,
     fontSize: 13,
-    background: '#fff',
+    background: "#fff",
   },
   footer: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 8,
   },
   hint: {
     fontSize: 11,
-    color: '#aaa',
+    color: "#aaa",
   },
   btnGroup: {
-    display: 'flex',
+    display: "flex",
     gap: 8,
-    alignItems: 'center',
+    alignItems: "center",
   },
   clearBtn: {
     fontSize: 12,
   },
   parseBtn: {
-    background: 'linear-gradient(135deg, #1890ff, #096dd9)',
-    border: 'none',
+    background: "linear-gradient(135deg, #1890ff, #096dd9)",
+    border: "none",
     borderRadius: 6,
     fontWeight: 600,
   },
   resultPreview: {
-    display: 'flex',
-    flexWrap: 'wrap',
+    display: "flex",
+    flexWrap: "wrap",
     gap: 6,
     marginTop: 8,
   },
   badge: {
-    background: '#e6f7ff',
-    border: '1px solid #91d5ff',
+    background: "#e6f7ff",
+    border: "1px solid #91d5ff",
     borderRadius: 4,
-    padding: '1px 8px',
+    padding: "1px 8px",
     fontSize: 11,
-    color: '#096dd9',
+    color: "#096dd9",
     fontWeight: 500,
-    textTransform: 'capitalize',
+    textTransform: "capitalize",
   },
 };
 

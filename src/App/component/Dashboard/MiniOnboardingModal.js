@@ -1073,9 +1073,9 @@ function MiniOnboardingModal({
       }
     }
 
-    if (registerAs === 'Professional' || registerAs === 'Practice-office') {
+    if (registerAs == 'Professional' || registerAs == 'Practice-office') {
       let api = 'doctor-registration';
-      if (registerAs === 'Professional') {
+      if (registerAs == 'Professional') {
         api = 'doctor-registration';
         if (!onlyDoctor) {
           values.is_professional = true;
@@ -1113,15 +1113,9 @@ function MiniOnboardingModal({
         .catch((err) => {
           console.error(err);
           if (err.response && err.response.data && err.response.data.message) {
-            message.error({
-              content: err.response.data.message,
-              key: 'branchErr',
-            });
+            message.error(err.response.data.message);
           } else {
-            message.error({
-              content: 'An error occurred. Please try again.',
-              key: 'branchErr',
-            });
+            message.error('An error occurred. Please try again.');
           }
         })
         .finally(() => {
@@ -1180,30 +1174,18 @@ function MiniOnboardingModal({
                 err.response.data &&
                 err.response.data.message
               ) {
-                message.error({
-                  content: err.response.data.message,
-                  key: 'err-value',
-                });
+                message.error(err.response.data.message);
               } else {
-                message.error({
-                  content: 'An error occurred. Please try again.',
-                  key: 'err-value',
-                });
+                message.error('An error occurred. Please try again.');
               }
             });
         })
         .catch((err) => {
           console.error(err);
           if (err.response && err.response.data && err.response.data.message) {
-            message.error({
-              content: err.response.data.message,
-              key: 'err-value',
-            });
+            message.error(err.response.data.message);
           } else {
-            message.error({
-              content: 'An error occurred. Please try again.',
-              key: 'err-value',
-            });
+            message.error('An error occurred. Please try again.');
           }
         })
         .finally(() => {
