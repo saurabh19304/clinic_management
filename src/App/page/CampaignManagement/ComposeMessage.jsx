@@ -1,29 +1,29 @@
 // import React, { useState, useEffect, useMemo } from "react";
 // import {
-//   Button,
-//   Space,
-//   Input,
-//   Select,
-//   Spin,
-//   Pagination,
-//   message,
-//   Card,
-//   Divider,
-//   Form,
+
+
+
+
+
+
+
+
+
+
 // } from "antd";
 // import {
-//   SearchOutlined,
-//   DownOutlined,
-//   RobotOutlined,
-//   ThunderboltOutlined,
-//   SettingOutlined,
-//   CrownOutlined,
-//   ScheduleOutlined,
-//   SyncOutlined,
-//   SendOutlined,
-//   RocketOutlined,
-//   CheckOutlined,
-//   CloseOutlined,
+
+
+
+
+
+
+
+
+
+
+
+
 // } from "@ant-design/icons";
 // import axios from "axios";
 // import MessageComponentDrawer from "./MessageComponentDrawer";
@@ -48,18 +48,18 @@
 //   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 //   const [activatingTemplate, setActivatingTemplate] = useState(null); // Track which template is being activated
   
-//   // Add state for complimentary status
+
 //   const [isComplimentaryActive, setIsComplimentaryActive] = useState(() => {
 //     const userSettings = JSON.parse(localStorage.getItem("userSettings") || "{}");
 //     return userSettings?.complimentary_status || false;
 //   });
 
-//   // Pagination states
+
 //   const [currentPage, setCurrentPage] = useState(1);
 //   const [total, setTotal] = useState(0);
 //   const [pageSize, setPageSize] = useState(50);
 
-//   // Fetch doctor and branch IDs from localStorage
+
 //   const [selectedDoctor, setSelectedDoctor] = useState(() => {
 //     if (typeof window !== 'undefined') {
 //       return localStorage.getItem('selectedDoctor') || "195";
@@ -80,14 +80,14 @@
 //     mr: 'Marathi',
 //   };
 
-//   // Reverse mapping for API requests
+
 //   const LANGUAGE_CODE_MAP = {
-//     'Hindi': 'hi',
-//     'English': 'en',
-//     'Marathi': 'mr',
+
+
+
 //   };
 
-//   // Detect screen size changes
+
 //   useEffect(() => {
 //     const handleResize = () => {
 //       setIsMobile(window.innerWidth < 768);
@@ -103,7 +103,7 @@
 //       const newLanguage = campaignSettings?.whatsapp_language || "en";
 //       setSelectedLanguage(newLanguage);
       
-//       // Refetch templates when language changes
+
 //       fetchTemplates(newLanguage);
 //     };
 
@@ -114,7 +114,7 @@
 //     };
 //   }, []);
 
-//   // Add effect to listen for complimentary status changes
+
 //   useEffect(() => {
 //     const handleComplimentaryStatusChange = () => {
 //       const userSettings = JSON.parse(localStorage.getItem("userSettings") || "{}");
@@ -128,13 +128,13 @@
 //     };
 //   }, []);
 
-//   // Fetch message templates with language parameter
+
 //   const fetchTemplates = async (language = selectedLanguage) => {
 //     setLoading(true);
 //     try {
 //       const response = await axios.get(
 //         `/apiV1/message-template/?page=${currentPage}&language=${language}&doctor=${selectedDoctor}&branch=${selectedBranch}`
-//       );
+
 //       setTemplates(response.data.results);
 //       setAllTemplates(response.data.results); // Store all templates
 //       setTotal(response.data.count);
@@ -143,7 +143,7 @@
 //       console.error("Error fetching templates:", error);
 //       message.error("Failed to fetch templates");
       
-//       // Use mock data if API fails
+
 //       const mockTemplates = getMockTemplates(language);
 //       setTemplates(mockTemplates);
 //       setAllTemplates(mockTemplates); // Store all templates
@@ -153,7 +153,7 @@
 //     }
 //   };
 
-//   // Filter templates based on search query
+
 //   const filteredTemplates = useMemo(() => {
 //     if (!searchQuery) return allTemplates;
     
@@ -161,16 +161,16 @@
 //       return (
 //         template.template_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
 //         template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-//         (template.tags && template.tags.some(tag => 
+
 //           tag.toLowerCase().includes(searchQuery.toLowerCase())
-//         ))
-//       );
+
+
 //     });
 //   }, [allTemplates, searchQuery]);
 
-//   // Get mock templates based on language
+
 //   const getMockTemplates = (language) => {
-//     // Base template structure
+
 //     const baseTemplate = {
 //       status: true,
 //       input_fields: [],
@@ -183,11 +183,11 @@
 //       utility_score: 9
 //     };
 
-//     // Language-specific templates
+
 //     if (language === "hi") {
 //       return [
 //         {
-//           ...baseTemplate,
+
 //           id: 46,
 //           partner_template_name: "appointment_cancelled_hindi",
 //           template_name: "Appointment Cancellation",
@@ -197,7 +197,7 @@
 //           tags: ["Appointment", "Mandatory", "Utility"],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 42,
 //           partner_template_name: "appointment_sheduled_hindi",
 //           template_name: "Appointment Confirmation",
@@ -219,7 +219,7 @@
 //           ],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 44,
 //           partner_template_name: "future_appointment_reminder_hindi",
 //           template_name: "Appointment Reminder",
@@ -241,7 +241,7 @@
 //           ],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 39,
 //           partner_template_name: "appointment_delay_alert_hindi",
 //           template_name: "Delay Reminder",
@@ -254,7 +254,7 @@
 //     } else if (language === "mr") {
 //       return [
 //         {
-//           ...baseTemplate,
+
 //           id: 47,
 //           partner_template_name: "appointment_cancelled_marathi",
 //           template_name: "Appointment Cancellation",
@@ -264,7 +264,7 @@
 //           tags: ["Appointment", "Mandatory", "Utility"],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 43,
 //           partner_template_name: "appointment_sheduled_marathi",
 //           template_name: "Appointment Confirmation",
@@ -286,7 +286,7 @@
 //           ],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 45,
 //           partner_template_name: "future_appointment_reminder_marathi",
 //           template_name: "Appointment Reminder",
@@ -308,7 +308,7 @@
 //           ],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 40,
 //           partner_template_name: "appointment_delay_alert_marathi",
 //           template_name: "Delay Reminder",
@@ -319,10 +319,10 @@
 //         }
 //       ];
 //     } else {
-//       // Return English templates as default
+
 //       return [
 //         {
-//           ...baseTemplate,
+
 //           id: 18,
 //           partner_template_name: "appointment_sheduled",
 //           template_name: "Appointment Confirmation",
@@ -344,7 +344,7 @@
 //           ],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 21,
 //           partner_template_name: "follow-up",
 //           template_name: "Follow-Up reminder",
@@ -360,7 +360,7 @@
 //           ],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 24,
 //           partner_template_name: "prescription_new_1",
 //           template_name: "Prescription Send",
@@ -370,7 +370,7 @@
 //           tags: ["Automation", "Utility", "Marketing"],
 //         },
 //         {
-//           ...baseTemplate,
+
 //           id: 29,
 //           partner_template_name: "future_appointment_reminder",
 //           template_name: "Appointment Reminder",
@@ -395,34 +395,34 @@
 //     }
 //   };
 
-//   // Fetch templates on component mount and when currentPage changes
+
 //   useEffect(() => {
 //     fetchTemplates();
 //   }, [currentPage]);
 
-//   // Function to handle template updates via PATCH
+
 //   const handleSaveTemplate = async (templateId, data) => {
 //     setSaving(true);
 //     try {
-//       // First, fetch the current template data
+
 //       const getResponse = await axios.get(`/apiV1/message-template/${templateId}/`);
 //       const currentTemplate = getResponse.data;
 
-//       // Prepare data for PATCH
+
 //       const patchData = {
 //         doctor: selectedDoctor,
 //         branch: selectedBranch,
 //         input_fields: data.input_fields
 //       };
 
-//       // Check if this is a Medical Camp or Clinic Closure template
+
 //       const isMedicalCamp = currentTemplate.partner_template_name === "medical_camp" || 
 //                            currentTemplate.template_name?.includes("Medical Camp");
 //       const isClinicClosure = currentTemplate.partner_template_name === "clinic_closure" || 
 //                              currentTemplate.template_name?.includes("Clinic Closure") ||
 //                              currentTemplate.template_name?.includes("Clinic/Hospital Closed");
 
-//       // Check if the message is scheduled for later
+
 //       if (isMedicalCamp || isClinicClosure) {
 //         const sendTypeField = data.input_fields.find(field => field.key === "send_type");
 //         if (sendTypeField && sendTypeField.value === "later") {
@@ -432,44 +432,44 @@
 
 //       console.log("Saving template with data:", patchData);
 
-//       // Then, update the template
+
 //       const response = await axios.patch(
 //         `/apiV1/update-message-template/${templateId}/`,
-//         patchData,
+
 //         {
 //           headers: {
-//             'Content-Type': 'application/json',
+
 //           },
 //           timeout: 10000 // 10 second timeout
 //         }
-//       );
+
 
 //       if (response.status === 200) {
-//         // Create updated template object by merging current data with response
+
 //         const updatedTemplate = {
-//           ...currentTemplate, // Start with current template data
-//           ...response.data, // Override with response data
-//           // Ensure input_fields are properly updated
+
+
+
 //           input_fields: data.input_fields,
-//           // Set is_scheduled flag if it was sent in the request
+
 //           ...(patchData.is_scheduled ? { is_scheduled: true } : {})
 //         };
 
-//         // Update the templates state with the new data
+
 //         setTemplates(prevTemplates => 
 //           prevTemplates.map(template => 
 //             template.id === templateId ? updatedTemplate : template
-//           )
-//         );
 
-//         // Update the allTemplates state as well (used for filtering)
+
+
+
 //         setAllTemplates(prevAllTemplates => 
 //           prevAllTemplates.map(template => 
 //             template.id === templateId ? updatedTemplate : template
-//           )
-//         );
 
-//         // Update the selectedTemplate if it's currently open in the drawer
+
+
+
 //         if (selectedTemplate && selectedTemplate.id === templateId) {
 //           setSelectedTemplate(updatedTemplate);
 //         }
@@ -482,7 +482,7 @@
 //     } catch (error) {
 //       console.error("Error updating template:", error);
       
-//       // More specific error messages
+
 //       if (error.response) {
 //         if (error.response.status === 404) {
 //           message.error("Template not found. Please refresh and try again.");
@@ -499,13 +499,13 @@
 //         message.error("An unexpected error occurred. Please try again.");
 //       }
       
-//       throw error;
+
 //     } finally {
 //       setSaving(false);
 //     }
 //   };
 
-//   // Function to activate a campaign
+
 //   const handleActivateCampaign = async (templateId) => {
 //     setActivatingTemplate(templateId);
 //     try {
@@ -514,34 +514,34 @@
 //         { status: true },
 //         {
 //           headers: {
-//             'Content-Type': 'application/json',
+
 //           },
 //           timeout: 10000
 //         }
-//       );
+
 
 //       if (response.status === 200) {
-//         // Update the local state
+
 //         setTemplates(prevTemplates => 
 //           prevTemplates.map(template => 
 //             template.id === templateId 
 //               ? { ...template, status: true, branch_campaign_active: true }
-//               : template
-//           )
-//         );
+
+
+
         
 //         setAllTemplates(prevAllTemplates => 
 //           prevAllTemplates.map(template => 
 //             template.id === templateId 
 //               ? { ...template, status: true, branch_campaign_active: true }
-//               : template
-//           )
-//         );
+
+
+
         
-//         // Update selectedTemplate if it's currently open
+
 //         if (selectedTemplate && selectedTemplate.id === templateId) {
 //           setSelectedTemplate(prev => ({
-//             ...prev,
+
 //             status: true,
 //             branch_campaign_active: true
 //           }));
@@ -559,7 +559,7 @@
 //     }
 //   };
 
-//   // Function to deactivate a campaign
+
 //   const handleDeactivateCampaign = async (templateId) => {
 //     setActivatingTemplate(templateId);
 //     try {
@@ -568,34 +568,34 @@
 //         { status: false },
 //         {
 //           headers: {
-//             'Content-Type': 'application/json',
+
 //           },
 //           timeout: 10000
 //         }
-//       );
+
 
 //       if (response.status === 200) {
-//         // Update the local state
+
 //         setTemplates(prevTemplates => 
 //           prevTemplates.map(template => 
 //             template.id === templateId 
 //               ? { ...template, status: false, branch_campaign_active: false }
-//               : template
-//           )
-//         );
+
+
+
         
 //         setAllTemplates(prevAllTemplates => 
 //           prevAllTemplates.map(template => 
 //             template.id === templateId 
 //               ? { ...template, status: false, branch_campaign_active: false }
-//               : template
-//           )
-//         );
+
+
+
         
-//         // Update selectedTemplate if it's currently open
+
 //         if (selectedTemplate && selectedTemplate.id === templateId) {
 //           setSelectedTemplate(prev => ({
-//             ...prev,
+
 //             status: false,
 //             branch_campaign_active: false
 //           }));
@@ -613,12 +613,12 @@
 //     }
 //   };
 
-//   // Handle page change
+
 //   const handlePageChange = (page) => {
 //     setCurrentPage(page);
 //   };
 
-//   // Open the drawer with the selected template details
+
 //   const openDrawer = (template) => {
 //     setSelectedTemplate(template);
 //     setDrawerVisible(true);
@@ -629,33 +629,33 @@
 //     setSelectedTemplate(null);
 //   };
 
-//   // Function to handle "Reopen" action.
+
 //   const handleReopenCampaign = async (templateId) => {
 //     try {
 //       console.log("Campaign reopened successfully");
 
-//       // Update the local state to mark the campaign as active
+
 //       setTemplates((prevTemplates) =>
 //         prevTemplates.map((template) =>
 //           template.id === templateId
 //             ? { ...template, branch_campaign_active: true, status: true }
-//             : template
-//         )
-//       );
+
+
+
       
-//       // Also update allTemplates
+
 //       setAllTemplates((prevAllTemplates) =>
 //         prevAllTemplates.map((template) =>
 //           template.id === templateId
 //             ? { ...template, branch_campaign_active: true, status: true }
-//             : template
-//         )
-//       );
+
+
+
       
-//       // Update selectedTemplate if it's currently open
+
 //       if (selectedTemplate && selectedTemplate.id === templateId) {
 //         setSelectedTemplate(prev => ({
-//           ...prev,
+
 //           branch_campaign_active: true,
 //           status: true
 //         }));
@@ -668,10 +668,10 @@
 //     }
 //   };
 
-//   // Function to create a new automation
+
 //   const handleCreateAutomation = async (values) => {
 //     try {
-//       // Prepare data for API call
+
 //       const automationData = {
 //         doctor: selectedDoctor,
 //         branch: selectedBranch,
@@ -683,13 +683,13 @@
 //         input_fields: values.input_fields || []
 //       };
 
-//       // Make API call to create automation
+
 //       const response = await axios.post(
-//         `/apiV1/message-template/`,
-//         automationData
-//       );
+
+
+
       
-//       // Add the new template to the list
+
 //       const newTemplate = response.data;
 //       setTemplates(prevTemplates => [newTemplate, ...prevTemplates]);
 //       setAllTemplates(prevAllTemplates => [newTemplate, ...prevAllTemplates]);
@@ -703,7 +703,7 @@
 //     }
 //   };
 
-//   // Function to render tags for each template
+
 //   const renderTags = (template) => {
 //     if (!template.tags || template.tags.length === 0) {
 //       return null;
@@ -749,13 +749,13 @@
 //             <span key={idx} style={tagStyle}>
 //               {tag}
 //             </span>
-//           );
+
 //         })}
 //       </div>
-//     );
+
 //   };
 
-//   // Function to render automation badge
+
 //   const renderAutomationBadge = (level) => {
 //     let badgeStyle = {
 //       padding: "3px 6px",
@@ -790,10 +790,10 @@
 //         <RobotOutlined style={{ fontSize: isMobile ? "10px" : "12px" }} />
 //         {level} Automation
 //       </span>
-//     );
+
 //   };
 
-//   // Function to render category badge
+
 //   const renderCategoryBadge = (category) => {
 //     let badgeStyle = {
 //       padding: "3px 6px",
@@ -830,21 +830,21 @@
 //         {category === "Automation" && <SyncOutlined style={{ fontSize: isMobile ? "10px" : "12px" }} />}
 //         {category}
 //       </span>
-//     );
+
 //   };
 
-//   // Function to render utility score
+
 //   const renderUtilityScore = (score) => {
 //     return (
 //       <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-//         <div style={{ 
+
 //           width: isMobile ? "40px" : "60px", 
 //           height: "6px", 
 //           backgroundColor: "#E5E7EB", 
 //           borderRadius: "3px",
 //           overflow: "hidden"
 //         }}>
-//           <div style={{ 
+
 //             width: `${score * 10}%`, 
 //             height: "100%", 
 //             backgroundColor: score >= 8 ? "#10B981" : score >= 6 ? "#F59E0B" : "#EF4444",
@@ -855,13 +855,13 @@
 //           {score}/10
 //         </span>
 //       </div>
-//     );
+
 //   };
 
 //   return (
 //     <div style={{ minHeight: "100vh", backgroundColor: "#F9FAFB" }}>
-//       {/* Header with gradient */}
-//       <div style={{ 
+//       {}
+
 //         background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
 //         color: "white",
 //         padding: isMobile ? "16px" : "24px"
@@ -869,16 +869,16 @@
 //         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexDirection: isMobile ? "column" : "row" }}>
 //           <div style={{ marginBottom: isMobile ? "16px" : "0" }}>
 //             <h1 style={{ fontSize: isMobile ? "20px" : "24px", fontWeight: "700", margin: "0 0 8px 0" }}>
-//               Campaign Manager
+
 //             </h1>
 //             <p style={{ margin: 0, opacity: 0.9, fontSize: isMobile ? "14px" : "16px" }}>
-//               Manage automated communications and campaigns with advanced features
+
 //             </p>
 //           </div>
 //         </div>
 //       </div>
 
-//       {/* Tab Navigation */}
+//       {}
 //       <div style={{ backgroundColor: "white", borderBottom: "1px solid #E5E7EB" }}>
 //         <div style={{ padding: isMobile ? "0 16px" : "0 24px" }}>
 //           <div style={{ display: "flex", gap: "32px" }}>
@@ -886,18 +886,18 @@
 //         </div>
 //       </div>
 
-//       {/* Search Section */}
+//       {}
 //       <div style={{ backgroundColor: "white", padding: isMobile ? "16px" : "24px", borderBottom: "1px solid #E5E7EB" }}>
 //         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
 //           <div style={{ position: "relative", flex: "1", minWidth: isMobile ? "100%" : "300px" }}>
-//             <SearchOutlined style={{ 
+
 //               position: "absolute", 
 //               left: "12px", 
 //               top: "50%", 
 //               transform: "translateY(-50%)", 
 //               color: "#9ca3af" 
 //             }} />
-//             <Input
+
 //               placeholder="Search campaigns and templates..."
 //               value={searchQuery}
 //               onChange={(e) => setSearchQuery(e.target.value)}
@@ -906,14 +906,14 @@
 //                 borderRadius: "8px",
 //                 height: isMobile ? "36px" : "40px"
 //               }}
-//             />
+
 //           </div>
 //         </div>
 //       </div>
 
-//       {/* Main Content */}
+//       {}
 //       <div style={{ padding: isMobile ? "16px" : "24px" }}>
-//         <div style={{ 
+
 //           display: "flex", 
 //           justifyContent: "space-between", 
 //           alignItems: "center", 
@@ -922,7 +922,7 @@
 //           gap: isMobile ? "8px" : "0"
 //         }}>
 //           <h2 style={{ fontSize: isMobile ? "16px" : "18px", fontWeight: "600", color: "#111827", margin: 0 }}>
-//             Message Templates & Campaigns
+
 //           </h2>
 //           <span style={{ color: "#6B7280", fontSize: isMobile ? "12px" : "14px" }}>
 //             {filteredTemplates.length} of {allTemplates.length} items
@@ -931,7 +931,7 @@
 
 //         <Spin spinning={loading}>
 //           {filteredTemplates.length === 0 ? (
-//             <div style={{ 
+
 //               textAlign: "center", 
 //               padding: isMobile ? "30px" : "40px", 
 //               backgroundColor: "white", 
@@ -942,23 +942,23 @@
 //                 {searchQuery ? `No templates found for "${searchQuery}"` : "No templates available"}
 //               </p>
 //             </div>
-//           ) : (
-//             <div style={{ 
+
+
 //               display: "grid", 
 //               gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(400px, 1fr))", 
 //               gap: isMobile ? "16px" : "20px" 
 //             }}>
 //               {filteredTemplates.map((template) => {
 //                 const isActive = template.branch_campaign_id
-//                   ? template.branch_campaign_active
-//                   : template.status;
 
-//                 // Format the updated_at date for display
+
+
+
 //                 const updatedDate = new Date(
 //                   template.updated_at
 //                 ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-//                 // Check if this is a Medical Camp or Clinic Closure template
+
 //                 const isMedicalCamp = template.partner_template_name === "medical_camp" || 
 //                                      template.template_name?.includes("Medical Camp");
 //                 const isClinicClosure = template.partner_template_name === "clinic_closure" || 
@@ -966,23 +966,23 @@
 //                                        template.template_name?.includes("Clinic/Hospital Closed");
 //                 const isSpecialTemplate = isMedicalCamp || isClinicClosure;
                 
-//                 // Check if this is an Appointment Confirmation template
-//                 // Using a more flexible check to handle variations in the template name
+
+
 //                 const isAppointmentConfirmation = template.template_name && 
-//                   (template.template_name.toLowerCase().includes("appointment confirmation") ||
+
 //                    template.partner_template_name === "appointment_sheduled" ||
 //                    template.partner_template_name === "appointment_sheduled_hindi" ||
 //                    template.partner_template_name === "appointment_sheduled_marathi");
 
 //                 return (
-//                   <Card
+
 //                     key={template.id}
 //                     style={{
 //                       borderRadius: "12px",
 //                       border: isSpecialTemplate ? "2px solid #0284C7" : "1px solid #E5E7EB",
 //                       boxShadow: isSpecialTemplate 
-//                         ? "0 4px 12px rgba(2, 132, 199, 0.15)" 
-//                         : "0 1px 3px rgba(0, 0, 0, 0.05)",
+
+
 //                       overflow: "hidden",
 //                       cursor: "pointer",
 //                       transition: "all 0.2s ease",
@@ -997,12 +997,12 @@
 //                       display: "flex", 
 //                       flexDirection: "column" 
 //                     }}
-//                     hoverable
+
 //                     onClick={() => openDrawer(template)}
-//                   >
-//                     {/* Special badge for special templates */}
+
+//                     {}
 //                     {isSpecialTemplate && (
-//                       <div style={{
+
 //                         position: "absolute",
 //                         top: "12px",
 //                         right: "12px",
@@ -1018,11 +1018,11 @@
 //                         zIndex: 1
 //                       }}>
 //                         <RocketOutlined style={{ fontSize: "10px" }} />
-//                         SPECIAL
+
 //                       </div>
 //                     )}
 
-//                     <div style={{ 
+
 //                       display: "flex", 
 //                       justifyContent: "space-between", 
 //                       alignItems: "flex-start", 
@@ -1031,7 +1031,7 @@
 //                       gap: isMobile ? "8px" : "0"
 //                     }}>
 //                       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-//                         <h3 style={{ 
+
 //                           fontSize: isMobile ? "14px" : "16px", 
 //                           fontWeight: "600", 
 //                           color: "#111827", 
@@ -1039,7 +1039,7 @@
 //                         }}>
 //                           {template.template_name}
 //                         </h3>
-//                         <span style={{
+
 //                           padding: "2px 8px",
 //                           borderRadius: "6px",
 //                           fontSize: isMobile ? "10px" : "12px",
@@ -1050,7 +1050,7 @@
 //                           {isActive ? "Active" : "Inactive"}
 //                         </span>
 //                         {template.language && (
-//                           <span style={{
+
 //                             padding: "2px 8px",
 //                             borderRadius: "6px",
 //                             fontSize: isMobile ? "10px" : "12px",
@@ -1062,7 +1062,7 @@
 //                           </span>
 //                         )}
 //                         {template.is_scheduled && (
-//                           <span style={{
+
 //                             padding: "2px 8px",
 //                             borderRadius: "6px",
 //                             fontSize: isMobile ? "10px" : "12px",
@@ -1070,7 +1070,7 @@
 //                             backgroundColor: "#FEF3C7",
 //                             color: "#92400E"
 //                           }}>
-//                             Scheduled
+
 //                           </span>
 //                         )}
 //                       </div>
@@ -1078,7 +1078,7 @@
 //                       {template.automation_level && renderAutomationBadge(template.automation_level)}
 //                     </div>
 
-//                     <p style={{ 
+
 //                       color: "#4B5563",
 //                       fontSize: isMobile ? "12px" : "14px",
 //                       lineHeight: "1.5",
@@ -1092,7 +1092,7 @@
 
 //                     <Divider style={{ margin: "12px 0" }} />
 
-//                     <div style={{ 
+
 //                       display: "flex", 
 //                       justifyContent: "space-between", 
 //                       alignItems: "center",
@@ -1100,7 +1100,7 @@
 //                       gap: isMobile ? "8px" : "0"
 //                     }}>
 //                       <div>
-//                         <p style={{ 
+
 //                           fontSize: isMobile ? "10px" : "12px",
 //                           color: "#6B7280",
 //                           margin: 0
@@ -1109,7 +1109,7 @@
 //                         </p>
 //                       </div>
                       
-//                       <div style={{ 
+
 //                         display: "flex", 
 //                         alignItems: "center", 
 //                         gap: isMobile ? "8px" : "12px",
@@ -1120,15 +1120,15 @@
 //                       </div>
 //                     </div>
 
-//                     {/* Action buttons - consistent across all templates */}
-//                     <div style={{ 
+//                     {}
+
 //                       marginTop: "16px", 
 //                       display: "flex", 
 //                       gap: "8px",
 //                       flexDirection: isMobile ? "column" : "row"
 //                     }}>
 //                       {isSpecialTemplate && (
-//                         <Button
+
 //                           icon={<RocketOutlined style={{ fontSize: "14px" }} />}
 //                           onClick={(e) => {
 //                             e.stopPropagation();
@@ -1149,18 +1149,18 @@
 //                             flex: 1,
 //                             boxShadow: "0 2px 4px rgba(2, 132, 199, 0.2)"
 //                           }}
-//                         >
-//                           Launch Campaign
+
+
 //                         </Button>
 //                       )}
                       
 //                       {isActive ? (
 //                         <div style={{ display: "flex", gap: "8px", flex: 1 }}>
-//                           <Button
+
 //                             icon={<CheckOutlined style={{ fontSize: "14px" }} />}
 //                             onClick={(e) => {
 //                               e.stopPropagation();
-//                               // This button just shows the activated state
+
 //                             }}
 //                             style={{
 //                               backgroundColor: "#10B981",
@@ -1177,12 +1177,12 @@
 //                               flex: 1,
 //                               boxShadow: "0 2px 4px rgba(16, 185, 129, 0.2)"
 //                             }}
-//                           >
-//                             Activated
+
+
 //                           </Button>
-//                           {/* Only show Deactivate button if not an Appointment Confirmation template */}
+//                           {}
 //                           {!isAppointmentConfirmation && (
-//                             <Button
+
 //                               icon={<CloseOutlined style={{ fontSize: "14px" }} />}
 //                               onClick={(e) => {
 //                                 e.stopPropagation();
@@ -1205,19 +1205,19 @@
 //                                 flex: 1,
 //                                 boxShadow: "none"
 //                               }}
-//                             >
-//                               Deactivate
+
+
 //                             </Button>
 //                           )}
 //                         </div>
-//                       ) : (
-//                         <Button
+
+
 //                           icon={
-//                             <span style={{ 
+
 //                               fontSize: "14px", 
 //                               fontWeight: "bold"
 //                             }}>
-//                               +
+
 //                             </span>
 //                           }
 //                           onClick={(e) => {
@@ -1241,41 +1241,41 @@
 //                             flex: 1,
 //                             boxShadow: "none"
 //                           }}
-//                         >
-//                           Active
+
+
 //                         </Button>
 //                       )}
 //                     </div>
 
-//                     {/* Inactive banner */}
+//                     {}
 //                     {!isActive &&
 //                       template.branch_campaign_id !== null &&
 //                       template.branch_campaign_id !== false && (
-//                         <div style={{
+
 //                           marginTop: "16px",
 //                           padding: isMobile ? "10px 12px" : "12px 16px",
 //                           background: "#FFFBEB",
 //                           border: "1px solid #FEF3C7",
 //                           borderRadius: "8px"
 //                         }}>
-//                           <div style={{ 
+
 //                             display: "flex", 
 //                             justifyContent: "space-between", 
 //                             alignItems: "center",
 //                             flexDirection: isMobile ? "column" : "row",
 //                             gap: isMobile ? "10px" : "0"
 //                           }}>
-//                             <p style={{ 
+
 //                               color: "#92400E",
 //                               fontSize: isMobile ? "11px" : "13px",
 //                               margin: 0,
 //                               fontWeight: "500",
 //                               textAlign: isMobile ? "center" : "left"
 //                             }}>
-//                               This campaign is no longer active. Re-open it?
+
 //                             </p>
 //                             <Space>
-//                               <Button
+
 //                                 type="primary"
 //                                 size={isMobile ? "small" : "middle"}
 //                                 style={{
@@ -1289,10 +1289,10 @@
 //                                   e.stopPropagation();
 //                                   handleReopenCampaign(template.id);
 //                                 }}
-//                               >
-//                                 Yes
+
+
 //                               </Button>
-//                               <Button
+
 //                                 size={isMobile ? "small" : "middle"}
 //                                 onClick={(e) => e.stopPropagation()}
 //                                 style={{ 
@@ -1300,67 +1300,67 @@
 //                                   borderRadius: "6px",
 //                                   fontSize: isMobile ? "11px" : "13px"
 //                                 }}
-//                               >
-//                                 No
+
+
 //                               </Button>
 //                             </Space>
 //                           </div>
 //                         </div>
 //                       )}
 //                   </Card>
-//                 );
+
 //               })}
 //             </div>
 //           )}
 //         </Spin>
 
-//         {/* Pagination */}
+//         {}
 //         {total > pageSize && (
 //           <div style={{ display: "flex", justifyContent: "center", marginTop: "24px" }}>
-//             <Pagination
+
 //               current={currentPage}
 //               total={total}
 //               pageSize={pageSize}
 //               onChange={handlePageChange}
 //               showSizeChanger={false}
 //               simple={isMobile}
-//             />
+
 //           </div>
 //         )}
 //       </div>
 
-//       {/* Drawer Component */}
-//       <MessageComponentDrawer
+//       {}
+
 //         visible={drawerVisible}
 //         onClose={closeDrawer}
 //         selectedCampaign={selectedTemplate}
 //         onSaveTemplate={handleSaveTemplate}
-//       />
+
 
 //       <style>
 //         {`
-//           .custom-select .ant-select-selector {
-//             border-radius: 8px;
+
+
 //           }
           
-//           .ant-card:hover {
+
 //             transform: translateY(-2px);
-//             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
 //           }
           
-//           @media (max-width: 768px) {
-//             .ant-card-body {
+
+
 //               padding: 16px !important;
 //             }
             
-//             .ant-btn {
-//               font-size: 12px;
+
+
 //             }
 //           }
 //         `}
 //       </style>
 //     </div>
-//   );
+
 // };
 
 // export default ComposeMessage;
@@ -1424,22 +1424,22 @@ const ComposeMessage = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [activatingTemplate, setActivatingTemplate] = useState(null); // Track which template is being activated
   
-  // Add state for complimentary status
+
   const [isComplimentaryActive, setIsComplimentaryActive] = useState(() => {
     const userSettings = JSON.parse(localStorage.getItem("userSettings") || "{}");
     return userSettings?.complimentary_status || false;
   });
 
-  // Add state for counts
+
   const [activeAutomationsCount, setActiveAutomationsCount] = useState(0);
   const [activeCampaignsCount, setActiveCampaignsCount] = useState(0);
 
-  // Pagination states
+
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(50);
 
-  // Fetch doctor and branch IDs from localStorage
+
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('selectedDoctor') || "195";
@@ -1460,14 +1460,14 @@ const ComposeMessage = () => {
     mr: 'Marathi',
   };
 
-  // Reverse mapping for API requests
+
   const LANGUAGE_CODE_MAP = {
     'Hindi': 'hi',
     'English': 'en',
     'Marathi': 'mr',
   };
 
-  // Detect screen size changes
+
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
@@ -1483,7 +1483,7 @@ const ComposeMessage = () => {
       const newLanguage = campaignSettings?.whatsapp_language || "en";
       setSelectedLanguage(newLanguage);
       
-      // Refetch templates when language changes
+
       fetchTemplates(newLanguage);
     };
 
@@ -1494,7 +1494,7 @@ const ComposeMessage = () => {
     };
   }, []);
 
-  // Add effect to listen for complimentary status changes
+
   useEffect(() => {
     const handleComplimentaryStatusChange = () => {
       const userSettings = JSON.parse(localStorage.getItem("userSettings") || "{}");
@@ -1508,7 +1508,7 @@ const ComposeMessage = () => {
     };
   }, []);
 
-  // Fetch message templates with language parameter
+
   const fetchTemplates = async (language = selectedLanguage) => {
     setLoading(true);
     try {
@@ -1516,11 +1516,11 @@ const ComposeMessage = () => {
         `/apiV1/message-template/?page=${currentPage}&language=${language}&doctor=${selectedDoctor}&branch=${selectedBranch}`
       );
       
-      // Update the counts from the API response
+
       setActiveAutomationsCount(response.data.active_automations_count || 0);
       setActiveCampaignsCount(response.data.active_campaigns_count || 0);
       
-      // Set templates
+
       setTemplates(response.data.templates || response.data.results || []);
       setAllTemplates(response.data.templates || response.data.results || []); // Store all templates
       setTotal(response.data.count || (response.data.templates || response.data.results || []).length);
@@ -1529,7 +1529,7 @@ const ComposeMessage = () => {
       console.error("Error fetching templates:", error);
       message.error("Failed to fetch templates");
       
-      // Use mock data if API fails
+
       const mockData = getMockData(language);
       setActiveAutomationsCount(mockData.active_automations_count);
       setActiveCampaignsCount(mockData.active_campaigns_count);
@@ -1541,7 +1541,7 @@ const ComposeMessage = () => {
     }
   };
 
-  // Filter templates based on search query
+
   const filteredTemplates = useMemo(() => {
     if (!searchQuery) return allTemplates;
     
@@ -1556,9 +1556,9 @@ const ComposeMessage = () => {
     });
   }, [allTemplates, searchQuery]);
 
-  // Get mock data based on language
+
   const getMockData = (language) => {
-    // Base template structure
+
     const baseTemplate = {
       status: true,
       input_fields: [],
@@ -1572,7 +1572,7 @@ const ComposeMessage = () => {
       sent_patient_count: Math.floor(Math.random() * 100) // Random count for mock data
     };
 
-    // Language-specific templates
+
     let templates = [];
     
     if (language === "hi") {
@@ -1710,7 +1710,7 @@ const ComposeMessage = () => {
         }
       ];
     } else {
-      // Return English templates as default
+
       templates = [
         {
           ...baseTemplate,
@@ -1792,34 +1792,34 @@ const ComposeMessage = () => {
     };
   };
 
-  // Fetch templates on component mount and when currentPage changes
+
   useEffect(() => {
     fetchTemplates();
   }, [currentPage]);
 
-  // Function to handle template updates via PATCH
+
   const handleSaveTemplate = async (templateId, data) => {
     setSaving(true);
     try {
-      // First, fetch the current template data
+
       const getResponse = await axios.get(`/apiV1/message-template/${templateId}/`);
       const currentTemplate = getResponse.data;
 
-      // Prepare data for PATCH
+
       const patchData = {
         doctor: selectedDoctor,
         branch: selectedBranch,
         input_fields: data.input_fields
       };
 
-      // Check if this is a Medical Camp or Clinic Closure template
+
       const isMedicalCamp = currentTemplate.partner_template_name === "medical_camp" || 
                            currentTemplate.template_name?.includes("Medical Camp");
       const isClinicClosure = currentTemplate.partner_template_name === "clinic_closure" || 
                              currentTemplate.template_name?.includes("Clinic Closure") ||
                              currentTemplate.template_name?.includes("Clinic/Hospital Closed");
 
-      // Check if the message is scheduled for later
+
       if (isMedicalCamp || isClinicClosure) {
         const sendTypeField = data.input_fields.find(field => field.key === "send_type");
         if (sendTypeField && sendTypeField.value === "later") {
@@ -1829,7 +1829,7 @@ const ComposeMessage = () => {
 
       console.log("Saving template with data:", patchData);
 
-      // Then, update the template
+
       const response = await axios.patch(
         `/apiV1/update-message-template/${templateId}/`,
         patchData,
@@ -1842,31 +1842,31 @@ const ComposeMessage = () => {
       );
 
       if (response.status === 200) {
-        // Create updated template object by merging current data with response
+
         const updatedTemplate = {
           ...currentTemplate, // Start with current template data
           ...response.data, // Override with response data
-          // Ensure input_fields are properly updated
+
           input_fields: data.input_fields,
-          // Set is_scheduled flag if it was sent in the request
+
           ...(patchData.is_scheduled ? { is_scheduled: true } : {})
         };
 
-        // Update the templates state with the new data
+
         setTemplates(prevTemplates => 
           prevTemplates.map(template => 
             template.id === templateId ? updatedTemplate : template
           )
         );
 
-        // Update the allTemplates state as well (used for filtering)
+
         setAllTemplates(prevAllTemplates => 
           prevAllTemplates.map(template => 
             template.id === templateId ? updatedTemplate : template
           )
         );
 
-        // Update the selectedTemplate if it's currently open in the drawer
+
         if (selectedTemplate && selectedTemplate.id === templateId) {
           setSelectedTemplate(updatedTemplate);
         }
@@ -1879,7 +1879,7 @@ const ComposeMessage = () => {
     } catch (error) {
       console.error("Error updating template:", error);
       
-      // More specific error messages
+
       if (error.response) {
         if (error.response.status === 404) {
           message.error("Template not found. Please refresh and try again.");
@@ -1902,7 +1902,7 @@ const ComposeMessage = () => {
     }
   };
 
-  // Function to activate a campaign
+
   const handleActivateCampaign = async (templateId) => {
     setActivatingTemplate(templateId);
     try {
@@ -1918,7 +1918,7 @@ const ComposeMessage = () => {
       );
 
       if (response.status === 200) {
-        // Update the local state
+
         setTemplates(prevTemplates => 
           prevTemplates.map(template => 
             template.id === templateId 
@@ -1935,7 +1935,7 @@ const ComposeMessage = () => {
           )
         );
         
-        // Update selectedTemplate if it's currently open
+
         if (selectedTemplate && selectedTemplate.id === templateId) {
           setSelectedTemplate(prev => ({
             ...prev,
@@ -1956,7 +1956,7 @@ const ComposeMessage = () => {
     }
   };
 
-  // Function to deactivate a campaign
+
   const handleDeactivateCampaign = async (templateId) => {
     setActivatingTemplate(templateId);
     try {
@@ -1972,7 +1972,7 @@ const ComposeMessage = () => {
       );
 
       if (response.status === 200) {
-        // Update the local state
+
         setTemplates(prevTemplates => 
           prevTemplates.map(template => 
             template.id === templateId 
@@ -1989,7 +1989,7 @@ const ComposeMessage = () => {
           )
         );
         
-        // Update selectedTemplate if it's currently open
+
         if (selectedTemplate && selectedTemplate.id === templateId) {
           setSelectedTemplate(prev => ({
             ...prev,
@@ -2010,12 +2010,12 @@ const ComposeMessage = () => {
     }
   };
 
-  // Handle page change
+
   const handlePageChange = (page) => {
     setCurrentPage(page);
   };
 
-  // Open the drawer with the selected template details
+
   const openDrawer = (template) => {
     setSelectedTemplate(template);
     setDrawerVisible(true);
@@ -2026,12 +2026,12 @@ const ComposeMessage = () => {
     setSelectedTemplate(null);
   };
 
-  // Function to handle "Reopen" action.
+
   const handleReopenCampaign = async (templateId) => {
     try {
       console.log("Campaign reopened successfully");
 
-      // Update the local state to mark the campaign as active
+
       setTemplates((prevTemplates) =>
         prevTemplates.map((template) =>
           template.id === templateId
@@ -2040,7 +2040,7 @@ const ComposeMessage = () => {
         )
       );
       
-      // Also update allTemplates
+
       setAllTemplates((prevAllTemplates) =>
         prevAllTemplates.map((template) =>
           template.id === templateId
@@ -2049,7 +2049,7 @@ const ComposeMessage = () => {
         )
       );
       
-      // Update selectedTemplate if it's currently open
+
       if (selectedTemplate && selectedTemplate.id === templateId) {
         setSelectedTemplate(prev => ({
           ...prev,
@@ -2065,10 +2065,10 @@ const ComposeMessage = () => {
     }
   };
 
-  // Function to create a new automation
+
   const handleCreateAutomation = async (values) => {
     try {
-      // Prepare data for API call
+
       const automationData = {
         doctor: selectedDoctor,
         branch: selectedBranch,
@@ -2080,13 +2080,13 @@ const ComposeMessage = () => {
         input_fields: values.input_fields || []
       };
 
-      // Make API call to create automation
+
       const response = await axios.post(
         `/apiV1/message-template/`,
         automationData
       );
       
-      // Add the new template to the list
+
       const newTemplate = response.data;
       setTemplates(prevTemplates => [newTemplate, ...prevTemplates]);
       setAllTemplates(prevAllTemplates => [newTemplate, ...prevAllTemplates]);
@@ -2100,7 +2100,7 @@ const ComposeMessage = () => {
     }
   };
 
-  // Function to render tags for each template
+
   const renderTags = (template) => {
     if (!template.tags || template.tags.length === 0) {
       return null;
@@ -2152,7 +2152,7 @@ const ComposeMessage = () => {
     );
   };
 
-  // Function to render automation badge
+
   const renderAutomationBadge = (level) => {
     let badgeStyle = {
       padding: "3px 6px",
@@ -2190,7 +2190,7 @@ const ComposeMessage = () => {
     );
   };
 
-  // Function to render category badge
+
   const renderCategoryBadge = (category) => {
     let badgeStyle = {
       padding: "3px 6px",
@@ -2230,7 +2230,7 @@ const ComposeMessage = () => {
     );
   };
 
-  // Function to render utility score
+
   const renderUtilityScore = (score) => {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
@@ -2257,7 +2257,7 @@ const ComposeMessage = () => {
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#F9FAFB" }}>
-      {/* Header with gradient */}
+      {}
       <div style={{ 
         background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
         color: "white",
@@ -2275,7 +2275,7 @@ const ComposeMessage = () => {
         </div>
       </div>
 
-      {/* Tab Navigation */}
+      {}
       <div style={{ backgroundColor: "white", borderBottom: "1px solid #E5E7EB" }}>
         <div style={{ padding: isMobile ? "0 16px" : "0 24px" }}>
           <div style={{ display: "flex", gap: "32px" }}>
@@ -2283,7 +2283,7 @@ const ComposeMessage = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {}
       <div style={{ padding: isMobile ? "16px" : "24px", backgroundColor: "white" }}>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} md={12} lg={12} xl={12}>
@@ -2375,7 +2375,7 @@ const ComposeMessage = () => {
         </Row>
       </div>
 
-      {/* Search Section */}
+      {}
       <div style={{ backgroundColor: "white", padding: isMobile ? "16px" : "24px", borderBottom: "1px solid #E5E7EB" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center" }}>
           <div style={{ position: "relative", flex: "1", minWidth: isMobile ? "100%" : "300px" }}>
@@ -2400,7 +2400,7 @@ const ComposeMessage = () => {
         </div>
       </div>
 
-      {/* Main Content */}
+      {}
       <div style={{ padding: isMobile ? "16px" : "24px" }}>
         <div style={{ 
           display: "flex", 
@@ -2442,12 +2442,12 @@ const ComposeMessage = () => {
                   ? template.branch_campaign_active
                   : template.status;
 
-                // Format the updated_at date for display
+
                 const updatedDate = new Date(
                   template.updated_at
                 ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-                // Check if this is a Medical Camp or Clinic Closure template
+
                 const isMedicalCamp = template.partner_template_name === "medical_camp" || 
                                      template.template_name?.includes("Medical Camp");
                 const isClinicClosure = template.partner_template_name === "clinic_closure" || 
@@ -2455,8 +2455,8 @@ const ComposeMessage = () => {
                                        template.template_name?.includes("Clinic/Hospital Closed");
                 const isSpecialTemplate = isMedicalCamp || isClinicClosure;
                 
-                // Check if this is an Appointment Confirmation template
-                // Using a more flexible check to handle variations in the template name
+
+
                 const isAppointmentConfirmation = template.template_name && 
                   (template.template_name.toLowerCase().includes("appointment confirmation") ||
                    template.partner_template_name === "appointment_sheduled" ||
@@ -2489,7 +2489,7 @@ const ComposeMessage = () => {
                     hoverable
                     onClick={() => openDrawer(template)}
                   >
-                    {/* Special badge for special templates */}
+                    {}
                     {isSpecialTemplate && (
                       <div style={{
                         position: "absolute",
@@ -2620,7 +2620,7 @@ const ComposeMessage = () => {
                       </div>
                     </div>
 
-                    {/* Action buttons - consistent across all templates */}
+                    {}
                     <div style={{ 
                       marginTop: "16px", 
                       display: "flex", 
@@ -2660,7 +2660,7 @@ const ComposeMessage = () => {
                             icon={<CheckOutlined style={{ fontSize: "14px" }} />}
                             onClick={(e) => {
                               e.stopPropagation();
-                              // This button just shows the activated state
+
                             }}
                             style={{
                               backgroundColor: "#10B981",
@@ -2680,7 +2680,7 @@ const ComposeMessage = () => {
                           >
                             Activated
                           </Button>
-                          {/* Only show Deactivate button if not an Appointment Confirmation template */}
+                          {}
                           {!isAppointmentConfirmation && (
                             <Button
                               icon={<CloseOutlined style={{ fontSize: "14px" }} />}
@@ -2747,7 +2747,7 @@ const ComposeMessage = () => {
                       )}
                     </div>
 
-                    {/* Inactive banner */}
+                    {}
                     {!isActive &&
                       template.branch_campaign_id !== null &&
                       template.branch_campaign_id !== false && (
@@ -2814,7 +2814,7 @@ const ComposeMessage = () => {
           )}
         </Spin>
 
-        {/* Pagination */}
+        {}
         {total > pageSize && (
           <div style={{ display: "flex", justifyContent: "center", marginTop: "24px" }}>
             <Pagination
@@ -2829,7 +2829,7 @@ const ComposeMessage = () => {
         )}
       </div>
 
-      {/* Drawer Component */}
+      {}
       <MessageComponentDrawer
         visible={drawerVisible}
         onClose={closeDrawer}

@@ -27,7 +27,7 @@ const usePayment = (callbackFunc) => {
       });
   };
 
-  // Opens Razorpay checkout modal using the order details returned from your backend.
+
   const openRazorPay = (orderId, price) => {
     const RZP_KEY = process.env.RZP_KEY;
 
@@ -42,6 +42,14 @@ const usePayment = (callbackFunc) => {
       order_id: orderId,
       handler: function (response) {
         checkPaymentStatus({ ...response });
+      },
+      modal: {
+        ondismiss: function() {
+          setPaymentLoading(false);
+          message.info("Payment cancelled.");
+        },
+        escape: true,
+        backdropclose: true,
       },
       retry: false,
       theme: {
@@ -61,7 +69,7 @@ const usePayment = (callbackFunc) => {
     rzp1.open();
   };
 
-  // Verifies the payment on your backend and updates the state accordingly.
+
   const checkPaymentStatus = (response) => {
     setStatusLoading(true);
     const formData = {
@@ -127,7 +135,7 @@ export default usePayment;
 //   const [statusLoading, setStatusLoading] = useState(false);
 //   const [paymentDetails, setPaymentDetails] = useState(null);
 //   const [currentStep, setCurrentStep] = useState(0);
-//   // NEW: State to track the order ID of the current payment attempt
+
 //   const [pendingOrderId, setPendingOrderId] = useState(null);
 
 //   const onPay = (price) => {
@@ -135,24 +143,24 @@ export default usePayment;
 //     const formData = {
 //       amount: price,
 //     };
-//     axios
-//       .post(`/apiV1/rzp/rzp-payment-gateway-wallet/`, formData)
-//       .then((res) => {
+
+
+
 //         const orderId = res.data?.order_id;
-//         // SET the pending order ID when the order is successfully created
+
 //         setPendingOrderId(orderId);
 //         openRazorPay(orderId, price);
 //       })
-//       .catch((err) => {
+
 //         console.error({ err });
 //         message.error(err?.response?.data?.message ?? "Something went wrong!");
 //       })
-//       .finally(() => {
+
 //         setPaymentLoading(false);
 //       });
 //   };
 
-//   // Opens Razorpay checkout modal using the order details returned from your backend.
+
 //   const openRazorPay = (orderId, price) => {
 //     const RZP_KEY = process.env.RZP_KEY;
 
@@ -163,7 +171,7 @@ export default usePayment;
 //       name: "Welldone Health",
 //       description: "Wallet Recharge",
 //       image:
-//         "https://clinic.welldonehealth.in/static/media/favIcon.212454f12da9c0677c76.png",
+
 //       order_id: orderId,
 //       handler: function (response) {
 //         checkPaymentStatus({ ...response });
@@ -173,13 +181,13 @@ export default usePayment;
 //         color: "#42BAF8",
 //       },
 //       modal: {
-//         // This function is called when the modal is closed without completing payment
+
 //         ondismiss: function() {
-//           // RESET the pending order ID since the user cancelled
+
 //           setPendingOrderId(null);
 //           setPaymentLoading(false);
 //           message.info("Payment cancelled.");
-//           // Refresh the wallet data to remove the pending transaction from the UI
+
 //           if (callbackFunc) {
 //             callbackFunc();
 //           }
@@ -203,7 +211,7 @@ export default usePayment;
 //     rzp1.open();
 //   };
 
-//   // Verifies the payment on your backend and updates the state accordingly.
+
 //   const checkPaymentStatus = (response) => {
 //     setStatusLoading(true);
 //     const formData = {
@@ -212,9 +220,9 @@ export default usePayment;
 //       razorpay_signature: response?.razorpay_signature,
 //     };
 
-//     axios
-//       .post(`/apiV1/rzp/rzp-verify-gateway-wallet/`, formData)
-//       .then((res) => {
+
+
+
 //         if (res.data?.success === true) {
 //           message.success(res.data?.message);
 //           setPaymentDetails({
@@ -233,7 +241,7 @@ export default usePayment;
 //         }
 //         setCurrentStep((prev) => prev + 1);
 //       })
-//       .catch(() => {
+
 //         message.error("Payment failed!");
 //         setPaymentDetails({
 //           success: false,
@@ -241,21 +249,21 @@ export default usePayment;
 //         });
 //         setCurrentStep((prev) => prev + 1);
 //       })
-//       .finally(() => {
+
 //         setStatusLoading(false);
-//         // RESET the pending order ID after the verification process is complete
+
 //         setPendingOrderId(null);
 //       });
 //   };
 
 //   return {
-//     onPay,
-//     paymentLoading,
-//     statusLoading,
-//     paymentDetails,
-//     currentStep,
-//     // EXPORT the pendingOrderId so the dashboard component can use it
-//     pendingOrderId,
+
+
+
+
+
+
+
 //   };
 // };
 

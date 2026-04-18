@@ -7,7 +7,7 @@ import { useData } from "../../../context/data-context";
 import timeProvider from "../../utils/timeProvider";
 
 const StatementView = ({ token, goToTransactionView }) => {
-  // State management
+
   const [transactionType, setTransactionType] = useState('Electronic Transactions(Credit Cards/Debit Cards/Wallet/Net Banking/UPI)');
   const [availableBalanceType, setAvailableBalanceType] = useState('Now');
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
@@ -43,7 +43,7 @@ const StatementView = ({ token, goToTransactionView }) => {
   });
   const [recentPayouts, setRecentPayouts] = useState([]);
 
-  // Get current date
+
   const today = timeProvider.format('YYYY/MM/DD');
 
   const dataValue = useData();
@@ -53,14 +53,14 @@ const StatementView = ({ token, goToTransactionView }) => {
     storedData?.selectedBranch
   );
 
-  // Refs for handling outside clicks
+
   const popupRef = useRef(null);
   const triggerRef = useRef(null);
   const typeDropdownRef = useRef(null);
   const dateDropdownRef = useRef(null);
   const availableBalanceDropdownRef = useRef(null);
 
-  // Fetch date ranges on component mount
+
   useEffect(() => {
     const fetchDateRanges = async () => {
       try {
@@ -76,7 +76,7 @@ const StatementView = ({ token, goToTransactionView }) => {
         }
       } catch (error) {
         console.error('Error fetching date ranges:', error);
-        // Set default date range if API fails
+
         const defaultDateRange = [
           timeProvider.format('YYYY/MM/DD'),
           timeProvider.format('YYYY/MM/DD')
@@ -89,7 +89,7 @@ const StatementView = ({ token, goToTransactionView }) => {
     fetchDateRanges();
   }, []);
 
-  // Fetch dashboard data when dateRange or transactionType changes
+
   useEffect(() => {
     const fetchDashboardData = async () => {
       if (!dateRange || dateRange.length < 2) return;
@@ -132,9 +132,9 @@ const StatementView = ({ token, goToTransactionView }) => {
     }
   }, [dateRange, transactionType, token]);
 
-  // Handle clicking outside of dropdowns
+
   const handleClickOutside = (e) => {
-    // Handle popup click outside
+
     if (
       isOpen &&
       popupRef.current &&
@@ -145,7 +145,7 @@ const StatementView = ({ token, goToTransactionView }) => {
       setIsOpen(false);
     }
 
-    // Handle type dropdown click outside
+
     if (
       isTypeDropdownOpen &&
       typeDropdownRef.current &&
@@ -154,7 +154,7 @@ const StatementView = ({ token, goToTransactionView }) => {
       setIsTypeDropdownOpen(false);
     }
 
-    // Handle date dropdown click outside
+
     if (
       isDateDropdownOpen &&
       dateDropdownRef.current &&
@@ -163,7 +163,7 @@ const StatementView = ({ token, goToTransactionView }) => {
       setIsDateDropdownOpen(false);
     }
 
-    // Handle available balance dropdown click outside
+
     if (
       isAvailableBalanceDropdownOpen &&
       availableBalanceDropdownRef.current &&
@@ -178,7 +178,7 @@ const StatementView = ({ token, goToTransactionView }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, isTypeDropdownOpen, isDateDropdownOpen, isAvailableBalanceDropdownOpen]);
 
-  // Toggle dropdown functions
+
   const toggleTypeDropdown = () => {
     setIsTypeDropdownOpen(!isTypeDropdownOpen);
     if (isDateDropdownOpen) setIsDateDropdownOpen(false);
@@ -197,7 +197,7 @@ const StatementView = ({ token, goToTransactionView }) => {
     if (isDateDropdownOpen) setIsDateDropdownOpen(false);
   };
 
-  // Select option functions
+
   const selectOption = (option) => {
     setTransactionType(option);
     setIsTypeDropdownOpen(false);
@@ -219,14 +219,14 @@ const StatementView = ({ token, goToTransactionView }) => {
     }
   };
 
-  // Helper function to format date display
+
   const formatDateRangeDisplay = (range) => {
     if (!range || range.length < 2) return '';
     const isOpen = range[1] >= today;
     return `${range[0]} - ${range[1]} ${isOpen ? '(Open)' : ''}`;
   };
 
-  // Dropdown options
+
   const transactionOptions = [
 
     'Electronic Transactions(Credit Cards/Debit Cards/Wallet/Net Banking/UPI)',
@@ -242,11 +242,11 @@ const StatementView = ({ token, goToTransactionView }) => {
 
   return (
     <div>
-      {/* Balance Table Section */}
+      {}
       <div className="balance-table">
         <div className="balance-header">
           <div>
-            {/* Empty first cell */}
+            {}
             <span>&nbsp;</span>
           </div>
           <hr />
@@ -339,7 +339,7 @@ const StatementView = ({ token, goToTransactionView }) => {
         </div>
       </div>
 
-      {/* Settlement Table Section */}
+      {}
       <div className="settlement-table">
         <div className="settlement-header">
           <div className="settlement-filters">
@@ -399,7 +399,7 @@ const StatementView = ({ token, goToTransactionView }) => {
             </div>
           </div>
 
-          {/* Settlement Cycle Icon & Popup */}
+          {}
           <div className="settlement-icon" onClick={() => setIsOpen(!isOpen)} ref={triggerRef}>
             <Clock size={18} />
             <p>My Settlement Cycle</p>
@@ -434,7 +434,7 @@ const StatementView = ({ token, goToTransactionView }) => {
         </div>
         <hr />
 
-        {/* Financial Summary Section */}
+        {}
         <div className="financial-summary-container">
           <div className="financial-card">
             <div className="summary-section">
@@ -535,7 +535,7 @@ const StatementView = ({ token, goToTransactionView }) => {
         </div>
       </div>
 
-      {/* Footer Section */}
+      {}
       <div className="footer-text">
         {dateRange && dateRange.length > 0 && dashboardData?.net_proceeds && dashboardData.net_proceeds !== "0.00" && (
           <>

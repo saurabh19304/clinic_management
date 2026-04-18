@@ -65,7 +65,7 @@ function PrescriptionConfig() {
     if (file) {
       formData.append("logo", file, file?.name);
     }
-    // return;
+
     if (docSetting?.id) {
       axios
         .put(`/apiV1/master-settings/${docSetting?.id}/`, formData)

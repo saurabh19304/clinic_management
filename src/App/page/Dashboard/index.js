@@ -65,12 +65,12 @@ const Dashboard = () => {
   const [equeueCreatedFor, setEqueueCreatedFor] = useState([]);
   const { selectedDoctor, selectedBranch } = storedData;
 
-  // VITAL STATE
+
   const [vitalLoading, setVitalLoading] = useState(false);
   const [patientVitals, setPatientVitals] = useState();
   const [vitalModal, setVitalModal] = useState(false);
 
-  //Payment State
+
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [docServicesList, setDocServicesList] = useState([]);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -97,7 +97,7 @@ const Dashboard = () => {
     fetchDocProfile();
   }, [selectedDate, selectedDoctor, selectedBranch]);
 
-  // FETCH EQUEUE DATA
+
   const fetchQueue = (params = {}) => {
     setLoading(true);
     axios
@@ -109,7 +109,7 @@ const Dashboard = () => {
       .finally(() => setLoading(false));
   };
 
-  // UPDATE EQUEUE DATA
+
   const movePatient = (patient, value) => {
     const payload = {
       branch: selectedBranch,
@@ -136,7 +136,7 @@ const Dashboard = () => {
       });
   };
 
-  // DOC PROFILE for SERVICES LIST
+
   const fetchDocProfile = () => {
     axios
       .get(
@@ -197,18 +197,18 @@ const Dashboard = () => {
   //     payment_method: "online",
   //     slot: null,
   //   };
-  //   axios
-  //     .post(`apiV1/appointment/`, {
-  //       ...payload,
+
+
+
   //     })
-  //     .then((res) => {
+
   //       handlePayment(res?.data?.id, res?.data?.amount);
   //     })
-  //     .catch((err) => {
+
   //       console.log("err", err?.response);
   //       setLoading(false);
   //     })
-  //     .finally(() => {
+
   //       setLoading(false);
   //     });
   // };
@@ -676,7 +676,7 @@ const Dashboard = () => {
           </Card>{" "}
         </div>
       </div>
-      {/* EQUEUE INFO */}
+      {}
       <div className="my-3">
         {/* <Tabs
           onChange={(key) => {
@@ -1214,7 +1214,7 @@ const Dashboard = () => {
         </Form>
       </Modal>
 
-      {/* .....................Mini Onboarding Modal....................... */}
+      {}
 
       <MiniOnboardingModal
         ONBOARDING_NOT_COMPLETE={!selectedBranch ?? ONBOARDING_NOT_COMPLETE}

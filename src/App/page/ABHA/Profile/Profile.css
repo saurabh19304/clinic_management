@@ -1,4 +1,4 @@
-/* Profile Container */
+
 .profile-container {
     min-height: 100vh;
     background-color: #f9fafb;
@@ -42,14 +42,14 @@
     box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.5);
 }
 
-/* Main Content */
+
 .main-content {
     max-width: 56rem;
     margin: 0 auto;
     padding: 2rem 1rem;
 }
 
-/* Welcome Section */
+
 .welcome-section {
     background-color: #ffffff;
     border-radius: 0.5rem;
@@ -94,7 +94,7 @@
     margin: 0;
 }
 
-/* Download Button */
+
 .download-button {
     display: flex;
     align-items: center;
@@ -129,7 +129,7 @@
     width: 1rem;
 }
 
-/* ABHA Card */
+
 .abha-card {
     max-width: 28rem;
     margin: 0 auto;
@@ -140,7 +140,7 @@
     overflow: hidden;
 }
 
-/* Card Header */
+
 .card-header {
     background-color: #264488;
     color: #ffffff;
@@ -175,7 +175,7 @@
     width: 3.25rem;
 }
 
-/* Card Body */
+
 .card-body {
     display: flex;
     justify-content: space-between;
@@ -190,7 +190,7 @@
     object-fit: contain;
 }
 
-/* Profile Details */
+
 .profile-details {
     flex: 1;
     margin-left: 1rem;
@@ -224,7 +224,7 @@
     color: #000000;
 }
 
-/* QR Section */
+
 .qr-section {
     margin-left: 1rem;
 }
@@ -251,7 +251,7 @@
     text-align: center;
 }
 
-/* Card Footer */
+
 .card-footer {
     display: flex;
     justify-content: space-between;
@@ -275,7 +275,7 @@
     color: #000000;
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .main-content {
         padding: 1rem;
@@ -283,14 +283,14 @@
 
     .header-content {
         flex-direction: column;
-        /* Stack header content vertically */
+        
         align-items: center;
         gap: 1rem;
     }
 
     .header-nav {
         flex-direction: column;
-        /* Stack navigation links vertically */
+        
         gap: 0.5rem;
     }
 
@@ -305,15 +305,15 @@
 
     .card-body {
         flex-wrap: nowrap;
-        /* Prevent wrapping on smaller screens */
+        
         justify-content: space-between;
-        /* Maintain side-by-side layout */
+        
         gap: 1rem;
     }
 
     .qr-section {
         margin-left: 1rem;
-        /* Keep QR section aligned */
+        
         align-self: center;
     }
 
@@ -325,7 +325,7 @@
 @media (max-width: 480px) {
     .welcome-title {
         font-size: 1.25rem;
-        /* Reduce font size for smaller screens */
+        
     }
 
     .welcome-subtitle {
@@ -335,20 +335,20 @@
     .detail-label,
     .detail-value {
         font-size: 0.75rem;
-        /* Adjust text size */
+        
     }
 
     .card-body {
         flex-wrap: nowrap;
-        /* Prevent wrapping on smaller screens */
+        
         justify-content: space-between;
-        /* Maintain side-by-side layout */
+        
         gap: 0.5rem;
     }
 
     .qr-section {
         margin-left: 1rem;
-        /* Keep QR section aligned */
+        
         align-self: center;
     }
 
@@ -367,12 +367,12 @@
 
     .header-content {
         padding: 0.5rem;
-        /* Reduce padding for smaller screens */
+        
     }
 
     .header-nav a {
         font-size: 0.875rem;
-        /* Reduce font size for smaller screens */
+        
     }
 
     .logout-button,

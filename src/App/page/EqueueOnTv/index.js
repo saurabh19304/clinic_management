@@ -116,7 +116,7 @@ function EqueueOnTv() {
         return voices[i];
       }
     }
-    // If no female voice is found, return null
+
     return null;
   }
 

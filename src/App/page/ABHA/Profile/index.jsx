@@ -186,22 +186,22 @@ function Profile() {
         { responseType: 'blob' } // Ensure the response is treated as binary data
       );
 
-      // Create a Blob from the response data
+
       const blob = new Blob([response.data], { type: 'image/png' });
 
-      // Create a URL for the Blob
+
       const url = URL.createObjectURL(blob);
 
-      // Create a temporary link element
+
       const link = document.createElement('a');
       link.href = url;
       link.download = 'ABHA_Card.png'; // Set the filename
       document.body.appendChild(link);
 
-      // Trigger the download
+
       link.click();
 
-      // Clean up
+
       document.body.removeChild(link);
       URL.revokeObjectURL(url); // Revoke the Blob URL
     } catch (error) {
@@ -232,7 +232,7 @@ function Profile() {
 
   return (
     <div className="profile-container">
-      {/* Header with Logout Button */}
+      {}
 
       <div className="header-content">
         <div className="header-logos">
@@ -247,9 +247,9 @@ function Profile() {
       </div>
 
 
-      {/* Main Content */}
+      {}
       <div className="main-content">
-        {/* Welcome Section */}
+        {}
         <div className="welcome-section">
           <div className="welcome-header">
             <div className="welcome-user-info">
@@ -264,7 +264,7 @@ function Profile() {
               </div>
             </div>
 
-            {/* Download Button */}
+            {}
             <button
               onClick={downloadProfile}
               disabled={isDownloading || isLinkingPatient}
@@ -277,7 +277,7 @@ function Profile() {
         </div>
 
         <div className="abha-card">
-          {/* Header */}
+          {}
           <div className="card-header">
             <div className="card-header-content">
               <img className='health-logo' src={healthLogo} alt="logo" />
@@ -289,9 +289,9 @@ function Profile() {
             <img className='side-logo' src={sideLogo} alt="" />
           </div>
 
-          {/* Main Content */}
+          {}
           <div className="card-body">
-            {/* Photo */}
+            {}
 
             <img
               src={`data:image/jpeg;base64,${profile.kycPhoto || profile.profilePhoto}`}
@@ -299,27 +299,27 @@ function Profile() {
               className="profile-image"
             />
 
-            {/* Details */}
+            {}
             <div className="profile-details">
               <div className="detail-item">
                 <div className="detail-label">Name/नाम</div>
                 <div className="detail-value">{`${profile.name}/${profile.localizedDetails?.name}`}</div>
               </div>
 
-              {/* ABHA Number */}
+              {}
               <div className="detail-item">
                 <div className="detail-label">ABHA number/आभा-संख्या</div>
                 <div className="abha-number">{profile.ABHANumber}</div>
               </div>
 
-              {/* ABHA Address */}
+              {}
               <div className="detail-item">
                 <div className="detail-label">ABHA address/आभा पता</div>
                 <div className="abha-address">{profile.preferredAbhaAddress}</div>
               </div>
             </div>
 
-            {/* QR Code */}
+            {}
             <div className="qr-section">
               <div className="qr-container">
                 {qrUrl ? (
@@ -335,7 +335,7 @@ function Profile() {
             </div>
           </div>
 
-          {/* Bottom Row */}
+          {}
           <div className="card-footer">
             <div className="footer-item">
               <div className="detail-label">Gender/लिंग</div>

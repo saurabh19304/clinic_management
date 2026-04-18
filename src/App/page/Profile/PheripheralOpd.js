@@ -1,5 +1,5 @@
 
-// src/App/page/Profile/PheripheralOpd.js
+
 
 import React, { useState, useEffect } from 'react';
 import { 
@@ -32,7 +32,7 @@ import axios from 'axios';
 import { message } from 'antd';
 // FIX: Add the missing import for MiniOnboardingModal
 import MiniOnboardingModal from "../../component/Dashboard/MiniOnboardingModal";
-// Import useNavigate for navigation
+
 import { useNavigate } from 'react-router-dom';
 
 const getStoredValue = (key) => {
@@ -48,12 +48,12 @@ const getStoredValue = (key) => {
   }
 };
 
-// Import the medical facility icon
+
 const medicalIconUrl = "https://z-cdn-media.chatglm.cn/files/d25a540d-6e1d-4681-9313-e9e9ac3860aa.png?auth_key=1866675300-eb21e3d57e014d4cbf72038d6c741c5e-0-c4bc37fb7432603b9e249c9fb79a3bc4";
 
-// Custom TimePicker Component with 12-hour format
+
 const TimePicker = ({ value, onChange, id, disabled = false }) => {
-  // Convert 24-hour time string to 12-hour format
+
   const convert24To12 = (time24) => {
     if (!time24) return { hour: '12', minute: '00', period: 'AM' };
     
@@ -78,7 +78,7 @@ const TimePicker = ({ value, onChange, id, disabled = false }) => {
     };
   };
   
-  // Convert 12-hour format to 24-hour time string
+
   const convert12To24 = (hour, minute, period) => {
     let hour24 = parseInt(hour, 10);
     
@@ -91,31 +91,31 @@ const TimePicker = ({ value, onChange, id, disabled = false }) => {
     return `${hour24.toString().padStart(2, '0')}:${minute}`;
   };
   
-  // Initialize state from 24-hour value
+
   const [time12, setTime12] = useState(convert24To12(value));
   
-  // Update state when value prop changes
+
   useEffect(() => {
     setTime12(convert24To12(value));
   }, [value]);
   
-  // Handle changes to any part of the time
+
   const handleChange = (field, newValue) => {
     const newTime12 = { ...time12, [field]: newValue };
     setTime12(newTime12);
     
-    // Convert to 24-hour format and call onChange
+
     const time24 = convert12To24(newTime12.hour, newTime12.minute, newTime12.period);
     onChange(time24);
   };
   
-  // Generate hour options (01-12)
+
   const hourOptions = Array.from({ length: 12 }, (_, i) => {
     const hour = (i + 1).toString().padStart(2, '0');
     return <option key={hour} value={hour}>{hour}</option>;
   });
   
-  // Generate minute options (00-59)
+
   const minuteOptions = Array.from({ length: 60 }, (_, i) => {
     const minute = i.toString().padStart(2, '0');
     return <option key={minute} value={minute}>{minute}</option>;
@@ -184,25 +184,25 @@ const TimePicker = ({ value, onChange, id, disabled = false }) => {
   );
 };
 
-// Main component export
+
 const PheripheralOpd = () => {
-  // Initialize navigate for redirection
+
   const navigate = useNavigate();
   
-  // State for managing the onboarding modal
+
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [branchList, setBranchList] = useState([]);
   const [isLoadingBranches, setIsLoadingBranches] = useState(false);
   const [branchError, setBranchError] = useState(null);
   const [showBranchDropdown, setShowBranchDropdown] = useState(false);
   
-  // State for doctors
+
   const [doctors, setDoctors] = useState([]);
   const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
   const [doctorsError, setDoctorsError] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState('');
   
-  // State for doctor schedule
+
   const [schedule, setSchedule] = useState(null);
   const [isLoadingSchedule, setIsLoadingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState(null);
@@ -212,18 +212,18 @@ const PheripheralOpd = () => {
   // NEW: State for schedule save error
   const [scheduleSaveError, setScheduleSaveError] = useState(null);
   
-  // Get IDs from local storage
+
   const storedBranchId = getStoredValue('selectedBranch');
   const storedDoctorId = getStoredValue('selectedDoctor');
   
-  // Form state
+
   const [appointmentType, setAppointmentType] = useState('QUEUE');
   const [cycleDays, setCycleDays] = useState(7);
   const [appointmentLimit, setAppointmentLimit] = useState(100);
   const [avgCheckupTime, setAvgCheckupTime] = useState(15);
   const [isActive, setIsActive] = useState(true);
   
-  // Weekday mapping
+
   const weekdayMap = {
     'Monday': 'MON',
     'Tuesday': 'TUE',
@@ -234,7 +234,7 @@ const PheripheralOpd = () => {
     'Sunday': 'SUN'
   };
   
-  // Reverse weekday mapping (API to UI)
+
   const reverseWeekdayMap = {
     'MON': 'Monday',
     'TUE': 'Tuesday',
@@ -245,10 +245,10 @@ const PheripheralOpd = () => {
     'SUN': 'Sunday'
   };
   
-  // State for responsive design
+
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   
-  // Update window width on resize
+
   useEffect(() => {
     const handleResize = () => {
       setWindowWidth(window.innerWidth);
@@ -258,12 +258,12 @@ const PheripheralOpd = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
   
-  // Function to get the doctor ID from the registration object
+
   const getDoctorId = (doctor) => {
     return doctor.registration?.doctor || doctor.id;
   };
   
-  // Function to convert 24-hour time to 12-hour format for display
+
   const formatTime12Hour = (time24) => {
     if (!time24) return '';
     
@@ -286,7 +286,7 @@ const PheripheralOpd = () => {
   
   // NEW: Function to check for invalid time range
   const checkValidTimeRange = (startTime, endTime) => {
-    // Convert time strings to minutes for easier comparison
+
     const timeToMinutes = (timeStr) => {
       const [hours, minutes] = timeStr.split(':').map(Number);
       return hours * 60 + minutes;
@@ -295,18 +295,18 @@ const PheripheralOpd = () => {
     const start = timeToMinutes(startTime);
     const end = timeToMinutes(endTime);
     
-    // Check if the time range is valid (start must be before end)
+
     return start < end;
   };
   
   // NEW: Function to check for overlapping time ranges
   const checkTimeOverlap = (time1Start, time1End, time2Start, time2End) => {
-    // First check if both time ranges are valid
+
     if (!checkValidTimeRange(time1Start, time1End) || !checkValidTimeRange(time2Start, time2End)) {
       return false; // We'll handle invalid ranges separately
     }
     
-    // Convert time strings to minutes for easier comparison
+
     const timeToMinutes = (timeStr) => {
       const [hours, minutes] = timeStr.split(':').map(Number);
       return hours * 60 + minutes;
@@ -317,13 +317,13 @@ const PheripheralOpd = () => {
     const start2 = timeToMinutes(time2Start);
     const end2 = timeToMinutes(time2End);
     
-    // Check if the time ranges overlap
+
     return (start1 < end2 && start2 < end1);
   };
   
   // NEW: Function to validate shifts for invalid time ranges and overlaps
   const validateShiftsForOverlaps = (shifts) => {
-    // First check for invalid time ranges
+
     for (let i = 0; i < shifts.length; i++) {
       if (!checkValidTimeRange(shifts[i].startTime, shifts[i].endTime)) {
         return {
@@ -335,7 +335,7 @@ const PheripheralOpd = () => {
       }
     }
     
-    // Then check for overlaps between shifts
+
     for (let i = 0; i < shifts.length; i++) {
       for (let j = i + 1; j < shifts.length; j++) {
         if (checkTimeOverlap(shifts[i].startTime, shifts[i].endTime, shifts[j].startTime, shifts[j].endTime)) {
@@ -355,7 +355,7 @@ const PheripheralOpd = () => {
   
   // NEW: Function to validate all shifts across all days
   const validateAllShifts = () => {
-    // Check common shifts for invalid ranges and overlaps
+
     const commonShiftsValidation = validateShiftsForOverlaps(commonShifts);
     if (commonShiftsValidation.hasError) {
       return {
@@ -364,7 +364,7 @@ const PheripheralOpd = () => {
       };
     }
     
-    // Check each day's shifts for invalid ranges and overlaps
+
     for (const day of days) {
       if (daysEnabled[day] && dayShifts[day].length > 0) {
         const dayShiftsValidation = validateShiftsForOverlaps(dayShifts[day]);
@@ -380,7 +380,7 @@ const PheripheralOpd = () => {
     return { isValid: true };
   };
   
-  // Fetch branches from API
+
   const fetchBranches = async () => {
     setIsLoadingBranches(true);
     setBranchError(null);
@@ -389,7 +389,7 @@ const PheripheralOpd = () => {
       const response = await axios.get('/apiV1/user-branch/');
       const data = response.data;
       
-      // Transform API data to match our component structure
+
       const transformedBranches = data.map(branch => ({
         id: branch.id,
         name: branch.name || branch.establishment_name,
@@ -403,7 +403,7 @@ const PheripheralOpd = () => {
       setBranches(transformedBranches);
       setBranchList(transformedBranches); // Also update branchList for validation
       
-      // Set active branch based on stored ID or first available
+
       if (transformedBranches.length > 0) {
         if (storedBranchId) {
           const storedBranch = transformedBranches.find(b => b.id.toString() === storedBranchId);
@@ -424,7 +424,7 @@ const PheripheralOpd = () => {
     }
   };
   
-  // Fetch doctors from API
+
   const fetchDoctors = async () => {
     setIsLoadingDoctors(true);
     setDoctorsError(null);
@@ -436,10 +436,10 @@ const PheripheralOpd = () => {
       const data = response.data;
       setDoctors(data);
       
-      // Set selected doctor based on stored ID or first available
+
       if (data.length > 0) {
         if (storedDoctorId) {
-          // Find the doctor by checking the registration.doctor field
+
           const storedDoctor = data.find(d => getDoctorId(d).toString() === storedDoctorId);
           if (storedDoctor) {
             setSelectedDoctor(getDoctorId(storedDoctor).toString());
@@ -458,9 +458,9 @@ const PheripheralOpd = () => {
     }
   };
   
-  // Fetch doctor schedule from API
+
   const fetchSchedule = async () => {
-    // Use stored IDs from local storage
+
     const doctorId = storedDoctorId || selectedDoctor;
     const branchId = storedBranchId;
     
@@ -473,7 +473,7 @@ const PheripheralOpd = () => {
     setIsLoadingSchedule(true);
     setScheduleError(null);
     setScheduleNotFound(false);
-    // Clear any previous save errors when fetching new schedule
+
     setScheduleSaveError(null);
     
     try {
@@ -484,14 +484,14 @@ const PheripheralOpd = () => {
       setSchedule(data);
       setScheduleNotFound(false);
       
-      // Update form state with fetched data
+
       setAppointmentType(data.appointment_type || 'QUEUE');
       setCycleDays(data.cycle_days || 7);
       setAppointmentLimit(data.appointment_limit_per_day || 100);
       setAvgCheckupTime(data.average_checkup_time || 15); // This sets the average checkup time from API
       setIsActive(data.is_active !== undefined ? data.is_active : true);
       
-      // Update shifts in the UI based on the fetched data
+
       if (data.shifts && data.shifts.length > 0) {
         updateShiftsFromSchedule(data.shifts);
       } else {
@@ -506,7 +506,7 @@ const PheripheralOpd = () => {
     }
   };
   
-  // Reset form to default values
+
   const resetFormToDefaults = () => {
     setAppointmentType('QUEUE');
     setCycleDays(7);
@@ -514,13 +514,13 @@ const PheripheralOpd = () => {
     setAvgCheckupTime(15);
     setIsActive(true);
     resetShiftsToDefaults();
-    // Clear any save errors when resetting form
+
     setScheduleSaveError(null);
   };
   
-  // Reset shifts to default values
+
   const resetShiftsToDefaults = () => {
-    // Initialize all days as enabled with empty shifts (MODIFIED: All days enabled by default)
+
     const initialDaysEnabled = {};
     const initialDayShifts = {};
     
@@ -532,16 +532,16 @@ const PheripheralOpd = () => {
     setDaysEnabled(initialDaysEnabled);
     setDayShifts(initialDayShifts);
     
-    // Set common shifts to default values
+
     setCommonShifts([
       { id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true },
       { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
     ]);
   };
   
-  // Update shifts in the UI based on the fetched schedule
+
   const updateShiftsFromSchedule = (shifts) => {
-    // Create a new dayShifts object
+
     const newDayShifts = {
       Monday: [],
       Tuesday: [],
@@ -552,7 +552,7 @@ const PheripheralOpd = () => {
       Sunday: []
     };
     
-    // Create a new daysEnabled object (MODIFIED: All days enabled by default)
+
     const newDaysEnabled = {
       Monday: true, // MODIFIED: Changed from false to true
       Tuesday: true, // MODIFIED: Changed from false to true
@@ -563,7 +563,7 @@ const PheripheralOpd = () => {
       Sunday: true // MODIFIED: Changed from false to true
     };
     
-    // Populate the shifts from the API response
+
     shifts.forEach(shift => {
       const dayName = reverseWeekdayMap[shift.weekday];
       if (dayName) {
@@ -580,9 +580,9 @@ const PheripheralOpd = () => {
     setDayShifts(newDayShifts);
     setDaysEnabled(newDaysEnabled);
     
-    // Also update common shifts based on the most common pattern
+
     if (shifts.length > 0) {
-      // Find the day with the most shifts to use as a template
+
       const dayWithMostShifts = Object.keys(newDayShifts).reduce((a, b) => 
         newDayShifts[a].length > newDayShifts[b].length ? a : b
       );
@@ -596,9 +596,9 @@ const PheripheralOpd = () => {
     }
   };
   
-  // Save or update doctor schedule to API
+
   const saveSchedule = async () => {
-    // Use stored IDs from local storage
+
     const doctorId = storedDoctorId || selectedDoctor;
     const branchId = storedBranchId;
     
@@ -619,10 +619,10 @@ const PheripheralOpd = () => {
     setScheduleSaveError(null); // Clear any previous errors
     
     try {
-      // Prepare the shifts array for the API
+
       const apiShifts = [];
       
-      // Add all enabled shifts to the API payload
+
       Object.keys(dayShifts).forEach(day => {
         if (daysEnabled[day]) {
           dayShifts[day].forEach(shift => {
@@ -636,14 +636,14 @@ const PheripheralOpd = () => {
         }
       });
       
-      // Check if at least one day has shifts
+
       if (apiShifts.length === 0) {
         message.error('Please add at least one shift for a working day');
         setIsSavingSchedule(false);
         return;
       }
       
-      // Prepare the payload
+
       const payload = {
         doctor: parseInt(doctorId),
         branch: parseInt(branchId),
@@ -654,46 +654,46 @@ const PheripheralOpd = () => {
         shifts: apiShifts
       };
       
-      // Determine if we should use POST (create) or PUT (update)
+
       const isUpdate = schedule !== null && !scheduleNotFound;
       
-      // Send the request
+
       let response;
       if (isUpdate) {
-        // Update existing schedule
+
         response = await axios.put('/apiV1/doctor-schedule/', payload);
         message.success("Doctor schedule updated successfully!");
       } else {
-        // Create new schedule
+
         response = await axios.post('/apiV1/doctor-schedule/', payload);
         message.success("Doctor schedule created successfully!");
       }
       
       setScheduleNotFound(false);
       
-      // Navigate to doctor profile page after successful save
+
       navigate('/config/doctor-profile');
       
     } catch (error) {
       console.error('Error saving schedule:', error);
       
-      // Handle the specific error response format
+
       let errorMessage = "Failed to save doctor schedule.";
       
       if (error.response && error.response.data) {
-        // Check if the response is an array with a string message
+
         if (Array.isArray(error.response.data) && error.response.data.length > 0) {
           errorMessage = error.response.data[0];
         } 
-        // Check if the response has a message property
+
         else if (error.response.data.message) {
           errorMessage = error.response.data.message;
         }
-        // Check for non-field errors
+
         else if (error.response.data.non_field_errors && Array.isArray(error.response.data.non_field_errors)) {
           errorMessage = error.response.data.non_field_errors.join(', ');
         }
-        // Check for field-specific errors
+
         else if (typeof error.response.data === 'object') {
           const errorFields = Object.keys(error.response.data);
           if (errorFields.length > 0) {
@@ -708,20 +708,20 @@ const PheripheralOpd = () => {
         }
       }
       
-      // Set the error in state to display in UI
+
       setScheduleSaveError(errorMessage);
-      // Also show as a message
+
       message.error(errorMessage);
     } finally {
       setIsSavingSchedule(false);
     }
   };
   
-  // Function to handle branch creation
+
   const handleBranchCreation = async (values) => {
     const { establishment_name, branch } = values;
     
-    // Check for duplicates before submitting
+
     const existsInBranches = branchList.some(
       b => 
         b.establishment_name?.toLowerCase() === establishment_name.toLowerCase() && 
@@ -733,7 +733,7 @@ const PheripheralOpd = () => {
       return;
     }
     
-    // If no duplicates, proceed with API call
+
     try {
       const response = await axios.post('/apiV1/branch/', values);
       message.success("Hospital branch created successfully!");
@@ -748,7 +748,7 @@ const PheripheralOpd = () => {
     }
   };
   
-  // Other existing state and functions
+
   const [isOnline, setIsOnline] = useState(true);
   const [authError, setAuthError] = useState(false);
   const [tokenValidation, setTokenValidation] = useState({ valid: true, reason: '' });
@@ -781,7 +781,7 @@ const PheripheralOpd = () => {
     Sunday: []
   });
   
-  // Missing function declarations
+
   const getAuthToken = () => localStorage.getItem('authToken');
   const setAuthToken = (token) => localStorage.setItem('authToken', token);
   const copyTokenToClipboard = () => {
@@ -794,12 +794,12 @@ const PheripheralOpd = () => {
   
   // NEW: Function to find the next available time slot for a new shift
   const findNextAvailableTimeSlot = (existingShifts) => {
-    // If no shifts exist, return the default time
+
     if (existingShifts.length === 0) {
       return { startTime: '09:00', endTime: '13:00' };
     }
     
-    // Sort shifts by start time
+
     const sortedShifts = [...existingShifts].sort((a, b) => {
       const timeToMinutes = (timeStr) => {
         const [hours, minutes] = timeStr.split(':').map(Number);
@@ -808,18 +808,18 @@ const PheripheralOpd = () => {
       return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
     });
     
-    // Try to find a gap between existing shifts
+
     for (let i = 0; i < sortedShifts.length - 1; i++) {
       const currentEnd = sortedShifts[i].endTime;
       const nextStart = sortedShifts[i + 1].startTime;
       
-      // Convert to minutes for easier calculation
+
       const currentEndMinutes = parseInt(currentEnd.split(':')[0]) * 60 + parseInt(currentEnd.split(':')[1]);
       const nextStartMinutes = parseInt(nextStart.split(':')[0]) * 60 + parseInt(nextStart.split(':')[1]);
       
-      // If there's at least a 1-hour gap, use it
+
       if (nextStartMinutes - currentEndMinutes >= 60) {
-        // Create a 4-hour shift in the gap
+
         const newStart = currentEnd;
         const newEndMinutes = Math.min(currentEndMinutes + 240, nextStartMinutes);
         const newEnd = `${Math.floor(newEndMinutes / 60).toString().padStart(2, '0')}:${(newEndMinutes % 60).toString().padStart(2, '0')}`;
@@ -828,17 +828,17 @@ const PheripheralOpd = () => {
       }
     }
     
-    // If no gap found, add a shift after the last one
+
     const lastShift = sortedShifts[sortedShifts.length - 1];
     const lastEndMinutes = parseInt(lastShift.endTime.split(':')[0]) * 60 + parseInt(lastShift.endTime.split(':')[1]);
     
-    // Add a 4-hour shift after the last one, but not after 8 PM
+
     const newStartMinutes = lastEndMinutes;
     const newEndMinutes = Math.min(newStartMinutes + 240, 20 * 60); // 8 PM = 20:00
     
-    // If there's not enough time for a 4-hour shift, create a shorter one
+
     if (newEndMinutes - newStartMinutes < 60) {
-      // Not enough time for a proper shift, return a default evening shift
+
       return { startTime: '18:00', endTime: '20:00' };
     }
     
@@ -850,14 +850,14 @@ const PheripheralOpd = () => {
   
   // NEW: Function to update common shift time with validation and real-time update to all days
   const updateCommonShiftTime = (shiftId, field, newTime) => {
-    // Find the shift to update
+
     const shiftToUpdate = commonShifts.find(shift => shift.id === shiftId);
     if (!shiftToUpdate) return;
     
-    // Create the updated shift
+
     const updatedShift = { ...shiftToUpdate, [field]: newTime };
     
-    // Check if the time range is valid
+
     if (field === 'startTime' || field === 'endTime') {
       const startTime = field === 'startTime' ? newTime : shiftToUpdate.startTime;
       const endTime = field === 'endTime' ? newTime : shiftToUpdate.endTime;
@@ -869,12 +869,12 @@ const PheripheralOpd = () => {
       }
     }
     
-    // Create the updated shifts array
+
     const updatedCommonShifts = commonShifts.map(shift => 
       shift.id === shiftId ? updatedShift : shift
     );
     
-    // Check for overlaps
+
     const validation = validateShiftsForOverlaps(updatedCommonShifts);
     if (validation.hasError) {
       setScheduleSaveError(validation.error);
@@ -882,17 +882,17 @@ const PheripheralOpd = () => {
       return;
     }
     
-    // Update common shifts
+
     setCommonShifts(updatedCommonShifts);
     
     // NEW: Real-time update to all days
-    // Find the index of the shift in the common shifts array
+
     const shiftIndex = commonShifts.findIndex(shift => shift.id === shiftId);
     
-    // Update the corresponding shift in each day's shifts
+
     const updatedDayShifts = { ...dayShifts };
     Object.keys(updatedDayShifts).forEach(day => {
-      // Only update if the day has enough shifts and the shift exists
+
       if (updatedDayShifts[day].length > shiftIndex) {
         updatedDayShifts[day] = updatedDayShifts[day].map((shift, index) => {
           if (index === shiftIndex) {
@@ -903,23 +903,23 @@ const PheripheralOpd = () => {
       }
     });
     
-    // Update the day shifts state
+
     setDayShifts(updatedDayShifts);
     
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
   // NEW: Function to update day shift time with validation
   const updateDayShiftTime = (day, shiftId, field, newTime) => {
-    // Find the shift to update
+
     const shiftToUpdate = dayShifts[day].find(shift => shift.id === shiftId);
     if (!shiftToUpdate) return;
     
-    // Create the updated shift
+
     const updatedShift = { ...shiftToUpdate, [field]: newTime };
     
-    // Check if the time range is valid
+
     if (field === 'startTime' || field === 'endTime') {
       const startTime = field === 'startTime' ? newTime : shiftToUpdate.startTime;
       const endTime = field === 'endTime' ? newTime : shiftToUpdate.endTime;
@@ -931,7 +931,7 @@ const PheripheralOpd = () => {
       }
     }
     
-    // Create the updated shifts array
+
     const updatedShifts = {
       ...dayShifts,
       [day]: dayShifts[day].map(shift => 
@@ -939,7 +939,7 @@ const PheripheralOpd = () => {
       )
     };
     
-    // Check for overlaps
+
     const validation = validateShiftsForOverlaps(updatedShifts[day]);
     if (validation.hasError) {
       setScheduleSaveError(`${day} - ${validation.error}`);
@@ -948,13 +948,13 @@ const PheripheralOpd = () => {
     }
     
     setDayShifts(updatedShifts);
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
   // NEW: Function to handle adding common shifts with validation and real-time update
   const handleAddCommonShift = () => {
-    // Find the next available time slot
+
     const { startTime, endTime } = findNextAvailableTimeSlot(commonShifts);
     
     const newShift = {
@@ -964,7 +964,7 @@ const PheripheralOpd = () => {
       allowOnline: true
     };
     
-    // Check if the new shift has a valid time range
+
     if (!checkValidTimeRange(newShift.startTime, newShift.endTime)) {
       setScheduleSaveError(`Invalid time range: ${formatTime12Hour(newShift.startTime)} is after ${formatTime12Hour(newShift.endTime)}`);
       message.error(`Invalid time range: Start time must be before end time`);
@@ -973,7 +973,7 @@ const PheripheralOpd = () => {
     
     const updatedCommonShifts = [...commonShifts, newShift];
     
-    // Check for overlaps
+
     const validation = validateShiftsForOverlaps(updatedCommonShifts);
     if (validation.hasError) {
       setScheduleSaveError(validation.error);
@@ -981,63 +981,63 @@ const PheripheralOpd = () => {
       return;
     }
     
-    // Update common shifts
+
     setCommonShifts(updatedCommonShifts);
     
     // NEW: Real-time update to all days
     const updatedDayShifts = { ...dayShifts };
     Object.keys(updatedDayShifts).forEach(day => {
       if (daysEnabled[day]) {
-        // Add the new shift to each day
+
         updatedDayShifts[day] = [...updatedDayShifts[day], { ...newShift, id: Date.now() + Math.random() }];
       }
     });
     
-    // Update the day shifts state
+
     setDayShifts(updatedDayShifts);
     
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
   const handleDeleteCommonShift = (id) => {
-    // Find the index of the shift to delete
+
     const shiftIndex = commonShifts.findIndex(shift => shift.id === id);
     if (shiftIndex === -1) return;
     
-    // Update common shifts
+
     const updatedCommonShifts = commonShifts.filter(shift => shift.id !== id);
     setCommonShifts(updatedCommonShifts);
     
     // NEW: Real-time update to all days
     const updatedDayShifts = { ...dayShifts };
     Object.keys(updatedDayShifts).forEach(day => {
-      // Remove the shift at the same index from each day
+
       if (updatedDayShifts[day].length > shiftIndex) {
         updatedDayShifts[day] = updatedDayShifts[day].filter((shift, index) => index !== shiftIndex);
       }
     });
     
-    // Update the day shifts state
+
     setDayShifts(updatedDayShifts);
     
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
   // MODIFIED: Removed handleDayToggle function since days can't be toggled anymore
   // const handleDayToggle = (day) => {
   //   setDaysEnabled(prev => ({
-  //     ...prev,
+
   //     [day]: !prev[day]
   //   }));
-  //   // Clear any save errors when making changes
+
   //   setScheduleSaveError(null);
   // };
   
   // NEW: Function to handle adding day shifts with validation
   const handleAddDayShift = (day) => {
-    // Find the next available time slot
+
     const { startTime, endTime } = findNextAvailableTimeSlot(dayShifts[day]);
     
     const newShift = {
@@ -1047,7 +1047,7 @@ const PheripheralOpd = () => {
       allowOnline: true
     };
     
-    // Check if the new shift has a valid time range
+
     if (!checkValidTimeRange(newShift.startTime, newShift.endTime)) {
       setScheduleSaveError(`${day} - Invalid time range: ${formatTime12Hour(newShift.startTime)} is after ${formatTime12Hour(newShift.endTime)}`);
       message.error(`Invalid time range: Start time must be before end time`);
@@ -1059,7 +1059,7 @@ const PheripheralOpd = () => {
       [day]: [...dayShifts[day], newShift]
     };
     
-    // Check for overlaps
+
     const validation = validateShiftsForOverlaps(updatedDayShifts[day]);
     if (validation.hasError) {
       setScheduleSaveError(`${day} - ${validation.error}`);
@@ -1068,7 +1068,7 @@ const PheripheralOpd = () => {
     }
     
     setDayShifts(updatedDayShifts);
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
@@ -1077,22 +1077,22 @@ const PheripheralOpd = () => {
       ...prev,
       [day]: prev[day].filter(shift => shift.id !== id)
     }));
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
-  // Updated calculateTotalSlots function to use avgCheckupTime instead of hardcoded 10 minutes
+
   const calculateTotalSlots = (shifts, avgCheckupTime) => {
     return shifts.reduce((total, shift) => {
       const [startHour, startMin] = shift.startTime.split(':').map(Number);
       const [endHour, endMin] = shift.endTime.split(':').map(Number);
       const duration = (endHour * 60 + endMin) - (startHour * 60 + startMin);
-      // Use the avgCheckupTime parameter instead of hardcoded 10 minutes
+
       return total + Math.floor(duration / avgCheckupTime);
     }, 0);
   };
   
-  // Apply common shifts to all enabled days
+
   const applyCommonShiftsToAllDays = () => {
     const newDayShifts = {};
     const newDaysEnabled = { ...daysEnabled };
@@ -1109,20 +1109,20 @@ const PheripheralOpd = () => {
     });
     
     setDayShifts(newDayShifts);
-    // Clear any save errors when making changes
+
     setScheduleSaveError(null);
   };
   
-  // Handle cancel button - reset form to original state
+
   const handleCancel = () => {
-    // Reset form to default values
+
     resetFormToDefaults();
     
-    // Show confirmation message
+
     message.info("Form has been reset to default values.");
   };
   
-  // Fetch schedule when component mounts or when stored IDs change
+
   useEffect(() => {
     if (storedDoctorId && storedBranchId) {
       fetchSchedule();
@@ -1130,12 +1130,12 @@ const PheripheralOpd = () => {
   }, [storedDoctorId, storedBranchId]);
   
   useEffect(() => {
-    // Fetch branches and doctors on component mount
+
     fetchBranches();
     fetchDoctors();
   }, []);
   
-  // Responsive breakpoints
+
   const isMobile = windowWidth < 768;
   const isTablet = windowWidth >= 768 && windowWidth < 1024;
   const isDesktop = windowWidth >= 1024;
@@ -1153,7 +1153,7 @@ const PheripheralOpd = () => {
         margin: '0 auto',
         width: '100%'
       }}>
-        {/* Header Section */}
+        {}
         <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
           <div
             style={{
@@ -1199,7 +1199,7 @@ const PheripheralOpd = () => {
             </button>
           </div>
           
-          {/* Network Status Indicator */}
+          {}
           {!isOnline && (
             <div style={{ 
               display: 'flex', 
@@ -1223,7 +1223,7 @@ const PheripheralOpd = () => {
             </div>
           )}
           
-          {/* Authentication Error Alert */}
+          {}
           {authError && (
             <div style={{ 
               display: 'flex', 
@@ -1274,7 +1274,7 @@ const PheripheralOpd = () => {
                       const token = prompt('Please enter your valid authentication token:');
                       if (token) {
                         setAuthToken(token);
-                        // Retry fetching branches and doctors after setting token
+
                         fetchBranches();
                         fetchDoctors();
                       }
@@ -1472,7 +1472,7 @@ const PheripheralOpd = () => {
             </div>
           )}
           
-          {/* Schedule Loading/Error Indicator */}
+          {}
           {isLoadingSchedule && (
             <div style={{ 
               display: 'flex', 
@@ -1493,7 +1493,7 @@ const PheripheralOpd = () => {
             </div>
           )}
           
-          {/* Schedule Not Found Info */}
+          {}
           {scheduleNotFound && !isLoadingSchedule && (
             <div style={{ 
               display: 'flex', 
@@ -1604,7 +1604,7 @@ const PheripheralOpd = () => {
             </div>
           )}
           
-          {/* Improved Branch Selector */}
+          {}
           <div style={{ 
             backgroundColor: '#ffffff',
             borderRadius: '12px',
@@ -1708,7 +1708,7 @@ const PheripheralOpd = () => {
               </div>
             ) : (
               <div style={{ position: 'relative' }}>
-                {/* Current Selected Branch Display */}
+                {}
                 <div 
                   onClick={() => setShowBranchDropdown(!showBranchDropdown)}
                   style={{
@@ -1741,7 +1741,7 @@ const PheripheralOpd = () => {
                   />
                 </div>
                 
-                {/* Branch Dropdown */}
+                {}
                 {showBranchDropdown && (
                   <div style={{
                     position: 'absolute',
@@ -1764,7 +1764,7 @@ const PheripheralOpd = () => {
                           setActiveBranch(branch.name);
                           localStorage.setItem('selectedBranch', branch.id.toString());
                           setShowBranchDropdown(false);
-                          // Clear any save errors when changing branch
+
                           setScheduleSaveError(null);
                         }}
                         style={{
@@ -1839,7 +1839,7 @@ const PheripheralOpd = () => {
           </div>
         </div>
         
-        {/* Configuration Row */}
+        {}
         <div style={{ 
           backgroundColor: '#ffffff',
           borderRadius: '12px',
@@ -1907,9 +1907,9 @@ const PheripheralOpd = () => {
                   value={selectedDoctor}
                   onChange={(e) => {
                     setSelectedDoctor(e.target.value);
-                    // Update local storage when doctor is selected
+
                     localStorage.setItem('selectedDoctor', e.target.value);
-                    // Clear any save errors when changing doctor
+
                     setScheduleSaveError(null);
                   }}
                   style={{
@@ -1939,7 +1939,7 @@ const PheripheralOpd = () => {
                 value={appointmentType}
                 onChange={(e) => {
                   setAppointmentType(e.target.value);
-                  // Clear any save errors when making changes
+
                   setScheduleSaveError(null);
                 }}
                 style={{
@@ -1965,7 +1965,7 @@ const PheripheralOpd = () => {
                 value={avgCheckupTime}
                 onChange={(e) => {
                   setAvgCheckupTime(parseInt(e.target.value));
-                  // Clear any save errors when making changes
+
                   setScheduleSaveError(null);
                 }}
                 style={{
@@ -1988,7 +1988,7 @@ const PheripheralOpd = () => {
                 value={cycleDays}
                 onChange={(e) => {
                   setCycleDays(parseInt(e.target.value));
-                  // Clear any save errors when making changes
+
                   setScheduleSaveError(null);
                 }}
                 style={{
@@ -2011,7 +2011,7 @@ const PheripheralOpd = () => {
                 value={appointmentLimit}
                 onChange={(e) => {
                   setAppointmentLimit(parseInt(e.target.value));
-                  // Clear any save errors when making changes
+
                   setScheduleSaveError(null);
                 }}
                 style={{
@@ -2028,7 +2028,7 @@ const PheripheralOpd = () => {
           </div>
         </div>
         
-        {/* Manage Your Shifts Section */}
+        {}
         <div style={{ 
           backgroundColor: '#ffffff',
           borderRadius: '12px',
@@ -2120,7 +2120,7 @@ const PheripheralOpd = () => {
                           });
                           setDayShifts(updatedDayShifts);
                           
-                          // Clear any save errors when making changes
+
                           setScheduleSaveError(null);
                         }}
                         style={{ 
@@ -2154,7 +2154,7 @@ const PheripheralOpd = () => {
                           });
                           setDayShifts(updatedDayShifts);
                           
-                          // Clear any save errors when making changes
+
                           setScheduleSaveError(null);
                         }}
                         style={{
@@ -2270,7 +2270,7 @@ const PheripheralOpd = () => {
           </div>
         </div>
         
-        {/* Day-wise OPD Shift Timing Section - Updated to match reference exactly */}
+        {}
         <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
           <h2 style={{ 
             fontSize: isMobile ? '16px' : '18px', 
@@ -2342,7 +2342,7 @@ const PheripheralOpd = () => {
                     color: '#16a34a',
                     textAlign: 'center'
                   }}>
-                    {/* Updated to use avgCheckupTime instead of hardcoded 10 minutes */}
+                    {}
                     Total {calculateTotalSlots(dayShifts[day], avgCheckupTime)} slots each of {avgCheckupTime} min.
                   </div>
                 </div>
@@ -2427,7 +2427,7 @@ const PheripheralOpd = () => {
                                   )
                                 };
                                 setDayShifts(updatedShifts);
-                                // Clear any save errors when making changes
+
                                 setScheduleSaveError(null);
                               }}
                               style={{ 
@@ -2448,7 +2448,7 @@ const PheripheralOpd = () => {
                                   )
                                 };
                                 setDayShifts(updatedShifts);
-                                // Clear any save errors when making changes
+
                                 setScheduleSaveError(null);
                               }}
                               style={{
@@ -2530,7 +2530,7 @@ const PheripheralOpd = () => {
           </div>
         </div>
         
-        {/* Footer Actions */}
+        {}
         <div style={{ 
           display: 'flex', 
           justifyContent: 'flex-end', 
@@ -2605,7 +2605,7 @@ const PheripheralOpd = () => {
         </div>
       </div>
       
-      {/* Onboarding Modal - Conditionally rendered */}
+      {}
       {showOnboardingModal && (
         <MiniOnboardingModal
           ONBOARDING_NOT_COMPLETE={showOnboardingModal}
@@ -2617,7 +2617,7 @@ const PheripheralOpd = () => {
         />
       )}
       
-      {/* Add CSS for spinner animation and modal styles */}
+      {}
       <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }

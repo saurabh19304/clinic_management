@@ -89,7 +89,7 @@ const Branding = () => {
   const [apiData, setApiData] = useState({});
   const [selectedBranchId] = useState(getSelectedBranchId);
   
-  // Function to handle authentication errors
+
   const handleAuthError = (error) => {
     if (error.status === 401) {
       Modal.confirm({
@@ -99,7 +99,7 @@ const Branding = () => {
         okText: 'Go to Login',
         cancelText: 'Cancel',
         onOk() {
-          // Redirect to login page - adjust the route as needed
+
           navigate('/login');
         },
       });
@@ -108,7 +108,7 @@ const Branding = () => {
     return false;
   };
 
-  // Function to fetch branding data from API
+
   const fetchBrandingData = async () => {
     try {
       setLoading(true);
@@ -122,12 +122,12 @@ const Branding = () => {
         setApiData(brandingData);
         setBrandingId(brandingData.id);
         
-        // Set form values
+
         if (brandingData.tagline) {
           form.setFieldsValue({ tagline: brandingData.tagline });
         }
         
-        // Set preview images if they exist
+
         if (brandingData.page_logo) {
           setLogoPreview(brandingData.page_logo);
         }
@@ -175,7 +175,7 @@ const Branding = () => {
     }
   };
 
-  // Load data from API on component mount
+
   useEffect(() => {
     fetchBrandingData();
   }, [form]);
@@ -249,13 +249,13 @@ const Branding = () => {
     setSubmitLoading(true);
     
     try {
-      // Get current form values
+
       const formValues = form.getFieldsValue();
       
-      // Create FormData to handle file uploads
+
       const formData = new FormData();
       
-      // Add form fields
+
       formData.append('tagline', formValues.tagline || '');
       formData.append('public_url', apiData.public_url || '');
       formData.append('display_message', apiData.display_message || '');
@@ -271,7 +271,7 @@ const Branding = () => {
       formData.append('contact', apiData.contact || '');
       formData.append('branch', apiData.branch || selectedBranchId);
       
-      // Add image files if they exist
+
       if (logoFile) {
         formData.append('page_logo', logoFile);
       }
@@ -290,7 +290,7 @@ const Branding = () => {
       const result = response.data;
       setApiData(result);
       
-      // Update preview images if the API returns URLs
+
       if (result.page_logo) {
         setLogoPreview(result.page_logo);
       }
@@ -301,7 +301,7 @@ const Branding = () => {
         setMobilePreview(result.mobile_banner_image);
       }
       
-      // Save to localStorage as backup
+
       try {
         const existingData = JSON.parse(localStorage.getItem('brandingSettings') || '{}');
         const updatedData = {
@@ -328,7 +328,7 @@ const Branding = () => {
     }
   };
 
-  // Rest of your component remains the same...
+
   const handlePreview = (image, title) => {
     setPreviewImage(image);
     setPreviewTitle(title);
@@ -372,7 +372,7 @@ const Branding = () => {
           border: isMobileView ? '12px solid #1a1a1a' : 'none',
           background: isMobileView ? '#1a1a1a' : 'transparent'
         }}>
-          {/* Mobile notch */}
+          {}
           {isMobileView && (
             <div style={{
               position: 'absolute',
@@ -388,7 +388,7 @@ const Branding = () => {
             }} />
           )}
           
-          {/* Banner image */}
+          {}
           {bannerImage ? (
             <img 
               src={bannerImage} 
@@ -412,7 +412,7 @@ const Branding = () => {
             </div>
           )}
           
-          {/* Logo and title section */}
+          {}
           <div style={{ 
             position: 'absolute', 
             top: isMobileView ? '180px' : '140px', 
@@ -452,7 +452,7 @@ const Branding = () => {
             </div>
           </div>
           
-          {/* Mobile content area */}
+          {}
           {isMobileView && (
             <div style={{
               position: 'absolute',

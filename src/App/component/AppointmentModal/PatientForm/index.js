@@ -62,7 +62,7 @@ export default function PatientForm({
   const storedData = dataValue?.dataState;
   const currUserData = authData?.currUser;
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
-  // Remove local patient list states as they're now passed as props
+
   const [newPatientForm, setNewPatientForm] = useState(false);
   const [cityOptions, setCityOptions] = useState([]);
   const [loadingCities, setLoadingCities] = useState(false);
@@ -71,9 +71,9 @@ export default function PatientForm({
   const [isAgeFromDob, setIsAgeFromDob] = useState(false);
   const [ageDisplayValue, setAgeDisplayValue] = useState("0");
   const [isAgeFieldFocused, setIsAgeFieldFocused] = useState(false);
-  // New state for search mode
+
   const [searchMode, setSearchMode] = useState("contact"); // "contact", "name", "both", or "uhid"
-  // New state for UHID search
+
   const [searchUhid, setSearchUhid] = useState("");
 
   const isABHAVerified = (patient) => {
@@ -103,13 +103,13 @@ export default function PatientForm({
     );
   };
 
-  // Function to split full name into first, middle, and last name
+
   const splitFullName = (fullName) => {
     if (!fullName || typeof fullName !== 'string') {
       return { first_name: '', middle_name: '', last_name: '' };
     }
     
-    // Trim and split by whitespace
+
     const nameParts = fullName.trim().split(/\s+/);
     
     if (nameParts.length === 0) {
@@ -117,21 +117,21 @@ export default function PatientForm({
     }
     
     if (nameParts.length === 1) {
-      // Only one word - put it in first name
+
       return {
         first_name: nameParts[0].toUpperCase(),
         middle_name: '',
         last_name: ''
       };
     } else if (nameParts.length === 2) {
-      // Two words - first and last name
+
       return {
         first_name: nameParts[0].toUpperCase(),
         middle_name: '',
         last_name: nameParts[1].toUpperCase()
       };
     } else {
-      // Three or more words - first, middle (all middle words), and last name
+
       const first_name = nameParts[0].toUpperCase();
       const last_name = nameParts[nameParts.length - 1].toUpperCase();
       const middle_name = nameParts.slice(1, nameParts.length - 1).join(' ').toUpperCase();
@@ -144,15 +144,15 @@ export default function PatientForm({
     }
   };
 
-  // Function to disable future dates in the DatePicker
+
   const disableFutureDates = (current) => {
-    // Get today's date at the start of the day (midnight)
+
     const today = dayjs().startOf('day');
-    // Disable any date that is after today
+
     return current && current > today;
   };
 
-  // Calculate age from date of birth
+
   const calculateAge = (dob) => {
     if (!dob) {
       setCalculatedAge(null);
@@ -169,18 +169,18 @@ export default function PatientForm({
     let months = today.diff(birthDate, 'month') % 12;
     let days = today.diff(birthDate.add(years, 'year').add(months, 'month'), 'day');
     
-    // Adjust for negative days
+
     if (days < 0) {
       months--;
       if (months < 0) {
         years--;
         months = 11;
       }
-      // Recalculate days with adjusted months
+
       days = today.diff(birthDate.add(years, 'year').add(months, 'month'), 'day');
     }
     
-    // Create display value in "X Years, Y Months, Z Days" format
+
     const parts = [];
     if (years > 0) {
       parts.push(`${years}Y`);
@@ -198,7 +198,7 @@ export default function PatientForm({
     setCalculatedAge({ years, months, days });
     setIsAgeFromDob(true);
     
-    // Store numeric value for form submission (years + months/12 + days/365)
+
     const numericValue = years + (months / 12) + (days / 365);
     formRef.setFieldsValue({ age: numericValue });
   };
@@ -223,9 +223,9 @@ export default function PatientForm({
       medical_history: medicalHistory,
       branch: selectedBranch,
       dob: values.dob ? dayjs(values.dob).format("YYYY-MM-DD") : null,
-      // Ensure age is a number
+
       age: values.age ? parseFloat(values.age) : 0,
-      // Include additional_contact in payload
+
       additional_contact: values.additional_contact || null,
     };
     var formData = new FormData();
@@ -255,10 +255,10 @@ export default function PatientForm({
   };
 
   const handleSearchPatient = (params = {}) => {
-    // Check if we have at least one search parameter
+
     if (searchContact?.length > 0 || searchName?.length > 0 || searchUhid?.length > 0) {
       setPatientLoading(true);
-      // Build the search parameters based on what's provided
+
       const searchParams = {};
       
       if (searchContact?.length > 0) {
@@ -274,7 +274,7 @@ export default function PatientForm({
         searchParams.uhid = searchUhid;
       }
       
-      // Include any additional params passed to the function
+
       Object.assign(searchParams, params);
       
       axios
@@ -314,7 +314,7 @@ export default function PatientForm({
     }
   }, [searchName]);
 
-  // New useEffect for UHID search
+
   useEffect(() => {
     if (searchUhid?.length > 0) {
       const timeoutId = setTimeout(() => {
@@ -342,7 +342,7 @@ export default function PatientForm({
     fetchCities();
   }, []);
 
-  // Initialize form with age set to 0
+
   useEffect(() => {
     formRef.setFieldsValue({ age: 0 });
   }, [formRef]);
@@ -578,7 +578,7 @@ export default function PatientForm({
                 </Col>
                 
                 <Col xs={24} sm={12} md={8}>
-                  {/* Hidden field for form validation and submission */}
+                  {}
                   <Form.Item
                     name="age"
                     rules={[
@@ -600,7 +600,7 @@ export default function PatientForm({
                     <Input />
                   </Form.Item>
                   
-                  {/* Visible input for display */}
+                  {}
                   <div>
                     <label className="ant-form-item-label">
                       <span>Age *</span>
@@ -682,7 +682,7 @@ export default function PatientForm({
                   </Form.Item>
                 </Col>
                 
-                {/* FIRST SEPARATE INPUT FIELD - Mobile Contact */}
+                {}
                 <Col xs={24} sm={24} md={24}>
                   <Form.Item
                     name={"contact"}
@@ -713,7 +713,7 @@ export default function PatientForm({
                   </Form.Item>
                 </Col>
                 
-                {/* SECOND SEPARATE INPUT FIELD - Additional Contact */}
+                {}
                 <Col xs={24} sm={24} md={24}>
                   <Form.Item
                     name={"additional_contact"}
@@ -875,7 +875,7 @@ export default function PatientForm({
               value={searchMode} 
               onChange={(e) => {
                 setSearchMode(e.target.value);
-                // Clear search fields when switching modes
+
                 setSearchContact("");
                 setSearchName("");
                 setSearchUhid("");
@@ -980,7 +980,7 @@ export default function PatientForm({
                             )}
                           </div>
                           
-                          {/* Display UHID if available */}
+                          {}
                           {each?.uhid && (
                             <div className="patient-uhid">
                               <IdcardOutlined className="me-1" />
@@ -988,13 +988,13 @@ export default function PatientForm({
                             </div>
                           )}
                           
-                          {/* ALWAYS DISPLAY MAIN CONTACT */}
+                          {}
                           <div className="patient-contact">
                             <PhoneOutlined className="me-1" />
                             Mobile: {each?.contact}
                           </div>
                           
-                          {/* ALWAYS DISPLAY ADDITIONAL CONTACT IF IT EXISTS */}
+                          {}
                           {each?.additional_contact && (
                             <div className="patient-additional-contact">
                               <PhoneOutlined className="me-1" />
@@ -1035,10 +1035,10 @@ export default function PatientForm({
                       onClick={(e) => {
                         e.preventDefault();
                         setNewPatientForm(true);
-                        // Split the full name into first, middle, and last name components
+
                         const nameComponents = splitFullName(searchName);
                         
-                        // Set form values with split name components
+
                         formRef.setFieldsValue({
                           contact: searchContact,
                           age: 0,
@@ -1064,10 +1064,10 @@ export default function PatientForm({
                 onClick={(e) => {
                   e.preventDefault();
                   setNewPatientForm(true);
-                  // Split the full name into first, middle, and last name components
+
                   const nameComponents = splitFullName(searchName);
                   
-                  // Set form values with split name components
+
                   formRef.setFieldsValue({
                     contact: searchContact,
                     age: 0,
@@ -1355,7 +1355,7 @@ export default function PatientForm({
           font-size: 12px;
         }
         
-        /* Mobile responsive styles */
+        
         @media (max-width: 576px) {
           .mobile-card-title {
             font-size: 14px;

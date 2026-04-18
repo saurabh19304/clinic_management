@@ -1,10 +1,10 @@
-/* Home Component Styles */
+
 .home-container {
     height: 100%;
     padding: 1rem;
 }
 
-/* Header Section */
+
 .header-section {
     margin-top: 1rem;
     margin-bottom: 1rem;
@@ -23,7 +23,7 @@
     color: #6b7280;
 }
 
-/* Cards Container */
+
 .cards-container {
     display: flex;
     flex-direction: column;
@@ -35,7 +35,7 @@
     margin: 0 auto;
 }
 
-/* Individual Card Styles */
+
 .card {
     width: 100%;
     border: 1px solid #e5e7eb;
@@ -57,7 +57,7 @@
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
-/* Card Image */
+
 .card-image {
     margin-bottom: 1rem;
 }
@@ -67,7 +67,7 @@
     height: 6rem;
 }
 
-/* Card Content */
+
 .card-content {
     text-align: center;
 }
@@ -91,7 +91,7 @@
     color: #01549A;
 }
 
-/* Selection Indicator */
+
 .selection-indicator {
     position: fixed;
     bottom: 1rem;
@@ -103,7 +103,7 @@
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
-/* Login Section */
+
 .login-section {
     text-align: center;
     margin-top: 1rem;
@@ -125,81 +125,81 @@
     text-decoration: underline;
 }
 
-/* Responsive Design */
+
 @media (max-width: 768px) {
     .cards-container {
         flex-direction: column;
-        /* Stack cards vertically */
+        
         gap: 1rem;
-        /* Reduce gap between cards */
+        
     }
 
     .card {
         width: 100%;
-        /* Ensure cards take full width */
+        
     }
 
     .main-title {
         font-size: 1.25rem;
-        /* Reduce font size for smaller screens */
+        
     }
 
     .subtitle {
         font-size: 0.875rem;
-        /* Adjust subtitle font size */
+        
     }
 
     .logo-image {
         width: 5rem;
-        /* Reduce logo size */
+        
         height: 5rem;
     }
 
     .card-text {
         font-size: 1rem;
-        /* Adjust card text size */
+        
     }
 }
 
 @media (max-width: 480px) {
     .cards-container {
         padding: 0.5rem;
-        /* Reduce padding for smaller screens */
+        
     }
 
     .card {
         padding: 1rem;
-        /* Adjust card padding */
+        
     }
 
     .main-title {
         font-size: 1rem;
-        /* Further reduce font size */
+        
     }
 
     .subtitle {
         font-size: 0.75rem;
-        /* Adjust subtitle font size */
+        
     }
 
     .logo-image {
         width: 4rem;
-        /* Further reduce logo size */
+        
         height: 4rem;
     }
 
     .card-text {
         font-size: 0.875rem;
-        /* Adjust card text size */
+        
     }
 
     .selection-indicator {
         bottom: 0.5rem;
-        /* Adjust position */
+        
         right: 0.5rem;
         padding: 0.5rem;
-        /* Reduce padding */
+        
         font-size: 0.75rem;
-        /* Adjust font size */
+        
     }
 }

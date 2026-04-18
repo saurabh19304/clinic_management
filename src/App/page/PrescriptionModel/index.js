@@ -84,7 +84,7 @@ import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
-import { getComplaints, getComplaintGroups, saveCustomComplaintGroups, createComplaintGroup, deleteComplaintGroup } from "../../services/complaints";
+import { getComplaints, getComplaintGroups, createComplaintGroup, deleteComplaintGroup } from "../../services/complaints";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
 import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHypertensionModal";
@@ -157,7 +157,7 @@ const DEFAULT_MEDICAL_HISTORY_MOST_USED = [
   "Custom Entry",
 ];
 
-const MEDICAL_HISTORY_MOST_USED = DEFAULT_MEDICAL_HISTORY_MOST_USED;
+const _MEDICAL_HISTORY_MOST_USED = DEFAULT_MEDICAL_HISTORY_MOST_USED;
 
 const DEFAULT_MEDICAL_HISTORY_GROUPS = [
   "Medical Problems",
@@ -173,7 +173,6 @@ const DEFAULT_MEDICAL_HISTORY_GROUPS = [
 
 const MEDICAL_HISTORY_GROUPS = DEFAULT_MEDICAL_HISTORY_GROUPS;
 
-// Predefined medical history chips database for search
 const MEDICAL_HISTORY_CHIP_DATABASE = {
   "Family History": [
     "Hypertension", "Hypothyroidism", "Hyperthyroidism", "Diabetes", "Heart Disease",
@@ -227,19 +226,16 @@ const MEDICAL_HISTORY_CHIP_DATABASE = {
   ]
 };
 
-// Flatten all chips for search
-const ALL_MEDICAL_HISTORY_CHIPS = Object.entries(MEDICAL_HISTORY_CHIP_DATABASE).flatMap(
+const _ALL_MEDICAL_HISTORY_CHIPS = Object.entries(MEDICAL_HISTORY_CHIP_DATABASE).flatMap(
   ([category, chips]) => chips.map(chip => ({ label: chip, category }))
 );
 
-// Default group options - will be overridden by backend data if available
 const DEFAULT_COMPLAINT_GROUP_OPTIONS = [];
 const DEFAULT_FINDING_GROUP_OPTIONS = [];
 const DEFAULT_DIAGNOSIS_GROUP_OPTIONS = [];
 const DEFAULT_INVESTIGATION_GROUP_OPTIONS = [];
 const DEFAULT_ADVICE_GROUP_OPTIONS = [];
 
-// Dynamic group options state (replaces hardcoded arrays)
 let COMPLAINT_GROUP_OPTIONS = [...DEFAULT_COMPLAINT_GROUP_OPTIONS];
 let FINDING_GROUP_OPTIONS = [...DEFAULT_FINDING_GROUP_OPTIONS];
 let DIAGNOSIS_GROUP_OPTIONS = [...DEFAULT_DIAGNOSIS_GROUP_OPTIONS];
@@ -517,15 +513,15 @@ function PrescriptionModel() {
   const [emrSettings, setEmrSettings] = useState({});
   const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
 
-  const [medicalHistoryConfig, setMedicalHistoryConfig] = useState(null);
+  const [_medicalHistoryConfig, setMedicalHistoryConfig] = useState(null);
   const [medicalHistoryConfigLoading, setMedicalHistoryConfigLoading] = useState(false);
   const [vitalSettingsConfig, setVitalSettingsConfig] = useState(null);
   const [vitalSettingsConfigLoading, setVitalSettingsConfigLoading] = useState(false);
   const [vitalsLoading, setVitalsLoading] = useState(false);
   const [vitalsError, setVitalsError] = useState(null);
   const isSavingVitalsRef = useRef(false); // Guard to prevent duplicate API calls
-  const [medicalHistoryCategories, setMedicalHistoryCategories] = useState(null);
-  const [medicalHistoryCategoriesLoading, setMedicalHistoryCategoriesLoading] = useState(false);
+  const [_medicalHistoryCategories, _setMedicalHistoryCategories] = useState(null);
+  const [_medicalHistoryCategoriesLoading, _setMedicalHistoryCategoriesLoading] = useState(false);
   const [, setEmrSettingsError] = useState(false);
 
   const [_adviceSuggestionsEnabled] = useState(true);
@@ -555,7 +551,6 @@ function PrescriptionModel() {
   const adviceRef = useRef(null);
   const instructionsRef = useRef(null);
 
-
   const diagnosticTestsRef = useRef(null);
   const smartSuggestDebounceRef = useRef(null);
   const basePayloadRef = useRef(null);
@@ -571,10 +566,20 @@ function PrescriptionModel() {
   const [savedMedicalHistoryMostUsed, setSavedMedicalHistoryMostUsed] = useState([]);
   const [selectedMedicalHistoryGroups, setSelectedMedicalHistoryGroups] = useState([]);
   const [medicalHistorySaving, setMedicalHistorySaving] = useState(false);
-  // Refs to track previous state for change detection
+
   const prevMedicalHistoryMostUsedRef = useRef([]);
   const prevMedicalHistoryGroupsRef = useRef([]);
   const hasUnsavedMedicalHistoryChangesRef = useRef(false);
+  const isSavingMedicalHistoryRef = useRef(false);
+
+  // NEW: Medical History Catalog API state
+  const [_medicalHistoryCatalog, setMedicalHistoryCatalog] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [allChips, setAllChips] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [_catalogError, setCatalogError] = useState(null);
+  const [globalSearchResults, setGlobalSearchResults] = useState({});
+  const [isSearching, setIsSearching] = useState(false);
   const [showAddQuestionModal, setShowAddQuestionModal] = useState(false);
   const [addQuestionInitialCategory, setAddQuestionInitialCategory] = useState("custom");
   const [addQuestionChipLabel, setAddQuestionChipLabel] = useState("");
@@ -654,7 +659,6 @@ function PrescriptionModel() {
   const [clinicTimings, setClinicTimings] = useState([]);
   const [, setLoadingTimings] = useState(false);
 
-
 const [, setLastPrescriptionData] = useState(null);
 const [dataSource, setDataSource] = useState(null);
 const [, setLoadingLastCase] = useState(false);
@@ -728,7 +732,6 @@ const [, setLoadingLastCase] = useState(false);
     fetchClinicTimings();
   }, [fetchClinicTimings]);
 
-
   const isDayOpen = useCallback((date) => {
     if (!clinicTimings || clinicTimings.length === 0) {
       return true;
@@ -785,7 +788,6 @@ const [, setLoadingLastCase] = useState(false);
       const response = await axios.get(`/apiV1/medical-history-config/${selectedDoctor}/`);
       setMedicalHistoryConfig(response.data);
 
-      // Initialize state from loaded config
       if (response.data?.most_used) {
         setSelectedMedicalHistoryMostUsed(response.data.most_used);
         setSavedMedicalHistoryMostUsed(response.data.most_used);
@@ -821,29 +823,130 @@ const [, setLoadingLastCase] = useState(false);
     }
   }, [selectedDoctor]);
 
-  const fetchMedicalHistoryCategories = useCallback(async () => {
+  const fetchMedicalHistoryCatalog = useCallback(async () => {
     if (!selectedDoctor) return;
-    setMedicalHistoryCategoriesLoading(true);
+    setCatalogLoading(true);
+    setCatalogError(null);
     try {
-      // Try new catalog endpoint first (includes categories + options)
+
       const response = await axios.get(`/apiV1/medical-history-catalog/${selectedDoctor}/`);
-      setMedicalHistoryCategories(response.data?.categories || null);
-      return response.data;
-    } catch (error) {
-      // Fallback to old endpoint for backward compatibility
-      try {
-        const fallbackResponse = await axios.get(`/apiV1/medical-history-categories/${selectedDoctor}/`);
-        setMedicalHistoryCategories(fallbackResponse.data?.categories || null);
-        return fallbackResponse.data;
-      } catch (fallbackError) {
-        console.warn("Medical history catalog not found, using defaults:", fallbackError);
-        setMedicalHistoryCategories(null);
-        return null;
+      const data = response.data;
+      
+      setMedicalHistoryCatalog(data);
+      
+
+      const categoryKeyMap = {
+        'Medical Problems': 'medicalProblems',
+        'Surgical History': 'surgicalHistory',
+        'Family History': 'familyHistory',
+        'Life style': 'lifestyle',
+        'Risk factor': 'riskFactor',
+        'Allergic Information': 'allergies',
+        'Procedure': 'procedure',
+        'Other Medical History': 'other',
+        'Custom questions': 'custom'
+      };
+
+      // Debug: Log raw backend data
+      console.log('[Medical History Catalog] Raw categories from backend:', data?.categories?.map(c => ({name: c?.name, default_chips_count: c?.default_chips?.length, chips_count: c?.chips?.length})));
+      
+
+      const transformedCategories = data?.categories?.map(cat => {
+        const backendName = cat?.name || cat?.label;
+        const mappedKey = categoryKeyMap[backendName] || cat?.id || backendName?.toLowerCase()?.replace(/\s+/g, '_');
+        const chips = cat?.default_chips || cat?.chips || cat?.items || [];
+        
+        console.log(`[Medical History Catalog] ${backendName}: mappedKey=${mappedKey}, chips=${chips.length}`);
+        
+        return {
+          key: mappedKey,
+          label: cat?.label || cat?.name,
+          type: cat?.type || 'chip_selection',
+          options: chips.map(chip => ({
+            value: chip?.id || chip?.value,
+            label: chip?.label || chip?.name
+          }))
+        };
+      }) || [];
+      
+      setCategories(transformedCategories);
+      
+
+      const allChipsList = data?.categories?.flatMap(cat =>
+        (cat?.default_chips || []).map(chip => ({
+          ...chip,
+          category_id: cat?.id,
+          category_name: cat?.name,
+          category_label: cat?.label
+        }))
+      ) || [];
+      setAllChips(allChipsList);
+      
+
+      if (data?.most_used && Array.isArray(data.most_used)) {
+        setSelectedMedicalHistoryMostUsed(data.most_used);
+        setSavedMedicalHistoryMostUsed(data.most_used);
+        prevMedicalHistoryMostUsedRef.current = [...data.most_used];
       }
+      
+
+      if (data?.groups && Array.isArray(data.groups)) {
+        const groupIds = data.groups.map(g => g?.category_id || g);
+        setSelectedMedicalHistoryGroups(groupIds);
+        prevMedicalHistoryGroupsRef.current = [...groupIds];
+      }
+      
+      return data;
+    } catch (error) {
+      console.warn("Medical history catalog not found, using defaults:", error);
+      setCatalogError(error);
+
+      return null;
     } finally {
-      setMedicalHistoryCategoriesLoading(false);
+      setCatalogLoading(false);
     }
   }, [selectedDoctor]);
+
+  const searchMedicalHistoryGlobal = useCallback(async (query) => {
+    if (!query || query.length < 1 || !selectedDoctor) return;
+    
+    setIsSearching(true);
+    try {
+      console.log('[Medical History] Calling global search API:', query);
+      const response = await axios.post('/apiV1/medical-history/search/', {
+        query: query,
+        doctor_id: selectedDoctor,
+        limit_per_category: 15
+      });
+      
+      console.log('[Medical History] Search API response:', response.data);
+      setGlobalSearchResults(response.data || {});
+      return response.data;
+    } catch (error) {
+      console.error("Global search error:", error);
+
+      const queryLower = query.toLowerCase();
+      const filtered = allChips.filter(chip =>
+        chip?.label?.toLowerCase().includes(queryLower)
+      );
+      const fallback = {
+        query: query,
+        total_found: filtered.length,
+        results_by_category: {
+          medical_problems: {
+            count: filtered.length,
+            results: filtered.slice(0, 15)
+          }
+        }
+      };
+      setGlobalSearchResults(fallback);
+      return fallback;
+    } finally {
+      setIsSearching(false);
+    }
+  }, [selectedDoctor, allChips]);
+
+  const _fetchMedicalHistoryCategories = fetchMedicalHistoryCatalog;
 
   const fetchCalculatorConfig = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -886,28 +989,32 @@ const [, setLoadingLastCase] = useState(false);
   const fetchComplaintsConfig = useCallback(async () => {
     if (!selectedDoctor) return;
     setComplaintsConfigLoading(true);
+    console.log(`[Prescription] Fetching complaints config for doctor: ${selectedDoctor}`);
     try {
-      // Fetch both complaints and groups in parallel
+
       const [complaintsData, groupsData] = await Promise.all([
         getComplaints(selectedDoctor),
         getComplaintGroups(selectedDoctor)
       ]);
 
-      // Update complaint options
+      console.log(`[Prescription] Got ${complaintsData?.length || 0} complaints, ${groupsData?.length || 0} groups`);
+
       if (complaintsData && complaintsData.length > 0) {
         const complaintNames = complaintsData.map(c => c.name || c.label || c.value || c);
+        console.log(`[Prescription] Setting complaint options:`, complaintNames);
         setComplaintOptions(complaintNames);
+      } else {
+        console.log(`[Prescription] No complaints data received`);
       }
 
-      // Update complaint groups
       if (groupsData && groupsData.length > 0) {
         setComplaintGroups(groupsData);
-        // Update global COMPLAINT_GROUP_OPTIONS for the dropdown
+        console.log(`[Prescription] Setting complaint groups:`, groupsData);
+
         const groupNames = groupsData.map(g => g.name || g.label || g.value || g);
         COMPLAINT_GROUP_OPTIONS.length = 0;
         COMPLAINT_GROUP_OPTIONS.push(...groupNames);
 
-        // Load custom groups (groups with isCustom flag or user-created)
         const customGroups = groupsData.filter(g => g.is_custom || g.isCustom || g.complaints);
         if (customGroups.length > 0) {
           setCustomComplaintGroups(customGroups.map(g => ({
@@ -915,6 +1022,8 @@ const [, setLoadingLastCase] = useState(false);
             complaints: g.complaints || []
           })));
         }
+      } else {
+        console.log(`[Prescription] No complaint groups data received`);
       }
 
       setComplaintsConfig({
@@ -926,7 +1035,7 @@ const [, setLoadingLastCase] = useState(false);
     } catch (error) {
       console.warn("Complaints config not found, using defaults:", error);
       setComplaintsConfig(null);
-      // Use default empty arrays - no hardcoded fallbacks
+
       COMPLAINT_GROUP_OPTIONS.length = 0;
       return null;
     } finally {
@@ -939,7 +1048,7 @@ const [, setLoadingLastCase] = useState(false);
       fetchEMRSettings();
       fetchMedicalHistoryConfig();
       fetchVitalSettingsConfig();
-      fetchMedicalHistoryCategories();
+      fetchMedicalHistoryCatalog(); // NEW: Fetch enhanced catalog with categories + chips
       fetchCalculatorConfig();
       fetchFrontendConfig();
       fetchComplaintsConfig();
@@ -995,7 +1104,7 @@ const [, setLoadingLastCase] = useState(false);
   }, [patient]);
 
   const [vitalSign, setVitalSign] = useState({
-    // All fields empty initially - data comes from backend only
+
     weight: "",
     weight_unit: "",
     high_bp: "",
@@ -1079,7 +1188,6 @@ const [, setLoadingLastCase] = useState(false);
   const [diagnosisFile, setDiagnosisFile] = useState([]);
   const [selectedDiagnosis, setSelectedDiagnosis] = useState([]);
 
-
   const initialPrescription = [
     {
       id: Date.now() + 1,
@@ -1137,7 +1245,7 @@ const [, setLoadingLastCase] = useState(false);
       label: "",
     },
   });
-  const [enableSymptomPopup, setEnableSymptomPopup] = useState(true);
+  const [enableSymptomPopup, _setEnableSymptomPopup] = useState(true);
 
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [selectedFollowUp, setSelectedFollowUp] = useState(null);
@@ -1174,9 +1282,9 @@ const [, setLoadingLastCase] = useState(false);
   const [customDiagnosisGroups, setCustomDiagnosisGroups] = useState([]);
   const [customInvestigationGroups, setCustomInvestigationGroups] = useState([]);
   const [customAdviceGroups, setCustomAdviceGroups] = useState([]);
-  // Complaints configuration from backend
-  const [complaintsConfig, setComplaintsConfig] = useState(null);
-  const [complaintsConfigLoading, setComplaintsConfigLoading] = useState(false);
+
+  const [_complaintsConfig, setComplaintsConfig] = useState(null);
+  const [_complaintsConfigLoading, setComplaintsConfigLoading] = useState(false);
   const [complaintOptions, setComplaintOptions] = useState([]);
   const [complaintGroups, setComplaintGroups] = useState([]);
   const [mostUsedLabTests, setMostUsedLabTests] = useState([]);
@@ -1193,11 +1301,11 @@ const [, setLoadingLastCase] = useState(false);
 
   useEffect(() => {
     if (vitalSettingsConfig && Array.isArray(vitalSettingsConfig) && vitalSettingsConfig.length > 0) {
-      // Merge with defaults to ensure visible defaults to true for new/missing vitals
+
       const mergedRows = DEFAULT_VITAL_SETTING_ROWS.map(defaultRow => {
         const savedRow = vitalSettingsConfig.find(r => r.id === defaultRow.id);
         if (savedRow) {
-          // Preserve user preferences while using new defaults as fallback
+
           return {
             ...defaultRow,
             ...savedRow,
@@ -1290,11 +1398,11 @@ const [, setLoadingLastCase] = useState(false);
   }, [openSubSections]);
 
   const toggleComplaintGroupSelection = useCallback((group) => {
-    // Check if this is a custom group (object with name and complaints)
+
     const customGroup = customComplaintGroups.find(g => g.name === group);
     
     if (customGroup && customGroup.complaints?.length > 0) {
-      // Load the group's complaints
+
       const existingComplaints = selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '');
       const newComplaints = customGroup.complaints.filter(c => !existingComplaints.includes(c));
       
@@ -1409,7 +1517,7 @@ const [, setLoadingLastCase] = useState(false);
       return;
     }
     
-    // Create the group with proper complaints
+
     const newGroup = { name: trimmedName, complaints: [] };
 
     if (section === "Complaints") {
@@ -1424,7 +1532,6 @@ const [, setLoadingLastCase] = useState(false);
       newGroup.complaints = advice.map(a => a?.label || a?.name || a?.advice || '');
     }
 
-    // Save to backend for Complaints section
     if (section === "Complaints" && selectedDoctor) {
       createComplaintGroup(selectedDoctor, newGroup)
         .then(() => {
@@ -1442,13 +1549,12 @@ const [, setLoadingLastCase] = useState(false);
     closeCreateGroupModal();
   }, [createGroupModal.section, closeCreateGroupModal, selectedSymptoms, findings, diagnosis, investigations, advice, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, selectedDoctor]);
 
-  // Delete a custom group by name and section
-  const deleteCustomGroup = useCallback((groupName, section) => {
+  const _deleteCustomGroup = useCallback((groupName, section) => {
     const confirmDelete = window.confirm(`Delete "${groupName}" group?`);
     if (!confirmDelete) return;
 
     if (section === "Complaints") {
-      // Find the group in complaintGroups to get its ID
+
       const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName);
       if (groupToDelete?.id && selectedDoctor) {
         deleteComplaintGroup(selectedDoctor, groupToDelete.id)
@@ -1506,19 +1612,19 @@ const [, setLoadingLastCase] = useState(false);
     }
 
     try {
-      // Save vital settings
+
       await axios.post(`/apiV1/vital-settings-config/${selectedDoctor}/`, {
         vital_rows: vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows
       });
       
-      // Save calculator configs
+
       try {
         await axios.post(`/apiV1/calculator-config/${selectedDoctor}/`, {
           calculators: calculatorConfigs
         });
       } catch (calcError) {
         console.warn("Failed to save calculator configs:", calcError);
-        // Don't fail entire save if calculator save fails
+
       }
       
       message.success("Vital settings saved successfully");
@@ -2258,7 +2364,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
-
 const saveDiagnosticToBackend = useCallback(async (diagnosticText) => {
   try {
     const existingByName = labTest.some(
@@ -2343,7 +2448,6 @@ const _handleSaveNewDiagnostic = useCallback(async () => {
     setSavingDiagnostic(false);
   }
 }, [diagnosticSearchField, labTest, saveDiagnosticToBackend]);
-
 
 const handleDiagnosticSearch = useCallback(async (searchText) => {
   if (!searchText || searchText.trim().length < 2) {
@@ -2570,7 +2674,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const success = await saveAdviceToBackend(adviceText);
       if (success) {
         setAdvice(prev => {
-          // Check for duplicates using functional update to avoid stale closure
+
           if (prev.some(item => item.toLowerCase() === adviceText.toLowerCase())) {
             message.info('This advice is already added');
             return prev;
@@ -2678,50 +2782,62 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     };
   }, [adviceSearchTimeout, instructionSearchTimeout, diagnosticSearchTimeout]);
 
-  // Comprehensive cleanup on component unmount
   useEffect(() => {
     return () => {
       if (adviceSearchTimeout) clearTimeout(adviceSearchTimeout);
       if (instructionSearchTimeout) clearTimeout(instructionSearchTimeout);
       if (diagnosticSearchTimeout) clearTimeout(diagnosticSearchTimeout);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
-  // Track Medical History changes for duplicate save prevention
   useEffect(() => {
     hasUnsavedMedicalHistoryChangesRef.current = true;
-    // Auto-save after a delay when changes are made
+
     if (selectedDoctor) {
       debouncedSaveMedicalHistory({ silent: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [selectedMedicalHistoryMostUsed, selectedMedicalHistoryGroups]);
 
-  // Ref to track pending save promise and prevent duplicate calls
   const pendingSaveRef = useRef(null);
 
-  // Define saveMedicalHistory BEFORE the useEffect that references it
   const saveMedicalHistory = useCallback(async (options = {}) => {
     const { silent = false, force = false } = options;
 
     if (!selectedDoctor) return;
     
-    // Prevent duplicate concurrent calls - return existing promise if save is in progress
+
     if (pendingSaveRef.current) {
       return pendingSaveRef.current;
     }
     
-    // Check if already saving via state
+
     if (medicalHistorySaving && !force) return;
 
-    // Check if data actually changed (unless force save)
+    if (isSavingMedicalHistoryRef.current) {
+      console.log("[Medical History] Save already in progress, waiting...");
+      return;
+    }
+    isSavingMedicalHistoryRef.current = true;
+
     if (!force) {
-      const mostUsedChanged = JSON.stringify(prevMedicalHistoryMostUsedRef.current) !== JSON.stringify(selectedMedicalHistoryMostUsed);
-      const groupsChanged = JSON.stringify(prevMedicalHistoryGroupsRef.current) !== JSON.stringify(selectedMedicalHistoryGroups);
+      const prevMostUsed = prevMedicalHistoryMostUsedRef.current;
+      const prevGroups = prevMedicalHistoryGroupsRef.current;
+      const currentMostUsed = selectedMedicalHistoryMostUsed;
+      const currentGroups = selectedMedicalHistoryGroups;
+
+      console.log('[Medical History] Save check - prevMostUsed:', prevMostUsed?.length || 0, 'current:', currentMostUsed?.length || 0);
+      console.log('[Medical History] Save check - prevGroups:', prevGroups?.length || 0, 'current:', currentGroups?.length || 0);
+
+      const mostUsedChanged = JSON.stringify(prevMostUsed) !== JSON.stringify(currentMostUsed);
+      const groupsChanged = JSON.stringify(prevGroups) !== JSON.stringify(currentGroups);
+
+      console.log('[Medical History] mostUsedChanged:', mostUsedChanged, 'groupsChanged:', groupsChanged);
 
       if (!mostUsedChanged && !groupsChanged) {
         console.log("[Medical History] No changes detected, skipping save");
+        isSavingMedicalHistoryRef.current = false;
         return;
       }
     }
@@ -2730,9 +2846,40 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setMedicalHistorySaving(true);
 
     try {
+
+      const formattedMostUsed = selectedMedicalHistoryMostUsed.map(item => {
+        if (typeof item === 'object' && item !== null) {
+          return {
+            id: item.id || `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            label: item.label || item.name || 'Unknown',
+            category_id: item.category_id || item.categoryId || null
+          };
+        }
+
+        return {
+          id: `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          label: item,
+          category_id: null
+        };
+      });
+
+      const formattedGroups = selectedMedicalHistoryGroups.map(group => {
+        if (typeof group === 'object' && group !== null) {
+          return {
+            category_id: group.category_id || group.id || group,
+            is_active: group.is_active !== undefined ? group.is_active : true
+          };
+        }
+
+        return {
+          category_id: group,
+          is_active: true
+        };
+      });
+
       const payload = {
-        most_used: selectedMedicalHistoryMostUsed,
-        groups: selectedMedicalHistoryGroups,
+        most_used: formattedMostUsed,
+        groups: formattedGroups,
         timestamp: new Date().toISOString()
       };
 
@@ -2740,12 +2887,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       if (!silent) hideLoading();
       if (!silent) message.success("Medical History saved successfully");
 
-      // Update refs to track saved state
       prevMedicalHistoryMostUsedRef.current = [...selectedMedicalHistoryMostUsed];
       prevMedicalHistoryGroupsRef.current = [...selectedMedicalHistoryGroups];
       hasUnsavedMedicalHistoryChangesRef.current = false;
 
-      // Update the preview items to show in collapsed state
       setSavedMedicalHistoryMostUsed([...selectedMedicalHistoryMostUsed]);
     } catch (error) {
       if (!silent) hideLoading();
@@ -2754,10 +2899,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     } finally {
       setMedicalHistorySaving(false);
       pendingSaveRef.current = null;
+      isSavingMedicalHistoryRef.current = false;
     }
   }, [selectedDoctor, selectedMedicalHistoryMostUsed, selectedMedicalHistoryGroups, medicalHistorySaving]);
 
-  // Debounced save to prevent rapid successive calls
   const debouncedSaveRef = useRef(null);
   const debouncedSaveMedicalHistory = useCallback((options = {}) => {
     if (debouncedSaveRef.current) {
@@ -2768,16 +2913,15 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }, 500); // 500ms debounce
   }, [saveMedicalHistory]);
 
-  // Auto-save Medical History on page leave (beforeunload)
   useEffect(() => {
     const handleBeforeUnload = (e) => {
       if (hasUnsavedMedicalHistoryChangesRef.current && selectedDoctor) {
-        // Try to save silently (fire-and-forget)
+
         saveMedicalHistory({ silent: true, force: true }).catch(() => {
-          // Ignore errors on page leave
+
         });
         // Note: We can't reliably await async in beforeunload
-        // Modern browsers don't support custom messages
+
         e.preventDefault();
         e.returnValue = '';
       }
@@ -2802,13 +2946,12 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     if (storedPatient) {
       setPatient(storedPatient);
       
-      // Initialize vitals from sessionStorage immediately (fast load)
-      // All data comes from the prescription stored in sessionStorage
+
       if (storedPatient?.weight || storedPatient?.height || storedPatient?.temperature || 
           storedPatient?.pulse || storedPatient?.spo2 || storedPatient?.bmi) {
         setVitalSign(prev => ({
           ...prev,
-          // Basic vitals
+
           weight: storedPatient.weight || '',
           weight_unit: storedPatient.weight_unit || '',
           height: storedPatient.height || '',
@@ -2818,25 +2961,25 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           pulse: storedPatient.pulse || '',
           respiratory_rate: storedPatient.respiratory_rate || '',
           spo2: storedPatient.spo2 || '',
-          // BP
+
           high_bp: storedPatient.high_bp || '',
           low_bp: storedPatient.low_bp || '',
           bp_unit: storedPatient.bp_unit || '',
           bp_position: storedPatient.bp_position || '',
-          // Other fields
+
           blood_group: storedPatient.blood_group || '',
           glucose_level: storedPatient.glucose_level || '',
           menstrual: storedPatient.menstrual || '',
           allergy: storedPatient.allergy || '',
           medical_history: storedPatient.medical_history || '',
-          // Measurements
+
           head_circumference: storedPatient.head_circumference || '',
           head_circumference_unit: storedPatient.head_circumference_unit || '',
           waist: storedPatient.waist || '',
           waist_unit: storedPatient.waist_unit || '',
           hip: storedPatient.hip || '',
           hip_unit: storedPatient.hip_unit || '',
-          // Calculated values
+
           bmi: storedPatient.bmi || '',
           bsa: storedPatient.bsa || '',
           waist_hip: storedPatient.waist_hip || '',
@@ -2844,7 +2987,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           child: storedPatient.child || '',
           meld: storedPatient.meld || '',
           egfr: storedPatient.egfr || '',
-          // Dates
+
           lmp: storedPatient.lmp || null,
           edo: storedPatient.edo || null,
         }));
@@ -2854,7 +2997,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         let template = storedPatient?.template;
         handleSelectTemplate(template);
       }
-      // Use storedPatient.id directly since setPatient is async
+
       if (storedPatient?.id) {
         fetchPatientVitals(storedPatient.id);
       }
@@ -2877,27 +3020,27 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   const closeSubSection = async (e, sectionName) => {
     if (e) e.stopPropagation();
     
-    // Auto-save Medical History before closing (only if there's data to save)
+
     if (sectionName === 'medical-history') {
       const hasDataToSave = selectedMedicalHistoryMostUsed.length > 0 || selectedMedicalHistoryGroups.length > 0;
       
       if (hasDataToSave) {
         try {
           await saveMedicalHistory();
-          // After successful save, open Vital Signs and scroll to it
+
           setTimeout(() => {
             toggleSubSection('vital-signs');
             vitalSignsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 100);
         } catch (error) {
-          // Save failed, don't close accordion
+
           return;
         }
       }
-      // If no data to save, just close without navigating to Vital Signs
+
     }
     
-    // Auto-save Vital Signs before closing (only if there's data to save)
+
     if (sectionName === 'vital-signs') {
       const hasVitalsToSave = vitalSign && (
         vitalSign.weight || 
@@ -2932,7 +3075,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         }
       }
       
-      // Open Complaints and scroll to it (regardless of save success)
+
       setTimeout(() => {
         toggleSubSection('complaints');
         complaintsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2982,7 +3125,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   };
 
   const handleMedicalHistoryGroupClick = (item) => {
-    // Map all category chips to modal categories
+
     const categoryMap = {
       "Medical Problems": "medicalProblems",
       "Surgical History": "surgicalHistory",
@@ -3228,7 +3371,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       message.success("Template parsed successfully!");
     }
   }
-
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -3690,7 +3832,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       .catch((err) => console.log(err))
       .finally(() => { });
   }
-
 
   const getDoctorSpecialtyText = async (doctorDetails) => {
     if (!doctorDetails) return "";
@@ -4223,7 +4364,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     }
   }, []);
 
-
   useEffect(() => {
     if (dataValue?.dataState?.selectedBranch) {
       loadAllInvestigationTemplates();
@@ -4253,7 +4393,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       }
     }
   }, [investigations.length]);
-
 
   const referDoctor = useCallback(() => {
     const doctor = dataValue?.dataState?.selectedDoctorDetails;
@@ -4597,14 +4736,12 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       summary: summaries,
       summary_file: summaryFile,
 
-
     findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
     findings_file: findingsFile,
     observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
     observation_file: observationFile || [],
 
     observation_str: [Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : []],
-
 
       diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
@@ -4638,7 +4775,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     formValue.prescription = prescriptionData;
 
     try {
-      const res = await axios.post(`/apiV1/prescription/`, formValue);
+      const _res = await axios.post(`/apiV1/prescription/`, formValue);
 
       clearLocalDraft();
 
@@ -4729,7 +4866,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     referDoctor,
     saveNewInvestigationsToCatalog
   ]);
-
 
 const fetchLastPrescription = useCallback(async () => {
   if (!patient?.id || !doctorId) return null;
@@ -4975,7 +5111,6 @@ const loadLastCaseData = useCallback(async () => {
       setMedicineTemplateLoading(false);
     }
   }, [selectedDoctor, prescriptionIds]);
-
 
   const loadAllInvestigationTemplates = useCallback(async () => {
     try {
@@ -5277,7 +5412,6 @@ const loadLastCaseData = useCallback(async () => {
     });
   }, [investigations, investigationOptions, isInvestigationIncomplete, updateInvestigation, searchInvestigationTemplates, handleInvestigationSelect, handleInvestigationEnterKey, removeInvestigation]);
 
-
   const handleSearchPatient = useCallback((params = {}) => {
     setPatientLoading(true);
     axios
@@ -5454,7 +5588,7 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [patient?.id]);
 
-  const fetchPatientMedicalRecords = useCallback(async () => {
+  const _fetchPatientMedicalRecords = useCallback(async () => {
     if (!patient?.id) return;
     setPastMedsLoading(true);
     try {
@@ -5501,7 +5635,7 @@ const loadLastCaseData = useCallback(async () => {
       }
     } catch (err) {
       console.warn('[Vitals Fetch] Error:', err);
-      // Only show error if it's not a 404 (new patient with no vitals yet)
+
       if (err.response?.status !== 404) {
         setVitalsError('Failed to load vitals. Please refresh the page.');
         message.error('Failed to load patient vitals');
@@ -5514,7 +5648,7 @@ const loadLastCaseData = useCallback(async () => {
   const _savePatientVitals = useCallback(async () => {
     if (!patient?.id) throw new Error('No patient selected');
     
-    // Prevent duplicate API calls
+
     if (isSavingVitalsRef.current) {
       console.log('[Vitals Save] Already in progress, skipping duplicate call');
       return;
@@ -5569,7 +5703,7 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, []);
 
-  const searchPatientHistory = useCallback(async (searchText) => {
+  const _searchPatientHistory = useCallback(async (searchText) => {
     if (!patient?.id || !searchText || searchText.trim().length < 2) return;
 
     try {
@@ -5773,7 +5907,6 @@ const loadLastCaseData = useCallback(async () => {
     });
   }
 
-
 function handleSelectFollowUp(value) {
   setSelectedFollowUp(value);
   if (value === -1) {
@@ -5785,7 +5918,6 @@ function handleSelectFollowUp(value) {
     setFollowUpDateModal(true);
   }
 }
-
 
   const saveObservation = useCallback((e) => {
     e.preventDefault();
@@ -5971,7 +6103,6 @@ const _renderSymptomTags = useCallback(() => {
   getSeverityText,
   enableSymptomPopup,
 ]);
-
 
   const _renderFindingsTags = useCallback(() => {
     const idsToExclude = new Set(
@@ -6874,7 +7005,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     onClose={(e) => {
                       closeSubSection(e, 'medical-history');
                       
-                      // Find next enabled accordion after medical history
+
                       const sectionOrder = [
                         { id: 'vital-signs', setting: 'vitals' },
                         { id: 'complaints', setting: 'symptoms' },
@@ -6894,29 +7025,56 @@ const handleMedicineSearch = async (searchTerm) => {
                     }}
                     searchValue={medicalHistorySearch}
                     onSearchChange={setMedicalHistorySearch}
-                    searchSuggestions={ALL_MEDICAL_HISTORY_CHIPS}
-                    onSearchSubmit={(chipLabel) => {
-                      // Add chip to Most Used if not already present
+                    searchSuggestions={allChips}
+                    onGlobalSearch={searchMedicalHistoryGlobal}
+                    globalSearchResults={globalSearchResults}
+                    isSearching={isSearching}
+                    catalogLoading={catalogLoading}
+                    onSearchSubmit={(chipData) => {
+
+                      const newChip = typeof chipData === 'object' && chipData !== null
+                        ? {
+                            id: chipData.id || `custom_${Date.now()}`,
+                            label: chipData.label || chipData,
+                            category_id: chipData.category_id || null
+                          }
+                        : {
+                            id: `custom_${Date.now()}`,
+                            label: chipData,
+                            category_id: null
+                          };
+                      
                       setSelectedMedicalHistoryMostUsed(prev => {
-                        if (prev.includes(chipLabel)) return prev;
-                        return [...prev, chipLabel];
+                        const exists = prev.some(p => 
+                          (typeof p === 'object' ? p.label : p) === newChip.label
+                        );
+                        if (exists) return prev;
+                        return [...prev, newChip];
                       });
-                      message.success(`Added "${chipLabel}" to Most Used`);
+                      message.success(`Added "${newChip.label}" to Most Used`);
                     }}
                     onClearAll={async () => {
-                      // Show loading
+
                       const hideLoading = message.loading("Clearing Medical History...", 0);
                       
-                      // Save empty state to backend FIRST (before clearing local state)
+
                       try {
                         const payload = {
                           most_used: [],
-                          groups: [],
+                          groups: selectedMedicalHistoryGroups.map(group => {
+                            if (typeof group === 'object' && group !== null) {
+                              return {
+                                category_id: group.category_id || group.id || group,
+                                is_active: group.is_active !== undefined ? group.is_active : true
+                              };
+                            }
+                            return { category_id: group, is_active: true };
+                          }),
                           timestamp: new Date().toISOString()
                         };
                         await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
                         
-                        // Now clear local state after successful save
+
                         setSelectedMedicalHistoryMostUsed([]);
                         setSavedMedicalHistoryMostUsed([]);
                         setSelectedMedicalHistoryGroups([]);
@@ -6934,7 +7092,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           notes: "",
                         });
                         
-                        // Update tracking refs
+
                         prevMedicalHistoryMostUsedRef.current = [];
                         prevMedicalHistoryGroupsRef.current = [];
                         hasUnsavedMedicalHistoryChangesRef.current = false;
@@ -6956,21 +7114,49 @@ const handleMedicineSearch = async (searchTerm) => {
                     }}
                     previewItems={savedMedicalHistoryMostUsed}
                     onRemoveChip={async (chipLabel) => {
-                      // Update local state first
-                      const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => item !== chipLabel);
+
+                      const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
+                        const itemLabel = typeof item === 'object' ? item.label : item;
+                        return itemLabel !== chipLabel;
+                      });
                       setSelectedMedicalHistoryMostUsed(newMostUsed);
                       setSavedMedicalHistoryMostUsed(newMostUsed);
                       
-                      // Immediately save to backend
+
                       try {
+                        const formattedMostUsed = newMostUsed.map(item => {
+                          if (typeof item === 'object' && item !== null) {
+                            return {
+                              id: item.id || `custom_${Date.now()}`,
+                              label: item.label || 'Unknown',
+                              category_id: item.category_id || null
+                            };
+                          }
+                          return {
+                            id: `custom_${Date.now()}`,
+                            label: item,
+                            category_id: null
+                          };
+                        });
+                        
+                        const formattedGroups = selectedMedicalHistoryGroups.map(group => {
+                          if (typeof group === 'object' && group !== null) {
+                            return {
+                              category_id: group.category_id || group.id || group,
+                              is_active: group.is_active !== undefined ? group.is_active : true
+                            };
+                          }
+                          return { category_id: group, is_active: true };
+                        });
+                        
                         const payload = {
-                          most_used: newMostUsed,
-                          groups: selectedMedicalHistoryGroups,
+                          most_used: formattedMostUsed,
+                          groups: formattedGroups,
                           timestamp: new Date().toISOString()
                         };
                         await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
                         
-                        // Update tracking refs to reflect saved state
+
                         prevMedicalHistoryMostUsedRef.current = [...newMostUsed];
                         message.success(`Removed "${chipLabel}"`);
                       } catch (error) {
@@ -6998,16 +7184,44 @@ const handleMedicineSearch = async (searchTerm) => {
             loading={medicalHistoryConfigLoading}
             onClick={async (item) => {
               const chipLabel = item.label || item;
-              // Remove the chip
-              const newMostUsed = selectedMedicalHistoryMostUsed.filter(i => i !== chipLabel);
+
+              const newMostUsed = selectedMedicalHistoryMostUsed.filter(i => {
+                const iLabel = typeof i === 'object' ? i.label : i;
+                return iLabel !== chipLabel;
+              });
               setSelectedMedicalHistoryMostUsed(newMostUsed);
               setSavedMedicalHistoryMostUsed(newMostUsed);
               
-              // Immediately save to backend
+
               try {
+                const formattedMostUsed = newMostUsed.map(item => {
+                  if (typeof item === 'object' && item !== null) {
+                    return {
+                      id: item.id || `custom_${Date.now()}`,
+                      label: item.label || 'Unknown',
+                      category_id: item.category_id || null
+                    };
+                  }
+                  return {
+                    id: `custom_${Date.now()}`,
+                    label: item,
+                    category_id: null
+                  };
+                });
+                
+                const formattedGroups = selectedMedicalHistoryGroups.map(group => {
+                  if (typeof group === 'object' && group !== null) {
+                    return {
+                      category_id: group.category_id || group.id || group,
+                      is_active: group.is_active !== undefined ? group.is_active : true
+                    };
+                  }
+                  return { category_id: group, is_active: true };
+                });
+                
                 const payload = {
-                  most_used: newMostUsed,
-                  groups: selectedMedicalHistoryGroups,
+                  most_used: formattedMostUsed,
+                  groups: formattedGroups,
                   timestamp: new Date().toISOString()
                 };
                 await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
@@ -7025,7 +7239,11 @@ const handleMedicineSearch = async (searchTerm) => {
           <EMRAccordionChipGroup
             variant="quick-add"
             title="Categories"
-            items={MEDICAL_HISTORY_GROUPS.map(item => {
+            items={categories.length > 0 ? categories.map(cat => ({
+              id: cat.key,
+              label: cat.label,
+              has_special_modal: cat.has_special_modal
+            })) : MEDICAL_HISTORY_GROUPS.map(item => {
               const isObject = typeof item === 'object' && item !== null;
               const id = isObject ? (item.id || item.name || JSON.stringify(item)) : item;
               const label = isObject ? (item.name || item.label || item.id || JSON.stringify(item)) : item;
@@ -7036,7 +7254,7 @@ const handleMedicineSearch = async (searchTerm) => {
             showHeader={false}
             getKey={(item) => item.id}
             getLabel={(item) => item.label}
-            loading={medicalHistoryConfigLoading}
+            loading={catalogLoading || medicalHistoryConfigLoading}
           />
         </div>
 
@@ -7046,45 +7264,45 @@ const handleMedicineSearch = async (searchTerm) => {
             setShowAddQuestionModal(false);
             setAddQuestionChipLabel("");
           }}
-          categories={medicalHistoryCategories}
-          loading={medicalHistoryCategoriesLoading}
+          categories={categories.length > 0 ? categories : []}
+          loading={catalogLoading}
+          onSearch={searchMedicalHistoryGlobal}
           onSubmit={(payload) => {
             console.log("Modal submitted with payload:", payload);
             console.log("addQuestionInitialCategory:", addQuestionInitialCategory);
             
-            // The MedicalHistoryModal returns different payload structures depending on category
+
             // - Most categories: { selectedItems: [...] }
             // - Surgical History: { surgicalAnswer: "Yes"/"No"/"Don't know" }
             let rawItems = payload?.selectedItems;
             
-            // Handle Surgical History which uses surgicalAnswer instead of selectedItems
+
             if (!rawItems && payload?.surgicalAnswer) {
               rawItems = [payload.surgicalAnswer];
             }
             
-            // Fallback to payload itself if no items found
+
             if (!rawItems) {
               rawItems = payload;
             }
             
-            // Use the categoryLabel from payload (e.g., "Surgical History") instead of the key (e.g., "surgicalHistory")
+
             const categoryDisplayName = payload?.categoryLabel || addQuestionInitialCategory;
             
-            // Handle both array and single item
+
             const itemsArray = Array.isArray(rawItems) ? rawItems : 
                               rawItems ? [rawItems] : [];
             
             if (itemsArray.length > 0) {
               setSelectedMedicalHistoryMostUsed(prev => {
-                // Format items as "Category(selected_item)" for category modals
+
                 const formattedItems = itemsArray.map(item => {
                   const itemStr = typeof item === 'string' ? item : 
                                  item?.label || item?.name || String(item);
-                  // Check if this is a Yes/No/Don't know response from category modal (case-insensitive)
-                  // Normalize by removing underscores and apostrophes for comparison
+
                   const normalizedStr = itemStr?.toLowerCase().replace(/[_']/g, '');
                   if (['yes', 'no', 'dontknow'].includes(normalizedStr)) {
-                    // Map to proper display format
+
                     const displayMap = {
                       'yes': 'Yes',
                       'no': 'No',
@@ -7098,8 +7316,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   return itemStr;
                 });
                 
-                // For Yes/No category responses, remove any existing item from the same category first
-                // This ensures switching from "Surgical History(Yes)" to "Surgical History(No)" replaces the chip
+
                 const isCategoryWithAnswer = formattedItems.some(item => {
                   const match = item.match(/^(.+)\((Yes|No|Don't know)\)$/);
                   return match !== null;
@@ -7107,13 +7324,13 @@ const handleMedicineSearch = async (searchTerm) => {
                 
                 let updatedPrev = prev;
                 if (isCategoryWithAnswer) {
-                  // Extract category name from the new item (e.g., "Surgical History" from "Surgical History(Yes)")
+
                   const newItemCategory = formattedItems[0].replace(/\s*\([^)]+\)$/, '');
-                  // Remove any existing item from the same category
+
                   updatedPrev = prev.filter(item => !item.startsWith(newItemCategory + '('));
                 }
                 
-                // Filter out exact duplicates from the remaining items
+
                 const newItems = formattedItems.filter(item => !updatedPrev.includes(item));
                 console.log("Adding new formatted items to Most Used:", newItems);
                 message.success(`${newItems.length > 0 ? 'Updated' : 'Added'} ${formattedItems[0]}`);
@@ -7125,8 +7342,6 @@ const handleMedicineSearch = async (searchTerm) => {
           }}
           initialCategory={addQuestionInitialCategory}
           chipLabel={addQuestionChipLabel}
-          categories={medicalHistoryCategories?.categories || medicalHistoryCategories}
-          loading={medicalHistoryCategoriesLoading}
         />
 
         <MedicalHistoryT2DMModal
@@ -7195,7 +7410,7 @@ const handleMedicineSearch = async (searchTerm) => {
         onClose={(e) => {
           closeSubSection(e, 'vital-signs');
           
-          // Find next enabled accordion after vitals
+
           const sectionOrder = [
             { id: 'complaints', setting: 'symptoms' },
             { id: 'findings', setting: 'observations' },
@@ -7227,10 +7442,10 @@ const handleMedicineSearch = async (searchTerm) => {
     }
     collapsedContent={
       (() => {
-        // Build chips array with all vitals and calculated values
+
         const chips = [];
         
-        // Manual vitals - all data from backend, no hardcoded fallbacks
+
         if (vitalSign.weight !== "" && vitalSign.weight != null) {
           const unit = vitalSign.weight_unit ? ` ${vitalSign.weight_unit}` : "";
           chips.push({ label: 'Weight', value: `${vitalSign.weight}${unit}` });
@@ -7272,7 +7487,7 @@ const handleMedicineSearch = async (searchTerm) => {
           const unit = vitalSign.hip_unit ? ` ${vitalSign.hip_unit}` : "";
           chips.push({ label: 'Hip', value: `${vitalSign.hip}${unit}` });
         }
-        // Additional fields from Equeue
+
         if (vitalSign.temperature_method && vitalSign.temperature_method !== "") {
           const methodLabels = {
             axillary: "Axillary",
@@ -7304,7 +7519,7 @@ const handleMedicineSearch = async (searchTerm) => {
           }
         }
         
-        // Calculated values
+
         if (vitalSign.bmi !== "" && vitalSign.bmi != null) {
           chips.push({ label: 'BMI', value: vitalSign.bmi });
         }
@@ -7327,7 +7542,7 @@ const handleMedicineSearch = async (searchTerm) => {
           chips.push({ label: 'eGFR', value: `${vitalSign.egfr} mL/min` });
         }
         
-        // LMP and EDO
+
         if (vitalSign.lmp) {
           chips.push({ label: 'LMP', value: dayjs(vitalSign.lmp).format('DD/MM/YYYY') });
         }
@@ -7371,7 +7586,6 @@ const handleMedicineSearch = async (searchTerm) => {
                     onClose={(e) => {
                       closeSubSection(e, 'complaints');
 
-                      // Find next enabled accordion after complaints
                       const sectionOrder = [
                         { id: 'findings', setting: 'observations' },
                         { id: 'diagnosis', setting: 'diagnosis' },
@@ -7464,7 +7678,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       onClose={(e) => {
                         closeSubSection(e, 'diagnosis');
                         
-                        // Find next enabled accordion after diagnosis
+
                         const sectionOrder = [
                           { id: 'summary', setting: 'summary' },
                           { id: 'medicines', setting: 'medicines' },
@@ -8285,7 +8499,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           "Have only homemade food",
                           "Avoid heavy, oily and spicy food",
                           ...(recentAdvice?.map(item => {
-                            // Handle both string and object advice formats
+
                             const adviceValue = item.advice || item.name || item;
                             return typeof adviceValue === 'string' ? adviceValue : adviceValue?.name || String(adviceValue);
                           }).filter(Boolean) || []),
@@ -8663,7 +8877,7 @@ const handleMedicineSearch = async (searchTerm) => {
             pastMedsHistory.map((record, rIdx) => (
               <div key={rIdx} className="past-meds-modal__record">
                 {}
-                {/* Prescription Preview Header */}
+                {}
                 <div className="past-meds-modal__date-row">
                   <span className="past-meds-modal__date">
                     Date : {record.date}
@@ -8673,9 +8887,9 @@ const handleMedicineSearch = async (searchTerm) => {
                   </span>
                 </div>
 
-                {/* Prescription Preview Content */}
+                {}
                 <div className="prescription-preview-content">
-                  {/* Complaints/Symptoms */}
+                  {}
                   {record.complaints?.length > 0 && (
                     <div className="preview-section">
                       <h4 className="preview-section-title">Complaints</h4>
@@ -8687,7 +8901,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     </div>
                   )}
 
-                  {/* Diagnosis */}
+                  {}
                   {record.diagnosis?.length > 0 && (
                     <div className="preview-section">
                       <h4 className="preview-section-title">Diagnosis</h4>
@@ -8699,7 +8913,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     </div>
                   )}
 
-                  {/* Vitals */}
+                  {}
                   {record.vitals && Object.keys(record.vitals).length > 0 && (
                     <div className="preview-section">
                       <h4 className="preview-section-title">Vitals</h4>
@@ -8712,7 +8926,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     </div>
                   )}
 
-                  {/* Notes */}
+                  {}
                   {record.notes && (
                     <div className="preview-section">
                       <h4 className="preview-section-title">Notes</h4>
@@ -8720,7 +8934,7 @@ const handleMedicineSearch = async (searchTerm) => {
                     </div>
                   )}
 
-                  {/* Medicines */}
+                  {}
                   {record.medicines?.length > 0 && (
                     <div className="preview-section">
                       <div className="preview-meds-header">
@@ -9237,7 +9451,6 @@ const handleMedicineSearch = async (searchTerm) => {
               <p className=" th-16 th-fw-500">Primary Sign</p>
             </div>
 
-
             <div className="col-md-6">
   <Form.Item
     label="Weight"
@@ -9385,7 +9598,6 @@ const handleMedicineSearch = async (searchTerm) => {
 </Form.Item>
 </div>
 
-
 <div className="col-md-6">
   <Form.Item
     label="Height Unit"
@@ -9502,7 +9714,6 @@ const handleMedicineSearch = async (searchTerm) => {
         </Form>
       </Modal>
 
-
       <AnatomyDrawer
         showAnatomyDrawer={showAnatomyDrawer}
         setShowAnatomyDrawer={setShowAnatomyDrawer}
@@ -9584,7 +9795,6 @@ const handleMedicineSearch = async (searchTerm) => {
     </div>
   )}
 />
-
 
           </Modal>
       {limitExceedModal && (

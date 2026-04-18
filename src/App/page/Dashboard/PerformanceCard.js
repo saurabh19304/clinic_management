@@ -317,7 +317,7 @@ const DailyServicesCard = ({ performanceData }) => {
     ? _.sumBy(graphData, (e) => e?.total_paid) / graphData.length
     : 0; // Guard against division by zero
 
-  // Extracting x-axis categories (days) and series data (total_paid)
+
   const categories = graphData.map((item) => dayjs(item.day).format("ddd"));
   const netAmounts = graphData?.map((item) =>
     Math.round(Number(item?.total_paid))

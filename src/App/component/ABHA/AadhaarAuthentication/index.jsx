@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { notifyABHAVerificationUpdate } from '../../../utils/abhaSync';
 import "./AadhaarAuthentication.css"
 
-// Constants
+
 const OTP_LENGTH = 6;
 const MOBILE_NUMBER_LENGTH = 10;
 const INITIAL_TIMER_DURATION = 30;
@@ -18,26 +18,26 @@ const PROFILE_TYPES = {
 };
 
 function AadhaarAuthentication() {
-    // OTP States
+
     const [aadhaarOtp, setAadhaarOtp] = useState(Array(OTP_LENGTH).fill(''));
     const [mobileOtp, setMobileOtp] = useState(Array(OTP_LENGTH).fill(''));
 
-    // Form States
+
     const [mobileNumber, setMobileNumber] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    // Timer States
+
     const [aadhaarTimer, setAadhaarTimer] = useState(INITIAL_TIMER_DURATION);
     const [mobileTimer, setMobileTimer] = useState(INITIAL_TIMER_DURATION);
 
-    // UI States
+
     const [activeFlow, setActiveFlow] = useState(null); // 'old', 'same_mobile', 'different_mobile'
     const [showOldProfileModal, setShowOldProfileModal] = useState(false);
     const [showSameMobileModal, setShowSameMobileModal] = useState(false);
     const [showDifferentMobileModal, setShowDifferentMobileModal] = useState(false);
     const [verifying, setVerifying] = useState(false)
 
-    // Error States
+
     const [errors, setErrors] = useState({
         aadhaarOtp: '',
         mobileOtp: '',
@@ -45,11 +45,11 @@ function AadhaarAuthentication() {
         api: ''
     });
 
-    // Refs
+
     const aadhaarInputRefs = useRef([]);
     const mobileInputRefs = useRef([]);
 
-    // Context
+
     const {
         message,
         txnId,
@@ -64,7 +64,7 @@ function AadhaarAuthentication() {
 
     const navigate = useNavigate();
 
-    // Timer Effects
+
     useEffect(() => {
         if (aadhaarTimer > 0) {
             const timer = setTimeout(() => setAadhaarTimer(prev => prev - 1), 1000);
@@ -79,7 +79,7 @@ function AadhaarAuthentication() {
         }
     }, [mobileTimer]);
 
-    // Utility Functions
+
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);
         const secs = seconds % 60;
@@ -107,7 +107,7 @@ function AadhaarAuthentication() {
         return otpString.length === OTP_LENGTH && /^\d{6}$/.test(otpString);
     };
 
-    // OTP Input Handlers
+
     const createOTPHandler = (otpState, setOtpState, inputRefs, errorField) => ({
         handleChange: (index, value) => {
             if (value && !/^\d$/.test(value)) return;
@@ -174,7 +174,7 @@ function AadhaarAuthentication() {
     const aadhaarOtpHandler = createOTPHandler(aadhaarOtp, setAadhaarOtp, aadhaarInputRefs, 'aadhaarOtp');
     const mobileOtpHandler = createOTPHandler(mobileOtp, setMobileOtp, mobileInputRefs, 'mobileOtp');
 
-    // API Functions
+
     const sendMobileOTP = async (mobile, transactionId) => {
 
         if (mobile.length !== 10) {
@@ -255,7 +255,7 @@ function AadhaarAuthentication() {
         }
     };
 
-    // Event Handlers
+
     const handleResendAadhaarOTP = async () => {
         setAadhaarTimer(RESEND_TIMER_DURATION);
         setAadhaarOtp(Array(OTP_LENGTH).fill(''));
@@ -303,10 +303,10 @@ function AadhaarAuthentication() {
     };
 
     const handleNext = async () => {
-        // Clear previous errors
+
         setErrors({ aadhaarOtp: '', mobileOtp: '', mobile: '', api: '' });
 
-        // Validate inputs
+
         if (!validateOTP(aadhaarOtp)) {
             setError('aadhaarOtp', 'Please enter a valid 6-digit OTP.');
             return;
@@ -329,15 +329,15 @@ function AadhaarAuthentication() {
 
             const responseData = result.data;
 
-            // Store token if available
+
             if (responseData.tokens?.token) {
                 setToken(responseData.tokens.token);
                 localStorage.setItem('token', responseData.tokens.token);
             }
 
-            // Determine the flow based on response
+
             if (responseData.ABHAProfile) {
-                // Check if it's an existing profile
+
                 if (responseData.isNew === false) {
                     setActiveFlow(PROFILE_TYPES.OLD);
                     setProfile(responseData.ABHAProfile);
@@ -346,17 +346,17 @@ function AadhaarAuthentication() {
                     return;
                 }
 
-                // It's a new profile
+
                 if (responseData.ABHAProfile.isNew === true || responseData.isNew === true) {
                     localStorage.setItem('selectedProfile', JSON.stringify(responseData.ABHAProfile));
 
-                    // Check if mobile number matches Aadhaar-linked number
+
                     if (responseData.ABHAProfile.mobile === mobileNumber) {
                         setActiveFlow(PROFILE_TYPES.NEW_SAME_MOBILE);
                         setShowSameMobileModal(true);
                     } else {
                         setActiveFlow(PROFILE_TYPES.NEW_DIFFERENT_MOBILE);
-                        // Send OTP to the new mobile number
+
                         try {
                             await sendMobileOTP(mobileNumber, txnId);
                             setMobileTimer(INITIAL_TIMER_DURATION);
@@ -396,7 +396,7 @@ function AadhaarAuthentication() {
             const result = await verifyMobileOTP(otpValue, mobileNumber, txnId);
 
             if (result.success) {
-                // Mobile verification successful, proceed to next step
+
                 setShowDifferentMobileModal(false);
                 setCurrentStep(3);
             }
@@ -426,7 +426,7 @@ function AadhaarAuthentication() {
         setCurrentStep(1);
     };
 
-    // Render OTP Input Component
+
     const renderOTPInput = (otpArray, handler, inputRefs, error, size = 'large') => (
         <div className="otp-input-container">
             <div className="otp-inputs-row">
@@ -454,20 +454,20 @@ function AadhaarAuthentication() {
 
     return (
         <div className="aadhaar-auth-container">
-            {/* Header */}
+            {}
             <div className="aadhaar-auth-header">
                 <h2 className="aadhaar-auth-title">Confirm OTP</h2>
                 <p className="aadhaar-auth-subtitle">{message}</p>
             </div>
 
-            {/* API Error Display */}
+            {}
             {errors.api && (
                 <div className="api-error-container">
                     <p className="api-error-text">{errors.api}</p>
                 </div>
             )}
 
-            {/* Aadhaar OTP Input */}
+            {}
             <div className="mb-4">
                 {renderOTPInput(aadhaarOtp, aadhaarOtpHandler, aadhaarInputRefs, errors.aadhaarOtp, 'large')}
 
@@ -491,7 +491,7 @@ function AadhaarAuthentication() {
                 </div>
             </div>
 
-            {/* Mobile Number Input */}
+            {}
             <div className="mobile-input-container">
                 <label className="mobile-label">
                     Mobile number<span className="required-asterisk">*</span>
@@ -520,14 +520,14 @@ function AadhaarAuthentication() {
                 )}
             </div>
 
-            {/* Info Message */}
+            {}
             <div className="info-message-container">
                 <p className="info-message-text">
                     ℹ️ It is preferable to use your Aadhaar-linked mobile number. If you choose to use a different mobile number, it will need to be validated again and will be used for all communication related to ABHA.
                 </p>
             </div>
 
-            {/* Next Button */}
+            {}
             <button
                 onClick={handleNext}
                 disabled={isLoading || getOTPString(aadhaarOtp).length !== OTP_LENGTH || mobileNumber.length !== MOBILE_NUMBER_LENGTH}
@@ -537,7 +537,7 @@ function AadhaarAuthentication() {
                 {isLoading ? 'Processing...' : 'Next'}
             </button>
 
-            {/* Old Profile Modal */}
+            {}
             {showOldProfileModal && (
                 <div className="modal-overlay">
                     <div className="modal-container">
@@ -557,7 +557,7 @@ function AadhaarAuthentication() {
                 </div>
             )}
 
-            {/* Same Mobile Number Modal */}
+            {}
             {showSameMobileModal && (
                 <div className="modal-overlay">
                     <div className="modal-container">
@@ -579,7 +579,7 @@ function AadhaarAuthentication() {
                 </div>
             )}
 
-            {/* Different Mobile Number Modal */}
+            {}
             {showDifferentMobileModal && (
                 <div className="modal-overlay">
                     <div className="modal-container">

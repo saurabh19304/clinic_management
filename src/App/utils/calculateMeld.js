@@ -1,3 +1,4 @@
+
 /**
  * Calculate MELD (Model for End-Stage Liver Disease) Score
  * Original MELD formula (pre-2016):
@@ -46,7 +47,7 @@ export const calculateMeld = (creatinine, bilirubin, inr, sodium = null, albumin
  * Get MELD score interpretation and 3-month mortality rate
  */
 export const getMeldInterpretation = (meldScore) => {
-  if (!meldScore && meldScore !== 0) return { category: '', mortality: '' };
+  if (meldScore === null || meldScore === undefined) return { category: '', mortality: '' };
 
   if (meldScore <= 9) {
     return { category: 'Low Priority', mortality: '1.9% (3-month)' };

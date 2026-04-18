@@ -106,10 +106,10 @@ function PauseEqueue() {
   const [selectedDate, setSelectedDate] = useState(today());
   const [loadingQueue, setLoadingQueue] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState();
-  // VITAL STATE
+
   const [patientVitals, setPatientVitals] = useState();
   const [vitalModal, setVitalModal] = useState(false);
-  //Payment State
+
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [totalPayment, setTotalPayment] = useState(0);
@@ -126,7 +126,7 @@ function PauseEqueue() {
     patient: null,
   });
 
-  //Mediccal History
+
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [medicalHistory, setMedicalHistory] = useState([]);
 
@@ -137,11 +137,11 @@ function PauseEqueue() {
 
   const [equeueTvModal, setEqueueTvModal] = useState(false);
   
-  // Add state for server time - updated to store both dayjs object and formatted time
+
   const [serverTime, setServerTime] = useState(null);
   const [serverTimeFormatted, setServerTimeFormatted] = useState(null);
   
-  // EHR Upload State - matching VitalModal implementation exactly
+
   const [ehrModal, setEhrModal] = useState({
     open: false,
     patient: null,
@@ -153,22 +153,22 @@ function PauseEqueue() {
     recordId: null, // Add recordId to track the EHR record ID
   });
 
-  // Delay Confirmation Modal State
+
   const [delayConfirmationModal, setDelayConfirmationModal] = useState({
     open: false,
     patient: null,
   });
 
-  // Mobile action drawer state
+
   const [actionDrawer, setActionDrawer] = useState({
     open: false,
     patient: null,
   });
   
-  // Mobile filter drawer state
+
   const [filterDrawer, setFilterDrawer] = useState(false);
 
-  // Stopwatch state - UPDATED FOR PERSISTENCE
+
   const [stopwatches, setStopwatches] = useState(() => {
     const key = `stopwatches_${selectedBranch}_${dayjs(selectedDate).format('YYYY-MM-DD')}`;
     try {
@@ -179,7 +179,7 @@ function PauseEqueue() {
         Object.keys(parsed).forEach(id => {
           const item = parsed[id];
           if (item.isRunning) {
-            // Calculate the time that passed while the browser was closed
+
             const timePassedSinceSave = Date.now() - item.lastSavedTimestamp;
             const newElapsedTime = item.accumulatedTime + timePassedSinceSave;
             
@@ -206,7 +206,7 @@ function PauseEqueue() {
 
   const [stopwatchIntervals, setStopwatchIntervals] = useState({});
   
-  // Column visibility state - NEW
+
   const [columnVisibility, setColumnVisibility] = useState({
     appointmentCreatedTime: true,
     stopwatch: true,
@@ -216,14 +216,14 @@ function PauseEqueue() {
   // FIX: Track ID of specific settings record for current branch
   const [columnSettingsRecordId, setColumnSettingsRecordId] = useState(null);
 
-  // Add state for column settings loading
+
   const [loadingColumnSettings, setLoadingColumnSettings] = useState(false);
   const [savingColumnSettings, setSavingColumnSettings] = useState(false);
 
-  // Track last fetched branch ID
+
   const lastFetchedBranchId = useRef(null);
 
-  // Get screen breakpoints
+
   const screens = useBreakpoint();
   const isMobile = screens.xs;
   const isTablet = screens.sm && !screens.md;
@@ -239,25 +239,25 @@ function PauseEqueue() {
       let latestRecord = null;
 
       // FIX: Check if response is an Array or a single Object
-      // If API filters by branch, it often returns the single record object directly, not an array.
+
       if (Array.isArray(response.data)) {
         if (response.data.length > 0) {
-          // Sort by ID descending to get the most recent record
+
           const sortedData = response.data.sort((a, b) => b.id - a.id);
           latestRecord = sortedData[0];
         }
       } else if (response.data) {
-        // Handle the case where API returns a single object directly
+
         latestRecord = response.data;
       }
 
       if (latestRecord) {
-        // Save the ID of the record we are using
+
         setColumnSettingsRecordId(latestRecord.id);
         
         const settings = latestRecord.settings_json;
         
-        // Handle string or JSON parsing
+
         const parsedSettings = typeof settings === 'string' ? JSON.parse(settings) : settings;
         
         const columnVisibilityState = {};
@@ -266,10 +266,10 @@ function PauseEqueue() {
           columnVisibilityState[setting.column] = setting.show;
         });
         
-        // Merge with defaults
+
         setColumnVisibility(prev => ({ ...prev, ...columnVisibilityState }));
       } else {
-        // No settings found: Reset to defaults and clear record ID
+
         setColumnVisibility({
           appointmentCreatedTime: true,
           stopwatch: true,
@@ -279,7 +279,7 @@ function PauseEqueue() {
       }
     } catch (error) {
       console.error("Error fetching column settings:", error);
-      // If error (like 404), reset to defaults and clear ID
+
       setColumnVisibility({
         appointmentCreatedTime: true,
         stopwatch: true,
@@ -309,11 +309,11 @@ function PauseEqueue() {
       };
 
       // FIX: Always use POST, do not use PUT.
-      // Backend handles upsert/update logic internally.
+
       const response = await axios.post(`/apiV1/equeue-column-settings/`, payload);
       
-      // Update state with ID returned from POST response to keep sync
-      // This ensures we know the ID if needed for future logic, though we won't use it for PUT.
+
+
       if (response.data && response.data.id) {
         setColumnSettingsRecordId(response.data.id);
       }
@@ -327,14 +327,14 @@ function PauseEqueue() {
     }
   }, [columnSettingsRecordId]);
 
-  // Create a callback for fetchQueue to prevent unnecessary re-renders
+
   const fetchQueue = useCallback((params = {}) => {
     setLoadingQueue(true);
     axios
       .get(`/apiV1/appointment-received/`, { params: { ...params } })
       .then((res) => {
         setQueue(res.data);
-        // Initialize stopwatches for new patients without overwriting existing ones
+
         const newStopwatches = {};
         [...(res.data?.delayed || []), ...(res.data?.equeue || []), ...(res.data?.accepted || [])].forEach(patient => {
           if (!stopwatches[patient.id]) {
@@ -353,57 +353,57 @@ function PauseEqueue() {
       .finally(() => setLoadingQueue(false));
   }, [stopwatches]);
 
-  // Add a ref to track if we've already fetched data
+
   const hasFetchedData = useRef(false);
 
-  // Function to fetch server time - updated to handle the new API response format
+
   const fetchServerTime = useCallback(() => {
     axios
       .get('/apiV1/current-time/')
       .then((res) => {
-        // Store both the dayjs object for comparison and the formatted time for display
+
         const timeData = res.data;
         setServerTime(dayjs(timeData.dateTime));
         setServerTimeFormatted(timeData.time); // Use the time directly from API
       })
       .catch((error) => {
         console.error("Error fetching server time:", error);
-        // Fallback to local time if server time fails
+
         const localTime = dayjs();
         setServerTime(localTime);
         setServerTimeFormatted(localTime.format('hh:mm A'));
       });
   }, []);
 
-  // UPDATED useEffect to handle column settings fetching correctly
+
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
-    // Fetch server time initially
+
     fetchServerTime();
     
     // FIX: Compare string IDs to be safe and handle undefined safely
     const currentBranchId = String(selectedBranch || "");
     const lastBranchId = String(lastFetchedBranchId.current || "");
 
-    // Fetch column settings whenever selectedBranch changes AND is different from last fetched
+
     if (selectedBranch && currentBranchId !== lastBranchId) {
       fetchColumnSettings(selectedBranch);
       
-      // Update ref to the new branch ID
+
       lastFetchedBranchId.current = selectedBranch;
     }
     
-    // Set up interval to update server time every minute
+
     const intervalId = setInterval(fetchServerTime, 60000);
     
     return () => clearInterval(intervalId);
   }, [selectedBranch, fetchServerTime, fetchColumnSettings]);
 
-  // Save column settings when they change - DEBOUNCED
+
   useEffect(() => {
-    // Only save if we have a selected branch and settings have been loaded
+
     if (selectedBranch && lastFetchedBranchId.current === selectedBranch && !loadingColumnSettings) {
-      // Debounce the save operation to avoid too many API calls
+
       const timeoutId = setTimeout(() => {
         saveColumnSettings(selectedBranch, columnVisibility);
       }, 500);
@@ -413,7 +413,7 @@ function PauseEqueue() {
   }, [columnVisibility, selectedBranch, loadingColumnSettings, saveColumnSettings]);
 
   useEffect(() => {
-    // Only fetch if we have a selected date and haven't fetched yet
+
     if (selectedDate && !hasFetchedData.current) {
       hasFetchedData.current = true;
       fetchQueue({
@@ -424,12 +424,12 @@ function PauseEqueue() {
     }
   }, [selectedDate, selectedDoctor, selectedBranch, appointmentCounter, fetchQueue]);
 
-  // Add another effect to reset the fetch flag when dependencies change
+
   useEffect(() => {
     hasFetchedData.current = false;
   }, [selectedDate, selectedDoctor, selectedBranch]);
 
-  // Clean up intervals when component unmounts
+
   useEffect(() => {
     return () => {
       Object.values(stopwatchIntervals).forEach(interval => {
@@ -438,11 +438,11 @@ function PauseEqueue() {
     };
   }, [stopwatchIntervals]);
 
-  // ==========================================
-  // NEW STOPWATCH LOGIC
-  // ==========================================
 
-  // Start stopwatch for a patient
+
+
+
+
   const startStopwatch = (patientId) => {
     setStopwatches(prev => ({
       ...prev,
@@ -454,7 +454,7 @@ function PauseEqueue() {
     }));
   };
 
-  // Pause stopwatch for a patient
+
   const pauseStopwatch = (patientId) => {
     setStopwatches(prev => ({
       ...prev,
@@ -465,7 +465,7 @@ function PauseEqueue() {
     }));
   };
 
-  // Reset stopwatch for a patient
+
   const resetStopwatch = (patientId) => {
     setStopwatches(prev => ({
       ...prev,
@@ -477,11 +477,11 @@ function PauseEqueue() {
     }));
   };
 
-  // Sync intervals: Automatically start ticking for running timers (handles reload)
+
   useEffect(() => {
     Object.entries(stopwatches).forEach(([patientId, timer]) => {
       if (timer.isRunning && !stopwatchIntervals[patientId]) {
-        // Start interval if running but no interval exists (e.g. after reload)
+
         const interval = setInterval(() => {
           setStopwatches(prev => {
             if (!prev[patientId] || !prev[patientId].isRunning) {
@@ -503,7 +503,7 @@ function PauseEqueue() {
           [patientId]: interval,
         }));
       } else if (!timer.isRunning && stopwatchIntervals[patientId]) {
-        // Clear interval if paused but interval exists
+
         clearInterval(stopwatchIntervals[patientId]);
         setStopwatchIntervals(prev => {
           const newIntervals = { ...prev };
@@ -514,7 +514,7 @@ function PauseEqueue() {
     });
   }, [stopwatches]); // Only depends on stopwatches state
 
-  // Persist stopwatch state to LocalStorage
+
   useEffect(() => {
     const key = `stopwatches_${selectedBranch}_${dayjs(selectedDate).format('YYYY-MM-DD')}`;
     const dataToSave = {};
@@ -528,16 +528,16 @@ function PauseEqueue() {
     localStorage.setItem(key, JSON.stringify(dataToSave));
   }, [stopwatches, selectedBranch, selectedDate]);
 
-  // ==========================================
-  // END NEW STOPWATCH LOGIC
-  // ==========================================
+
+
+
 
   const fetchDoctors = (params = {}) => {
     axios
       .get(`apiV1/team/`, { params: { ...params } })
       .then((res) => {
         setDoctors(res?.data);
-        // Set the first doctor as default if no doctor is selected
+
         if (!selectedDoctor && res?.data?.length > 0 && !isDoctorFetched) {
           setSelectedDoctor(res.data[0]?.registration?.doctor);
           setIsDoctorFetched(true);
@@ -548,7 +548,7 @@ function PauseEqueue() {
       });
   };
 
-  // UPDATE EQUEUE DATA
+
   const movePatient = (patient, value) => {
     const payload = {
       branch: selectedBranch,
@@ -573,11 +573,11 @@ function PauseEqueue() {
       });
   };
 
-  // Parse time string in format "10:00 AM" to dayjs object - FIXED
+
   const parseTimeString = (timeString) => {
     if (!timeString) return null;
     
-    // Handle the "10:00 AM" format from the API
+
     try {
       return dayjs(timeString, "hh:mm A");
     } catch (error) {
@@ -586,13 +586,13 @@ function PauseEqueue() {
     }
   };
 
-  // Function to format ISO timestamp to 12-hour format - FIXED
+
   const formatAppointmentCreatedTime = (isoString) => {
     if (!isoString) return 'N/A';
     
     try {
-      // Parse the ISO string and format to 12-hour time format
-      // The correct format should be 'hh:mm:ss A' to include seconds
+
+
       return dayjs(isoString).format('hh:mm:ss A');
     } catch (error) {
       console.error("Error formatting appointment created time:", error);
@@ -600,7 +600,7 @@ function PauseEqueue() {
     }
   };
 
-  // Format time in milliseconds to MM:SS format
+
   const formatTime = (milliseconds) => {
     const totalSeconds = Math.floor(milliseconds / 1000);
     const minutes = Math.floor(totalSeconds / 60);
@@ -608,24 +608,24 @@ function PauseEqueue() {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // Calculate the time difference between current time and expected time
+
   const calculateTimeDifference = (expectedTimeString) => {
     if (!expectedTimeString || !serverTime) return null;
     
     const expectedTime = parseTimeString(expectedTimeString);
     if (!expectedTime) return null;
     
-    // Set the expected time to today's date for proper comparison
+
     const todayExpectedTime = serverTime
       .hour(expectedTime.hour())
       .minute(expectedTime.minute())
       .second(0)
       .millisecond(0);
     
-    // Calculate the difference in minutes
+
     const diffInMinutes = serverTime.diff(todayExpectedTime, 'minute');
     
-    // Only return positive values (when time has exceeded)
+
     if (diffInMinutes > 0) {
       return diffInMinutes;
     }
@@ -633,7 +633,7 @@ function PauseEqueue() {
     return null;
   };
 
-  // Check if patient has exceeded expected time - UPDATED
+
   const hasPatientExceededExpectedTime = (patient) => {
     if (!patient?.doctor_expected_visiting_time || !serverTime) {
       return false; // No expected time set or no server time, consider as not exceeded
@@ -643,32 +643,32 @@ function PauseEqueue() {
     
     if (!expectedTime) return false;
     
-    // Set the expected time to today's date for proper comparison
+
     const todayExpectedTime = serverTime
       .hour(expectedTime.hour())
       .minute(expectedTime.minute())
       .second(0)
       .millisecond(0);
     
-    // Add a buffer of 5 minutes to account for slight delays
+
     const bufferTime = todayExpectedTime.add(5, 'minute');
     
     return serverTime.isAfter(bufferTime);
   };
 
-  // Format time string for display - FIXED
+
   const formatTimeForDisplay = (timeString) => {
-    // Since the API already returns time in 12-hour format (e.g., "03:25 PM"),
-    // we can just return it as-is without additional parsing
+
+
     return timeString || 'Not set';
   };
 
-  // Handle delay patient action - UPDATED VERSION
+
   const handleDelayPatient = (patient) => {
     const hasExceededTime = hasPatientExceededExpectedTime(patient);
     
     if (!hasExceededTime) {
-      // Show error modal with clear message when time hasn't exceeded
+
       Modal.error({
         title: 'Action Not Allowed',
         content: (
@@ -704,7 +704,7 @@ function PauseEqueue() {
       return; // Prevent further execution
     }
     
-    // Only show confirmation modal if time has exceeded
+
     setDelayConfirmationModal({
       open: true,
       patient: patient,
@@ -905,7 +905,7 @@ function PauseEqueue() {
     marginTop: 16,
   };
 
-  // EHR Upload Functions - Fixed implementation
+
   const openEHRModal = (patientId, patientName) => {
     setEhrModal({
       open: true,
@@ -941,7 +941,7 @@ function PauseEqueue() {
       .then((res) => {
         console.log("EHR files response:", res.data);
         
-        // Handle different response structures
+
         let files = [];
         let recordId = null;
         
@@ -978,7 +978,7 @@ function PauseEqueue() {
     setEhrModal(prev => ({ ...prev, fileUploadLoading: true }));
     
     try {
-      // First upload files to AWS
+
       const uploadPromises = files.map((file) => {
         const formData = new FormData();
         formData.append("file", file);
@@ -995,21 +995,21 @@ function PauseEqueue() {
         date: format("YYYY-MM-DD"),
       }));
 
-      // Update the allUploadedFiles state with the newly uploaded files
+
       setEhrModal(prev => ({
         ...prev,
         allUploadedFiles: [...uploadedFiles, ...prev.allUploadedFiles]
       }));
 
-      // Then submit to EHR endpoint
+
       const ehrFormData = { files: [...uploadedFiles, ...ehrModal.allUploadedFiles] };
 
-      // Check if we have existing EHR records for this patient
+
       if (ehrModal.recordId) {
-        // Update the existing record
+
         await axios.put(`/apiV1/electronics-health-record/${ehrModal.recordId}/`, ehrFormData);
       } else {
-        // Create a new record
+
         ehrFormData.patient = ehrModal.patient;
         const response = await axios.post(`/apiV1/electronics-health-record/`, ehrFormData);
         setEhrModal(prev => ({ ...prev, recordId: response.data.id }));
@@ -1021,7 +1021,7 @@ function PauseEqueue() {
         uploadFileList: [],
       }));
       
-      // Refresh the files list after upload
+
       fetchEHRFiles(ehrModal.patient);
     } catch (err) {
       console.error("Error uploading files:", err);
@@ -1041,7 +1041,7 @@ function PauseEqueue() {
     handleDirectFileUpload(ehrModal.uploadFileList);
   };
 
-  // Helper function to generate unique file identifier
+
   const getFileIdentifier = (file, index) => {
     if (typeof file?.file === 'string') {
       return `${file.file}_${file.date || index}`;
@@ -1052,7 +1052,7 @@ function PauseEqueue() {
     return `file_${index}`;
   };
 
-  // Helper function to mark file as viewed
+
   const markFileAsViewed = (fileIdentifier) => {
     setEhrModal(prev => {
       const newViewedFiles = new Set(prev.viewedFiles || []);
@@ -1061,20 +1061,20 @@ function PauseEqueue() {
     });
   };
 
-  // Helper function to check if file has been viewed
+
   const isFileViewed = (fileIdentifier) => {
     return ehrModal.viewedFiles?.has(fileIdentifier) || false;
   };
 
-  // Function to handle marking files as opened
+
   const handleMarkFileAsOpened = async (fileIndex, fileIdentifier) => {
     try {
-      // Find the file in allUploadedFiles
+
       const fileToUpdate = ehrModal.allUploadedFiles[fileIndex];
       
       if (!fileToUpdate) return;
       
-      // Create a copy of the files array with the updated file
+
       const updatedFiles = ehrModal.allUploadedFiles.map((file, index) => {
         if (index === fileIndex) {
           return {
@@ -1086,15 +1086,15 @@ function PauseEqueue() {
         return file;
       });
       
-      // Prepare the data for the PUT request
+
       const putData = {
         files: updatedFiles
       };
       
-      // Send PUT request
+
       await axios.put(`/apiV1/electronics-health-record/${ehrModal.recordId}/`, putData);
       
-      // Update local state to show immediate feedback
+
       setEhrModal(prev => ({
         ...prev,
         allUploadedFiles: updatedFiles
@@ -1108,20 +1108,20 @@ function PauseEqueue() {
     }
   };
 
-  // Enhanced file URL extraction function with comprehensive checking
+
   const getFileUrl = (fileItem) => {
-    // Debug logging to understand the structure
+
     console.log("getFileUrl called with:", fileItem);
     
-    // Direct URL properties
+
     if (fileItem.file_url) return fileItem.file_url;
     if (fileItem.url) return fileItem.url;
     if (fileItem.location) return fileItem.location;
     
-    // Nested in file object
+
     if (fileItem.file) {
       if (typeof fileItem.file === 'string') {
-        // If file is a string URL
+
         return fileItem.file;
       }
       if (fileItem.file.url) return fileItem.file.url;
@@ -1129,37 +1129,37 @@ function PauseEqueue() {
       if (fileItem.file.file_url) return fileItem.file.file_url;
     }
     
-    // Check for nested file objects
+
     if (fileItem.file?.file) {
       if (fileItem.file.file.url) return fileItem.file.file.url;
       if (fileItem.file.file.location) return fileItem.file.file.location;
     }
     
-    // Check for AWS S3 response structure
+
     if (fileItem.file?.response) {
       if (fileItem.file.response.url) return fileItem.file.response.url;
       if (fileItem.file.response.location) return fileItem.file.response.location;
     }
     
-    // Check for direct response structure
+
     if (fileItem.response) {
       if (fileItem.response.url) return fileItem.response.url;
       if (fileItem.response.location) return fileItem.response.location;
     }
     
-    // Check for data property
+
     if (fileItem.data) {
       if (fileItem.data.url) return fileItem.data.url;
       if (fileItem.data.location) return fileItem.data.location;
     }
     
-    // Check for file_data property
+
     if (fileItem.file_data) {
       if (fileItem.file_data.url) return fileItem.file_data.url;
       if (fileItem.file_data.location) return fileItem.file_data.location;
     }
     
-    // Check for any property that looks like a URL
+
     const urlPattern = /^https?:\/\/.+/;
     for (const key in fileItem) {
       const value = fileItem[key];
@@ -1180,34 +1180,34 @@ function PauseEqueue() {
     return null;
   };
 
-  // Enhanced file name extraction function
+
   const getFileName = (fileItem) => {
-    // Try multiple possible locations for the file name
+
     if (fileItem.file_name) return fileItem.file_name;
     if (fileItem.file?.name) return fileItem.file.name;
     if (fileItem.file?.originalName) return fileItem.file.originalName;
     if (fileItem.name) return fileItem.name;
     if (fileItem.originalName) return fileItem.originalName;
     
-    // Check if file is a direct object with name properties
+
     if (fileItem.file && typeof fileItem.file === 'object') {
       if (fileItem.file.name) return fileItem.file.name;
       if (fileItem.file.originalName) return fileItem.file.originalName;
     }
     
-    // Extract name from URL if available
+
     const fileUrl = getFileUrl(fileItem);
     if (fileUrl) {
       const urlParts = fileUrl.split('/');
       if (urlParts.length > 0) {
         const fileName = urlParts[urlParts.length - 1];
-        // Remove any query parameters
+
         const cleanFileName = fileName.split('?')[0];
         if (cleanFileName) return cleanFileName;
       }
     }
     
-    // Fallback to a generic name
+
     return "File";
   };
 
@@ -1260,7 +1260,7 @@ function PauseEqueue() {
     }
   };
 
-  // Mobile action items for dropdown - MODIFIED to ensure only first patient can be delayed
+
   const getMobileActionItems = (data, index) => {
     const items = [];
     
@@ -1269,7 +1269,7 @@ function PauseEqueue() {
     }
     
     if (isSame(dayjs(data?.appointment_date), "day")) {
-      // Vitals action
+
       items.push({
         key: 'vitals',
         label: (
@@ -1280,7 +1280,7 @@ function PauseEqueue() {
         onClick: () => openVitalModal(data?.patient),
       });
       
-      // EHR Upload action - only add if uploadEHR is visible
+
       if (columnVisibility.uploadEHR) {
         items.push({
           key: 'ehr',
@@ -1293,7 +1293,7 @@ function PauseEqueue() {
         });
       }
       
-      // Queue specific actions
+
       if (selectedTab === "0") {
         items.push({
           key: 'moveToQueue',
@@ -1310,7 +1310,7 @@ function PauseEqueue() {
         });
       }
       
-      // Queue specific actions - ONLY FOR FIRST PATIENT IN QUEUE
+
       if (selectedTab === "1" && index === 0) {
         items.push({
           key: 'delay',
@@ -1323,7 +1323,7 @@ function PauseEqueue() {
         });
       }
       
-      // Payment action
+
       items.push({
         key: 'payment',
         label: (
@@ -1337,7 +1337,7 @@ function PauseEqueue() {
         },
       });
       
-      // Mark as done action
+
       if (selectedTab === "1") {
         items.push({
           key: 'markAsDone',
@@ -1377,7 +1377,7 @@ function PauseEqueue() {
     return items;
   };
 
-  // Update the column visibility toggle handler to save settings
+
   const handleColumnVisibilityChange = (column, isVisible) => {
     setColumnVisibility(prev => ({
       ...prev,
@@ -1385,7 +1385,7 @@ function PauseEqueue() {
     }));
   };
 
-  // Settings dropdown menu items - NEW
+
   const settingsMenuItems = [
     {
       key: 'appointmentCreatedTime',
@@ -1425,9 +1425,9 @@ function PauseEqueue() {
     },
   ];
 
-  // Responsive table columns - OPTIMIZED FOR MOBILE
+
   const getResponsiveColumns = () => {
-    // Base columns that are always visible
+
     const baseColumns = [
       {
         title: "Patient Name",
@@ -1515,10 +1515,10 @@ function PauseEqueue() {
       },
     ];
 
-    // Conditional columns based on visibility settings
+
     const conditionalColumns = [];
     
-    // Appointment Created Time column
+
     if (columnVisibility.appointmentCreatedTime) {
       conditionalColumns.push({
         title: "Appointment Created Time",
@@ -1532,7 +1532,7 @@ function PauseEqueue() {
       });
     }
     
-    // Stopwatch column
+
     if (columnVisibility.stopwatch) {
       conditionalColumns.push({
         title: "Stopwatch",
@@ -1588,7 +1588,7 @@ function PauseEqueue() {
       });
     }
     
-    // Always add the Action column at the end
+
     conditionalColumns.push({
       title: "Action",
       key: "action",
@@ -1620,7 +1620,7 @@ function PauseEqueue() {
                 Vitals
               </Tag>
               
-              {/* Only show Upload EHR if columnVisibility.uploadEHR is true */}
+              {}
               {columnVisibility.uploadEHR && (
                 <Tag
                   role="button"
@@ -1735,7 +1735,7 @@ function PauseEqueue() {
     setPatientVitals(null);
   };
 
-  // Handle delay confirmation
+
   const handleConfirmDelay = () => {
     if (delayConfirmationModal.patient) {
       movePatient(delayConfirmationModal.patient.id, {
@@ -1752,14 +1752,14 @@ function PauseEqueue() {
     setDelayConfirmationModal({ open: false, patient: null });
   };
   
-  // Mobile card view for patients - FULLY RESPONSIVE
+
   const renderMobilePatientCard = (data, index) => {
-    // Determine payment status
+
     const isPaid = data?.is_paid;
     const paidAmount = data?.paid_amount ?? 0;
     const isFree = isPaid && paidAmount === 0;
     
-    // Determine payment badge color and text
+
     let paymentBadgeColor = '#ff4d4f'; // Red for unpaid
     let paymentText = 'Unpaid';
     
@@ -1771,23 +1771,23 @@ function PauseEqueue() {
       paymentText = `₹${paidAmount} Paid`;
     }
     
-    // Determine if vitals have been updated today
+
     const vitalsUpdatedToday = data?.patient__vital_updated_date && 
                               isSame(dayjs(data?.patient__vital_updated_date), "day");
     
-    // Check if this is the first patient in the queue (for delay functionality)
+
     const isFirstPatientInQueue = selectedTab === "1" && index === 0;
     
-    // Check if this is a SLOT appointment
+
     const isSlotAppointment = data?.appointment_type === "SLOT";
     
-    // Check if this is a clinic booking
+
     const isClinicBooking = data?.is_clinic_booking;
     
-    // Calculate time difference for waiting indicator
+
     const timeDifference = calculateTimeDifference(data?.doctor_expected_visiting_time);
     
-    // Get stopwatch state for this patient
+
     const patientId = data.id;
     const stopwatch = stopwatches[patientId] || { isRunning: false, elapsedTime: 0 };
     
@@ -1796,26 +1796,26 @@ function PauseEqueue() {
         key={data.id} 
         className="patient-queue-card mb-3"
         style={{
-          // Only highlight with light blue if it's a SLOT appointment AND NOT a clinic booking
+
           backgroundColor: (isSlotAppointment && !isClinicBooking) ? '#e6f7ff' : '#f0e6ff', // Light blue for non-clinic SLOT, light purple for others
           borderRadius: isMobile ? '8px' : '12px',
           padding: isMobile ? '12px' : '16px',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          // Only use blue border if it's a SLOT appointment AND NOT a clinic booking
+
           border: (isSlotAppointment && !isClinicBooking) ? '1px solid #91d5ff' : '1px solid #e0d0ff', // Matching border colors
           margin: isMobile ? '0 4px 8px 4px' : '0 0 12px 0'
         }}
       >
-        {/* Top section: Patient info and actions */}
+        {}
         <div style={{ 
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'space-between', 
           marginBottom: isMobile ? '8px' : '12px' 
         }}>
-          {/* Left side: Queue number and patient avatar */}
+          {}
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <Badge
               size={isMobile ? "small" : "default"}
@@ -1832,7 +1832,7 @@ function PauseEqueue() {
               )}
             </Badge>
             
-            {/* Patient name and details */}
+            {}
             <div>
               <div style={{ 
                 fontWeight: 'bold', 
@@ -1853,7 +1853,7 @@ function PauseEqueue() {
                 )}
               </div>
               
-              {/* Queue number and expected time */}
+              {}
               <div style={{ fontSize: isMobile ? '11px' : '12px', color: '#666' }}>
                 #{data?.equeue_no} • Expected: {formatTimeForDisplay(data?.doctor_expected_visiting_time)}
                 {timeDifference && (
@@ -1865,7 +1865,7 @@ function PauseEqueue() {
             </div>
           </div>
           
-          {/* Right side: Edit button */}
+          {}
           <Tooltip
             title={!allPatientDetailsAdded(data) && "Fill Mandatory Details"}
           >
@@ -1885,7 +1885,7 @@ function PauseEqueue() {
           </Tooltip>
         </div>
         
-        {/* Middle section: Status icons and payment */}
+        {}
         <div style={{ 
           display: 'flex', 
           alignItems: 'center', 
@@ -1895,9 +1895,9 @@ function PauseEqueue() {
           borderTop: '1px solid #f0f0f0',
           borderBottom: '1px solid #f0f0f0'
         }}>
-          {/* Left side: Status icons */}
+          {}
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
-            {/* Heart icon for vitals */}
+            {}
             <Button
               type="text"
               icon={<HeartOutlined />}
@@ -1912,7 +1912,7 @@ function PauseEqueue() {
               onClick={() => openVitalModal(data?.patient)}
             />
             
-            {/* Upload EHR icon - only show if columnVisibility.uploadEHR is true */}
+            {}
             {columnVisibility.uploadEHR && (
               <Button
                 type="text"
@@ -1930,7 +1930,7 @@ function PauseEqueue() {
             )}
           </div>
           
-          {/* Right side: Payment status */}
+          {}
           <div 
             style={{
               backgroundColor: paymentBadgeColor,
@@ -1950,7 +1950,7 @@ function PauseEqueue() {
           </div>
         </div>
         
-        {/* Time information section - Only show if appointmentCreatedTime is visible */}
+        {}
         {columnVisibility.appointmentCreatedTime && (
           <div style={{ 
             fontSize: isMobile ? '11px' : '12px', 
@@ -1962,14 +1962,14 @@ function PauseEqueue() {
           </div>
         )}
         
-        {/* Bottom section: Stopwatch and action buttons */}
+        {}
         <div style={{ 
           display: 'flex', 
           alignItems: 'center', 
           justifyContent: 'space-between',
           gap: isMobile ? '8px' : '12px'
         }}>
-          {/* Left side: Delay button (only for first patient in queue) */}
+          {}
           {selectedTab === "1" && isFirstPatientInQueue ? (
             <Button
               type="primary"
@@ -1994,7 +1994,7 @@ function PauseEqueue() {
             <div style={{ width: isMobile ? '36px' : '48px', height: isMobile ? '36px' : '48px' }} /> // Empty space for alignment
           )}
           
-          {/* Middle section: Stopwatch - Only show if columnVisibility.stopwatch is true */}
+          {}
           {columnVisibility.stopwatch && (
             <div style={{
               backgroundColor: '#f5f5f5',
@@ -2044,7 +2044,7 @@ function PauseEqueue() {
             </div>
           )}
           
-          {/* Right side: Action button or Move to queue button */}
+          {}
           {selectedTab === "0" ? (
             <Button
               type="primary"
@@ -2124,7 +2124,7 @@ function PauseEqueue() {
       maxWidth: '100%',
       overflow: 'hidden'
     }}>
-      {/* Header Section - RESPONSIVE */}
+      {}
       <div className={`d-flex justify-content-between align-items-center ${isMobile ? 'my-2' : 'my-3'}`}>
         <h5 style={{ 
           fontSize: isMobile ? '16px' : '20px', 
@@ -2132,7 +2132,7 @@ function PauseEqueue() {
           margin: 0
         }}>E-Queue</h5>
         <div className={`d-flex align-items-center ${isMobile ? '' : ''}`}>
-          {/* Filter Button for Mobile */}
+          {}
           {isMobile && (
             <Button
               type="default"
@@ -2145,7 +2145,7 @@ function PauseEqueue() {
             </Button>
           )}
           
-          {/* Settings Dropdown - RESPONSIVE */}
+          {}
           <Dropdown
             menu={{ items: settingsMenuItems }}
             trigger={['click']}
@@ -2163,7 +2163,7 @@ function PauseEqueue() {
             </Button>
           </Dropdown>
           
-          {/* Manage Equeue Button - RESPONSIVE */}
+          {}
           <Button
             type="primary"
             onClick={() => {
@@ -2177,7 +2177,7 @@ function PauseEqueue() {
         </div>
       </div>
       
-      {/* Desktop Filter Section */}
+      {}
       {!isMobile && (
         <Card className="mb-3" size="small">
           <Row gutter={[16, 8]} align="middle">
@@ -2243,7 +2243,7 @@ function PauseEqueue() {
         </Card>
       )}
 
-      {/* Mobile Filter Drawer - RESPONSIVE */}
+      {}
       <Drawer
         title="Filter Queue"
         placement="bottom"
@@ -2318,7 +2318,7 @@ function PauseEqueue() {
         </div>
       </Drawer>
 
-      {/* Tab Navigation - RESPONSIVE */}
+      {}
       <div className="my-3">
         {isMobile ? (
           <Segmented
@@ -2361,7 +2361,7 @@ function PauseEqueue() {
           />
         )}
         
-        {/* Refresh Button for Mobile */}
+        {}
         {isMobile && (
           <div className="d-flex justify-content-end mb-3">
             <Button
@@ -2380,14 +2380,14 @@ function PauseEqueue() {
           </div>
         )}
         
-        {/* Content Area - RESPONSIVE */}
+        {}
         {loadingQueue ? (
           <div style={{ textAlign: 'center', padding: isMobile ? '30px 0' : '50px 0' }}>
             <Spin size="large"><span style={{ marginTop: 8, display: 'block' }}>Loading queue data...</span></Spin>
           </div>
         ) : (
           <>
-            {/* Mobile Card View - FULLY RESPONSIVE */}
+            {}
             {isMobile ? (
               <div style={{ padding: '0 4px' }}>
                 {selectedTab === "0" && (
@@ -2425,7 +2425,7 @@ function PauseEqueue() {
                 )}
               </div>
             ) : (
-              /* Desktop Table View */
+              
               <div className="table-responsive">
                 <Table
                   scroll={{ x: "max-content" }}
@@ -2441,8 +2441,8 @@ function PauseEqueue() {
                   rowKey="id"
                   pagination={false}
                   rowClassName={(record, index) => {
-                    // Apply different classes based on appointment type and booking type
-                    // Only apply light blue for non-clinic SLOT appointments
+
+
                     if (record?.appointment_type === "SLOT" && !record?.is_clinic_booking) {
                       return "th-bg-slot";
                     }
@@ -2457,7 +2457,7 @@ function PauseEqueue() {
         )}
       </div>
 
-      {/* Vital Modal - RESPONSIVE */}
+      {}
       <VitalModal
         open={vitalModal}
         onClose={closeVitalModal}
@@ -2473,7 +2473,7 @@ function PauseEqueue() {
         }}
       />
       
-      {/* EHR Upload Modal - RESPONSIVE */}
+      {}
       <Modal
         open={ehrModal.open}
         title={`Upload EHR for ${ehrModal.patientName}`}
@@ -2483,7 +2483,7 @@ function PauseEqueue() {
           <Button
             danger
             onClick={() => {
-              // Clear both selected files and uploaded files
+
               setEhrModal(prev => ({ 
                 ...prev, 
                 uploadFileList: [],
@@ -2568,7 +2568,7 @@ function PauseEqueue() {
             </div>
           )}
           
-          {/* Uploaded Files Display */}
+          {}
           <div className="mt-4">
             <div className="d-flex justify-content-between align-items-center mb-2">
               <h6 style={{ fontSize: isMobile ? '14px' : '16px' }}>Uploaded Files:</h6>
@@ -2596,7 +2596,7 @@ function PauseEqueue() {
             ) : ehrModal.allUploadedFiles.length > 0 ? (
               <div className="uploaded-files-list">
                 {ehrModal.allUploadedFiles.map((item, index) => {
-                  // Use enhanced getFileName function to properly extract the file name
+
                   const fileName = getFileName(item);
                   const displayName = fileName.length > 25 ? `${fileName.substring(0, 22)}...` : fileName;
                   const uploadDate = item.date || 'Unknown date';
@@ -2642,12 +2642,12 @@ function PauseEqueue() {
                           if (fileUrl) {
                             markFileAsViewed(fileIdentifier);
                             
-                            // Mark the file as opened in the backend
+
                             await handleMarkFileAsOpened(index, fileIdentifier);
                             
                             window.open(fileUrl, '_blank');
                           } else {
-                            // Show debug information to help identify the issue
+
                             console.log("File item structure:", item);
                             message.warning('File URL not available. Check console for details.');
                           }
@@ -2677,7 +2677,7 @@ function PauseEqueue() {
         </div>
       </Modal>
       
-      {/* Delay Confirmation Modal - RESPONSIVE */}
+      {}
       <Modal
         title="Confirm Delay Patient"
         open={delayConfirmationModal.open}
@@ -2719,7 +2719,7 @@ function PauseEqueue() {
         </div>
       </Modal>
       
-      {/* Mobile Action Drawer - RESPONSIVE */}
+      {}
       <Drawer
         title="Patient Actions"
         placement="bottom"
@@ -2812,10 +2812,10 @@ function PauseEqueue() {
         />
       )}
       
-      {/* Add custom styles for mobile view - RESPONSIVE */}
+      {}
       <style>{`
         .th-bg-slot {
-          background-color: #e6f7ff !important; /* Light blue background for SLOT appointments */
+          background-color: #e6f7ff !important; 
         }
         .th-bg-clinic {
           background-color: #f0f8ff;
@@ -2851,7 +2851,7 @@ function PauseEqueue() {
           transform: scale(0.98);
         }
         
-        /* Responsive adjustments */
+        
         @media (max-width: 576px) {
           .ant-table-tbody > tr > td {
             padding: 8px 4px !important;

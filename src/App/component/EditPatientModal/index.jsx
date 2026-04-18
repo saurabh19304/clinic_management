@@ -33,12 +33,14 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   const isMountedRef = useRef(false);
   const prevOpenRef = useRef(open);
 
-  // Add state for print modal
-  const [showPrintModal, setShowPrintModal] = useState(false);
 
-  // Track modal mount/unmount to prevent form calls on unmounted component
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [patientData, setPatientData] = useState(null);
+  const [tokenData, setTokenData] = useState(null); // Add state for token data
+  const [fetchingToken, setFetchingToken] = useState(false); // Add loading state for token fetching
+
   useEffect(() => {
-    // Mark as mounted on component mount
+
     isMountedRef.current = true;
 
     // Cleanup: mark as unmounted when component unmounts
@@ -47,17 +49,14 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     };
   }, []);
 
-  // Separate effect to handle open state changes
+
   useEffect(() => {
     if (open && !prevOpenRef.current) {
-      // Modal was just opened
+
       isMountedRef.current = true;
     }
     prevOpenRef.current = open;
   }, [open]);
-  const [patientData, setPatientData] = useState(null);
-  const [tokenData, setTokenData] = useState(null); // Add state for token data
-  const [fetchingToken, setFetchingToken] = useState(false); // Add loading state for token fetching
   
   let url = "";
   if (isClinicBooking) {
@@ -66,19 +65,19 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     url = `/apiV1/patient/`;
   }
 
-  // Function to capitalize text
+
   const capitalizeText = (text) => {
     if (!text) return '';
     return text.toUpperCase();
   };
 
-  // Function to handle name input change and capitalize
+
   const handleNameChange = (e, fieldName) => {
     const value = e.target.value;
     formRef.setFieldsValue({ [fieldName]: value.toUpperCase() });
   };
 
-  // Function to calculate age from DOB in years, months and days
+
   const calculateAge = (dob) => {
     if (!dob) return null;
     
@@ -108,7 +107,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     }
   };
 
-  // Function to format age for display
+
   const formatAgeDisplay = (age) => {
     if (!age) return "0";
     
@@ -120,20 +119,20 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     return parts.length > 0 ? parts.join(', ') : "0";
   };
 
-  // Function to disable future dates in DatePicker
+
   const disableFutureDates = (current) => {
-    // Disable dates that are after today
+
     return current && current > dayjs().endOf('day');
   };
 
-  // Handle DOB change to auto-calculate age
+
   const handleDobChange = (date, dateString) => {
     if (dateString) {
       const age = calculateAge(dateString);
       const formattedAge = formatAgeDisplay(age);
       setAgeDisplay(formattedAge);
       setIsAgeReadOnly(true);
-      // Update the age field with calculated age
+
       formRef.setFieldsValue({ age: formattedAge });
     } else {
       setAgeDisplay("0");
@@ -142,25 +141,25 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     }
   };
 
-  // Handle age input change
+
   const handleAgeChange = (value) => {
     if (value === null || value === undefined || value === '') {
       setAgeDisplay("0");
       formRef.setFieldsValue({ age: 0 });
     } else {
-      // Store the value as a string to preserve the exact format
+
       setAgeDisplay(value.toString());
     }
   };
 
-  // Handle age input focus to clear default 0
+
   const handleAgeFocus = (e) => {
     if (!isAgeReadOnly && e.target.value === "0") {
       formRef.setFieldsValue({ age: undefined });
     }
   };
 
-  // Fetch token data from API
+
   const fetchTokenData = async (patientId) => {
     if (!patientId) return;
     
@@ -171,12 +170,12 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         `/apiV1/appointment-received/?date_gte=${today}&date_lte=${today}&patient=${patientId}`
       );
       
-      // Find the most recent appointment for this patient
+
       const appointments = response.data?.equeue || [];
       const patientAppointments = appointments.filter(apt => apt.patient === parseInt(patientId));
       
       if (patientAppointments.length > 0) {
-        // Get the most recent appointment (first in the array if sorted by time)
+
         const latestAppointment = patientAppointments[0];
         setTokenData(latestAppointment);
         return latestAppointment;
@@ -193,15 +192,15 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     }
   };
 
-  // Handle print button click
+
   const handlePrint = async () => {
-    // Get current form values
+
     const formValues = formRef.getFieldsValue();
     
-    // Fetch token data for this patient
+
     await fetchTokenData(patient);
     
-    // Create patient data object for printing
+
     const printData = {
       ...formValues,
       id: patient,
@@ -226,7 +225,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     setShowPrintModal(true);
   };
 
-  // Handle print action from modal
+
   const handlePrintAction = () => {
     const printContent = document.getElementById('print-patient-token');
     const printWindow = window.open('', '_blank');
@@ -355,12 +354,12 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     printWindow.document.close();
     printWindow.focus();
     
-    // Wait for the content to load before printing
+
     setTimeout(() => {
       printWindow.print();
       printWindow.close();
       
-      // Close modal after printing
+
       setShowPrintModal(false);
     }, 500);
   };
@@ -369,7 +368,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     setLoading(true);
     const formData = new FormData();
     
-    // Capitalize name fields before submitting
+
     const capitalizedValues = {
       ...values,
       first_name: capitalizeText(values.first_name),
@@ -377,7 +376,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       last_name: capitalizeText(values.last_name),
     };
     
-    // If DOB is provided, don't send age to backend as it's calculated from DOB
+
     const { age, dob, ...valuesWithoutAgeAndDob } = capitalizedValues;
     
     Object.entries(valuesWithoutAgeAndDob).forEach(([key, value]) => {
@@ -386,11 +385,11 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       }
     });
 
-    // Add DOB if provided
+
     if (dob) {
       formData.append("dob", dob.format("YYYY-MM-DD"));
     } 
-    // Add age if DOB is not provided
+
     else if (age !== undefined && age !== null) {
       formData.append("age", age);
     }
@@ -399,7 +398,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       formData.append("avatar", avatar, avatar.name);
     }
 
-    // Perform the update operation here using axios.post/put
+
     if (patient) {
       axios
         .put(`${url}${patient}/`, formData)
@@ -455,25 +454,25 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       .get(`${url}${patient}/`)
       .then((res) => {
         const data = res.data;
-        // Set avatar if available
+
         setSelectedImage(data.avatar);
         
         // Guard: Only update form if modal is still mounted
         if (!isMountedRef.current) return;
         
         if (data.dob) {
-          // Calculate age from DOB
+
           const calculatedAge = calculateAge(data.dob);
           const formattedAge = formatAgeDisplay(calculatedAge);
           setAgeDisplay(formattedAge);
           setIsAgeReadOnly(true);
-          // Set the age field with calculated age
+
           formRef.setFieldsValue({
             age: formattedAge,
             dob: dayjs(data.dob)
           });
         } else {
-          // Set age manually if DOB is not available
+
           const ageValue = data.age ? data.age.toString() : "0";
           setAgeDisplay(ageValue);
           setIsAgeReadOnly(false);
@@ -482,7 +481,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
           });
         }
         
-        // Set other form values
+
         formRef.setFieldsValue({
           first_name: data.first_name,
           middle_name: data.middle_name,
@@ -514,7 +513,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     if (patient) {
       fetchPatientDetails();
     } else {
-      // Reset form for new patient
+
       formRef.resetFields();
       setSelectedImage(null);
       setAgeDisplay("0");
@@ -522,10 +521,10 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     }
   }, [patient, open]);
 
-  // Function to capitalize prefix properly
+
   const formatPrefix = (prefix) => {
     if (!prefix) return '';
-    // Capitalize the first letter and make the rest lowercase
+
     return prefix.charAt(0).toUpperCase() + prefix.slice(1).toLowerCase();
   };
 
@@ -683,7 +682,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                 </Form.Item>
               </Col>
               
-              {/* DOB and Age fields in the same row */}
+              {}
               <Col md={12}>
                 <Form.Item 
                   name={"dob"} 
@@ -705,15 +704,15 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                   rules={[
                     {
                       validator: (_, value) => {
-                        // If DOB is provided, age is calculated and not required
+
                         if (isAgeReadOnly) return Promise.resolve();
                         
-                        // If DOB is not provided, age is mandatory
+
                         if (value === null || value === undefined || value === '' || value === 0) {
                           return Promise.reject(new Error('Age is required when DOB is not provided!'));
                         }
                         
-                        // Validate age value
+
                         if (isNaN(value) || value < 0) {
                           return Promise.reject(new Error('Please enter a valid age!'));
                         }
@@ -742,7 +741,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                         value={ageDisplay === "0" ? "" : ageDisplay}
                         onChange={(e) => {
                           const value = e.target.value;
-                          // Allow empty, numbers, and single decimal point
+
                           if (value === '' || /^\d*\.?\d*$/.test(value)) {
                             setAgeDisplay(value);
                             formRef.setFieldsValue({ age: value });
@@ -857,7 +856,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         </Spin>
       </Modal>
       
-      {/* Print Preview Modal - Patient Details Thermal Receipt Style */}
+      {}
       <Modal
         title="Patient Details - Thermal Receipt"
         open={showPrintModal}
@@ -874,14 +873,14 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         width={320}
       >
         <div id="print-patient-token" className="thermal-receipt">
-          {/* Header Section */}
+          {}
           <div className="header">
             <div className="clinic-name">KRISHNA CLINIC</div>
             <div className="clinic-location">Bhadane 1, Sakri, Dhule</div>
             <div className="clinic-location">Maharashtra - 713212</div>
           </div>
           
-          {/* Token Section */}
+          {}
           <div className="section">
             <div className="section-title">Token</div>
             <div className="token-row">
@@ -890,7 +889,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             </div>
           </div>
           
-          {/* Appointment Section */}
+          {}
           <div className="section">
             <div className="section-title">Appointment</div>
             <div className="info-row">
@@ -908,7 +907,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             </div>
           </div>
           
-          {/* Patient Section */}
+          {}
           <div className="section">
             <div className="section-title">Patient Details</div>
             <div className="info-row">
@@ -953,7 +952,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             )}
           </div>
           
-          {/* QR Code Section */}
+          {}
           <div className="qr-section">
             <img 
               src="https://z-cdn-media.chatglm.cn/files/6421185e-fdef-45d2-8fe7-2f9cb69e907b.png?auth_key=1866837258-3810c4709aed4d48a378ba6c9ca8e1ea-0-5e3046cdd651e98f847a42852b12c5da" 
@@ -962,7 +961,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             />
           </div>
           
-          {/* Footer Section */}
+          {}
           <div className="footer">
             <div className="thanks">Patient Details</div>
             <div>For Medical Use Only</div>
@@ -971,7 +970,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         </div>
       </Modal>
       
-      {/* Add styles for thermal receipt */}
+      {}
       <style>{`
         .thermal-receipt {
           width: 100%;

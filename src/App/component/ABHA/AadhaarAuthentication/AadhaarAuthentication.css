@@ -1,6 +1,6 @@
 /* AadhaarAuthentication.css */
 
-/* Main Container */
+
 .aadhaar-auth-container {
     width: 100%;
     margin: 0 auto;
@@ -10,7 +10,7 @@
     padding: 24px;
 }
 
-/* Header */
+
 .aadhaar-auth-header {
     border-bottom: 1px solid #e5e7eb;
     padding-bottom: 16px;
@@ -30,7 +30,7 @@
     margin: 0;
 }
 
-/* Error Display */
+
 .api-error-container {
     margin-bottom: 16px;
     padding: 12px;
@@ -45,7 +45,7 @@
     margin: 0;
 }
 
-/* OTP Input Container */
+
 .otp-input-container {
     margin-bottom: 16px;
 }
@@ -98,7 +98,7 @@
     margin: 0;
 }
 
-/* Timer and Resend Controls */
+
 .timer-resend-container {
     display: flex;
     align-items: center;
@@ -133,7 +133,7 @@
     font-weight: 500;
 }
 
-/* Mobile Number Input */
+
 .mobile-input-container {
     margin-bottom: 24px;
 }
@@ -194,7 +194,7 @@
     margin-bottom: 0;
 }
 
-/* Info Message */
+
 .info-message-container {
     margin-bottom: 24px;
     padding: 12px;
@@ -208,7 +208,7 @@
     margin: 0;
 }
 
-/* Main Action Button */
+
 .main-action-button {
     width: 100%;
     background-color: #f97316;
@@ -235,7 +235,7 @@
     box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.5), 0 0 0 4px rgba(249, 115, 22, 0.1);
 }
 
-/* Modal Overlay */
+
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -249,7 +249,7 @@
     z-index: 50;
 }
 
-/* Modal Container */
+
 .modal-container {
     background-color: white;
     border-radius: 8px;
@@ -260,7 +260,7 @@
     margin: 16px;
 }
 
-/* Modal Header */
+
 .modal-header {
     display: flex;
     justify-content: space-between;
@@ -295,7 +295,7 @@
     opacity: 0.5;
 }
 
-/* Modal Content */
+
 .modal-content {
     color: #6b7280;
     margin-bottom: 16px;
@@ -310,7 +310,7 @@
     margin-bottom: 0;
 }
 
-/* Modal Mobile OTP Section */
+
 .modal-otp-section {
     margin-bottom: 16px;
 }
@@ -331,7 +331,7 @@
     margin-bottom: 24px;
 }
 
-/* Utility Classes */
+
 .mb-4 {
     margin-bottom: 16px;
 }
@@ -344,7 +344,7 @@
     text-align: center;
 }
 
-/* Responsive Design */
+
 @media (max-width: 640px) {
     .aadhaar-auth-container {
         padding: 16px;

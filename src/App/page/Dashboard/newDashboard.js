@@ -159,7 +159,7 @@ function Dashboard() {
 
   return (
     <div className="row w-100 ">
-      {/* //? Left Panel Start */}
+      {}
       <div className="col-lg-4 col-md-4 col-sm-12 mt-3">
         <Card
           className="th-bg-primary d-grid th-pointer"
@@ -219,14 +219,14 @@ function Dashboard() {
           }}
         />
       </div>
-      {/* //? Left Panel End */}
+      {}
 
-      {/* //? Right Panel Start */}
+      {}
       <div className="col-lg-8 col-md-8 col-sm-12 mt-2">
-        {/* //? ------DATE FILTERS START------ */}
+        {}
         <div
           onClick={(e) => {
-            //USING EVENT DELEGATION
+
             if (e?.target?.attributes["1"]?.value) {
               handleFilterChange(e?.target?.attributes["1"]?.value);
             }
@@ -259,8 +259,8 @@ function Dashboard() {
             </div>
           ))}
         </div>
-        {/* //? ------DATE FILTERS END-------- */}
-        {/* //? ----CHART START----- */}
+        {}
+        {}
         <Card className="mt-3" style={{ borderWidth: "2px" }}>
           {loading ? (
             <div>
@@ -337,9 +337,9 @@ function Dashboard() {
             </>
           )}
         </Card>
-        {/* //? ----CHART END----- */}
+        {}
 
-        {/* //? ----TRANSACTION START----- */}
+        {}
         <Card className="mt-3" style={{ borderWidth: "2px" }}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             <Typography.Title level={4}>Transaction</Typography.Title>
@@ -435,9 +435,9 @@ function Dashboard() {
             )}
           </div>
         </Card>
-        {/* //? ----TRANSACTION END----- */}
+        {}
       </div>
-      {/* //? Right Panel End */}
+      {}
 
       <DateRangeModal
         visible={datePickerVisible}
@@ -446,13 +446,13 @@ function Dashboard() {
         setDateRange={handleDateRangeChange}
         setSelectedFilter={setSelectedFilter}
       />
-      {/* .....................Mini Onboarding Modal....................... */}
+      {}
 
       <MiniOnboardingModal
         ONBOARDING_NOT_COMPLETE={!selectedBranch ?? ONBOARDING_NOT_COMPLETE}
       />
 
-      {/* ...........Cange Password Modal................ */}
+      {}
 
       {/* <ChangePasswordModal
         openchangePasswordModal={changePassword}

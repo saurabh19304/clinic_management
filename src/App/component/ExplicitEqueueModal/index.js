@@ -54,17 +54,17 @@ const ExplicitEqueueModal = ({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // Reset form when modal opens
+
   useEffect(() => {
     if (open) {
-      // Clear any previously stored form data
+
       localStorage.removeItem('equeueFormData');
       
       fetchDoctors({ roles: "4,7" });
       fecthLastEqueue({ is_last: true });
       modalInitialized.current = false;
       
-      // Explicitly reset date fields
+
       formRef.setFieldsValue({
         date: isMobile ? { start: null, end: null } : [null, null]
       });
@@ -84,7 +84,7 @@ const ExplicitEqueueModal = ({
     }
   }, [doctorInputValue]);
 
-  // Fetch doctor holidays
+
   const fetchDoctorHolidays = (doctorId) => {
     axios
       .get(`apiV1/doctor-holiday/`, { params: { doctor: doctorId } })
@@ -97,7 +97,7 @@ const ExplicitEqueueModal = ({
       });
   };
 
-  // Check if a date is a holiday
+
   const isHoliday = (date) => {
     if (!date || !doctorHolidays.length) return false;
     
@@ -109,7 +109,7 @@ const ExplicitEqueueModal = ({
     });
   };
 
-  // Get holiday info for a date
+
   const getHolidayInfo = (date) => {
     if (!date || !doctorHolidays.length) return null;
     
@@ -121,19 +121,19 @@ const ExplicitEqueueModal = ({
     });
   };
 
-  // Set default date range only when doctor is selected and modal is freshly opened
+
   useEffect(() => {
     if (open && doctorInputValue && !modalInitialized.current) {
       const today = dayjs().startOf('day');
       const endDate = today.add(14, 'day'); // 15 days total (today + 14 days)
       
-      // Check if today is already booked or is a holiday
+
       const isTodayBooked = equeueCreatedFor.some(date => 
         dayjs(date).isSame(today, 'day')
       );
       const isTodayHoliday = isHoliday(today);
       
-      // If today is booked or a holiday, find the next available date
+
       let startDate = today;
       if (isTodayBooked || isTodayHoliday) {
         let foundAvailableDate = false;
@@ -194,20 +194,20 @@ const ExplicitEqueueModal = ({
   };
 
   const fecthLastEqueue = (params = {}) => {
-    // Only load form data from localStorage (excluding dates)
+
     try {
       const storedData = localStorage.getItem('equeueFormData');
       if (storedData) {
         const parsedData = JSON.parse(storedData);
         
-        // Convert time strings back to dayjs objects
+
         if (parsedData.doctor_visiting_time) {
           parsedData.doctor_visiting_time = dayjs(parsedData.doctor_visiting_time, "HH:mm");
         }
         if (parsedData.doctor_closing_time) {
           parsedData.doctor_closing_time = dayjs(parsedData.doctor_closing_time, "HH:mm");
         }
-        // Convert break times back to dayjs objects
+
         if (parsedData.breaks) {
           parsedData.breaks = parsedData.breaks.map(breakItem => ({
             start_time: dayjs(breakItem.start_time, "HH:mm"),
@@ -215,11 +215,11 @@ const ExplicitEqueueModal = ({
           }));
         }
         
-        // Set form values but DO NOT set dates - they should start empty
+
         formRef.setFieldsValue({
           ...parsedData,
           doctor: preSelectedDoctor ?? parsedData.doctor ?? null,
-          // Dates are intentionally left out so they start empty
+
         });
         return;
       }
@@ -227,7 +227,7 @@ const ExplicitEqueueModal = ({
       console.error('Error loading stored form data:', error);
     }
     
-    // Fallback to API call if no stored data
+
     axios
       .get(`/apiV1/e-queue/`, { params: { ...params } })
       .then((res) => {
@@ -243,7 +243,7 @@ const ExplicitEqueueModal = ({
             "HH:mm"
           ),
           doctor: preSelectedDoctor ?? null,
-          // Dates are intentionally left out so they start empty
+
         });
       })
       .catch((err) => {
@@ -267,17 +267,17 @@ const ExplicitEqueueModal = ({
     
     const today = dayjs().startOf('day');
     
-    // Disable dates before today
+
     if (current.isBefore(today, 'day')) {
       return true;
     }
     
-    // Disable dates that already have E-Queue created
+
     if (equeueCreatedFor.some((date) => current.isSame(dayjs(date), "day"))) {
       return true;
     }
     
-    // Disable dates that are holidays
+
     if (isHoliday(current)) {
       return true;
     }
@@ -290,13 +290,13 @@ const ExplicitEqueueModal = ({
       const startDate = dates[0];
       let endDate = dates[1];
       
-      // If start date is selected but end date is not, auto-set end date to 14 days after start
+
       if (startDate && !endDate) {
         endDate = startDate.add(14, 'day');
         setDateRange([startDate, endDate]);
         formRef.setFieldValue('date', [startDate, endDate]);
       } 
-      // If both dates are selected but range is not 15 days, auto-correct
+
       else if (startDate && endDate) {
         const daysDiff = endDate.diff(startDate, 'days') + 1;
         if (daysDiff !== 15) {
@@ -315,12 +315,12 @@ const ExplicitEqueueModal = ({
 
   const handleMobileStartDateChange = (date) => {
     if (date) {
-      // Auto-set end date to 14 days after start date (total 15 days)
+
       const endDate = date.add(14, 'days');
       formRef.setFieldValue(['date', 'end'], endDate);
       setDateRange([date, endDate]);
     } else {
-      // If start date is cleared, also clear end date
+
       formRef.setFieldValue(['date', 'end'], null);
       setDateRange([]);
     }
@@ -344,7 +344,7 @@ const ExplicitEqueueModal = ({
   };
 
   const addEqueue = (values) => {
-    // Validate appointment limit
+
     if (values?.limit > 200) {
       message.error('Appointment limit cannot exceed 200!');
       return;
@@ -365,7 +365,7 @@ const ExplicitEqueueModal = ({
       })),
     };
 
-    // Save form data to localStorage (excluding date field)
+
     const dataToStore = {
       doctor: values?.doctor,
       limit: values?.limit,
@@ -384,7 +384,7 @@ const ExplicitEqueueModal = ({
       console.error('Error saving form data to localStorage:', error);
     }
 
-    // Handle date range - support both mobile and desktop formats
+
     let startDate, endDate;
     
     if (isMobile) {
@@ -397,26 +397,26 @@ const ExplicitEqueueModal = ({
       endDate = values.date?.[1] ? dayjs(values.date[1]) : null;
     }
 
-    // Validate date range exists
+
     if (!startDate || !endDate) {
       message.error("Please select a valid date range!");
       return;
     }
 
-    // Validate date range is exactly 15 days
+
     const daysDifference = endDate.diff(startDate, 'days') + 1;
     if (daysDifference !== 15) {
       message.error("Date range must be exactly 15 days!");
       return;
     }
 
-    // Validate start date is not before today
+
     if (startDate.isBefore(dayjs().startOf('day'), 'day')) {
       message.error("Cannot create E-Queue for past dates!");
       return;
     }
 
-    // Check for holidays in the selected range
+
     const holidaysInRange = [];
     for (
       let currentDate = startDate;
@@ -439,7 +439,7 @@ const ExplicitEqueueModal = ({
 
     const formData = [];
 
-    // Generate E-Queue for each date in the range
+
     for (
       let currentDate = startDate;
       currentDate.isBefore(endDate) || currentDate.isSame(endDate, 'day');
@@ -456,7 +456,7 @@ const ExplicitEqueueModal = ({
       .then((res) => {
         message.success(`E-Queue created successfully for ${formData.length} days!`);
         
-        // Clear localStorage AFTER successful creation
+
         localStorage.removeItem('equeueFormData');
         
         if (callbackFunc) {
@@ -472,7 +472,7 @@ const ExplicitEqueueModal = ({
       });
   };
 
-  // Custom date cell renderer for RangePicker
+
   const dateRender = (current) => {
     const holidayInfo = getHolidayInfo(current);
     if (holidayInfo) {
@@ -501,7 +501,7 @@ const ExplicitEqueueModal = ({
     setDateRange([]);
     modalInitialized.current = false;
     
-    // Clear localStorage when closing without saving
+
     localStorage.removeItem('equeueFormData');
   };
 
@@ -551,7 +551,7 @@ const ExplicitEqueueModal = ({
         className="mt-3"
       >
         <Row gutter={16}>
-          {/* Doctor */}
+          {}
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor"}
@@ -575,7 +575,7 @@ const ExplicitEqueueModal = ({
             </Form.Item>
           </Col>
 
-          {/* Appointment Limit */}
+          {}
           <Col md={12} sm={24}>
             <Form.Item
               name={"limit"}
@@ -600,7 +600,7 @@ const ExplicitEqueueModal = ({
             </Form.Item>
           </Col>
 
-          {/* Date Range */}
+          {}
           <Col span={24}>
             <Form.Item
               label="Select Date Range"
@@ -684,7 +684,7 @@ const ExplicitEqueueModal = ({
             </Form.Item>
           </Col>
 
-          {/* Average Time */}
+          {}
           <Col md={12} sm={24}>
             <Form.Item
               name={"average_time"}
@@ -709,7 +709,7 @@ const ExplicitEqueueModal = ({
             </Form.Item>
           </Col>
 
-          {/* Visiting Time */}
+          {}
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor_visiting_time"}
@@ -728,7 +728,7 @@ const ExplicitEqueueModal = ({
             </Form.Item>
           </Col>
 
-          {/* Closing Time */}
+          {}
           <Col md={12} sm={24}>
             <Form.Item
               name={"doctor_closing_time"}
@@ -747,7 +747,7 @@ const ExplicitEqueueModal = ({
             </Form.Item>
           </Col>
 
-          {/* Breaks Section */}
+          {}
           <Col span={24}>
             <Form.Item label="Breaks">
               <Form.List name="breaks">

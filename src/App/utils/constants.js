@@ -110,7 +110,7 @@
 import timeProvider, { getTimestamp, timestamp } from "./timeProvider";
 import dayjs from "dayjs";
 
-// Helper function to get date with day name
+
 const getDateWithDayName = (daysToAdd) => {
   const futureDate = dayjs().add(daysToAdd, 'day');
   const dayName = futureDate.format('dddd'); // Full day name (Monday, Tuesday, etc.)
@@ -151,7 +151,7 @@ export const generateUniqueIntId = () => {
   return getTimestamp() + Math.floor(Math.random() * 10000);
 };
 
-// Enhanced followupOptions with day names
+
 export const followupOptions = [
   {
     value: 3,
@@ -200,7 +200,7 @@ export const followupOptions = [
   },
 ];
 
-// Function to get display text for a follow-up option
+
 export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null) => {
   if (selectedFollowUp === null || selectedFollowUp === undefined) {
     return "Not set";
@@ -262,5 +262,5 @@ export const TRANSACTION_TYPE = [
   { label: "Cash on Counter(COC) Transactions", value: "cash" },
 ]
 
-// Export the helper function for use in other files
+
 export { getDateWithDayName };

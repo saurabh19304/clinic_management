@@ -411,7 +411,7 @@
   font-weight: 600;
 }
 
-/* Clinic Card */
+
 .facility-card-shell {
   position: relative;
   display: grid;
@@ -553,7 +553,7 @@
   }
 }
 
-/* Shortcuts Card */
+
 .festival-shortcuts-card {
   border-radius: 16px;
   overflow: hidden;
@@ -878,7 +878,7 @@
   padding: 18px 12px;
 }
 
-/* Animations */
+
 @keyframes rangoli-glow {
   0%, 100% {
     background-position: 0% 50%;
@@ -912,7 +912,7 @@
   animation: diya-flicker 2s ease-in-out infinite;
 }
 
-/* Responsive adjustments */
+
 @media (max-width: 768px) {
   .header-content {
     flex-direction: column;
@@ -1028,7 +1028,7 @@
 
 
 
-/* Enhanced CSS with festival decorations and animations */
+
 .festival-dashboard-container {
   padding: 16px;
   background: linear-gradient(135deg, #f8fafc 0%, #f0fdf4 100%);
@@ -1114,7 +1114,7 @@
   gap: 4px;
 }
 
-/* Festival Decorations */
+
 .festival-decorations {
   position: absolute;
   top: 0;
@@ -1146,7 +1146,7 @@
   right: 20px;
 }
 
-/* Diya Decoration */
+
 .diya {
   width: 40px;
   height: 40px;
@@ -1173,7 +1173,7 @@
   animation: float 6s ease-in-out infinite;
 }
 
-/* Clinic Card */
+
 .festival-clinic-card {
   border-radius: 16px;
   overflow: hidden;
@@ -1247,7 +1247,7 @@
   animation: pulse 2s ease-in-out infinite;
 }
 
-/* Shortcuts Card */
+
 .festival-shortcuts-card {
   border-radius: 16px;
   overflow: hidden;
@@ -1303,7 +1303,7 @@
   font-size: 14px;
 }
 
-/* Animations */
+
 @keyframes rangoli-glow {
   0%, 100% {
     background-position: 0% 50%;
@@ -1355,7 +1355,7 @@
   }
 }
 
-/* Responsive adjustments */
+
 @media (max-width: 768px) {
   .header-content {
     flex-direction: column;
@@ -1373,13 +1373,13 @@
   }
   
   .festival-decorations {
-    display: none; /* Hide decorations on mobile for better performance */
+    display: none; 
   }
 }
 
 
 
-/* Enhanced Normal Theme Animations */
+
 @keyframes float {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
   50% { transform: translateY(-8px) rotate(3deg); }
@@ -1407,7 +1407,7 @@
   100% { left: 100%; }
 }
 
-/* Particle System */
+
 .particle-canvas {
   position: absolute;
   top: 0;
@@ -1418,7 +1418,7 @@
   z-index: 1;
 }
 
-/* Sparkle System */
+
 .sparkle-system {
   position: absolute;
   top: 0;
@@ -1436,7 +1436,7 @@
   pointer-events: none;
 }
 
-/* Floating Elements */
+
 .floating-elements {
   position: absolute;
   top: 0;
@@ -1455,7 +1455,7 @@
   opacity: 0;
 }
 
-/* Card Animations */
+
 .card-glow-overlay {
   position: absolute;
   top: 0;
@@ -1481,7 +1481,7 @@
   opacity: 0.6;
 }
 
-/* Enhanced hover effects */
+
 .clinic-card-enhanced,
 .shortcuts-card-enhanced {
   transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
@@ -1505,7 +1505,7 @@
   transform: scale(1.05);
 }
 
-/* Loading animation */
+
 .loading-spinner {
   display: flex;
   justify-content: center;
@@ -1521,7 +1521,7 @@
   50% { opacity: 0.7; }
 }
 
-/* Pulse ring for clinic card */
+
 .pulse-ring {
   position: absolute;
   top: 50%;
@@ -1547,7 +1547,7 @@
   }
 }
 
-/* Dashboard container */
+
 .dashboard-container {
   background: #f8fafc;
   min-height: 100vh;
