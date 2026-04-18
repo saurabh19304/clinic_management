@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Button,
@@ -12,21 +12,21 @@ import {
   Space,
   Typography,
   message,
-} from "antd";
-import { DatabaseOutlined, LinkOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import BackButton from "../../../component/BackButton/BackButton";
+} from 'antd';
+import { DatabaseOutlined, LinkOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import BackButton from '../../../component/BackButton/BackButton';
 
 const { Title, Text, Paragraph } = Typography;
 
 const LINKED_PROGRAM_OPTIONS = [
-  { label: "NIN", value: "NIN" },
-  { label: "PMJAY", value: "PMJAY" },
-  { label: "NHRR", value: "NHRR" },
+  { label: 'NIN', value: 'NIN' },
+  { label: 'PMJAY', value: 'PMJAY' },
+  { label: 'NHRR', value: 'NHRR' },
 ];
 
-const STORAGE_KEY = "basic-details-linked-id-hmis";
+const STORAGE_KEY = 'basic-details-linked-id-hmis';
 const DEFAULT_PUBLIC_DISPLAY_SETTINGS = {
   phone: true,
   email: false,
@@ -36,7 +36,7 @@ const DEFAULT_PUBLIC_DISPLAY_SETTINGS = {
 
 const readLocalDraft = () => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   } catch {
     return {};
   }
@@ -54,17 +54,18 @@ const extractErrorMessage = (error, fallbackMessage) =>
 
 const LinkedIdsAndHmis = () => {
   const navigate = useNavigate();
-  const selectedBranch = localStorage.getItem("selectedBranch");
-  const [linkedProgramType, setLinkedProgramType] = useState("");
-  const [linkedProgramId, setLinkedProgramId] = useState("");
-  const [usesHmis, setUsesHmis] = useState("no");
-  const [hmisName, setHmisName] = useState("");
-  const [lookupMessage, setLookupMessage] = useState("");
+  const selectedBranch = localStorage.getItem('selectedBranch');
+  const [linkedProgramType, setLinkedProgramType] = useState('');
+  const [linkedProgramId, setLinkedProgramId] = useState('');
+  const [usesHmis, setUsesHmis] = useState('no');
+  const [hmisName, setHmisName] = useState('');
+  const [lookupMessage, setLookupMessage] = useState('');
   const [draftSnapshot, setDraftSnapshot] = useState({});
   const [showPreview, setShowPreview] = useState(false);
-  const [showPublicDisplaySettings, setShowPublicDisplaySettings] = useState(false);
+  const [showPublicDisplaySettings, setShowPublicDisplaySettings] =
+    useState(false);
   const [publicDisplaySettings, setPublicDisplaySettings] = useState(
-    DEFAULT_PUBLIC_DISPLAY_SETTINGS
+    DEFAULT_PUBLIC_DISPLAY_SETTINGS,
   );
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -73,16 +74,16 @@ const LinkedIdsAndHmis = () => {
 
   const canSearch = useMemo(
     () => Boolean(linkedProgramType && linkedProgramId.trim()),
-    [linkedProgramId, linkedProgramType]
+    [linkedProgramId, linkedProgramType],
   );
 
   useEffect(() => {
     const hydrate = async () => {
       const localDraft = readLocalDraft();
-      setLinkedProgramType(localDraft.linkedProgramType || "");
-      setLinkedProgramId(localDraft.linkedProgramId || "");
-      setUsesHmis(localDraft.usesHmis || "no");
-      setHmisName(localDraft.hmisName || "");
+      setLinkedProgramType(localDraft.linkedProgramType || '');
+      setLinkedProgramId(localDraft.linkedProgramId || '');
+      setUsesHmis(localDraft.usesHmis || 'no');
+      setHmisName(localDraft.hmisName || '');
 
       if (!selectedBranch) {
         return;
@@ -96,16 +97,27 @@ const LinkedIdsAndHmis = () => {
         const draft = draftRes?.data?.data || draftRes?.data || {};
         setDraftSnapshot(draft);
 
-        setLinkedProgramType(draft?.linked_program_type || localDraft.linkedProgramType || "");
-        setLinkedProgramId(draft?.linked_program_id || localDraft.linkedProgramId || "");
-        setUsesHmis(draft?.hmis_enabled ? "yes" : localDraft.usesHmis || "no");
-        setHmisName(draft?.hmis_name || localDraft.hmisName || "");
+        setLinkedProgramType(
+          draft?.linked_program_type || localDraft.linkedProgramType || '',
+        );
+        setLinkedProgramId(
+          draft?.linked_program_id || localDraft.linkedProgramId || '',
+        );
+        setUsesHmis(draft?.hmis_enabled ? 'yes' : localDraft.usesHmis || 'no');
+        setHmisName(draft?.hmis_name || localDraft.hmisName || '');
         setPublicDisplaySettings(
-          draft?.public_display_settings || localDraft.publicDisplaySettings || DEFAULT_PUBLIC_DISPLAY_SETTINGS
+          draft?.public_display_settings ||
+            localDraft.publicDisplaySettings ||
+            DEFAULT_PUBLIC_DISPLAY_SETTINGS,
         );
       } catch (error) {
         if (error?.response?.status !== 404) {
-          message.error(extractErrorMessage(error, "Unable to load linked ID and HMIS details."));
+          message.error(
+            extractErrorMessage(
+              error,
+              'Unable to load linked ID and HMIS details.',
+            ),
+          );
         }
       } finally {
         setLoading(false);
@@ -121,12 +133,14 @@ const LinkedIdsAndHmis = () => {
 
   const handleLinkedProgramSearch = async () => {
     if (!canSearch) {
-      message.error("Please select a linked program and enter the registration ID.");
+      message.error(
+        'Please select a linked program and enter the registration ID.',
+      );
       return;
     }
 
     setSearching(true);
-    setLookupMessage("");
+    setLookupMessage('');
     try {
       const res = await axios.get(`/apiV1/abdm/hfr/facility/linked-program/`, {
         params: {
@@ -139,13 +153,13 @@ const LinkedIdsAndHmis = () => {
       const foundMessage =
         lookup?.facility_name || lookup?.establishment_name
           ? `Linked program details found for ${lookup.facility_name || lookup.establishment_name}.`
-          : "Linked program details found.";
+          : 'Linked program details found.';
       setLookupMessage(foundMessage);
-      message.success("Linked program details found.");
+      message.success('Linked program details found.');
     } catch (error) {
       const msg = extractErrorMessage(
         error,
-        "No linked program data found for the entered registration ID."
+        'No linked program data found for the entered registration ID.',
       );
       setLookupMessage(msg);
       message.error(msg);
@@ -159,24 +173,24 @@ const LinkedIdsAndHmis = () => {
       linkedProgramType,
       linkedProgramId: linkedProgramId.trim(),
       usesHmis,
-      hmisName: usesHmis === "yes" ? hmisName.trim() : "",
+      hmisName: usesHmis === 'yes' ? hmisName.trim() : '',
       publicDisplaySettings,
     };
 
     if (linkedProgramType && !linkedProgramId.trim()) {
-      message.error("Please enter the linked program registration ID.");
+      message.error('Please enter the linked program registration ID.');
       return;
     }
 
-    if (usesHmis === "yes" && !hmisName.trim()) {
-      message.error("Please enter the HMIS name.");
+    if (usesHmis === 'yes' && !hmisName.trim()) {
+      message.error('Please enter the HMIS name.');
       return;
     }
 
     persistDraft(nextDraft);
 
     if (!selectedBranch) {
-      message.success("Linked IDs and HMIS details saved locally.");
+      message.success('Linked IDs and HMIS details saved locally.');
       return;
     }
 
@@ -186,21 +200,21 @@ const LinkedIdsAndHmis = () => {
         branch_id: selectedBranch,
         linked_program_type: linkedProgramType,
         linked_program_id: linkedProgramId.trim(),
-        hmis_enabled: usesHmis === "yes",
-        hmis_name: usesHmis === "yes" ? hmisName.trim() : "",
+        hmis_enabled: usesHmis === 'yes',
+        hmis_name: usesHmis === 'yes' ? hmisName.trim() : '',
       });
       await axios.post(`/apiV1/abdm/hfr/facility/public-display/`, {
         branch_id: selectedBranch,
         public_display_settings: publicDisplaySettings,
       });
 
-      message.success("Linked IDs and HMIS details saved successfully.");
+      message.success('Linked IDs and HMIS details saved successfully.');
     } catch (error) {
       message.error(
         extractErrorMessage(
           error,
-          "Unable to save linked IDs and HMIS details. Local draft has been preserved."
-        )
+          'Unable to save linked IDs and HMIS details. Local draft has been preserved.',
+        ),
       );
     } finally {
       setSaving(false);
@@ -212,14 +226,14 @@ const LinkedIdsAndHmis = () => {
       linkedProgramType,
       linkedProgramId: linkedProgramId.trim(),
       usesHmis,
-      hmisName: usesHmis === "yes" ? hmisName.trim() : "",
+      hmisName: usesHmis === 'yes' ? hmisName.trim() : '',
       publicDisplaySettings,
     };
 
     persistDraft(nextDraft);
 
     if (!selectedBranch) {
-      message.success("Public display settings saved locally.");
+      message.success('Public display settings saved locally.');
       return;
     }
 
@@ -229,13 +243,13 @@ const LinkedIdsAndHmis = () => {
         branch_id: selectedBranch,
         public_display_settings: publicDisplaySettings,
       });
-      message.success("Public display settings submitted successfully.");
+      message.success('Public display settings submitted successfully.');
     } catch (error) {
       message.error(
         extractErrorMessage(
           error,
-          "Unable to submit public display settings. Local draft has been preserved."
-        )
+          'Unable to submit public display settings. Local draft has been preserved.',
+        ),
       );
     } finally {
       setPublicDisplaySaving(false);
@@ -244,86 +258,93 @@ const LinkedIdsAndHmis = () => {
 
   const previewRows = [
     {
-      label: "Facility Name",
-      value: draftSnapshot?.facility_name || draftSnapshot?.establishment_name || "Not available yet",
+      label: 'Facility Name',
+      value:
+        draftSnapshot?.facility_name ||
+        draftSnapshot?.establishment_name ||
+        'Not available yet',
     },
     {
-      label: "Branch",
-      value: draftSnapshot?.branch || draftSnapshot?.branch_name || "Not available yet",
+      label: 'Branch',
+      value:
+        draftSnapshot?.branch ||
+        draftSnapshot?.branch_name ||
+        'Not available yet',
     },
     {
-      label: "Address",
-      value: [
-        draftSnapshot?.address,
-        draftSnapshot?.city,
-        draftSnapshot?.district,
-        draftSnapshot?.state_name || draftSnapshot?.state,
-        draftSnapshot?.pincode,
-      ]
-        .filter(Boolean)
-        .join(", ") || "Not available yet",
+      label: 'Address',
+      value:
+        [
+          draftSnapshot?.address,
+          draftSnapshot?.city,
+          draftSnapshot?.district,
+          draftSnapshot?.state_name || draftSnapshot?.state,
+          draftSnapshot?.pincode,
+        ]
+          .filter(Boolean)
+          .join(', ') || 'Not available yet',
     },
     {
-      label: "Linked Database",
-      value: linkedProgramType || "No linked database selected",
+      label: 'Linked Database',
+      value: linkedProgramType || 'No linked database selected',
     },
     {
-      label: "Linked Registration ID",
-      value: linkedProgramId.trim() || "Not provided",
+      label: 'Linked Registration ID',
+      value: linkedProgramId.trim() || 'Not provided',
     },
     {
-      label: "HMIS In Use",
-      value: usesHmis === "yes" ? "Yes" : "No",
+      label: 'HMIS In Use',
+      value: usesHmis === 'yes' ? 'Yes' : 'No',
     },
     {
-      label: "HMIS Name",
-      value: usesHmis === "yes" ? hmisName.trim() || "Not provided" : "Not applicable",
+      label: 'HMIS Name',
+      value:
+        usesHmis === 'yes'
+          ? hmisName.trim() || 'Not provided'
+          : 'Not applicable',
     },
   ];
 
   return (
-    <div style={{ padding: "24px", maxWidth: "1100px", margin: "0 auto" }}>
+    <div style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto' }}>
       <Row
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "10px",
+          padding: '10px 0',
         }}
       >
-        <Col>
-          <Title level={3} className="m-0">
+        <Col span={24}>
+          <Title level={3} className='m-0'>
             Linked IDs And HMIS
           </Title>
-          <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
-            Update the Linked ID fields if you are registered in any database. Select YES if the
-            facility is using any HMIS, otherwise select NO, and mention the HMIS name if
-            applicable.
+          <Paragraph type='secondary' style={{ marginTop: 8, marginBottom: 0 }}>
+            Update the Linked ID fields if you are registered in any database.
+            Select YES if the facility is using any HMIS, otherwise select NO,
+            and mention the HMIS name if applicable.
           </Paragraph>
-        </Col>
-        <Col>
-          <BackButton onClick={() => navigate("/config/basic-details")} className="ml-4 my-2" />
+          <div style={{ marginTop: 12 }}>
+            <BackButton onClick={() => navigate('/config/basic-details')} />
+          </div>
         </Col>
       </Row>
 
       <Alert
-        type="info"
+        type='info'
         showIcon
         icon={<LinkOutlined />}
         style={{ marginBottom: 24 }}
-        message="Linked IDs and HMIS details"
-        description="Update external linked ID details and specify HMIS usage for the facility."
+        message='Linked IDs and HMIS details'
+        description='Update external linked ID details and specify HMIS usage for the facility.'
       />
 
       <Card
-        style={{ borderRadius: 14, marginBottom: 24, background: "#fffdf5" }}
+        style={{ borderRadius: 14, marginBottom: 24, background: '#fffdf5' }}
         bodyStyle={{ paddingBottom: 16 }}
       >
         <Paragraph style={{ marginBottom: 8 }}>
-          Review the information you have entered by clicking{" "}
+          Review the information you have entered by clicking{' '}
           <Button
-            type="link"
-            style={{ padding: 0, color: "#1677ff", fontWeight: 600 }}
+            type='link'
+            style={{ padding: 0, color: '#1677ff', fontWeight: 600 }}
             onClick={() => setShowPreview((prev) => !prev)}
           >
             click here
@@ -331,10 +352,10 @@ const LinkedIdsAndHmis = () => {
           .
         </Paragraph>
         <Paragraph style={{ marginBottom: 0 }}>
-          Manage public display settings by clicking{" "}
+          Manage public display settings by clicking{' '}
           <Button
-            type="link"
-            style={{ padding: 0, color: "#cf1322", fontWeight: 600 }}
+            type='link'
+            style={{ padding: 0, color: '#cf1322', fontWeight: 600 }}
             onClick={() => setShowPublicDisplaySettings((prev) => !prev)}
           >
             click here
@@ -348,8 +369,8 @@ const LinkedIdsAndHmis = () => {
           <Col xs={24} md={8}>
             <Text strong>Linked Program Type</Text>
             <Select
-              style={{ width: "100%", marginTop: 8 }}
-              placeholder="Select linked program"
+              style={{ width: '100%', marginTop: 8 }}
+              placeholder='Select linked program'
               value={linkedProgramType || undefined}
               onChange={setLinkedProgramType}
               allowClear
@@ -362,14 +383,14 @@ const LinkedIdsAndHmis = () => {
             <Input
               value={linkedProgramId}
               onChange={(event) => setLinkedProgramId(event.target.value)}
-              placeholder="Enter registration ID"
+              placeholder='Enter registration ID'
               style={{ marginTop: 8 }}
             />
           </Col>
 
           <Col xs={24} md={8}>
             <Text strong>Search Linked Program</Text>
-            <Space style={{ width: "100%", marginTop: 8 }}>
+            <Space style={{ width: '100%', marginTop: 8 }}>
               <Button
                 icon={<DatabaseOutlined />}
                 loading={searching}
@@ -383,23 +404,23 @@ const LinkedIdsAndHmis = () => {
           <Col xs={24} md={8}>
             <Text strong>Using HMIS?</Text>
             <Select
-              style={{ width: "100%", marginTop: 8 }}
+              style={{ width: '100%', marginTop: 8 }}
               value={usesHmis}
               onChange={setUsesHmis}
               options={[
-                { label: "No", value: "no" },
-                { label: "Yes", value: "yes" },
+                { label: 'No', value: 'no' },
+                { label: 'Yes', value: 'yes' },
               ]}
             />
           </Col>
 
-          {usesHmis === "yes" ? (
+          {usesHmis === 'yes' ? (
             <Col xs={24} md={16}>
               <Text strong>HMIS Name</Text>
               <Input
                 value={hmisName}
                 onChange={(event) => setHmisName(event.target.value)}
-                placeholder="Enter HMIS name"
+                placeholder='Enter HMIS name'
                 style={{ marginTop: 8 }}
               />
             </Col>
@@ -408,7 +429,11 @@ const LinkedIdsAndHmis = () => {
           {lookupMessage ? (
             <Col xs={24}>
               <Alert
-                type={lookupMessage.toLowerCase().includes("found") ? "success" : "warning"}
+                type={
+                  lookupMessage.toLowerCase().includes('found')
+                    ? 'success'
+                    : 'warning'
+                }
                 showIcon
                 message={lookupMessage}
               />
@@ -417,8 +442,10 @@ const LinkedIdsAndHmis = () => {
         </Row>
 
         <Space style={{ marginTop: 24 }}>
-          <Button onClick={() => navigate("/config/basic-details")}>Cancel</Button>
-          <Button type="primary" loading={saving} onClick={handleSave}>
+          <Button onClick={() => navigate('/config/basic-details')}>
+            Cancel
+          </Button>
+          <Button type='primary' loading={saving} onClick={handleSave}>
             Save Linked IDs And HMIS
           </Button>
         </Space>
@@ -426,10 +453,10 @@ const LinkedIdsAndHmis = () => {
 
       {showPreview ? (
         <Card
-          title="Preview Details"
+          title='Preview Details'
           style={{ borderRadius: 14, marginTop: 24 }}
           extra={
-            <Button type="link" onClick={() => setShowPreview(false)}>
+            <Button type='link' onClick={() => setShowPreview(false)}>
               Hide Preview
             </Button>
           }
@@ -439,14 +466,14 @@ const LinkedIdsAndHmis = () => {
               <Col xs={24} md={12} key={item.label}>
                 <div
                   style={{
-                    border: "1px solid #f0f0f0",
+                    border: '1px solid #f0f0f0',
                     borderRadius: 12,
                     padding: 16,
-                    height: "100%",
-                    background: "#fafafa",
+                    height: '100%',
+                    background: '#fafafa',
                   }}
                 >
-                  <Text type="secondary">{item.label}</Text>
+                  <Text type='secondary'>{item.label}</Text>
                   <div style={{ marginTop: 6 }}>
                     <Text strong>{item.value}</Text>
                   </div>
@@ -459,19 +486,23 @@ const LinkedIdsAndHmis = () => {
 
       {showPublicDisplaySettings ? (
         <Card
-          title="Public Display Settings"
+          title='Public Display Settings'
           style={{ borderRadius: 14, marginTop: 24 }}
           extra={
-            <Button type="link" danger onClick={() => setShowPublicDisplaySettings(false)}>
+            <Button
+              type='link'
+              danger
+              onClick={() => setShowPublicDisplaySettings(false)}
+            >
               Hide Settings
             </Button>
           }
         >
           <Alert
-            type="info"
+            type='info'
             showIcon
-            message="Public display settings"
-            description="Mandatory fields remain visible on the public search page. Optional fields can be unchecked before submitting the settings."
+            message='Public display settings'
+            description='Mandatory fields remain visible on the public search page. Optional fields can be unchecked before submitting the settings.'
           />
           <Divider />
           <Row gutter={[16, 16]}>
@@ -529,9 +560,11 @@ const LinkedIdsAndHmis = () => {
             </Col>
           </Row>
           <Space style={{ marginTop: 24 }}>
-            <Button onClick={() => setShowPublicDisplaySettings(false)}>Cancel</Button>
+            <Button onClick={() => setShowPublicDisplaySettings(false)}>
+              Cancel
+            </Button>
             <Button
-              type="primary"
+              type='primary'
               loading={publicDisplaySaving}
               onClick={handlePublicDisplaySubmit}
             >
