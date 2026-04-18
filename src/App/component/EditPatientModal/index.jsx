@@ -1,6 +1,8 @@
-
-
-import { RightOutlined, UserOutlined, PrinterOutlined } from "@ant-design/icons";
+import {
+  RightOutlined,
+  UserOutlined,
+  PrinterOutlined,
+} from '@ant-design/icons';
 import {
   Avatar,
   Button,
@@ -16,19 +18,25 @@ import {
   Tag,
   message,
   Spin,
-} from "antd";
-import TextArea from "antd/es/input/TextArea";
-import axios from "axios";
-import dayjs from "dayjs";
-import React, { useEffect, useRef, useState } from "react";
-import { patientPrefixes } from "../../utils/constants";
+} from 'antd';
+import TextArea from 'antd/es/input/TextArea';
+import axios from 'axios';
+import dayjs from 'dayjs';
+import React, { useEffect, useRef, useState } from 'react';
+import { patientPrefixes } from '../../utils/constants';
 
-const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBooking=true }) => {
+const EditPatientModal = ({
+  open,
+  onClose,
+  patient,
+  successCallBack,
+  isClinicBooking = true,
+}) => {
   const [formRef] = Form.useForm();
   const [selectedImage, setSelectedImage] = useState(null);
   const [avatar, setAvatar] = useState();
   const [loading, setLoading] = useState(false);
-  const [ageDisplay, setAgeDisplay] = useState("0");
+  const [ageDisplay, setAgeDisplay] = useState('0');
   const [isAgeReadOnly, setIsAgeReadOnly] = useState(false);
   const isMountedRef = useRef(false);
   const prevOpenRef = useRef(open);
@@ -52,79 +60,73 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
 
   useEffect(() => {
     if (open && !prevOpenRef.current) {
-
       isMountedRef.current = true;
     }
     prevOpenRef.current = open;
   }, [open]);
-  
-  let url = "";
+
+  let url = '';
   if (isClinicBooking) {
     url = `/apiV1/clinic-patient/`;
   } else {
     url = `/apiV1/patient/`;
   }
 
-
   const capitalizeText = (text) => {
     if (!text) return '';
     return text.toUpperCase();
   };
-
 
   const handleNameChange = (e, fieldName) => {
     const value = e.target.value;
     formRef.setFieldsValue({ [fieldName]: value.toUpperCase() });
   };
 
-
   const calculateAge = (dob) => {
     if (!dob) return null;
-    
+
     try {
       const birthDate = new Date(dob);
       const today = new Date();
-      
+
       let years = today.getFullYear() - birthDate.getFullYear();
       let months = today.getMonth() - birthDate.getMonth();
       let days = today.getDate() - birthDate.getDate();
-      
+
       if (days < 0) {
         months--;
         const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
         days += lastMonth.getDate();
       }
-      
+
       if (months < 0) {
         years--;
         months += 12;
       }
-      
+
       return { years, months, days };
     } catch (error) {
-      console.error("Error calculating age:", error);
+      console.error('Error calculating age:', error);
       return null;
     }
   };
 
-
   const formatAgeDisplay = (age) => {
-    if (!age) return "0";
-    
-    const parts = [];
-    if (age.years > 0) parts.push(`${age.years} Year${age.years > 1 ? 's' : ''}`);
-    if (age.months > 0) parts.push(`${age.months} Month${age.months > 1 ? 's' : ''}`);
-    if (age.days > 0) parts.push(`${age.days} Day${age.days > 1 ? 's' : ''}`);
-    
-    return parts.length > 0 ? parts.join(', ') : "0";
-  };
+    if (!age) return '0';
 
+    const parts = [];
+    if (age.years > 0)
+      parts.push(`${age.years} Year${age.years > 1 ? 's' : ''}`);
+    if (age.months > 0)
+      parts.push(`${age.months} Month${age.months > 1 ? 's' : ''}`);
+    if (age.days > 0) parts.push(`${age.days} Day${age.days > 1 ? 's' : ''}`);
+
+    return parts.length > 0 ? parts.join(', ') : '0';
+  };
 
   const disableFutureDates = (current) => {
-
     return current && current > dayjs().endOf('day');
   };
-
 
   const handleDobChange = (date, dateString) => {
     if (dateString) {
@@ -135,47 +137,44 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
 
       formRef.setFieldsValue({ age: formattedAge });
     } else {
-      setAgeDisplay("0");
+      setAgeDisplay('0');
       setIsAgeReadOnly(false);
       formRef.setFieldsValue({ age: 0 });
     }
   };
 
-
   const handleAgeChange = (value) => {
     if (value === null || value === undefined || value === '') {
-      setAgeDisplay("0");
+      setAgeDisplay('0');
       formRef.setFieldsValue({ age: 0 });
     } else {
-
       setAgeDisplay(value.toString());
     }
   };
 
-
   const handleAgeFocus = (e) => {
-    if (!isAgeReadOnly && e.target.value === "0") {
+    if (!isAgeReadOnly && e.target.value === '0') {
       formRef.setFieldsValue({ age: undefined });
     }
   };
 
-
   const fetchTokenData = async (patientId) => {
     if (!patientId) return;
-    
+
     setFetchingToken(true);
     try {
       const today = dayjs().format('YYYY-MM-DD');
       const response = await axios.get(
-        `/apiV1/appointment-received/?date_gte=${today}&date_lte=${today}&patient=${patientId}`
+        `/apiV1/appointment-received/?date_gte=${today}&date_lte=${today}&patient=${patientId}`,
       );
-      
 
+      // Find the most recent appointment for this patient
       const appointments = response.data?.equeue || [];
-      const patientAppointments = appointments.filter(apt => apt.patient === parseInt(patientId));
-      
-      if (patientAppointments.length > 0) {
+      const patientAppointments = appointments.filter(
+        (apt) => apt.patient === parseInt(patientId),
+      );
 
+      if (patientAppointments.length > 0) {
         const latestAppointment = patientAppointments[0];
         setTokenData(latestAppointment);
         return latestAppointment;
@@ -184,7 +183,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         return null;
       }
     } catch (error) {
-      console.error("Error fetching token data:", error);
+      console.error('Error fetching token data:', error);
       setTokenData(null);
       return null;
     } finally {
@@ -192,15 +191,13 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     }
   };
 
-
   const handlePrint = async () => {
-
     const formValues = formRef.getFieldsValue();
-    
 
+    // Fetch token data for this patient
     await fetchTokenData(patient);
-    
 
+    // Create patient data object for printing
     const printData = {
       ...formValues,
       id: patient,
@@ -208,7 +205,8 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       first_name: formValues.first_name || '',
       middle_name: formValues.middle_name || '',
       last_name: formValues.last_name || '',
-      fullName: `${formValues.prefix || ''} ${formValues.first_name || ''} ${formValues.middle_name || ''} ${formValues.last_name || ''}`.trim(),
+      fullName:
+        `${formValues.prefix || ''} ${formValues.first_name || ''} ${formValues.middle_name || ''} ${formValues.last_name || ''}`.trim(),
       age: ageDisplay,
       gender: formValues.gender || '',
       contact: formValues.contact || '',
@@ -217,19 +215,18 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       city: formValues.city || '',
       address: formValues.address || '',
       avatar: selectedImage,
-      printDate: dayjs().format("DD/MM/YYYY"),
-      printTime: dayjs().format("hh:mm A")
+      printDate: dayjs().format('DD/MM/YYYY'),
+      printTime: dayjs().format('hh:mm A'),
     };
-    
+
     setPatientData(printData);
     setShowPrintModal(true);
   };
 
-
   const handlePrintAction = () => {
     const printContent = document.getElementById('print-patient-token');
     const printWindow = window.open('', '_blank');
-    
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -350,16 +347,16 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         </body>
       </html>
     `);
-    
+
     printWindow.document.close();
     printWindow.focus();
-    
 
+    // Wait for the content to load before printing
     setTimeout(() => {
       printWindow.print();
       printWindow.close();
-      
 
+      // Close modal after printing
       setShowPrintModal(false);
     }, 500);
   };
@@ -368,7 +365,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     setLoading(true);
     const formData = new FormData();
     
-
+    // Capitalize name fields before submitting
     const capitalizedValues = {
       ...values,
       first_name: capitalizeText(values.first_name),
@@ -376,9 +373,9 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       last_name: capitalizeText(values.last_name),
     };
     
-
+    // If DOB is provided, don't send age to backend as it's calculated from DOB
     const { age, dob, ...valuesWithoutAgeAndDob } = capitalizedValues;
-    
+
     Object.entries(valuesWithoutAgeAndDob).forEach(([key, value]) => {
       if (value) {
         formData.append(key, value);
@@ -389,13 +386,13 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
     if (dob) {
       formData.append("dob", dob.format("YYYY-MM-DD"));
     } 
-
+    // Add age if DOB is not provided
     else if (age !== undefined && age !== null) {
-      formData.append("age", age);
+      formData.append('age', age);
     }
 
     if (avatar) {
-      formData.append("avatar", avatar, avatar.name);
+      formData.append('avatar', avatar, avatar.name);
     }
 
 
@@ -403,15 +400,16 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       axios
         .put(`${url}${patient}/`, formData)
         .then((res) => {
-          message.success("Patient details updated successfully!");
+          message.success('Patient details updated successfully!');
           successCallBack(); // Call success callback to refresh data
           onClose(); // Close the modal
         })
         .catch((err) => {
           console.log({ err });
-          message.error(
-            err?.response?.data?.message ?? "Something went wrong!"
-          );
+          message.error({
+            content: err?.response?.data?.message ?? 'Something went wrong!',
+            key: 'err-detail',
+          });
         })
         .finally(() => {
           setLoading(false);
@@ -420,15 +418,16 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
       axios
         .post(`${url}`, formData)
         .then((res) => {
-          message.success("Patient added successfully!");
+          message.success('Patient added successfully!');
           successCallBack(); // Call success callback to refresh data
           onClose(); // Close the modal
         })
         .catch((err) => {
           console.log({ err });
-          message.error(
-            err?.response?.data?.message ?? "Something went wrong!"
-          );
+          message.error({
+            content: err?.response?.data?.message ?? 'Something went wrong!',
+            key: 'patientAddErr',
+          });
         })
         .finally(() => {
           setLoading(false);
@@ -439,10 +438,13 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     setAvatar(file);
-    let allowedExtension = ["image/jpeg", "image/jpg", "image/png"];
+    let allowedExtension = ['image/jpeg', 'image/jpg', 'image/png'];
     let imgType = event.target?.files[0]?.type;
     if (allowedExtension.indexOf(imgType) === -1) {
-      message.error("Only image(.jpeg, .jpg, .png) is acceptable!");
+      message.error({
+        content: 'Only image(.jpeg, .jpg, .png) is acceptable!',
+        key: 'file-err',
+      });
       return;
     }
     setSelectedImage(URL.createObjectURL(file));
@@ -456,10 +458,10 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         const data = res.data;
 
         setSelectedImage(data.avatar);
-        
+
         // Guard: Only update form if modal is still mounted
         if (!isMountedRef.current) return;
-        
+
         if (data.dob) {
 
           const calculatedAge = calculateAge(data.dob);
@@ -469,19 +471,19 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
 
           formRef.setFieldsValue({
             age: formattedAge,
-            dob: dayjs(data.dob)
+            dob: dayjs(data.dob),
           });
         } else {
-
+          // Set age manually if DOB is not available
           const ageValue = data.age ? data.age.toString() : "0";
           setAgeDisplay(ageValue);
           setIsAgeReadOnly(false);
           formRef.setFieldsValue({
-            age: data.age || 0
+            age: data.age || 0,
           });
         }
         
-
+        // Set other form values
         formRef.setFieldsValue({
           first_name: data.first_name,
           middle_name: data.middle_name,
@@ -496,11 +498,13 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         });
       })
       .catch((err) => {
-        if(err.status === 404){
-          message.info("Please add patient details!");
-        }
-        else {
-          message.error(err?.response?.data?.message ?? "Something went wrong!");
+        if (err.status === 404) {
+          message.info('Please add patient details!');
+        } else {
+          message.error({
+            content: err?.response?.data?.message ?? 'Something went wrong!',
+            key: 'addPatErr',
+          });
         }
       })
       .finally(() => {
@@ -516,7 +520,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
 
       formRef.resetFields();
       setSelectedImage(null);
-      setAgeDisplay("0");
+      setAgeDisplay('0');
       setIsAgeReadOnly(false);
     }
   }, [patient, open]);
@@ -535,11 +539,11 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         onCancel={onClose}
         confirmLoading={loading}
         footer={[
-          <Button key="cancel" onClick={onClose}>
+          <Button key='cancel' onClick={onClose}>
             Cancel
           </Button>,
           <Button
-            key="print"
+            key='print'
             icon={<PrinterOutlined />}
             onClick={handlePrint}
             loading={fetchingToken}
@@ -547,10 +551,10 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             Print
           </Button>,
           <Button
-            key="submit"
-            type="primary"
-            form="patientForm"
-            htmlType="submit"
+            key='submit'
+            type='primary'
+            form='patientForm'
+            htmlType='submit'
             disabled={loading}
           >
             Save
@@ -562,52 +566,59 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
           <Form
             onFinish={(values) => {
               if (!values.dob && !values.age) {
-                message.error("Either Date of Birth or Age is required!");
+                message.error({
+                  content: 'Either Date of Birth or Age is required!',
+                  key: 'dob-err',
+                });
                 return;
               }
               onSubmit(values);
             }}
             form={formRef}
-            id="patientForm"
-            layout="vertical"
+            id='patientForm'
+            layout='vertical'
           >
             <Row gutter={24}>
-              <Col className="py-2" md={24}>
-                <Form.Item label={"Patient Image"}>
-                  <div className="d-flex align-items-end">
+              <Col className='py-2' md={24}>
+                <Form.Item label={'Patient Image'}>
+                  <div className='d-flex align-items-end'>
                     {selectedImage ? (
-                      <Avatar shape="square" src={selectedImage} size={80} />
+                      <Avatar shape='square' src={selectedImage} size={80} />
                     ) : (
-                      <Avatar shape="square" icon={<UserOutlined />} size={80} />
+                      <Avatar
+                        shape='square'
+                        icon={<UserOutlined />}
+                        size={80}
+                      />
                     )}
 
                     {!selectedImage ? (
-                      <div className="pl-3">
-                        <div className="pb-1">No file uploaded</div>
+                      <div className='pl-3'>
+                        <div className='pb-1'>No file uploaded</div>
                         <label
-                          style={{ marginBottom: "0px" }}
-                          htmlFor="profile"
-                          role="button"
-                          className="ant-btn ant-btn-primary px-3 py-1 text-white th-br-5"
+                          style={{ marginBottom: '0px' }}
+                          htmlFor='profile'
+                          role='button'
+                          className='ant-btn ant-btn-primary px-3 py-1 text-white th-br-5'
                         >
                           Upload Image
                         </label>
                         <input
-                          id="profile"
-                          className="d-none"
-                          type="file"
-                          accept="image/png, image/jpg, image/jpeg"
+                          id='profile'
+                          className='d-none'
+                          type='file'
+                          accept='image/png, image/jpg, image/jpeg'
                           onChange={handlePhotoChange}
                         />
                       </div>
                     ) : (
-                      <div className="pl-3">
+                      <div className='pl-3'>
                         <Button
                           onClick={(e) => {
                             e.preventDefault();
                             setSelectedImage(null);
                           }}
-                          type="primary"
+                          type='primary'
                         >
                           Remove Image
                         </Button>
@@ -617,128 +628,137 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                 </Form.Item>
               </Col>
               <Col md={4}>
-                <Form.Item name={"prefix"} label={"Prefix"}>
-                  <Select placeholder="Prefix" allowClear>
+                <Form.Item name={'prefix'} label={'Prefix'}>
+                  <Select placeholder='Prefix' allowClear>
                     {patientPrefixes?.map(({ label, value }) => (
-                      <Select.Option key={value} value={value}>{label}</Select.Option>
+                      <Select.Option key={value} value={value}>
+                        {label}
+                      </Select.Option>
                     ))}
                   </Select>
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name={"first_name"}
-                  label={"First Name"}
+                  name={'first_name'}
+                  label={'First Name'}
                   rules={[
-                    { required: true, message: "First name is required!" },
+                    { required: true, message: 'First name is required!' },
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
                       message:
-                        "Only letters, spaces, and special characters are allowed!",
+                        'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
                 >
-                  <Input 
-                    className="w-100" 
-                    placeholder="First Name" 
+                  <Input
+                    className='w-100'
+                    placeholder='First Name'
                     onChange={(e) => handleNameChange(e, 'first_name')}
                   />
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name={"middle_name"}
-                  label={"Middle Name"}
+                  name={'middle_name'}
+                  label={'Middle Name'}
                   rules={[
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                      message: "Only letters, spaces, and special characters are allowed!",
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
                 >
-                  <Input 
-                    className="w-100" 
-                    placeholder="Middle Name" 
+                  <Input
+                    className='w-100'
+                    placeholder='Middle Name'
                     onChange={(e) => handleNameChange(e, 'middle_name')}
                   />
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name={"last_name"}
-                  label={"Last Name"}
+                  name={'last_name'}
+                  label={'Last Name'}
                   rules={[
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                      message: "Only letters, spaces, and special characters are allowed!",
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
                 >
-                  <Input 
-                    className="w-100" 
-                    placeholder="Last Name" 
+                  <Input
+                    className='w-100'
+                    placeholder='Last Name'
                     onChange={(e) => handleNameChange(e, 'last_name')}
                   />
                 </Form.Item>
               </Col>
               
-              {}
+              {/* DOB and Age fields in the same row */}
               <Col md={12}>
-                <Form.Item 
-                  name={"dob"} 
-                  label={"DOB (Optional)"}
-                >
-                  <DatePicker 
-                    format={"YYYY-MM-DD"} 
-                    className="w-100" 
+                <Form.Item name={'dob'} label={'DOB (Optional)'}>
+                  <DatePicker
+                    format={'YYYY-MM-DD'}
+                    className='w-100'
                     onChange={handleDobChange}
                     disabledDate={disableFutureDates}
-                    placeholder="Select DOB"
+                    placeholder='Select DOB'
                   />
                 </Form.Item>
               </Col>
               <Col md={12}>
-                <Form.Item 
-                  name="age" 
-                  label={<span>Age <span style={{ color: 'red' }}>*</span></span>}
+                <Form.Item
+                  name='age'
+                  label={
+                    <span>
+                      Age <span style={{ color: 'red' }}>*</span>
+                    </span>
+                  }
                   rules={[
                     {
                       validator: (_, value) => {
 
                         if (isAgeReadOnly) return Promise.resolve();
                         
-
+                        // If DOB is not provided, age is mandatory
                         if (value === null || value === undefined || value === '' || value === 0) {
                           return Promise.reject(new Error('Age is required when DOB is not provided!'));
                         }
                         
-
+                        // Validate age value
                         if (isNaN(value) || value < 0) {
-                          return Promise.reject(new Error('Please enter a valid age!'));
+                          return Promise.reject(
+                            new Error('Please enter a valid age!'),
+                          );
                         }
-                        
+
                         if (value > 150) {
-                          return Promise.reject(new Error('Age cannot exceed 150 years!'));
+                          return Promise.reject(
+                            new Error('Age cannot exceed 150 years!'),
+                          );
                         }
-                        
+
                         return Promise.resolve();
-                      }
-                    }
+                      },
+                    },
                   ]}
                 >
-                  <div className="d-flex align-items-center">
+                  <div className='d-flex align-items-center'>
                     {isAgeReadOnly ? (
-                      <Input 
-                        className="w-100" 
-                        readOnly 
+                      <Input
+                        className='w-100'
+                        readOnly
                         value={ageDisplay}
-                        placeholder="Calculated from DOB"
+                        placeholder='Calculated from DOB'
                       />
                     ) : (
-                      <Input 
-                        className="w-100" 
-                        placeholder="0"
-                        value={ageDisplay === "0" ? "" : ageDisplay}
+                      <Input
+                        className='w-100'
+                        placeholder='0'
+                        value={ageDisplay === '0' ? '' : ageDisplay}
                         onChange={(e) => {
                           const value = e.target.value;
 
@@ -750,21 +770,25 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                         onFocus={handleAgeFocus}
                       />
                     )}
-                    <span className="ml-2">yrs</span>
+                    <span className='ml-2'>yrs</span>
                   </div>
                 </Form.Item>
               </Col>
-              
+
               <Col md={8}>
                 <Form.Item
-                  name={"gender"}
-                  label={"Gender"}
-                  rules={[{ required: true, message: "Gender is required!" }]}
+                  name={'gender'}
+                  label={'Gender'}
+                  rules={[{ required: true, message: 'Gender is required!' }]}
                 >
-                  <Select className="w-100" placeholder={"Gender"}>
-                    <Select.Option key="male" value="male">Male</Select.Option>
-                    <Select.Option key="female" value="female">Female</Select.Option>
-                    <Select.Option key="others" value="others">
+                  <Select className='w-100' placeholder={'Gender'}>
+                    <Select.Option key='male' value='male'>
+                      Male
+                    </Select.Option>
+                    <Select.Option key='female' value='female'>
+                      Female
+                    </Select.Option>
+                    <Select.Option key='others' value='others'>
                       Prefer not to say
                     </Select.Option>
                   </Select>
@@ -772,79 +796,80 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name={"contact"}
-                  label={"Whatsapp Number"}
+                  name={'contact'}
+                  label={'Whatsapp Number'}
                   rules={[
-                    { required: true, message: "Whatsapp number is required!" },
+                    { required: true, message: 'Whatsapp number is required!' },
                     {
                       pattern: /^\d{10}$/,
-                      message: "Must be exactly 10 digits!",
+                      message: 'Must be exactly 10 digits!',
                     },
                   ]}
                 >
                   <Input
                     //disabled={!!patient}
                     maxLength={10}
-                    className="w-100"
-                    placeholder="Whatsapp number"
+                    className='w-100'
+                    placeholder='Whatsapp number'
                   />
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name={"additional_contact"}
-                  label={"Additional Mobile Number"}
+                  name={'additional_contact'}
+                  label={'Additional Mobile Number'}
                   rules={[
                     {
                       pattern: /^\d{10}$/,
-                      message: "Must be exactly 10 digits!",
+                      message: 'Must be exactly 10 digits!',
                     },
                   ]}
                 >
                   <Input
                     maxLength={10}
-                    className="w-100"
-                    placeholder="Additional mobile number"
+                    className='w-100'
+                    placeholder='Additional mobile number'
                   />
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name={"email"}
-                  label={"Email Address"}
+                  name={'email'}
+                  label={'Email Address'}
                   rules={[
                     {
-                      type: "email",
-                      message: "Please enter a valid email address!",
+                      type: 'email',
+                      message: 'Please enter a valid email address!',
                     },
                   ]}
                 >
-                  <Input className="w-100" placeholder="Email" />
+                  <Input className='w-100' placeholder='Email' />
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  name="city"
-                  label="City"
+                  name='city'
+                  label='City'
                   rules={[
-                    { required: true, message: "City is required!" },
+                    { required: true, message: 'City is required!' },
                     {
                       pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                      message: "Only letters, spaces, and special characters are allowed!",
+                      message:
+                        'Only letters, spaces, and special characters are allowed!',
                     },
                   ]}
                 >
-                  <Input className="w-100" placeholder="City" />
+                  <Input className='w-100' placeholder='City' />
                 </Form.Item>
               </Col>
               <Col md={8}>
                 <Form.Item
-                  label="Address"
-                  name="address"
+                  label='Address'
+                  name='address'
                   rules={[
                     {
                       max: 200,
-                      message: "Address cannot exceed 200 characters!",
+                      message: 'Address cannot exceed 200 characters!',
                     },
                   ]}
                 >
@@ -856,16 +881,21 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         </Spin>
       </Modal>
       
-      {}
+      {/* Print Preview Modal - Patient Details Thermal Receipt Style */}
       <Modal
-        title="Patient Details - Thermal Receipt"
+        title='Patient Details - Thermal Receipt'
         open={showPrintModal}
         onCancel={() => setShowPrintModal(false)}
         footer={[
-          <Button key="cancel" onClick={() => setShowPrintModal(false)}>
+          <Button key='cancel' onClick={() => setShowPrintModal(false)}>
             Cancel
           </Button>,
-          <Button key="print" type="primary" icon={<PrinterOutlined />} onClick={handlePrintAction}>
+          <Button
+            key='print'
+            type='primary'
+            icon={<PrinterOutlined />}
+            onClick={handlePrintAction}
+          >
             Print
           </Button>,
         ]}
@@ -873,14 +903,14 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
         width={320}
       >
         <div id="print-patient-token" className="thermal-receipt">
-          {}
+          {/* Header Section */}
           <div className="header">
             <div className="clinic-name">KRISHNA CLINIC</div>
             <div className="clinic-location">Bhadane 1, Sakri, Dhule</div>
             <div className="clinic-location">Maharashtra - 713212</div>
           </div>
           
-          {}
+          {/* Token Section */}
           <div className="section">
             <div className="section-title">Token</div>
             <div className="token-row">
@@ -889,7 +919,7 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             </div>
           </div>
           
-          {}
+          {/* Appointment Section */}
           <div className="section">
             <div className="section-title">Appointment</div>
             <div className="info-row">
@@ -897,17 +927,23 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
               <span className="info-value">{tokenData?.doctor__first_name && tokenData?.doctor__last_name ? 
                 `${tokenData.doctor__suffix || ''} ${tokenData.doctor__first_name} ${tokenData.doctor__last_name}`.trim() : 'N/A'}</span>
             </div>
-            <div className="info-row">
-              <span className="info-label">Date:</span>
-              <span className="info-value">{tokenData?.appointment_date ? dayjs(tokenData.appointment_date).format('DD/MM/YYYY') : 'N/A'}</span>
+            <div className='info-row'>
+              <span className='info-label'>Date:</span>
+              <span className='info-value'>
+                {tokenData?.appointment_date
+                  ? dayjs(tokenData.appointment_date).format('DD/MM/YYYY')
+                  : 'N/A'}
+              </span>
             </div>
-            <div className="info-row">
-              <span className="info-label">Time:</span>
-              <span className="info-value">{tokenData?.doctor_expected_visiting_time || 'N/A'}</span>
+            <div className='info-row'>
+              <span className='info-label'>Time:</span>
+              <span className='info-value'>
+                {tokenData?.doctor_expected_visiting_time || 'N/A'}
+              </span>
             </div>
           </div>
           
-          {}
+          {/* Patient Section */}
           <div className="section">
             <div className="section-title">Patient Details</div>
             <div className="info-row">
@@ -916,43 +952,54 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
                 {patientData?.prefix ? formatPrefix(patientData.prefix) + ' ' : ''}{patientData?.first_name || ''} {patientData?.middle_name || ''} {patientData?.last_name || ''}
               </span>
             </div>
-            <div className="info-row">
-              <span className="info-label">ID:</span>
-              <span className="info-value">{patientData?.id || 'N/A'}</span>
+            <div className='info-row'>
+              <span className='info-label'>ID:</span>
+              <span className='info-value'>{patientData?.id || 'N/A'}</span>
             </div>
-            <div className="info-row">
-              <span className="info-label">Age/Gender:</span>
-              <span className="info-value">{patientData?.age || 'N/A'} / {patientData?.gender || 'N/A'}</span>
+            <div className='info-row'>
+              <span className='info-label'>Age/Gender:</span>
+              <span className='info-value'>
+                {patientData?.age || 'N/A'} / {patientData?.gender || 'N/A'}
+              </span>
             </div>
-            <div className="info-row">
-              <span className="info-label">Contact:</span>
-              <span className="info-value">{patientData?.contact || 'N/A'}</span>
+            <div className='info-row'>
+              <span className='info-label'>Contact:</span>
+              <span className='info-value'>
+                {patientData?.contact || 'N/A'}
+              </span>
             </div>
             {patientData?.additional_contact && (
-              <div className="info-row">
-                <span className="info-label">Alt. Contact:</span>
-                <span className="info-value">{patientData.additional_contact}</span>
+              <div className='info-row'>
+                <span className='info-label'>Alt. Contact:</span>
+                <span className='info-value'>
+                  {patientData.additional_contact}
+                </span>
               </div>
             )}
             {patientData?.email && (
-              <div className="info-row">
-                <span className="info-label">Email:</span>
-                <span className="info-value">{patientData.email}</span>
+              <div className='info-row'>
+                <span className='info-label'>Email:</span>
+                <span className='info-value'>{patientData.email}</span>
               </div>
             )}
-            <div className="info-row">
-              <span className="info-label">City:</span>
-              <span className="info-value">{patientData?.city || 'N/A'}</span>
+            <div className='info-row'>
+              <span className='info-label'>City:</span>
+              <span className='info-value'>{patientData?.city || 'N/A'}</span>
             </div>
             {patientData?.address && (
-              <div className="info-row">
-                <span className="info-label">Address:</span>
-                <span className="info-value" style={{textAlign: 'left', maxWidth: '70%'}}>{patientData.address}</span>
+              <div className='info-row'>
+                <span className='info-label'>Address:</span>
+                <span
+                  className='info-value'
+                  style={{ textAlign: 'left', maxWidth: '70%' }}
+                >
+                  {patientData.address}
+                </span>
               </div>
             )}
           </div>
           
-          {}
+          {/* QR Code Section */}
           <div className="qr-section">
             <img 
               src="https://z-cdn-media.chatglm.cn/files/6421185e-fdef-45d2-8fe7-2f9cb69e907b.png?auth_key=1866837258-3810c4709aed4d48a378ba6c9ca8e1ea-0-5e3046cdd651e98f847a42852b12c5da" 
@@ -961,16 +1008,16 @@ const EditPatientModal = ({ open, onClose, patient, successCallBack, isClinicBoo
             />
           </div>
           
-          {}
+          {/* Footer Section */}
           <div className="footer">
             <div className="thanks">Patient Details</div>
             <div>For Medical Use Only</div>
-            <div className="brand">Welldone Health</div>
+            <div className='brand'>Welldone Health</div>
           </div>
         </div>
       </Modal>
       
-      {}
+      {/* Add styles for thermal receipt */}
       <style>{`
         .thermal-receipt {
           width: 100%;
