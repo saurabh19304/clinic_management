@@ -66,20 +66,20 @@ function Equeue() {
 
   const { selectedBranch, selectedDoctor: contextDoctor } = storedData;
 
-  // Function to disable past dates
+
   const disabledDate = (current) => {
-    // Can not select days before today
+
     return current && current < dayjs().startOf('day');
   };
 
-  // Function to disable end dates before start date
+
   const disabledEndDate = (current) => {
-    // Can't select days before today
+
     if (current && current < dayjs().startOf('day')) {
       return true;
     }
     
-    // Can't select days before start date
+
     const startDate = holidayFormRef.getFieldValue('start_date');
     if (startDate && current) {
       return current.isBefore(startDate, 'day');
@@ -88,11 +88,11 @@ function Equeue() {
     return false;
   };
 
-  // Get doctor ID from local storage or context
+
   useEffect(() => {
     let doctorId = null;
     
-    // Try to get from localStorage first
+
     try {
       const localDoctorId = localStorage.getItem('doctorId');
       if (localDoctorId) {
@@ -102,12 +102,12 @@ function Equeue() {
       console.error('Error getting doctorId from localStorage:', error);
     }
     
-    // Fallback to context if localStorage doesn't work
+
     if (!doctorId && contextDoctor) {
       doctorId = contextDoctor;
     }
     
-    // Set the selected doctor if we have a valid ID
+
     if (doctorId && !isNaN(doctorId)) {
       setSelectedDoctor(doctorId);
     } else {
@@ -157,7 +157,7 @@ function Equeue() {
       });
   };
 
-  // Fetch doctor holidays
+
   const fetchDoctorHolidays = (doctorId) => {
     if (!doctorId) {
       console.error('No doctor ID provided for fetching holidays');
@@ -178,7 +178,7 @@ function Equeue() {
       });
   };
 
-  // Create or update doctor holiday
+
   const saveDoctorHoliday = (values) => {
     if (!selectedDoctor) {
       message.error("No doctor selected. Please refresh the page and try again.");
@@ -195,11 +195,11 @@ function Equeue() {
 
     console.log('Sending holiday payload:', payload); // For debugging
 
-    // Updated URL to include doctor ID as query parameter
+
     const baseUrl = `apiV1/doctor-holiday/`;
     const urlWithDoctorParam = `${baseUrl}?doctor=${selectedDoctor}`;
     
-    // Updated PUT request URL to match the specification
+
     const request = holidayEditId 
       ? axios.put(urlWithDoctorParam, { ...payload, id: holidayEditId })
       : axios.post(urlWithDoctorParam, payload);
@@ -225,7 +225,7 @@ function Equeue() {
       });
   };
 
-  // Delete doctor holiday
+
   const deleteDoctorHoliday = (id) => {
     setLoading(true);
     axios
@@ -242,7 +242,7 @@ function Equeue() {
       });
   };
 
-  // Check if a date is a holiday
+
   const isHoliday = (date) => {
     if (!doctorHolidays.length) return false;
     
@@ -254,7 +254,7 @@ function Equeue() {
     });
   };
 
-  // Get holiday info for a date
+
   const getHolidayInfo = (date) => {
     if (!doctorHolidays.length) return null;
     
@@ -272,7 +272,7 @@ function Equeue() {
       return;
     }
     
-    // Check if the date is a holiday
+
     if (isHoliday(values.date)) {
       const holidayInfo = getHolidayInfo(values.date);
       message.error(`Cannot create e-queue on ${dayjs(values.date).format('DD MMM YYYY')} due to holiday: ${holidayInfo.reason}`);
@@ -343,7 +343,7 @@ function Equeue() {
     return inputDate.isBefore(today, "day");
   }
 
-  // Navigation handlers for the calendar
+
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
       setCurrentMonth(11);
@@ -370,7 +370,7 @@ function Equeue() {
     setCurrentYear(currentYear + 1);
   };
 
-  // Custom date cell renderer for calendar - FIXED: Removed duplicate date rendering
+
   const dateCellRender = (value) => {
     const holidayInfo = getHolidayInfo(value);
     if (holidayInfo) {
@@ -585,7 +585,7 @@ function Equeue() {
   return (
     <React.Fragment>
       <div className="my-3" style={{ padding: isMobile ? '0 4px' : '0' }}>
-        {/* Header Section - Fully Responsive */}
+        {}
         <div className="d-flex justify-content-between align-items-center flex-column flex-md-row gap-2 mb-3">
           <h5 className="mr-2 mb-2 mb-md-0" style={{ fontSize: isMobile ? '16px' : '18px' }}>
             Manage E-Queue
@@ -639,7 +639,7 @@ function Equeue() {
                   return;
                 }
                 setManageHolidayModalVisible(true);
-                // Set the doctor value in the form when opening the modal
+
                 holidayFormRef.setFieldsValue({
                   doctor: selectedDoctor
                 });
@@ -671,7 +671,7 @@ function Equeue() {
           </div>
         </div>
         
-        {/* Doctor Filter Section - Fully Responsive */}
+        {}
         <div className="my-2">
           <Select
             placeholder="Select Doctor"
@@ -697,7 +697,7 @@ function Equeue() {
           />
         </div>
         
-        {/* Table Section - Fully Responsive */}
+        {}
         <div className="table-responsive">
           <Table
             scroll={{ x: isMobile ? 600 : 800 }}
@@ -718,7 +718,7 @@ function Equeue() {
         </div>
       </div>
       
-      {/* Edit Drawer - Fully Responsive */}
+      {}
       <Drawer
         footer={[
           <Button key="cancel" onClick={onCloseModal} size={isMobile ? "small" : "middle"}>
@@ -889,7 +889,7 @@ function Equeue() {
         </Form>
       </Drawer>
       
-      {/* Holiday Calendar Modal - FIXED: Improved responsiveness and removed duplicate dates */}
+      {}
       <Modal
         title="Holiday Calendar"
         open={holidayModalVisible}
@@ -959,7 +959,7 @@ function Equeue() {
         </div>
       </Modal>
 
-      {/* Manage Holidays Modal */}
+      {}
       <Modal
         title="Manage Doctor Holidays"
         open={manageHolidayModalVisible}
@@ -984,7 +984,7 @@ function Equeue() {
               doctor: selectedDoctor, // Set initial value for doctor
             }}
           >
-            {/* Add a hidden field for doctor to ensure it's always included */}
+            {}
             <Form.Item name="doctor" hidden>
               <Input />
             </Form.Item>
@@ -1001,7 +1001,7 @@ function Equeue() {
                     size={isMobile ? "small" : "middle"}
                     disabledDate={disabledDate}
                     onChange={() => {
-                      // Clear end date when start date changes to avoid validation issues
+
                       holidayFormRef.setFieldsValue({ end_date: null });
                     }}
                   />

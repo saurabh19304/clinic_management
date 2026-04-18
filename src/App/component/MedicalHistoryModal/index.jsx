@@ -1,13 +1,34 @@
-import { Button, Input, Modal, Radio, Select, Space, Switch, Tooltip, Segmented } from 'antd';
-import { CheckOutlined, CopyOutlined, DeleteOutlined, MinusCircleOutlined, PlusOutlined, CloseOutlined } from "@ant-design/icons";
-import React, { useState, useEffect, useMemo } from "react";
+import {
+  Button,
+  Input,
+  Modal,
+  Radio,
+  Select,
+  Space,
+  Switch,
+  Tooltip,
+  Segmented,
+  Spin,
+} from "antd";
+import {
+  CheckOutlined,
+  CopyOutlined,
+  DeleteOutlined,
+  MinusCircleOutlined,
+  PlusOutlined,
+  CloseOutlined,
+} from "@ant-design/icons";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import "./index.css";
 
-// Fallback constants used when backend data is not available
 const FALLBACK_CATEGORIES = [
   { key: "custom", label: "Custom", type: "custom" },
   { key: "medicalProblems", label: "Medical Problems", type: "chip_selection" },
-  { key: "surgicalHistory", label: "Surgical History", type: "yes_no_question" },
+  {
+    key: "surgicalHistory",
+    label: "Surgical History",
+    type: "yes_no_question",
+  },
   { key: "familyHistory", label: "Family History", type: "chip_selection" },
   { key: "riskFactor", label: "Risk Factor", type: "chip_selection" },
   { key: "lifestyle", label: "Lifestyle", type: "chip_selection" },
@@ -17,32 +38,48 @@ const FALLBACK_CATEGORIES = [
 ];
 
 const FALLBACK_OPTIONS = {
-  medicalProblems: ["T2DM", "Hypertension", "Hypothyroidism", "Hyperthyroidism", "Retinopathy", "BP+ High blood pressure", "Obesity", "Hyperlipidemia", "CKD", "Diabetes", "Weight loss"],
-  familyHistory: ["Hypertension", "Hypothyroidism", "Hyperthyroidism", "BP+ High blood pressure", "Obesity", "CKD-Chronic kidney disease", "Retinopathy"],
-  lifestyle: ["Smoking", "Drinking", "Food Habits", "Tobacco", "Exercise", "Drugs", "Travelling", "Sleep Pattern"],
-  riskFactor: ["Iodine deficiency", "Breast cancer", "Over weight", "Diabetes", "Lupus"],
+  medicalProblems: [
+    "T2DM", "Hypertension", "Hypothyroidism", "Hyperthyroidism",
+    "Asthma", "COPD", "Diabetes", "Depression"
+  ],
+  familyHistory: [
+    "Hypertension", "Diabetes Mellitus", "Heart Disease", "Stroke",
+    "Cancer", "Asthma", "Thyroid Disease", "Obesity"
+  ],
+  lifestyle: [
+    "Smoking", "Drinking", "Tobacco", "Exercise",
+    "Vegetarian", "Non-Vegetarian", "Sedentary Lifestyle", "Sleep Pattern"
+  ],
+  riskFactor: [
+    "Obesity", "Dyslipidemia", "Smoking", "Physical Inactivity",
+    "Stress", "Hypertension", "Diabetes", "Family History CAD"
+  ],
   allergies: {
-    food: ["Peanuts", "Dairy", "Banana", "Shellfish", "Egg", "Soy"],
-    drug: ["Sulfa drugs", "Amoxicillin", "aspirin", "Analgesics", "Paracetamol", "Not Known"],
-    other: ["Insect Allergy", "Latex Allergy", "Mold Allergy", "Pet allergy", "Pollen allergy", "Animal Dander"]
+    food: ["Peanuts", "Dairy", "Shellfish", "Egg", "Soy", "Wheat", "Gluten", "Tree Nuts"],
+    drug: ["Penicillin", "Sulfa drugs", "Aspirin", "NSAIDs", "Ibuprofen", "Codeine", "Contrast Dye", "Local Anesthetics"],
+    other: ["Dust Mites", "Pollen Allergy", "Latex Allergy", "Pet Allergy", "Insect Allergy", "Mold Allergy", "Nickel", "Bee Sting"]
   }
 };
 
 const FALLBACK_QUESTIONS = {
-  surgicalHistory: { key: "undergone", question: "Have you undergone any Surgeries ?" },
-  procedure: { key: "undergone", question: "Have you undergone any procedures ?" }
+  surgicalHistory: {
+    key: "undergone",
+    question: "Have you undergone any Surgeries ?",
+  },
+  procedure: {
+    key: "undergone",
+    question: "Have you undergone any procedures ?",
+  },
 };
 
-// Validate backend data to ensure it's properly formatted (must be defined before use)
 const validateBackendData = (data) => {
   if (!data || !Array.isArray(data)) {
     console.warn("[Medical History] Invalid backend data, using fallback");
     return [];
   }
 
-  // Filter out invalid categories
-  const valid = data.filter(cat => {
-    if (!cat || typeof cat !== 'object') return false;
+  const valid = data.filter((cat) => {
+    if (!cat || typeof cat !== "object") return false;
     if (!cat.key || !cat.label) {
       console.warn("[Medical History] Skipping invalid category:", cat);
       return false;
@@ -53,53 +90,73 @@ const validateBackendData = (data) => {
   return valid;
 };
 
-const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custom", chipLabel = "", categories = null, loading = false }) => {
-  // Cache validated backend categories to prevent redundant validation
-  const validBackendCategories = useMemo(() => validateBackendData(categories), [categories]);
+const AddNewQuestionModal = ({
+  open,
+  onClose,
+  onSubmit,
+  onSearch,
+  initialCategory = "custom",
+  chipLabel = "",
+  categories = null,
+  loading = false,
+}) => {
 
-  // Merge backend categories with fallback to ensure all 9 categories are present
+  const validBackendCategories = useMemo(
+    () => validateBackendData(categories),
+    [categories],
+  );
+
   const categoryList = useMemo(() => {
     if (!validBackendCategories || validBackendCategories.length === 0) {
-      console.log("[Medical History] Using fallback categories:", FALLBACK_CATEGORIES.length);
+      console.log(
+        "[Medical History] Using fallback categories:",
+        FALLBACK_CATEGORIES.length,
+      );
       return FALLBACK_CATEGORIES;
     }
 
-    // Create a map of existing backend categories by key
-    const backendMap = new Map(validBackendCategories.map(cat => [cat.key, cat]));
+    const backendMap = new Map(
+      validBackendCategories.map((cat) => [cat.key, cat]),
+    );
 
     // Merge: use backend data where available, fallback for missing categories
-    const merged = FALLBACK_CATEGORIES.map(fallbackCat => {
+    const merged = FALLBACK_CATEGORIES.map((fallbackCat) => {
       const backendCat = backendMap.get(fallbackCat.key);
       if (backendCat) {
-        // Backend has this category - merge options if needed
+
         return {
           ...fallbackCat,
           ...backendCat,
-          options: backendCat.options || fallbackCat.options || []
+          options: backendCat.options || fallbackCat.options || [],
         };
       }
       return fallbackCat;
     });
 
-    console.log("[Medical History] Backend categories:", validBackendCategories.length, "Merged total:", merged.length);
+    console.log(
+      "[Medical History] Backend categories:",
+      validBackendCategories.length,
+      "Merged total:",
+      merged.length,
+    );
     return merged;
   }, [validBackendCategories]);
 
-  // Helper function to get category config from backend or fallback
   const getCategoryConfig = (key) => {
-    const backendCategory = validBackendCategories?.find(c => c.key === key);
-    if (backendCategory) return backendCategory;
-    return FALLBACK_CATEGORIES.find(c => c.key === key);
+    const category = categoryList?.find((c) => c.key === key);
+    if (category) return category;
+    return FALLBACK_CATEGORIES.find((c) => c.key === key);
   };
 
-  // Helper function to get options for a category
   const getCategoryOptions = (key) => {
     const config = getCategoryConfig(key);
-    if (config?.options) return config.options;
+    console.log(`[Medical History] getCategoryConfig for ${key}:`, config);
+    console.log(`[Medical History] config?.options:`, config?.options);
+
+    if (config?.options && config.options.length > 0) return config.options;
     return FALLBACK_OPTIONS[key] || [];
   };
 
-  // Get validated categories - now using merged list
   const validatedCategories = categoryList;
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [questionText, setQuestionText] = useState("");
@@ -111,6 +168,39 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
   const [selectedItems, setSelectedItems] = useState([]);
   const [surgicalAnswer, setSurgicalAnswer] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearchingBackend, setIsSearchingBackend] = useState(false);
+  const searchTimerRef = useRef(null);
+
+  const debouncedSearch = useCallback((query, category) => {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (!query || query.trim().length < 2 || !onSearch) {
+      setSearchResults([]);
+      setIsSearchingBackend(false);
+      return;
+    }
+    setIsSearchingBackend(true);
+    searchTimerRef.current = setTimeout(async () => {
+      try {
+        const results = await onSearch(query.trim(), category);
+
+        if (results?.results_by_category) {
+          const allResults = Object.values(results.results_by_category)
+            .flatMap(cat => (cat.results || []).map(r => r?.label || r?.name || (typeof r === 'string' ? r : '')));
+          setSearchResults([...new Set(allResults.filter(Boolean))]);
+        } else if (Array.isArray(results)) {
+          setSearchResults(results.map(r => typeof r === 'string' ? r : r?.label || r?.name || '').filter(Boolean));
+        } else {
+          setSearchResults([]);
+        }
+      } catch (err) {
+        console.error('[Medical History Modal] Search error:', err);
+        setSearchResults([]);
+      } finally {
+        setIsSearchingBackend(false);
+      }
+    }, 400);
+  }, [onSearch]);
 
   useEffect(() => {
     if (open) {
@@ -126,8 +216,33 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       setSearchValue("");
       setSelectedItems([]);
       setSurgicalAnswer(null);
+      setSearchResults([]);
+      setIsSearchingBackend(false);
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
   }, [open, initialCategory]);
+
+  useEffect(() => {
+    if (selectedCategory && selectedCategory !== "custom") {
+      const categoryOptions = getCategoryOptions(selectedCategory);
+      console.log(
+        `[Medical History] Loading options for ${selectedCategory}:`,
+        categoryOptions,
+      );
+      if (categoryOptions && categoryOptions.length > 0) {
+        setOptions(
+          categoryOptions.map((opt) =>
+            typeof opt === "object" ? opt.label : opt,
+          ),
+        );
+      } else {
+        console.log(
+          `[Medical History] No options found for ${selectedCategory}, using empty array`,
+        );
+        setOptions([]);
+      }
+    }
+  }, [selectedCategory]);
 
   const handleAddOption = () => {
     setOptions([...options, `Option ${options.length + 1}`]);
@@ -147,10 +262,8 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
   };
 
   const handleChipToggle = (item) => {
-    setSelectedItems(prev =>
-      prev.includes(item)
-        ? prev.filter(i => i !== item)
-        : [...prev, item]
+    setSelectedItems((prev) =>
+      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item],
     );
   };
 
@@ -160,9 +273,9 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
   };
 
   const handleSubmit = async () => {
-    // Prevent duplicate submissions
+
     if (isSubmitting) return;
-    
+
     console.log("Modal handleSubmit called, selectedItems:", selectedItems);
     setIsSubmitting(true);
     const category = getCategoryConfig(selectedCategory);
@@ -185,7 +298,10 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       const fallback = FALLBACK_QUESTIONS.surgicalHistory;
       payload = {
         ...payload,
-        question: config?.question || fallback?.question || "Have you undergone any Surgeries ?",
+        question:
+          config?.question ||
+          fallback?.question ||
+          "Have you undergone any Surgeries ?",
         surgicalAnswer,
       };
     } else if (selectedCategory === "procedure") {
@@ -193,7 +309,10 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       const fallback = FALLBACK_QUESTIONS.procedure;
       payload = {
         ...payload,
-        question: config?.question || fallback?.question || "Have you undergone any procedures ?",
+        question:
+          config?.question ||
+          fallback?.question ||
+          "Have you undergone any procedures ?",
         surgicalAnswer,
       };
     } else if (selectedCategory === "allergies") {
@@ -216,17 +335,22 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       };
     }
 
+    if (!onSubmit) {
+      console.warn("[Medical History] No onSubmit handler provided");
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
-      await onSubmit?.(payload);
-    } catch (error) {
-      console.error("Error submitting medical history:", error);
-    } finally {
+      await onSubmit(payload);
       setIsSubmitting(false);
       onClose();
+    } catch (error) {
+      console.error("Error submitting medical history:", error);
+      setIsSubmitting(false);
     }
   };
 
-  // Answer type options for Google Form-style custom questions
   const ANSWER_TYPE_OPTIONS = [
     { label: "Yes / No", value: "yes_no", icon: "✓" },
     { label: "Single choice", value: "single_choice", icon: "◯" },
@@ -235,15 +359,14 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
     { label: "Paragraph", value: "paragraph", icon: "▯" },
   ];
 
-  // Update options when answer type changes
   const handleAnswerTypeChange = (newType) => {
     setAnswerType(newType);
-    // Reset options based on type, preserving custom options when possible
+
     if (newType === "yes_no") {
       setOptions(["Yes", "No"]);
     } else if (newType === "single_choice" || newType === "multiple_choice") {
-      // Keep existing custom options if they exist, otherwise add defaults
-      const filteredOptions = options.filter(opt => opt && opt.trim());
+
+      const filteredOptions = options.filter((opt) => opt && opt.trim());
       if (filteredOptions.length === 0) {
         setOptions(["Option 1", "Option 2"]);
       } else if (filteredOptions.length === 1) {
@@ -252,15 +375,14 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         setOptions(filteredOptions.slice(0, 10)); // Max 10 options
       }
     } else {
-      // Short answer or paragraph - no options needed
+
       setOptions([]);
     }
   };
 
-  // Sanitize input to prevent XSS and remove special characters
   const sanitizeInput = (input) => {
     if (!input) return "";
-    // Remove HTML tags and limit to safe characters
+
     return input
       .replace(/<[^>]*>/g, "") // Remove HTML tags
       .replace(/[<>\"'&]/g, "") // Remove special chars that could be used for injection
@@ -268,16 +390,14 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       .substring(0, 500); // Max 500 chars for question
   };
 
-  // Handle question text change with validation
   const handleQuestionChange = (e) => {
     const value = e.target.value;
-    // Limit to 500 characters
+
     if (value.length <= 500) {
       setQuestionText(value);
     }
   };
 
-  // Validate option text (max 100 chars, no empty strings)
   const validateOption = (value) => {
     if (!value) return "";
     return value
@@ -287,31 +407,30 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       .substring(0, 100); // Max 100 chars per option
   };
 
-  // Check for duplicate options
   const hasDuplicateOptions = () => {
-    const validOptions = options.filter(opt => opt && opt.trim());
-    const uniqueOptions = new Set(validOptions.map(opt => opt.toLowerCase()));
+    const validOptions = options.filter((opt) => opt && opt.trim());
+    const uniqueOptions = new Set(validOptions.map((opt) => opt.toLowerCase()));
     return uniqueOptions.size !== validOptions.length;
   };
 
-  // Enhanced submit disabled check
   const isSubmitDisabled = () => {
     if (selectedCategory !== "custom") {
-      if (selectedCategory === "surgicalHistory" || selectedCategory === "procedure") {
+      if (
+        selectedCategory === "surgicalHistory" ||
+        selectedCategory === "procedure"
+      ) {
         return !surgicalAnswer;
       }
       return false;
     }
 
-    // Custom question validation
     const trimmedQuestion = questionText.trim();
     if (!trimmedQuestion) return true;
 
-    // For choice-based types, need at least 1 valid option
     if (["yes_no", "single_choice", "multiple_choice"].includes(answerType)) {
-      const validOptions = options.filter(opt => opt && opt.trim());
+      const validOptions = options.filter((opt) => opt && opt.trim());
       if (validOptions.length === 0) return true;
-      // Check for duplicates
+
       if (hasDuplicateOptions()) return true;
     }
 
@@ -320,7 +439,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
 
   const renderGoogleFormCustomContent = () => (
     <div className="google-form-custom">
-      {/* Question Title - Large Input */}
+      {}
       <div className="gf-question-section">
         <div className="gf-question-label">Question</div>
         <Input.TextArea
@@ -330,18 +449,21 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
           onChange={handleQuestionChange}
           autoSize={{ minRows: 2, maxRows: 4 }}
           maxLength={500}
-          showCount={{ maxLength: 500, formatter: ({ count, maxLength }) => `${count}/${maxLength}` }}
+          showCount={{
+            maxLength: 500,
+            formatter: ({ count, maxLength }) => `${count}/${maxLength}`,
+          }}
         />
       </div>
 
-      {/* Answer Type Selector */}
+      {}
       <div className="gf-answer-type-section">
         <div className="gf-section-label">Answer type</div>
         <Select
           className="gf-answer-type-select"
           value={answerType}
           onChange={handleAnswerTypeChange}
-          options={ANSWER_TYPE_OPTIONS.map(opt => ({
+          options={ANSWER_TYPE_OPTIONS.map((opt) => ({
             label: (
               <span className="gf-option-item">
                 <span className="gf-option-icon">{opt.icon}</span>
@@ -353,8 +475,10 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         />
       </div>
 
-      {/* Dynamic Options Editor (for choice-based types) */}
-      {(answerType === "yes_no" || answerType === "single_choice" || answerType === "multiple_choice") && (
+      {}
+      {(answerType === "yes_no" ||
+        answerType === "single_choice" ||
+        answerType === "multiple_choice") && (
         <div className="gf-options-section">
           <div className="gf-section-label">Options</div>
           <div className="gf-options-list">
@@ -367,7 +491,9 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
                   className="gf-option-input"
                   value={opt}
                   placeholder={`Option ${index + 1}`}
-                  onChange={(e) => handleOptionChange(index, validateOption(e.target.value))}
+                  onChange={(e) =>
+                    handleOptionChange(index, validateOption(e.target.value))
+                  }
                   maxLength={100}
                 />
                 {options.length > 1 && (
@@ -380,7 +506,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
                 )}
               </div>
             ))}
-            {options.filter(opt => opt && opt.trim()).length < 10 && (
+            {options.filter((opt) => opt && opt.trim()).length < 10 && (
               <Button
                 type="dashed"
                 className="gf-add-option-btn"
@@ -394,7 +520,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         </div>
       )}
 
-      {/* Text answer placeholders */}
+      {}
       {answerType === "short_answer" && (
         <div className="gf-text-answer-preview">
           <div className="gf-section-label">Short answer text</div>
@@ -412,7 +538,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         </div>
       )}
 
-      {/* Required Toggle */}
+      {}
       <div className="gf-required-section">
         <span className="gf-required-label">Required</span>
         <Switch
@@ -422,14 +548,14 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
         />
       </div>
 
-      {/* Duplicate Warning */}
+      {}
       {hasDuplicateOptions() && (
         <div className="gf-warning-message">
           ⚠️ Duplicate options detected. Please make all options unique.
         </div>
       )}
 
-      {/* Live Preview */}
+      {}
       <div className="gf-preview-section">
         <div className="gf-preview-label">
           <span className="gf-preview-icon">👁</span>
@@ -484,11 +610,16 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
     return (
       <div className="surgical-history-content">
         <div className="surgical-question">
-          {config?.question || fallback?.question || "Have you undergone any Surgeries ?"}
+          {config?.question ||
+            fallback?.question ||
+            "Have you undergone any Surgeries ?"}
         </div>
         <Segmented
           className="surgical-segmented"
-          options={answers.map(a => ({ label: a, value: a.toLowerCase().replace(/\s+/g, '_') }))}
+          options={answers.map((a) => ({
+            label: a,
+            value: a.toLowerCase().replace(/\s+/g, "_"),
+          }))}
           value={surgicalAnswer}
           onChange={setSurgicalAnswer}
         />
@@ -503,11 +634,16 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
     return (
       <div className="surgical-history-content">
         <div className="surgical-question">
-          {config?.question || fallback?.question || "Have you undergone any procedures ?"}
+          {config?.question ||
+            fallback?.question ||
+            "Have you undergone any procedures ?"}
         </div>
         <Segmented
           className="surgical-segmented"
-          options={answers.map(a => ({ label: a, value: a.toLowerCase().replace(/\s+/g, '_') }))}
+          options={answers.map((a) => ({
+            label: a,
+            value: a.toLowerCase().replace(/\s+/g, "_"),
+          }))}
           value={surgicalAnswer}
           onChange={setSurgicalAnswer}
         />
@@ -515,60 +651,125 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
     );
   };
 
-  const renderChipSelectionContent = (title, options) => (
-    <div className="mh-chip-content">
-      <div className="mh-section-title">{title}</div>
-      <Input
-        placeholder="Type & Search Press enter to add"
-        value={searchValue}
-        onChange={(e) => setSearchValue(e.target.value)}
-        onPressEnter={() => {
-          if (searchValue.trim() && !options.includes(searchValue.trim())) {
-            handleChipToggle(searchValue.trim());
-            setSearchValue("");
-          }
-        }}
-        className="mh-search-input"
-      />
-      <div className="mh-chip-container">
-        {options.map((item) => (
-          <div
-            key={item}
-            className={`mh-chip ${selectedItems.includes(item) ? "mh-selected" : ""}`}
-            onClick={() => handleChipToggle(item)}
-          >
-            {item}
-          </div>
-        ))}
+  const renderChipSelectionContent = (title, defaultOptions) => {
+
+    const normalizedDefaults = defaultOptions.map((opt) =>
+      typeof opt === "string"
+        ? opt
+        : opt?.label || opt?.name || opt?.value || String(opt),
+    );
+
+    const allOptions = searchValue.trim() && searchResults.length > 0
+      ? [...new Set([...searchResults, ...normalizedDefaults])]
+      : normalizedDefaults;
+
+    const filteredOptions = searchValue.trim()
+      ? allOptions.filter((opt) =>
+          opt.toLowerCase().includes(searchValue.toLowerCase()),
+        )
+      : allOptions;
+
+    return (
+      <div className="mh-chip-content">
+        <div className="mh-section-title">{title}</div>
+        <Input
+          placeholder="Search or type to add new"
+          value={searchValue}
+          onChange={(e) => {
+            setSearchValue(e.target.value);
+            debouncedSearch(e.target.value, selectedCategory);
+          }}
+          onPressEnter={() => {
+            if (searchValue.trim() && !allOptions.includes(searchValue.trim())) {
+              handleChipToggle(searchValue.trim());
+              setSearchValue("");
+              setSearchResults([]);
+            }
+          }}
+          className="mh-search-input"
+          suffix={isSearchingBackend ? <Spin size="small" /> : null}
+        />
+        <div className="mh-chip-container">
+          {filteredOptions.map((item) => (
+            <div
+              key={item}
+              className={`mh-chip ${selectedItems.includes(item) ? "mh-selected" : ""}`}
+              onClick={() => handleChipToggle(item)}
+            >
+              {item}
+            </div>
+          ))}
+          {filteredOptions.length === 0 && searchValue.trim() && !isSearchingBackend && (
+            <div className="mh-no-results">
+              No matching options found. Press Enter to add "{searchValue}"
+            </div>
+          )}
+          {isSearchingBackend && filteredOptions.length === 0 && (
+            <div className="mh-no-results">Searching...</div>
+          )}
+          {filteredOptions.length === 0 && !searchValue.trim() && (
+            <div className="mh-no-results">
+              No options available. Type above to search.
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderAllergiesContent = () => {
     const config = getCategoryConfig("allergies");
     const groups = config?.groups || [
       { name: "Food Allergies", options: FALLBACK_OPTIONS.allergies.food },
       { name: "Drug Allergies", options: FALLBACK_OPTIONS.allergies.drug },
-      { name: "Other", options: FALLBACK_OPTIONS.allergies.other }
+      { name: "Other", options: FALLBACK_OPTIONS.allergies.other },
     ];
-    
+
+    const getFilteredGroups = () => {
+      if (!searchValue.trim()) return groups;
+      const query = searchValue.toLowerCase();
+
+      const filtered = groups.map(group => ({
+        ...group,
+        options: (group.options || []).filter(item =>
+          item.toLowerCase().includes(query)
+        )
+      })).filter(group => group.options.length > 0);
+
+      if (searchResults.length > 0) {
+        const existingItems = new Set(filtered.flatMap(g => g.options));
+        const newResults = searchResults.filter(r => !existingItems.has(r));
+        if (newResults.length > 0) {
+          filtered.push({ name: "Search Results", options: newResults });
+        }
+      }
+      return filtered;
+    };
+
+    const filteredGroups = getFilteredGroups();
+
     return (
       <div className="chip-selection-content">
-        <div className="chip-section-title">Any high risk factors</div>
+        <div className="chip-section-title">Any allergies?</div>
         <Input
-          placeholder="Type & Search Press enter to add"
+          placeholder="Search or type to add new"
           value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
+          onChange={(e) => {
+            setSearchValue(e.target.value);
+            debouncedSearch(e.target.value, 'allergies');
+          }}
           onPressEnter={() => {
             if (searchValue.trim()) {
               handleChipToggle(searchValue.trim());
               setSearchValue("");
+              setSearchResults([]);
             }
           }}
           className="chip-search-input"
+          suffix={isSearchingBackend ? <Spin size="small" /> : null}
         />
 
-        {groups.map((group) => (
+        {filteredGroups.map((group) => (
           <div key={group.name} className="allergy-section">
             <div className="allergy-section-title">{group.name}</div>
             <div className="chip-container">
@@ -584,6 +785,12 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
             </div>
           </div>
         ))}
+        {filteredGroups.length === 0 && searchValue.trim() && !isSearchingBackend && (
+          <div className="mh-no-results">No matching allergies found. Press Enter to add "{searchValue}"</div>
+        )}
+        {isSearchingBackend && filteredGroups.length === 0 && (
+          <div className="mh-no-results">Searching...</div>
+        )}
       </div>
     );
   };
@@ -593,14 +800,16 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       <div className="other-input-section">
         <div className="other-input-label">Any hospitalization record</div>
         <Input
-          placeholder="Type & Search Press enter to add"
+          placeholder="Type hospitalization details"
           className="chip-search-input"
         />
       </div>
       <div className="other-input-section">
-        <div className="other-input-label">Any significant medical history ?</div>
+        <div className="other-input-label">
+          Any significant medical history?
+        </div>
         <Input
-          placeholder="Type & Search Press enter to add"
+          placeholder="Type medical history details"
           className="chip-search-input"
         />
       </div>
@@ -613,38 +822,48 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
       medicalProblems: "Add Illnesses",
       familyHistory: "What are the illnesses that run in your family?",
       lifestyle: "Lifestyle details",
-      riskFactor: "Any high risk factors"
+      riskFactor: "Any high risk factors",
     };
-    
+
+    // Helper: use backend options only if non-empty, otherwise fallback
+    const resolveOptions = (backendOpts, fallbackKey) => {
+      if (backendOpts && backendOpts.length > 0) return backendOpts;
+      return FALLBACK_OPTIONS[fallbackKey] || [];
+    };
+
     switch (selectedCategory) {
       case "medicalProblems":
-        return { 
-          title: config?.title || defaultTitles.medicalProblems, 
-          options: config?.options || FALLBACK_OPTIONS.medicalProblems 
+        return {
+          title: config?.title || defaultTitles.medicalProblems,
+          options: resolveOptions(config?.options, "medicalProblems"),
         };
       case "familyHistory":
-        return { 
-          title: config?.title || defaultTitles.familyHistory, 
-          options: config?.options || FALLBACK_OPTIONS.familyHistory 
+        return {
+          title: config?.title || defaultTitles.familyHistory,
+          options: resolveOptions(config?.options, "familyHistory"),
         };
       case "lifestyle":
-        return { 
-          title: config?.title || defaultTitles.lifestyle, 
-          options: config?.options || FALLBACK_OPTIONS.lifestyle 
+        return {
+          title: config?.title || defaultTitles.lifestyle,
+          options: resolveOptions(config?.options, "lifestyle"),
         };
       case "riskFactor":
-        return { 
-          title: config?.title || defaultTitles.riskFactor, 
-          options: config?.options || FALLBACK_OPTIONS.riskFactor 
+        return {
+          title: config?.title || defaultTitles.riskFactor,
+          options: resolveOptions(config?.options, "riskFactor"),
         };
       default:
-        return { title: config?.title || "Add Items", options: config?.options || [] };
+        return {
+          title: config?.title || "Add Items",
+          options: resolveOptions(config?.options, selectedCategory),
+        };
     }
   };
 
   const renderContent = () => {
     if (selectedCategory === "custom") return renderGoogleFormCustomContent();
-    if (selectedCategory === "surgicalHistory") return renderSurgicalHistoryContent();
+    if (selectedCategory === "surgicalHistory")
+      return renderSurgicalHistoryContent();
     if (selectedCategory === "procedure") return renderProcedureContent();
     if (selectedCategory === "allergies") return renderAllergiesContent();
     if (selectedCategory === "other") return renderOtherContent();
@@ -708,9 +927,7 @@ const AddNewQuestionModal = ({ open, onClose, onSubmit, initialCategory = "custo
             ))}
           </div>
 
-          <div className="mh-panel">
-            {renderContent()}
-          </div>
+          <div className="mh-panel">{renderContent()}</div>
         </div>
       </div>
 

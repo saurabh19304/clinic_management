@@ -13,14 +13,14 @@
 //             <Skeleton.Input size="middle" />
 //           </div>
 //         </div>
-//         <Skeleton.Button
+
 //           type="primary"
 //           size="large"
 //           style={{ minWidth: "100px" }}
-//         />
+
 //       </div>
 //     </div>
-//   );
+
 // }
 
 // export default BranchLoading;

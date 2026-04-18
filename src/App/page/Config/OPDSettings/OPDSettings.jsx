@@ -24,9 +24,9 @@ const OPDSettings = () => {
   const [debounceTimers, setDebounceTimers] = useState({});
   let url = "/apiV1/registration";
 
-  // Define all switches configuration in a scalable 2D array (rows and columns)
+
   const switchesConfig = [
-    // Row 1
+
     [
       {
         key: 'mask_time_in_whatsapp',
@@ -45,7 +45,7 @@ const OPDSettings = () => {
         defaultValue: false
       }
     ],
-    // Row 2
+
     [
       {
         key: 'auto_confirm_appointments',
@@ -66,7 +66,7 @@ const OPDSettings = () => {
         defaultValue: 20
       }
     ],
-    // Row 3
+
     [
       {
         key: 'appointment_duration',
@@ -92,7 +92,7 @@ const OPDSettings = () => {
     ]
   ];
 
-  // Fetch current settings
+
   useEffect(() => {
     if (selectedDoctor) {
       fetchCurrentSettings();
@@ -110,7 +110,7 @@ const OPDSettings = () => {
       const response = await axios.get(`${url}/${selectedDoctor}/`);
       const doctorData = response.data;
       
-      // Initialize settings object with values from API or defaults
+
       const initialSettings = {};
       switchesConfig.flat().forEach(config => {
         initialSettings[config.key] = doctorData[config.key] ?? (config.defaultValue || false);
@@ -134,20 +134,20 @@ const OPDSettings = () => {
       return;
     }
 
-    // Update local state immediately for UI responsiveness
+
     setSettings(prev => ({ ...prev, [inputKey]: newValue }));
 
-    // Handle debouncing for number and range inputs
+
     if (shouldDebounce) {
-      // Clear existing timer for this input
+
       if (debounceTimers[inputKey]) {
         clearTimeout(debounceTimers[inputKey]);
       }
 
-      // Set new timer
+
       const timerId = setTimeout(() => {
         sendUpdateRequest(inputKey, newValue);
-        // Clean up timer reference
+
         setDebounceTimers(prev => {
           const newTimers = { ...prev };
           delete newTimers[inputKey];
@@ -155,16 +155,16 @@ const OPDSettings = () => {
         });
       }, 1000);
 
-      // Store timer reference
+
       setDebounceTimers(prev => ({ ...prev, [inputKey]: timerId }));
     } else {
-      // For switches, send request immediately
+
       await sendUpdateRequest(inputKey, newValue);
     }
   };
 
   const sendUpdateRequest = async (inputKey, newValue) => {
-    // Set loading state for this specific input
+
     setLoadingStates(prev => ({ ...prev, [inputKey]: true }));
 
     try {
@@ -182,7 +182,7 @@ const OPDSettings = () => {
         `Failed to update ${configItem?.label}`
       );
       
-      // Revert local state if API call fails
+
       const response = await axios.get(`${url}/${selectedDoctor}/`).catch(() => null);
       if (response?.data) {
         const originalValue = response.data[inputKey] ?? configItem?.defaultValue ?? false;
@@ -268,7 +268,7 @@ const OPDSettings = () => {
     }
   };
 
-  // Cleanup timers on unmount
+
   useEffect(() => {
     return () => {
       Object.values(debounceTimers).forEach(timer => {

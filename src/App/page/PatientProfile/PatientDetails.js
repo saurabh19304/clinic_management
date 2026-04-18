@@ -229,7 +229,7 @@ function PatientDetails({
   const markFileAsViewed = (fileIdentifier) => {
     setViewedFiles(prev => {
       const newSet = new Set([...prev, fileIdentifier]);
-      // If exceeded limit, remove oldest entries (FIFO)
+
       if (newSet.size > MAX_VIEWED_FILES) {
         const entries = Array.from(newSet);
         return new Set(entries.slice(entries.length - MAX_VIEWED_FILES));
@@ -412,7 +412,7 @@ function PatientDetails({
             durationNumber: each?.durationNumber,
             duration: each?.duration ?? "Days(s)",
           },
-          // Add tapering fields
+
           isTapering: isTapering || false,
           taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
             frequency: step.frequency,
@@ -442,7 +442,7 @@ function PatientDetails({
             durationNumber: each?.durationNumber,
             duration: each?.duration ?? "Days(s)",
           },
-          // Add tapering fields
+
           isTapering: isTapering || false,
           taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
             frequency: step.frequency,
@@ -985,7 +985,7 @@ function PatientDetails({
       <Space className="mt-1" wrap>
         {isToday && (
           <>
-            {/* Show Open Draft button only if there's a draft */}
+            {}
             {hasDraft && (
               <Tag
                 className="th-14 py-1 th-br-5 th-pointer"
@@ -997,7 +997,7 @@ function PatientDetails({
               </Tag>
             )}
             
-            {/* Show New Case Study button only if there's NO draft */}
+            {}
             {!hasDraft && (
               <Tag
                 className="th-14 py-1 th-br-5 th-pointer"
@@ -1123,18 +1123,18 @@ function PatientDetails({
                     const fileIdentifier = getFileIdentifier(each, index);
                     const isViewed = isFileViewed(fileIdentifier);
                     
-                    // Extract the file URL using our helper function
+
                     const fileUrl = extractFileUrl(each);
                     
-                    // Extract the file name correctly
+
                     const getFileName = () => {
-                      // Check for file_name property first
+
                       if (each.file_name) return each.file_name;
                       
-                      // Check for file.file_name (wrapped structure)
+
                       if (each.file && each.file.file_name) return each.file.file_name;
                       
-                      // Extract from file URL
+
                       if (fileUrl && typeof fileUrl === 'string') {
                         const urlParts = fileUrl.split('/');
                         const fileName = urlParts[urlParts.length - 1];
@@ -1177,7 +1177,7 @@ function PatientDetails({
                                   if (fileUrl) {
                                     markFileAsViewed(fileIdentifier);
                                     
-                                    // Mark the file as opened in the backend
+
                                     await handleMarkFileAsOpened(index, fileIdentifier);
                                     
                                     if (isPdfLink(fileUrl)) {

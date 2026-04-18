@@ -129,34 +129,34 @@ function OPDRegister() {
   const [services, setServices] = useState([]);
   const [cancelStep, setCancelStep] = useState("options"); // 'options', 'select', 'confirm', 'refund'
   const [refundProcessing, setRefundProcessing] = useState(false);
-  // NEW STATE: To control Popconfirm visibility
+
   const [popconfirmVisible, setPopconfirmVisible] = useState({});
-  // NEW STATE: To control refund only option
+
   const [refundOnly, setRefundOnly] = useState(false);
-  // NEW STATE: For hover effect in Form 3C modal
+
   const [hoveredMonth, setHoveredMonth] = useState(null);
   const [selectedYear, setSelectedYear] = useState(dayjs().year());
-  // NEW STATE: To track if we need to refresh data after refund
+
   const [refreshAfterRefund, setRefreshAfterRefund] = useState(false);
-  // NEW STATE: To track individual service refund amounts
+
   const [serviceRefundAmounts, setServiceRefundAmounts] = useState({});
-  // NEW STATE: To track which services have been refunded
+
   const [refundedServices, setRefundedServices] = useState(new Set());
-  // NEW STATE: To track accumulated refund amounts for each service
+
   const [accumulatedRefundAmounts, setAccumulatedRefundAmounts] = useState({});
-  // NEW STATE: To track which action option is selected
+
   const [selectedAction, setSelectedAction] = useState(null);
   const { selectedDoctorDetails, selectedBranch } = dataValue?.dataState;
 
   // FIXED: Get ALL services including those with partial refunds, but exclude fully cancelled services
   const availableServices = services.filter(service => {
-    // If service is not cancelled, show it
+
     if (!service.is_cancelled) return true;
     
-    // If service is cancelled but has a remaining amount > 0 (partial refund), show it
+
     if (service.is_cancelled && service.remaining_amount > 0) return true;
     
-    // Otherwise, hide it (fully cancelled)
+
     return false;
   });
 
@@ -196,24 +196,24 @@ function OPDRegister() {
     refreshAfterRefund, // Add this to trigger refresh when needed
   ]);
 
-  // Reset refresh flag after data is fetched
+
   useEffect(() => {
     if (refreshAfterRefund && registerData) {
       setRefreshAfterRefund(false);
     }
   }, [refreshAfterRefund, registerData]);
 
-  // Initialize service refund amounts and track refunded services
+
   useEffect(() => {
     if (services.length > 0) {
       const initialRefundAmounts = {};
       const refunded = new Set();
       
       services.forEach(service => {
-        // Initialize refund amount for editing - default to 0 for new refund
+
         initialRefundAmounts[service.id] = 0;
         
-        // Track services that have been refunded
+
         if (service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0) {
           refunded.add(service.id);
         }
@@ -239,23 +239,23 @@ function OPDRegister() {
     axios
       .get(`/apiV1/opd-register/`, { params: { ...params } })
       .then((res) => {
-        // Process the data to ensure we have both original_paid_amount and paid_amount
+
         const processedData = res?.data?.results?.map(item => {
-          // If original_paid_amount is not available, calculate it from paid_amount + refund_amount
+
           if (!item.original_paid_amount && item.paid_amount && item.refund_amount) {
             return {
               ...item,
               original_paid_amount: parseFloat(item.paid_amount) + parseFloat(item.refund_amount || 0)
             };
           }
-          // If original_paid_amount is available, use it as is
+
           else if (item.original_paid_amount) {
             return {
               ...item,
               original_paid_amount: parseFloat(item.original_paid_amount)
             };
           }
-          // If no refund amount, use paid_amount as original
+
           else {
             return {
               ...item,
@@ -347,7 +347,7 @@ function OPDRegister() {
         totalAmount: totalAmount?.toFixed(2),
         isCancelled:
           item?.is_cancelled && item?.is_cancelled == true ? true : false,
-        // Add revised_amount and remaining_amount if they exist
+
         revisedAmount: item?.revised_amount || 0,
         remainingAmount: item?.remaining_amount || 0,
       };
@@ -496,7 +496,7 @@ function OPDRegister() {
       });
   };
 
-  // NEW FUNCTION: Simple appointment cancellation (for unpaid appointments)
+
   const cancelAppointmentSimple = (formValues, appointmentId) => {
     setSpecificAppointmentData({
       loading: true,
@@ -520,16 +520,16 @@ function OPDRegister() {
         console.log("Simple cancellation response:", response.data);
         message.success("Appointment cancelled successfully!");
         
-        // Close the Popconfirm
+
         setPopconfirmVisible(prev => ({
           ...prev,
           [appointmentId]: false
         }));
         
-        // Reset form
+
         cancelForm.resetFields();
         
-        // Refresh data
+
         fetchRegisterData({
           page: page,
           date_gte: dayjs(dateRange[0]).format("YYYY-MM-DD"),
@@ -552,25 +552,25 @@ function OPDRegister() {
       });
   };
 
-  // UPDATED FUNCTION: For cancelling services with refund options
+
   const cancelUnpaidAppointment = (formValues) => {
     setSpecificAppointmentData({
       loading: true,
       id: formValues?.appointment,
     });
     
-    // Set refund processing state if it's a refund scenario
+
     if (formValues.amount > 0) {
       setRefundProcessing(true);
     }
     
-    // If refund type is "without_refund", set amount to 0
+
     if (refundType === "without_refund") {
       formValues.amount = 0;
       formValues.is_refund_processed = false;
     }
     
-    // Create a clean payload with only the n
+
     const cleanPayload = {
       no_payment: formValues.no_payment,
       amount: formValues.amount, // Use the user-entered amount or calculated amount
@@ -582,7 +582,7 @@ function OPDRegister() {
       refund_method: "cash",
     };
     
-    // Group services by payment_history to create the cancelled_payments structure
+
     const servicesByPayment = {};
     
     selectedServices.forEach(serviceId => {
@@ -599,7 +599,7 @@ function OPDRegister() {
       }
     });
     
-    // Convert to the required format and stringify
+
     cleanPayload.cancelled_payments = JSON.stringify(
       Object.keys(servicesByPayment).map(paymentId => ({
         payment_history: parseInt(paymentId),
@@ -607,14 +607,14 @@ function OPDRegister() {
       }))
     );
     
-    // For "with_refund" option, use the user-entered amount or calculated total refund amount
+
     if (refundType === "with_refund") {
-      // If user entered a refund amount, use that
-      // Otherwise, use the calculated total refund amount
+
+
       const userEnteredAmount = parseFloat(formValues.refund_amount_input) || 0;
       const calculatedRefund = calculateTotalRefund();
       
-      // Use the user-entered amount if it's valid, otherwise use the calculated amount
+
       const finalRefundAmount = userEnteredAmount > 0 && userEnteredAmount <= calculatedRefund 
         ? userEnteredAmount 
         : calculatedRefund;
@@ -623,7 +623,7 @@ function OPDRegister() {
       cleanPayload.is_refund_processed = finalRefundAmount > 0;
     }
     
-    // Remove any undefined or null values
+
     Object.keys(cleanPayload).forEach(key => {
       if (cleanPayload[key] === undefined || cleanPayload[key] === null) {
         delete cleanPayload[key];
@@ -640,10 +640,10 @@ function OPDRegister() {
         // UPDATED: Success message based on refundOnly state
         if (refreshAfterRefund) {
           message.success("Refund processed successfully without cancelling the appointment!");
-          // Set flag to refresh data after refund
+
           setRefreshAfterRefund(true);
           
-          // Update accumulated refund amounts
+
           const newAccumulatedAmounts = { ...accumulatedRefundAmounts };
           selectedServices.forEach(serviceId => {
             const newRefundAmount = serviceRefundAmounts[serviceId] || 0;
@@ -652,14 +652,14 @@ function OPDRegister() {
           });
           setAccumulatedRefundAmounts(newAccumulatedAmounts);
           
-          // Add selected services to refunded set for real-time update
+
           const newRefundedServices = new Set(refundedServices);
           selectedServices.forEach(serviceId => {
             newRefundedServices.add(serviceId);
           });
           setRefundedServices(newRefundedServices);
           
-          // Update services in real-time to reflect the refund
+
           setServices(prevServices => 
             prevServices.map(service => {
               if (selectedServices.includes(service.id)) {
@@ -667,7 +667,7 @@ function OPDRegister() {
                 const existingRefundAmount = parseFloat(service.revised_amount) || 0;
                 const totalRefundAmount = existingRefundAmount + newRefundAmount;
                 
-                // Calculate remaining amount as charge - total refunded amount
+
                 const remainingAmount = parseFloat(service.charge) - totalRefundAmount;
                 
                 return {
@@ -680,9 +680,9 @@ function OPDRegister() {
             })
           );
           
-          // Reset selection but keep modal open to show updated state
+
           setSelectedServices([]);
-          // Reset refund amounts for next operation
+
           setServiceRefundAmounts(prev => {
             const updated = { ...prev };
             selectedServices.forEach(serviceId => {
@@ -715,7 +715,7 @@ function OPDRegister() {
         setCancelStep("options");
         setSelectedServices([]);
         setRefundProcessing(false);
-        // Only close modal if not refundOnly
+
         if (!refundOnly) {
           setCancelModal(false);
           setRefundOnly(false);
@@ -727,17 +727,17 @@ function OPDRegister() {
     axios
       .get(`/apiV1/service-history/`, { params: { appointment: appointmentId } })
       .then((res) => {
-        // Add is_cancelled flag to services if not present
+
         const servicesWithStatus = res.data.map(service => ({
           ...service,
           is_cancelled: service.is_cancelled || false,
-          // Ensure revised_amount and remaining_amount are properly parsed as numbers
+
           revised_amount: service.revised_amount !== undefined ? parseFloat(service.revised_amount) : undefined,
           remaining_amount: service.remaining_amount !== undefined ? parseFloat(service.remaining_amount) : undefined,
         }));
         setServices(servicesWithStatus);
         
-        // Initialize accumulated refund amounts from service data
+
         const initialAccumulatedAmounts = {};
         servicesWithStatus.forEach(service => {
           if (service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0) {
@@ -754,18 +754,18 @@ function OPDRegister() {
   const handleOpenCancelModal = (data) => {
     setCancelModal(true);
     setSelectedAppointment(data);
-    // Always fetch fresh service data when opening the modal
+
     fetchServices(data.id);
     setCancelStep("options");
     setSelectedServices([]);
     setRefundType("with_refund");
-    // Reset refundOnly state when opening modal
+
     setRefundOnly(false);
-    // Reset refunded services set
+
     setRefundedServices(new Set());
-    // Initialize accumulated refund amounts
+
     setAccumulatedRefundAmounts({});
-    // Reset selected action
+
     setSelectedAction(null);
   };
 
@@ -774,15 +774,15 @@ function OPDRegister() {
     setCancelStep("options");
     setSelectedServices([]);
     setRefundType("with_refund");
-    // Reset refundOnly state when closing modal
+
     setRefundOnly(false);
-    // Reset refunded services set
+
     setRefundedServices(new Set());
-    // Reset selected action
+
     setSelectedAction(null);
   };
 
-  // NEW FUNCTION: Handle action selection
+
   const handleActionSelection = (action) => {
     setSelectedAction(action);
     
@@ -804,7 +804,7 @@ function OPDRegister() {
   const handleServiceSelection = (serviceId, checked) => {
     if (checked) {
       setSelectedServices([...selectedServices, serviceId]);
-      // Set default refund amount to the remaining amount for this service
+
       const service = services.find(s => s.id === serviceId);
       if (service) {
         const remainingAmount = parseFloat(service.charge) - (parseFloat(service.revised_amount) || 0);
@@ -815,7 +815,7 @@ function OPDRegister() {
       }
     } else {
       setSelectedServices(selectedServices.filter(id => id !== serviceId));
-      // Reset refund amount when deselected
+
       setServiceRefundAmounts(prev => ({
         ...prev,
         [serviceId]: 0
@@ -823,7 +823,7 @@ function OPDRegister() {
     }
   };
 
-  // NEW FUNCTION: Handle individual service refund amount change
+
   const handleServiceRefundAmountChange = (serviceId, value) => {
     setServiceRefundAmounts(prev => ({
       ...prev,
@@ -831,15 +831,15 @@ function OPDRegister() {
     }));
   };
 
-  // UPDATED FUNCTION: Calculate total refund based on individual service amounts only
+
   const calculateTotalRefund = () => {
-    // Calculate refund for selected services only using individual refund amounts
+
     return selectedServices.reduce((total, serviceId) => {
       return total + (parseFloat(serviceRefundAmounts[serviceId]) || 0);
     }, 0);
   };
 
-  // NEW FUNCTION: Calculate remaining amount for a service
+
   const calculateRemainingAmount = (service) => {
     const originalAmount = parseFloat(service.charge);
     const alreadyRefunded = parseFloat(service.revised_amount) || 0;
@@ -855,11 +855,11 @@ function OPDRegister() {
     let refundAmount = 0;
     
     if (refundType === "with_refund") {
-      // Always use the calculated refund amount since the field is now non-editable
+
       const calculatedRefund = calculateTotalRefund();
       refundAmount = calculatedRefund;
       
-      // Ensure refund amount is not negative
+
       if (refundAmount < 0) {
         refundAmount = 0;
       }
@@ -871,27 +871,27 @@ function OPDRegister() {
       appointment: selectedAppointment?.id,
       cancellation_reason: values.cancellation_reason,
       is_refund_processed: refundAmount > 0,
-      // Store the calculated amount for reference
+
       refund_amount_input: refundAmount,
     };
     
     cancelUnpaidAppointment(formValues);
   };
 
-  // NEW FUNCTION: Handle Popconfirm visibility
+
   const handlePopconfirmVisibleChange = (visible, appointmentId) => {
     setPopconfirmVisible(prev => ({
       ...prev,
       [appointmentId]: visible
     }));
     
-    // Reset form when Popconfirm closes
+
     if (!visible) {
       cancelForm.resetFields();
     }
   };
 
-  // Function to handle month download
+
   const handleMonthDownload = (monthIndex) => {
     const dateInstance = dayjs().year(selectedYear).month(monthIndex);
     const firstDayOfMonth = dateInstance.startOf("month").format("YYYY-MM-DD");
@@ -904,7 +904,7 @@ function OPDRegister() {
     });
   };
 
-  // Generate months data for the grid layout
+
   const months = [
     { name: "Jan", index: 0 },
     { name: "Feb", index: 1 },
@@ -920,7 +920,7 @@ function OPDRegister() {
     { name: "DEC", index: 11 }
   ];
 
-  // Render month card component with always visible download button
+
   const MonthCard = ({ month, index }) => {
     const monthKey = `${selectedYear}-${String(index + 1).padStart(2, '0')}`;
 
@@ -1031,7 +1031,7 @@ function OPDRegister() {
       dataIndex: "original_paid_amount",
       className: "text-center",
       render: (text, record) => {
-        // Use original_paid_amount if available, otherwise use paid_amount
+
         const amount = parseFloat(text || record?.paid_amount || 0);
         const isNegative = amount < 0;
         const displayAmount = Math.abs(amount);
@@ -1052,7 +1052,7 @@ function OPDRegister() {
       render: (data) =>
         data?.paid_amount ? (
           <Space>
-            {/* Cancel Services Button - Opens the modal for selective cancellation */}
+            {}
             <Button size="small" onClick={() => handleOpenCancelModal(data)}>
               Cancel Services
             </Button>
@@ -1088,7 +1088,7 @@ function OPDRegister() {
             </Popconfirm>
           </Space>
         ) : (
-          /* Simple Cancel Appointment Button - Direct cancellation without modal */
+          
           <Popconfirm
             title={
               <div style={{ minWidth: "300px" }}>
@@ -1187,7 +1187,7 @@ function OPDRegister() {
       ),
     });
     
-    // Add Refund Amount column for cancelled appointments
+
     columns.push({
       title: "Refund Amount",
       key: "refund_amount",
@@ -1282,7 +1282,7 @@ function OPDRegister() {
             Form 3C
           </Button>
           
-          {/* Search Bar - Only by Name */}
+          {}
           <Input
             allowClear
             value={searchValue}
@@ -1304,7 +1304,7 @@ function OPDRegister() {
             style={{ width: 300 }}
           />
           
-          {/* Clear Search Button */}
+          {}
           <Button onClick={clearSearch}>
             Clear
           </Button>
@@ -1360,7 +1360,7 @@ function OPDRegister() {
         }}
       />
       
-      {/* Updated Form 3C Modal with always visible download buttons */}
+      {}
       <Modal
         open={form3CModal}
         onCancel={() => {
@@ -1377,7 +1377,7 @@ function OPDRegister() {
         centered
       >
         <div style={{ padding: '20px 0' }}>
-          {/* Year Selection */}
+          {}
           <div style={{ 
             textAlign: 'center', 
             marginBottom: '24px',
@@ -1418,7 +1418,7 @@ function OPDRegister() {
             </div>
           </div>
 
-          {/* Months Grid */}
+          {}
           <Row gutter={[16, 16]}>
             {months.map((month, index) => (
               <Col span={8} key={month.index}>
@@ -1440,7 +1440,7 @@ function OPDRegister() {
         </div>
       </Modal>
       
-      {/* Redesigned Cancel Services Modal with Action Options First */}
+      {}
       <Modal
         open={cancelModal}
         onCancel={handleCloseCancelModal}
@@ -1610,7 +1610,7 @@ function OPDRegister() {
                 </h6>
               </div>
               
-              {/* Header for Original, Refund, and Remaining columns */}
+              {}
               {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
                 <div className="d-flex mb-2 px-3">
                   <div style={{ flex: 1 }}></div>
@@ -1626,15 +1626,15 @@ function OPDRegister() {
                 </div>
               )}
 
-              {/* Services List - ALL non-cancelled services always visible with editable refund */}
+              {}
               {availableServices.length > 0 ? (
                 availableServices.map(service => {
-                  // Check if service has been partially refunded
+
                   const hasPartialRefund = service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0;
                   const isFullyCancelled = service.is_cancelled && (!service.remaining_amount || parseFloat(service.remaining_amount) === 0);
                   const isSelected = selectedServices.includes(service.id);
                   
-                  // Use accumulated refund amount instead of just revised_amount
+
                   const accumulatedRefund = accumulatedRefundAmounts[service.id] || 0;
                   const remainingAmount = parseFloat(service.charge) - accumulatedRefund;
                   const maxRefundAmount = remainingAmount;
@@ -1685,7 +1685,7 @@ function OPDRegister() {
                             {service.description || "No description available"}
                             {hasPartialRefund && (
                               <div className="text-warning mt-1">
-                                {/* Use accumulated refund amount here */}
+                                {}
                                 ₹{accumulatedRefund} already refunded, ₹{remainingAmount.toFixed(2)} remaining
                               </div>
                             )}
@@ -1693,7 +1693,7 @@ function OPDRegister() {
                         </div>
                       </div>
                       
-                      {/* Show refund columns only for refund options */}
+                      {}
                       {(selectedAction === "refund_only" || selectedAction === "refund_and_cancel") && (
                         <div className="d-flex align-items-center">
                           <div style={{ width: '120px', textAlign: 'center' }}>
@@ -1719,7 +1719,7 @@ function OPDRegister() {
                               />
                             ) : (
                               <Text strong className="text-danger">
-                                {/* Use accumulated refund amount here */}
+                                {}
                                 ₹{accumulatedRefund}
                               </Text>
                             )}
@@ -1733,7 +1733,7 @@ function OPDRegister() {
                         </div>
                       )}
                       
-                      {/* Show only original amount for cancel without refund option */}
+                      {}
                       {selectedAction === "cancel_only" && (
                         <div className="d-flex align-items-center">
                           <div style={{ width: '120px', textAlign: 'center' }}>
@@ -1816,7 +1816,7 @@ function OPDRegister() {
                   dataSource={services.filter(s => selectedServices.includes(s.id))}
                   renderItem={service => {
                     const hasPartialRefund = service.revised_amount !== undefined && parseFloat(service.revised_amount) > 0;
-                    // Use accumulated refund amount instead of just revised_amount
+
                     const accumulatedRefund = accumulatedRefundAmounts[service.id] || 0;
                     const remainingAmount = parseFloat(service.charge) - accumulatedRefund;
                     
@@ -1907,7 +1907,7 @@ function OPDRegister() {
                     </div>
                   </Card>
                   
-                  {/* Hidden form field to store the calculated refund amount */}
+                  {}
                   <Form.Item
                     name="refund_amount_input"
                     style={{ display: 'none' }}

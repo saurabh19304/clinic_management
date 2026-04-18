@@ -52,7 +52,7 @@ const normalizePlanText = (text = "") =>
 //     price: 999,
 //     validity: "6 month",
 //     description:
-//       "Available with all features except online payment option for the patient side.",
+
 //     recommended: true,
 //   },
 //   {
@@ -61,7 +61,7 @@ const normalizePlanText = (text = "") =>
 //     price: 399,
 //     validity: "1 month",
 //     description:
-//       "Available with all features except online payment option for the patient side.",
+
 //     recommended: false,
 //   },
 // ];

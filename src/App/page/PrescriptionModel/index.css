@@ -88,7 +88,7 @@
   width: 100%;
 }
 
-/* PATIENT STRIP */
+
 
 .emr-patient-strip {
   display: flex;
@@ -201,7 +201,7 @@
   display: none;
 }
 
-/* SIDEBAR NAVIGATION */
+
 
 .sidebar-nav-container {
   width: var(--sidebar-width);
@@ -283,7 +283,7 @@
   transform: translateX(4px);
 }
 
-/* SCROLLABLE CONTENT */
+
 
 .section-container {
   scroll-margin-top: var(--spacing-4xl);
@@ -384,7 +384,7 @@
   max-height: 1000px;
 }
 
-/* MEDICINE HEADER TABLE */
+
 
 .medicine-header {
   border-collapse: separate;
@@ -408,7 +408,7 @@
   border: none;
 }
 
-/* MEDICINE FIELD ERROR */
+
 
 .medicine-field-error {
   border: 2px solid var(--color-danger-light);
@@ -422,7 +422,7 @@
   box-shadow: 0 0 0 2px var(--color-danger-soft);
 }
 
-/* MEDICAL HISTORY */
+
 
 .medical-history-card {
   background: var(--color-bg);
@@ -672,7 +672,7 @@
   border-top: 1px solid #eef2f7;
 }
 
-/* COMPLAINTS */
+
 
 .complaints-card {
   background: var(--color-bg-soft);
@@ -1792,7 +1792,7 @@
   line-height: 1.4;
 }
 
-/* CLINIC NOTES */
+
 
 .clinic-notes-section {
   background: var(--color-bg-soft);
@@ -2119,7 +2119,7 @@
   transform: none !important;
 }
 
-/* Search inputs in accordion headers */
+
 .clinic-notes-accordion-header .complaints-search-input--header,
 .clinic-notes-accordion-header .findings-search-input--header,
 .clinic-notes-accordion-header .diagnosis-search-input--header,
@@ -2295,7 +2295,7 @@
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
-/* "Most used" — Selected chip style (always blue like preview chips) */
+
 .medical-history-chip-btn.medical-history-chip-most,
 .medical-history-chip-btn.medical-history-chip-most.selected {
   background: #01549A;
@@ -2325,7 +2325,7 @@
   border-color: #013d6e;
 }
 
-/* Most Used selected chips - higher specificity to override emr-accordion-chip.selected */
+
 .emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected,
 .emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected:hover,
 .emr-accordion-chip.medical-history-chip-btn.medical-history-chip-most.selected:focus,
@@ -2695,7 +2695,7 @@
   box-sizing: border-box;
 }
 
-/* BP field takes 1.2 slots to fit dual inputs + unit + position dropdowns */
+
 .vs-form-grid > .vs-split-field--bp {
   flex: 0 1 calc(1.2 * ((100% - 40px) / 5) + 2px);
   min-width: 160px;
@@ -3000,7 +3000,7 @@
   min-height: 28px;
 }
 
-/* Custom Unit Dropdown - Purple border style */
+
 .vs-unit-dropdown .ant-select-selector {
   border: 2px solid #8b5cf6 !important;
   border-radius: 8px !important;
@@ -3022,7 +3022,7 @@
   color: #01549A !important;
 }
 
-/* Custom dropdown menu styling */
+
 .vs-unit-dropdown-menu {
   border: 2px solid #8b5cf6 !important;
   border-radius: 8px !important;
@@ -3132,7 +3132,7 @@
   color: #64748b;
 }
 
-/* Error states for vital signs fields */
+
 .vs-field-error {
   color: #ef4444;
   font-size: 12px;
@@ -3151,7 +3151,7 @@
   box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
 }
 
-/* Read-only calculated fields */
+
 .vs-split-field .vs-value-unit--calculated,
 .vs-value-unit--disabled {
   background-color: #f8fafc;
@@ -3176,7 +3176,7 @@
   font-style: italic;
 }
 
-/* Read-only date picker for auto-calculated dates */
+
 .vs-date-picker-readonly.ant-picker {
   background-color: #f8fafc;
   border-color: #e2e8f0;
@@ -3217,7 +3217,7 @@
   line-height: 1.5;
 }
 
-/* Chip-style vitals preview */
+
 .vs-collapsed-chips {
   display: flex;
   flex-wrap: wrap;
@@ -3522,7 +3522,7 @@
   font-size: 8px;
 }
 
-/* Custom small dropdown chevron icon */
+
 .vital-config-modal__select .ant-select-arrow .anticon svg {
   width: 8px;
   height: 8px;
@@ -3536,7 +3536,7 @@
   font-size: 8px;
 }
 
-/* Custom small dropdown chevron icon */
+
 .vital-config-modal__select .ant-select-arrow .anticon svg {
   width: 8px;
   height: 8px;
@@ -4242,7 +4242,7 @@
   font-size: var(--font-md);
 }
 
-/* DICTATION PARSER */
+
 .dictation-parser-wrapper-clinic {
   border: 1px solid #b6c2e2;
   border-radius: 5px;
@@ -4341,7 +4341,7 @@
   text-transform: capitalize;
 }
 
-/* MEDICINES, FOLLOWUP, DIAGNOSTIC */
+
 .emr-next-section {
   background: var(--color-bg-soft);
   border: 1px solid var(--color-gray-600);
@@ -4425,7 +4425,7 @@
   padding: 0 9px;
 }
 
-/* MEDICINES CARD */
+
 .emr-medicines-card {
   background: var(--color-bg);
   border-color: var(--color-gray-400);
@@ -4598,7 +4598,7 @@
   padding-bottom: var(--spacing-xs);
 }
 
-/* TABLE REDESIGN */
+
 .medicine-header {
   border-collapse: separate;
   border-spacing: 0 var(--spacing-md);
@@ -4886,7 +4886,7 @@
   transform: rotate(0deg);
 }
 
-/* Matching open state to prevent title shift */
+
 #medical-history.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #vital-signs.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #complaints.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
@@ -5000,7 +5000,7 @@
   padding-right: var(--spacing-sm);
 }
 
-/* ANIMATIONS */
+
 @keyframes pulse {
   0% {
     opacity: 1;
@@ -5273,7 +5273,7 @@
   color: #01549A;
 }
 
-/* Copied/Success state */
+
 .past-meds-modal__copy-btn.ant-btn.copied,
 .past-meds-modal__copy-btn.ant-btn--success {
   background: #e1fff5;
@@ -5343,7 +5343,7 @@
   text-transform: uppercase;
 }
 
-/* Prescription Preview Styles */
+
 .past-meds-modal__doctor {
   font-size: 13px;
   color: #64748b;
@@ -6097,7 +6097,7 @@
   background: #eef5ff;
 }
 
-/* UNIFIED ACCORDION SEARCH COMPONENTS */
+
 .emr-accordion-search-row {
   display: flex;
   align-items: center;
@@ -6413,12 +6413,9 @@
   color: #ffffff;
 }
 
-/* ============================================
-   VITALS COLLAPSED PREVIEW - MUST BE AT END
-   These rules override line 4938 display:none
-   ============================================ */
 
-/* Show collapsed content when accordion is closed - higher specificity */
+
+
 #vital-signs.clinic-notes-accordion:not(.is-open) > div.accordion-collapsed-content {
   display: block !important;
   width: 100% !important;
@@ -6427,23 +6424,21 @@
   opacity: 1 !important;
 }
 
-/* ============================================
-   VITALS FORM DISPLAY - ENSURE BACKEND DATA SHOWS
-   ============================================ */
 
-/* Ensure InputNumber shows values from backend without override */
+
+
 .vs-value-unit__value input {
   color: #0f172a !important;
   font-weight: 500 !important;
 }
 
-/* Ensure unit dropdown shows selected value from backend */
+
 .vs-value-unit__unit .ant-select-selection-item {
   color: #0f172a !important;
   font-weight: 500 !important;
 }
 
-/* Prevent any hidden/transparent styles on vital fields */
+
 .vs-split-field input:not(:placeholder-shown) {
   opacity: 1 !important;
   visibility: visible !important;
@@ -6598,12 +6593,9 @@
   color: #ffffff;
 }
 
-/* ============================================
-   VITALS COLLAPSED PREVIEW - MUST BE AT END
-   These rules override line 4938 display:none
-   ============================================ */
 
-/* Show collapsed content when accordion is closed - higher specificity */
+
+
 #vital-signs.clinic-notes-accordion:not(.is-open) > div.accordion-collapsed-content {
   display: block !important;
   width: 100% !important;
@@ -6612,23 +6604,21 @@
   opacity: 1 !important;
 }
 
-/* ============================================
-   VITALS FORM DISPLAY - ENSURE BACKEND DATA SHOWS
-   ============================================ */
 
-/* Ensure InputNumber shows values from backend without override */
+
+
 .vs-value-unit__value input {
   color: #0f172a !important;
   font-weight: 500 !important;
 }
 
-/* Ensure unit dropdown shows selected value from backend */
+
 .vs-value-unit__unit .ant-select-selection-item {
   color: #0f172a !important;
   font-weight: 500 !important;
 }
 
-/* Prevent any hidden/transparent styles on vital fields */
+
 .vs-split-field input:not(:placeholder-shown) {
   opacity: 1 !important;
   visibility: visible !important;

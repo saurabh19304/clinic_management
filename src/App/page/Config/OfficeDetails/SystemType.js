@@ -1,16 +1,16 @@
 // import React, { useEffect, useRef, useState } from "react";
 // import {
-//   Card,
-//   Typography,
-//   Row,
-//   Col,
-//   Button,
-//   Form,
-//   Input,
-//   Tag,
-//   Select,
-//   Checkbox,
-//   message,
+
+
+
+
+
+
+
+
+
+
+
 // } from "antd";
 // import { useNavigate } from "react-router-dom";
 // import { ArrowLeftOutlined } from "@ant-design/icons";
@@ -27,7 +27,7 @@
 //   const [typeOfSector, setTypeOfSector] = useState("government_public");
 //   const [id] = useState(
 //     JSON.parse(localStorage.getItem("selectedDoctorDetails"))?.id
-//   );
+
 //   const [submitLoading, setSubmitLoading] = useState(false);
 //   const [isPrefillSystemType, setIsPrefillSystemType] = useState(false);
 //   const [systemTypeID, setSystemTypeID] = useState("");
@@ -85,9 +85,9 @@
 
 //   const getSystemTypeData = () => {
 //     setLoading(true);
-//     axios
-//       .get(`/apiV1/type-of-ownership/`)
-//       .then((res) => {
+
+
+
 //         if (res.status === 200) {
 //           setTypeOfSector(res?.data[0]?.type_of_ownership);
 //           prefillFormData(res?.data[0]);
@@ -95,42 +95,42 @@
 //           setSystemTypeID(res?.data[0]?.id);
 //         }
 //       })
-//       .catch((error) => console.log(error))
-//       .finally(() => {
+
+
 //         setLoading(false);
 //       });
 //   };
 
 //   const getSystemOfMedicineData = () => {
 //     setLoading(true);
-//     axios
-//       .get(`/apiV1/system-of-medicine/`)
-//       .then((res) => {
+
+
+
 //         if (res.status === 200 && res?.data?.length > 0) {
 //           prefillMedicineData(res?.data[0]);
 //           setMedicineID(res?.data[0]?.id);
 //           setIsPrefillMedicine(true);
 //         }
 //       })
-//       .catch((error) => console.log(error))
-//       .finally(() => {
+
+
 //         setLoading(false);
 //       });
 //   };
 
 //   const getClinicalServicesData = () => {
 //     setLoading(true);
-//     axios
-//       .get(`/apiV1/clinical-services/`)
-//       .then((res) => {
+
+
+
 //         if (res.status === 200 && res?.data?.length > 0) {
 //           prefillSpecialtyData(res?.data[0]);
 //           setSPecialtyID(res?.data[0]?.id);
 //           setIsPrefillSpecialty(true);
 //         }
 //       })
-//       .catch((error) => console.log(error))
-//       .finally(() => {
+
+
 //         setLoading(false);
 //       });
 //   };
@@ -194,7 +194,7 @@
 //     if (isPrefillSystemType && systemTypeID) {
 //       promises.push(
 //         axios.put(`/apiV1/type-of-ownership/${systemTypeID}/`, obj1)
-//       );
+
 //     } else {
 //       promises.push(axios.post(`/apiV1/type-of-ownership/`, obj1));
 //     }
@@ -202,7 +202,7 @@
 //     if (isPrefillMedicine && medicineID) {
 //       promises.push(
 //         axios.put(`/apiV1/system-of-medicine/${medicineID}/`, obj2)
-//       );
+
 //     } else {
 //       promises.push(axios.post(`/apiV1/system-of-medicine/`, obj2));
 //     }
@@ -210,21 +210,21 @@
 //     if (isPrefillSpecialty) {
 //       promises.push(
 //         axios.put(`/apiV1/clinical-services/${specialtyID}/`, obj3)
-//       );
+
 //     } else {
 //       promises.push(axios.post(`/apiV1/clinical-services/`, obj3));
 //     }
 
 //     Promise.all(promises)
-//       .then(() => {
+
 //         getSystemTypeData();
 //         getSystemOfMedicineData();
 //         getClinicalServicesData();
-//             // message.success("Successfully Submitted");
+
 //         navigate('/config/office-details', { state: "4" });
 //       })
-//       .catch((error) => console.log(error))
-//       .finally(() => {
+
+
 //         setSubmitLoading(false);
 //       });
 //   };
@@ -264,85 +264,85 @@
 //     <Select.Option key={each.id} value={each?.value}>
 //       {each?.name}
 //     </Select.Option>
-//   ));
+
 
 //   const privateSectorOptions = privateSectorList?.map((each) => (
 //     <Select.Option key={each.id} value={each?.value}>
 //       {each?.name}
 //     </Select.Option>
-//   ));
+
 
 //   const governmentSectorOptions = governmentSectorList?.map((each) => (
 //     <Select.Option key={each.id} value={each?.value}>
 //       {each?.name}
 //     </Select.Option>
-//   ));
+
 
 //   const clinicalServicesOptions = clinicalServicesList?.map((each) => (
 //     <Select.Option key={each.id} value={each?.value}>
 //       {each?.name}
 //     </Select.Option>
-//   ));
+
 
 //   return (
-//     <>
+
 //       <Row className="m-3">
 //         <Col xs={22} sm={22} md={18}>
 //           <Title level={3}>System Type</Title>
 //         </Col>
 //         <Col xs={2} sm={2} md={6} className="d-flex justify-content-end">
-//           <Button
+
 //             className="ml-4 my-2"
 //             type={"primary"}
 //             onClick={() => {
 //               navigate("/config/office-details", { state: "4" });
 //             }}
-//           >
+
 //             <ArrowLeftOutlined />
 //           </Button>
 //         </Col>
 //       </Row>
-//       <Card
+
 //         className="m-4"
 //         loading={loading}
 //         style={{ backgroundColor: "#FAFAFA" }}
-//       >
+
 //         <Form form={form} id="form" layout="vertical" onFinish={handleSubmit}>
 //           <Row gutter={12}>
 //             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item
+
 //                 name={"type_of_ownership"}
 //                 label="Type of ownership"
 //                 rules={[{ required: true, message: "Please select ownership" }]}
-//               >
-//                 <Select
-//                   allowClear
+
+
+
 //                   placeholder={"Select Ownership"}
 //                   onChange={handleOwnershipChange}
-//                 >
+
 //                   {ownershipOptions}
 //                 </Select>
 //               </Form.Item>
 //             </Col>
 
 //             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item
+
 //                 name={"sector"}
 //                 label="Select Sector"
 //                 rules={[{ required: true, message: "Please select sector" }]}
-//               >
+
 //                 <Select allowClear placeholder={"Select Sector"}>
 //                   {typeOfSector === "government_public"
-//                     ? governmentSectorOptions
-//                     : typeOfSector === "private"
-//                     ? privateSectorOptions
+
+
+
 //                     : []}
 //                 </Select>
 //               </Form.Item>
 //             </Col>
 
 //             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item
+
 //                 name={"clinical_service"}
 //                 label="Clinical Services"
 //                 rules={[
@@ -351,7 +351,7 @@
 //                     message: "Please select clinical services",
 //                   },
 //                 ]}
-//               >
+
 //                 <Select allowClear placeholder={"Select Clinical Services"}>
 //                   {clinicalServicesOptions}
 //                 </Select>
@@ -360,7 +360,7 @@
 //           </Row>
 //           <Row gutter={18}>
 //             <Col span={24} style={{ marginTop: "10px" }}>
-//               <Form.Item
+
 //                 name={"medicine"}
 //                 label="System of Medicine"
 //                 rules={[
@@ -369,7 +369,7 @@
 //                     message: "Please select at least one system of medicine",
 //                   },
 //                 ]}
-//               >
+
 //                 <Checkbox.Group options={medicineOptions} onChange={onChange} />
 //               </Form.Item>
 //             </Col>
@@ -380,15 +380,15 @@
 //                 <Input ref={inputRef} placeholder="Add Specialty" />
 //               </Form.Item>
 //             </Col>
-//             <Col
+
 //               xs={8}
 //               sm={4}
 //               md={4}
 //               lg={2}
 //               xl={2}
 //               style={{ display: "flex", alignItems: "center" }}
-//             >
-//               <Button
+
+
 //                 size="medium"
 //                 type="primary"
 //                 onClick={() => {
@@ -399,11 +399,11 @@
 //                     message.error("Please enter a specialty.");
 //                   }
 //                 }}
-//               >
-//                 Add
+
+
 //               </Button>
 //             </Col>
-//             <Col
+
 //               span={24}
 //               title="Specialty List"
 //               style={{
@@ -414,19 +414,19 @@
 //                 borderRadius: "5px",
 //                 marginTop: "5px",
 //               }}
-//             >
+
 //               {specialtyList?.length > 0 &&
 //                 specialtyList.map((each) => (
-//                   <Tag
+
 //                     color="geekblue"
 //                     key={each}
-//                     closable
+
 //                     style={{ overflow: "hidden" }}
 //                     onClose={(e) => {
 //                       e.preventDefault();
 //                       handleRemoveSpecialty(each);
 //                     }}
-//                   >
+
 //                     {each}
 //                   </Tag>
 //                 ))}
@@ -435,20 +435,20 @@
 
 //           <div className="d-flex justify-content-end mt-4">
 //             <Form.Item>
-//               <Button
+
 //                 type="primary"
 //                 htmlType="submit"
 //                 form={"form"}
 //                 loading={submitLoading}
-//               >
-//                 Submit
+
+
 //               </Button>
 //             </Form.Item>
 //           </div>
 //         </Form>
 //       </Card>
-//     </>
-//   );
+
+
 // };
 // export default SystemType;
 
@@ -644,7 +644,7 @@ const SystemType = () => {
     const { type_of_ownership, sector, medicine, clinical_service } =
       form.getFieldsValue();
 
-    // Fixed object structure to match API response
+
     let obj1 = { type_of_ownership };
     if (type_of_ownership === 'government_public') {
       obj1.goverment_public = sector; // Note: Using the API's field name with typo

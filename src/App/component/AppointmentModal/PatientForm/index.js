@@ -103,7 +103,7 @@ export default function PatientForm({
     );
   };
 
-  // Function to split full name into first, middle, and last name
+
   const splitFullName = (fullName) => {
     if (!fullName || typeof fullName !== 'string') {
       return { first_name: '', middle_name: '', last_name: '' };
@@ -117,21 +117,21 @@ export default function PatientForm({
     }
     
     if (nameParts.length === 1) {
-      // Only one word - put it in first name
+
       return {
         first_name: nameParts[0].toUpperCase(),
         middle_name: '',
         last_name: ''
       };
     } else if (nameParts.length === 2) {
-      // Two words - first and last name
+
       return {
         first_name: nameParts[0].toUpperCase(),
         middle_name: '',
         last_name: nameParts[1].toUpperCase()
       };
     } else {
-      // Three or more words - first, middle (all middle words), and last name
+
       const first_name = nameParts[0].toUpperCase();
       const last_name = nameParts[nameParts.length - 1].toUpperCase();
       const middle_name = nameParts.slice(1, nameParts.length - 1).join(' ').toUpperCase();
@@ -144,15 +144,15 @@ export default function PatientForm({
     }
   };
 
-  // Function to disable future dates in the DatePicker
+
   const disableFutureDates = (current) => {
-    // Get today's date at the start of the day (midnight)
+
     const today = dayjs().startOf('day');
-    // Disable any date that is after today
+
     return current && current > today;
   };
 
-  // Calculate age from date of birth
+
   const calculateAge = (dob) => {
     if (!dob) {
       setCalculatedAge(null);
@@ -225,7 +225,7 @@ export default function PatientForm({
       dob: values.dob ? dayjs(values.dob).format("YYYY-MM-DD") : null,
       // Ensure age is a number
       age: values.age ? parseFloat(values.age) : 0,
-      // Include additional_contact in payload
+
       additional_contact: values.additional_contact || null,
     };
     var formData = new FormData();
@@ -258,7 +258,7 @@ export default function PatientForm({
     // Check if we have at least one search parameter
     if (searchContact?.length > 0 || searchName?.length > 0 || searchUhid?.length > 0) {
       setPatientLoading(true);
-      // Build the search parameters based on what's provided
+
       const searchParams = {};
       
       if (searchContact?.length > 0) {
@@ -314,7 +314,7 @@ export default function PatientForm({
     }
   }, [searchName]);
 
-  // New useEffect for UHID search
+
   useEffect(() => {
     if (searchUhid?.length > 0) {
       const timeoutId = setTimeout(() => {
@@ -342,7 +342,7 @@ export default function PatientForm({
     fetchCities();
   }, []);
 
-  // Initialize form with age set to 0
+
   useEffect(() => {
     formRef.setFieldsValue({ age: 0 });
   }, [formRef]);
@@ -578,7 +578,7 @@ export default function PatientForm({
                 </Col>
                 
                 <Col xs={24} sm={12} md={8}>
-                  {/* Hidden field for form validation and submission */}
+                  {}
                   <Form.Item
                     name="age"
                     rules={[
@@ -1035,7 +1035,7 @@ export default function PatientForm({
                       onClick={(e) => {
                         e.preventDefault();
                         setNewPatientForm(true);
-                        // Split the full name into first, middle, and last name components
+
                         const nameComponents = splitFullName(searchName);
                         
                         // Set form values with split name components
@@ -1064,7 +1064,7 @@ export default function PatientForm({
                 onClick={(e) => {
                   e.preventDefault();
                   setNewPatientForm(true);
-                  // Split the full name into first, middle, and last name components
+
                   const nameComponents = splitFullName(searchName);
                   
                   // Set form values with split name components
@@ -1355,7 +1355,7 @@ export default function PatientForm({
           font-size: 12px;
         }
         
-        /* Mobile responsive styles */
+        
         @media (max-width: 576px) {
           .mobile-card-title {
             font-size: 14px;

@@ -52,7 +52,7 @@ const ImageCanvas = () => {
     patientList,
   } = location.state || {};
 
-  // Responsive State
+
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   const localPencilStrokeWidth = localStorage.getItem("pencilStrokeWidth");
@@ -61,7 +61,7 @@ const ImageCanvas = () => {
   const canvasRef = useRef(null);
   const canvasContainerRef = useRef(null);
 
-  // Camera refs
+
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
@@ -80,7 +80,7 @@ const ImageCanvas = () => {
   const [eraserStrokeWidth, setEraserStrokeWidth] = useState(
     localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
   );
-  const [baseEraserStrokeWidth, setBaseEraserStrokeWidth] = useState(
+  const [_baseEraserStrokeWidth, setBaseEraserStrokeWidth] = useState(
     localEraserStrokeWidth ? Number(localEraserStrokeWidth) : 15
   );
   const [selectedTool, setSelectedTool] = useState("pointer");
@@ -100,12 +100,12 @@ const ImageCanvas = () => {
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
   const [dpr, setDpr] = useState(window.devicePixelRatio || 1);
 
-  // Camera State
+
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const [capturedImage, setCapturedImage] = useState(null);
   const [facingMode, setFacingMode] = useState('environment');
 
-  // Pinch zoom state
+
   const [isPinching, setIsPinching] = useState(false);
   const [initialPinchDistance, setInitialPinchDistance] = useState(null);
   const [initialZoomScale, setInitialZoomScale] = useState(1);
@@ -149,7 +149,7 @@ const ImageCanvas = () => {
   const dataValue = useData();
   const { selectedDoctor } = dataValue?.dataState;
 
-  // Handle Window Resize for Responsiveness
+
   useEffect(() => {
     const handleResize = () => {
       const mobileView = window.innerWidth < 768;
@@ -161,7 +161,7 @@ const ImageCanvas = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // --- Camera Functions ---
+
   const startCamera = async () => {
     try {
       const constraints = {
@@ -285,7 +285,7 @@ const ImageCanvas = () => {
     return false;
   };
 
-  // Compute a scaling factor (fitScale) dynamically based on layout
+
   useEffect(() => {
     const calculateFitScale = () => {
       if (imageDimensions.width && imageDimensions.height) {
@@ -293,7 +293,7 @@ const ImageCanvas = () => {
         const leftToolbarWidth = isMobile ? 0 : 96; 
         const bottomToolbarHeight = isMobile ? 70 : 0;
         
-        // Header height approx
+
         const headerHeight = 80; 
 
         const availableWidth = window.innerWidth - leftToolbarWidth - 20;
@@ -309,13 +309,13 @@ const ImageCanvas = () => {
       }
     };
 
-    // Recalculate on resize, image load, or mobile/desktop switch
+
     calculateFitScale();
     window.addEventListener("resize", calculateFitScale);
     return () => window.removeEventListener("resize", calculateFitScale);
   }, [imageDimensions, isMobile]);
 
-  // Draw the image on the canvas
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (
@@ -360,7 +360,7 @@ const ImageCanvas = () => {
     }
   }, [fitScale, imageDimensions, imageUrl, dpr]);
 
-  const deleteImage = () => {
+  const _deleteImage = () => {
     setImageUrl(null);
     const canvas = canvasRef.current;
     if (canvas) {
@@ -534,7 +534,7 @@ const ImageCanvas = () => {
         const newZoomScale = Math.max(0.3, Math.min(3, initialZoomScale * scaleFactor));
 
         const canvasContainer = canvasContainerRef.current;
-        const containerRect = canvasContainer.getBoundingClientRect();
+        const _containerRect = canvasContainer.getBoundingClientRect();
 
         const offsetX = canvasOffset.x + (pinchCenter.x - center.x) / zoomScale;
         const offsetY = canvasOffset.y + (pinchCenter.y - center.y) / zoomScale;
@@ -731,7 +731,7 @@ const ImageCanvas = () => {
           "Content-Type": "multipart/form-data",
         },
       })
-      .then((res) => {
+      .then((_res) => {
         message.success("Prescription Created Successfully!");
         return axios.put(`/apiV1/appointment/${appointment_id}/`, {
           is_prescription_generated: true,
@@ -867,9 +867,9 @@ const ImageCanvas = () => {
     );
   };
 
-  // --- Styles for Responsive Layout ---
+
   
-  // Desktop Sidebar Styles
+
   const sidebarStyle = {
     width: "80px",
     backgroundColor: "#f9f9f9",
@@ -887,7 +887,7 @@ const ImageCanvas = () => {
     overflowY: "auto",
   };
 
-  // Mobile Bottom Bar Styles
+
   const mobileBottomBarStyle = {
     position: "fixed",
     bottom: 0,
@@ -905,7 +905,7 @@ const ImageCanvas = () => {
     zIndex: 1000,
     overflowX: "auto", // Allow horizontal scroll
     overflowY: "hidden",
-    // Hide scrollbar
+
     scrollbarWidth: "none", 
     msOverflowStyle: "none",
   };
@@ -922,7 +922,7 @@ const ImageCanvas = () => {
       }}
       className="canvas-tools-container"
     >
-      {/* --- DESKTOP SIDEBAR --- */}
+      {}
       {!isMobile && (
         <div style={sidebarStyle} className="left-toolbar">
           <Button
@@ -1003,10 +1003,10 @@ const ImageCanvas = () => {
         </div>
       )}
 
-      {/* --- MAIN CONTENT AREA (Canvas) --- */}
+      {}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
         
-        {/* Header */}
+        {}
         <div style={{ 
             display: "flex", 
             justifyContent: isMobile ? "center" : "space-between", 
@@ -1053,7 +1053,7 @@ const ImageCanvas = () => {
           </div>
         </div>
 
-        {/* Canvas Container */}
+        {}
         <div
           ref={canvasContainerRef}
           className="canvas-container"
@@ -1120,7 +1120,7 @@ const ImageCanvas = () => {
       {/* --- MOBILE BOTTOM TOOLBAR --- */}
       {isMobile && (
         <div style={mobileBottomBarStyle}>
-          {/* Tool Buttons */}
+          {}
           <Button
             type={selectedTool === "pointer" ? "primary" : "default"}
             size="large"
@@ -1170,7 +1170,7 @@ const ImageCanvas = () => {
             />
           </div>
 
-          {/* Actions */}
+          {}
           <Popover content={strokeWidthMenu} trigger="click" placement="top">
             <Button size="large" icon={<i className="fas fa-sliders-h"></i>} disabled={!imageUrl} style={{ flexShrink: 0 }} />
           </Popover>
@@ -1178,11 +1178,11 @@ const ImageCanvas = () => {
           <Button size="large" icon={<UndoOutlined />} onClick={undo} disabled={!imageUrl || history.length < 1} style={{ flexShrink: 0 }} />
           <Button size="large" icon={<DeleteOutlined />} onClick={clearDrawing} disabled={!imageUrl} style={{ flexShrink: 0 }} />
           
-          {/* Camera & Print */}
+          {}
           <Button size="large" icon={<CameraOutlined />} onClick={openCameraModal} style={{ flexShrink: 0 }} />
           <Button size="large" icon={<PrinterOutlined />} onClick={printCanvas} disabled={!imageUrl} style={{ flexShrink: 0 }} />
           
-          {/* Digitize Handwriting to Text */}
+          {}
           <Button
             type="primary"
             size="large"
@@ -1193,7 +1193,7 @@ const ImageCanvas = () => {
             style={{ flexShrink: 0, backgroundColor: "#28a745", borderColor: "#28a745" }}
           />
           
-          {/* Patient List Toggle (Unified in toolbar) */}
+          {}
           <Button 
             type="primary" 
             icon={<UnorderedListOutlined />} 
@@ -1203,7 +1203,7 @@ const ImageCanvas = () => {
         </div>
       )}
 
-      {/* Camera Modal */}
+      {}
       <Modal
         title="Capture Prescription"
         open={isCameraModalOpen}

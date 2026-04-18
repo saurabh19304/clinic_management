@@ -11,10 +11,18 @@ const COMPLAINT_GROUPS_BASE = '/apiV1/complaint-groups/';
 export async function getComplaints(doctor) {
   if (!doctor) return [];
   try {
+    console.log(`[Complaints] Fetching for doctor: ${doctor}`);
     const { data } = await axios.get(COMPLAINTS_BASE, { params: { doctor } });
-    return Array.isArray(data) ? data : (data?.complaints || []);
+    console.log(`[Complaints] Raw response:`, data);
+    const complaints = Array.isArray(data) ? data : (data?.complaints || []);
+    if (complaints.length === 0) {
+      console.warn(`[Complaints] ⚠️ EMPTY: Backend returned 0 complaints for doctor ${doctor}. Database table may be empty.`);
+    } else {
+      console.log(`[Complaints] Parsed ${complaints.length} complaints:`, complaints);
+    }
+    return complaints;
   } catch (err) {
-    console.error('Error fetching complaints:', err);
+    console.error('[Complaints] Error fetching complaints:', err);
     return [];
   }
 }
@@ -27,10 +35,18 @@ export async function getComplaints(doctor) {
 export async function getComplaintGroups(doctor) {
   if (!doctor) return [];
   try {
+    console.log(`[Complaints] Fetching groups for doctor: ${doctor}`);
     const { data } = await axios.get(COMPLAINT_GROUPS_BASE, { params: { doctor } });
-    return Array.isArray(data) ? data : (data?.groups || []);
+    console.log(`[Complaints] Groups raw response:`, data);
+    const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Complaints] ⚠️ EMPTY: Backend returned 0 complaint groups for doctor ${doctor}. Database table may be empty.`);
+    } else {
+      console.log(`[Complaints] Parsed ${groups.length} groups:`, groups);
+    }
+    return groups;
   } catch (err) {
-    console.error('Error fetching complaint groups:', err);
+    console.error('[Complaints] Error fetching complaint groups:', err);
     return [];
   }
 }
@@ -46,7 +62,7 @@ export async function createComplaintGroup(doctor, group) {
     throw new Error('Doctor ID and group name are required');
   }
   try {
-    const { data } = await axios.post(COMPLAINT_GROUPS_BASE, {
+    const { data } = await axios.post(`${COMPLAINT_GROUPS_BASE}create/`, {
       ...group,
       doctor
     });

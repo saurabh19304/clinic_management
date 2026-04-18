@@ -230,7 +230,7 @@ export default function AppointmentForm({
     }
   }, [selectedDoctor]);
 
-  // Cleanup search timeout and abort pending requests on unmount
+
   useEffect(() => {
     return () => {
       if (searchTimeout) {
@@ -262,9 +262,9 @@ export default function AppointmentForm({
         let slotsData = [];
         let equeueData = [];
 
-        // Check if response is an array or an object with appointment_type
+
         if (Array.isArray(response)) {
-          // If it's an array, it might contain both slot and queue data
+
           slotsData =
             response.find((item) => item.appointment_type === 'SLOT')?.data ||
             [];
@@ -278,15 +278,15 @@ export default function AppointmentForm({
           hasSlots = slotsData.length > 0;
           hasEqueue = equeueData.length > 0;
 
-          // Extract unique dates from slots
+
           const dates = [...new Set(slotsData.map((slot) => slot.date))].sort();
           setAvailableDates(dates);
 
-          // Set first available date as selected by default
+
           if (dates.length > 0) {
             setSelectedDate(dates[0]);
 
-            // Auto-select the next available slot for the first date
+
             const firstDateSlots = slotsData.filter(
               (slot) => slot.date === dates[0],
             );
@@ -299,32 +299,32 @@ export default function AppointmentForm({
             }
           }
 
-          // Set first equeue as selected by default
+
           if (equeueData.length > 0) {
             setSelectedEqueue(equeueData[0].id);
-            // Check for time warning for the first equeue
+
             setTimeWarning(checkTimeWarning(equeueData[0]));
-            // Check if clinic is closed for the first equeue
+
             setClinicClosedWarning(checkClinicClosed(equeueData[0]));
           }
         } else if (response && response.appointment_type) {
-          // If it's a single object with appointment_type
+
           if (response.appointment_type === 'SLOT') {
             slotsData = response.data || [];
             setSlotsData(slotsData);
             hasSlots = slotsData.length > 0;
 
-            // Extract unique dates from slots
+
             const dates = [
               ...new Set(slotsData.map((slot) => slot.date)),
             ].sort();
             setAvailableDates(dates);
 
-            // Set first available date as selected by default
+
             if (dates.length > 0) {
               setSelectedDate(dates[0]);
 
-              // Auto-select the next available slot for the first date
+
               const firstDateSlots = slotsData.filter(
                 (slot) => slot.date === dates[0],
               );
@@ -341,28 +341,28 @@ export default function AppointmentForm({
             setEqueueData(equeueData);
             hasEqueue = equeueData.length > 0;
 
-            // Set first equeue as selected by default
+
             if (equeueData.length > 0) {
               setSelectedEqueue(equeueData[0].id);
-              // Check for time warning for the first equeue
+
               setTimeWarning(checkTimeWarning(equeueData[0]));
-              // Check if clinic is closed for the first equeue
+
               setClinicClosedWarning(checkClinicClosed(equeueData[0]));
             }
           }
         }
 
-        // Automatically set booking type based on available data
+
         if (hasSlots && !hasEqueue) {
           setBookingType('slot');
         } else if (!hasSlots && hasEqueue) {
           setBookingType('equeue');
         } else if (hasSlots && hasEqueue) {
-          // If both are available, prioritize slots
+
           setBookingType('slot');
         }
 
-        // Update the last fetched time
+
         dataValue.dispatch({
           type: 'SET_STATE',
           payload: {
@@ -384,11 +384,11 @@ export default function AppointmentForm({
       });
   };
 
-  // Handle date selection - auto-select next available slot for the new date
+
   const handleDateChange = (newDate) => {
     setSelectedDate(newDate);
 
-    // Auto-select the next available slot for the new date
+
     if (newDate && slotsData.length > 0) {
       const dateSlots = slotsData.filter((slot) => slot.date === newDate);
       const nextSlotId = selectNextAvailableSlot(dateSlots, newDate);
@@ -400,7 +400,7 @@ export default function AppointmentForm({
     }
   };
 
-  // Handle equeue selection - check for time warning
+
   const handleEqueueSelection = (equeueId) => {
     const selectedEqueueData = equeueData.find((item) => item.id === equeueId);
 
@@ -409,7 +409,7 @@ export default function AppointmentForm({
     setClinicClosedWarning(checkClinicClosed(selectedEqueueData));
   };
 
-  // Group slots by date
+
   const groupSlotsByDate = () => {
     const grouped = {};
     slotsData.forEach((slot) => {
@@ -421,7 +421,7 @@ export default function AppointmentForm({
     return grouped;
   };
 
-  // Group slots by time of day (morning, afternoon, evening, night)
+
   const groupSlotsByTimeOfDay = (slots) => {
     const morning = [];
     const afternoon = [];
@@ -438,7 +438,7 @@ export default function AppointmentForm({
       } else if (hour >= 17 && hour < 21) {
         evening.push(slot);
       } else {
-        // Night slots: 21:00-23:59 and 00:00-05:00
+
         night.push(slot);
       }
     });
@@ -446,12 +446,12 @@ export default function AppointmentForm({
     return { morning, afternoon, evening, night };
   };
 
-  // Format time for display
+
   const formatTime = (timeString) => {
     return dayjs(timeString, 'HH:mm:ss').format('hh:mm A');
   };
 
-  // Get today and tomorrow dates if they have available slots
+
   const getQuickDates = () => {
     const today = dayjs().format('YYYY-MM-DD');
     const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD');
@@ -474,7 +474,7 @@ export default function AppointmentForm({
     return quickDates;
   };
 
-  // Handle date selection from calendar
+
   const handleCalendarSelect = (date) => {
     if (date) {
       const formattedDate = date.format('YYYY-MM-DD');
@@ -482,7 +482,7 @@ export default function AppointmentForm({
     }
   };
 
-  // Apply selected date from calendar
+
   const handleApplyDate = () => {
     if (tempSelectedDate) {
       handleDateChange(tempSelectedDate);
@@ -491,22 +491,22 @@ export default function AppointmentForm({
     setTempSelectedDate(null);
   };
 
-  // Cancel calendar selection
+
   const handleCancelCalendar = () => {
     setCalendarVisible(false);
     setTempSelectedDate(null);
   };
 
-  // Fetch symptoms from API with request cancellation
+
   const fetchSymptoms = (searchTerm = '') => {
     if (!selectedDoctor?.registration?.doctor) return;
 
-    // Cancel previous request if exists
+
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
 
-    // Create new abort controller for this request
+
     abortControllerRef.current = new AbortController();
 
     setSymptomsLoading(true);
@@ -524,7 +524,7 @@ export default function AppointmentForm({
         setSymptoms(res?.data || []);
       })
       .catch((err) => {
-        // Don't show error for aborted requests
+
         if (axios.isCancel?.(err) || err.name === 'AbortError') {
           return;
         }
@@ -539,7 +539,7 @@ export default function AppointmentForm({
       });
   };
 
-  // Add new symptom to catalog
+
   const addNewSymptom = async (symptomText) => {
     try {
       const payload = {
@@ -553,7 +553,7 @@ export default function AppointmentForm({
 
       if (response.data) {
         message.success('New symptom added successfully!');
-        // Refresh symptoms list to include the new one
+
         fetchSymptoms();
         return response.data;
       }
@@ -567,7 +567,7 @@ export default function AppointmentForm({
     }
   };
 
-  // Handle search with debounce
+
   const handleSearch = (value) => {
     if (searchTimeout) {
       clearTimeout(searchTimeout);
@@ -580,7 +580,7 @@ export default function AppointmentForm({
     setSearchTimeout(timeout);
   };
 
-  // Handle custom symptom input
+
   const handleInputConfirm = async () => {
     if (
       inputValue &&
@@ -588,17 +588,17 @@ export default function AppointmentForm({
       !customSymptoms.includes(inputValue)
     ) {
       try {
-        // Add the new symptom to the backend
+
         const newSymptom = await addNewSymptom(inputValue);
 
-        // Set the form value
+
         form.setFieldValue('other_reason', inputValue);
 
-        // Close input
+
         setInputVisible(false);
         setInputValue('');
       } catch (error) {
-        // If adding fails, still allow the custom symptom locally
+
         setCustomSymptoms([...customSymptoms, inputValue]);
         form.setFieldValue('other_reason', inputValue);
         setInputVisible(false);
@@ -619,19 +619,19 @@ export default function AppointmentForm({
     }, 100);
   };
 
-  // Alternative solution using mode="tags" - simpler approach
+
   const handleSelectChange = async (value) => {
     if (
       value &&
       !symptoms.find((s) => s.symptomes === value) &&
       !defaultOptions.find((o) => o.symptomes === value)
     ) {
-      // This is a custom value not in the options
+
       try {
         await addNewSymptom(value);
         form.setFieldValue('other_reason', value);
       } catch (error) {
-        // Even if API fails, keep the value in the form
+
         form.setFieldValue('other_reason', value);
       }
     }
@@ -644,7 +644,7 @@ export default function AppointmentForm({
     reasonSelectRef.current?.blur?.();
   };
 
-  // Refresh equeue data using the new unified API
+
   const refreshEqueueData = () => {
     if (!selectedDoctor?.registration?.doctor || !selectedBranch) return;
 
@@ -660,37 +660,37 @@ export default function AppointmentForm({
       .then((res) => {
         const response = res?.data;
 
-        // Check if response is an array or an object with appointment_type
+
         if (Array.isArray(response)) {
-          // If it's an array, find the queue data
+
           const equeueData =
             response.find((item) => item.appointment_type === 'QUEUE')?.data ||
             [];
           setEqueueData(equeueData);
 
-          // Set first equeue as selected by default
+
           if (equeueData.length > 0) {
             setSelectedEqueue(equeueData[0].id);
-            // Check for time warning for the first equeue
+
             setTimeWarning(checkTimeWarning(equeueData[0]));
-            // Check if clinic is closed for the first equeue
+
             setClinicClosedWarning(checkClinicClosed(equeueData[0]));
           }
         } else if (response && response.appointment_type === 'QUEUE') {
-          // If it's a single object with appointment_type
+
           setEqueueData(response.data || []);
 
-          // Set first equeue as selected by default
+
           if (response.data.length > 0) {
             setSelectedEqueue(response.data[0].id);
-            // Check for time warning for the first equeue
+
             setTimeWarning(checkTimeWarning(response.data[0]));
-            // Check if clinic is closed for the first equeue
+
             setClinicClosedWarning(checkClinicClosed(response.data[0]));
           }
         }
 
-        // Update the last fetched time
+
         dataValue.dispatch({
           type: 'SET_STATE',
           payload: {
@@ -714,47 +714,47 @@ export default function AppointmentForm({
   const formatExpectedTime = (expectedTime, date) => {
     if (!expectedTime || !date) return 'N/A';
 
-    // Create a proper datetime object by combining date and time
+
     const appointmentDate = dayjs(date);
     const time = dayjs(expectedTime, 'HH:mm:ss');
 
-    // Create a full datetime by combining the appointment date with the expected time
+
     let expectedDateTime = appointmentDate
       .hour(time.hour())
       .minute(time.minute())
       .second(time.second());
 
-    // Check if this is today
+
     const isToday = isSame(appointmentDate, 'day');
 
-    // Handle special case for times before 8 AM (likely next day) or after 8 PM
+
     if (time.hour() < 8 || time.hour() >= 20) {
-      // If it's before 8 AM, it's likely the next day
+
       if (time.hour() < 8) {
         expectedDateTime = expectedDateTime.add(1, 'day');
       }
 
-      // Return the formatted time with proper AM/PM
+
       return expectedDateTime.format('hh:mm A');
     }
 
-    // If it's today and the expected time has already passed, use current time
+
     if (isToday && isAfter(expectedDateTime)) {
       return format('hh:mm A');
     }
 
-    // Otherwise, return the formatted expected time
+
     return expectedDateTime.format('hh:mm A');
   };
 
-  // Fetch appointment data for printing with improved retry logic
+
   const fetchAppointmentData = async (appointmentId, patientId, doctorId) => {
     try {
       const today = dayjs().format('YYYY-MM-DD');
 
-      // Try multiple times with increasing delays
+
       for (let attempt = 0; attempt < 5; attempt++) {
-        // Exponential backoff: 0.5s, 1s, 2s, 4s, 8s
+
         const delay = Math.pow(2, attempt - 1) * 1000;
 
         if (attempt > 0) {
@@ -770,17 +770,17 @@ export default function AppointmentForm({
 
         const allAppointments = response.data;
 
-        // Find the appointment with matching ID
+
         let appointment = null;
 
-        // All appointments (both equeue and slot) are in the equeue array
+
         if (allAppointments.equeue) {
-          // First try to find by exact ID
+
           appointment = allAppointments.equeue.find(
             (apt) => apt.id === appointmentId,
           );
 
-          // If not found by ID, try to find by patient and doctor combination
+
           if (!appointment && patientId && doctorId) {
             appointment = allAppointments.equeue.find(
               (apt) =>
@@ -798,7 +798,7 @@ export default function AppointmentForm({
         }
       }
 
-      // If we've exhausted all retries and still haven't found the appointment
+
       console.log('Appointment not found after retries, using fallback data');
       return null;
     } catch (error) {
@@ -811,7 +811,7 @@ export default function AppointmentForm({
     }
   };
 
-  // Handle print button click
+
   const handlePrint = () => {
     form.validateFields().then((values) => {
       if (
@@ -836,9 +836,9 @@ export default function AppointmentForm({
 
       setPrintLoading(true);
 
-      // Different API endpoints and payloads for different booking types
+
       if (bookingType === 'slot') {
-        // Use the specific slot booking endpoint
+
         const slotPayload = {
           slot_id: selectedSlot,
           doctor: selectedDoctor?.registration?.doctor,
@@ -858,24 +858,24 @@ export default function AppointmentForm({
         axios
           .post(`/apiV1/book-slot-appointment/`, slotPayload)
           .then(async (res) => {
-            // Set appointment data for print preview
+
             setAppointmentData({
               ...res.data,
               ...slotPayload,
               bookingType: 'slot',
             });
 
-            // Fetch real appointment data with patient and doctor info for fallback
+
             await fetchAppointmentData(
               res.data.id,
               patientDetails?.id,
               selectedDoctor?.registration?.doctor,
             );
 
-            // Show print preview modal
+
             setShowPrintModal(true);
 
-            // Update appointment counter
+
             const newAppointmentCounter = appointmentCounter + 1;
             dataValue.dispatch({
               type: 'SET_STATE',
@@ -887,7 +887,7 @@ export default function AppointmentForm({
           })
           .catch((err) => {
             console.log({ err });
-            // Display the actual error message from the API response
+
             const errorMessage =
               err?.response?.data?.error ||
               err?.response?.data?.message ||
@@ -901,7 +901,7 @@ export default function AppointmentForm({
             setPrintLoading(false);
           });
       } else {
-        // Use the existing e-queue booking logic
+
         let payload = {
           doctor: selectedDoctor?.registration?.doctor,
           reason: values?.reason,
@@ -927,24 +927,24 @@ export default function AppointmentForm({
         axios
           .post(`apiV1/appointment/`, payload)
           .then(async (res) => {
-            // Set appointment data for print preview
+
             setAppointmentData({
               ...res.data,
               ...payload,
               bookingType: 'equeue',
             });
 
-            // Fetch real appointment data with patient and doctor info for fallback
+
             await fetchAppointmentData(
               res.data.id,
               patientDetails?.id,
               selectedDoctor?.registration?.doctor,
             );
 
-            // Show print preview modal
+
             setShowPrintModal(true);
 
-            // Update appointment counter
+
             const newAppointmentCounter = appointmentCounter + 1;
             dataValue.dispatch({
               type: 'SET_STATE',
@@ -987,9 +987,9 @@ export default function AppointmentForm({
 
     setLoading(true);
 
-    // Different API endpoints and payloads for different booking types
+
     if (bookingType === 'slot') {
-      // Use the specific slot booking endpoint
+
       const slotPayload = {
         slot_id: selectedSlot,
         doctor: selectedDoctor?.registration?.doctor,
@@ -1037,7 +1037,7 @@ export default function AppointmentForm({
           setLoading(false);
         });
     } else {
-      // Use the existing e-queue booking logic
+
       let payload = {
         doctor: selectedDoctor?.registration?.doctor,
         reason: values?.reason,
@@ -1088,7 +1088,7 @@ export default function AppointmentForm({
     }
   };
 
-  // Handle print action from modal
+
   const handlePrintAction = () => {
     const printContent = document.getElementById('print-token');
     const printWindow = window.open('', '_blank');
@@ -1217,19 +1217,19 @@ export default function AppointmentForm({
     printWindow.document.close();
     printWindow.focus();
 
-    // Wait for the content to load before printing
+
     setTimeout(() => {
       printWindow.print();
       printWindow.close();
 
-      // Close the modal and reset form after printing
+
       setShowPrintModal(false);
       form.resetFields();
       closeAfterSuccess();
     }, 500);
   };
 
-  // Display all equeue data without filtering
+
   const displayedData = showAll ? equeueData : equeueData.slice(0, 2);
   const groupedSlots = groupSlotsByDate();
   const slotsForSelectedDate = selectedDate
@@ -1239,10 +1239,10 @@ export default function AppointmentForm({
     groupSlotsByTimeOfDay(slotsForSelectedDate);
   const quickDates = getQuickDates();
 
-  // Check if the selected date is in quick dates
+
   const isQuickDate = quickDates.some((date) => date.date === selectedDate);
 
-  // Format selected date for display
+
   const formatSelectedDate = (date) => {
     if (!date) return '';
 
@@ -1258,33 +1258,33 @@ export default function AppointmentForm({
     }
   };
 
-  // Disable dates that don't have available slots
+
   const disabledDate = (current) => {
     if (!current) return false;
     const formattedDate = current.format('YYYY-MM-DD');
     return !availableDates.includes(formattedDate);
   };
 
-  // Handle slot selection with both click and touch events
+
   const handleSlotSelection = (slotId) => {
-    // Check if the slot is bookable (not booked and not expired)
+
     const slot = slotsData.find((s) => s.id === slotId);
     if (slot && !slot.is_booked && !slot.is_expired) {
       setSelectedSlot(slotId);
     }
   };
 
-  // Check if a slot is disabled
+
   const isSlotDisabled = (slot) => {
     return slot.is_booked || slot.is_expired;
   };
 
-  // Check if an equeue is after 11 PM
+
   const isLateNightEqueue = (item) => {
     if (!item || !item.expected_time) return false;
 
     const expectedTime = dayjs(item.expected_time, 'HH:mm:ss');
-    // Check if time is after 11 PM (23:00) or after 10:45 PM
+
     return (
       expectedTime.hour() >= 23 ||
       (expectedTime.hour() === 22 && expectedTime.minute() >= 45)
@@ -1293,9 +1293,9 @@ export default function AppointmentForm({
 
   return (
     <React.Fragment>
-      {/* Main Wrapper for Layout Control */}
+      {}
       <div className='appointment-form-wrapper'>
-        {/* Static Header Info */}
+        {}
         <Row
           className='mb-2 p-2 border th-br-5 th-pointer w-100'
           justify={'space-between'}
@@ -1327,7 +1327,7 @@ export default function AppointmentForm({
           </Space>
         </Row>
 
-        {/* Static Warning */}
+        {}
         {returningExpired && (
           <div className='text-danger mb-3' style={{ flexShrink: 0 }}>
             *Note :{' '}
@@ -1339,7 +1339,7 @@ export default function AppointmentForm({
           </div>
         )}
 
-        {/* Scrollable Body Section */}
+        {}
         <div className='appointment-scrollable-body'>
           <Form
             onFinish={onSubmit}
@@ -1394,26 +1394,26 @@ export default function AppointmentForm({
                       </>
                     )}
                   >
-                    {/* Always show default options at the top */}
+                    {}
                     {defaultOptions.map((option) => (
                       <Option key={option.id} value={option.symptomes}>
                         {option.symptomes}
                       </Option>
                     ))}
 
-                    {/* Add a divider to separate default options from symptoms */}
+                    {}
                     <Option disabled className='select-divider'>
                       ───────────
                     </Option>
 
-                    {/* Show symptoms from API */}
+                    {}
                     {symptoms.map((symptom) => (
                       <Option key={symptom.id} value={symptom.symptomes}>
                         {symptom.symptomes}
                       </Option>
                     ))}
 
-                    {/* Show custom symptoms */}
+                    {}
                     {customSymptoms.map((symptom, index) => (
                       <Option key={`custom-${index}`} value={symptom}>
                         {symptom} (new)
@@ -1438,7 +1438,7 @@ export default function AppointmentForm({
               </Col>
             </Row>
 
-            {/* E-Queue Section */}
+            {}
             {bookingType === 'equeue' && (
               <Row gutter={[16, 16]}>
                 <Col span={24}>
@@ -1458,7 +1458,7 @@ export default function AppointmentForm({
                       />
                     </div>
 
-                    {/* Clinic Closed Alert */}
+                    {}
                     {clinicClosedWarning && (
                       <Alert
                         message={clinicClosedWarning.message}
@@ -1471,7 +1471,7 @@ export default function AppointmentForm({
                       />
                     )}
 
-                    {/* Time Warning Alert */}
+                    {}
                     {timeWarning && (
                       <Alert
                         message={timeWarning.message}
@@ -1609,7 +1609,7 @@ export default function AppointmentForm({
               </Row>
             )}
 
-            {/* Time Slots Section */}
+            {}
             {bookingType === 'slot' && (
               <Row gutter={[16, 16]}>
                 <Col span={24}>
@@ -1629,7 +1629,7 @@ export default function AppointmentForm({
                       <Skeleton className='mt-3' />
                     ) : slotsData?.length > 0 ? (
                       <>
-                        {/* Date Selector - Always show selected date */}
+                        {}
                         <div className='date-selector mb-4'>
                           <div className='d-flex flex-wrap gap-2'>
                             {quickDates.map((dateItem) => (
@@ -1642,7 +1642,7 @@ export default function AppointmentForm({
                               </Button>
                             ))}
 
-                            {/* Show selected date if it's not in quick dates */}
+                            {}
                             {selectedDate && !isQuickDate && (
                               <Button
                                 className={`date-pill active`}
@@ -1665,7 +1665,7 @@ export default function AppointmentForm({
                           </div>
                         </div>
 
-                        {/* Time Slots by Period */}
+                        {}
                         <div className='time-slots-container'>
                           {morning.length > 0 && (
                             <div className='time-period mb-4'>
@@ -1804,7 +1804,7 @@ export default function AppointmentForm({
           </Form>
         </div>
 
-        {/* Fixed Footer */}
+        {}
         <div className='appointment-fixed-footer'>
           <div className='d-flex justify-content-end flex-wrap'>
             <Button
@@ -1842,7 +1842,7 @@ export default function AppointmentForm({
         }}
       />
 
-      {/* Calendar Modal */}
+      {}
       <Modal
         title='Select a Date'
         open={calendarVisible}
@@ -1869,7 +1869,7 @@ export default function AppointmentForm({
         />
       </Modal>
 
-      {/* Print Preview Modal - Colored Thermal Receipt Style */}
+      {}
       <Modal
         title='Thermal Receipt Preview'
         open={showPrintModal}
@@ -1891,14 +1891,14 @@ export default function AppointmentForm({
         width={320}
       >
         <div id='print-token' className='thermal-receipt'>
-          {/* Header Section */}
+          {}
           <div className='header'>
             <div className='clinic-name'>KRISHNA CLINIC</div>
             <div className='clinic-location'>Bhadane 1, Sakri, Dhule</div>
             <div className='clinic-location'>Maharashtra - 713212</div>
           </div>
 
-          {/* Doctor Section */}
+          {}
           <div className='section'>
             <div className='section-title'>Doctor</div>
             <div className='info-row'>
@@ -1915,7 +1915,7 @@ export default function AppointmentForm({
             </div>
           </div>
 
-          {/* Patient Section */}
+          {}
           <div className='section'>
             <div className='section-title'>Patient</div>
             <div className='info-row'>
@@ -1938,7 +1938,7 @@ export default function AppointmentForm({
             </div>
           </div>
 
-          {/* Appointment Section */}
+          {}
           <div className='section'>
             <div className='section-title'>Appointment</div>
             <div className='token-row'>
@@ -1978,7 +1978,7 @@ export default function AppointmentForm({
             </div>
           </div>
 
-          {/* QR Code Section */}
+          {}
           <div className='qr-section'>
             <img
               src='https://z-cdn-media.chatglm.cn/files/6421185e-fdef-45d2-8fe7-2f9cb69e907b.png?auth_key=1866837258-3810c4709aed4d48a378ba6c9ca8e1ea-0-5e3046cdd651e98f847a42852b12c5da'
@@ -1987,7 +1987,7 @@ export default function AppointmentForm({
             />
           </div>
 
-          {/* Footer Section */}
+          {}
           <div className='footer'>
             <div className='thanks'>Thanks for Visiting</div>
             <div>Get Well Soon</div>
@@ -2001,14 +2001,14 @@ export default function AppointmentForm({
           display: flex;
           flex-direction: column;
           height: 100%;
-          max-height: 85vh; /* Fallback if parent isn't flex */
+          max-height: 85vh; 
         }
 
         .appointment-scrollable-body {
           flex: 1;
           overflow-y: auto;
-          padding-right: 8px; /* Space for scrollbar */
-          padding-bottom: 20px; /* Ensure content isn't hidden behind footer shadow */
+          padding-right: 8px; 
+          padding-bottom: 20px; 
         }
 
         .appointment-fixed-footer {
@@ -2071,7 +2071,7 @@ export default function AppointmentForm({
           -webkit-tap-highlight-color: transparent;
           user-select: none;
           -webkit-user-select: none;
-          min-height: 44px; /* Minimum touch target size */
+          min-height: 44px; 
         }
 
         .time-slot-btn {
@@ -2085,7 +2085,7 @@ export default function AppointmentForm({
           text-align: center;
           width: 100%;
           height: 100%;
-          min-height: 44px; /* Minimum touch target size */
+          min-height: 44px; 
           display: flex;
           align-items: center;
           justify-content: center;
@@ -2243,7 +2243,7 @@ export default function AppointmentForm({
           .time-slot-btn {
             padding: 6px 8px;
             font-size: 12px;
-            min-height: 44px; /* Ensure minimum touch target size */
+            min-height: 44px; 
           }
 
           .time-period-title {

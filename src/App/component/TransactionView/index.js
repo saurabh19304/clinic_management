@@ -7,7 +7,7 @@ import ReactPaginate from 'react-paginate';
 import { useData } from "../../../context/data-context";
 import timeProvider from "../../utils/timeProvider";
 const TransactionView = ({ token }) => {
-    // State for each filter
+
     const [transactionType, setTransactionType] = useState('Patient Payment');
     const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
@@ -19,7 +19,7 @@ const TransactionView = ({ token }) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedDoctor, setSelectedDoctor] = useState([]);
 
-    // Store both the original transactions and filtered transactions
+
     const [allTransactions, setAllTransactions] = useState([]);
     const [filteredTransactions, setFilteredTransactions] = useState([]);
     const [totalTransactions, setTotalTransactions] = useState(0);
@@ -28,7 +28,7 @@ const TransactionView = ({ token }) => {
     const today = timeProvider.format('YYYY/MM/DD');
     const [defaultDoctor, setDefaultDoctor] = useState();
 
-    // Pagination
+
     const [currentPage, setCurrentPage] = useState(1);
     const rowsPerPage = 10;
 
@@ -45,7 +45,7 @@ const TransactionView = ({ token }) => {
         'Welldone charges'
     ];
 
-    // Function to fetch all transactions (we'll fetch all to enable client-side filtering)
+
     const fetchAllTransactions = async () => {
         try {
             if (!defaultDateRange || defaultDateRange.length === 0) return;
@@ -56,7 +56,7 @@ const TransactionView = ({ token }) => {
             const selectedValue = APPOINTMENT_BY.find(item => item.label === selectedLabel)?.value;
             const transactionTypeValue = ALL_TRANSACTION_TYPE.find(item => item.label === transactionType)?.value;
 
-            // We'll fetch with a large page_size to get all transactions for client-side filtering
+
 
             const response = await axios.get(
                 `apiV1/branch/${selectedBranch}/transactions/?from=${from}&to=${to}&page=1&page_size=${rowsPerPage}&payment_type=${transactionTypeValue}&appointment_by=${selectedValue}`,
@@ -70,14 +70,14 @@ const TransactionView = ({ token }) => {
             setAllTransactions(response.data.results);
             setTotalTransactions(response.data.count);
 
-            // After fetching, apply any existing search filter
+
             filterTransactions(response.data.results, searchQuery);
         } catch (error) {
             console.error('Error fetching transactions:', error);
         }
     };
 
-    // Function to filter transactions based on search query
+
     const filterTransactions = (transactions, query) => {
         if (!query || query.trim() === '') {
             setFilteredTransactions(transactions);
@@ -87,14 +87,14 @@ const TransactionView = ({ token }) => {
 
         const lowerQuery = query.toLowerCase().trim();
         const filtered = transactions.filter(transaction => {
-            // Search in appointment ID (convert to string to ensure it works)
+
             const appointmentIdMatch = transaction.appointment_or_order_id.toString().toLowerCase().includes(lowerQuery);
 
-            // Search in service details (if it exists)
+
             const serviceDetailsMatch = transaction.service_details ?
                 transaction.service_details.toLowerCase().includes(lowerQuery) : false;
 
-            // Add more fields to search in as needed
+
             return appointmentIdMatch || serviceDetailsMatch;
         });
 
@@ -102,20 +102,20 @@ const TransactionView = ({ token }) => {
         setTotalFilteredTransactions(filtered.length);
     };
 
-    // Get paginated results from filtered transactions
+
     const getPaginatedResults = () => {
         const startIndex = (currentPage - 1) * rowsPerPage;
         const endIndex = startIndex + rowsPerPage;
         return filteredTransactions.slice(startIndex, endIndex);
     };
 
-    // Handle pagination
+
     const handlePageClick = (event) => {
         const selectedPage = event.selected + 1; // ReactPaginate uses zero-based indexing
         setCurrentPage(selectedPage);
     };
 
-    // Fetch date ranges on component mount
+
     useEffect(() => {
         const fetchDateRanges = async () => {
             try {
@@ -135,7 +135,7 @@ const TransactionView = ({ token }) => {
         fetchDateRanges();
     }, []);
 
-    // Fetch doctor data when default date range changes
+
     useEffect(() => {
         const fetchDoctor = async () => {
             if (!defaultDateRange || defaultDateRange.length === 0) return;
@@ -164,15 +164,15 @@ const TransactionView = ({ token }) => {
         fetchDoctor();
     }, [defaultDateRange]);
 
-    // Fetch transactions when filters change
+
     useEffect(() => {
         fetchAllTransactions();
         setCurrentPage(1); // Reset to first page when filters change
     }, [activeToggle, transactionType, defaultDateRange]);
 
-    // Apply search filtering when search query changes
+
     useEffect(() => {
-        // Reset to first page when search changes
+
         setCurrentPage(1);
         filterTransactions(allTransactions, searchQuery);
     }, [searchQuery]);
@@ -194,12 +194,12 @@ const TransactionView = ({ token }) => {
                 }
             );
 
-            // If we want to download only filtered data, we would need to generate CSV on client-side
-            // For this example, we'll download all data from server
+
+
             const csvData = response.data;
             const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
 
-            // Create a downloadable link
+
             const link = document.createElement('a');
             const url = URL.createObjectURL(blob);
             link.href = url;
@@ -207,7 +207,7 @@ const TransactionView = ({ token }) => {
             document.body.appendChild(link);
             link.click();
 
-            // Clean up
+
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
         } catch (error) {
@@ -243,7 +243,7 @@ const TransactionView = ({ token }) => {
         setActiveToggle(toggle);
     };
 
-    // Get current page items
+
     const currentTransactions = getPaginatedResults();
 
     return (

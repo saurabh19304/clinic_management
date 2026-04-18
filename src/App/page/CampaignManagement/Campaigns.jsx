@@ -55,7 +55,7 @@ const getStoredValue = (key, fallback = null) => {
   }
 };
 
-// Extend dayjs with plugins
+
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -105,7 +105,7 @@ const Campaigns = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState([]);
 
-  // Doctor and Branch state
+
   const [selectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
       return getStoredValue('selectedDoctor', "195");
@@ -120,7 +120,7 @@ const Campaigns = () => {
     return "212";
   });
 
-  // Stats state - updated to match API response
+
   const [stats, setStats] = useState({
     total_campaigns: 0,
     active_campaigns_count: 0,
@@ -129,18 +129,18 @@ const Campaigns = () => {
     sent_campaigns_count: 0
   });
 
-  // Active campaigns state from API
+
   const [activeCampaigns, setActiveCampaigns] = useState([]);
 
-  // Scheduled campaigns state from API
+
   const [scheduledCampaigns, setScheduledCampaigns] = useState([]);
   const [filteredScheduledCampaigns, setFilteredScheduledCampaigns] = useState([]);
 
-  // Sent campaigns state from API - NEW
+
   const [sentCampaigns, setSentCampaigns] = useState([]);
   const [filteredSentCampaigns, setFilteredSentCampaigns] = useState([]);
 
-  // Helper function to convert visit range abbreviation to full text
+
   const formatVisitRange = (value) => {
     if (!value) return '';
     
@@ -160,19 +160,19 @@ const Campaigns = () => {
     }
   };
 
-  // Add this helper function to validate dates for custom date range (past and present only)
+
   const disabledCustomDate = (current) => {
-    // Can not select days after today for custom date range
+
     return current && current > dayjs().endOf('day');
   };
 
-  // Add this helper function to validate dates for other fields (present and future only)
+
   const disabledFutureDate = (current) => {
-    // Can not select days before today
+
     return current && current < dayjs().startOf('day');
   };
 
-  // Helper function to validate end time for medical camp campaigns
+
   const validateEndTime = (_, value) => {
     const startTime = form.getFieldValue('camp_time_start');
     
@@ -194,7 +194,7 @@ const Campaigns = () => {
     return Promise.resolve();
   };
 
-  // Helper function to validate send date for medical camp campaigns
+
   const validateSendDate = (_, value) => {
     const campDate = form.getFieldValue('camp_date');
     
@@ -222,7 +222,7 @@ const Campaigns = () => {
     return Promise.resolve();
   };
 
-  // Helper function to validate send date for clinic closure campaigns
+
   const validateSendDateForClosure = (_, value) => {
     const closureStartDate = form.getFieldValue('closure_start_date');
     
@@ -249,41 +249,41 @@ const Campaigns = () => {
     return Promise.resolve();
   };
 
-  // Helper function to disable send dates that are in the past or on/after camp date
+
   const disabledSendDate = (current) => {
     const campDate = form.getFieldValue('camp_date');
     const today = dayjs().startOf('day');
     
     if (!campDate) {
-      // If no camp date selected, only allow dates from today onwards
+
       return current && current < today;
     }
     
     const camp = dayjs(campDate);
-    // Disable dates before today or on/after camp date
+
     return current && (current < today || current.isAfter(camp) || current.isSame(camp));
   };
 
-  // Helper function to disable send dates for clinic closure campaigns
+
   const disabledSendDateForClosure = (current) => {
     const closureStartDate = form.getFieldValue('closure_start_date');
     const today = dayjs().startOf('day');
     
     if (!closureStartDate) {
-      // If no closure start date selected, only allow dates from today onwards
+
       return current && current < today;
     }
     
     const closureStart = dayjs(closureStartDate);
-    // Disable dates before today or on/after closure start date
+
     return current && (current < today || current.isAfter(closureStart) || current.isSame(closureStart));
   };
 
-  // Helper function to disable end times that are before start time
+
   const disabledEndTime = (current) => {
     const startTime = form.getFieldValue('camp_time_start');
     if (!startTime) {
-      // If no start time selected, disable all times
+
       return true;
     }
     
@@ -291,14 +291,14 @@ const Campaigns = () => {
     return current && (current.isBefore(start) || current.isSame(start));
   };
 
-  // Helper function to check if campaign is sent - FIXED with null check
+
   const isSentCampaign = (campaign) => {
     if (!campaign || !campaign.id) return false;
-    // Check if campaign exists in sentCampaigns array
+
     return sentCampaigns.some(sentCampaign => sentCampaign.id === campaign.id);
   };
 
-  // Helper function to filter out age fields from input_fields
+
   const filterInputFields = (inputFields) => {
     if (!inputFields) return [];
     return inputFields.filter(field => 
@@ -306,14 +306,14 @@ const Campaigns = () => {
     );
   };
 
-  // Helper function to format the sent date and time - UPDATED FORMAT
+
   const formatSentDateTime = (sentDateTime) => {
     if (!sentDateTime) return null;
     
-    // Parse the ISO date string and format it in the requested format
+
     const date = dayjs(sentDateTime);
     
-    // Format as "MMMM DD, YYYY at h:mm A" (e.g., "November 02, 2025 at 2:51 PM")
+
     return date.format('MMMM DD, YYYY [at] h:mm A');
   };
 
@@ -327,7 +327,7 @@ const Campaigns = () => {
     );
   };
 
-  // Wrap functions with useCallback to stabilize them
+
   const fetchCampaignStats = useCallback(() => {
     if (!selectedDoctor || !selectedBranch) {
       console.error('Authentication information missing');
@@ -356,13 +356,13 @@ const Campaigns = () => {
         setCampaigns(data.active_campaigns || []);
         setFilteredCampaigns(data.active_campaigns || []);
 
-        // Set scheduled campaigns with proper IDs
+
         const scheduled = data.scheduled_campaigns || [];
         console.log('Scheduled campaigns:', scheduled); // Debug log
         setScheduledCampaigns(scheduled);
         setFilteredScheduledCampaigns(scheduled);
 
-        // Set sent campaigns - NEW
+
         const sent = data.sent_campaigns || [];
         console.log('Sent campaigns:', sent); // Debug log
         setSentCampaigns(sent);
@@ -377,7 +377,7 @@ const Campaigns = () => {
       });
   }, [selectedDoctor, selectedBranch]);
 
-  // Function to update a campaign via API
+
   const updateCampaign = useCallback((campaignId, inputFields) => {
     setUpdateLoading(true);
 
@@ -391,7 +391,7 @@ const Campaigns = () => {
 
     console.log('Updating campaign:', campaignId, payload); // Debug log
 
-    // Try different possible endpoints
+
     axios.put(`/apiV1/message-campaign/${campaignId}/`, payload, {
       headers: {
         'Content-Type': 'application/json',
@@ -435,13 +435,13 @@ const Campaigns = () => {
       });
   }, [fetchCampaignStats]);
 
-  // Function to delete a campaign via API
+
   const deleteCampaign = useCallback((campaignId) => {
     setDeleteLoading(true);
 
     console.log('Deleting campaign:', campaignId); // Debug log
 
-    // Try different possible endpoints
+
     axios.delete(`/apiV1/message-campaign/${campaignId}/`)
       .then(response => {
         console.log('Delete response:', response); // Debug log
@@ -484,14 +484,14 @@ const Campaigns = () => {
   useEffect(() => {
     fetchCampaignStats();
 
-    // Load recent searches from localStorage
+
     const savedSearches = localStorage.getItem('recentCampaignSearches');
     if (savedSearches) {
       setRecentSearches(JSON.parse(savedSearches));
     }
   }, [fetchCampaignStats]);
 
-  // Filter campaigns based on search
+
   useEffect(() => {
     const filtered = campaigns.filter((campaign) => {
       let matchesSearch = true;
@@ -503,7 +503,7 @@ const Campaigns = () => {
     });
     setFilteredCampaigns(filtered);
 
-    // Also filter scheduled campaigns
+
     const filteredScheduled = scheduledCampaigns.filter((campaign) => {
       let matchesSearch = true;
       if (searchQuery.trim() !== '') {
@@ -514,7 +514,7 @@ const Campaigns = () => {
     });
     setFilteredScheduledCampaigns(filteredScheduled);
 
-    // Also filter sent campaigns - NEW
+
     const filteredSent = sentCampaigns.filter((campaign) => {
       let matchesSearch = true;
       if (searchQuery.trim() !== '') {
@@ -529,7 +529,7 @@ const Campaigns = () => {
   const handleSearch = (value) => {
     setSearchQuery(value);
 
-    // Add to recent searches
+
     if (value.trim() !== '') {
       const updatedSearches = [
         { query: value, timestamp: Date.now() },
@@ -549,7 +549,7 @@ const Campaigns = () => {
     setSelectedCampaign(campaign);
     setIsEditing(false);
     
-    // Set visit range value when viewing details
+
     if (campaign.input_fields) {
       const visitRangeField = campaign.input_fields.find(f => f.key === 'visit_range');
       if (visitRangeField) {
@@ -561,33 +561,33 @@ const Campaigns = () => {
   };
 
   const handleEditClick = () => {
-    // Don't allow editing for sent campaigns
+
     if (selectedCampaign && isSentCampaign(selectedCampaign)) {
       message.warning('Sent campaigns cannot be edited.');
       return;
     }
     
     setIsEditing(true);
-    // Initialize form with current campaign data
+
     if (selectedCampaign) {
       const formData = {
         templateName: selectedCampaign.message_template__template_name,
         message: selectedCampaign.message_template__message || '',
       };
 
-      // Add input fields to form data if they exist
+
       if (selectedCampaign.input_fields && selectedCampaign.input_fields.length > 0) {
         selectedCampaign.input_fields.forEach(field => {
           if (field.type === 'date' && field.value) {
             formData[field.key] = dayjs(field.value);
           } else if (field.type === 'time' && field.value) {
-            // Parse time in 12-hour format if needed
+
             formData[field.key] = dayjs(field.value, ['h:mm A', 'HH:mm']);
           } else {
             formData[field.key] = field.value;
           }
           
-          // Set visit range value when editing
+
           if (field.key === 'visit_range') {
             setVisitRangeValue(field.value);
           }
@@ -601,10 +601,10 @@ const Campaigns = () => {
   const handleSaveClick = () => {
     form.validateFields()
       .then(values => {
-        // Create updated campaign object
+
         const updatedCampaign = { ...selectedCampaign };
 
-        // Update input fields if they exist
+
         if (updatedCampaign.input_fields && updatedCampaign.input_fields.length > 0) {
           updatedCampaign.input_fields = updatedCampaign.input_fields.map(field => {
             const newValue = values[field.key];
@@ -619,7 +619,7 @@ const Campaigns = () => {
           });
         }
 
-        // For scheduled campaigns, make API call to update
+
         if (updatedCampaign.id) {
           updateCampaign(updatedCampaign.id, updatedCampaign.input_fields)
             .then(() => {
@@ -627,15 +627,15 @@ const Campaigns = () => {
             })
             .catch(error => {
               console.error('Error updating campaign:', error);
-              // Error is already handled in updateCampaign function
+
             });
         } else {
-          // For active campaigns, just update local state
+
           setSelectedCampaign(updatedCampaign);
 
-          // Update the campaign in the appropriate list
+
           if (updatedCampaign.total_sent !== undefined) {
-            // Active campaign
+
             const updatedActiveCampaigns = activeCampaigns.map(campaign =>
               campaign.message_template__template_name === selectedCampaign.message_template__template_name
                 ? updatedCampaign
@@ -652,7 +652,7 @@ const Campaigns = () => {
       })
       .catch(error => {
         console.error('Validation error:', error);
-        // Only show error message if there are actual validation errors
+
         if (error.errorFields && error.errorFields.length > 0) {
           message.error('Please fix the errors in the form');
         }
@@ -671,11 +671,11 @@ const Campaigns = () => {
     setIsEditing(false);
   };
 
-  // Handle visit range change
+
   const handleVisitRangeChange = (value) => {
     setVisitRangeValue(value);
     
-    // Clear custom date fields when not using custom range
+
     if (value !== 'custom') {
       form.setFieldsValue({
         custom_date_start: null,
@@ -684,7 +684,7 @@ const Campaigns = () => {
     }
   };
 
-  // Handle start time change - clear end time if it becomes invalid
+
   const handleStartTimeChange = (time) => {
     const endTime = form.getFieldValue('camp_time_end');
     if (time && endTime) {
@@ -696,7 +696,7 @@ const Campaigns = () => {
     }
   };
 
-  // Handle camp date change - clear send date if it becomes invalid
+
   const handleCampDateChange = (date) => {
     const sendDate = form.getFieldValue('send_date');
     if (date && sendDate) {
@@ -710,7 +710,7 @@ const Campaigns = () => {
     }
   };
 
-  // Handle closure start date change - clear send date if it becomes invalid
+
   const handleClosureStartDateChange = (date) => {
     const sendDate = form.getFieldValue('send_date');
     if (date && sendDate) {
@@ -724,20 +724,20 @@ const Campaigns = () => {
     }
   };
 
-  // Helper function to get input field value
+
   const getInputFieldValue = (campaign, key) => {
     if (!campaign.input_fields) return null;
     const field = campaign.input_fields.find(f => f.key === key);
     return field ? field.value : null;
   };
 
-  // Calculate closure days when closure dates change
+
   const calculateClosureDays = (startDate, endDate) => {
     if (!startDate || !endDate) return 0;
     return dayjs(endDate).diff(dayjs(startDate), 'days') + 1; // +1 to include both start and end dates
   };
 
-  // Handle date changes for closure dates
+
   const handleClosureDateChange = (changedValues, allValues) => {
     if (changedValues.closure_start_date || changedValues.closure_end_date) {
       const startDate = allValues.closure_start_date || changedValues.closure_start_date;
@@ -750,7 +750,7 @@ const Campaigns = () => {
     }
   };
 
-  // Check if campaign is a clinic/hospital closure type
+
   const isClinicClosureCampaign = (campaign) => {
     if (!campaign || !campaign.message_template__template_name) return false;
     return campaign.message_template__template_name.toLowerCase().includes('clinic') ||
@@ -758,13 +758,13 @@ const Campaigns = () => {
       campaign.message_template__template_name.toLowerCase().includes('closure');
   };
 
-  // Check if campaign is a medical camp type
+
   const isMedicalCampCampaign = (campaign) => {
     if (!campaign || !campaign.message_template__template_name) return false;
     return campaign.message_template__template_name.toLowerCase().includes('medical camp');
   };
 
-  // Check if custom dates are available for medical camp
+
   const hasCustomDates = (campaign) => {
     if (!campaign || !campaign.input_fields) return false;
     const hasStartDate = campaign.input_fields.some(f => f.key === 'custom_date_start' && f.value);
@@ -772,14 +772,14 @@ const Campaigns = () => {
     return hasStartDate && hasEndDate;
   };
 
-  // Check if visit range is custom
+
   const isVisitRangeCustom = (campaign) => {
     if (!campaign || !campaign.input_fields) return false;
     const visitRangeField = campaign.input_fields.find(f => f.key === 'visit_range');
     return visitRangeField && visitRangeField.value === 'custom';
   };
 
-  // Animation variants
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -821,7 +821,7 @@ const Campaigns = () => {
     }
   };
 
-  // Calculate stats for the summary cards - MODIFIED to show Total Campaigns, Scheduled, and Total Sent
+
   const statsData = useMemo(() => [
     {
       title: "Total Campaigns",
@@ -903,7 +903,7 @@ const Campaigns = () => {
       transition={{ duration: 0.5 }}
       style={{ padding: "24px", maxWidth: "1600px", margin: "0 auto" }}
     >
-      {/* Header Section */}
+      {}
       <motion.div
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -936,7 +936,7 @@ const Campaigns = () => {
         </div>
       </motion.div>
 
-      {/* Stats Overview - MODIFIED to show Total Campaigns, Scheduled, and Total Sent */}
+      {}
       <motion.div
         variants={containerVariants}
         initial="hidden"
@@ -975,7 +975,7 @@ const Campaigns = () => {
         </Row>
       </motion.div>
 
-      {/* Search Section */}
+      {}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -1038,7 +1038,7 @@ const Campaigns = () => {
         </Card>
       </motion.div>
 
-      {/* Scheduled Campaigns Section - Using API data */}
+      {}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -1099,7 +1099,7 @@ const Campaigns = () => {
                               </Text>
                             </div>
 
-                            {/* Display scheduled_count from API */}
+                            {}
                             {campaign.scheduled_count !== undefined && (
                               <div style={campaignInfoRowStyle}>
                                 <SendOutlined style={{ marginRight: "8px", color: "#faad14" }} />
@@ -1109,7 +1109,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Display reserved amount */}
+                            {}
                             {campaign.reserved_amount !== undefined && (
                               <div style={campaignInfoRowStyle}>
                                 <DollarOutlined style={{ marginRight: "8px", color: "#52c41a" }} />
@@ -1119,7 +1119,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For clinic/hospital closure campaigns */}
+                            {}
                             {isClinicClosureCampaign(campaign) && getInputFieldValue(campaign, 'closure_start_date') && (
                               <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1129,7 +1129,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For medical camp campaigns - show camp date and time */}
+                            {}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_date') && (
                               <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1139,7 +1139,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show camp time if available */}
+                            {}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_time_start') && (
                               <div style={campaignInfoRowStyle}>
                                 <TimeIcon style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1149,7 +1149,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show clinic name for medical camp */}
+                            {}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_clinic_name') && (
                               <div style={campaignInfoRowStyle}>
                                 <EnvironmentOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1159,7 +1159,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For medical camp campaigns - only show custom dates if they exist and visit range is custom */}
+                            {}
                             {isMedicalCampCampaign(campaign) && hasCustomDates(campaign) && isVisitRangeCustom(campaign) && (
                               <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1169,7 +1169,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Display visit range with full text */}
+                            {}
                             {getInputFieldValue(campaign, 'visit_range') && (
                               <div style={campaignInfoRowStyle}>
                                 <HistoryOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1215,7 +1215,7 @@ const Campaigns = () => {
         </Card>
       </motion.div>
 
-      {/* Sent Campaigns Section - NEW */}
+      {}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -1268,7 +1268,7 @@ const Campaigns = () => {
                           {campaign.message_template__template_name}
                         </Text>
                         <div>
-                            {/* Display sent date and time with new format - REMOVED "Send Date" field */}
+                            {}
                             {campaign.sent_time_and_date && (
                               <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1278,7 +1278,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Only show sent count if it has a value */}
+                            {}
                             {campaign.last_sent_count !== undefined && campaign.last_sent_count !== null && (
                               <div style={campaignInfoRowStyle}>
                                 <SendOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1288,7 +1288,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For clinic/hospital closure campaigns - only show if dates have values */}
+                            {}
                             {isClinicClosureCampaign(campaign) && 
                              getInputFieldValue(campaign, 'closure_start_date') && 
                              getInputFieldValue(campaign, 'closure_end_date') && (
@@ -1300,7 +1300,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For medical camp campaigns - only show camp date if it has a value */}
+                            {}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_date') && (
                               <div style={campaignInfoRowStyle}>
                                 <CalendarOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1310,7 +1310,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show camp time only if it has a value */}
+                            {}
                             {isMedicalCampCampaign(campaign) && 
                              getInputFieldValue(campaign, 'camp_time_start') && 
                              getInputFieldValue(campaign, 'camp_time_end') && (
@@ -1322,7 +1322,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show clinic name only if it has a value */}
+                            {}
                             {isMedicalCampCampaign(campaign) && getInputFieldValue(campaign, 'camp_clinic_name') && (
                               <div style={campaignInfoRowStyle}>
                                 <EnvironmentOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1332,7 +1332,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* For medical camp campaigns - only show custom dates if they exist and visit range is custom */}
+                            {}
                             {isMedicalCampCampaign(campaign) && 
                              hasCustomDates(campaign) && 
                              isVisitRangeCustom(campaign) && (
@@ -1344,7 +1344,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Display visit range with full text */}
+                            {}
                             {getInputFieldValue(campaign, 'visit_range') && (
                               <div style={campaignInfoRowStyle}>
                                 <HistoryOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1354,7 +1354,7 @@ const Campaigns = () => {
                               </div>
                             )}
 
-                            {/* Show duration only if it has a value */}
+                            {}
                             {getInputFieldValue(campaign, 'closure_days') && (
                               <div style={campaignInfoRowStyle}>
                                 <ThunderboltOutlined style={{ marginRight: "8px", color: "#8c8c8c" }} />
@@ -1391,7 +1391,7 @@ const Campaigns = () => {
         </Card>
       </motion.div>
 
-      {/* Campaign Detail Modal */}
+      {}
       <Modal
         title={isEditing ? "Edit Campaign" : "Campaign Details"}
         open={detailModalVisible}
@@ -1402,7 +1402,7 @@ const Campaigns = () => {
         }}
         footer={
           isEditing ? (
-            // Edit mode footer - only show for non-sent campaigns
+
             selectedCampaign && !isSentCampaign(selectedCampaign) ? (
               <div
                 style={{
@@ -1447,7 +1447,7 @@ const Campaigns = () => {
                 </Button>
               </div>
             ) : (
-              // For sent campaigns in edit mode (shouldn't happen), just show close button
+
               <Button
                 icon={<CloseOutlined />}
                 onClick={handleCancelEdit}
@@ -1456,7 +1456,7 @@ const Campaigns = () => {
               </Button>
             )
           ) : (
-            // View mode footer - conditionally show buttons based on campaign type
+
             <>
               <Button
                 icon={<CloseOutlined />}
@@ -1468,7 +1468,7 @@ const Campaigns = () => {
                 Close
               </Button>
               
-              {/* Show Edit button for ALL campaigns except sent campaigns */}
+              {}
               {selectedCampaign && !isSentCampaign(selectedCampaign) && (
                 <Button
                   type="primary"
@@ -1479,7 +1479,7 @@ const Campaigns = () => {
                 </Button>
               )}
               
-              {/* Show Delete button for scheduled campaigns (with ID) that are not sent */}
+              {}
               {selectedCampaign && selectedCampaign.id && !isSentCampaign(selectedCampaign) && (
                 <Popconfirm
                   title="Are you sure you want to delete this campaign?"
@@ -1566,7 +1566,7 @@ const Campaigns = () => {
               </Col>
             </Row>
 
-            {/* Display sent date and time in modal for sent campaigns */}
+            {}
             {isSentCampaign(selectedCampaign) && selectedCampaign.sent_time_and_date && (
               <Row gutter={[24, 24]} style={{ marginTop: "16px" }}>
                 <Col span={12}>
@@ -1590,7 +1590,7 @@ const Campaigns = () => {
               </Row>
             )}
 
-            {/* Display reserved amount in modal for scheduled campaigns */}
+            {}
             {selectedCampaign.reserved_amount !== undefined && (
               <Row gutter={[24, 24]} style={{ marginTop: "16px" }}>
                 <Col span={12}>
@@ -1618,7 +1618,7 @@ const Campaigns = () => {
 
             <div style={{ marginTop: "24px" }}>
               {isEditing ? (
-                // Only allow editing for non-sent campaigns
+
                 selectedCampaign && !isSentCampaign(selectedCampaign) ? (
                   <Form
                     form={form}
@@ -1628,27 +1628,27 @@ const Campaigns = () => {
                       message: selectedCampaign.message_template__message || '',
                     }}
                     onValuesChange={(changedValues, allValues) => {
-                      // Handle visit range change
+
                       if (changedValues.visit_range) {
                         handleVisitRangeChange(changedValues.visit_range);
                       }
                       
-                      // Handle closure date changes for clinic closure campaigns
+
                       if (isClinicClosureCampaign(selectedCampaign)) {
                         handleClosureDateChange(changedValues, allValues);
                       }
 
-                      // Handle start time change for medical camp campaigns
+
                       if (isMedicalCampCampaign(selectedCampaign) && changedValues.camp_time_start) {
                         handleStartTimeChange(changedValues.camp_time_start);
                       }
 
-                      // Handle camp date change for medical camp campaigns
+
                       if (isMedicalCampCampaign(selectedCampaign) && changedValues.camp_date) {
                         handleCampDateChange(changedValues.camp_date);
                       }
 
-                      // Handle closure start date change for clinic closure campaigns
+
                       if (isClinicClosureCampaign(selectedCampaign) && changedValues.closure_start_date) {
                         handleClosureStartDateChange(changedValues.closure_start_date);
                       }
@@ -1671,7 +1671,7 @@ const Campaigns = () => {
                         <Title level={5} style={{ marginTop: "16px", marginBottom: "8px" }}>Campaign Parameters</Title>
 
                         {filterInputFields(selectedCampaign.input_fields).map((field, index) => {
-                          // Skip custom date fields for ALL campaigns if visit range is not custom
+
                           if ((field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
                               visitRangeValue !== 'custom') {
                             return null;
@@ -1688,15 +1688,15 @@ const Campaigns = () => {
                               }
                               rules={[
                                 { required: true, message: `Please enter ${field.key.replace(/_/g, ' ')}` },
-                                // Add custom validation for end time in medical camp campaigns
+
                                 ...(isMedicalCampCampaign(selectedCampaign) && field.key === 'camp_time_end' 
                                   ? [{ validator: validateEndTime }] 
                                   : []),
-                                // Add custom validation for send date in medical camp campaigns
+
                                 ...(isMedicalCampCampaign(selectedCampaign) && field.key === 'send_date' 
                                   ? [{ validator: validateSendDate }] 
                                   : []),
-                                // Add custom validation for send date in clinic closure campaigns
+
                                 ...(isClinicClosureCampaign(selectedCampaign) && field.key === 'send_date' 
                                   ? [{ validator: validateSendDateForClosure }] 
                                   : [])
@@ -1708,7 +1708,7 @@ const Campaigns = () => {
                                   format="YYYY-MM-DD"
                                   placeholder={`Select ${field.key === 'visit_range' ? 'Patient Visit Range' : field.key.replace(/_/g, ' ')}`}
                                   disabled={isClinicClosureCampaign(selectedCampaign) && field.key === 'closure_days'}
-                                  // Apply different date validation based on field type
+
                                   disabledDate={
                                     field.key === 'custom_date_start' || field.key === 'custom_date_end' 
                                       ? disabledCustomDate // Past and present only for custom dates
@@ -1734,7 +1734,7 @@ const Campaigns = () => {
                                   use12Hours={true} // Added to enable 12-hour format with AM/PM
                                   showNow={false} // Remove "Now" button
                                   needConfirm={false} // Remove "OK" button
-                                  // Apply time restrictions for end time in medical camp campaigns
+
                                   disabledTime={
                                     isMedicalCampCampaign(selectedCampaign) && field.key === 'camp_time_end' 
                                       ? disabledEndTime 
@@ -1784,7 +1784,7 @@ const Campaigns = () => {
                           );
                         })}
 
-                        {/* Add note about auto-calculation for clinic closure campaigns */}
+                        {}
                         {isClinicClosureCampaign(selectedCampaign) && (
                           <div style={{
                             padding: "10px",
@@ -1799,7 +1799,7 @@ const Campaigns = () => {
                           </div>
                         )}
 
-                        {/* Add note about time validation for medical camp campaigns */}
+                        {}
                         {isMedicalCampCampaign(selectedCampaign) && (
                           <div style={{
                             padding: "10px",
@@ -1815,7 +1815,7 @@ const Campaigns = () => {
                           </div>
                         )}
 
-                        {/* Add note about send date validation for medical camp campaigns */}
+                        {}
                         {isMedicalCampCampaign(selectedCampaign) && (
                           <div style={{
                             padding: "10px",
@@ -1831,7 +1831,7 @@ const Campaigns = () => {
                           </div>
                         )}
 
-                        {/* Add note about send date validation for clinic closure campaigns */}
+                        {}
                         {isClinicClosureCampaign(selectedCampaign) && (
                           <div style={{
                             padding: "10px",
@@ -1850,7 +1850,7 @@ const Campaigns = () => {
                     )}
                   </Form>
                 ) : (
-                  // Show read-only view if trying to edit a sent campaign
+
                   <div style={{
                     padding: "20px",
                     background: "#f9f9f9",
@@ -1876,7 +1876,7 @@ const Campaigns = () => {
                 }}>
                   <p><strong>Template Name:</strong> {selectedCampaign.message_template__template_name}</p>
                   
-                  {/* Display sent date and time for sent campaigns - REMOVED "Send Date" field */}
+                  {}
                   {isSentCampaign(selectedCampaign) && selectedCampaign.sent_time_and_date && (
                     <p><strong>Sent Date & Time:</strong> {formatSentDateTime(selectedCampaign.sent_time_and_date)}</p>
                   )}
@@ -1887,33 +1887,33 @@ const Campaigns = () => {
                     <p><strong>Total Sent:</strong> {selectedCampaign.total_sent}</p>
                   )}
 
-                  {/* Display scheduled_count for scheduled campaigns */}
+                  {}
                   {selectedCampaign.scheduled_count !== undefined && (
                     <p><strong>Scheduled Count:</strong> {selectedCampaign.scheduled_count}</p>
                   )}
 
-                  {/* Display reserved amount only if it exists */}
+                  {}
                   {selectedCampaign.reserved_amount !== undefined && (
                     <p><strong>Reserved Amount:</strong> {selectedCampaign.reserved_amount.toFixed(2)} credits</p>
                   )}
 
-                  {/* Display campaign ID only if it exists */}
+                  {}
                   {selectedCampaign.id && (
                     <p><strong>Campaign ID:</strong> {selectedCampaign.id}</p>
                   )}
 
-                  {/* Display campaign specific data only if input_fields exist - FILTERED for sent campaigns */}
+                  {}
                   {selectedCampaign.input_fields && selectedCampaign.input_fields.length > 0 && (
                     <>
                       <Title level={5} style={{ marginTop: "16px", marginBottom: "8px" }}>Campaign Parameters</Title>
                       {filterInputFieldsForSentCampaigns(selectedCampaign.input_fields).map((field, index) => {
-                        // Skip custom date fields for ALL campaigns if visit range is not custom
+
                         if ((field.key === 'custom_date_start' || field.key === 'custom_date_end') &&
                             !isVisitRangeCustom(selectedCampaign)) {
                           return null;
                         }
 
-                        // Only display fields that have values
+
                         if (!field.value) return null;
 
                         return (
@@ -1938,7 +1938,7 @@ const Campaigns = () => {
                     </>
                   )}
 
-                  {/* Display message only if it exists */}
+                  {}
                   {selectedCampaign.message_template__message && (
                     <p style={{ marginTop: "16px" }}><strong>Message:</strong> {selectedCampaign.message_template__message}</p>
                   )}

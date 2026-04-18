@@ -31,7 +31,7 @@ const CommunicationLogs = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const itemsPerPage = 10;
 
-  // Function to convert language code to full name
+
   const getLanguageFullName = (languageCode) => {
     const languageMap = {
       'en': 'English',
@@ -52,7 +52,7 @@ const CommunicationLogs = () => {
     return languageMap[languageCode] || languageCode;
   };
 
-  // Check window size on mount and resize
+
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
@@ -62,7 +62,7 @@ const CommunicationLogs = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Load branch ID from localStorage on component mount
+
   useEffect(() => {
     const branch = getStoredValue("selectedBranch");
     if (branch) {
@@ -70,7 +70,7 @@ const CommunicationLogs = () => {
     }
   }, []);
 
-  // Fetch data from API
+
   const fetchData = async (isFailed = false) => {
     setLoading(true);
     setError(null);
@@ -100,7 +100,7 @@ const CommunicationLogs = () => {
       });
 
       if (isFailed) {
-        // Transform failed logs data to match component structure
+
         const transformedFailedLogs = data.logs.map(item => ({
           id: item.id || Math.random(),
           date: formatDateTwoLines(item.recorded_at),
@@ -118,7 +118,7 @@ const CommunicationLogs = () => {
         setFailedLogs(transformedFailedLogs);
         setTotalItems(data.total_contacts || 0);
       } else {
-        // Transform successful logs data to match component structure
+
         const transformedPatients = data.logs.map(item => ({
           id: item.id || Math.random(),
           date: formatDateTwoLines(item.recorded_at),
@@ -146,7 +146,7 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Format date and time in two-line format
+
   const formatDateTwoLines = (dateString) => {
     if (!dateString) return 'N/A';
     
@@ -169,7 +169,7 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Format date only from API response
+
   const formatDateOnly = (dateString) => {
     if (!dateString) return 'N/A';
     
@@ -187,28 +187,28 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Handle token submission
+
   useEffect(() => {
     if (selectedBranch) {
       fetchData(activeTab === 'failed');
     }
   }, [activeTab, selectedBranch, dateFilter, searchTerm]);
 
-  // Get current data based on active tab
+
   const currentData = activeTab === 'all' ? patients : failedLogs;
 
-  // Calculate pagination
+
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = currentData.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
-  // Handle page change
+
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
   };
 
-  // Handle search submit
+
   const handleSearchSubmit = (e) => {
     if (e.key === 'Enter' || e.type === 'click') {
       setCurrentPage(1); // Reset to first page when searching
@@ -216,7 +216,7 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Get status badge style based on delivery status
+
   const getStatusStyle = (status) => {
     switch (status) {
       case 'Read':
@@ -230,11 +230,11 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Get reason badge style based on failure reason
+
   const getReasonStyle = (reason) => {
     if (!reason) return { backgroundColor: '#f5f5f5', color: '#8c8c8c', border: '1px solid #d9d9d9' };
     
-    // Check for specific failure reasons
+
     if (reason.includes('Insufficient Credits')) {
       return { backgroundColor: '#fff1f0', color: '#f5222d', border: '1px solid #ffa39e' };
     } else if (reason.includes('Message undeliverable')) {
@@ -246,13 +246,13 @@ const CommunicationLogs = () => {
     }
   };
 
-  // Date filter options - updated: removed 'Last 30 days'
+
   const dateOptions = [
     'Today',
     'Custom Date'
   ];
 
-  // WhatsApp Icon SVG Component
+
   const WhatsAppIcon = ({ size = 20 }) => (
     <svg 
       width={size} 
@@ -278,7 +278,7 @@ const CommunicationLogs = () => {
       height: '100%',
       overflow: 'hidden'
     }}>
-      {/* Top Section with Total Contacts, Search, and Date Filter */}
+      {}
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
@@ -287,7 +287,7 @@ const CommunicationLogs = () => {
         gap: isMobile ? '10px' : '20px',
         flexDirection: isMobile ? 'column' : 'row'
       }}>
-        {/* Total Contacts */}
+        {}
         <div style={{ 
           fontSize: isMobile ? '14px' : '16px', 
           fontWeight: '500',
@@ -304,7 +304,7 @@ const CommunicationLogs = () => {
           Total contacts - {totalItems}
         </div>
 
-        {/* Search Bar */}
+        {}
         <div style={{ 
           flex: 1,
           maxWidth: isMobile ? '100%' : '400px',
@@ -355,7 +355,7 @@ const CommunicationLogs = () => {
           </div>
         </div>
 
-        {/* Date Filter with Calendar */}
+        {}
         <div style={{ position: 'relative', width: isMobile ? '100%' : 'auto' }}>
           <button
             onClick={() => setShowCalendar(!showCalendar)}
@@ -405,7 +405,7 @@ const CommunicationLogs = () => {
             </svg>
           </button>
           
-          {/* Dropdown Menu */}
+          {}
           {showCalendar && (
             <div style={{
               position: 'absolute',
@@ -452,7 +452,7 @@ const CommunicationLogs = () => {
         </div>
       </div>
 
-      {/* Custom Date Picker Modal */}
+      {}
       {showCustomDatePicker && (
         <div style={{
           position: 'fixed',
@@ -505,11 +505,11 @@ const CommunicationLogs = () => {
               <button
                 onClick={() => {
                   setShowCustomDatePicker(false);
-                  // If we had a previous date filter that wasn't Custom Date, revert to it
+
                   if (dateFilter !== 'Custom Date') {
-                    // No action needed, just close the modal
+
                   } else {
-                    // If we were already on Custom Date, revert to Today
+
                     setDateFilter('Today');
                   }
                 }}
@@ -530,7 +530,7 @@ const CommunicationLogs = () => {
                   if (customDate) {
                     setDateFilter('Custom Date');
                     setCurrentPage(1); // Reset to first page when changing date filter
-                    // Explicitly call fetchData after setting the date filter
+
                     fetchData(activeTab === 'failed');
                   }
                   setShowCustomDatePicker(false);
@@ -552,7 +552,7 @@ const CommunicationLogs = () => {
         </div>
       )}
 
-      {/* Tabs */}
+      {}
       <div style={{ 
         display: 'flex', 
         borderBottom: '1px solid #f0f0f0',
@@ -601,7 +601,7 @@ const CommunicationLogs = () => {
         </button>
       </div>
 
-      {/* Header */}
+      {}
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between', 
@@ -623,7 +623,7 @@ const CommunicationLogs = () => {
         </div>
       </div>
 
-      {/* Loading State */}
+      {}
       {loading && (
         <div style={{ 
           display: 'flex', 
@@ -636,7 +636,7 @@ const CommunicationLogs = () => {
         </div>
       )}
 
-      {/* Error State */}
+      {}
       {error && (
         <div style={{ 
           display: 'flex', 
@@ -652,7 +652,7 @@ const CommunicationLogs = () => {
         </div>
       )}
 
-      {/* Table */}
+      {}
       {!loading && !error && (
         <div style={{ 
           overflowX: 'auto',
@@ -1009,7 +1009,7 @@ const CommunicationLogs = () => {
         </div>
       )}
 
-      {/* Pagination */}
+      {}
       {!loading && !error && totalPages > 1 && (
         <div style={{ 
           display: 'flex', 
@@ -1048,7 +1048,7 @@ const CommunicationLogs = () => {
               </svg>
             </button>
             <div style={{ display: 'flex', gap: '4px' }}>
-              {/* Show limited page numbers on mobile */}
+              {}
               {(isMobile ? 
                 (currentPage === 1 ? [1, 2, 3] : 
                  currentPage === totalPages ? [totalPages-2, totalPages-1, totalPages] :

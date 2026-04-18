@@ -1,45 +1,45 @@
-// "use client"
+
 // import { useState, useEffect } from "react"
 // import { motion } from "framer-motion"
 // import {
-//   Layout,
-//   Input,
-//   Button,
-//   Card,
-//   Avatar,
-//   Badge,
-//   Tabs,
-//   Switch,
-//   Table,
-//   Checkbox,
-//   Space,
-//   Alert,
-//   Row,
-//   Col,
-//   Typography,
-//   Rate,
-//   Statistic,
-//   Progress,
-//   message,
-//   Spin,
-//   Tooltip,
-//   Modal,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // } from "antd"
 // import {
-//   SearchOutlined,
-//   StarFilled,
-//   InfoCircleOutlined,
-//   EyeOutlined,
-//   EyeInvisibleOutlined,
-//   ReloadOutlined,
-//   UserOutlined,
-//   LikeOutlined,
-//   DislikeOutlined,
-//   MehOutlined,
-//   DownloadOutlined,
-//   EyeFilled,
-//   EyeInvisibleFilled,
-//   FilterOutlined,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // } from "@ant-design/icons"
 // import axios from "axios"
 // import { useAuth } from "../../../context/auth-context"
@@ -63,7 +63,7 @@
 //   const [apiAvailable, setApiAvailable] = useState(false)
 //   const [downloading, setDownloading] = useState(false)
   
-//   // Initialize selectedDoctor from localStorage with fallback to "195"
+
 //   const [selectedDoctor, setSelectedDoctor] = useState(() => {
 //     if (typeof window !== 'undefined') {
 //       return localStorage.getItem('selectedDoctor') || "195"
@@ -73,7 +73,7 @@
   
 //   const auth = useAuth()
 
-//   // Calculate recent ratings average from recent feedbacks
+
 //   const calculateRecentRatingsAvg = (feedbacks) => {
 //     if (!feedbacks || feedbacks.length === 0) return 0;
     
@@ -81,17 +81,17 @@
 //     return parseFloat((sum / feedbacks.length).toFixed(1));
 //   };
 
-//   // Download report function
+
 //   const downloadReport = () => {
 //     setDownloading(true);
     
 //     try {
-//       // Create CSV content
+
 //       const headers = ['Date', 'Patient ID', 'Rating', 'Comment', 'Visibility', 'Masked Words'];
       
 //       const csvContent = [
 //         headers.join(','),
-//         ...filteredData.map(item => {
+
 //           const maskedWordsCount = item.maskedWords.length;
 //           const maskedStatus = item.isMasked ? `${maskedWordsCount} words masked` : 'No masking';
           
@@ -101,12 +101,12 @@
 //             item.rating,
 //             `"${item.originalComment.replace(/"/g, '""')}"`,
 //             item.public ? 'Public' : 'Private',
-//             maskedStatus
+
 //           ].join(',');
 //         })
 //       ].join('\n');
       
-//       // Create blob and download link
+
 //       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 //       const link = document.createElement('a');
 //       const url = URL.createObjectURL(blob);
@@ -128,12 +128,12 @@
 //     }
 //   };
 
-//   // Download comprehensive report with all data
+
 //   const downloadComprehensiveReport = async () => {
 //     setDownloading(true);
     
 //     try {
-//       // Try to fetch comprehensive data from API
+
 //       let comprehensiveData = [];
       
 //       if (apiAvailable) {
@@ -145,7 +145,7 @@
 //                 Authorization: `Bearer ${auth?.token}`,
 //               },
 //             }
-//           );
+
 //           comprehensiveData = response.data.feedbacks || [];
 //         } catch (apiError) {
 //           console.warn("Comprehensive API not available, using current data", apiError);
@@ -155,15 +155,15 @@
 //         comprehensiveData = feedbackData;
 //       }
       
-//       // Create comprehensive CSV content
+
 //       const headers = [
-//         'ID', 'Date', 'Patient ID', 'Rating', 'Comment', 
-//         'Visibility', 'Masked Words Count', 'Created Date', 'Appointment ID'
+
+
 //       ];
       
 //       const csvContent = [
 //         headers.join(','),
-//         ...comprehensiveData.map(item => {
+
 //           const maskedWordsCount = item.maskedWords?.length || 0;
           
 //           return [
@@ -173,14 +173,14 @@
 //             item.rating,
 //             `"${(item.originalComment || item.comment || '').replace(/"/g, '""')}"`,
 //             item.public ? 'Public' : 'Private',
-//             maskedWordsCount,
+
 //             `"${new Date().toLocaleDateString()}"`,
 //             item.appointment || 'N/A'
 //           ].join(',');
 //         })
 //       ].join('\n');
       
-//       // Create blob and download link
+
 //       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 //       const link = document.createElement('a');
 //       const url = URL.createObjectURL(blob);
@@ -202,13 +202,13 @@
 //     }
 //   };
 
-//   // Fetch data from API or use mock data
+
 //   useEffect(() => {
 //     const fetchData = async () => {
 //       try {
 //         setLoading(true)
         
-//         // Try to fetch data from API
+
 //         try {
 //           const response = await axios.get(
 //             `https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
@@ -217,7 +217,7 @@
 //                 Authorization: `Bearer ${auth?.token}`,
 //               },
 //             }
-//           )
+
           
 //           if (response.data) {
 //             setApiAvailable(true)
@@ -226,14 +226,14 @@
 //         } catch (apiError) {
 //           console.warn("API not available, using mock data", apiError)
 //           setApiAvailable(false)
-//           // Use mock data if API fails
+
 //           await new Promise(resolve => setTimeout(resolve, 1000))
 //           processApiData(getMockData())
 //         }
 //       } catch (error) {
 //         console.error("Error fetching feedback manager data", error)
 //         message.error("Failed to load feedback data")
-//         // Fallback to mock data
+
 //         processApiData(getMockData())
 //       } finally {
 //         setLoading(false)
@@ -243,15 +243,15 @@
 //     fetchData()
 //   }, [auth?.token, selectedDoctor])
 
-//   // Process API data or mock data
+
 //   const processApiData = (data) => {
-//     // Recent feedback sidebar
+
 //     setRecentFeedbacks(data.recent_feedbacks || [])
     
-//     // Calculate recent ratings average
+
 //     const recentRatingsAvg = calculateRecentRatingsAvg(data.recent_feedbacks);
 
-//     // Feedback table - initialize with masked words
+
 //     const formattedData = (data.feedbacks?.all || []).map(item => ({
 //       key: item.id.toString(),
 //       date: new Date(item.created_at).toLocaleDateString(),
@@ -271,7 +271,7 @@
 //     setFeedbackData(formattedData)
 //     setFilteredData(formattedData)
 
-//     // Stats
+
 //     setStats({
 //       overall_rating: data.overall_rating || 0,
 //       positive_feedback_pct: data.positive_feedback_pct || 0,
@@ -281,11 +281,11 @@
 //       total_ratings: data.feedback_statistics?.lifetime?.total_reviews || 0,
 //     })
 
-//     // Feedback statistics
+
 //     setFeedbackStats(data.feedback_statistics || {})
 //   }
 
-//   // Mock data for demonstration when API is not available
+
 //   const getMockData = () => {
 //     return {
 //       recent_feedbacks: [
@@ -318,19 +318,19 @@
 //           neutral_pct: 20,
 //           negative_pct: 10
 //         },
-//         '365_days': {
+
 //           total_reviews: 85,
 //           positive_pct: 75,
 //           neutral_pct: 15,
 //           negative_pct: 10
 //         },
-//         '90_days': {
+
 //           total_reviews: 30,
 //           positive_pct: 80,
 //           neutral_pct: 10,
 //           negative_pct: 10
 //         },
-//         '30_days': {
+
 //           total_reviews: 12,
 //           positive_pct: 75,
 //           neutral_pct: 15,
@@ -340,11 +340,11 @@
 //     }
 //   }
 
-//   // Filter data based on active tab and search text
+
 //   useEffect(() => {
 //     let result = feedbackData
     
-//     // Filter by tab
+
 //     if (activeTab === "positive") {
 //       result = result.filter(item => item.stars >= 4)
 //     } else if (activeTab === "neutral") {
@@ -353,58 +353,58 @@
 //       result = result.filter(item => item.stars <= 2)
 //     }
     
-//     // Filter by search text
+
 //     if (searchText) {
 //       const lowerSearch = searchText.toLowerCase()
 //       result = result.filter(item => 
 //         item.user.toLowerCase().includes(lowerSearch) || 
 //         item.originalComment.toLowerCase().includes(lowerSearch)
-//       )
+
 //     }
     
 //     setFilteredData(result)
 //   }, [activeTab, searchText, feedbackData])
 
-//   // Toggle public/private status for a single feedback
+
 //   const toggleFeedbackVisibility = (key) => {
 //     setFeedbackData(prevData => 
 //       prevData.map(item => 
 //         item.key === key ? { ...item, public: !item.public } : item
-//       )
-//     )
+
+
 //     message.success("Feedback visibility updated")
 //   }
 
-//   // Toggle public/private status for selected feedbacks
+
 //   const toggleSelectedVisibility = (makePublic) => {
 //     if (selectedRowKeys.length === 0) {
 //       message.warning("Please select at least one feedback")
-//       return
+
 //     }
     
 //     setFeedbackData(prevData => 
 //       prevData.map(item => 
 //         selectedRowKeys.includes(item.key) ? { ...item, public: makePublic } : item
-//       )
-//     )
+
+
 //     message.success(`${selectedRowKeys.length} feedback(s) made ${makePublic ? 'public' : 'private'}`)
 //     setSelectedRowKeys([])
 //   }
 
-//   // Clear selection
+
 //   const clearSelection = () => {
 //     setSelectedRowKeys([])
 //     message.info("Selection cleared")
 //   }
 
-//   // Mask/Unmask all comments for a feedback
+
 //   const toggleCommentMask = (key) => {
 //     setFeedbackData(prevData => 
 //       prevData.map(item => {
 //         if (item.key === key) {
 //           const newMasked = !item.isMasked
 //           return { 
-//             ...item, 
+
 //             isMasked: newMasked,
 //             maskedWords: newMasked ? 
 //               item.originalComment.split(' ').map((_, i) => i) : 
@@ -413,100 +413,100 @@
 //         }
 //         return item
 //       })
-//     )
+
 //     message.info(`Comment ${!feedbackData.find(item => item.key === key).isMasked ? 'masked' : 'unmasked'}`)
 //   }
 
-//   // Toggle masking for individual word
+
 //   const toggleWordMask = (key, wordIndex) => {
 //     setFeedbackData(prevData => 
 //       prevData.map(item => {
 //         if (item.key === key) {
 //           const newMaskedWords = item.maskedWords.includes(wordIndex)
-//             ? item.maskedWords.filter(i => i !== wordIndex)
+
 //             : [...item.maskedWords, wordIndex]
           
 //           return {
-//             ...item,
+
 //             maskedWords: newMaskedWords,
 //             isMasked: newMaskedWords.length > 0
 //           }
 //         }
 //         return item
 //       })
-//     )
+
 //   }
 
-//   // Temporarily reveal masked content
+
 //   const toggleTemporaryReveal = (key) => {
 //     if (revealingCommentId === key) {
 //       setRevealingCommentId(null)
 //     } else {
 //       setRevealingCommentId(key)
-//       // Auto hide after 3 seconds
+
 //       setTimeout(() => {
 //         setRevealingCommentId(null)
 //       }, 3000)
 //     }
 //   }
 
-//   // Mask all selected comments
+
 //   const maskSelectedComments = () => {
 //     if (selectedRowKeys.length === 0) {
 //       message.warning("Please select at least one feedback")
-//       return
+
 //     }
     
 //     setFeedbackData(prevData => 
 //       prevData.map(item => {
 //         if (selectedRowKeys.includes(item.key)) {
 //           return {
-//             ...item,
+
 //             isMasked: true,
 //             maskedWords: item.originalComment.split(' ').map((_, i) => i)
 //           }
 //         }
 //         return item
 //       })
-//     )
+
 //     message.success(`${selectedRowKeys.length} comment(s) masked`)
 //     setSelectedRowKeys([])
 //   }
 
-//   // Unmask all selected comments
+
 //   const unmaskSelectedComments = () => {
 //     if (selectedRowKeys.length === 0) {
 //       message.warning("Please select at least one feedback")
-//       return
+
 //     }
     
 //     setFeedbackData(prevData => 
 //       prevData.map(item => {
 //         if (selectedRowKeys.includes(item.key)) {
 //           return {
-//             ...item,
+
 //             isMasked: false,
 //             maskedWords: []
 //           }
 //         }
 //         return item
 //       })
-//     )
+
 //     message.success(`${selectedRowKeys.length} comment(s) unmasked`)
 //     setSelectedRowKeys([])
 //   }
 
-//   // Handle search
+
 //   const handleSearch = (value) => {
 //     setSearchText(value)
 //   }
 
-//   // Handle row selection
+
 //   const onSelectChange = (newSelectedRowKeys) => {
 //     setSelectedRowKeys(newSelectedRowKeys)
 //   }
 
-//   // Select all rows
+
 //   const selectAllRows = () => {
 //     if (selectedRowKeys.length === filteredData.length) {
 //       setSelectedRowKeys([])
@@ -524,7 +524,7 @@
 //     return "#d9d9d9"
 //   }
 
-//   // Render comment with clickable words
+
 //   const renderComment = (comment, record) => {
 //     const words = record.originalComment.split(' ')
 //     const isRevealing = revealingCommentId === record.key
@@ -535,64 +535,64 @@
 //           {words.map((word, index) => {
 //             const isMasked = record.maskedWords.includes(index) && !isRevealing
 //             return (
-//               <span
+
 //                 key={index}
 //                 className={`px-1 rounded cursor-pointer transition-all ${
-//                   isMasked 
-//                     ? 'bg-gray-200 text-transparent hover:bg-gray-300' 
-//                     : 'hover:bg-blue-100'
+
+
+
 //                 }`}
 //                 onClick={() => toggleWordMask(record.key, index)}
 //                 title={isMasked ? "Click to unmask" : "Click to mask"}
-//               >
+
 //                 {isMasked ? '•••••' : word}
 //               </span>
-//             )
+
 //           })}
 //         </div>
         
 //         <div className="flex justify-between items-center mt-1">
 //           <Tooltip title={isRevealing ? "Hiding masked content" : "Temporarily reveal masked content"}>
-//             <Button
+
 //               size="small"
 //               type="text"
 //               icon={isRevealing ? <EyeInvisibleFilled /> : <EyeFilled />}
 //               onClick={() => toggleTemporaryReveal(record.key)}
 //               className="text-gray-500"
-//             >
+
 //               {isRevealing ? "Hide" : "Reveal"}
 //             </Button>
 //           </Tooltip>
           
 //           <Tooltip title={record.isMasked ? "Unmask all" : "Mask all"}>
-//             <Button
+
 //               size="small"
 //               type="text"
 //               icon={<ReloadOutlined />}
 //               onClick={() => toggleCommentMask(record.key)}
 //               className="text-gray-500"
-//             >
+
 //               {record.isMasked ? "Unmask All" : "Mask All"}
 //             </Button>
 //           </Tooltip>
 //         </div>
 //       </Space>
-//     )
+
 //   }
 
 //   const columns = [
 //     {
 //       title: (
-//         <Checkbox 
+
 //           indeterminate={selectedRowKeys.length > 0 && selectedRowKeys.length < filteredData.length}
 //           checked={selectedRowKeys.length === filteredData.length && filteredData.length > 0}
 //           onChange={selectAllRows}
-//         />
-//       ),
+
+
 //       dataIndex: "checkbox",
 //       width: 50,
 //       render: (_, record) => (
-//         <Checkbox 
+
 //           checked={selectedRowKeys.includes(record.key)} 
 //           onChange={(e) => {
 //             if (e.target.checked) {
@@ -601,8 +601,8 @@
 //               setSelectedRowKeys(selectedRowKeys.filter(key => key !== record.key))
 //             }
 //           }}
-//         />
-//       ),
+
+
 //     },
 //     {
 //       title: "Date",
@@ -617,15 +617,15 @@
 //       key: "rating",
 //       render: (rating, record) => (
 //         <Space>
-//           <Rate 
-//             disabled 
+
+
 //             defaultValue={rating} 
 //             className="text-sm" 
 //             style={{ color: '#ffcc00' }} // Yellow color for stars
-//           />
+
 //           <Badge color={getStarBadgeColor(record.stars)} text={`${record.stars} stars`} className="text-xs" />
 //         </Space>
-//       ),
+
 //       width: 150,
 //     },
 //     {
@@ -647,18 +647,18 @@
 //       render: (_, record) => (
 //         <Space>
 //           <Text className="text-sm">{record.public ? "Public" : "Private"}</Text>
-//           <Switch 
+
 //             checked={record.public} 
 //             size="small" 
 //             onChange={() => toggleFeedbackVisibility(record.key)}
-//           />
+
 //         </Space>
-//       ),
+
 //       width: 120,
 //     },
 //   ]
 
-//   // Calculate the count for each feedback type based on percentage and total reviews
+
 //   const calculateFeedbackCount = (period, type) => {
 //     if (!feedbackStats || !feedbackStats[period]) return 0;
     
@@ -668,7 +668,7 @@
 //     return Math.round((percentage / 100) * totalReviews);
 //   };
 
-//   // Feedback statistics data in table format
+
 //   const feedbackStatsTableData = [
 //     {
 //       key: '1',
@@ -709,15 +709,15 @@
 //       key: 'type',
 //       render: (text, record) => (
 //         <div className="flex items-center gap-2">
-//           <div 
+
 //             className="p-2 rounded-full text-white flex items-center justify-center"
 //             style={{ backgroundColor: record.color, width: 32, height: 32 }}
-//           >
+
 //             {record.icon}
 //           </div>
 //           <Text strong>{text}</Text>
 //         </div>
-//       ),
+
 //     },
 //     {
 //       title: '30 Days',
@@ -765,7 +765,7 @@
 //       <Layout className="min-h-screen bg-gray-50 flex items-center justify-center">
 //         <Spin size="large" />
 //       </Layout>
-//     )
+
 //   }
 
 //   return (
@@ -775,13 +775,13 @@
 //         <div className="flex items-center gap-4 w-full">
 //           <div className="flex-1 flex justify-between items-center">
 //             <div className="flex items-center gap-4">
-//               <Input
+
 //                 placeholder="Search feedback..."
 //                 prefix={<SearchOutlined className="text-gray-400" />}
 //                 className="w-64 bg-gray-50 border-gray-200" // Reduced width
 //                 value={searchText}
 //                 onChange={(e) => handleSearch(e.target.value)}
-//               />
+
 //               {!apiAvailable && (
 //                 <Badge status="warning" text="Using Demo Data" />
 //               )}
@@ -791,45 +791,45 @@
 //       </Header>
 
 //       <Content className="p-6">
-//         {/* Title Section */}
-//         <motion.div
+//         {}
+
 //           initial={{ opacity: 0, y: -20 }}
 //           animate={{ opacity: 1, y: 0 }}
 //           transition={{ duration: 0.6 }}
 //           className="mb-8 flex justify-between items-start"
-//         >
+
 //           <div>
 //             <Title level={2} className="text-gray-900 mb-2">
-//               Feedback Manager
+
 //             </Title>
 //             <Text className="text-gray-600">
-//               Manage and analyze patient feedback with advanced controls
+
 //               {!apiAvailable && " (Demo Mode)"}
 //             </Text>
 //           </div>
-//           <Button 
+
 //             icon={<FilterOutlined />} 
 //             onClick={() => setIsHelpModalVisible(true)}
-//           >
-//             Features Guide
+
+
 //           </Button>
 //         </motion.div>
 
 //         <Row gutter={[24, 24]}>
-//           {/* Main Content */}
+//           {}
 //           <Col xs={24} lg={18}>
-//             {/* Metrics Cards */}
+//             {}
 //             <motion.div variants={staggerContainer} initial="hidden" animate="visible">
 //               <Row gutter={[16, 16]} className="mb-6">
 //                 <Col xs={24} sm={12} md={6}>
 //                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
 //                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-blue-50 to-cyan-50">
 //                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         OVERALL RATING
+
 //                       </Text>
 //                       <div className="flex items-center gap-2 mt-1">
 //                         <Statistic value={stats?.overall_rating || 0} precision={1} className="text-2xl font-semibold text-gray-800" />
-//                         <StarFilled className="text-yellow-400 text-lg" style={{ color: '#ffcc00' }} /> {/* Yellow star */}
+//                         <StarFilled className="text-yellow-400 text-lg" style={{ color: '#ffcc00' }} /> {}
 //                       </div>
 //                       <Text type="secondary" className="text-sm text-gray-500">
 //                         {stats?.total_ratings || 0} total ratings
@@ -842,14 +842,14 @@
 //                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
 //                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-green-50 to-emerald-50">
 //                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         POSITIVE FEEDBACK
+
 //                       </Text>
 //                       <div className="flex items-center gap-2 mt-1">
 //                         <Statistic value={stats?.positive_feedback_pct || 0} suffix="%" precision={1} className="text-2xl font-semibold text-green-600" />
 //                         <Text className="text-sm text-green-600 font-medium">+{stats?.positive_growth_pct || 0}%</Text>
 //                       </div>
 //                       <Text type="secondary" className="text-sm text-gray-500">
-//                         From last month
+
 //                       </Text>
 //                     </Card>
 //                   </motion.div>
@@ -859,16 +859,16 @@
 //                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
 //                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-purple-50 to-pink-50">
 //                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         RECENT RATINGS
+
 //                       </Text>
 //                       <Statistic value={stats?.recent_ratings_avg || 0} precision={1} className="text-2xl font-semibold mt-1 text-gray-800" />
 //                       <div className="flex items-center">
-//                         <Rate 
-//                           disabled 
+
+
 //                           defaultValue={stats?.recent_ratings_avg || 0} 
 //                           className="text-xs" 
 //                           style={{ color: '#ffcc00' }} // Yellow stars
-//                         />
+
 //                         <Text className="text-xs ml-2 text-gray-500">avg.</Text>
 //                       </div>
 //                       <Text type="secondary" className="text-sm text-gray-500">
@@ -882,12 +882,12 @@
 //                   <motion.div variants={cardVariants} whileHover={{ scale: 1.02 }}>
 //                     <Card className="h-full border-0 shadow-md rounded-xl bg-gradient-to-r from-orange-50 to-amber-50">
 //                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
-//                         RESPONSE RATE
+
 //                       </Text>
 //                       <Statistic value={(stats?.response_rate || 0) * 100} suffix="%" precision={0} className="text-2xl font-semibold mt-1 text-amber-600" />
 //                       <Progress percent={(stats?.response_rate || 0) * 100} size="small" status="active" showInfo={false} className="mt-1" />
 //                       <Text type="secondary" className="text-sm text-gray-500">
-//                         All issues addressed
+
 //                       </Text>
 //                     </Card>
 //                   </motion.div>
@@ -895,55 +895,55 @@
 //               </Row>
 //             </motion.div>
 
-//             {/* Feedback Statistics */}
-//             <motion.div
+//             {}
+
 //               initial={{ opacity: 0, y: 20 }}
 //               animate={{ opacity: 1, y: 0 }}
 //               transition={{ duration: 0.6, delay: 0.2 }}
-//             >
+
 //               <Card className="mb-6 border-0 shadow-md rounded-xl">
 //                 <Title level={4} className="mb-4">Feedback Statistics</Title>
 //                 <Text className="text-gray-600 block mb-6">
-//                   Detailed breakdown of your feedback performance over different time periods
+
 //                 </Text>
 
-//                 <Table
+
 //                   dataSource={feedbackStatsTableData}
 //                   columns={feedbackStatsColumns}
 //                   pagination={false}
 //                   className="rounded-lg"
-//                 />
+
 //               </Card>
 //             </motion.div>
 
-//             {/* Recent Feedback Section */}
-//             <motion.div
+//             {}
+
 //               initial={{ opacity: 0, y: 20 }}
 //               animate={{ opacity: 1, y: 0 }}
 //               transition={{ duration: 0.6, delay: 0.4 }}
 //               className="space-y-4"
-//             >
+
 //               <div className="flex justify-between items-center">
 //                 <Title level={4}>Recent Feedback</Title>
 //                 <Space>
-//                   <Button 
+
 //                     icon={<DownloadOutlined />} 
 //                     type="primary"
 //                     onClick={downloadReport}
 //                     loading={downloading}
-//                   >
-//                     Download Report
+
+
 //                   </Button>
                 
 //                 </Space>
 //               </div>
 
-//               <Alert
+
 //                 message="Displaying feedback from the last 365 days. For comprehensive reports and analysis, download the full feedback report"
 //                 type="info"
 //                 icon={<InfoCircleOutlined />}
 //                 className="mb-4"
-//               />
+
 
 //               <Tabs defaultActiveKey="all" onChange={setActiveTab}>
 //                 <TabPane tab="All Ratings" key="all" />
@@ -953,99 +953,99 @@
 //               </Tabs>
 
 //               {selectedRowKeys.length > 0 && (
-//                 <Alert
+
 //                   message={
 //                     <div className="flex items-center justify-between flex-wrap gap-2">
 //                       <Text strong className="text-blue-800">
 //                         {selectedRowKeys.length} review{selectedRowKeys.length !== 1 ? 's' : ''} selected
 //                       </Text>
 //                       <Space wrap>
-//                         <Button 
+
 //                           size="small" 
 //                           icon={<EyeOutlined />} 
 //                           className="text-blue-600"
 //                           onClick={() => toggleSelectedVisibility(true)}
-//                         >
-//                           Make Public
+
+
 //                         </Button>
-//                         <Button 
+
 //                           size="small" 
 //                           icon={<EyeInvisibleOutlined />} 
 //                           className="text-blue-600"
 //                           onClick={() => toggleSelectedVisibility(false)}
-//                         >
-//                           Make Private
+
+
 //                         </Button>
-//                         <Button 
+
 //                           size="small" 
 //                           icon={<EyeInvisibleFilled />}
 //                           className="text-orange-600"
 //                           onClick={maskSelectedComments}
-//                         >
-//                           Mask All
+
+
 //                         </Button>
-//                         <Button 
+
 //                           size="small" 
 //                           icon={<EyeFilled />}
 //                           className="text-green-600"
 //                           onClick={unmaskSelectedComments}
-//                         >
-//                           Unmask All
+
+
 //                         </Button>
-//                         <Button 
+
 //                           size="small" 
 //                           className="text-gray-600"
 //                           onClick={clearSelection}
-//                         >
-//                           Clear Selection
+
+
 //                         </Button>
 //                       </Space>
 //                     </div>
 //                   }
 //                   type="info"
 //                   className="mb-4"
-//                 />
+
 //               )}
 
 //               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.6 }}>
-//                 <Table
+
 //                   columns={columns}
 //                   dataSource={filteredData}
 //                   pagination={{ pageSize: 10 }}
 //                   className="bg-white rounded-lg shadow-sm"
 //                   rowSelection={{
-//                     selectedRowKeys,
+
 //                     onChange: onSelectChange,
 //                   }}
 //                   scroll={{ x: true }}
-//                 />
+
 //               </motion.div>
 //             </motion.div>
 //           </Col>
 
-//           {/* Sidebar */}
+//           {}
 //           <Col xs={24} lg={6}>
-//             <motion.div
+
 //               initial={{ opacity: 0, x: 20 }}
 //               animate={{ opacity: 1, x: 0 }}
 //               transition={{ duration: 0.6, delay: 0.3 }}
-//             >
+
 //               <Card className="border-0 shadow-md rounded-xl mb-6">
 //                 <Title level={5}>Recent Feedbacks</Title>
 //                 <Text type="secondary" className="block mb-4">
-//                   Recent comments and feedbacks
+
 //                 </Text>
 
 //                 <div className="space-y-4">
 //                   {recentFeedbacks.length > 0 ? (
 //                     recentFeedbacks.map((feedback, index) => (
-//                       <motion.div
+
 //                         key={index}
 //                         initial={{ opacity: 0, y: 10 }}
 //                         animate={{ opacity: 1, y: 0 }}
 //                         transition={{ duration: 0.3, delay: index * 0.1 }}
 //                         className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
-//                       >
+
 //                         <Avatar size="small" icon={<UserOutlined />} className="bg-blue-100 text-blue-600" />
 //                         <div className="flex-1 min-w-0">
 //                           <Text strong className="text-sm block">
@@ -1056,14 +1056,14 @@
 //                           </Text>
 //                         </div>
 //                         <div className="flex items-center gap-1">
-//                           <StarFilled className="text-xs" style={{ color: '#ffcc00' }} /> {/* Yellow star */}
+//                           <StarFilled className="text-xs" style={{ color: '#ffcc00' }} /> {}
 //                           <Text className="text-sm font-medium">{feedback.overall_rating}</Text>
 //                         </div>
 //                       </motion.div>
-//                     ))
-//                   ) : (
+
+
 //                     <Text type="secondary" className="text-center block py-4">
-//                       No recent feedback
+
 //                     </Text>
 //                   )}
 //                 </div>
@@ -1103,51 +1103,51 @@
 //         </Row>
 //       </Content>
       
-//       {/* Help Modal */}
-//       <Modal
+//       {}
+
 //         title="Feedback Manager Features Guide"
 //         visible={isHelpModalVisible}
 //         onCancel={() => setIsHelpModalVisible(false)}
 //         footer={[
 //           <Button key="close" onClick={() => setIsHelpModalVisible(false)}>
-//             Got It
+
 //           </Button>
 //         ]}
 //         width={600}
-//       >
+
 //         <div className="space-y-4 my-4">
 //           <div className="p-3 bg-blue-50 rounded-lg">
 //             <Title level={5} className="text-blue-700">Word Masking</Title>
 //             <Text className="text-gray-700">
-//               Click on individual words in comments to mask or unmask them. Masked words appear as "•••••" to protect sensitive information.
+
 //             </Text>
 //           </div>
           
 //           <div className="p-3 bg-green-50 rounded-lg">
 //             <Title level={5} className="text-green-700">Bulk Actions</Title>
 //             <Text className="text-gray-700">
-//               Use checkboxes to select individual reviews or "Select All" to perform actions on multiple reviews at once.
-//               Make selected reviews public or private in bulk, or mask/unmask all comments simultaneously.
+
+
 //             </Text>
 //           </div>
           
 //           <div className="p-3 bg-amber-50 rounded-lg">
 //             <Title level={5} className="text-amber-700">Temporary Reveal</Title>
 //             <Text className="text-gray-700">
-//               Click the eye icon to temporarily reveal masked content for 3 seconds. This allows you to quickly view masked information without permanently unmasking it.
+
 //             </Text>
 //           </div>
           
 //           <div className="p-3 bg-purple-50 rounded-lg">
 //             <Title level={5} className="text-purple-700">Filtering</Title>
 //             <Text className="text-gray-700">
-//               Use the tabs to filter feedback by rating type (All, Positive, Neutral, Negative) and the search box to find specific feedback by patient or content.
+
 //             </Text>
 //           </div>
 //         </div>
 //       </Modal>
 //     </Layout>
-//   )
+
 // }
 
 // export default FeedbackManager
@@ -1228,7 +1228,7 @@ const FeedbackManager = () => {
   const [isMobile, setIsMobile] = useState(false)
   const [isTablet, setIsTablet] = useState(false)
   
-  // Initialize selectedDoctor from localStorage with fallback to "195"
+
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('selectedDoctor') || "195"
@@ -1239,7 +1239,7 @@ const FeedbackManager = () => {
   const auth = useAuth()
   const VISIBILITY_MESSAGE_KEY = "feedback-visibility-updated"
 
-  // Number formatting utilities
+
   const formatNumber = (num, decimals = 1) => {
     if (num === null || num === undefined || isNaN(num)) return "0";
     return Number(num).toLocaleString('en-US', {
@@ -1264,7 +1264,7 @@ const FeedbackManager = () => {
     return Math.max(min, Math.min(max, num));
   };
 
-  // Detect screen size
+
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth
@@ -1277,7 +1277,7 @@ const FeedbackManager = () => {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // Calculate recent ratings average from recent feedbacks
+
   const calculateRecentRatingsAvg = (feedbacks) => {
     if (!feedbacks || feedbacks.length === 0) return 0;
     
@@ -1291,19 +1291,19 @@ const FeedbackManager = () => {
     return parseFloat(safeDivide(sum, validFeedbacks.length, 0).toFixed(1));
   };
 
-  // Download report function
+
   const downloadReport = () => {
     setDownloading(true);
     
     try {
-      // Validate data before creating CSV
+
       if (!filteredData || filteredData.length === 0) {
         message.warning('No data available to download');
         setDownloading(false);
         return;
       }
       
-      // Create CSV content
+
       const headers = ['Date', 'Patient ID', 'Rating', 'Comment', 'Visibility', 'Masked Words'];
       
       const csvContent = [
@@ -1323,7 +1323,7 @@ const FeedbackManager = () => {
         })
       ].join('\n');
       
-      // Create blob and download link
+
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
@@ -1345,12 +1345,12 @@ const FeedbackManager = () => {
     }
   };
 
-  // Download comprehensive report with all data
+
   const downloadComprehensiveReport = async () => {
     setDownloading(true);
     
     try {
-      // Try to fetch comprehensive data from API
+
       let comprehensiveData = [];
       
       if (apiAvailable) {
@@ -1370,14 +1370,14 @@ const FeedbackManager = () => {
         comprehensiveData = feedbackData;
       }
       
-      // Validate data before creating CSV
+
       if (!comprehensiveData || comprehensiveData.length === 0) {
         message.warning('No data available to download');
         setDownloading(false);
         return;
       }
       
-      // Create comprehensive CSV content
+
       const headers = [
         'ID', 'Date', 'Patient ID', 'Rating', 'Comment', 
         'Visibility', 'Masked Words Count', 'Created Date', 'Appointment ID'
@@ -1402,7 +1402,7 @@ const FeedbackManager = () => {
         })
       ].join('\n');
       
-      // Create blob and download link
+
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
@@ -1424,13 +1424,13 @@ const FeedbackManager = () => {
     }
   };
 
-  // Fetch data from API or use mock data
+
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true)
         
-        // Try to fetch data from API
+
         try {
           const response = await axios.get(
             `/apiV1/feedback-manager/`,
@@ -1446,14 +1446,14 @@ const FeedbackManager = () => {
         } catch (apiError) {
           console.warn("API not available, using mock data", apiError)
           setApiAvailable(false)
-          // Use mock data if API fails
+
           await new Promise(resolve => setTimeout(resolve, 1000))
           processApiData(getMockData())
         }
       } catch (error) {
         console.error("Error fetching feedback manager data", error)
         message.error("Failed to load feedback data")
-        // Fallback to mock data
+
         processApiData(getMockData())
       } finally {
         setLoading(false)
@@ -1463,26 +1463,26 @@ const FeedbackManager = () => {
     fetchData()
   }, [auth?.token, selectedDoctor])
 
-  // Process API data or mock data
+
   const processApiData = (data) => {
-    // Validate data structure
+
     if (!data) {
       console.error("Invalid data structure received");
       message.error("Invalid data received from server");
       return;
     }
     
-    // Recent feedback sidebar
+
     const validRecentFeedbacks = (data.recent_feedbacks || []).map(item => ({
       ...item,
       overall_rating: validateNumber(item.overall_rating, 0, 5)
     }));
     setRecentFeedbacks(validRecentFeedbacks)
     
-    // Calculate recent ratings average
+
     const recentRatingsAvg = calculateRecentRatingsAvg(validRecentFeedbacks);
 
-    // Feedback table - initialize with masked words
+
     const formattedData = (data.feedbacks?.all || []).map(item => ({
       key: item.id ? item.id.toString() : Math.random().toString(36).substring(2, 9),
       date: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
@@ -1502,7 +1502,7 @@ const FeedbackManager = () => {
     setFeedbackData(formattedData)
     setFilteredData(formattedData)
 
-    // Stats with validation
+
     const validStats = {
       overall_rating: validateNumber(data.overall_rating, 0, 5),
       positive_feedback_pct: validateNumber(data.positive_feedback_pct, 0, 100),
@@ -1513,7 +1513,7 @@ const FeedbackManager = () => {
     };
     setStats(validStats)
 
-    // Feedback statistics with validation
+
     const validFeedbackStats = {
       lifetime: {
         total_reviews: Math.max(0, Math.floor(data.feedback_statistics?.lifetime?.total_reviews || 0)),
@@ -1543,7 +1543,7 @@ const FeedbackManager = () => {
     setFeedbackStats(validFeedbackStats)
   }
 
-  // Mock data for demonstration when API is not available
+
   const getMockData = () => {
     return {
       recent_feedbacks: [
@@ -1598,11 +1598,11 @@ const FeedbackManager = () => {
     }
   }
 
-  // Filter data based on active tab and search text
+
   useEffect(() => {
     let result = feedbackData
     
-    // Filter by tab
+
     if (activeTab === "positive") {
       result = result.filter(item => item.stars >= 4)
     } else if (activeTab === "neutral") {
@@ -1611,7 +1611,7 @@ const FeedbackManager = () => {
       result = result.filter(item => item.stars <= 2)
     }
     
-    // Filter by search text
+
     if (searchText) {
       const lowerSearch = searchText.toLowerCase()
       result = result.filter(item => 
@@ -1623,7 +1623,7 @@ const FeedbackManager = () => {
     setFilteredData(result)
   }, [activeTab, searchText, feedbackData])
 
-  // Toggle public/private status for a single feedback
+
   const toggleFeedbackVisibility = (key, nextPublic) => {
     setFeedbackData(prevData => 
       prevData.map(item => 
@@ -1640,7 +1640,7 @@ const FeedbackManager = () => {
     })
   }
 
-  // Toggle public/private status for selected feedbacks
+
   const toggleSelectedVisibility = (makePublic) => {
     if (selectedRowKeys.length === 0) {
       message.warning("Please select at least one feedback")
@@ -1661,13 +1661,13 @@ const FeedbackManager = () => {
     setSelectedRowKeys([])
   }
 
-  // Clear selection
+
   const clearSelection = () => {
     setSelectedRowKeys([])
     message.info("Selection cleared")
   }
 
-  // Mask/Unmask all comments for a feedback
+
   const toggleCommentMask = (key) => {
     setFeedbackData(prevData => 
       prevData.map(item => {
@@ -1687,7 +1687,7 @@ const FeedbackManager = () => {
     message.info(`Comment ${!feedbackData.find(item => item.key === key).isMasked ? 'masked' : 'unmasked'}`)
   }
 
-  // Toggle masking for individual word
+
   const toggleWordMask = (key, wordIndex) => {
     setFeedbackData(prevData => 
       prevData.map(item => {
@@ -1707,20 +1707,20 @@ const FeedbackManager = () => {
     )
   }
 
-  // Temporarily reveal masked content
+
   const toggleTemporaryReveal = (key) => {
     if (revealingCommentId === key) {
       setRevealingCommentId(null)
     } else {
       setRevealingCommentId(key)
-      // Auto hide after 3 seconds
+
       setTimeout(() => {
         setRevealingCommentId(null)
       }, 3000)
     }
   }
 
-  // Mask all selected comments
+
   const maskSelectedComments = () => {
     if (selectedRowKeys.length === 0) {
       message.warning("Please select at least one feedback")
@@ -1743,7 +1743,7 @@ const FeedbackManager = () => {
     setSelectedRowKeys([])
   }
 
-  // Unmask all selected comments
+
   const unmaskSelectedComments = () => {
     if (selectedRowKeys.length === 0) {
       message.warning("Please select at least one feedback")
@@ -1766,17 +1766,17 @@ const FeedbackManager = () => {
     setSelectedRowKeys([])
   }
 
-  // Handle search
+
   const handleSearch = (value) => {
     setSearchText(value)
   }
 
-  // Handle row selection
+
   const onSelectChange = (newSelectedRowKeys) => {
     setSelectedRowKeys(newSelectedRowKeys)
   }
 
-  // Select all rows
+
   const selectAllRows = () => {
     if (selectedRowKeys.length === filteredData.length) {
       setSelectedRowKeys([])
@@ -1794,14 +1794,14 @@ const FeedbackManager = () => {
     return "#d9d9d9"
   }
 
-  // Get trend icon based on percentage change
+
   const getTrendIcon = (value) => {
     if (value > 0) return <ArrowUpOutlined className="text-green-500" />
     if (value < 0) return <ArrowDownOutlined className="text-red-500" />
     return <MinusOutlined className="text-gray-500" />
   }
 
-  // Get color based on rating value
+
   const getRatingColor = (rating) => {
     if (rating >= 4.5) return "#52c41a"; // Excellent
     if (rating >= 3.5) return "#a0d911"; // Good
@@ -1810,7 +1810,7 @@ const FeedbackManager = () => {
     return "#ff4d4f"; // Very Poor
   }
 
-  // Render comment with clickable words
+
   const renderComment = (comment, record) => {
     const words = record.originalComment.split(' ')
     const isRevealing = revealingCommentId === record.key
@@ -1866,7 +1866,7 @@ const FeedbackManager = () => {
     )
   }
 
-  // Mobile card view for feedback items
+
   const renderFeedbackCard = (record) => {
     const isSelected = selectedRowKeys.includes(record.key)
     
@@ -1934,7 +1934,7 @@ const FeedbackManager = () => {
     )
   }
 
-  // Table columns for desktop view
+
   const columns = [
     {
       title: "Date",
@@ -1998,7 +1998,7 @@ const FeedbackManager = () => {
     },
   ]
 
-  // Calculate the count for each feedback type based on percentage and total reviews
+
   const calculateFeedbackCount = (period, type) => {
     if (!feedbackStats || !feedbackStats[period]) return 0;
     
@@ -2008,7 +2008,7 @@ const FeedbackManager = () => {
     return Math.round(safeDivide(percentage * totalReviews, 100, 0));
   };
 
-  // Feedback statistics data in table format
+
   const feedbackStatsTableData = [
     {
       key: '1',
@@ -2042,10 +2042,10 @@ const FeedbackManager = () => {
     },
   ];
 
-  // Responsive table columns for feedback statistics
+
   const getFeedbackStatsColumns = () => {
     if (isMobile) {
-      // Mobile view - simplified columns
+
       return [
         {
           title: 'Type',
@@ -2071,7 +2071,7 @@ const FeedbackManager = () => {
         },
       ];
     } else if (isTablet) {
-      // Tablet view - medium columns
+
       return [
         {
           title: 'Feedback Type',
@@ -2109,7 +2109,7 @@ const FeedbackManager = () => {
         },
       ];
     } else {
-      // Desktop view - all columns
+
       return [
         {
           title: 'Feedback Type',
@@ -2155,7 +2155,7 @@ const FeedbackManager = () => {
     }
   };
 
-  // Mobile statistics view with collapsible sections
+
   const renderMobileStats = () => {
     return (
       <Collapse
@@ -2259,7 +2259,7 @@ const FeedbackManager = () => {
       </Header>
 
       <Content className="p-4 md:p-6">
-        {/* Title Section */}
+        {}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2284,9 +2284,9 @@ const FeedbackManager = () => {
         </motion.div>
 
         <Row gutter={[16, 16]}>
-          {/* Main Content */}
+          {}
           <Col xs={24} lg={18}>
-            {/* Metrics Cards */}
+            {}
             <motion.div variants={staggerContainer} initial="hidden" animate="visible">
               <Row gutter={[16, 16]} className="mb-6">
                 <Col xs={12} sm={6}>
@@ -2398,7 +2398,7 @@ const FeedbackManager = () => {
               </Row>
             </motion.div>
 
-            {/* Feedback Statistics */}
+            {}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2424,7 +2424,7 @@ const FeedbackManager = () => {
               </Card>
             </motion.div>
 
-            {/* Recent Feedback Section */}
+            {}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2543,7 +2543,7 @@ const FeedbackManager = () => {
             </motion.div>
           </Col>
 
-          {/* Sidebar */}
+          {}
           <Col xs={24} lg={6}>
             <motion.div
               initial={{ opacity: 0, x: 20 }}
@@ -2623,7 +2623,7 @@ const FeedbackManager = () => {
         </Row>
       </Content>
       
-      {/* Help Modal */}
+      {}
       <Modal
         title="Feedback Manager Features Guide"
         visible={isHelpModalVisible}

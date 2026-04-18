@@ -39,7 +39,7 @@ const getNext1AMTimestamp = () => {
   const oneAM = new Date(now);
   oneAM.setHours(1, 0, 0, 0); // Set time to 01:00:00
 
-  // If it's already past 01:00 AM today, set it to 01:00 AM tomorrow
+
   if (now.getTime() > oneAM.getTime()) {
     oneAM.setDate(oneAM.getDate() + 1);
   }
@@ -47,7 +47,7 @@ const getNext1AMTimestamp = () => {
   return oneAM.getTime();
 };
 
-// Configure axios with proper base URL for iOS compatibility
+
 const api = axios.create({
   baseURL: BASE_URL.replace(/\/$/, ''),
   timeout: 30000,
@@ -60,7 +60,7 @@ const sanitizeOTP = (otp) => {
   return (otp ?? '').toString().replace(/\D/g, '').slice(0, 6);
 };
 
-// Add request interceptor for debugging
+
 api.interceptors.request.use(
   (config) => {
     console.log(
@@ -77,7 +77,7 @@ api.interceptors.request.use(
   },
 );
 
-// Add response interceptor for better error handling
+
 api.interceptors.response.use(
   (response) => {
     console.log(
@@ -130,43 +130,43 @@ const LoginPage = () => {
   const { loginHandler, loginLoading, otpHandler, authInitialized } = authValue;
   const [loading, setLoading] = useState(false);
 
-  // Login OTP states
+
   const [loginOTP, setLoginOTP] = useState(false);
   const [loginOTPReceived, setLoginOTPReceived] = useState(false);
   const [loginContact, setLoginContact] = useState('');
   const [loginForm] = Form.useForm();
 
-  // Registration states
+
   const [register, setRegister] = useState(false);
   const [registrationStep, setRegistrationStep] = useState(1);
   const [registerForm] = Form.useForm();
   const [registrationContact, setRegistrationContact] = useState('');
 
-  // User existence validation states for login
+
   const [loginUserCheckLoading, setLoginUserCheckLoading] = useState(false);
   const [loginContactToCheck, setLoginContactToCheck] = useState('');
   const checkLoginUserTimeoutRef = useRef(null);
 
-  // Timer states
+
   const [seconds, setSeconds] = useState(300);
   const [isActive, setIsActive] = useState(false);
   const timerRef = useRef(null);
   const pageVisibilityRef = useRef(null);
 
-  // Form data states for better control
+
   const [loginData, setLoginData] = useState({
     contact: '',
     password: '',
     otp: '',
   });
 
-  // iOS-specific states
+
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [orientation, setOrientation] = useState('portrait');
   const [isStandalone, setIsStandalone] = useState(false);
   const [visualViewport, setVisualViewport] = useState({ width: 0, height: 0 });
 
-  // Enhanced iOS detection with more checks - memoized to prevent re-renders
+
   const isIOS = useMemo(() => {
     const isIOSDevice =
       [
@@ -182,14 +182,14 @@ const LoginPage = () => {
     return isIOSDevice;
   }, []);
 
-  // Set standalone mode separately to avoid state updates during render
+
   useEffect(() => {
     const isInStandaloneMode =
       'standalone' in window.navigator && window.navigator.standalone;
     setIsStandalone(isInStandaloneMode);
   }, []);
 
-  // Handle keyboard visibility - fixed dependencies
+
   useEffect(() => {
     if (isIOS) {
       const handleVisualViewportChange = () => {
@@ -222,7 +222,7 @@ const LoginPage = () => {
     }
   }, [isIOS]); // Only depend on isIOS boolean
 
-  // Handle orientation changes - fixed dependencies
+
   useEffect(() => {
     if (isIOS) {
       const handleOrientationChange = () => {
@@ -243,7 +243,7 @@ const LoginPage = () => {
     }
   }, [isIOS]); // Only depend on isIOS boolean
 
-  // Prevent elastic scrolling - fixed dependencies
+
   useEffect(() => {
     if (isIOS) {
       const preventElasticScroll = (e) => {
@@ -262,7 +262,7 @@ const LoginPage = () => {
     }
   }, [isIOS]); // Only depend on isIOS boolean
 
-  // Enhanced touch handling with gesture support - memoized
+
   const handleTouchStart = useCallback(
     (e) => {
       if (isIOS) {
@@ -287,9 +287,9 @@ const LoginPage = () => {
           const touchStartTime = parseInt(target.dataset.touchStartTime || '0');
           const touchEndTime = new Date().getTime();
 
-          // Only trigger click if it's a quick tap (less than 200ms)
+
           if (touchEndTime - touchStartTime < 200) {
-            // Create a synthetic click event
+
             const clickEvent = new MouseEvent('click', {
               bubbles: true,
               cancelable: true,
@@ -303,14 +303,14 @@ const LoginPage = () => {
     [isIOS],
   );
 
-  // Add haptic feedback - memoized
+
   const triggerHapticFeedback = useCallback(() => {
     if (isIOS && 'vibrate' in navigator) {
       navigator.vibrate(10); // Light vibration for feedback
     }
   }, [isIOS]);
 
-  // Apply touch event listeners to interactive elements - fixed dependencies
+
   useEffect(() => {
     if (isIOS) {
       const interactiveElements = document.querySelectorAll(
@@ -334,7 +334,7 @@ const LoginPage = () => {
     return () => {};
   }, [isIOS, handleTouchStart, handleTouchEnd]);
 
-  // Slider settings - memoized
+
   const settings = useMemo(
     () => ({
       slidesToShow: 1,
@@ -351,7 +351,7 @@ const LoginPage = () => {
     [isIOS],
   );
 
-  // Check if we're in an iframe from welldonehealth.in - memoized
+
   const isFromWellDoneSite = useMemo(() => {
     try {
       if (window.self !== window.top) {
@@ -373,7 +373,7 @@ const LoginPage = () => {
     }
   }, [isIOS]);
 
-  // Enhanced login success message to parent window - memoized
+
   const sendLoginSuccessMessage = useCallback(
     (userData = null, token = null) => {
       try {
@@ -440,7 +440,7 @@ const LoginPage = () => {
     [isFromWellDoneSite, isIOS, authValue?.currUser],
   );
 
-  // Handle navigation to external URLs - memoized
+
   const handleExternalNavigation = useCallback(
     (url, openInNewTab = false, forceLocalFallback = false) => {
       const doLocalNavigation = () => {
@@ -506,7 +506,7 @@ const LoginPage = () => {
     [isFromWellDoneSite, isIOS],
   );
 
-  // Timer effect with enhanced iOS support - fixed dependencies
+
   useEffect(() => {
     if (isActive) {
       if (seconds > 0) {
@@ -526,7 +526,7 @@ const LoginPage = () => {
     };
   }, [isActive, seconds]);
 
-  // Enhanced iOS specific visibility change handler - fixed dependencies
+
   useEffect(() => {
     if (isIOS) {
       const handleVisibilityChange = () => {
@@ -579,7 +579,7 @@ const LoginPage = () => {
     }
   }, [isIOS, isActive, seconds]); // Added all dependencies
 
-  // Listen for storage events (cross-tab communication) - fixed dependencies
+
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (e.key === 'welldone_login_success' && e.newValue === 'true') {
@@ -621,7 +621,7 @@ const LoginPage = () => {
     }
   }, [isIOS, sendLoginSuccessMessage]);
 
-  // Listen for messages from parent window - fixed dependencies
+
   useEffect(() => {
     const handleMessage = (event) => {
       const isWellDoneOrigin =
@@ -646,7 +646,7 @@ const LoginPage = () => {
     };
   }, [isIOS]);
 
-  // Handle all internal links to work with parent window - fixed dependencies
+
   useEffect(() => {
     const handleInternalLinks = (e) => {
       const link = e.target.closest('a');
@@ -680,7 +680,7 @@ const LoginPage = () => {
     }
   }, [isIOS, isFromWellDoneSite, handleExternalNavigation]);
 
-  // Send login success message when already logged in and component mounts - fixed dependencies
+
   useEffect(() => {
     if (authValue?.token && isFromWellDoneSite) {
       const messageSent = sendLoginSuccessMessage();
@@ -690,7 +690,7 @@ const LoginPage = () => {
     }
   }, [authValue?.token, isFromWellDoneSite, sendLoginSuccessMessage]);
 
-  // Debounced user existence check effect for login - fixed dependencies
+
   useEffect(() => {
     if (loginContactToCheck && !register && !loginOTP) {
       if (checkLoginUserTimeoutRef.current) {
@@ -733,19 +733,19 @@ const LoginPage = () => {
     setIsActive(true);
   };
 
-  // Form field change handler for better validation - memoized
+
   const handleFormFieldChange = useCallback(
     (fieldName, value) => {
-      // Update local state
+
       setLoginData((prev) => ({
         ...prev,
         [fieldName]: value,
       }));
 
-      // Update form value
+
       loginForm.setFieldsValue({ [fieldName]: value });
 
-      // Clear any existing errors for this field when user types
+
       if (value && value.trim() !== '') {
         loginForm.setFields([
           {
@@ -887,9 +887,9 @@ const LoginPage = () => {
       });
   };
 
-  // Handle login success
+
   const handleLoginSuccess = (userData = null, token = null) => {
-    // Set the fixed expiry at 01:00 AM
+
     const expiryTime = getNext1AMTimestamp();
     localStorage.setItem('fixedTokenExpiry', expiryTime.toString());
 
@@ -911,7 +911,7 @@ const LoginPage = () => {
     }
   };
 
-  // Handle iOS-specific form submission - memoized
+
   const handleLoginSubmit = useCallback(
     (values) => {
       triggerHapticFeedback();
@@ -1068,7 +1068,7 @@ const LoginPage = () => {
     }
   };
 
-  // Reset form function
+
   const resetLoginForm = () => {
     loginForm.resetFields();
     setLoginData({
@@ -1076,7 +1076,7 @@ const LoginPage = () => {
       password: '',
       otp: '',
     });
-    // Clear any existing errors
+
     loginForm.setFields([
       { name: 'contact', errors: [] },
       { name: 'password', errors: [] },
@@ -1165,7 +1165,7 @@ const LoginPage = () => {
     sendRegistrationOTP();
   };
 
-  // Enhanced button component for iOS - memoized
+
   const IOSButton = React.memo(({ children, ...props }) => (
     <Button
       {...props}
@@ -1181,7 +1181,7 @@ const LoginPage = () => {
     </Button>
   ));
 
-  // Dynamic styles for iOS - memoized to prevent re-renders
+
   const iosStyles = useMemo(() => {
     if (!isIOS) return {};
 
@@ -1231,7 +1231,7 @@ const LoginPage = () => {
     handleExternalNavigation(redirectPath, false, true);
   }, [getPostLoginRedirectPath, handleExternalNavigation]);
 
-  // Redirect if already logged in
+
   if (!authInitialized) {
     return null;
   }
@@ -1355,7 +1355,7 @@ const LoginPage = () => {
                 autoComplete='off'
                 layout='vertical'
                 onFieldsChange={(changedFields) => {
-                  // Handle form field changes for better iOS compatibility
+
                   changedFields.forEach((field) => {
                     if (field.errors && field.errors.length > 0) {
                       console.log(
@@ -1421,7 +1421,7 @@ const LoginPage = () => {
                         handleFormFieldChange('password', e.target.value);
                       }}
                       onBlur={() => {
-                        // Validate on blur for better UX
+
                         loginForm.validateFields(['password']);
                       }}
                     />

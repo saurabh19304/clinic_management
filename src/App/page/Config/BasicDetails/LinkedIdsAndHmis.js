@@ -112,12 +112,13 @@ const LinkedIdsAndHmis = () => {
         );
       } catch (error) {
         if (error?.response?.status !== 404) {
-          message.error(
-            extractErrorMessage(
+          message.error({
+            content: extractErrorMessage(
               error,
               'Unable to load linked ID and HMIS details.',
             ),
-          );
+            key: 'load-error',
+          });
         }
       } finally {
         setLoading(false);
@@ -133,9 +134,11 @@ const LinkedIdsAndHmis = () => {
 
   const handleLinkedProgramSearch = async () => {
     if (!canSearch) {
-      message.error(
-        'Please select a linked program and enter the registration ID.',
-      );
+      message.error({
+        content:
+          'Please select a linked program and enter the registration ID.',
+        key: 'reg-id-err',
+      });
       return;
     }
 
@@ -155,14 +158,20 @@ const LinkedIdsAndHmis = () => {
           ? `Linked program details found for ${lookup.facility_name || lookup.establishment_name}.`
           : 'Linked program details found.';
       setLookupMessage(foundMessage);
-      message.success('Linked program details found.');
+      message.success({
+        content: 'Linked program details found.',
+        key: 'linked-success',
+      });
     } catch (error) {
       const msg = extractErrorMessage(
         error,
         'No linked program data found for the entered registration ID.',
       );
       setLookupMessage(msg);
-      message.error(msg);
+      message.error({
+        content: msg,
+        key: 'no-data-err',
+      });
     } finally {
       setSearching(false);
     }
@@ -178,19 +187,28 @@ const LinkedIdsAndHmis = () => {
     };
 
     if (linkedProgramType && !linkedProgramId.trim()) {
-      message.error('Please enter the linked program registration ID.');
+      message.error({
+        content: 'Please enter the linked program registration ID.',
+        key: 'reg-id-err',
+      });
       return;
     }
 
     if (usesHmis === 'yes' && !hmisName.trim()) {
-      message.error('Please enter the HMIS name.');
+      message.error({
+        content: 'Please enter the HMIS name.',
+        key: 'name-error',
+      });
       return;
     }
 
     persistDraft(nextDraft);
 
     if (!selectedBranch) {
-      message.success('Linked IDs and HMIS details saved locally.');
+      message.success({
+        content: 'Linked IDs and HMIS details saved locally.',
+        key: 'saved-success',
+      });
       return;
     }
 
@@ -208,14 +226,18 @@ const LinkedIdsAndHmis = () => {
         public_display_settings: publicDisplaySettings,
       });
 
-      message.success('Linked IDs and HMIS details saved successfully.');
+      message.success({
+        content: 'Linked IDs and HMIS details saved successfully.',
+        key: 'saved-success',
+      });
     } catch (error) {
-      message.error(
-        extractErrorMessage(
+      message.error({
+        content: extractErrorMessage(
           error,
           'Unable to save linked IDs and HMIS details. Local draft has been preserved.',
         ),
-      );
+        key: 'save-error',
+      });
     } finally {
       setSaving(false);
     }
@@ -233,7 +255,10 @@ const LinkedIdsAndHmis = () => {
     persistDraft(nextDraft);
 
     if (!selectedBranch) {
-      message.success('Public display settings saved locally.');
+      message.success({
+        content: 'Public display settings saved locally.',
+        key: 'saved-success',
+      });
       return;
     }
 
@@ -243,14 +268,18 @@ const LinkedIdsAndHmis = () => {
         branch_id: selectedBranch,
         public_display_settings: publicDisplaySettings,
       });
-      message.success('Public display settings submitted successfully.');
+      message.success({
+        content: 'Public display settings submitted successfully.',
+        key: 'submit-success',
+      });
     } catch (error) {
-      message.error(
-        extractErrorMessage(
+      message.error({
+        content: extractErrorMessage(
           error,
           'Unable to submit public display settings. Local draft has been preserved.',
         ),
-      );
+        key: 'submit-error',
+      });
     } finally {
       setPublicDisplaySaving(false);
     }

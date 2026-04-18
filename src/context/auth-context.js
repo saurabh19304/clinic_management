@@ -19,7 +19,7 @@ const dataReducer = (state, action) => {
   }
 };
 
-// Utility function to check if the device is a tablet
+
 const isTablet = () => {
   const userAgent = navigator.userAgent.toLowerCase();
   const isTabletDevice = /(tablet|ipad|playbook|silk)|(android(?!.*mobile))/i.test(userAgent);
@@ -27,7 +27,7 @@ const isTablet = () => {
   return isTabletDevice || isIpadOS;
 };
 
-// Utility function to safely set cookies that works across devices
+
 const setCrossPlatformCookie = (name, value, days = 7) => {
   const expires = days ? `; max-age=${days * 24 * 60 * 60}` : '';
   const secureFlag = window.location.protocol === 'https:' ? '; secure' : '';
@@ -46,7 +46,7 @@ const getNext1AMTimestamp = () => {
   const oneAM = new Date(now);
   oneAM.setHours(1, 0, 0, 0); // Set time to 01:00:00
 
-  // If it's already past 01:00 AM today, set it to 01:00 AM tomorrow
+
   if (now.getTime() > oneAM.getTime()) {
     oneAM.setDate(oneAM.getDate() + 1);
   }
@@ -124,7 +124,7 @@ const AuthProvider = ({ children }) => {
         setCrossPlatformCookie('token', loginResponse?.data?.access);
         localStorage.setItem('authToken', loginResponse?.data?.access);
 
-        // Set the fixed expiry at 01:00 AM
+
         const expiryTime = getNext1AMTimestamp();
         localStorage.setItem('fixedTokenExpiry', expiryTime.toString());
       }
@@ -269,7 +269,7 @@ const AuthProvider = ({ children }) => {
       setCrossPlatformCookie('token', value);
       localStorage.setItem('authToken', value);
 
-      // Set the fixed expiry at 01:00 AM
+
       const expiryTime = getNext1AMTimestamp();
       localStorage.setItem('fixedTokenExpiry', expiryTime.toString());
 
@@ -286,11 +286,11 @@ const AuthProvider = ({ children }) => {
     }
   };
 
-  // Clear token and redirect to login page
+
   const clearTokenAndRedirect = useCallback(() => {
     clearAuthState();
 
-    // Clear browser cache for current page
+
     if (window.caches) {
       caches.keys().then(function (names) {
         for (let name of names) {
@@ -299,7 +299,7 @@ const AuthProvider = ({ children }) => {
       });
     }
 
-    // Redirect to login page
+
     window.location.href = '/login';
   }, [clearAuthState]);
 
@@ -330,28 +330,28 @@ const AuthProvider = ({ children }) => {
     setChangePassword(!changePassword);
   };
 
-  // Check token expiry on mount and on token change
+
   useEffect(() => {
     if (token) {
-      // First, check for our new fixed expiry time
+
       const fixedExpiryTime = localStorage.getItem('fixedTokenExpiry');
 
       if (fixedExpiryTime) {
-        // Fixed-time expiry logic
+
         const currentTime = getTimestamp();
         const expiryTime = parseInt(fixedExpiryTime);
 
         if (expiryTime < currentTime) {
-          // Token expired, clear and redirect
+
           clearTokenAndRedirect();
         } else {
-          // Set timeout for future expiry at 01:00 AM
+
           const timeUntilExpiry = expiryTime - currentTime;
           const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
           return () => clearTimeout(timeoutId);
         }
       } else {
-        // Fallback to JWT's relative expiry if fixed time is not set
+
         try {
           const decodedToken = jwtDecode(token);
           if (decodedToken.exp * 1000 < getTimestamp()) {
@@ -362,7 +362,7 @@ const AuthProvider = ({ children }) => {
             return () => clearTimeout(timeoutId);
           }
         } catch (error) {
-          // If token is invalid, clear and redirect
+
           console.error("Invalid token:", error);
           clearTokenAndRedirect();
         }

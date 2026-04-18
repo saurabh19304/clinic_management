@@ -5,7 +5,7 @@
 
 }
 
-/* Form Content */
+
 .form-content {
     border: 1px solid #d1d5db;
     padding: 1.5rem;
@@ -13,7 +13,7 @@
     border-radius: 0.25rem;
 }
 
-/* Aadhaar Section */
+
 .aadhaar-section {
     margin-bottom: 1.5rem;
 }
@@ -34,7 +34,7 @@
     align-items: center;
     gap: 0.5rem;
     flex-wrap: wrap;
-    /* Allow inputs to wrap on smaller screens */
+    
 }
 
 .aadhaar-input {
@@ -71,7 +71,7 @@
     margin-top: 0.25rem;
 }
 
-/* Terms Section */
+
 .terms-section {
     margin-bottom: 1.5rem;
 }
@@ -101,14 +101,14 @@
     color: #374151;
 }
 
-/* Consent Section */
+
 .consent-section {
     margin-top: 0.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    /* Adjust layout on smaller screens */
+    
 }
 
 .checkbox-group {
@@ -135,13 +135,13 @@
     margin-top: 0.5rem;
 }
 
-/* Action Buttons */
+
 .action-buttons {
     display: flex;
     justify-content: flex-end;
     gap: 1rem;
     flex-wrap: wrap;
-    /* Adjust layout on smaller screens */
+    
 }
 
 .cancel-button {
@@ -170,7 +170,7 @@
     background-color: #ea580c;
 }
 
-/* Page Indicator */
+
 .page-indicator {
     text-align: right;
     margin-top: 0.5rem;
@@ -178,7 +178,7 @@
     font-size: 0.875rem;
 }
 
-/* Responsive Styles */
+
 @media (max-width: 768px) {
     .consent-collection-container {
         max-width: 100%;
@@ -188,7 +188,7 @@
     .aadhaar-input-group {
         gap: 0.25rem;
         justify-content: center;
-        /* Center inputs on smaller screens */
+        
     }
 
     .aadhaar-input {
@@ -198,19 +198,19 @@
 
     .terms-content {
         height: auto;
-        /* Adjust height for smaller screens */
+        
     }
 
     .action-buttons {
         justify-content: center;
-        /* Center buttons on smaller screens */
+        
         gap: 0.5rem;
     }
 
     .next-button,
     .cancel-button {
         width: 100%;
-        /* Make buttons full-width */
+        
         text-align: center;
     }
 }
@@ -220,7 +220,7 @@
     .form-label,
     .terms-title {
         font-size: 0.75rem;
-        /* Reduce font size for smaller screens */
+        
     }
 
     .aadhaar-input {
@@ -231,7 +231,7 @@
     .next-button,
     .cancel-button {
         font-size: 0.75rem;
-        /* Adjust button font size */
+        
         padding: 0.5rem;
     }
 }

@@ -80,7 +80,7 @@ const buildFacilityOptions = (selectedBranchDetails) => {
   return Array.from(facilityMap.values());
 };
 
-// Festival Theme Configuration
+
 const festivalThemes = [
   {
     name: "normal",
@@ -158,7 +158,7 @@ const festivalThemes = [
   }
 ];
 
-// Function to get theme by festival name
+
 const getThemeByFestivalName = (festivalName) => {
   if (!festivalName) return festivalThemes[0]; // Return normal theme if no festival name
   
@@ -193,7 +193,7 @@ const NewDashboard2 = () => {
     getTransferRequestsForManager(getCurrentManagerSession()?.hpid)
   );
   
-  // Fetch festival data from API
+
   useEffect(() => {
     const fetchFestivalData = async () => {
       try {
@@ -201,20 +201,20 @@ const NewDashboard2 = () => {
         const response = await axios.get("/apiV1/festival/");
         setFestivalData(response.data);
         
-        // Set theme based on API response
+
         if (response.data.is_festival && response.data.festival_name) {
           const festivalTheme = getThemeByFestivalName(response.data.festival_name);
           const themeIndex = festivalThemes.findIndex(t => t.name === festivalTheme.name);
           setCurrentTheme(themeIndex >= 0 ? themeIndex : 0);
           setFestivalMode(true);
         } else {
-          // Case 1: No festival - use normal theme
+
           setCurrentTheme(0); // normal theme index
           setFestivalMode(false);
         }
       } catch (error) {
         console.error("Error fetching festival data:", error);
-        // Fallback to normal theme on error
+
         setCurrentTheme(0);
         setFestivalMode(false);
       } finally {
@@ -325,7 +325,7 @@ const NewDashboard2 = () => {
       .finally(() => setLoading(false));
   };
 
-  // Render festival decorations based on theme
+
   const renderDecorations = () => {
     if (!isFestivalTheme || !festivalMode) return null;
     
@@ -355,7 +355,7 @@ const NewDashboard2 = () => {
     );
   };
 
-  // Show loading while fetching festival data
+
   if (festivalLoading) {
     return (
       <div className="festival-dashboard-container loading">
@@ -366,10 +366,10 @@ const NewDashboard2 = () => {
 
   return (
     <div className={`festival-dashboard-container ${isFestivalTheme ? 'festival-active' : ''}`}>
-      {/* Festival decorations */}
+      {}
       {renderDecorations()}
       
-      {/* Header Section */}
+      {}
       <div className="festival-header">
         <div className="header-content">
           <div className="clinic-info">
@@ -781,7 +781,7 @@ export default NewDashboard2;
 // import EqueueTvModal from "../../component/EqueueTvModal";
 // import { Crown, Zap, Flame, Sparkles, Star, Calendar, Settings, Moon, Sun, Sword, Shield } from "lucide-react";
 
-// // Festival Theme Configuration with date ranges
+
 // const festivalThemes = [
 //   {
 //     name: "normal",
@@ -814,7 +814,7 @@ export default NewDashboard2;
 //     },
 //     icon: <Crown className="w-5 h-5" />,
 //     greeting: "Ganpati Bappa Morya! 🐘",
-//     // Example date range: September 1-10
+
 //     activePeriod: {
 //       start: new Date(new Date().getFullYear(), 8, 1), // September 1
 //       end: new Date(new Date().getFullYear(), 8, 10)   // September 10
@@ -840,7 +840,7 @@ export default NewDashboard2;
 //     },
 //     icon: <Sword className="w-5 h-5" />,
 //     greeting: "Happy Dussehra! Victory of Good over Evil! 🏹",
-//     // Example date range: October 1-15
+
 //     activePeriod: {
 //       start: new Date(new Date().getFullYear(), 9, 1),  // October 1
 //       end: new Date(new Date().getFullYear(), 9, 15)    // October 15
@@ -866,7 +866,7 @@ export default NewDashboard2;
 //     },
 //     icon: <Flame className="w-5 h-5 diya-icon" />,
 //     greeting: "Happy Diwali! ✨",
-//     // Example date range: October 20 - November 15
+
 //     activePeriod: {
 //       start: new Date(new Date().getFullYear(), 9, 20), // October 20
 //       end: new Date(new Date().getFullYear(), 10, 15)   // November 15
@@ -879,7 +879,7 @@ export default NewDashboard2;
 //   }
 // ];
 
-// // Function to check if current date is within festival period
+
 // const isFestivalActive = (festival) => {
 //   if (!festival.activePeriod) return true; // Always available themes like "normal"
   
@@ -887,7 +887,7 @@ export default NewDashboard2;
 //   return now >= festival.activePeriod && now <= festival.activePeriod.end;
 // };
 
-// // Function to get currently active festivals
+
 // const getActiveFestivals = () => {
 //   return festivalThemes.filter(festival => isFestivalActive(festival));
 // };
@@ -908,10 +908,10 @@ export default NewDashboard2;
 //   const [festivalMode, setFestivalMode] = useState(true);
 //   const [showThemeSelector, setShowThemeSelector] = useState(false);
   
-//   // Get active festivals based on current date
+
 //   const activeFestivals = getActiveFestivals();
   
-//   // Set initial theme to Dussehra if available, otherwise first active festival
+
 //   useEffect(() => {
 //     const dussehraTheme = festivalThemes.find(t => t.name === "dussehra");
 //     if (dussehraTheme) {
@@ -921,7 +921,7 @@ export default NewDashboard2;
 //       const firstActiveFestival = activeFestivals[0];
 //       const themeIndex = festivalThemes.findIndex(
 //         t => t.name === firstActiveFestival.name
-//       );
+
 //       setCurrentTheme(themeIndex >= 0 ? themeIndex : 0);
 //     }
 //   }, []);
@@ -994,21 +994,21 @@ export default NewDashboard2;
 
 //   const fetchDashboardData = (params = {}) => {
 //     setLoading(true);
-//     axios
+
 //       .get(`/apiV1/dashboard/`, { params: { ...params } })
-//       .then((res) => {
+
 //         setDashboardData(res.data);
 //         let groupedLinks = _.groupBy(
-//           res?.data?.dashboard_links,
-//           (e) => e?.type
-//         );
+
+
+
 //         setDashboardLinks(groupedLinks);
 //       })
-//       .catch((error) => console.log(error))
-//       .finally(() => setLoading(false));
+
+
 //   };
 
-//   // Render festival decorations based on theme
+
 //   const renderDecorations = () => {
 //     if (!isFestivalTheme || !festivalMode) return null;
     
@@ -1033,44 +1033,44 @@ export default NewDashboard2;
 //                   <div className="sword-shield">⚔️</div>
 //                 )}
 //               </div>
-//             );
+
 //           }
 //           return null;
 //         })}
 //       </div>
-//     );
+
 //   };
 
 //   return (
 //     <div className={`festival-dashboard-container ${isFestivalTheme && festivalMode ? 'festival-active dussehra-theme' : ''}`}>
-//       {/* Festival decorations */}
+//       {}
 //       {renderDecorations()}
       
-//       {/* Header Section */}
-//       <div className="festival-header" style={{
+//       {}
+
 //         background: festivalMode ? theme.colors.lightGradient : 'transparent',
 //         borderBottom: festivalMode ? `2px solid ${theme.colors.border}` : 'none'
 //       }}>
 //         <div className="header-content">
 //           <div className="clinic-info">
-//             <div 
+
 //               className="festival-icon" 
 //               style={{ 
 //                 background: theme.colors.gradient,
 //                 boxShadow: `0 4px 12px ${theme.colors.primary}40`,
 //                 border: festivalMode ? `2px solid ${theme.colors.secondary}` : 'none'
 //               }}
-//             >
+
 //               {theme.icon}
 //             </div>
 //             <div>
-//               <h1 style={{ 
+
 //                 color: theme.colors.text,
 //                 textShadow: festivalMode ? '0 2px 4px rgba(0,0,0,0.1)' : 'none'
 //               }}>
 //                 {selectedBranchDetails?.establishment_name || "Medical Clinic"}
 //               </h1>
-//               <p 
+
 //                 className="festival-greeting" 
 //                 style={{ 
 //                   color: theme.colors.accent,
@@ -1078,19 +1078,19 @@ export default NewDashboard2;
 //                   fontSize: '16px',
 //                   textShadow: festivalMode ? '0 1px 2px rgba(0,0,0,0.1)' : 'none'
 //                 }}
-//               >
+
 //                 {theme.greeting}
 //               </p>
 //             </div>
 //           </div>
           
 //           <Space>
-//             <Badge 
+
 //               dot={isFestivalTheme && festivalMode} 
 //               color={theme.colors.primary}
 //               size="small"
-//             >
-//               <Button 
+
+
 //                 icon={<Settings size={16} />} 
 //                 shape="circle" 
 //                 onClick={() => setShowThemeSelector(!showThemeSelector)}
@@ -1098,11 +1098,11 @@ export default NewDashboard2;
 //                   borderColor: theme.colors.primary,
 //                   background: festivalMode ? theme.colors.cardBg : 'white'
 //                 }}
-//               />
+
 //             </Badge>
             
 //             {isFestivalTheme && (
-//               <Switch
+
 //                 checkedChildren="🎉 Festival"
 //                 unCheckedChildren="Normal"
 //                 checked={festivalMode}
@@ -1110,25 +1110,25 @@ export default NewDashboard2;
 //                 style={{ 
 //                   backgroundColor: festivalMode ? theme.colors.primary : '#bfbfbf'
 //                 }}
-//               />
+
 //             )}
 //           </Space>
 //         </div>
         
 //         {showThemeSelector && (
-//           <div className="theme-selector-panel" style={{
+
 //             background: theme.colors.cardBg,
 //             border: `1px solid ${theme.colors.border}`,
 //             boxShadow: theme.colors.shadow
 //           }}>
 //             <Typography.Text strong style={{ color: theme.colors.text }}>
-//               Select Theme:
+
 //             </Typography.Text>
 //             <div className="theme-options">
 //               {festivalThemes
-//                 .filter(t => !t.activePeriod || isFestivalActive(t))
-//                 .map((t, index) => (
-//                 <Button
+
+
+
 //                   key={t.name}
 //                   type={index === currentTheme ? "primary" : "default"}
 //                   size="small"
@@ -1142,7 +1142,7 @@ export default NewDashboard2;
 //                     borderColor: theme.colors.border,
 //                     background: theme.colors.cardBg
 //                   }}
-//                 >
+
 //                   <span className="theme-button-content">
 //                     {t.icon}
 //                     <span>{t.displayName}</span>
@@ -1153,7 +1153,7 @@ export default NewDashboard2;
 //           </div>
 //         )}
         
-//         <div 
+
 //           className="festival-divider" 
 //           style={{ 
 //             background: theme.colors.gradient,
@@ -1161,12 +1161,12 @@ export default NewDashboard2;
 //             height: '3px',
 //             boxShadow: `0 2px 8px ${theme.colors.primary}30`
 //           }}
-//         ></div>
+
 //       </div>
 
 //       <Row gutter={[16, 16]} style={{ padding: '16px' }}>
 //         <Col md={8} xs={24}>
-//           <Card
+
 //             className="festival-clinic-card"
 //             style={{
 //               backgroundImage: `url(${ClinicCardBg})`,
@@ -1181,17 +1181,17 @@ export default NewDashboard2;
 //             onClick={() => {
 //               navigate(`/patient-profile`);
 //             }}
-//           >
-//             <img
+
+
 //               src={ClinicCardArrow}
 //               height={50}
 //               alt="arrow"
 //               className="clinic-card-arrow"
-//             />
+
 //             <div className="clinic-card-content">
 //               <img src={ClinicCardClinicIcon} height={40} alt="clinic_icon" />
 //               <Typography.Title level={3} className="text-white m-0">
-//                 Enter
+
 //               </Typography.Title>
 //               <Typography.Title level={3} className="text-white m-0">
 //                 {selectedBranchDetails?.establishment_name}
@@ -1204,9 +1204,9 @@ export default NewDashboard2;
 //             {festivalMode && <Sparkles className="sparkles-icon" style={{ color: theme.colors.secondary }} />}
 //             <div className="pulse-ring" style={{ borderColor: theme.colors.secondary }}></div>
             
-//             {/* Dussehra themed overlay */}
+//             {}
 //             {festivalMode && (
-//               <div className="festival-overlay" style={{
+
 //                 background: `linear-gradient(45deg, ${theme.colors.primary}20, ${theme.colors.secondary}20)`
 //               }}></div>
 //             )}
@@ -1214,14 +1214,14 @@ export default NewDashboard2;
 //         </Col>
         
 //         <Col md={8} xs={24}>
-//           <Card 
+
 //             className="festival-shortcuts-card" 
 //             style={{ 
 //               background: festivalMode ? theme.colors.lightGradient : 'white',
 //               boxShadow: festivalMode ? theme.colors.shadow : `0 10px 30px ${theme.colors.primary}20`,
 //               border: festivalMode ? `1px solid ${theme.colors.border}` : '1px solid #d9d9d9',
 //             }}
-//           >
+
 //             <div className="shortcuts-header">
 //               <Typography.Title level={4} className="m-0 shortcuts-title" style={{
 //                 color: theme.colors.text,
@@ -1230,16 +1230,16 @@ export default NewDashboard2;
 //                 WebkitTextFillColor: 'transparent',
 //                 backgroundClip: 'text'
 //               }}>
-//                 Quick Shortcuts
+
 //               </Typography.Title>
 //             </div>
-//             <div
+
 //               className="shortcuts-list"
 //               style={{ maxHeight: "160px", overflowY: "scroll" }}
-//             >
+
 //               {shortcutItems?.map(
 //                 ({ title, icon, link, onClick, openInNewTab }, index) => (
-//                   <div
+
 //                     key={index}
 //                     className="shortcut-item"
 //                     onClick={() => {
@@ -1259,114 +1259,114 @@ export default NewDashboard2;
 //                       borderBottom: festivalMode ? `1px solid ${theme.colors.border}` : '1px solid #f0f0f0',
 //                       padding: '12px 8px'
 //                     }}
-//                   >
-//                     <div 
+
+
 //                       className="shortcut-icon-container"
 //                       style={{ 
 //                         background: festivalMode ? 
 //                           `linear-gradient(135deg, ${theme.colors.primary}20, ${theme.colors.secondary}20)` : 
-//                           '#f8f9fa',
+
 //                         border: festivalMode ? `1px solid ${theme.colors.border}` : '1px solid #e0e0e0',
 //                         borderRadius: '10px',
 //                         padding: '8px'
 //                       }}
-//                     >
+
 //                       <img src={icon} height={20} alt={title} />
 //                     </div>
-//                     <p className="m-0 shortcut-text" style={{
+
 //                       color: theme.colors.text,
 //                       fontWeight: 500
 //                     }}>
 //                       {title}
 //                     </p>
 //                   </div>
-//                 )
+
 //               )}
 //             </div>
 //           </Card>
 //         </Col>
         
 //         <Col md={8} xs={24}>
-//           <SubscriptionCard
+
 //             data={dashboardLinks["subscription"] ?? []}
 //             subscriptionData={subscription}
 //             theme={theme}
 //             festivalMode={festivalMode}
-//           />
+
 //         </Col>
         
 //         <Col md={8} xs={24}>
-//           <PerformanceCard 
+
 //             performanceData={dashboardData?.performance} 
 //             theme={theme} 
 //             festivalMode={festivalMode}
-//           />
+
 //         </Col>
         
 //         <Col md={8} xs={24}>
-//           <OPDCard 
+
 //             opdData={dashboardData?.out_patient_department} 
 //             theme={theme} 
 //             festivalMode={festivalMode}
-//           />
+
 //         </Col>
         
 //         <Col md={8} xs={24}>
-//           <ReceptionCard 
+
 //             receptionData={dashboardData?.reception_status} 
 //             theme={theme} 
 //             festivalMode={festivalMode}
-//           />
+
 //         </Col>
         
 //         <Col md={8} xs={24}>
-//           <TransactionsCard
+
 //             transactionData={dashboardData?.payment_over_view}
 //             theme={theme}
 //             festivalMode={festivalMode}
-//           />
+
 //         </Col>
         
-//         <Features 
+
 //           data={dashboardLinks["quick_links"] ?? []} 
 //           theme={theme} 
 //           festivalMode={festivalMode}
-//         />
 
-//         <Videos 
+
+
 //           data={dashboardLinks["youtube"] ?? []} 
 //           theme={theme} 
 //           festivalMode={festivalMode}
-//         />
 
-//         <WhatsNew 
+
+
 //           data={dashboardLinks["whats_new"] ?? []} 
 //           theme={theme} 
 //           festivalMode={festivalMode}
-//         />
+
 //       </Row>
 
-//       <AnatomyDrawer
+
 //         showAnatomyDrawer={showAnatomyDrawer}
 //         setShowAnatomyDrawer={setShowAnatomyDrawer}
-//       />
-//       <ExplicitEqueueModal
+
+
 //         open={showEqueueModal}
 //         onCloseModal={() => {
 //           setShowEqueueModal(false);
 //         }}
 //         callbackFunc={null}
-//       />
+
 //       {showEqueueTvModal && (
-//         <EqueueTvModal
+
 //           open={showEqueueTvModal}
 //           onClose={() => {
 //             setShowEqueueTvModal(false);
 //           }}
-//         />
+
 //       )}
 //     </div>
-//   );
+
 // };
 
 // export default NewDashboard2;

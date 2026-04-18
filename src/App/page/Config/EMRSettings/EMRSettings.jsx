@@ -1,15 +1,15 @@
 // import { useState, useEffect } from 'react';
 // import { 
-//   message, Typography, Row, Col, Spin, Switch, Space, 
-//   InputNumber, Slider, Divider, Card, Select, Alert, Tooltip, 
-//   Collapse, Badge, Tag
+
+
+
 // } from 'antd';
 // import { 
-//   SettingOutlined, QuestionCircleOutlined, 
-//   CheckCircleOutlined, MedicineBoxOutlined,
-//   ExperimentOutlined, FileTextOutlined,
-//   CalendarOutlined, MessageOutlined,
-//   InfoCircleOutlined, DashboardOutlined
+
+
+
+
+
 // } from '@ant-design/icons';
 // import axios from 'axios';
 // import { useData } from '../../../../context/data-context';
@@ -27,9 +27,9 @@
 //   const [debounceTimers, setDebounceTimers] = useState({});
 //   let url = "/apiV1/emr-settings";
 
-//   // Define EMR items configuration with tree structure for properties
+
 //   const emrItemsConfig = [
-//     // Row 1
+
 //     [
 //       {
 //         key: 'symptoms',
@@ -98,7 +98,7 @@
 //         }
 //       }
 //     ],
-//     // Row 2
+
 //     [
 //       {
 //         key: 'medicines',
@@ -115,7 +115,7 @@
 //         }
 //       },
 //     ],
-//     // Row 3
+
 //     [
 //       {
 //         key: 'next_follow_up',
@@ -160,7 +160,7 @@
 //         }
 //       }
 //     ],
-//     // Row 4
+
 //     [
 //       {
 //         key: 'diagnostics',
@@ -179,7 +179,7 @@
 //     ]
 //   ];
 
-//   // Fetch current settings
+
 //   useEffect(() => {
 //     if (selectedDoctor) {
 //       fetchCurrentSettings();
@@ -189,7 +189,7 @@
 //   const fetchCurrentSettings = async () => {
 //     if (!selectedDoctor) {
 //       message.error('No branch selected');
-//       return;
+
 //     }
 
 //     setFetchLoading(true);
@@ -197,12 +197,12 @@
 //       const response = await axios.get(`${url}/${selectedDoctor}/`);
 //       const doctorData = response.data;
       
-//       // Initialize settings object with values from API or defaults
+
 //       const initialSettings = {};
 //       emrItemsConfig.flat().forEach(item => {
 //         initialSettings[item.key] = {};
 //         Object.entries(item.properties).forEach(([propKey, propConfig]) => {
-//           // Check if the data has nested structure (item.key.propKey) or flat structure
+
 //           const nestedValue = doctorData[item.key]?.[propKey];
 //           const flatValue = doctorData[`${item.key}_${propKey}`];
           
@@ -214,13 +214,13 @@
 //     } catch (error) {
 //       console.error('Error fetching current settings', error)
 //       if (error?.response?.status === 404) {
-//         // If no settings found, initialize with defaults
+
 //         initializeSettings();
 //       } else {
 //         message.error(
-//           error?.response?.data?.message || 
-//           'Failed to fetch current settings'
-//         );
+
+
+
 //       }
 //     } finally {
 //       setFetchLoading(false);
@@ -232,7 +232,7 @@
 //       doctor: selectedDoctor
 //     };
 
-//     // Initialize settings based on emrItemsConfig
+
 //     emrItemsConfig.flat().forEach(item => {
 //       initialSettings[item.key] = {};
 //       Object.entries(item.properties).forEach(([propKey, propConfig]) => {
@@ -247,40 +247,40 @@
 //     } catch (postError) {
 //       console.error('Error initialising setting:', postError);
 //       message.error(
-//         postError?.response?.data?.message || 
-//         'Failed to initialize EMR settings'
-//       );
+
+
+
 //     }
 //   }
 
 //   const handleInputChange = async (itemKey, propertyKey, newValue, shouldDebounce = false) => {
 //     if (!selectedDoctor) {
 //       message.error('No branch selected');
-//       return;
+
 //     }
 
 //     const inputKey = `${itemKey}.${propertyKey}`;
 
-//     // Update local state immediately for UI responsiveness
+
 //     setSettings(prev => ({
-//       ...prev,
+
 //       [itemKey]: {
 //         ...prev[itemKey],
 //         [propertyKey]: newValue
 //       }
 //     }));
 
-//     // Handle debouncing for number and range inputs
+
 //     if (shouldDebounce) {
-//       // Clear existing timer for this input
+
 //       if (debounceTimers[inputKey]) {
 //         clearTimeout(debounceTimers[inputKey]);
 //       }
 
-//       // Set new timer
+
 //       const timerId = setTimeout(() => {
 //         sendUpdateRequest(itemKey, propertyKey, newValue);
-//         // Clean up timer reference
+
 //         setDebounceTimers(prev => {
 //           const newTimers = { ...prev };
 //           delete newTimers[inputKey];
@@ -288,10 +288,10 @@
 //         });
 //       }, 1000);
 
-//       // Store timer reference
+
 //       setDebounceTimers(prev => ({ ...prev, [inputKey]: timerId }));
 //     } else {
-//       // For switches, send request immediately
+
 //       await sendUpdateRequest(itemKey, propertyKey, newValue);
 //     }
 //   };
@@ -299,20 +299,20 @@
 //   const sendUpdateRequest = async (itemKey, propertyKey, newValue) => {
 //     const inputKey = `${itemKey}.${propertyKey}`;
     
-//     // Set loading state for this specific input
+
 //     setLoadingStates(prev => ({ ...prev, [inputKey]: true }));
 
 //     try {
-//       // Get all current properties for this item to avoid overwriting
+
 //       const currentItemSettings = settings[itemKey] || {};
       
-//       // Create the complete item object with the updated property
+
 //       const updatedItemSettings = {
-//         ...currentItemSettings,
+
 //         [propertyKey]: newValue
 //       };
 
-//       // Send the update with the complete item structure to preserve all properties
+
 //       await axios.put(`${url}/${selectedDoctor}/`, {
 //         [itemKey]: updatedItemSettings
 //       });
@@ -325,19 +325,19 @@
 //       const item = emrItemsConfig.flat().find(item => item.key === itemKey);
 //       const propertyConfig = item?.properties[propertyKey];
 //       message.error(
-//         error?.response?.data?.message || 
+
 //         `Failed to update ${propertyConfig?.label || propertyKey}`
-//       );
+
       
-//       // Revert local state if API call fails
+
 //       try {
 //         const response = await axios.get(`${url}/${selectedDoctor}/`);
 //         if (response?.data) {
 //           const originalValue = response.data[itemKey]?.[propertyKey] ?? 
 //                                response.data[`${itemKey}_${propertyKey}`] ?? 
-//                                propertyConfig?.defaultValue;
+
 //           setSettings(prev => ({
-//             ...prev,
+
 //             [itemKey]: {
 //               ...prev[itemKey],
 //               [propertyKey]: originalValue
@@ -363,22 +363,22 @@
 //       case 'switch':
 //         return (
 //           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-//             <Switch
+
 //               checked={value}
 //               loading={isLoading}
 //               onChange={(checked) => handleInputChange(itemKey, propertyKey, checked, false)}
 //               disabled={isLoading}
-//             />
+
 //             <Tag color={value ? "green" : "red"}>
 //               {value ? "Enabled" : "Disabled"}
 //             </Tag>
 //           </div>
-//         );
+
       
 //       case 'select':
 //         return (
 //           <div style={{ width: '100%', position: 'relative' }}>
-//             <Select
+
 //               value={value}
 //               options={options}
 //               onChange={(newValue) => handleInputChange(itemKey, propertyKey, newValue, false)}
@@ -386,48 +386,48 @@
 //               loading={isLoading}
 //               style={{ width: '100%' }}
 //               placeholder="Select an option"
-//             />
+
 //             {hasPendingUpdate && (
-//               <div style={{ 
+
 //                 fontSize: '12px', 
 //                 color: '#1890ff', 
 //                 marginTop: '4px',
 //                 fontStyle: 'italic'
 //               }}>
-//                 Saving in 1s...
+
 //               </div>
 //             )}
 //           </div>
-//         );
+
       
 //       case 'number':
 //         return (
 //           <div style={{ width: '100%', position: 'relative' }}>
-//             <InputNumber
+
 //               value={value}
 //               min={min}
 //               max={max}
 //               onChange={(newValue) => handleInputChange(itemKey, propertyKey, newValue, true)}
 //               disabled={isLoading}
 //               style={{ width: '100%' }}
-//             />
+
 //             {hasPendingUpdate && (
-//               <div style={{ 
+
 //                 fontSize: '12px', 
 //                 color: '#1890ff', 
 //                 marginTop: '4px',
 //                 fontStyle: 'italic'
 //               }}>
-//                 Saving in 1s...
+
 //               </div>
 //             )}
 //           </div>
-//         );
+
       
 //       case 'range':
 //         return (
 //           <div style={{ width: '100%' }}>
-//             <Slider
+
 //               value={value}
 //               min={min}
 //               max={max}
@@ -435,24 +435,24 @@
 //               onChange={(newValue) => handleInputChange(itemKey, propertyKey, newValue, true)}
 //               disabled={isLoading}
 //               tooltip={{ formatter: (val) => `${val} min` }}
-//             />
+
 //             <div style={{ textAlign: 'center', marginTop: '8px', fontSize: '12px', color: '#666' }}>
 //               Current: {value} {type === 'range' && propertyKey.includes('duration') ? 'minutes' : ''}
 //               {hasPendingUpdate && (
 //                 <span style={{ color: '#1890ff', marginLeft: '8px', fontStyle: 'italic' }}>
-//                   (Saving in 1s...)
+
 //                 </span>
 //               )}
 //             </div>
 //           </div>
-//         );
+
       
 //       default:
 //         return null;
 //     }
 //   };
 
-//   // Cleanup timers on unmount
+
 //   useEffect(() => {
 //     return () => {
 //       Object.values(debounceTimers).forEach(timer => {
@@ -463,7 +463,7 @@
 
 //   return (
 //     <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
-//       <div style={{ 
+
 //         display: 'flex', 
 //         alignItems: 'center', 
 //         gap: '12px', 
@@ -472,7 +472,7 @@
 //         background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
 //         borderRadius: '8px'
 //       }}>
-//         <div style={{
+
 //           background: '#1890ff',
 //           borderRadius: '50%',
 //           width: '48px',
@@ -488,21 +488,21 @@
 //         <div>
 //           <h1 style={{ margin: 0, fontWeight: "bold", color: '#1f1f1f' }}>EMR Settings</h1>
 //           <Text style={{ color: '#595959' }}>
-//             Customize your Electronic Medical Record experience
+
 //           </Text>
 //         </div>
 //       </div>
       
-//       <Alert 
+
 //         message="Settings are automatically saved as you make changes"
 //         description="Your preferences will be applied to all EMR forms for this practice."
 //         type="info"
-//         showIcon
+
 //         style={{ marginBottom: '24px' }}
-//       />
+
       
 //       {fetchLoading ? (
-//         <div style={{ 
+
 //           textAlign: 'center', 
 //           padding: '60px 20px',
 //           background: '#fafafa',
@@ -513,18 +513,18 @@
 //             <Text>Loading your current settings...</Text>
 //           </div>
 //         </div>
-//       ) : (
-//         <Collapse 
+
+
 //           defaultActiveKey={emrItemsConfig.flat().map(item => item.key)}
 //           expandIconPosition="end"
 //           style={{ background: 'transparent' }}
 //           bordered={false}
-//         >
+
 //           {emrItemsConfig.flat().map((item) => {
 //             const isEnabled = settings[item.key]?.show !== false;
             
 //             return (
-//               <Panel 
+
 //                 key={item.key}
 //                 header={
 //                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -542,10 +542,10 @@
 //                   </div>
 //                 }
 //                 extra={
-//                   <Badge 
+
 //                     status={isEnabled ? "success" : "default"} 
 //                     text={isEnabled ? "Enabled" : "Disabled"} 
-//                   />
+
 //                 }
 //                 style={{
 //                   marginBottom: '16px',
@@ -553,11 +553,11 @@
 //                   border: '1px solid #d9d9d9',
 //                   overflow: 'hidden'
 //                 }}
-//               >
+
 //                 <Space direction="vertical" size="middle" style={{ width: '100%' }}>
 //                   {Object.entries(item.properties).map(([propertyKey, propertyConfig]) => (
 //                     <div key={propertyKey} style={{ padding: '8px 0' }}>
-//                       <div style={{ 
+
 //                         display: 'flex', 
 //                         justifyContent: 'space-between', 
 //                         alignItems: 'flex-start',
@@ -586,12 +586,12 @@
 //                   ))}
 //                 </Space>
 //               </Panel>
-//             );
+
 //           })}
 //         </Collapse>
 //       )}
 
-//       <div style={{ 
+
 //         marginTop: '32px', 
 //         padding: '16px', 
 //         backgroundColor: '#f9f9f9', 
@@ -600,15 +600,15 @@
 //       }}>
 //         <Title level={5} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 //           <CheckCircleOutlined style={{ color: '#52c41a' }} />
-//           Need help with these settings?
+
 //         </Title>
 //         <Text>
-//           These settings control what sections appear in your Electronic Medical Records. 
-//           Enable or disable sections based on your practice needs. Changes take effect immediately.
+
+
 //         </Text>
 //       </div>
 //     </div>
-//   );
+
 // };
 
 // export default EMRSettings;
@@ -645,9 +645,9 @@ const EMRSettings = () => {
   const [debounceTimers, setDebounceTimers] = useState({});
   let url = "/apiV1/emr-settings";
 
-  // Define EMR items configuration with tree structure for properties
+
   const emrItemsConfig = [
-    // Row 1 - Clinical Assessment
+
     [
       {
         key: 'symptoms',
@@ -702,7 +702,7 @@ const EMRSettings = () => {
         }
       }
     ],
-    // Row 2 - Diagnosis & Summary
+
     [
       {
         key: 'diagnosis',
@@ -733,7 +733,7 @@ const EMRSettings = () => {
         }
       }
     ],
-    // Row 3 - Treatment
+
     [
       {
         key: 'medicines',
@@ -764,7 +764,7 @@ const EMRSettings = () => {
         }
       },
     ],
-    // Row 4 - Follow-up & Instructions
+
     [
       {
         key: 'next_follow_up',
@@ -811,7 +811,7 @@ const EMRSettings = () => {
     ]
   ];
 
-  // Fetch current settings
+
   useEffect(() => {
     if (selectedDoctor) {
       fetchCurrentSettings();
@@ -829,12 +829,12 @@ const EMRSettings = () => {
       const response = await axios.get(`${url}/${selectedDoctor}/`);
       const doctorData = response.data;
       
-      // Initialize settings object with values from API or defaults
+
       const initialSettings = {};
       emrItemsConfig.flat().forEach(item => {
         initialSettings[item.key] = {};
         Object.entries(item.properties).forEach(([propKey, propConfig]) => {
-          // Check if the data has nested structure (item.key.propKey) or flat structure
+
           const nestedValue = doctorData[item.key]?.[propKey];
           const flatValue = doctorData[`${item.key}_${propKey}`];
           
@@ -846,7 +846,7 @@ const EMRSettings = () => {
     } catch (error) {
       console.error('Error fetching current settings', error)
       if (error?.response?.status === 404) {
-        // If no settings found, initialize with defaults
+
         initializeSettings();
       } else {
         message.error(
@@ -864,7 +864,7 @@ const EMRSettings = () => {
       doctor: selectedDoctor
     };
 
-    // Initialize settings based on emrItemsConfig
+
     emrItemsConfig.flat().forEach(item => {
       initialSettings[item.key] = {};
       Object.entries(item.properties).forEach(([propKey, propConfig]) => {
@@ -893,7 +893,7 @@ const EMRSettings = () => {
 
     const inputKey = `${itemKey}.${propertyKey}`;
 
-    // Update local state immediately for UI responsiveness
+
     setSettings(prev => ({
       ...prev,
       [itemKey]: {
@@ -902,17 +902,17 @@ const EMRSettings = () => {
       }
     }));
 
-    // Handle debouncing for number and range inputs
+
     if (shouldDebounce) {
-      // Clear existing timer for this input
+
       if (debounceTimers[inputKey]) {
         clearTimeout(debounceTimers[inputKey]);
       }
 
-      // Set new timer
+
       const timerId = setTimeout(() => {
         sendUpdateRequest(itemKey, propertyKey, newValue);
-        // Clean up timer reference
+
         setDebounceTimers(prev => {
           const newTimers = { ...prev };
           delete newTimers[inputKey];
@@ -920,10 +920,10 @@ const EMRSettings = () => {
         });
       }, 1000);
 
-      // Store timer reference
+
       setDebounceTimers(prev => ({ ...prev, [inputKey]: timerId }));
     } else {
-      // For switches, send request immediately
+
       await sendUpdateRequest(itemKey, propertyKey, newValue);
     }
   };
@@ -931,20 +931,20 @@ const EMRSettings = () => {
   const sendUpdateRequest = async (itemKey, propertyKey, newValue) => {
     const inputKey = `${itemKey}.${propertyKey}`;
     
-    // Set loading state for this specific input
+
     setLoadingStates(prev => ({ ...prev, [inputKey]: true }));
 
     try {
-      // Get all current properties for this item to avoid overwriting
+
       const currentItemSettings = settings[itemKey] || {};
       
-      // Create the complete item object with the updated property
+
       const updatedItemSettings = {
         ...currentItemSettings,
         [propertyKey]: newValue
       };
 
-      // Send the update with the complete item structure to preserve all properties
+
       await axios.put(`${url}/${selectedDoctor}/`, {
         [itemKey]: updatedItemSettings
       });
@@ -961,7 +961,7 @@ const EMRSettings = () => {
         `Failed to update ${propertyConfig?.label || propertyKey}`
       );
       
-      // Revert local state if API call fails
+
       try {
         const response = await axios.get(`${url}/${selectedDoctor}/`);
         if (response?.data) {
@@ -1084,7 +1084,7 @@ const EMRSettings = () => {
     }
   };
 
-  // Cleanup timers on unmount
+
   useEffect(() => {
     return () => {
       Object.values(debounceTimers).forEach(timer => {
@@ -1133,7 +1133,7 @@ const EMRSettings = () => {
         style={{ marginBottom: '24px' }}
       />
 
-      {/* Section Explanation */}
+      {}
       <Card 
         title="EMR Sections Overview" 
         style={{ marginBottom: '24px' }}

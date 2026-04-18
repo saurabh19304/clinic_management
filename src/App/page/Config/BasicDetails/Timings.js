@@ -42,14 +42,14 @@
 //         setLoading(true);
 //         const branch = JSON.parse(localStorage.getItem("selectedBranchDetails")) || {};
 //         axios.get(`/apiV1/timings/?branch=${branch.id}`)
-//             .then((res) => {
+
 //                 if (res.status === 200 && res?.data?.length > 0) {
 //                     setTimingsData(res.data);
 //                     prefillFormData(res.data[0].timing_json);
 //                 }
 //             })
-//             .catch((error) => console.log(error))
-//             .finally(() => {
+
+
 //                 setLoading(false);
 //             });
 //     };
@@ -76,7 +76,7 @@
 //         const branch = JSON.parse(localStorage.getItem("selectedBranchDetails")) || {};
 
 //         const timingJson = days.map(day => ({
-//             day,
+
 //             is_open: values[`${day}_isOpen`],
 //             start_time: values[`${day}_startTime`] ? dayjs(values[`${day}_startTime`]).format('HH:mm:ss') : null,
 //             end_time: values[`${day}_endTime`] ? dayjs(values[`${day}_endTime`]).format('HH:mm:ss') : null,
@@ -132,11 +132,11 @@
 //             setAllDaysLunchBreak(checked);
 //             const newValues = {};
 //             days.forEach(day => {
-//                 // Preserve existing start and end times
+
 //                 newValues[`${day}_startTime`] = form.getFieldValue(`${day}_startTime`);
 //                 newValues[`${day}_endTime`] = form.getFieldValue(`${day}_endTime`);
 
-//                 // Update lunch break related fields
+
 //                 newValues[`${day}_isLunchBreak`] = checked;
 //                 if (checked) {
 //                     newValues[`${day}_lunchStartTime`] = form.getFieldValue(`${day}_lunchStartTime`) || null;
@@ -151,37 +151,37 @@
 
 //         return (
 //             <Col span={24}>
-//                 <Card title="Set Time for All Days" size="small" headStyle={{
+
 //                     backgroundColor: '#F0F5FF',
 //                 }}>
 //                     <Row>
 //                         <Col xs={24} sm={24} md={12}>
 //                             <Form.Item valuePropName="checked">
-//                                 <Switch
+
 //                                     checkedChildren="Open"
 //                                     unCheckedChildren="Closed"
 //                                     checked={allDaysOpen}
 //                                     onChange={handleAllDaysOpenChange}
-//                                 />
+
 //                             </Form.Item>
 //                             {allDaysOpen && (
 //                                 <Row gutter={8}>
 //                                     <Col span={10}>
 //                                         <Form.Item label="Start">
-//                                             <TimePicker
+
 //                                                 format="h:mm a"
 //                                                 onChange={(time) => setAllDaysTiming(time, 'startTime')}
 //                                                 style={{ width: '100%' }}
-//                                             />
+
 //                                         </Form.Item>
 //                                     </Col>
 //                                     <Col span={10}>
 //                                         <Form.Item label="End">
-//                                             <TimePicker
+
 //                                                 format="h:mm a"
 //                                                 onChange={(time) => setAllDaysTiming(time, 'endTime')}
 //                                                 style={{ width: '100%' }}
-//                                             />
+
 //                                         </Form.Item>
 //                                     </Col>
 //                                 </Row>
@@ -190,31 +190,31 @@
 
 //                         <Col xs={24} sm={24} md={12}>
 //                             <Form.Item valuePropName="checked">
-//                                 <Switch
+
 //                                     checkedChildren="Lunch"
 //                                     unCheckedChildren="No Lunch"
 //                                     checked={allDaysLunchBreak}
 //                                     onChange={handleAllDaysLunchBreakChange}
-//                                 />
+
 //                             </Form.Item>
 //                             {allDaysLunchBreak && (
 //                                 <Row gutter={8}>
 //                                     <Col span={10}>
 //                                         <Form.Item label="Lunch Start">
-//                                             <TimePicker
+
 //                                                 format="h:mm a"
 //                                                 onChange={(time) => setAllDaysTiming(time, 'lunchStartTime')}
 //                                                 style={{ width: '100%' }}
-//                                             />
+
 //                                         </Form.Item>
 //                                     </Col>
 //                                     <Col span={10}>
 //                                         <Form.Item label="Lunch End">
-//                                             <TimePicker
+
 //                                                 format="h:mm a"
 //                                                 onChange={(time) => setAllDaysTiming(time, 'lunchEndTime')}
 //                                                 style={{ width: '100%' }}
-//                                             />
+
 //                                         </Form.Item>
 //                                     </Col>
 //                                 </Row>
@@ -223,42 +223,42 @@
 //                     </Row>
 //                 </Card>
 //             </Col>
-//         );
+
 //     };
 
 //     return (
-//         <>
-//             <Row style={{
+
+
 //                 display: "flex",
 //                 justifyContent: "space-between",
 //                 padding: "10px",
 //             }}>
 //                 <Col>
 //                     <Title level={3} className="ml-2 my-2">
-//                         Establishment Timings
+
 //                     </Title>
 //                 </Col>
 //                 <Col>
-//                     <Button
+
 //                         className="mx-4 my-2"
 //                         type="primary"
 //                         onClick={() => navigate(-1)}
-//                     >
-//                         Back
+
+
 //                     </Button>
 //                 </Col>
 //             </Row>
 //             <Card style={{ backgroundColor: "#FAFAFA", margin: '20px' }} loading={loading}>
 //                 <Form form={form} onFinish={onFinish} layout="vertical">
 //                     <Row justify="center" style={{ marginBottom: '20px' }}>
-//                         <SetTimeForAllDays
+
 //                             form={form}
 //                             setAllDaysTiming={setAllDaysTiming}
 //                             allDaysLunchBreak={allDaysLunchBreak}
 //                             setAllDaysLunchBreak={setAllDaysLunchBreak}
 //                             allDaysOpen={allDaysOpen}
 //                             setAllDaysOpen={setAllDaysOpen}
-//                         />
+
 //                     </Row>
 //                     <Divider />
 //                     <Row gutter={[16, 16]}>
@@ -274,7 +274,7 @@
 //                                     <Form.Item shouldUpdate={(prevValues, currentValues) => prevValues[`${day}_isOpen`] !== currentValues[`${day}_isOpen`]}>
 //                                         {({ getFieldValue }) =>
 //                                             getFieldValue(`${day}_isOpen`) && (
-//                                                 <>
+
 //                                                     <Row gutter={8}>
 //                                                         <Col span={12}>
 //                                                             <Form.Item name={`${day}_startTime`} label="Start">
@@ -305,11 +305,11 @@
 //                                                                         </Form.Item>
 //                                                                     </Col>
 //                                                                 </Row>
-//                                                             ) : null
+
 //                                                         }
 //                                                     </Form.Item>
-//                                                 </>
-//                                             )
+
+
 //                                         }
 //                                     </Form.Item>
 //                                 </Card>
@@ -320,15 +320,15 @@
 //                         <Col>
 //                             <Form.Item>
 //                                 <Button type="primary" htmlType="submit" loading={submitLoading}>
-//                                     Save Timings
+
 //                                 </Button>
 //                             </Form.Item>
 //                         </Col>
 //                     </Row>
 //                 </Form>
 //             </Card>
-//         </>
-//     );
+
+
 // };
 
 // export default Timings;
@@ -462,16 +462,16 @@ const Timings = () => {
     //     switch (type) {
     //         case 'startTime':
     //             setAllDaysStartTime(time);
-    //             break;
+
     //         case 'endTime':
     //             setAllDaysEndTime(time);
-    //             break;
+
     //         case 'lunchStartTime':
     //             setAllDaysLunchStartTime(time);
-    //             break;
+
     //         case 'lunchEndTime':
     //             setAllDaysLunchEndTime(time);
-    //             break;
+
     //     }
     // };
 
@@ -482,7 +482,7 @@ const Timings = () => {
         });
         form.setFieldsValue(newValues);
 
-        // Update the corresponding "all days" state
+
         switch (type) {
             case 'startTime':
                 setAllDaysStartTime(time);
@@ -514,7 +514,7 @@ const Timings = () => {
             const newValues = {};
             days.forEach(day => {
                 newValues[`${day}_isLunchBreak`] = checked;
-                // Preserve existing start and end times
+
                 newValues[`${day}_startTime`] = form.getFieldValue(`${day}_startTime`);
                 newValues[`${day}_endTime`] = form.getFieldValue(`${day}_endTime`);
                 if (checked) {

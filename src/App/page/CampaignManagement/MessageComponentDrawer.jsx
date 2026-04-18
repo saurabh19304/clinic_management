@@ -65,7 +65,7 @@ const { Text } = Typography;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
 
-// Debounce utility function
+
 const debounce = (func, wait) => {
   let timeout;
   return function(...args) {
@@ -75,7 +75,7 @@ const debounce = (func, wait) => {
   };
 };
 
-// Helper function to convert string to title case
+
 const toTitleCase = (str) => {
   if (!str) return "";
   return str
@@ -85,14 +85,14 @@ const toTitleCase = (str) => {
     .join(' ');
 };
 
-// Helper function to format WhatsApp template with bold variables and braces
+
 const formatWhatsappTemplate = (template, inputFields) => {
   if (!template) return "";
   
-  // Replace newlines with <br/> for preview
+
   let formatted = template.replace(/\n/g, "<br/>");
   
-  // Process input fields to make variables and braces bold
+
   if (inputFields) {
     inputFields.forEach((field) => {
       formatted = formatted.replace(
@@ -102,13 +102,13 @@ const formatWhatsappTemplate = (template, inputFields) => {
     });
   }
   
-  // Also handle any other variables that might be in template but not in input_fields
+
   formatted = formatted.replace(
     /{([^}]+)}/g,
     (match, variable) => `<strong style="color: black; font-weight: 600;">{${variable}}</strong>`
   );
   
-  // Handle text between asterisks *text* (bold text)
+
   formatted = formatted.replace(
     /\*([^*]+)\*/g,
     (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
@@ -117,20 +117,20 @@ const formatWhatsappTemplate = (template, inputFields) => {
   return formatted;
 };
 
-// Helper function to format SMS template with bold variables and brackets
+
 const formatSmsTemplate = (template) => {
   if (!template) return "";
   
-  // Replace newlines with spaces
+
   let formatted = template.replace(/\n/g, " ");
   
-  // Remove any HTML tags
+
   formatted = formatted.replace(/<[^>]*>/g, '');
   
-  // Replace multiple spaces with single space
+
   formatted = formatted.replace(/\s+/g, ' ').trim();
   
-  // Make variables and brackets bold
+
   formatted = formatted.replace(
     /\[([^\]]+)\]/g,
     (match, variable) => `<strong style="color: black; font-weight: 600;">[${variable}]</strong>`
@@ -171,41 +171,41 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   const [whatsappPreview, setWhatsappPreview] = useState("");
   const [loadingTemplateData, setLoadingTemplateData] = useState(false);
   
-  // New states for send button functionality
+
   const [patientCount, setPatientCount] = useState(0);
   const [hasFetchedCount, setHasFetchedCount] = useState(false);
   const [messageSent, setMessageSent] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isFormValid, setIsFormValid] = useState(false);
 
-  // Credit information states
+
   const [availableCredit, setAvailableCredit] = useState(0);
   const [creditUsing, setCreditUsing] = useState(0);
   const [creditMessage, setCreditMessage] = useState("");
   const [insufficientCredits, setInsufficientCredits] = useState(false);
   const [showInsufficientCreditWarning, setShowInsufficientCreditWarning] = useState(false);
 
-  // Responsive state
+
   const [drawerWidth, setDrawerWidth] = useState(500);
   
-  // Modal state for date validation
+
   const [showToDateModal, setShowToDateModal] = useState(false);
   const [showScheduleDateModal, setShowScheduleDateModal] = useState(false);
 
-  // Auto-fetch control state
+
   const [autoFetchCount, setAutoFetchCount] = useState(false);
   const [fetchCountTimeout, setFetchCountTimeout] = useState(null);
   
   // NEW: State to track camp start time
   const [campStartTime, setCampStartTime] = useState(null);
   
-  // Refs to track component state
+
   const isMountedRef = useRef(true);
   const prevTemplateIdRef = useRef(null);
   const lastTemplateDataRef = useRef(null);
   const drawerOpenedRef = useRef(false);
 
-  // Fetch doctor and branch IDs from localStorage
+
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
       return getStoredValue('selectedDoctor', "195");
@@ -220,16 +220,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return "212";
   });
 
-  // Core function to update template preview - MOVED UP
+
   const updateTemplate = useCallback((values) => {
     if (!selectedCampaign?.template) return;
 
     let updatedTemplate = selectedCampaign.template;
 
-    // Replace newlines with <br/> for preview in all languages
+
     updatedTemplate = updatedTemplate.replace(/\n/g, "<br/>");
 
-    // Handle appointment confirmation template special case
+
     if (isAppointmentConfirmationTemplate) {
       const arrivalTimeValue = values.arrival_minutes || arrivalMinutes;
       
@@ -251,7 +251,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       }
     }
 
-    // Wrap all other variables in <strong> tags
+
     selectedCampaign?.input_fields?.forEach((field) => {
       if (isAppointmentConfirmationTemplate && 
           (field.key === "arrival_time" || field.key === "mask_time_in_whatsapp")) {
@@ -313,7 +313,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       `<strong style="color: black; font-weight: 600;">{end_date}</strong>`
     );
 
-    // Handle text between asterisks *text* (bold text)
+
     updatedTemplate = updatedTemplate.replace(
       /\*([^*]+)\*/g,
       (match, text) => `*<strong style="color: black; font-weight: 600;">${text}</strong>*`
@@ -322,7 +322,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     setFilledTemplate(updatedTemplate);
   }, [selectedCampaign, isAppointmentConfirmationTemplate, arrivalMinutes, maskTime]);
 
-  // Time range validator function - MOVED INSIDE COMPONENT
+
   const validateTimeRange = useCallback((_, value) => {
     if (!campStartTime) {
       return Promise.resolve();
@@ -333,17 +333,17 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return Promise.resolve();
   }, [campStartTime]);
 
-  // Check form validity - MOVED UP before use
+
   const checkFormValidity = useCallback(() => {
     try {
-      // Get all form values
+
       const values = form.getFieldsValue();
       
-      // Check if required fields are filled
+
       let isValid = true;
       
       if (isMedicalCampTemplate) {
-        // Check medical camp required fields
+
         if (!values.camp_date) isValid = false;
         if (!values.camp_time_start) isValid = false;
         if (!values.camp_time_end) isValid = false;
@@ -355,7 +355,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         if (!values.send_type) isValid = false;
         if (values.send_type === "later" && !values.send_date) isValid = false;
       } else if (isClinicClosureTemplate) {
-        // Check clinic closure required fields
+
         if (!values.closure_from_date) isValid = false;
         if (!values.closure_to_date) isValid = false;
         if (!values.visit_range) isValid = false;
@@ -364,27 +364,27 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         if (!values.send_type) isValid = false;
         if (values.send_type === "later" && !values.send_date) isValid = false;
         
-        // Additional validation: check if from date is after to date
+
         if (values.closure_from_date && values.closure_to_date) {
           if (dayjs(values.closure_from_date).isAfter(dayjs(values.closure_to_date))) {
             isValid = false;
           }
         }
       } else if (isPreventiveFollowUpTemplate) {
-        // Check preventive follow up required fields
+
         if (!values.followup_interval_days) isValid = false;
       } else if (isAppointmentConfirmationTemplate) {
-        // Check appointment confirmation required fields
+
         if (values.arrival_minutes === undefined || values.arrival_minutes === null) isValid = false;
       } else if (isAppointmentReminderTemplate) {
-        // Check appointment reminder required fields
+
         if (!values.send_type) isValid = false;
         if (!values.send_time) isValid = false;
       } else if (isFollowUpTemplate) {
-        // Follow-up template is always valid
+
         isValid = true;
       } else if (isPrescriptionTemplate) {
-        // Check prescription required fields
+
         if (values.send_prescription_immediately === undefined || values.send_prescription_immediately === null) isValid = false;
       }
       
@@ -395,29 +395,29 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   }, [form, isMedicalCampTemplate, isClinicClosureTemplate, isPreventiveFollowUpTemplate, isAppointmentConfirmationTemplate, isAppointmentReminderTemplate, isFollowUpTemplate, isPrescriptionTemplate]);
 
-  // Function to reset form to default values after sending/scheduling
+
   const resetFormToDefaults = useCallback(() => {
-    // Clear any form errors first
+
     form.resetFields();
     
     if (isClinicClosureTemplate) {
-      // Reset Clinic Closure form to defaults with empty fields
+
       const defaultValues = {
-        // Leave date fields empty
+
         closure_from_date: null,
         closure_to_date: null,
         days_of_closure: 0,
-        // Set the specific defaults you requested
+
         visit_range: "all",
         gender: "all",
         age_range_start: 0,
         age_range_end: 100,
         send_type: "now",
-        // Leave schedule date empty
+
         send_date: null
       };
       
-      // Set form values with a small delay to ensure reset is complete
+
       setTimeout(() => {
         form.setFieldsValue(defaultValues);
         setVisitRange("all");
@@ -425,54 +425,54 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         setDaysOfClosure(0);
         setCustomDateRange(null);
         
-        // Update template with default values
+
         updateTemplate(defaultValues);
         
-        // Check form validity after setting values
+
         setTimeout(() => {
           checkFormValidity();
         }, 100);
       }, 100);
     } else if (isMedicalCampTemplate) {
-      // Reset Medical Camp form to defaults with empty fields
+
       const defaultValues = {
-        // Leave date and time fields empty
+
         camp_date: null,
         camp_time_start: null,
         camp_time_end: null,
-        // Clear text fields
+
         camp_clinic_name: "",
         camp_address: "",
-        // Set the specific defaults you requested
+
         visit_range: "all",
         gender: "all",
         age_range_start: 0,
         age_range_end: 100,
         send_type: "now",
-        // Leave schedule date empty
+
         send_date: null
       };
       
-      // Set form values with a small delay to ensure reset is complete
+
       setTimeout(() => {
         form.setFieldsValue(defaultValues);
         setVisitRange("all");
         setSendType("now");
         setCustomDateRange(null);
-        // Reset camp start time state
+
         setCampStartTime(null);
         
-        // Update template with default values
+
         updateTemplate(defaultValues);
         
-        // Check form validity after setting values
+
         setTimeout(() => {
           checkFormValidity();
         }, 100);
       }, 100);
     }
     
-    // Reset other states
+
     setPatientCount(0);
     setHasFetchedCount(false);
     setMessageSent(false);
@@ -483,12 +483,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     setShowInsufficientCreditWarning(false);
   }, [form, isClinicClosureTemplate, isMedicalCampTemplate, updateTemplate, checkFormValidity]);
 
-  // Real-time update function for patient count and credits
+
   const updatePatientCountAndCredits = useCallback(
     debounce(async () => {
       if (!isMountedRef.current) return;
       
-      // Only update for Medical Camp and Clinic Closure templates
+
       if (!isMedicalCampTemplate && !isClinicClosureTemplate) return;
       
       try {
@@ -511,11 +511,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         setCreditUsing(creditUsing);
         setCreditMessage(creditMessage);
         
-        // Check if credits are insufficient
+
         const isInsufficient = creditUsing > availableCredit;
         setInsufficientCredits(isInsufficient);
         
-        // Show insufficient credit warning if credits are low or zero
+
         if (availableCredit <= 0 || isInsufficient) {
           setShowInsufficientCreditWarning(true);
         } else {
@@ -530,7 +530,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     [form, isMedicalCampTemplate, isClinicClosureTemplate]
   );
 
-  // Handle responsive drawer width
+
   useEffect(() => {
     const updateDrawerWidth = () => {
       const width = window.innerWidth > 768 ? 500 : window.innerWidth - 20;
@@ -545,25 +545,25 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     };
   }, []);
 
-  // Function to disable past dates for Medical Camp "From" field
+
   const disablePastDatesForMedicalCamp = (current) => {
-    // Disable dates before today (only allow today and future dates)
+
     return current && current < dayjs().startOf('day');
   };
 
-  // Function to disable past dates for scheduling (general use)
+
   const disabledDate = (current) => {
-    // Disable dates before today
+
     return current && current < dayjs().startOf('day');
   };
 
-  // Function to disable future dates for custom date range (past to present only)
+
   const disableFutureDates = (current) => {
-    // Disable dates after today (allow past to present only)
+
     return current && current > dayjs().endOf('day');
   };
 
-  // Function to validate future date for scheduling
+
   const validateFutureDate = (_, value) => {
     if (!value) {
       return Promise.reject(new Error('Please select a date'));
@@ -574,24 +574,24 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return Promise.resolve();
   };
 
-  // UPDATED - Function to disable dates for "Schedule for Later" in Medical Camp
+
   const disableScheduleDatesForMedicalCamp = (current) => {
-    // Allow scheduling only on dates after today
+
     if (current && current < dayjs().add(1, 'day').startOf('day')) {
       return true;
     }
     
-    // Get the camp date
+
     const campDate = form.getFieldValue('camp_date');
     if (campDate) {
       const today = dayjs().startOf('day');
       
-      // CRITICAL FIX: If camp is today, disable today for scheduling
+
       if (campDate.isSame(today, 'day') && current.isSame(today, 'day')) {
         return true;
       }
       
-      // Disable dates on or after the camp date
+
       if (current && current.isAfter(campDate.subtract(1, 'day'))) {
         return true;
       }
@@ -600,16 +600,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return false;
   };
 
-  // UPDATED - Validator function for "Schedule for Later" date in Medical Camp
+
   const validateScheduleDate = (_, value) => {
     if (!value) {
       return Promise.reject(new Error('Please select a date'));
     }
     
-    // Get the camp date
+
     const campDate = form.getFieldValue('camp_date');
     
-    // Allow scheduling only on dates after today
+
     if (value && value < dayjs().add(1, 'day').startOf('day')) {
       return Promise.reject(new Error('Please select a future date'));
     }
@@ -618,12 +618,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const today = dayjs().startOf('day');
       const scheduleDate = value.startOf('day');
       
-      // CRITICAL FIX: If camp is today AND user tries to schedule today, reject
+
       if (campDate.isSame(today, 'day') && scheduleDate.isSame(today, 'day')) {
         return Promise.reject(new Error('Cannot schedule on the same day as the camp'));
       }
       
-      // Check if the selected date is on or after the camp date
+
       if (scheduleDate.isAfter(campDate.subtract(1, 'day'))) {
         return Promise.reject(new Error('Schedule date must be before the camp date'));
       }
@@ -632,24 +632,24 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return Promise.resolve();
   };
 
-  // UPDATED - Function to disable dates for "Schedule for Later" in Clinic Closure
+
   const disableScheduleDatesForClinicClosure = (current) => {
-    // Allow scheduling only on dates after today
+
     if (current && current < dayjs().add(1, 'day').startOf('day')) {
       return true;
     }
     
-    // Get the closure start date
+
     const closureFromDate = form.getFieldValue('closure_from_date');
     if (closureFromDate) {
       const today = dayjs().startOf('day');
       
-      // CRITICAL FIX: If closure starts today, disable today for scheduling
+
       if (closureFromDate.isSame(today, 'day') && current.isSame(today, 'day')) {
         return true;
       }
       
-      // Disable dates on or after the closure start date
+
       if (current && current.isAfter(closureFromDate.subtract(1, 'day'))) {
         return true;
       }
@@ -658,16 +658,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return false;
   };
 
-  // UPDATED - Validator function for "Schedule for Later" date in Clinic Closure
+
   const validateClinicClosureScheduleDate = (_, value) => {
     if (!value) {
       return Promise.reject(new Error('Please select a date'));
     }
     
-    // Get the closure start date
+
     const closureFromDate = form.getFieldValue('closure_from_date');
     
-    // Allow scheduling only on dates after today
+
     if (value && value < dayjs().add(1, 'day').startOf('day')) {
       return Promise.reject(new Error('Please select a future date'));
     }
@@ -676,12 +676,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const today = dayjs().startOf('day');
       const scheduleDate = value.startOf('day');
       
-      // CRITICAL FIX: If closure starts today AND user tries to schedule today, reject
+
       if (closureFromDate.isSame(today, 'day') && scheduleDate.isSame(today, 'day')) {
         return Promise.reject(new Error('Cannot schedule on the same day as the closure starts'));
       }
       
-      // Check if the selected date is on or after the closure start date
+
       if (scheduleDate.isAfter(closureFromDate.subtract(1, 'day'))) {
         return Promise.reject(new Error('Schedule date must be before the closure start date'));
       }
@@ -690,26 +690,26 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return Promise.resolve();
   };
 
-  // NEW - only used by Clinic Closure "From" field
+
   const disableFromDates = (current) => {
-    // Disable dates before today (only allow today and future dates)
+
     return current && (current < dayjs().startOf('day'));
   };
 
-  // NEW - only used by Clinic Closure "To" field  
+
   const disableToDates = (current) => {
-    // Disable dates before the selected "From" date
+
     const fromDate = form.getFieldValue('closure_from_date');
     if (fromDate) {
       return current && current < fromDate.startOf('day');
     }
-    // If no from date selected, disable dates before today
+
     return current && current < dayjs().startOf('day');
   };
 
-  // NEW - Handler for Medical Camp date changes to clear invalid schedule dates
+
   const handleMedicalCampDateChange = (date) => {
-    // Check if schedule date needs to be cleared
+
     const scheduleDate = form.getFieldValue('send_date');
     const sendType = form.getFieldValue('send_type');
     
@@ -718,7 +718,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const scheduleDay = dayjs(scheduleDate).startOf('day');
       const campDay = dayjs(date).startOf('day');
       
-      // If camp is set to today and schedule was also today, clear it
+
       if (campDay.isSame(today, 'day') && scheduleDay.isSame(today, 'day')) {
         form.setFieldsValue({ send_date: null });
         message.warning('Schedule date has been cleared as it cannot be on the same day as the camp');
@@ -729,9 +729,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     updatePatientCountAndCredits();
   };
 
-  // NEW - Handler for Clinic Closure from date changes to clear invalid schedule dates
+
   const handleClinicFromDateChange = (date) => {
-    // Check if schedule date needs to be cleared
+
     const scheduleDate = form.getFieldValue('send_date');
     const sendType = form.getFieldValue('send_type');
     
@@ -740,7 +740,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const scheduleDay = dayjs(scheduleDate).startOf('day');
       const closureDay = dayjs(date).startOf('day');
       
-      // If closure starts today and schedule was also today, clear it
+
       if (closureDay.isSame(today, 'day') && scheduleDay.isSame(today, 'day')) {
         form.setFieldsValue({ send_date: null });
         message.warning('Schedule date has been cleared as it cannot be on the same day the closure starts');
@@ -751,7 +751,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     updatePatientCountAndCredits();
   };
 
-  // Fetch template data from API
+
   const fetchTemplateData = async (templateId) => {
     if (!templateId) return;
     
@@ -760,32 +760,32 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const response = await axios.get(`/apiV1/message-template/${templateId}/`);
       const templateData = response.data;
       
-      // Only update state if the template data has actually changed
+
       const templateDataStr = JSON.stringify(templateData);
       if (templateDataStr !== lastTemplateDataRef.current) {
         lastTemplateDataRef.current = templateDataStr;
         
-        // Set template language
+
         setTemplateLanguage(templateData.language || "en");
         
-        // Set credits from API
+
         setWhatsappCredits(parseFloat(templateData.whatsapp_credits) || 0);
         setSmsCredits(parseFloat(templateData.sms_credits) || 0);
         
-        // Set WhatsApp preview - use the template field from API
+
         const formattedWhatsapp = formatWhatsappTemplate(templateData.template, templateData.input_fields);
         setWhatsappPreview(formattedWhatsapp);
         
-        // Set SMS preview - use the sms_template field from API with highlighted variables
+
         if (templateData.sms_template) {
           const formattedSms = formatSmsTemplate(templateData.sms_template);
           setSmsPreview(formattedSms);
         } else {
-          // If no SMS template is available, show a message
+
           setSmsPreview("<em>No SMS template available for this message type</em>");
         }
         
-        // Set filled template for the form
+
         setFilledTemplate(formattedWhatsapp);
       }
       
@@ -799,10 +799,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
-  // Build payload for patient count API
+
   const buildPatientCountPayload = (values) => {
     if (isClinicClosureTemplate) {
-      // Get patient selection values
+
       const visitRange = values.visit_range || "all";
       const gender = values.gender || "all";
       const ageRangeStart = values.age_range_start || 0;
@@ -844,17 +844,17 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return null;
   };
 
-  // Build payload for saving template settings
+
   const buildTemplateSavePayload = (values) => {
     let inputFields = [];
 
     if (isClinicClosureTemplate) {
-      // Build input_fields according to the expected payload
+
       const closureFromDate = values.closure_from_date ? dayjs(values.closure_from_date).format('YYYY-MM-DD') : null;
       const closureToDate = values.closure_to_date ? dayjs(values.closure_to_date).format('YYYY-MM-DD') : null;
       const days = daysOfClosure;
       
-      // Get patient selection values
+
       const visitRange = values.visit_range || "all";
       const gender = values.gender || "all";
       const ageRangeStart = values.age_range_start || 0;
@@ -925,7 +925,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         }
       ];
     } else if (isMedicalCampTemplate) {
-      // Build input_fields according to the sample payload
+
       const campDate = values.camp_date ? dayjs(values.camp_date).format('YYYY-MM-DD') : null;
       const campTimeStart = values.camp_time_start ? dayjs(values.camp_time_start).format('HH:mm') : null;
       const campTimeEnd = values.camp_time_end ? dayjs(values.camp_time_end).format('HH:mm') : null;
@@ -1013,7 +1013,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     };
   };
 
-  // Fetch patient count for special templates
+
   const fetchPatientCount = async () => {
     try {
       const values = await form.validateFields();
@@ -1034,11 +1034,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       setCreditUsing(creditUsing);
       setCreditMessage(creditMessage);
       
-      // Check if credits are insufficient
+
       const isInsufficient = creditUsing > availableCredit;
       setInsufficientCredits(isInsufficient);
       
-      // Show insufficient credit warning if credits are low or zero
+
       if (availableCredit <= 0 || isInsufficient) {
         setShowInsufficientCreditWarning(true);
       } else {
@@ -1049,7 +1049,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       return count;
     } catch (error) {
       console.error("Error fetching patient count:", error);
-      // Don't show error message for auto-fetch to avoid spamming
+
       if (!autoFetchCount) {
         message.error("Failed to fetch patient count");
       }
@@ -1057,16 +1057,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
-  // Send message function
+
   const sendMessage = async () => {
     try {
       setIsSending(true);
       
-      // Get current form values
+
       const currentValues = form.getFieldsValue();
       const currentSendType = currentValues.send_type || "now";
       
-      // First, save the template settings
+
       if (isClinicClosureTemplate || isMedicalCampTemplate) {
         const savePayload = buildTemplateSavePayload(currentValues);
         
@@ -1076,59 +1076,59 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         }
       }
       
-      // Build payload for API call
+
       const payload = buildPatientCountPayload(currentValues);
       
       if (payload) {
-        // Simulate API call delay
+
         await new Promise(resolve => setTimeout(resolve, 1000));
         
-        // After sending, fetch the updated patient count
+
         const response = await axios.post('/apiV1/patient-count/', payload);
         
-        // Properly extract data from the response
+
         const newCount = response.data.patient_count || 0;
         const availableCredit = response.data.available_credit || 0;
         const creditUsing = response.data.credit_using || 0;
         const creditMessage = response.data.message || "";
         
-        // Update the states with the new values
+
         setPatientCount(newCount);
         setAvailableCredit(availableCredit);
         setCreditUsing(creditUsing);
         setCreditMessage(creditMessage);
         
-        // Check if credits are insufficient
+
         const isInsufficient = creditUsing > availableCredit;
         setInsufficientCredits(isInsufficient);
         
-        // Show insufficient credit warning if credits are low or zero
+
         if (availableCredit <= 0 || isInsufficient) {
           setShowInsufficientCreditWarning(true);
         } else {
           setShowInsufficientCreditWarning(false);
         }
         
-        // If credits are insufficient, don't mark as sent and show error
+
         if (isInsufficient) {
           message.error("Cannot send message: Insufficient credits available");
           return;
         }
         
-        // Mark message as sent only after updating the count and if credits are sufficient
+
         setMessageSent(true);
         
-        // Store the send type to display the correct status
+
         setSendType(currentSendType);
         
-        // Show success message based on send type
+
         if (currentSendType === "later") {
           message.success(`Message scheduled successfully to be sent to ${newCount} patients!`);
         } else {
           message.success(`Message sent successfully to ${newCount} patients!`);
         }
         
-        // Reset form to defaults after successful send/schedule
+
         setTimeout(() => {
           resetFormToDefaults();
         }, 2000);
@@ -1151,7 +1151,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       .join(" ");
   };
 
-  // Calculate days of closure
+
   const calculateDaysOfClosure = (fromDate, toDate) => {
     if (!fromDate || !toDate) return 0;
     
@@ -1159,7 +1159,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     const end = dayjs(toDate);
     const days = end.diff(start, 'day') + 1; // Including both start and end day
     
-    // Ensure days is never negative
+
     const validDays = Math.max(0, days);
     
     console.log("Calculating days of closure:", { start: start.format('YYYY-MM-DD'), end: end.format('YYYY-MM-DD'), days: validDays });
@@ -1170,7 +1170,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return validDays;
   };
 
-  // Handle date changes for closure dates
+
   const handleClosureDateChange = (changedValues) => {
     if (isClinicClosureTemplate) {
       const { closure_from_date, closure_to_date } = changedValues;
@@ -1178,11 +1178,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       if (closure_from_date) {
         const toDate = form.getFieldValue('closure_to_date');
         
-        // Check if from date is after to date
+
         if (toDate && dayjs(closure_from_date).isAfter(dayjs(toDate))) {
-          // Show modal to prompt user to select a new to date
+
           setShowToDateModal(true);
-          // Reset days to 0 to avoid negative display
+
           setDaysOfClosure(0);
           form.setFieldsValue({ days_of_closure: 0 });
           return;
@@ -1196,11 +1196,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       if (closure_to_date) {
         const fromDate = form.getFieldValue('closure_from_date');
         
-        // Check if to date is before from date
+
         if (fromDate && dayjs(closure_to_date).isBefore(dayjs(fromDate))) {
-          // Show modal to prompt user to select a new to date
+
           setShowToDateModal(true);
-          // Reset days to 0 to avoid negative display
+
           setDaysOfClosure(0);
           form.setFieldsValue({ days_of_closure: 0 });
           return;
@@ -1213,17 +1213,17 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
-  // Handle "From" date change with validation
+
   const handleFromDateChange = (date) => {
     if (!date) return;
     
     const toDate = form.getFieldValue('closure_to_date');
     
-    // Check if from date is after to date
+
     if (toDate && dayjs(date).isAfter(dayjs(toDate))) {
-      // Show modal to prompt user to select a new to date
+
       setShowToDateModal(true);
-      // Reset days to 0 to avoid negative display
+
       setDaysOfClosure(0);
       form.setFieldsValue({ days_of_closure: 0 });
       return;
@@ -1234,21 +1234,21 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
     
     checkFormValidity();
-    // Trigger real-time update
+
     updatePatientCountAndCredits();
   };
 
-  // Handle "To" date change with validation
+
   const handleToDateChange = (date) => {
     if (!date) return;
     
     const fromDate = form.getFieldValue('closure_from_date');
     
-    // Check if to date is before from date
+
     if (fromDate && dayjs(date).isBefore(dayjs(fromDate))) {
-      // Show modal to prompt user to select a new to date
+
       setShowToDateModal(true);
-      // Reset days to 0 to avoid negative display
+
       setDaysOfClosure(0);
       form.setFieldsValue({ days_of_closure: 0 });
       return;
@@ -1259,15 +1259,15 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
     
     checkFormValidity();
-    // Trigger real-time update
+
     updatePatientCountAndCredits();
   };
 
-  // Handle modal confirmation
+
   const handleModalOk = () => {
     setShowToDateModal(false);
     
-    // Focus on the "To" date picker
+
     setTimeout(() => {
       const toDateField = document.querySelector('[id*="closure_to_date"]');
       if (toDateField) {
@@ -1276,11 +1276,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }, 100);
   };
 
-  // Handle schedule date modal confirmation
+
   const handleScheduleDateModalOk = () => {
     setShowScheduleDateModal(false);
     
-    // Focus on the schedule date picker
+
     setTimeout(() => {
       const scheduleDateField = document.querySelector('[id*="send_date"]');
       if (scheduleDateField) {
@@ -1289,7 +1289,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }, 100);
   };
 
-  // Create a debounced version of updateTemplate for text fields
+
   const debouncedUpdateTemplate = useCallback(
     debounce((values) => {
       updateTemplate(values);
@@ -1297,28 +1297,28 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     [updateTemplate]
   );
 
-  // Handle form values change with real-time updates
+
   const handleFormValuesChange = useCallback((changedValues, allValues) => {
-    // Check which fields changed to determine if we need to update immediately or debounce
+
     const changedFields = Object.keys(changedValues);
     const hasTextField = changedFields.some(field => 
       field === 'camp_clinic_name' || field === 'camp_address'
     );
     
     if (hasTextField) {
-      // For text fields, use debounced update
+
       debouncedUpdateTemplate(allValues);
     } else {
-      // For other fields, update immediately
+
       updateTemplate(allValues);
     }
     
-    // Update state variables
+
     if (allValues.visit_range) setVisitRange(allValues.visit_range);
     if (allValues.send_type) setSendType(allValues.send_type);
     if (allValues.custom_date_range) setCustomDateRange(allValues.custom_date_range);
     
-    // Reset send button state when form changes
+
     setHasFetchedCount(false);
     setMessageSent(false);
     setPatientCount(0);
@@ -1328,35 +1328,35 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     setInsufficientCredits(false);
     setShowInsufficientCreditWarning(false);
     
-    // Check form validity after values change
+
     checkFormValidity();
     
-    // Trigger real-time update for patient count and credits
+
     if ((isMedicalCampTemplate || isClinicClosureTemplate) && autoFetchCount) {
       updatePatientCountAndCredits();
     }
   }, [isMedicalCampTemplate, isClinicClosureTemplate, autoFetchCount, debouncedUpdateTemplate, updateTemplate, checkFormValidity, updatePatientCountAndCredits]);
 
-  // Enable auto-fetch after initial form setup
+
   useEffect(() => {
     if ((isMedicalCampTemplate || isClinicClosureTemplate) && visible) {
-      // Small delay to ensure form is properly initialized
+
       const timer = setTimeout(() => {
         setAutoFetchCount(true);
-        // Initial fetch
+
         updatePatientCountAndCredits();
       }, 500);
       
       return () => {
         clearTimeout(timer);
-        // Clear any pending fetch timeout
+
         if (fetchCountTimeout) {
           clearTimeout(fetchCountTimeout);
         }
       };
     } else {
       setAutoFetchCount(false);
-      // Clear any pending fetch timeout
+
       if (fetchCountTimeout) {
         clearTimeout(fetchCountTimeout);
         setFetchCountTimeout(null);
@@ -1369,9 +1369,9 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       const currentTemplateId = selectedCampaign.id;
       const isSameTemplate = prevTemplateIdRef.current === currentTemplateId;
       
-      // Always reset states when the drawer is opened, even if it's the same template
+
       if (visible && !drawerOpenedRef.current) {
-        // Reset send button states when drawer opens
+
         setPatientCount(0);
         setHasFetchedCount(false);
         setMessageSent(false);
@@ -1382,73 +1382,73 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         setInsufficientCredits(false);
         setShowInsufficientCreditWarning(false);
         setAutoFetchCount(false);
-        // Reset camp start time state
+
         setCampStartTime(null);
         
-        // Clear any pending fetch timeout
+
         if (fetchCountTimeout) {
           clearTimeout(fetchCountTimeout);
           setFetchCountTimeout(null);
         }
         
-        // Mark that the drawer has been opened
+
         drawerOpenedRef.current = true;
       }
       
-      // Update the previous template ID ref
+
       prevTemplateIdRef.current = currentTemplateId;
       
-      // Check if this is a preventive follow up template
+
       const isPreventiveFollowUp = selectedCampaign.partner_template_name === "preventive_follow_up" || 
                                  selectedCampaign.template_name?.includes("Preventive Follow Up") ||
                                  selectedCampaign.template_name?.includes("Preventive Follow-Up Reminder");
       setIsPreventiveFollowUpTemplate(isPreventiveFollowUp);
       
-      // Check if this is a clinic closure template
+
       const isClinicClosure = selectedCampaign.partner_template_name === "clinic_closure" || 
                              selectedCampaign.template_name?.includes("Clinic Closure") ||
                              selectedCampaign.template_name?.includes("Clinic/Hospital Closed");
       setIsClinicClosureTemplate(isClinicClosure);
       
-      // Check if this is a medical camp template
+
       const isMedicalCamp = selectedCampaign.partner_template_name === "medical_camp" || 
                            selectedCampaign.template_name?.includes("Medical Camp");
       setIsMedicalCampTemplate(isMedicalCamp);
       
-      // Check if this is a follow-up template
+
       const isFollowUp = selectedCampaign.partner_template_name === "follow-up" || 
                         selectedCampaign.partner_template_name === "follow_up";
       setIsFollowUpTemplate(isFollowUp);
       
-      // Check if this is an appointment template (confirmation)
+
       const isAppointmentConfirmation = selectedCampaign.template_name?.includes("Appointment Confirmation") || 
                                       selectedCampaign.tags?.includes("Appointment Confirmation") ||
                                       selectedCampaign.partner_template_name?.includes("appointment_confirmation");
       setIsAppointmentConfirmationTemplate(isAppointmentConfirmation);
       
-      // Check if this is a prescription template
+
       const isPrescription = selectedCampaign.template_name?.includes("Prescription") || 
                             selectedCampaign.partner_template_name?.includes("prescription") ||
                             selectedCampaign.tags?.includes("Prescription");
       setIsPrescriptionTemplate(isPrescription);
       
-      // Check if this is an appointment reminder template
+
       const isAppointmentReminder = selectedCampaign.partner_template_name === "future_appointment_reminder" ||
                                    (selectedCampaign.template_name?.includes("Appointment Reminder") && 
                                     selectedCampaign.tags?.includes("Automation")) ||
                                     selectedCampaign.partner_template_name?.includes("appointment_reminder");
       setIsAppointmentReminderTemplate(isAppointmentReminder);
       
-      // Fetch template data from API
+
       fetchTemplateData(selectedCampaign.id);
       
-      // Only set form initial values if it's a different template or if the drawer was just opened
+
       if (!isSameTemplate || (visible && !drawerOpenedRef.current)) {
-        // Set form initial values based on template type
+
         let initialValues = {};
         
         if (isPreventiveFollowUp) {
-          // Check if we have saved values for followup interval
+
           const followupIntervalField = selectedCampaign.input_fields?.find(
             field => field.key === "followup_interval_days"
           );
@@ -1458,55 +1458,55 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           };
           setFollowupInterval(followupIntervalField?.value || 14);
         } else if (isClinicClosure) {
-          // Always reset to default values when opening the drawer
+
           initialValues = {
-            // Leave date fields empty
+
             closure_from_date: null,
             closure_to_date: null,
             days_of_closure: 0,
-            // Set the specific defaults you requested
+
             visit_range: "all",
             gender: "all",
             age_range_start: 0,
             age_range_end: 100,
             send_type: "now",
-            // Leave schedule date empty
+
             send_date: null
           };
           
-          // Update state variables
+
           setVisitRange("all");
           setSendType("now");
           setDaysOfClosure(0);
           setCustomDateRange(null);
         } else if (isMedicalCamp) {
-          // Always reset to default values when opening the drawer
+
           initialValues = {
-            // Leave date and time fields empty
+
             camp_date: null,
             camp_time_start: null,
             camp_time_end: null,
-            // Clear text fields
+
             camp_clinic_name: "",
             camp_address: "",
-            // Set the specific defaults you requested
+
             visit_range: "all",
             gender: "all",
             age_range_start: 0,
             age_range_end: 100,
             send_type: "now",
-            // Leave schedule date empty
+
             send_date: null
           };
           
-          // Update state variables
+
           setVisitRange("all");
           setSendType("now");
           setCustomDateRange(null);
-          // Reset camp start time state
+
           setCampStartTime(null);
         } else if (isFollowUp) {
-          // Check if we have saved values for follow-up settings
+
           const followDaysField = selectedCampaign.input_fields?.find(
             field => field.key === "follow_days_before"
           );
@@ -1517,18 +1517,18 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             send_same_day_reminder: false
           };
           
-          // If we have saved values, restore them
+
           if (followDaysField && Array.isArray(followDaysField.value)) {
             const savedValues = followDaysField.value;
             
-            // First value: days before follow-up
+
             if (savedValues.length > 0) {
-              // If the first value is 0, it means "send message" is unchecked
+
               initialValues.send_followup_reminder = savedValues[0] > 0;
               initialValues.followup_days_before = savedValues[0];
             }
             
-            // Second value: same day reminder (2 means checked, 0 means unchecked)
+
             if (savedValues.length > 1) {
               initialValues.send_same_day_reminder = savedValues[1] === 2;
             }
@@ -1574,7 +1574,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         form.setFieldsValue(initialValues);
         updateTemplate(initialValues);
         
-        // Check form validity after setting initial values
+
         setTimeout(() => {
           checkFormValidity();
         }, 100);
@@ -1582,7 +1582,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   }, [selectedCampaign, form, updateTemplate, checkFormValidity, visible]);
 
-  // Reset states when drawer closes
+
   useEffect(() => {
     if (!visible) {
       setPatientCount(0);
@@ -1597,23 +1597,23 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       setShowToDateModal(false);
       setShowScheduleDateModal(false);
       setAutoFetchCount(false);
-      // Reset camp start time state
+
       setCampStartTime(null);
       
-      // Clear any pending fetch timeout
+
       if (fetchCountTimeout) {
         clearTimeout(fetchCountTimeout);
         setFetchCountTimeout(null);
       }
       
-      // Reset template refs when drawer closes
+
       prevTemplateIdRef.current = null;
       lastTemplateDataRef.current = null;
       drawerOpenedRef.current = false;
     }
   }, [visible]);
 
-  // Cleanup on unmount
+
   useEffect(() => {
     return () => {
       isMountedRef.current = false;
@@ -1623,46 +1623,46 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     };
   }, []);
 
-  // Handle button click for special templates
+
   const handleButtonClick = async () => {
     if (isClinicClosureTemplate || isMedicalCampTemplate) {
       if (!hasFetchedCount) {
-        // First click: fetch patient count
+
         setIsSending(true);
         try {
           await fetchPatientCount();
         } catch (error) {
-          // Error already handled in fetchPatientCount
+
         } finally {
           setIsSending(false);
         }
       } else if (!messageSent) {
-        // Check if patient count is zero
+
         if (patientCount === 0) {
           message.warning("No patients found matching the criteria. Please adjust your filters and try again.");
           return;
         }
 
-        // Check if credits are insufficient
+
         if (insufficientCredits) {
           message.error("Cannot send message: Insufficient credits available");
           return;
         }
         
-        // Second click: save template and send the message
+
         try {
           await sendMessage();
         } catch (error) {
-          // Error already handled in sendMessage
+
         }
       }
     } else {
-      // For other templates, just submit the form
+
       form.submit();
     }
   };
 
-  // API call on save
+
   const handleFormSubmit = async (values) => {
     if (!selectedCampaign) return;
     
@@ -1679,12 +1679,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isClinicClosureTemplate) {
-        // Build input_fields according to the expected payload
+
         const closureFromDate = values.closure_from_date ? dayjs(values.closure_from_date).format('YYYY-MM-DD') : null;
         const closureToDate = values.closure_to_date ? dayjs(values.closure_to_date).format('YYYY-MM-DD') : null;
         const days = daysOfClosure;
         
-        // Get patient selection values
+
         const visitRange = values.visit_range || "all";
         const gender = values.gender || "all";
         const ageRangeStart = values.age_range_start || 0;
@@ -1755,7 +1755,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isMedicalCampTemplate) {
-        // Build input_fields according to the sample payload
+
         const campDate = values.camp_date ? dayjs(values.camp_date).format('YYYY-MM-DD') : null;
         const campTimeStart = values.camp_time_start ? dayjs(values.camp_time_start).format('HH:mm') : null;
         const campTimeEnd = values.camp_time_end ? dayjs(values.camp_time_end).format('HH:mm') : null;
@@ -1835,17 +1835,17 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           }
         ];
       } else if (isFollowUpTemplate) {
-        // Build the value array based on the form values
+
         const valueArray = [];
         
-        // First option: Send a message X days before follow-up
+
         if (values.send_followup_reminder) {
           valueArray.push(values.followup_days_before || 0);
         } else {
           valueArray.push(0); // Default to 0 if not sending
         }
         
-        // Second option: Send message early morning on same day
+
         valueArray.push(values.send_same_day_reminder ? 2 : 0);
         
         inputFields = [
@@ -1990,7 +1990,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   };
 
-  // Get language-specific text
+
   const getLanguageText = useCallback((key) => {
     const texts = {
       hi: {
@@ -2166,7 +2166,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     return texts[templateLanguage]?.[key] || texts.en[key];
   }, [templateLanguage]);
 
-  // Get template content based on template type
+
   const getTemplateContent = useCallback((isWhatsApp) => {
     if (loadingTemplateData) {
       return <Spin size="small" />;
@@ -2179,7 +2179,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     }
   }, [loadingTemplateData, whatsappPreview, smsPreview]);
 
-  // Preventive Follow Up Template Component
+
   const renderPreventiveFollowUpTemplate = () => {
     return (
       <div style={{ 
@@ -2246,7 +2246,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     );
   };
 
-  // Clinic Closure Template Component
+
   const renderClinicClosureTemplate = () => {
     return (
       <div style={{ 
@@ -2527,7 +2527,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     );
   };
 
-  // Medical Camp Template Component with time validation
+
   const renderMedicalCampTemplate = () => {
     return (
       <div style={{ 
@@ -2598,10 +2598,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                     showNow={false}
                     needConfirm={false}
                     onChange={(time) => {
-                      // Update camp start time state
+
                       setCampStartTime(time);
                       
-                      // Clear end time if it's before the new start time
+
                       const endTime = form.getFieldValue('camp_time_end');
                       if (endTime && time && endTime.isBefore(time)) {
                         form.setFieldsValue({ camp_time_end: null });
@@ -2879,11 +2879,11 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     );
   };
 
-  // Ensure credits are numbers before calling toFixed
+
   const whatsappCreditsNum = typeof whatsappCredits === 'number' ? whatsappCredits : parseFloat(whatsappCredits) || 0;
   const smsCreditsNum = typeof smsCredits === 'number' ? smsCredits : parseFloat(smsCredits) || 0;
 
-  // Determine button text and style based on template type and state
+
   let buttonText;
   let buttonStyle = {};
   let showSentText = false;
@@ -2901,7 +2901,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         padding: '0 16px'
       };
     } else if (hasFetchedCount) {
-      // Check if sendType is "later" to show "Schedule" instead of "Send"
+
       const actionText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
       buttonText = `${actionText} to ${patientCount} Patients`;
       buttonStyle = {
@@ -2913,7 +2913,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         padding: '0 16px'
       };
     } else {
-      // Check if sendType is "later" to show "Schedule" instead of "Send"
+
       buttonText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
       buttonStyle = {
         backgroundColor: '#1890ff',
@@ -2932,12 +2932,12 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     };
   }
 
-  // Determine if button should be disabled
+
   const isButtonDisabled = isSpecialTemplate 
     ? (!isFormValid || saving || isSending || insufficientCredits) 
     : (saving || isSending);
 
-  // Render footer content
+
   const renderFooter = () => {
     if (isSpecialTemplate) {
       return (
@@ -2949,7 +2949,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
           padding: '12px 16px',
           borderRadius: '6px'
         }}>
-          {/* Left side - Text block */}
+          {}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: '4px' }}>
               <Text style={{ fontSize: '14px', color: '#000000' }}>
@@ -2969,7 +2969,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               )} */}
             </div>
             
-            {/* Show insufficient credit warning prominently */}
+            {}
             {showInsufficientCreditWarning && (
               <div style={{ 
                 display: 'flex', 
@@ -2999,7 +2999,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
             </div>
           </div>
           
-          {/* Right side - Send button */}
+          {}
           <Button 
             type="primary" 
             onClick={handleButtonClick}
@@ -3021,7 +3021,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
             }}
           >
-            {/* Show only "Scheduled" button for scheduled campaigns */}
+            {}
             {messageSent && sendType === "later" ? getLanguageText('scheduled') : 
              messageSent ? 'Done' : 
              (sendType === "later" ? getLanguageText('schedule') : getLanguageText('send'))}
@@ -3071,16 +3071,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "auto" }}>
           <Space direction="vertical" style={{ width: "100%" }} size="middle">
             
-            {/* Preventive Follow Up Template - Only show for preventive follow up templates */}
+            {}
             {isPreventiveFollowUpTemplate && renderPreventiveFollowUpTemplate()}
             
-            {/* Clinic Closure Template - Only show for clinic closure templates */}
+            {}
             {isClinicClosureTemplate && renderClinicClosureTemplate()}
             
-            {/* Medical Camp Template - Only show for medical camp templates */}
+            {}
             {isMedicalCampTemplate && renderMedicalCampTemplate()}
 
-            {/* Appointment Confirmation Section - Only show for appointment confirmation templates */}
+            {}
             {isAppointmentConfirmationTemplate && (
               <div style={{ marginTop: "16px" }}>
                 <Text strong style={{ fontSize: "16px" }}>
@@ -3166,7 +3166,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               </div>
             )}
 
-            {/* Appointment Reminder Section - Only show for appointment reminder templates */}
+            {}
             {isAppointmentReminderTemplate && (
               <div style={{ marginTop: "24px" }}>
                 <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px" }}>
@@ -3238,7 +3238,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               </div>
             )}
 
-            {/* Follow-up Reminder Section - Only show for follow-up templates */}
+            {}
             {isFollowUpTemplate && (
               <div style={{ marginTop: "24px" }}>
                 <Text strong style={{ fontSize: "16px", display: "block", marginBottom: "12px" }}>
@@ -3318,7 +3318,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
               </div>
             )}
 
-            {/* Template-specific fields */}
+            {}
             <Form
               layout="vertical"
               form={form}
@@ -3346,7 +3346,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 <Text type="secondary">{whatsappCreditsNum.toFixed(2)} Credits</Text>
               </Card>
 
-              {/* WhatsApp Preview */}
+              {}
               <div className="message-card-container" >
                 <img width="36" height="36" src="https://img.icons8.com/color/48/whatsapp--v1.png" alt="whatsapp--v1" />
 
@@ -3373,7 +3373,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 </Radio>
               </Card>
 
-              {/* SMS Preview */}
+              {}
               <div className="sms-card-container">
                 <img width="32" height="32" src="https://img.icons8.com/fluency/48/filled-speech-bubble-with-dots.png" alt="filled-speech-bubble-with-dots" />
 
@@ -3386,7 +3386,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         </div>
       </Drawer>
 
-      {/* Modal for date validation */}
+      {}
       <Modal
         title={
           <Space>
@@ -3406,7 +3406,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
         </div>
       </Modal>
 
-      {/* Modal for schedule date validation */}
+      {}
       <Modal
         title={
           <Space>

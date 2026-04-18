@@ -116,14 +116,14 @@ const EMRAccordionChips = ({
 
   return (
     <div className={`emr-accordion-chips-grid ${className}`}>
-      {dedupedItems.map((item) => {
-        const key = getKey(item);
+      {dedupedItems.map((item, index) => {
+        const key = getKey(item) || `chip-${index}`;
         const label = getLabel(item);
         const selected = isSelected(item, selectedItems);
 
         return (
           <button
-            key={key}
+            key={`${key}-${index}`}
             type="button"
             className={getChipClasses(selected)}
             onClick={() => handleChipClick(item)}

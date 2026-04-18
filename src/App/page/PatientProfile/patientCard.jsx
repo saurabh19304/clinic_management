@@ -4,7 +4,7 @@
 // import { Tag } from "antd";
 // import { useNavigate } from "react-router-dom";
 
-// // Add the calculateAge function
+
 // function calculateAge(dob) {
 //   if (!dob) return null;
   
@@ -14,13 +14,13 @@
 //   const monthDiff = today.getMonth() - birthDate.getMonth();
   
 //   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-//     age--;
+
 //   }
   
 //   return age;
 // }
 
-// // Helper function to safely format dates
+
 // const formatDate = (dateString) => {
 //   console.log("Formatting date:", dateString); // Debug log
 //   if (!dateString) {
@@ -42,7 +42,7 @@
 //   }
 // };
 
-// // Helper function to safely format time
+
 // const formatTime = (timeString) => {
 //   if (!timeString) return "N/A";
 //   try {
@@ -56,23 +56,23 @@
 // function PatientCard({ details, onClick, selected, collapsed }) {
 //   const navigate = useNavigate();
 //   let name = [
-//     details?.patient__first_name ?? "",
-//     details?.patient__middle_name ?? "",
-//     details?.patient__last_name ?? "",
+
+
+
 //   ]?.join(" ");
   
-//   // Use the centralized formatTime function
+
 //   let time = formatTime(details?.doctor_expected_visiting_time);
   
 //   let cancelled = details?.is_cancelled;
 //   const isDraft = !!(details?.has_prescription_draft || details?.has_draft);
   
-//   // Calculate age from patient__dob or fallback to patient__age
-//   const patientAge = details?.patient__dob 
-//     ? calculateAge(details.patient__dob) 
-//     : details?.patient__age;
 
-//   // Debug: Log all date-related fields
+//   const patientAge = details?.patient__dob 
+
+
+
+
 //   console.log("PatientCard - Date fields:", {
 //     appointment_date: details?.appointment_date,
 //     date: details?.date,
@@ -82,16 +82,16 @@
 //   });
 
 //   return (
-//     <div
+
 //       className={
-//         "patient-card shadow-sm th-pointer" +
-//         (selected
-//           ? " selected"
-//           : isDraft
-//           ? " drafted"
-//           : details?.is_accepted && !details?.is_prescription_generated
-//           ? " accepted"
-//           : "")
+
+
+
+
+
+
+
+
 //       }
 //       style={{
 //         cursor: cancelled ? "not-allowed" : "pointer",
@@ -100,31 +100,31 @@
 //       onClick={(e) => {
 //         e.preventDefault();
 //         if (cancelled) return;
-//         // Drafted: just select and stay on Patient Profile
+
 //         if (isDraft) {
 //           onClick();
-//           return;
+
 //         }
 //         onClick();
 //       }}
-//     >
+
 //       <div className="patient-card__serial-no text-center">
 //         <h2 className="th-fw-400 m-0">{details?.equeue_no}</h2>
 //         <p className="m-0 th-10">{time}</p>
 //         {isDraft && (
 //           <Tag className="draft-badge" color="default">
-//             Draft
+
 //           </Tag>
 //         )}
 //         {cancelled && (
-//           <Tag
+
 //             style={{
 //               padding: " 0px 4px",
 //             }}
 //             className="th-9 m-0"
 //             color="error"
-//           >
-//             Cancelled
+
+
 //           </Tag>
 //         )}
 //       </div>
@@ -138,14 +138,14 @@
 //           <p className="m-0 text-capitalize text-info">
 //             {details?.reason?.split("_")?.join(" ")}
 //           </p>
-//           {/* Only show appointment date - this should replace "Invalid Date" */}
+//           {}
 //           <p className="m-0 text-muted">
 //             {formatDate(details?.appointment_date)}
 //           </p>
 //         </div>
 //       )}
 //     </div>
-//   );
+
 // }
 
 // export default PatientCard;
@@ -159,7 +159,7 @@ import dayjs from "dayjs";
 import { Tag } from "antd";
 import { useNavigate } from "react-router-dom";
 
-// Add the calculateAge function (or import it if it's in a separate file)
+
 function calculateAge(dob) {
   if (!dob) return null;
   
@@ -238,7 +238,7 @@ function PatientCard({ details, onClick, selected, collapsed }) {
   let cancelled = details?.is_cancelled;
   const isDraft = !!(details?.has_prescription_draft || details?.has_draft);
   
-  // Calculate age from patient__dob or fallback to patient__age
+
   const patientAge = details?.patient__dob 
     ? calculateAge(details.patient__dob) 
     : details?.patient__age;

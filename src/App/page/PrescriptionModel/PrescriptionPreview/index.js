@@ -41,19 +41,19 @@ function PrescriptionPreview({
   medicinalNote,
   investigations = [],
 }) {
-  // Helper function to capitalize first letter
+
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   };
 
-  // Helper function to format date with day of the week and calculate duration
+
   const formatDateWithDay = (dateString, currentDate = new Date()) => {
     if (!dateString) return "";
     
     let revisitDate;
     
-    // Try to parse the revisit date in different formats
+
     if (dateString.includes("/")) {
       const parts = dateString.split("/");
       if (parts[2] && parts[2].length === 4) {
@@ -65,7 +65,7 @@ function PrescriptionPreview({
       revisitDate = new Date(dateString);
     }
     
-    // If revisit date is invalid, return the original string
+
     if (isNaN(revisitDate.getTime())) {
       return dateString;
     }
@@ -73,11 +73,11 @@ function PrescriptionPreview({
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const dayName = days[revisitDate.getDay()];
     
-    // Format the date as DD MMM YYYY (03 Dec 2025)
+
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const formattedDate = `${revisitDate.getDate().toString().padStart(2, '0')} ${months[revisitDate.getMonth()]} ${revisitDate.getFullYear()}`;
     
-    // Calculate days difference
+
     const timeDiff = revisitDate.getTime() - currentDate.getTime();
     const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
     
@@ -110,7 +110,7 @@ function PrescriptionPreview({
       return null;
     }
     
-    // Special formatting for specific vitals
+
     if (key === "spo2") {
       return `SpO2 : ${vitalSigns[key]}%`;
     }
@@ -154,7 +154,7 @@ function PrescriptionPreview({
     vitals.push(`Height : ${vitalSigns?.height} ${vitalSigns?.height_unit}`);
   }
   
-  // Calculate and add BMI if both weight and height are present
+
   const currentWeight = vitalSigns?.weight || patient?.weight;
   const currentHeight = vitalSigns?.height;
   const heightUnit = vitalSigns?.height_unit || 'cm';
@@ -191,7 +191,7 @@ function PrescriptionPreview({
     height: "1px",
   };
 
-  // Function to check if medicine has base data
+
   const medicineHasBaseData = (medicine) => {
     return medicine?.frequency || medicine?.Intake || medicine?.durationNumber;
   };
@@ -507,7 +507,7 @@ function PrescriptionPreview({
           </>
         )}
         
-        {/* FINDINGS SECTION */}
+        {}
         {findings?.length > 0 && (
           <>
             <div style={blackLineStyle}></div>
@@ -528,7 +528,7 @@ function PrescriptionPreview({
           </>
         )}
         
-        {/* OBSERVATIONS SECTION */}
+        {}
 {Array.isArray(observations) && observations.length > 0 && (
   <>
     <div style={blackLineStyle}></div>
@@ -646,11 +646,11 @@ function PrescriptionPreview({
               const rows = [];
               
               prescription?.forEach((each, index) => {
-                // Check for Tapering
+
                 const isTapering = each.isTapering || each.is_tapering;
                 const steps = isTapering ? (each.taperingSteps || each.taper_schedule) : null;
                 
-                // Add the main medicine row
+
                 rows.push({
                   type: 'medicine',
                   data: each,
@@ -661,7 +661,7 @@ function PrescriptionPreview({
                   hasBaseData: medicineHasBaseData(each)
                 });
                 
-                // Add tapering step rows if medicine has tapering AND has base data
+
                 if (isTapering && steps && steps.length > 0 && medicineHasBaseData(each)) {
                   steps.forEach((step, stepIndex) => {
                     rows.push({
@@ -717,7 +717,7 @@ function PrescriptionPreview({
                     </tr>
                   );
                 } else if (row.type === 'taper-step') {
-                  // Render tapering step row
+
                   return (
                     <tr key={`taper-${row.parentIndex}-${row.stepIndex}`}>
                       <td style={{ 
@@ -829,7 +829,7 @@ function PrescriptionPreview({
                 NEXT VISIT :
               </span>{" "}
               <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
-                {formatDateWithDay(revisit)} {/* Use the updated function here */}
+                {formatDateWithDay(revisit)} {}
                 {followupNote && (
                   <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
                     , {followupNote}
@@ -856,7 +856,7 @@ function PrescriptionPreview({
                 </div>
               </>
             )}
-            {/* Show investigations section only for investigations */}
+            {}
             {investigations?.filter(inv => inv.parameter && inv.parameter.trim()).length > 0 && (
               <>
                 <div style={blackLineStyle}></div>
@@ -878,12 +878,12 @@ function PrescriptionPreview({
                         if (inv.parameter && inv.parameter.trim()) {
                           result = capitalizeFirstLetter(inv.parameter.trim());
                           
-                          // Add result if available
+
                           if (inv.result && inv.result.trim()) {
                             result += `-${inv.result.trim()}`;
                           }
                           
-                          // Add unit if available
+
                           if (inv.unit && inv.unit.trim()) {
                             result += ` ${inv.unit.trim()}`;
                           }

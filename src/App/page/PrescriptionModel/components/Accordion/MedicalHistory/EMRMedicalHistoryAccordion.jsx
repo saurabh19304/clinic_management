@@ -1,10 +1,27 @@
-import React, { forwardRef, useState, useMemo } from "react";
+import React, { forwardRef, useState, useMemo, useEffect } from "react";
 import PropTypes from "prop-types";
-import { Button, Input } from "antd";
+import { Button, Input, Spin } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import "./EMRMedicalHistoryAccordion.css";
+
+// Debounce utility
+const useDebounce = (value, delay) => {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+  
+  return debouncedValue;
+};
 
 const EMRMedicalHistoryAccordion = forwardRef(({
   isOpen,
@@ -14,6 +31,10 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   onSearchChange,
   onSearchSubmit,
   searchSuggestions,
+  onGlobalSearch,
+  _globalSearchResults,
+  isSearching,
+  _catalogLoading,
   onClearAll,
   onPastHistory,
   onRemoveChip,
@@ -23,30 +44,69 @@ const EMRMedicalHistoryAccordion = forwardRef(({
 }, ref) => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+  const [searchResults, setSearchResults] = useState([]);
+  
+  // Debounce search value
+  const debouncedSearchValue = useDebounce(searchValue, 300);
+  
+  // Trigger global search when debounced value changes
+  useEffect(() => {
+    if (debouncedSearchValue && debouncedSearchValue.length >= 1 && onGlobalSearch) {
+      onGlobalSearch(debouncedSearchValue).then(results => {
+        // Flatten results from all categories
+        const flattened = [];
+        if (results?.results_by_category) {
+          Object.entries(results.results_by_category).forEach(([category, data]) => {
+            if (data?.results && Array.isArray(data.results)) {
+              data.results.forEach(item => {
+                flattened.push({
+                  ...item,
+                  category_name: category,
+                  category_display: formatCategoryName(category)
+                });
+              });
+            }
+          });
+        }
+        setSearchResults(flattened.slice(0, 20));
+      }).catch(err => {
+        console.log('[Medical History] Global search API failed, using local fallback:', err.message);
+        setSearchResults([]);
+      });
+    } else {
+      setSearchResults([]);
+    }
+  }, [debouncedSearchValue, onGlobalSearch]);
 
   // Filter suggestions based on search value
   const filteredSuggestions = useMemo(() => {
     if (!searchValue?.trim()) return [];
+    
+    // If we have API search results, use them
+    if (searchResults.length > 0) {
+      return searchResults;
+    }
+    
+    // Fallback to local filtering
     const query = searchValue.toLowerCase().trim();
     
     // Check if search matches any category name
     const matchingCategories = searchSuggestions
-      ?.map(s => s.category)
-      ?.filter((cat, idx, arr) => arr.indexOf(cat) === idx) // unique
-      ?.filter(cat => cat.toLowerCase().includes(query)) || [];
+      ?.map(s => s.category_name || s.category)
+      ?.filter((cat, idx, arr) => arr.indexOf(cat) === idx)
+      ?.filter(cat => cat?.toLowerCase().includes(query)) || [];
     
     if (matchingCategories.length > 0) {
-      // If category matches, return ALL chips from those categories
       return searchSuggestions?.filter(s => 
-        matchingCategories.includes(s.category)
+        matchingCategories.includes(s.category_name || s.category)
       ) || [];
     }
     
-    // Otherwise, search chip labels as before
+    // Otherwise, search chip labels
     return searchSuggestions
-      ?.filter(s => s.label.toLowerCase().includes(query))
+      ?.filter(s => s.label?.toLowerCase().includes(query))
       ?.slice(0, 10) || [];
-  }, [searchValue, searchSuggestions]);
+  }, [searchValue, searchSuggestions, searchResults]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
@@ -65,10 +125,26 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   };
 
   const handleSuggestionClick = (suggestion) => {
-    onSearchSubmit?.(suggestion.label);
+    onSearchSubmit?.(suggestion);
     onSearchChange('');
     setShowSuggestions(false);
     setSelectedSuggestionIndex(-1);
+  };
+
+  // Helper to format category ID to display name
+  const formatCategoryName = (categoryId) => {
+    const names = {
+      'medical_problems': 'Medical Problems',
+      'surgical_history': 'Surgical History',
+      'family_history': 'Family History',
+      'lifestyle': 'Life Style',
+      'risk_factors': 'Risk Factors',
+      'allergies': 'Allergic Information',
+      'procedures': 'Procedure',
+      'other_history': 'Other Medical History',
+      'custom_questions': 'Custom Questions'
+    };
+    return names[categoryId] || categoryId;
   };
   const headerActions = (
     <>
@@ -108,11 +184,21 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         placeholder="Type to search chips, then click to add"
         prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
       />
-      {showSuggestions && filteredSuggestions.length > 0 && (
+      {showSuggestions && (filteredSuggestions.length > 0 || isSearching) && (
         <div className="medical-history-search-suggestions">
-          {filteredSuggestions.map((suggestion, index) => (
+          {isSearching && (
+            <div className="medical-history-search-loading" style={{ padding: '8px 12px', color: '#999' }}>
+              <Spin size="small" style={{ marginRight: 8 }} /> Searching...
+            </div>
+          )}
+          
+          {filteredSuggestions.map((suggestion, index) => {
+            const suggestionKey = typeof suggestion.id === 'string' ? suggestion.id : 
+                                 typeof suggestion.label === 'string' ? suggestion.label :
+                                 suggestion.id?.toString() || suggestion.label?.toString() || index;
+            return (
             <div
-              key={`${suggestion.label}-${index}`}
+              key={`${suggestionKey}-${index}`}
               className={`medical-history-suggestion-item ${
                 index === selectedSuggestionIndex ? 'selected' : ''
               }`}
@@ -122,10 +208,21 @@ const EMRMedicalHistoryAccordion = forwardRef(({
               }}
               onMouseEnter={() => setSelectedSuggestionIndex(index)}
             >
-              <span className="suggestion-label">{suggestion.label}</span>
-              <span className="suggestion-category">{suggestion.category}</span>
+              <span className="suggestion-label">{typeof suggestion.label === 'string' ? suggestion.label : suggestion.label?.label || suggestion.label?.name || suggestion.name || suggestion.id || 'Unknown'}</span>
+              <span className="suggestion-category">
+                {typeof suggestion.category_display === 'string' ? suggestion.category_display : 
+                 typeof suggestion.category_name === 'string' ? suggestion.category_name : 
+                 typeof suggestion.category === 'string' ? suggestion.category : 
+                 suggestion.category_label || 'Category'}
+              </span>
+              {suggestion.source && suggestion.source !== 'local' && (
+                <span className="suggestion-source" style={{ fontSize: '10px', color: '#999', marginLeft: '8px' }}>
+                  {suggestion.source}
+                </span>
+              )}
             </div>
-          ))}
+          );
+          })}
         </div>
       )}
     </div>
@@ -148,19 +245,22 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const collapsedSummary = previewItems?.length > 0 ? (
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
-        {previewItems.map((item, index) => (
-          <span
-            key={`${item}-${index}`}
-            className="medical-history-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemoveChip?.(item);
-            }}
-            title="Click to remove"
-          >
-            {item}
-          </span>
-        ))}
+        {previewItems.map((item, index) => {
+          const displayLabel = typeof item === 'string' ? item : (item?.label || item?.name || item?.id || 'Unknown');
+          return (
+            <span
+              key={`${displayLabel}-${index}`}
+              className="medical-history-collapsed-chip"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveChip?.(item);
+              }}
+              title="Click to remove"
+            >
+              {displayLabel}
+            </span>
+          );
+        })}
       </div>
     </div>
   ) : null;
@@ -199,13 +299,27 @@ EMRMedicalHistoryAccordion.propTypes = {
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
   searchSuggestions: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.string,
     label: PropTypes.string.isRequired,
-    category: PropTypes.string.isRequired,
+    category: PropTypes.string,
+    category_name: PropTypes.string,
+    source: PropTypes.string,
   })),
+  // NEW: Global search props
+  onGlobalSearch: PropTypes.func,
+  globalSearchResults: PropTypes.object,
+  isSearching: PropTypes.bool,
+  catalogLoading: PropTypes.bool,
   onClearAll: PropTypes.func,
   onPastHistory: PropTypes.func,
   onRemoveChip: PropTypes.func,
-  previewItems: PropTypes.arrayOf(PropTypes.string),
+  previewItems: PropTypes.arrayOf(PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.shape({
+      id: PropTypes.string,
+      label: PropTypes.string,
+    })
+  ])),
   children: PropTypes.node,
   medicalHistorySaving: PropTypes.bool,
 };
