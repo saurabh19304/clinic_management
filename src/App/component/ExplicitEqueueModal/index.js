@@ -1,5 +1,3 @@
-
-
 import {
   Button,
   Col,
@@ -13,19 +11,19 @@ import {
   message,
   Tooltip,
   Tag,
-} from "antd";
-import { useForm } from "antd/es/form/Form";
-import axios from "axios";
-import React, { useEffect, useState, useRef } from "react";
-import { useData } from "../../../context/data-context";
-import dayjs from "dayjs";
-import { startOfDay } from "../../utils/timeProvider";
+} from 'antd';
+import { useForm } from 'antd/es/form/Form';
+import axios from 'axios';
+import React, { useEffect, useState, useRef } from 'react';
+import { useData } from '../../../context/data-context';
+import dayjs from 'dayjs';
+import { startOfDay } from '../../utils/timeProvider';
 import {
   YoutubeFilled,
   PlusOutlined,
   MinusCircleOutlined,
   CalendarOutlined,
-} from "@ant-design/icons";
+} from '@ant-design/icons';
 
 const { RangePicker } = DatePicker;
 
@@ -42,7 +40,7 @@ const ExplicitEqueueModal = ({
   const [doctors, setDoctors] = useState([]);
   const [doctorHolidays, setDoctorHolidays] = useState([]);
   const [formRef] = useForm();
-  const doctorInputValue = Form.useWatch("doctor", formRef);
+  const doctorInputValue = Form.useWatch('doctor', formRef);
   const [dateRange, setDateRange] = useState([]);
   const [isMobile, setIsMobile] = useState(false);
   const modalInitialized = useRef(false);
@@ -50,8 +48,8 @@ const ExplicitEqueueModal = ({
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 600);
     checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   // Reset form when modal opens
@@ -59,14 +57,14 @@ const ExplicitEqueueModal = ({
     if (open) {
       // Clear any previously stored form data
       localStorage.removeItem('equeueFormData');
-      
-      fetchDoctors({ roles: "4,7" });
+
+      fetchDoctors({ roles: '4,7' });
       fecthLastEqueue({ is_last: true });
       modalInitialized.current = false;
-      
+
       // Explicitly reset date fields
       formRef.setFieldsValue({
-        date: isMobile ? { start: null, end: null } : [null, null]
+        date: isMobile ? { start: null, end: null } : [null, null],
       });
       setDateRange([]);
     }
@@ -74,7 +72,7 @@ const ExplicitEqueueModal = ({
 
   useEffect(() => {
     if (doctorInputValue) {
-      formRef.resetFields(["date"]);
+      formRef.resetFields(['date']);
       setDateRange([]);
       fetchEQueueInfo();
       fetchDoctorHolidays(doctorInputValue);
@@ -92,7 +90,10 @@ const ExplicitEqueueModal = ({
         setDoctorHolidays(res?.data || []);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Failed to fetch holidays!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Failed to fetch holidays!',
+          key: 'holiday-err',
+        });
         setDoctorHolidays([]);
       });
   };
@@ -100,9 +101,9 @@ const ExplicitEqueueModal = ({
   // Check if a date is a holiday
   const isHoliday = (date) => {
     if (!date || !doctorHolidays.length) return false;
-    
+
     const checkDate = dayjs(date).format('YYYY-MM-DD');
-    return doctorHolidays.some(holiday => {
+    return doctorHolidays.some((holiday) => {
       const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
       const end = dayjs(holiday.end_date).format('YYYY-MM-DD');
       return checkDate >= start && checkDate <= end;
@@ -112,9 +113,9 @@ const ExplicitEqueueModal = ({
   // Get holiday info for a date
   const getHolidayInfo = (date) => {
     if (!date || !doctorHolidays.length) return null;
-    
+
     const checkDate = dayjs(date).format('YYYY-MM-DD');
-    return doctorHolidays.find(holiday => {
+    return doctorHolidays.find((holiday) => {
       const start = dayjs(holiday.start_date).format('YYYY-MM-DD');
       const end = dayjs(holiday.end_date).format('YYYY-MM-DD');
       return checkDate >= start && checkDate <= end;
@@ -126,69 +127,81 @@ const ExplicitEqueueModal = ({
     if (open && doctorInputValue && !modalInitialized.current) {
       const today = dayjs().startOf('day');
       const endDate = today.add(14, 'day'); // 15 days total (today + 14 days)
-      
+
       // Check if today is already booked or is a holiday
-      const isTodayBooked = equeueCreatedFor.some(date => 
-        dayjs(date).isSame(today, 'day')
+      const isTodayBooked = equeueCreatedFor.some((date) =>
+        dayjs(date).isSame(today, 'day'),
       );
       const isTodayHoliday = isHoliday(today);
-      
+
       // If today is booked or a holiday, find the next available date
       let startDate = today;
       if (isTodayBooked || isTodayHoliday) {
         let foundAvailableDate = false;
-        for (let i = 1; i <= 30; i++) { // Extended search to 30 days
+        for (let i = 1; i <= 30; i++) {
+          // Extended search to 30 days
           const testDate = today.add(i, 'day');
-          const isDateBooked = equeueCreatedFor.some(date => 
-            dayjs(date).isSame(testDate, 'day')
+          const isDateBooked = equeueCreatedFor.some((date) =>
+            dayjs(date).isSame(testDate, 'day'),
           );
           const isDateHoliday = isHoliday(testDate);
-          
+
           if (!isDateBooked && !isDateHoliday) {
             startDate = testDate;
             foundAvailableDate = true;
             break;
           }
         }
-        
+
         if (!foundAvailableDate) {
-          message.warning("No available dates in the next 30 days");
+          message.warning('No available dates in the next 30 days');
           modalInitialized.current = true;
           return;
         }
       }
-      
+
       const finalEndDate = startDate.add(14, 'day');
-      
+
       if (isMobile) {
         formRef.setFieldsValue({
           date: {
             start: startDate,
-            end: finalEndDate
-          }
+            end: finalEndDate,
+          },
         });
       } else {
         formRef.setFieldsValue({
-          date: [startDate, finalEndDate]
+          date: [startDate, finalEndDate],
         });
         setDateRange([startDate, finalEndDate]);
       }
-      
+
       modalInitialized.current = true;
     }
-  }, [open, doctorInputValue, equeueCreatedFor, doctorHolidays, isMobile, formRef]);
+  }, [
+    open,
+    doctorInputValue,
+    equeueCreatedFor,
+    doctorHolidays,
+    isMobile,
+    formRef,
+  ]);
 
   const fetchEQueueInfo = () => {
     axios
       .get(`/apiV1/e-queue/`, { params: { doctor: doctorInputValue } })
       .then((res) => {
-        const dates = res?.data
-          ?.filter((e) => e?.doctor == doctorInputValue)
-          ?.map((each) => each?.date) || [];
+        const dates =
+          res?.data
+            ?.filter((e) => e?.doctor === doctorInputValue)
+            ?.map((each) => each?.date) || [];
         setEqueueCreatedFor(dates);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'input-err',
+        });
         setEqueueCreatedFor([]);
       });
   };
@@ -199,22 +212,28 @@ const ExplicitEqueueModal = ({
       const storedData = localStorage.getItem('equeueFormData');
       if (storedData) {
         const parsedData = JSON.parse(storedData);
-        
+
         // Convert time strings back to dayjs objects
         if (parsedData.doctor_visiting_time) {
-          parsedData.doctor_visiting_time = dayjs(parsedData.doctor_visiting_time, "HH:mm");
+          parsedData.doctor_visiting_time = dayjs(
+            parsedData.doctor_visiting_time,
+            'HH:mm',
+          );
         }
         if (parsedData.doctor_closing_time) {
-          parsedData.doctor_closing_time = dayjs(parsedData.doctor_closing_time, "HH:mm");
+          parsedData.doctor_closing_time = dayjs(
+            parsedData.doctor_closing_time,
+            'HH:mm',
+          );
         }
         // Convert break times back to dayjs objects
         if (parsedData.breaks) {
-          parsedData.breaks = parsedData.breaks.map(breakItem => ({
-            start_time: dayjs(breakItem.start_time, "HH:mm"),
-            end_time: dayjs(breakItem.end_time, "HH:mm"),
+          parsedData.breaks = parsedData.breaks.map((breakItem) => ({
+            start_time: dayjs(breakItem.start_time, 'HH:mm'),
+            end_time: dayjs(breakItem.end_time, 'HH:mm'),
           }));
         }
-        
+
         // Set form values but DO NOT set dates - they should start empty
         formRef.setFieldsValue({
           ...parsedData,
@@ -226,7 +245,7 @@ const ExplicitEqueueModal = ({
     } catch (error) {
       console.error('Error loading stored form data:', error);
     }
-    
+
     // Fallback to API call if no stored data
     axios
       .get(`/apiV1/e-queue/`, { params: { ...params } })
@@ -235,19 +254,22 @@ const ExplicitEqueueModal = ({
           limit: res?.data?.limit || 50,
           average_time: res?.data?.average_time || 15,
           doctor_visiting_time: dayjs(
-            res?.data?.doctor_visiting_time ?? "10:00:00",
-            "HH:mm"
+            res?.data?.doctor_visiting_time ?? '10:00:00',
+            'HH:mm',
           ),
           doctor_closing_time: dayjs(
-            res?.data?.doctor_closing_time ?? "22:00:00",
-            "HH:mm"
+            res?.data?.doctor_closing_time ?? '22:00:00',
+            'HH:mm',
           ),
           doctor: preSelectedDoctor ?? null,
           // Dates are intentionally left out so they start empty
         });
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'date-err',
+        });
       });
   };
 
@@ -258,30 +280,33 @@ const ExplicitEqueueModal = ({
         setDoctors(res?.data || []);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'team-err',
+        });
       });
   };
 
   const disableDates = (current) => {
     if (!current) return false;
-    
+
     const today = dayjs().startOf('day');
-    
+
     // Disable dates before today
     if (current.isBefore(today, 'day')) {
       return true;
     }
-    
+
     // Disable dates that already have E-Queue created
-    if (equeueCreatedFor.some((date) => current.isSame(dayjs(date), "day"))) {
+    if (equeueCreatedFor.some((date) => current.isSame(dayjs(date), 'day'))) {
       return true;
     }
-    
+
     // Disable dates that are holidays
     if (isHoliday(current)) {
       return true;
     }
-    
+
     return false;
   };
 
@@ -289,13 +314,13 @@ const ExplicitEqueueModal = ({
     if (dates && dates[0]) {
       const startDate = dates[0];
       let endDate = dates[1];
-      
+
       // If start date is selected but end date is not, auto-set end date to 14 days after start
       if (startDate && !endDate) {
         endDate = startDate.add(14, 'day');
         setDateRange([startDate, endDate]);
         formRef.setFieldValue('date', [startDate, endDate]);
-      } 
+      }
       // If both dates are selected but range is not 15 days, auto-correct
       else if (startDate && endDate) {
         const daysDiff = endDate.diff(startDate, 'days') + 1;
@@ -303,7 +328,7 @@ const ExplicitEqueueModal = ({
           endDate = startDate.add(14, 'day');
           setDateRange([startDate, endDate]);
           formRef.setFieldValue('date', [startDate, endDate]);
-          message.info("Date range automatically set to 15 days");
+          message.info('Date range automatically set to 15 days');
         } else {
           setDateRange(dates);
         }
@@ -331,7 +356,7 @@ const ExplicitEqueueModal = ({
     if (startDate && date) {
       const daysDiff = date.diff(startDate, 'days') + 1;
       if (daysDiff !== 15) {
-        message.info("Date range automatically set to 15 days");
+        message.info('Date range automatically set to 15 days');
         const correctEndDate = startDate.add(14, 'days');
         formRef.setFieldValue(['date', 'end'], correctEndDate);
         setDateRange([startDate, correctEndDate]);
@@ -346,22 +371,25 @@ const ExplicitEqueueModal = ({
   const addEqueue = (values) => {
     // Validate appointment limit
     if (values?.limit > 200) {
-      message.error('Appointment limit cannot exceed 200!');
+      message.error({
+        content: 'Appointment limit cannot exceed 200!',
+        key: 'app-error',
+      });
       return;
     }
 
     const formValues = {
       average_time: values?.average_time,
-      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
-      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
-      expected_time: values.doctor_visiting_time?.format("HH:mm"),
+      doctor_visiting_time: values.doctor_visiting_time?.format('HH:mm'),
+      doctor_closing_time: values.doctor_closing_time?.format('HH:mm'),
+      expected_time: values.doctor_visiting_time?.format('HH:mm'),
       is_active: true,
       doctor: values?.doctor,
       branch: selectedBranch,
       limit: values?.limit,
       break_times: values.breaks?.map((slot) => ({
-        start: slot.start_time.format("HH:mm:00"),
-        end: slot.end_time.format("HH:mm:00"),
+        start: slot.start_time.format('HH:mm:00'),
+        end: slot.end_time.format('HH:mm:00'),
       })),
     };
 
@@ -370,14 +398,14 @@ const ExplicitEqueueModal = ({
       doctor: values?.doctor,
       limit: values?.limit,
       average_time: values?.average_time,
-      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
-      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
+      doctor_visiting_time: values.doctor_visiting_time?.format('HH:mm'),
+      doctor_closing_time: values.doctor_closing_time?.format('HH:mm'),
       breaks: values.breaks?.map((slot) => ({
-        start_time: slot.start_time.format("HH:mm"),
-        end_time: slot.end_time.format("HH:mm"),
+        start_time: slot.start_time.format('HH:mm'),
+        end_time: slot.end_time.format('HH:mm'),
       })),
     };
-    
+
     try {
       localStorage.setItem('equeueFormData', JSON.stringify(dataToStore));
     } catch (error) {
@@ -386,7 +414,7 @@ const ExplicitEqueueModal = ({
 
     // Handle date range - support both mobile and desktop formats
     let startDate, endDate;
-    
+
     if (isMobile) {
       // Mobile format: { start: date, end: date }
       startDate = values.date?.start ? dayjs(values.date.start) : null;
@@ -399,20 +427,29 @@ const ExplicitEqueueModal = ({
 
     // Validate date range exists
     if (!startDate || !endDate) {
-      message.error("Please select a valid date range!");
+      message.error({
+        content: 'Please select a valid date range!',
+        key: 'invalid-date',
+      });
       return;
     }
 
     // Validate date range is exactly 15 days
     const daysDifference = endDate.diff(startDate, 'days') + 1;
     if (daysDifference !== 15) {
-      message.error("Date range must be exactly 15 days!");
+      message.error({
+        content: 'Date range must be exactly 15 days!',
+        key: 'date-error',
+      });
       return;
     }
 
     // Validate start date is not before today
     if (startDate.isBefore(dayjs().startOf('day'), 'day')) {
-      message.error("Cannot create E-Queue for past dates!");
+      message.error({
+        content: 'Cannot create E-Queue for past dates!',
+        key: 'past-err',
+      });
       return;
     }
 
@@ -421,19 +458,22 @@ const ExplicitEqueueModal = ({
     for (
       let currentDate = startDate;
       currentDate.isBefore(endDate) || currentDate.isSame(endDate, 'day');
-      currentDate = currentDate.add(1, "day")
+      currentDate = currentDate.add(1, 'day')
     ) {
       const holidayInfo = getHolidayInfo(currentDate);
       if (holidayInfo) {
         holidaysInRange.push({
           date: currentDate.format('DD MMM YYYY'),
-          reason: holidayInfo.reason
+          reason: holidayInfo.reason,
         });
       }
     }
 
     if (holidaysInRange.length > 0) {
-      message.error(`Cannot create E-Queue for the following holidays: ${holidaysInRange.map(h => `${h.date} (${h.reason})`).join(', ')}`);
+      message.error({
+        content: `Cannot create E-Queue for the following holidays: ${holidaysInRange.map((h) => `${h.date} (${h.reason})`).join(', ')}`,
+        key: 'equeue-holidayErr',
+      });
       return;
     }
 
@@ -443,22 +483,24 @@ const ExplicitEqueueModal = ({
     for (
       let currentDate = startDate;
       currentDate.isBefore(endDate) || currentDate.isSame(endDate, 'day');
-      currentDate = currentDate.add(1, "day")
+      currentDate = currentDate.add(1, 'day')
     ) {
       formData.push({
         ...formValues,
-        date: currentDate.format("YYYY-MM-DD"),
+        date: currentDate.format('YYYY-MM-DD'),
       });
     }
 
     axios
-      .post("apiV1/create-equeue/", formData)
+      .post('apiV1/create-equeue/', formData)
       .then((res) => {
-        message.success(`E-Queue created successfully for ${formData.length} days!`);
-        
+        message.success(
+          `E-Queue created successfully for ${formData.length} days!`,
+        );
+
         // Clear localStorage AFTER successful creation
         localStorage.removeItem('equeueFormData');
-        
+
         if (callbackFunc) {
           callbackFunc();
         }
@@ -468,7 +510,10 @@ const ExplicitEqueueModal = ({
         modalInitialized.current = false;
       })
       .catch((err) => {
-        message.error(err?.response?.data ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data ?? 'Something went wrong!',
+          key: 'eq-formErr',
+        });
       });
   };
 
@@ -477,9 +522,12 @@ const ExplicitEqueueModal = ({
     const holidayInfo = getHolidayInfo(current);
     if (holidayInfo) {
       return (
-        <div className="ant-picker-cell-inner">
+        <div className='ant-picker-cell-inner'>
           <Tooltip title={`Holiday: ${holidayInfo.reason}`}>
-            <div className="ant-picker-cell-inner-content" style={{ color: '#ff4d4f' }}>
+            <div
+              className='ant-picker-cell-inner-content'
+              style={{ color: '#ff4d4f' }}
+            >
               {current.date()}
             </div>
           </Tooltip>
@@ -487,10 +535,8 @@ const ExplicitEqueueModal = ({
       );
     }
     return (
-      <div className="ant-picker-cell-inner">
-        <div className="ant-picker-cell-inner-content">
-          {current.date()}
-        </div>
+      <div className='ant-picker-cell-inner'>
+        <div className='ant-picker-cell-inner-content'>{current.date()}</div>
       </div>
     );
   };
@@ -500,7 +546,7 @@ const ExplicitEqueueModal = ({
     formRef.resetFields();
     setDateRange([]);
     modalInitialized.current = false;
-    
+
     // Clear localStorage when closing without saving
     localStorage.removeItem('equeueFormData');
   };
@@ -510,57 +556,58 @@ const ExplicitEqueueModal = ({
       open={open}
       closeIcon={null}
       title={
-        <Row align={"middle"} justify={"space-between"} gutter={[0, 10]}>
-          <Button
-            size="small"
-            onClick={handleCloseModal}
-          >
+        <Row align={'middle'} justify={'space-between'} gutter={[0, 10]}>
+          <Button size='small' onClick={handleCloseModal}>
             Close
           </Button>
           <div>Add E-Queue</div>
-          <div style={{ fontSize: "14px" }} className="ml-2">
+          <div style={{ fontSize: '14px' }} className='ml-2'>
             <a
-              href="https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s"
-              target="__blank"
+              href='https://www.youtube.com/watch?v=rqVtrgvESj4&t=11s'
+              target='__blank'
               style={{ textDecoration: 'none', color: 'inherit' }}
             >
-              <YoutubeFilled style={{ color: "#FE0000", marginRight: '4px' }} /> 
+              <YoutubeFilled style={{ color: '#FE0000', marginRight: '4px' }} />
               Need Help?
             </a>
           </div>
         </Row>
       }
       footer={
-        <Button 
-          size="small" 
-          htmlType="submit" 
-          form="equeueForm" 
-          type="primary"
+        <Button
+          size='small'
+          htmlType='submit'
+          form='equeueForm'
+          type='primary'
           disabled={!doctorInputValue}
         >
-          Create E-Queue ({dateRange[0] && dateRange[1] ? dateRange[1].diff(dateRange[0], 'days') + 1 : 0} days)
+          Create E-Queue (
+          {dateRange[0] && dateRange[1]
+            ? dateRange[1].diff(dateRange[0], 'days') + 1
+            : 0}{' '}
+          days)
         </Button>
       }
-      width={isMobile ? "95%" : 600}
+      width={isMobile ? '95%' : 600}
     >
       <Form
         form={formRef}
-        layout="vertical"
-        id="equeueForm"
+        layout='vertical'
+        id='equeueForm'
         onFinish={addEqueue}
-        className="mt-3"
+        className='mt-3'
       >
         <Row gutter={16}>
           {/* Doctor */}
           <Col md={12} sm={24}>
             <Form.Item
-              name={"doctor"}
-              label={"Doctor"}
-              rules={[{ required: true, message: "Select Doctor!" }]}
+              name={'doctor'}
+              label={'Doctor'}
+              rules={[{ required: true, message: 'Select Doctor!' }]}
             >
               <Select
-                className="w-100"
-                placeholder="Select Doctor"
+                className='w-100'
+                placeholder='Select Doctor'
                 options={doctors?.map((each) => ({
                   label: each?.registration?.name,
                   value: each?.registration?.doctor,
@@ -568,9 +615,11 @@ const ExplicitEqueueModal = ({
                 }))}
                 showSearch
                 filterOption={(input, option) =>
-                  (option?.label?.toLowerCase() ?? "").includes(input.toLowerCase())
+                  (option?.label?.toLowerCase() ?? '').includes(
+                    input.toLowerCase(),
+                  )
                 }
-                size={isMobile ? "small" : "middle"}
+                size={isMobile ? 'small' : 'middle'}
               />
             </Form.Item>
           </Col>
@@ -578,10 +627,10 @@ const ExplicitEqueueModal = ({
           {/* Appointment Limit */}
           <Col md={12} sm={24}>
             <Form.Item
-              name={"limit"}
-              label={"Appointment Limit"}
+              name={'limit'}
+              label={'Appointment Limit'}
               rules={[
-                { required: true, message: "Enter appointment limit!" },
+                { required: true, message: 'Enter appointment limit!' },
                 {
                   type: 'number',
                   min: 1,
@@ -590,12 +639,12 @@ const ExplicitEqueueModal = ({
                 },
               ]}
             >
-              <InputNumber 
-                className="w-100" 
-                min={1} 
+              <InputNumber
+                className='w-100'
+                min={1}
                 max={200}
-                placeholder="Max 200"
-                size={isMobile ? "small" : "middle"}
+                placeholder='Max 200'
+                size={isMobile ? 'small' : 'middle'}
               />
             </Form.Item>
           </Col>
@@ -603,24 +652,28 @@ const ExplicitEqueueModal = ({
           {/* Date Range */}
           <Col span={24}>
             <Form.Item
-              label="Select Date Range"
+              label='Select Date Range'
               required
               extra={
-                <div style={{ 
-                  color: '#666', 
-                  fontSize: '12px', 
-                  marginTop: '4px'
-                }}>
+                <div
+                  style={{
+                    color: '#666',
+                    fontSize: '12px',
+                    marginTop: '4px',
+                  }}
+                >
                   Select any start date, end date will auto-set to 15 days total
                   {dateRange[0] && dateRange[1] && (
                     <span style={{ color: '#52c41a', marginLeft: '8px' }}>
-                      Selected: {dateRange[1].diff(dateRange[0], 'days') + 1} days
+                      Selected: {dateRange[1].diff(dateRange[0], 'days') + 1}{' '}
+                      days
                     </span>
                   )}
                   {doctorHolidays.length > 0 && (
                     <div style={{ marginTop: '4px' }}>
-                      <Tag color="red" icon={<CalendarOutlined />}>
-                        {doctorHolidays.length} holiday{doctorHolidays.length > 1 ? 's' : ''} found
+                      <Tag color='red' icon={<CalendarOutlined />}>
+                        {doctorHolidays.length} holiday
+                        {doctorHolidays.length > 1 ? 's' : ''} found
                       </Tag>
                     </div>
                   )}
@@ -628,34 +681,34 @@ const ExplicitEqueueModal = ({
               }
             >
               {isMobile ? (
-                <div className="w-100">
+                <div className='w-100'>
                   <Form.Item
-                    name={["date", "start"]}
-                    rules={[{ required: true, message: "Select start date!" }]}
+                    name={['date', 'start']}
+                    rules={[{ required: true, message: 'Select start date!' }]}
                     noStyle
                   >
                     <DatePicker
-                      style={{ width: "100%", marginBottom: 8 }}
-                      placeholder="Start Date"
+                      style={{ width: '100%', marginBottom: 8 }}
+                      placeholder='Start Date'
                       disabledDate={disableDates}
                       disabled={!doctorInputValue}
-                      size={isMobile ? "small" : "middle"}
+                      size={isMobile ? 'small' : 'middle'}
                       onChange={handleMobileStartDateChange}
                       defaultPickerValue={dayjs()}
                       dateRender={dateRender}
                     />
                   </Form.Item>
                   <Form.Item
-                    name={["date", "end"]}
-                    rules={[{ required: true, message: "Select end date!" }]}
+                    name={['date', 'end']}
+                    rules={[{ required: true, message: 'Select end date!' }]}
                     noStyle
                   >
                     <DatePicker
-                      style={{ width: "100%" }}
-                      placeholder="End Date (auto-set to 15 days)"
+                      style={{ width: '100%' }}
+                      placeholder='End Date (auto-set to 15 days)'
                       disabledDate={disableDates}
                       disabled={!doctorInputValue}
-                      size={isMobile ? "small" : "middle"}
+                      size={isMobile ? 'small' : 'middle'}
                       onChange={handleMobileEndDateChange}
                       defaultPickerValue={dayjs().add(14, 'day')}
                       dateRender={dateRender}
@@ -664,18 +717,21 @@ const ExplicitEqueueModal = ({
                 </div>
               ) : (
                 <Form.Item
-                  name="date"
-                  rules={[{ required: true, message: "Select a date range!" }]}
+                  name='date'
+                  rules={[{ required: true, message: 'Select a date range!' }]}
                   noStyle
                 >
                   <RangePicker
-                    className="w-100"
+                    className='w-100'
                     disabledDate={disableDates}
                     disabled={!doctorInputValue}
-                    placeholder={['Start date', 'End date (auto-set to 15 days)']}
+                    placeholder={[
+                      'Start date',
+                      'End date (auto-set to 15 days)',
+                    ]}
                     onChange={handleDateRangeChange}
                     value={dateRange}
-                    size={isMobile ? "small" : "middle"}
+                    size={isMobile ? 'small' : 'middle'}
                     defaultPickerValue={[dayjs(), dayjs().add(14, 'day')]}
                     dateRender={dateRender}
                   />
@@ -687,10 +743,10 @@ const ExplicitEqueueModal = ({
           {/* Average Time */}
           <Col md={12} sm={24}>
             <Form.Item
-              name={"average_time"}
-              label={"Average Checkup Time (minutes)"}
+              name={'average_time'}
+              label={'Average Checkup Time (minutes)'}
               rules={[
-                { required: true, message: "Enter average checkup time!" },
+                { required: true, message: 'Enter average checkup time!' },
                 {
                   type: 'number',
                   min: 1,
@@ -699,12 +755,12 @@ const ExplicitEqueueModal = ({
                 },
               ]}
             >
-              <InputNumber 
-                className="w-100" 
-                min={1} 
+              <InputNumber
+                className='w-100'
+                min={1}
                 max={60}
-                placeholder="Minutes"
-                size={isMobile ? "small" : "middle"}
+                placeholder='Minutes'
+                size={isMobile ? 'small' : 'middle'}
               />
             </Form.Item>
           </Col>
@@ -712,18 +768,18 @@ const ExplicitEqueueModal = ({
           {/* Visiting Time */}
           <Col md={12} sm={24}>
             <Form.Item
-              name={"doctor_visiting_time"}
-              label={"Doctor Visiting Time"}
+              name={'doctor_visiting_time'}
+              label={'Doctor Visiting Time'}
               rules={[
-                { required: true, message: "Enter doctor visiting time!" },
+                { required: true, message: 'Enter doctor visiting time!' },
               ]}
             >
-              <TimePicker 
-                use12Hours 
-                format="h:mm a" 
-                className="w-100" 
+              <TimePicker
+                use12Hours
+                format='h:mm a'
+                className='w-100'
                 needConfirm={false}
-                size={isMobile ? "small" : "middle"}
+                size={isMobile ? 'small' : 'middle'}
               />
             </Form.Item>
           </Col>
@@ -731,83 +787,83 @@ const ExplicitEqueueModal = ({
           {/* Closing Time */}
           <Col md={12} sm={24}>
             <Form.Item
-              name={"doctor_closing_time"}
-              label={"Doctor Closing Time"}
+              name={'doctor_closing_time'}
+              label={'Doctor Closing Time'}
               rules={[
-                { required: true, message: "Enter doctor closing time!" },
+                { required: true, message: 'Enter doctor closing time!' },
               ]}
             >
-              <TimePicker 
-                use12Hours 
-                format="h:mm a" 
-                className="w-100" 
+              <TimePicker
+                use12Hours
+                format='h:mm a'
+                className='w-100'
                 needConfirm={false}
-                size={isMobile ? "small" : "middle"}
+                size={isMobile ? 'small' : 'middle'}
               />
             </Form.Item>
           </Col>
 
           {/* Breaks Section */}
           <Col span={24}>
-            <Form.Item label="Breaks">
-              <Form.List name="breaks">
+            <Form.Item label='Breaks'>
+              <Form.List name='breaks'>
                 {(fields, { add, remove }) => (
                   <>
                     {fields.map(({ key, name, ...restField }) => (
-                      <Row key={key} gutter={8} align="top">
+                      <Row key={key} gutter={8} align='top'>
                         <Col xs={10} sm={10}>
                           <Form.Item
                             {...restField}
-                            name={[name, "start_time"]}
+                            name={[name, 'start_time']}
                             rules={[
-                              { required: true, message: "Enter start time!" },
+                              { required: true, message: 'Enter start time!' },
                             ]}
                           >
                             <TimePicker
                               use12Hours
-                              format="h:mm a"
-                              className="w-100"
-                              placeholder="Start Time"
+                              format='h:mm a'
+                              className='w-100'
+                              placeholder='Start Time'
                               needConfirm={false}
-                              size={isMobile ? "small" : "middle"}
+                              size={isMobile ? 'small' : 'middle'}
                             />
                           </Form.Item>
                         </Col>
                         <Col xs={10} sm={10}>
                           <Form.Item
                             {...restField}
-                            name={[name, "end_time"]}
+                            name={[name, 'end_time']}
                             rules={[
-                              { required: true, message: "Enter end time!" },
+                              { required: true, message: 'Enter end time!' },
                             ]}
                           >
                             <TimePicker
                               use12Hours
-                              format="h:mm a"
-                              className="w-100"
-                              placeholder="End Time"
+                              format='h:mm a'
+                              className='w-100'
+                              placeholder='End Time'
                               needConfirm={false}
-                              size={isMobile ? "small" : "middle"}
+                              size={isMobile ? 'small' : 'middle'}
                             />
                           </Form.Item>
                         </Col>
                         <Col xs={4} sm={4}>
                           <Button
-                            type="danger"
+                            type='danger'
                             icon={<MinusCircleOutlined />}
                             onClick={() => remove(name)}
-                            size={isMobile ? "small" : "middle"}
+                            size={isMobile ? 'small' : 'middle'}
                             block
                           />
                         </Col>
                       </Row>
                     ))}
                     <Button
-                      type="dashed"
+                      type='dashed'
                       onClick={() => add()}
                       block
                       icon={<PlusOutlined />}
-                      size={isMobile ? "small" : "middle"}
+                      size={isMobile ? 'small' : 'middle'}
                     >
                       Add Break
                     </Button>
