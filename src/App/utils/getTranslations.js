@@ -1,185 +1,293 @@
 import axios from "axios";
 
-export const getTranslatedPrescription = async (
-  prescription,
-  targetLanguage
-) => {
-  if (targetLanguage === "en") return prescription;
-  try {
-    const values = {
-      prescription: prescription?.map((each) => ({
-        frequency_obj: {
-          title: each?.frequency_obj?.title,
-        },
-        Intake_obj: {
-          title: each?.Intake_obj?.title,
-        },
-        route_obj: {
-          title: [
-            each?.route_obj?.title ?? "",
-            each?.route_obj?.description ?? "",
-          ]?.join("*"),
-        },
-      })),
-      instruction: "",
-      advice: "",
+// Language code mapping: frontend codes to API language names
+const LANGUAGE_MAP = {
+  en: "english",
+  hi: "hindi",
+  mr: "marathi",
+  gu: "gujarati",
+  te: "telugu",
+  ta: "tamil",
+  kn: "kannada",
+  bn: "bengali",
+  pa: "punjabi",
+  ur: "urdu",
+  ml: "malayalam",
+};
+
+/**
+ * Translate prescription data for preview (no prescription_id needed)
+ * Uses: POST /apiV1/prescription/translate/
+ */
+export const translatePrescriptionForPreview = async (prescriptionData, targetLanguage) => {
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage) {
+    return {
+      prescription: prescriptionData?.prescription,
+      symptoms: prescriptionData?.symptoms,
+      diagnosis: prescriptionData?.diagnosis,
+      advice: prescriptionData?.advice,
+      instruction: prescriptionData?.instruction,
+      findings: prescriptionData?.findings,
+      observations: prescriptionData?.observations,
+      summary: prescriptionData?.summary,
     };
-    const translationRes = await translateHandler(values, "en", targetLanguage);
-    const translationData = translationRes?.data?.result;
-    const prevMedicineData = JSON.parse(JSON.stringify(prescription));
-    prevMedicineData?.forEach((each, ind) => {
-      let route_obj_og =
-        translationData?.prescription[ind]?.route_obj?.title.split("*");
-      let route_obj = {
-        title: route_obj_og[0] ?? "",
-        description: route_obj_og[1] ?? "",
-      };
-      each.frequency_obj = {
-        ...each?.frequency_obj,
-        ...translationData?.prescription[ind]?.frequency_obj,
-      };
-      each.Intake_obj = {
-        ...each?.Intake_obj,
-        ...translationData?.prescription[ind]?.Intake_obj,
-      };
-      each.route_obj = {
-        ...each?.route_obj,
-        ...route_obj,
-      };
+  }
+
+  try {
+    const response = await axios.post("/apiV1/prescription/translate/", {
+      target_language: apiLanguage,
+      prescription_data: {
+        prescription: prescriptionData?.prescription || [],
+        symptoms: prescriptionData?.symptoms || [],
+        diagnosis: prescriptionData?.diagnosis || [],
+        advice: prescriptionData?.advice || [],
+        instruction: prescriptionData?.instruction || [],
+        findings: prescriptionData?.findings || [],
+        observations: prescriptionData?.observations || [],
+        summary: prescriptionData?.summary || [],
+      },
     });
-    return prevMedicineData;
+
+    return response.data?.translated_prescription || {
+      prescription: prescriptionData?.prescription,
+      symptoms: prescriptionData?.symptoms,
+      diagnosis: prescriptionData?.diagnosis,
+      advice: prescriptionData?.advice,
+      instruction: prescriptionData?.instruction,
+      findings: prescriptionData?.findings,
+      observations: prescriptionData?.observations,
+      summary: prescriptionData?.summary,
+    };
+  } catch (err) {
+    console.error("Error translating prescription for preview:", err);
+    return {
+      prescription: prescriptionData?.prescription,
+      symptoms: prescriptionData?.symptoms,
+      diagnosis: prescriptionData?.diagnosis,
+      advice: prescriptionData?.advice,
+      instruction: prescriptionData?.instruction,
+      findings: prescriptionData?.findings,
+      observations: prescriptionData?.observations,
+      summary: prescriptionData?.summary,
+    };
+  }
+};
+
+/**
+ * Translate existing prescription by ID
+ * Uses: POST /apiV1/prescription/{prescription_id}/translate/
+ */
+export const translatePrescriptionById = async (prescriptionId, targetLanguage) => {
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage) {
+    return null;
+  }
+
+  try {
+    const response = await axios.post(`/apiV1/prescription/${prescriptionId}/translate/`, {
+      target_language: apiLanguage,
+    });
+    return response.data;
+  } catch (err) {
+    console.error("Error translating prescription by ID:", err);
+    return null;
+  }
+};
+
+/**
+ * Get translated prescription ready for print
+ * Uses: GET /apiV1/prescription/{prescription_id}/translate-for-print/?language=hindi
+ */
+export const getTranslatedPrescriptionForPrint = async (prescriptionId, targetLanguage, includeOriginal = false) => {
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage) {
+    return null;
+  }
+
+  try {
+    const response = await axios.get(
+      `/apiV1/prescription/${prescriptionId}/translate-for-print/`,
+      {
+        params: {
+          language: apiLanguage,
+          include_original: includeOriginal,
+        },
+      }
+    );
+    return response.data;
+  } catch (err) {
+    console.error("Error getting translated prescription for print:", err);
+    return null;
+  }
+};
+
+/**
+ * Legacy function - kept for backwards compatibility
+ * Uses new API internally
+ */
+export const getTranslatedPrescription = async (prescription, targetLanguage) => {
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage || !prescription) return prescription;
+
+  try {
+    const result = await translatePrescriptionForPreview(
+      { prescription },
+      targetLanguage
+    );
+    return result?.prescription || prescription;
   } catch (err) {
     console.error("Error while translating prescription medicines!");
     return prescription;
   }
 };
 
+/**
+ * Legacy function - kept for backwards compatibility
+ * Uses new API internally
+ */
 export const getTranslatedInstruction = async (instruction, targetLanguage) => {
-  if (targetLanguage === "en") return instruction;
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage || !instruction) return instruction;
+
   try {
-    const values = {
-      prescription: [],
-      instruction: instruction?.join("*"),
-      advice: "",
-    };
-    const translationRes = await translateHandler(values, "en", targetLanguage);
-    const translationData = translationRes?.data?.result;
-    const newInstruction = translationData?.instruction?.split("*");
-    return newInstruction;
+    const result = await translatePrescriptionForPreview(
+      { instruction: Array.isArray(instruction) ? instruction : [instruction] },
+      targetLanguage
+    );
+    return result?.instruction || instruction;
   } catch (err) {
     console.error("Error while translating Instruction!");
     return instruction;
   }
 };
 
+/**
+ * Legacy function - kept for backwards compatibility
+ * Uses new API internally
+ */
 export const getTranslatedAdvice = async (advice, targetLanguage) => {
-  if (targetLanguage === "en") return advice;
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage || !advice) return advice;
+
   try {
-    const values = {
-      prescription: [],
-      advice: advice?.join("*"),
-      instruction: "",
-    };
-    const translationRes = await translateHandler(values, "en", targetLanguage);
-    const translationData = translationRes?.data?.result;
-    const newAdvice = translationData?.advice?.split("*");
-    return newAdvice;
+    const result = await translatePrescriptionForPreview(
+      { advice: Array.isArray(advice) ? advice : [advice] },
+      targetLanguage
+    );
+    return result?.advice || advice;
   } catch (err) {
     console.error("Error while translating Advice!");
     return advice;
   }
 };
 
+/**
+ * Legacy translate handler - kept for backwards compatibility
+ * Uses new API internally
+ * 
+ * NOTE: The 'source' parameter is accepted for API compatibility but ignored.
+ * The new translation API auto-detects source language from prescription_data.
+ * 
+ * @param {Object} value - The data to translate
+ * @param {string} source - Source language (ignored, kept for backwards compatibility)
+ * @param {string} target - Target language code
+ * @returns {Object} Transformed response matching old API format
+ */
+export const translateHandler = async (value, source, target) => {
+  try {
+    const result = await translatePrescriptionForPreview(
+      {
+        prescription: value?.prescription || [],
+        instruction: value?.instruction ? value.instruction.split("*") : [],
+        advice: value?.advice ? value.advice.split("*") : [],
+      },
+      target
+    );
+
+    // Transform result to match old API response format
+    return {
+      data: {
+        result: {
+          prescription: result?.prescription?.map((med) => ({
+            frequency_obj: med?.frequency_obj,
+            Intake_obj: med?.Intake_obj,
+            route_obj: {
+              title: [med?.route_obj?.title, med?.route_obj?.description].filter(Boolean).join("*"),
+            },
+          })),
+          instruction: result?.instruction?.join("*"),
+          advice: result?.advice?.join("*"),
+        },
+      },
+    };
+  } catch (error) {
+    console.error("Error in translateHandler:", error);
+    return { data: { result: value } };
+  }
+};
+
+/**
+ * Get all translated data at once using new API
+ * This is the recommended way to translate prescription preview data
+ */
 export const getAllTranslated = async (
   prescription,
   instruction,
   advice,
-  targetLanguage
+  targetLanguage,
+  additionalData = {}
 ) => {
-  if (targetLanguage === "en")
+  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
+  if (apiLanguage === "english" || !apiLanguage) {
     return {
       prescription,
       advice,
       instruction,
-    };
-  try {
-    const values = {
-      prescription: prescription?.map((each) => ({
-        frequency_obj: {
-          title: each?.frequency_obj?.title,
-        },
-        Intake_obj: {
-          title: each?.Intake_obj?.title,
-        },
-        route_obj: {
-          title: [
-            each?.route_obj?.title ?? "",
-            each?.route_obj?.description ?? "",
-          ]?.join("*"),
-        },
-      })),
-      instruction: instruction?.join("*"),
-      advice: "",
-    };
-    const translationRes = await translateHandler(values, "en", targetLanguage);
-    if (!translationRes || !translationRes.data || !translationRes.data.result) {
-      // If translation failed, return original data
-      return {
-        prescription,
-        advice,
-        instruction,
-      };
-    }
-    const translationData = translationRes.data.result;
-    const prevMedicineData = JSON.parse(JSON.stringify(prescription));
-    prevMedicineData?.forEach((each, ind) => {
-      let route_obj_og =
-        translationData?.prescription[ind]?.route_obj?.title.split("*");
-      let route_obj = {
-        title: route_obj_og[0] ?? "",
-        description: route_obj_og[1] ?? "",
-      };
-      each.frequency_obj = {
-        ...each?.frequency_obj,
-        ...translationData?.prescription[ind]?.frequency_obj,
-      };
-      each.Intake_obj = {
-        ...each?.Intake_obj,
-        ...translationData?.prescription[ind]?.Intake_obj,
-      };
-      each.route_obj = {
-        ...each?.route_obj,
-        ...route_obj,
-      };
-    });
-    return {
-      prescription: prevMedicineData,
-      advice: advice,
-      instruction: translationData?.instruction?.split("*"),
-    };
-  } catch (err) {
-    // If any error occurs, return original data
-    console.error("Error while translating prescription medicines!", err);
-    return {
-      prescription,
-      advice,
-      instruction,
+      symptoms: additionalData?.symptoms,
+      diagnosis: additionalData?.diagnosis,
+      findings: additionalData?.findings,
+      observations: additionalData?.observations,
+      summary: additionalData?.summary,
     };
   }
-};
 
-export const translateHandler = async (value, source, target) => {
   try {
-    // const res = await axios.post("/apiV1/prescription-translator/", {
-    //   source_language: source,
-    //   target_language: target,
-    //   input: value,
-    // });
-    // return res;
-    return null;
-  } catch (error) {
-    // Log error but do not throw, always resolve
-    console.error("Error in translateHandler:", error);
-    return null;
+    const result = await translatePrescriptionForPreview(
+      {
+        prescription,
+        instruction,
+        advice,
+        symptoms: additionalData?.symptoms,
+        diagnosis: additionalData?.diagnosis,
+        findings: additionalData?.findings,
+        observations: additionalData?.observations,
+        summary: additionalData?.summary,
+      },
+      targetLanguage
+    );
+
+    return {
+      prescription: result?.prescription || prescription,
+      advice: result?.advice || advice,
+      instruction: result?.instruction || instruction,
+      symptoms: result?.symptoms || additionalData?.symptoms,
+      diagnosis: result?.diagnosis || additionalData?.diagnosis,
+      findings: result?.findings || additionalData?.findings,
+      observations: result?.observations || additionalData?.observations,
+      summary: result?.summary || additionalData?.summary,
+    };
+  } catch (err) {
+    console.error("Error while translating prescription data:", err);
+    return {
+      prescription,
+      advice,
+      instruction,
+      symptoms: additionalData?.symptoms,
+      diagnosis: additionalData?.diagnosis,
+      findings: additionalData?.findings,
+      observations: additionalData?.observations,
+      summary: additionalData?.summary,
+    };
   }
 };

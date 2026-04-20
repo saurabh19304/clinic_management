@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
 import "../index.css";
-import { Avatar, Button, Form, Input, Modal, Select, Space, Tag } from "antd";
+import { Avatar, Button, Form, Input, Modal, Select, Space, Spin, Tag } from "antd";
 import {
   HeatMapOutlined,
   LeftOutlined,
@@ -16,9 +16,7 @@ import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import { useForm } from "antd/es/form/Form";
 import DoctorReferral from "../DoctorReferral";
 import {
-  getTranslatedAdvice,
-  getTranslatedInstruction,
-  getTranslatedPrescription,
+  translatePrescriptionForPreview,
 } from "../../../utils/getTranslations";
 import { useData } from "../../../../context/data-context";
 
@@ -59,19 +57,11 @@ function PrescriptionViewStep({
   const dataValue = useData();
   const { settings: config } = dataValue?.dataState;
   const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
+  const [isTranslating, setIsTranslating] = useState(false);
 
   useEffect(() => {
     if (config?.language) setPreviewLanguage(config.language);
   }, [config?.language]);
-
-  const handleLanguageChange = useCallback((lang) => {
-    setPreviewLanguage(lang);
-    const updatedSettings = { ...(config ?? {}), language: lang };
-    dataValue?.dispatch({
-      type: 'SET_STATE',
-      payload: { key: 'settings', value: updatedSettings },
-    });
-  }, [config, dataValue]);
 
   const LANGUAGE_OPTIONS = [
     { value: 'en', label: '🇬🇧 English' },
@@ -81,8 +71,10 @@ function PrescriptionViewStep({
     { value: 'te', label: '🇮🇳 Telugu' },
     { value: 'ta', label: '🇮🇳 Tamil' },
     { value: 'kn', label: '🇮🇳 Kannada' },
+    { value: 'ml', label: '🇮🇳 Malayalam' },
     { value: 'bn', label: '🇮🇳 Bengali' },
     { value: 'pa', label: '🇮🇳 Punjabi' },
+    { value: 'ur', label: '🇮🇳 Urdu' },
   ];
 
   function saveTemplate(value) {
@@ -93,6 +85,11 @@ function PrescriptionViewStep({
     prescription: prescription,
     instruction: instruction,
     advice: advice,
+    symptoms: symptoms,
+    diagnosis: diagnosis,
+    findings: findings,
+    observations: observations,
+    summary: summary,
   });
 
   const medicineHasBaseData = (medicine) => {
@@ -102,90 +99,100 @@ function PrescriptionViewStep({
 
   const transformPrescriptionForPreview = (prescriptionData) => {
     if (!Array.isArray(prescriptionData)) return prescriptionData;
-    
+
     return prescriptionData.map((med, index) => {
       const transformedMed = { ...med };
-      
+
       const isTapering = med.isTapering || med.is_tapering;
       const steps = isTapering ? (med.taperingSteps || med.taper_schedule) : null;
       const hasBaseData = medicineHasBaseData(med);
-      
+
       if (isTapering && steps && steps.length > 0 && hasBaseData) {
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
       }
-      
+
       return transformedMed;
     });
   };
 
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
+  // Comprehensive translation effect using new API
   useEffect(() => {
-    getTranslatedPrescription(
-      transformedPrescription,
-      config?.language ?? "en"
-    )
-      .then((data) => {
-        setTranslatedData((prev) => ({
-          ...prev,
-          prescription: data,
-        }));
-      })
-      .catch((err) => {
-        console.log("Prescription translation failed, using original data");
-        setTranslatedData((prev) => ({
-          ...prev,
+    const fetchTranslations = async () => {
+      const targetLang = config?.language ?? "en";
+
+      // Skip translation for English
+      if (targetLang === "en") {
+        setTranslatedData({
           prescription: transformedPrescription,
-        }));
-      });
+          instruction,
+          advice,
+          symptoms,
+          diagnosis,
+          findings,
+          observations,
+          summary,
+        });
+        return;
+      }
 
-    getTranslatedInstruction(
-      instruction,
-      config?.language ?? "en"
-    )
-      .then((data) => {
-        setTranslatedData((prev) => ({
-          ...prev,
-          instruction: data,
-        }));
-      })
-      .catch((err) => {
-        console.log("Instruction translation failed, using original data");
-      });
+      setIsTranslating(true);
+      try {
+        const result = await translatePrescriptionForPreview(
+          {
+            prescription: transformedPrescription,
+            instruction: Array.isArray(instruction) ? instruction : [],
+            advice: Array.isArray(advice) ? advice : [],
+            symptoms: Array.isArray(symptoms) ? symptoms : [],
+            diagnosis: Array.isArray(diagnosis) ? diagnosis : [],
+            findings: Array.isArray(findings) ? findings : [],
+            observations: Array.isArray(observations) ? observations : [],
+            summary: Array.isArray(summary) ? summary : [],
+          },
+          targetLang
+        );
 
-    getTranslatedAdvice(advice, config?.language ?? "en")
-      .then((data) => {
-        setTranslatedData((prev) => ({
-          ...prev,
-          advice: data,
-        }));
-      })
-      .catch((err) => {
-        console.log("Advice translation failed, using original data");
-      });
-  }, [config?.language, prescription]);
+        setTranslatedData({
+          prescription: result?.prescription || transformedPrescription,
+          instruction: result?.instruction || instruction,
+          advice: result?.advice || advice,
+          symptoms: result?.symptoms || symptoms,
+          diagnosis: result?.diagnosis || diagnosis,
+          findings: result?.findings || findings,
+          observations: result?.observations || observations,
+          summary: result?.summary || summary,
+        });
+      } catch (err) {
+        console.error("Translation failed, using original data:", err);
+        // Fallback to original data
+        setTranslatedData({
+          prescription: transformedPrescription,
+          instruction,
+          advice,
+          symptoms,
+          diagnosis,
+          findings,
+          observations,
+          summary,
+        });
+      } finally {
+        setIsTranslating(false);
+      }
+    };
 
-  const getProcessedAdvice = () => {
-    const currentAdvice = advice;
-    
-    if (!currentAdvice) {
-      return [];
-    }
-    
-    if (Array.isArray(currentAdvice)) {
-      return currentAdvice.filter(each => each && each.toString().trim().length > 0);
-    }
-    
-    if (typeof currentAdvice === 'string') {
-      return currentAdvice.split(',').map(item => item.trim()).filter(item => item.length > 0);
-    }
-    
-    return [];
-  };
+    fetchTranslations();
+  }, [config?.language, transformedPrescription, prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary]);
 
-  const processedAdvice = getProcessedAdvice();
-
+  const handleLanguageChange = useCallback((lang) => {
+    setPreviewLanguage(lang);
+    const updatedSettings = { ...(config ?? {}), language: lang };
+    dataValue?.dispatch({
+      type: 'SET_STATE',
+      payload: { key: 'settings', value: updatedSettings },
+    });
+  }, [config, dataValue]);
   return (
     <>
       <div className="d-flex justify-content-between align-items-center px-2 py-1">
@@ -215,6 +222,7 @@ function PrescriptionViewStep({
             style={{ minWidth: 140 }}
             popupMatchSelectWidth={false}
           />
+          {isTranslating && <Spin size="small" />}
         </Space>
 
         <Space className="">
@@ -248,9 +256,9 @@ function PrescriptionViewStep({
               patient={patient}
               doctor={doctor}
               vitalSigns={vitalSigns}
-              diagnosis={diagnosis}
-              summary={summary}
-              prescription={translatedData.prescription} // Pass the transformed prescription
+              diagnosis={translatedData.diagnosis}
+              summary={translatedData.summary}
+              prescription={translatedData.prescription}
               medicinalNote={medicinalNote}
               clinicDetails={clinicDetails}
               instruction={translatedData.instruction?.filter(
@@ -258,11 +266,11 @@ function PrescriptionViewStep({
               )}
               tests={tests}
               investigations={investigations}
-              findings={findings} // Pass findings data
-              observations={observations} // Pass observations data
-              symptoms={symptoms}
+              findings={translatedData.findings}
+              observations={translatedData.observations}
+              symptoms={translatedData.symptoms}
               revisit={revisit}
-              advice={Array.isArray(advice) ? advice : (typeof advice === 'string' ? [advice] : [])}
+              advice={translatedData.advice?.filter((each) => each?.length > 0)}
               date={date}
               {...settings}
               followupNote={followupNote}

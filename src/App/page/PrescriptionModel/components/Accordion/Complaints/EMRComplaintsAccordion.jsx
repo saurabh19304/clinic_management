@@ -67,15 +67,16 @@ const EMRComplaintsAccordion = forwardRef(({
     // Show defaults that exist in options and are NOT already selected
     const defaults = DEFAULT_COMPLAINTS.filter(complaint => {
       const lowerComplaint = complaint.toLowerCase();
-      return allOptions.some(opt => getOptionValue(opt).toLowerCase() === lowerComplaint) &&
-        !selectedSet.has(lowerComplaint);
+      const matchFound = allOptions.some(opt => getOptionValue(opt).toLowerCase() === lowerComplaint);
+      return matchFound && !selectedSet.has(lowerComplaint);
     });
 
     // If no defaults match, show all options (excluding selected) as fallback
     if (defaults.length === 0) {
-      return allOptions
+      const fallbackOptions = allOptions
         .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
         .slice(0, 15);
+      return fallbackOptions;
     }
     return defaults;
   }, [complaintOptions, selectedComplaints]);

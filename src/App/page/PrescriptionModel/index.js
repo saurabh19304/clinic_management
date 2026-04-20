@@ -847,17 +847,11 @@ const [, setLoadingLastCase] = useState(false);
         'Custom questions': 'custom'
       };
 
-      // Debug: Log raw backend data
-      console.log('[Medical History Catalog] Raw categories from backend:', data?.categories?.map(c => ({name: c?.name, default_chips_count: c?.default_chips?.length, chips_count: c?.chips?.length})));
-      
-
       const transformedCategories = data?.categories?.map(cat => {
         const backendName = cat?.name || cat?.label;
         const mappedKey = categoryKeyMap[backendName] || cat?.id || backendName?.toLowerCase()?.replace(/\s+/g, '_');
         const chips = cat?.default_chips || cat?.chips || cat?.items || [];
-        
-        console.log(`[Medical History Catalog] ${backendName}: mappedKey=${mappedKey}, chips=${chips.length}`);
-        
+
         return {
           key: mappedKey,
           label: cat?.label || cat?.name,
@@ -912,14 +906,12 @@ const [, setLoadingLastCase] = useState(false);
     
     setIsSearching(true);
     try {
-      console.log('[Medical History] Calling global search API:', query);
       const response = await axios.post('/apiV1/medical-history/search/', {
         query: query,
         doctor_id: selectedDoctor,
         limit_per_category: 15
       });
-      
-      console.log('[Medical History] Search API response:', response.data);
+
       setGlobalSearchResults(response.data || {});
       return response.data;
     } catch (error) {
@@ -991,7 +983,6 @@ const [, setLoadingLastCase] = useState(false);
   const fetchComplaintsConfig = useCallback(async () => {
     if (!selectedDoctor) return;
     setComplaintsConfigLoading(true);
-    console.log(`[Prescription] Fetching complaints config for doctor: ${selectedDoctor}`);
     try {
 
       const [complaintsData, groupsData] = await Promise.all([
@@ -999,19 +990,13 @@ const [, setLoadingLastCase] = useState(false);
         getComplaintGroups(selectedDoctor)
       ]);
 
-      console.log(`[Prescription] Got ${complaintsData?.length || 0} complaints, ${groupsData?.length || 0} groups`);
-
       if (complaintsData && complaintsData.length > 0) {
         const complaintNames = complaintsData.map(c => c.name || c.label || c.value || c);
-        console.log(`[Prescription] Setting complaint options:`, complaintNames);
         setComplaintOptions(complaintNames);
-      } else {
-        console.log(`[Prescription] No complaints data received`);
       }
 
       if (groupsData && groupsData.length > 0) {
         setComplaintGroups(groupsData);
-        console.log(`[Prescription] Setting complaint groups:`, groupsData);
 
         const groupNames = groupsData.map(g => g.name || g.label || g.value || g);
         COMPLAINT_GROUP_OPTIONS.length = 0;
@@ -1024,8 +1009,6 @@ const [, setLoadingLastCase] = useState(false);
             complaints: g.complaints || []
           })));
         }
-      } else {
-        console.log(`[Prescription] No complaint groups data received`);
       }
 
       setComplaintsConfig({
@@ -1949,7 +1932,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         weight_unit: vitalSign.weight_unit || "kg"
         },
       };
-      console.debug('[Draft] buildDraftPayload', payload);
       return payload;
     } catch (e) {
       console.warn('Failed to build draft payload', e);
@@ -1960,7 +1942,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
   const hydrateFromDraft = useCallback((draft) => {
     if (!draft) return;
     try {
-      console.info('[Draft] hydrateFromDraft -> incoming draft', draft);
 
     if (draft.vital_sign) {
       setVitalSign(prev => ({
@@ -2858,7 +2839,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     if (medicalHistorySaving && !force) return;
 
     if (isSavingMedicalHistoryRef.current) {
-      console.log("[Medical History] Save already in progress, waiting...");
       return;
     }
     isSavingMedicalHistoryRef.current = true;
@@ -2869,16 +2849,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const currentMostUsed = selectedMedicalHistoryMostUsed;
       const currentGroups = selectedMedicalHistoryGroups;
 
-      console.log('[Medical History] Save check - prevMostUsed:', prevMostUsed?.length || 0, 'current:', currentMostUsed?.length || 0);
-      console.log('[Medical History] Save check - prevGroups:', prevGroups?.length || 0, 'current:', currentGroups?.length || 0);
-
       const mostUsedChanged = JSON.stringify(prevMostUsed) !== JSON.stringify(currentMostUsed);
       const groupsChanged = JSON.stringify(prevGroups) !== JSON.stringify(currentGroups);
 
-      console.log('[Medical History] mostUsedChanged:', mostUsedChanged, 'groupsChanged:', groupsChanged);
-
       if (!mostUsedChanged && !groupsChanged) {
-        console.log("[Medical History] No changes detected, skipping save");
         isSavingMedicalHistoryRef.current = false;
         return;
       }
@@ -3650,7 +3624,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
 
     setFindingsSearchLoading(true);
-    console.log('[Findings Search] Searching for:', searchText);
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
@@ -3670,9 +3643,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         }
       });
 
-      console.log('[Findings Search] Raw response:', response?.data);
-      console.log('[Findings Search] Response count:', response?.data?.length || 0);
-
       const options = response?.data?.map((each, index) => ({
         key: `finding-${index}`,
         value: each?.symptomes,
@@ -3680,16 +3650,9 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         data: each,
       }));
 
-      console.log('[Findings Search] Processed options:', options);
-
-      if (!options || options.length === 0) {
-        console.warn('[Findings Search] No results found - backend may be empty or no matches');
-      }
-
       setFindingsSearchOptions(options);
     } catch (err) {
       console.error('[Findings Search] Error:', err);
-      console.error('[Findings Search] Error response:', err.response?.data);
       setFindingsSearchOptions([]);
     } finally {
       setFindingsSearchLoading(false);
@@ -3750,15 +3713,11 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }
 
     setSymptomLoading(true);
-    console.log('[Complaints Search] Searching for:', searchText);
     axios
       .get(
         `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}&limit=10&ordering=symptomes`
       )
       .then((res) => {
-        console.log('[Complaints Search] Raw response:', res?.data);
-        console.log('[Complaints Search] Response count:', res?.data?.length || 0);
-
         const apiSymptoms = res?.data
           ?.filter((e) => !e.is_diagnosis && !e.is_observation)
           ?.map((each) => {
@@ -3768,8 +3727,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
             };
           });
 
-        console.log('[Complaints Search] Filtered symptoms:', apiSymptoms);
-
         const selectedSymptomIds = new Set(selectedSymptoms.map(s => s.id));
 
         const options = apiSymptoms.map(symptom => ({
@@ -3778,17 +3735,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           isExactMatch: symptom.value.toLowerCase() === searchText.toLowerCase()
         }));
 
-        console.log('[Complaints Search] Processed options:', options);
-
-        if (!options || options.length === 0) {
-          console.warn('[Complaints Search] No results found - backend may be empty or no matches');
-        }
-
         setSymptomOptions(options);
       })
       .catch((err) => {
         console.error('[Complaints Search] Error:', err);
-        console.error('[Complaints Search] Error response:', err.response?.data);
       })
       .finally(() => {
         setSymptomLoading(false);
@@ -4194,7 +4144,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   // Elasticsearch search for Diagnosis - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback((params = {}) => {
     setDiagnosisLoading(true);
-    console.log('[Diagnosis Search] Searching with params:', params);
     axios
       .get(`apiV1/symptomes-catlog/`, {
         params: {
@@ -4204,9 +4153,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         }
       })
       .then((res) => {
-        console.log('[Diagnosis Search] Raw response:', res?.data);
-        console.log('[Diagnosis Search] Response count:', res?.data?.length || 0);
-
         const options = res?.data?.map((each, index) => ({
           key: `diagnosis-${index}`,
           value: each?.symptomes,
@@ -4214,17 +4160,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           data: each,
         }));
 
-        console.log('[Diagnosis Search] Processed options:', options);
-
-        if (!options || options.length === 0) {
-          console.warn('[Diagnosis Search] No results found - backend may be empty or no matches');
-        }
-
         setDiagnosisOptions(options);
       })
       .catch((err) => {
         console.error('[Diagnosis Search] Error:', err);
-        console.error('[Diagnosis Search] Error response:', err.response?.data);
       })
       .finally(() => {
         setDiagnosisLoading(false);
