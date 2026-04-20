@@ -98,7 +98,7 @@ function PrescriptionPreview({
       ? `${fontSize > 14 ? 12 : fontSize - 4}px`
       : `${fontSize < 14 ? fontSize - 4 : 15}px`;
 
-  let vitals = Object.keys(vitalSigns)?.map((key) => {
+  let vitals = Object.keys(vitalSigns || {})?.map((key) => {
     if (
       key == "weight" ||
       key?.includes("bp") ||

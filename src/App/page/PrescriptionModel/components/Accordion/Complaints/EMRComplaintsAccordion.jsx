@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
@@ -12,6 +12,25 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import "./EMRComplaintsAccordion.css";
 
+// Default/common complaints to show initially (limited set for better UX)
+const DEFAULT_COMPLAINTS = [
+  "Chest Pain",
+  "Dizziness",
+  "Edema",
+  "Orthopnea",
+  "Palpitations",
+  "Fever",
+  "Fatigue",
+  "Headache",
+  "Cough",
+  "Shortness of Breath",
+  "Nausea",
+  "Vomiting",
+  "Abdominal Pain",
+  "Back Pain",
+  "Joint Pain",
+];
+
 const EMRComplaintsAccordion = forwardRef(({
   isOpen,
   onToggle,
@@ -19,6 +38,8 @@ const EMRComplaintsAccordion = forwardRef(({
   searchValue,
   onSearchChange,
   onSearchSubmit,
+  onSearchSelect,
+  searchOptions,
   selectedGroup,
   onGroupChange,
   groupOptions,
@@ -29,6 +50,36 @@ const EMRComplaintsAccordion = forwardRef(({
   onCreateGroup,
   onClearAll,
 }, ref) => {
+  // Show limited default complaints (excluding already selected)
+  const displayedComplaints = useMemo(() => {
+    const allOptions = complaintOptions || [];
+    const selectedSet = new Set((selectedComplaints || []).map(c => typeof c === 'string' ? c.toLowerCase() : ''));
+
+    // Helper to safely get string value from option (string or object)
+    const getOptionValue = (opt) => {
+      if (typeof opt === 'string') return opt;
+      if (opt && typeof opt === 'object') {
+        return opt.symptomes || opt.label || opt.name || opt.value || '';
+      }
+      return '';
+    };
+
+    // Show defaults that exist in options and are NOT already selected
+    const defaults = DEFAULT_COMPLAINTS.filter(complaint => {
+      const lowerComplaint = complaint.toLowerCase();
+      return allOptions.some(opt => getOptionValue(opt).toLowerCase() === lowerComplaint) &&
+        !selectedSet.has(lowerComplaint);
+    });
+
+    // If no defaults match, show all options (excluding selected) as fallback
+    if (defaults.length === 0) {
+      return allOptions
+        .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
+        .slice(0, 15);
+    }
+    return defaults;
+  }, [complaintOptions, selectedComplaints]);
+
   const headerActions = (
     <>
       <Button className="complaints-action-btn" onClick={onPastComplaints}>
@@ -106,35 +157,72 @@ const EMRComplaintsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="complaints-open-panel">
-        {complaintOptions?.length > 0 && (
-          <div className="complaints-chips-container">
-            <div className="complaints-chips-row">
-              {complaintOptions?.map((complaint, index) => {
-                const isSelected = selectedComplaints?.includes(complaint);
-                return (
+        {/* Selected Complaints Section */}
+        {selectedComplaints?.length > 0 && (
+          <div className="complaints-selected-section">
+            <div className="complaints-section-label">Selected</div>
+            <div className="complaints-chips-container">
+              <div className="complaints-chips-row">
+                {selectedComplaints?.map((complaint, index) => (
                   <button
-                    key={index}
-                    className={`complaints-chip ${isSelected ? "is-selected" : ""}`}
+                    key={`selected-${index}`}
+                    className="complaints-chip is-selected"
                     onClick={() => onComplaintToggle(complaint)}
                     type="button"
+                    title="Click to deselect"
                   >
                     {complaint}
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
           </div>
         )}
 
-        <div className="complaints-search-row">
+        {/* Default/Common Complaints */}
+        {displayedComplaints?.length > 0 && (
+          <div className="complaints-chips-container">
+            <div className="complaints-chips-row">
+              {displayedComplaints?.map((complaint, index) => (
+                <button
+                  key={index}
+                  className="complaints-chip"
+                  onClick={() => onComplaintToggle(complaint)}
+                  type="button"
+                >
+                  {complaint}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="complaints-search-row" style={{ position: 'relative' }}>
           <Input
-            className="complaints-search-input complaints-search-input--bottom"
+            className="complaints-search-input"
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             onPressEnter={onSearchSubmit}
             placeholder="Search Complaints or enter new one"
-            prefix={<SearchOutlined className="complaints-search-icon" />}
+            prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
+          {/* Search suggestions dropdown */}
+          {searchOptions?.length > 0 && searchValue && (
+            <div className="complaints-search-suggestions">
+              {searchOptions.map((option, index) => (
+                <div
+                  key={index}
+                  className="complaints-suggestion-item"
+                  onClick={() => onSearchSelect?.(option.value, option)}
+                >
+                  <span className="complaints-suggestion-text">{option.value}</span>
+                  {option.isSelected && (
+                    <span className="complaints-suggestion-badge">Added</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </EMRAccordion>
@@ -151,6 +239,8 @@ EMRComplaintsAccordion.propTypes = {
   complaintOptions: PropTypes.array,
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
+  onSearchSelect: PropTypes.func,
+  searchOptions: PropTypes.array,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
@@ -165,6 +255,7 @@ EMRComplaintsAccordion.defaultProps = {
   groupOptions: [],
   selectedComplaints: [],
   complaintOptions: [], // Dynamic - loaded from backend
+  searchOptions: [],
 };
 
 export default EMRComplaintsAccordion;

@@ -255,16 +255,6 @@ const DEFAULT_CALCULATOR_CONFIGS = [
 
 const DEFAULT_VITAL_SETTING_ROWS = [
   {
-    id: "height",
-    label: "Height",
-    type: "Number",
-    unit: "cm",
-    unitOptions: ["cm", "feet"],
-    mode: "Ht",
-    modeOptions: ["Ht"],
-    visible: true,
-  },
-  {
     id: "weight",
     label: "Weight",
     type: "Number",
@@ -272,6 +262,16 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: ["Kg", "lbs"],
     mode: "Wt",
     modeOptions: ["Wt"],
+    visible: true,
+  },
+  {
+    id: "height",
+    label: "Height",
+    type: "Number",
+    unit: "cm",
+    unitOptions: ["cm", "feet", "m"],
+    mode: "Ht",
+    modeOptions: ["Ht"],
     visible: true,
   },
   {
@@ -288,8 +288,8 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     id: "pulse",
     label: "Pulse",
     type: "Number",
-    unit: "bpm",
-    unitOptions: ["bpm", "Min"],
+    unit: "/min",
+    unitOptions: ["/min"],
     mode: "HR/P",
     modeOptions: ["HR/P"],
     visible: true,
@@ -308,8 +308,8 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     id: "bp",
     label: "Blood Pressure (BP)",
     type: "Number",
-    unit: "mmhg",
-    unitOptions: ["mmhg", "kPa"],
+    unit: "mmHg",
+    unitOptions: ["mmHg"],
     mode: "Bp",
     modeOptions: ["Bp"],
     visible: true,
@@ -318,8 +318,8 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     id: "respiratory_rate",
     label: "Respiratory Rate",
     type: "Number",
-    unit: "bpm",
-    unitOptions: ["bpm", "Min"],
+    unit: "/min",
+    unitOptions: ["/min"],
     mode: "RR",
     modeOptions: ["RR"],
     visible: true,
@@ -342,7 +342,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: ["mg/dL", "mmol/L"],
     mode: "BG",
     modeOptions: ["BG"],
-    visible: true,
+    visible: false,
   },
   {
     id: "waist",
@@ -392,7 +392,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: [],
     mode: "TempMethod",
     modeOptions: ["TempMethod"],
-    visible: true,
+    visible: false,
     selectOptions: [
       { value: "axillary", label: "Axillary (Armpit)" },
       { value: "oral", label: "Oral (Mouth)" },
@@ -409,7 +409,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: [],
     mode: "BpPos",
     modeOptions: ["BpPos"],
-    visible: true,
+    visible: false,
     selectOptions: [
       { value: "sitting", label: "Sitting" },
       { value: "standing", label: "Standing" }
@@ -433,7 +433,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: [],
     mode: "BG",
     modeOptions: ["BG"],
-    visible: true,
+    visible: false,
     selectOptions: [
       { value: "a+", label: "A+" },
       { value: "a-", label: "A-" },
@@ -453,7 +453,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: [],
     mode: "Allergy",
     modeOptions: ["Allergy"],
-    visible: true,
+    visible: false,
   },
   {
     id: "medical_history",
@@ -463,7 +463,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: [],
     mode: "MedHist",
     modeOptions: ["MedHist"],
-    visible: true,
+    visible: false,
   },
 ];
 
@@ -955,8 +955,10 @@ const [, setLoadingLastCase] = useState(false);
       if (response.data?.calculators && Array.isArray(response.data.calculators)) {
         const mergedConfigs = DEFAULT_CALCULATOR_CONFIGS.map(defaultCalc => {
           const savedCalc = response.data.calculators.find(c => c.id === defaultCalc.id);
-          if (savedCalc) {
-            return { ...defaultCalc, visible: savedCalc.visible };
+          // Only use backend visibility if explicitly set to false (user disabled it)
+          // Otherwise respect our sensible defaults
+          if (savedCalc && savedCalc.visible === false) {
+            return { ...defaultCalc, visible: false };
           }
           return defaultCalc;
         });
@@ -1145,6 +1147,7 @@ const [, setLoadingLastCase] = useState(false);
     activity_level: "",
     notes: "",
   });
+
   const [templateSelected, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
   const [_newSymptom, setNewSymptom] = useState();
@@ -1398,30 +1401,25 @@ const [, setLoadingLastCase] = useState(false);
   }, [openSubSections]);
 
   const toggleComplaintGroupSelection = useCallback((group) => {
+    // Search in both custom groups and backend groups
+    const groupData = customComplaintGroups.find(g => g.name === group) ||
+                      complaintGroups.find(g => (g.name || g.label) === group);
 
-    const customGroup = customComplaintGroups.find(g => g.name === group);
-    
-    if (customGroup && customGroup.complaints?.length > 0) {
-
-      const existingComplaints = selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '');
-      const newComplaints = customGroup.complaints.filter(c => !existingComplaints.includes(c));
-      
-      if (newComplaints.length > 0) {
-        setSelectedSymptoms(prev => [
-          ...prev,
-          ...newComplaints.map(c => ({ symptomes: c, label: c, name: c }))
-        ]);
-        message.success(`Added ${newComplaints.length} complaints from ${group}`);
-      } else {
-        message.info(`All complaints from ${group} are already selected`);
-      }
+    if (groupData && groupData.complaints?.length > 0) {
+      // Replace mode: clear existing and set group's complaints
+      setSelectedSymptoms(
+        groupData.complaints.map(c => ({ symptomes: c, label: c, name: c }))
+      );
+      message.success(`Replaced with ${groupData.complaints.length} complaints from ${group}`);
+    } else {
+      message.warning(`Group "${group}" has no complaints`);
     }
-    
+
     setSelectedComplaintGroups((prev) =>
       prev[0] === group ? [] : [group]
     );
     setComplaintsGroupsMenuOpen(false);
-  }, [customComplaintGroups, selectedSymptoms]);
+  }, [customComplaintGroups, complaintGroups]);
 
   const toggleInvestigationGroupSelection = useCallback((group) => {
     setSelectedInvestigationGroups((prev) =>
@@ -1436,10 +1434,20 @@ const [, setLoadingLastCase] = useState(false);
   }, []);
 
   const toggleFindingGroupSelection = useCallback((group) => {
+    const groupData = customFindingGroups.find(g => g.name === group);
+
+    if (groupData && groupData.complaints?.length > 0) {
+      // Replace mode: set group's findings
+      setFindings(groupData.complaints);
+      message.success(`Replaced with ${groupData.complaints.length} findings from ${group}`);
+    } else {
+      message.warning(`Group "${group}" has no findings`);
+    }
+
     setSelectedFindingGroups((prev) =>
       prev[0] === group ? [] : [group]
     );
-  }, []);
+  }, [customFindingGroups]);
 
   const toggleDiagnosisGroupSelection = useCallback((group) => {
     setSelectedDiagnosisGroups((prev) =>
@@ -1475,15 +1483,37 @@ const [, setLoadingLastCase] = useState(false);
       return;
     }
     
-    // Validation: duplicate name check
-    const isDuplicate = (groups) => groups.some(g => 
-      (g.name || g).toLowerCase() === trimmedName.toLowerCase()
-    );
-    
+    // Validation: duplicate name check (includes both custom and backend groups)
+    const isDuplicateName = (nameToCheck) => {
+      const normalized = nameToCheck.toLowerCase();
+      // Check custom groups
+      const checkGroups = (groups) => groups.some(g => (g.name || g).toLowerCase() === normalized);
+      // Check backend groups (COMPLAINT_GROUP_OPTIONS, etc.)
+      const checkBackend = (options) => options.some(o => (o.value || o.label || o).toLowerCase() === normalized);
+
+      if (section === "Complaints") {
+        return checkGroups(customComplaintGroups) || checkBackend(COMPLAINT_GROUP_OPTIONS);
+      } else if (section === "Findings") {
+        return checkGroups(customFindingGroups) || checkBackend(FINDING_GROUP_OPTIONS);
+      } else if (section === "Diagnosis") {
+        return checkGroups(customDiagnosisGroups) || checkBackend(DIAGNOSIS_GROUP_OPTIONS);
+      } else if (section === "Investigation") {
+        return checkGroups(customInvestigationGroups) || checkBackend(INVESTIGATION_GROUP_OPTIONS);
+      } else if (section === "Advice") {
+        return checkGroups(customAdviceGroups) || checkBackend(ADVICE_GROUP_OPTIONS);
+      }
+      return false;
+    };
+
+    if (isDuplicateName(trimmedName)) {
+      message.error(`A group named "${trimmedName}" already exists`);
+      return;
+    }
+
     let targetGroups = [];
     let setTargetGroups = null;
     let currentItems = [];
-    
+
     if (section === "Complaints") {
       targetGroups = customComplaintGroups;
       setTargetGroups = setCustomComplaintGroups;
@@ -1504,11 +1534,6 @@ const [, setLoadingLastCase] = useState(false);
       targetGroups = customAdviceGroups;
       setTargetGroups = setCustomAdviceGroups;
       currentItems = advice;
-    }
-    
-    if (isDuplicate(targetGroups)) {
-      message.error(`A group named "${trimmedName}" already exists`);
-      return;
     }
     
     // Validation: empty group (no items selected)
@@ -1811,8 +1836,8 @@ const [, setLoadingLastCase] = useState(false);
         medicine_details: (Array.isArray(prescription) ? prescription : []),
         medicine_data: (Array.isArray(prescription) ? prescription : []),
         medical_note: medicinalNote?.note || '',
-        symptoms: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
-        symptom_ids: (selectedSymptoms || []).map(e => e?.id).filter(Boolean),
+        symptoms: (selectedSymptoms || []).map(e => e?.id).filter(id => id != null && id !== ''),
+        symptom_ids: (selectedSymptoms || []).map(e => e?.id).filter(id => id != null && id !== ''),
         symptom_file: (symptomFile || []),
 symptom_with_severity: (selectedSymptoms || []).map(each => {
   const id = each?.id;
@@ -1862,7 +1887,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         symptoms_data: (selectedSymptoms || []).map(each => ({
           id: each?.id,
           symptoms: each?.symptomes || each?.label || each?.name || ''
-        })).filter(s => s.id),
+        })).filter(s => s.id != null && s.id !== '' && s.symptoms),
         diagnosis_data: (selectedDiagnosis || []).map(each => ({
           id: each?.id,
           symptoms: each?.symptomes || each?.label || each?.name || ''
@@ -1982,19 +2007,36 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         setMedicinalNote(prev => ({ ...prev, note: draft.medicine_json?.notes || "" }));
       }
 
-      if (Array.isArray(draft.symptoms)) {
-        const existing = (selectedSymptoms || []);
-        const merged = draft.symptoms.map(id => existing.find(e => e?.id === id) || { id });
-        setSelectedSymptoms(merged);
-      }
+      // Restore symptoms with full data priority
       if (Array.isArray(draft.symptoms_data) && draft.symptoms_data.length) {
+        // Priority 1: Full symptom data with names
         const normalizedSymptoms = draft.symptoms_data
           .map(s => ({
             id: s?.id,
             symptomes: s?.symptoms || s?.symptomes || s?.label || s?.name || ''
           }))
-          .filter(s => s.id);
-        if (normalizedSymptoms.length) setSelectedSymptoms(normalizedSymptoms);
+          .filter(s => s.id && s.symptomes);
+        if (normalizedSymptoms.length) {
+          setSelectedSymptoms(normalizedSymptoms);
+        }
+      } else if (Array.isArray(draft.symptoms) && draft.symptoms.length) {
+        // Priority 2: ID-only array - lookup names from available options
+        const restoredSymptoms = draft.symptoms.map(id => {
+          // Try to find in complaintOptions first
+          const fromOptions = complaintOptions?.find(opt => opt.id === id || opt.value === id);
+          if (fromOptions) {
+            return {
+              id,
+              symptomes: fromOptions.name || fromOptions.label || fromOptions.value || ''
+            };
+          }
+          // Fallback: check if already in selectedSymptoms
+          const existing = selectedSymptoms?.find(s => s?.id === id);
+          if (existing) return existing;
+          // Last resort: ID with empty name (will show in UI as ID)
+          return { id, symptomes: `Symptom ${id}` };
+        }).filter(s => s.id);
+        if (restoredSymptoms.length) setSelectedSymptoms(restoredSymptoms);
       }
       if (Array.isArray(draft.symptoms_json) && draft.symptoms_json.length) {
         const sevMap = {};
@@ -2913,24 +2955,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     }, 500); // 500ms debounce
   }, [saveMedicalHistory]);
 
-  useEffect(() => {
-    const handleBeforeUnload = (e) => {
-      if (hasUnsavedMedicalHistoryChangesRef.current && selectedDoctor) {
-
-        saveMedicalHistory({ silent: true, force: true }).catch(() => {
-
-        });
-        // Note: We can't reliably await async in beforeunload
-
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [saveMedicalHistory, selectedDoctor]);
-
   const toggleSubSection = (sectionName) => {
     setOpenSubSections((prev) => {
       const next = new Set(prev);
@@ -3042,40 +3066,31 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     
 
     if (sectionName === 'vital-signs') {
+      // Force immediate save on section close (bypass debounce)
+      if (vitalSaveDebounceRef.current) {
+        clearTimeout(vitalSaveDebounceRef.current);
+        vitalSaveDebounceRef.current = null;
+      }
+      
+      // Check if any vitals have data
       const hasVitalsToSave = vitalSign && (
-        vitalSign.weight || 
-        vitalSign.height || 
-        vitalSign.temperature || 
-        vitalSign.pulse || 
-        vitalSign.low_bp || 
-        vitalSign.high_bp ||
-        vitalSign.spo2 ||
-        vitalSign.respiratory_rate ||
-        vitalSign.glucose_level ||
-        vitalSign.head_circumference ||
-        vitalSign.waist ||
-        vitalSign.hip ||
-        vitalSign.bmi ||
-        vitalSign.bsa ||
-        vitalSign.waist_hip ||
-        vitalSign.quicki ||
-        vitalSign.child ||
-        vitalSign.meld ||
-        vitalSign.egfr ||
-        vitalSign.lmp ||
-        vitalSign.edo
+        vitalSign.weight || vitalSign.height || vitalSign.temperature || 
+        vitalSign.pulse || vitalSign.low_bp || vitalSign.high_bp ||
+        vitalSign.spo2 || vitalSign.respiratory_rate || vitalSign.glucose_level ||
+        vitalSign.head_circumference || vitalSign.waist || vitalSign.hip ||
+        vitalSign.lmp || vitalSign.edo
       );
       
       if (hasVitalsToSave && patient?.id) {
         try {
           await _savePatientVitals();
+          lastSavedVitalsRef.current = JSON.stringify(vitalSign);
           message.success("Vitals saved successfully");
         } catch (error) {
-          message.error("Could not save vitals");
+          message.error("Could not save vitals. Changes will be retried on next edit.");
         }
       }
       
-
       setTimeout(() => {
         toggleSubSection('complaints');
         complaintsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3594,77 +3609,92 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (symptomFieldValue?.length > 2) {
+      if (symptomFieldValue?.length >= 1) {
         handleSymptomSearch(symptomFieldValue);
       }
-    }, 300);
+    }, 100);
 
     return () => clearTimeout(debounceTimer);
   }, [symptomFieldValue]);
 
+  // Diagnosis search - trigger on 1st letter with 100ms debounce
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (diagnosisField?.length > 2) {
+      if (diagnosisField?.length >= 1) {
         handleDiagnosisSearch({
           search: diagnosisField,
           branch: dataValue?.dataState?.selectedBranch,
           is_diagnosis: true,
         });
       }
-    }, 300);
+    }, 100);
 
     return () => clearTimeout(debounceTimer);
   }, [diagnosisField]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (findingsSearchField?.length > 2) {
+      if (findingsSearchField?.length >= 1) {
         handleFindingsSearch(findingsSearchField);
       }
-    }, 300);
+    }, 100);
 
     return () => clearTimeout(debounceTimer);
   }, [findingsSearchField]);
 
+  // Elasticsearch search for Findings - limit 10, alphabetical, single text search
   const handleFindingsSearch = useCallback(async (searchText) => {
-  if (!searchText || searchText.length < 2) {
-    setFindingsSearchOptions([]);
-    return;
-  }
-
-  setFindingsSearchLoading(true);
-  try {
-    const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-
-    if (!branchId) {
-      console.error('Branch ID not found in localStorage');
+    if (!searchText || searchText.length < 1) {
       setFindingsSearchOptions([]);
       return;
     }
 
-    const response = await axios.get(`/apiV1/symptomes-catlog/`, {
-      params: {
-        branch: parseInt(branchId),
-        is_observation: true,
-        search: searchText
+    setFindingsSearchLoading(true);
+    console.log('[Findings Search] Searching for:', searchText);
+    try {
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+
+      if (!branchId) {
+        console.error('[Findings Search] Branch ID not found');
+        setFindingsSearchOptions([]);
+        return;
       }
-    });
 
-    const options = response?.data?.map((each, index) => ({
-      key: `finding-${index}`,
-      value: each?.symptomes,
-      label: each?.symptomes,
-      data: each,
-    }));
+      const response = await axios.get(`/apiV1/symptomes-catlog/`, {
+        params: {
+          branch: parseInt(branchId),
+          is_observation: true,
+          search: searchText,
+          limit: 10,
+          ordering: 'symptomes'
+        }
+      });
 
-    setFindingsSearchOptions(options);
-  } catch (err) {
-    console.error("Error fetching findings search results:", err);
-    setFindingsSearchOptions([]);
-  } finally {
-    setFindingsSearchLoading(false);
-  }
-}, [dataValue?.dataState?.selectedBranch]);
+      console.log('[Findings Search] Raw response:', response?.data);
+      console.log('[Findings Search] Response count:', response?.data?.length || 0);
+
+      const options = response?.data?.map((each, index) => ({
+        key: `finding-${index}`,
+        value: each?.symptomes,
+        label: each?.symptomes,
+        data: each,
+      }));
+
+      console.log('[Findings Search] Processed options:', options);
+
+      if (!options || options.length === 0) {
+        console.warn('[Findings Search] No results found - backend may be empty or no matches');
+      }
+
+      setFindingsSearchOptions(options);
+    } catch (err) {
+      console.error('[Findings Search] Error:', err);
+      console.error('[Findings Search] Error response:', err.response?.data);
+      setFindingsSearchOptions([]);
+    } finally {
+      setFindingsSearchLoading(false);
+    }
+  }, [dataValue?.dataState?.selectedBranch]);
 
   const saveNewFinding = useCallback(async () => {
     const findingText = findingsSearchField.trim();
@@ -3682,7 +3712,8 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     try {
       await saveFindingToBackend(findingText);
 
-      setFindings([...findings, findingText]);
+      // Add mode: append new finding to existing list
+      setFindings(prev => [...prev, findingText]);
 
       setFindingsSearchField("");
       setFindingsSearchOptions([]);
@@ -3694,57 +3725,75 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, [findings, findingsSearchField, saveFindingToBackend]);
 
   const _onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
-  const findingExistsById = findings.some(
-    finding => finding.id === selectedObj?.data?.id
-  );
+    const findingNameExists = findings.some(
+      finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
+    );
 
-  const findingNameExists = findings.some(
-    finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
-  );
+    if (findingNameExists) {
+      message.warning('This finding already exists in the list');
+      setFindingsSearchField("");
+      setFindingsSearchOptions([]);
+      return;
+    }
 
-  if (findingExistsById || findingNameExists) {
-    message.warning('This finding already exists in the list');
+    // Add mode: append selected finding to existing list
+    setFindings(prev => [...prev, selectedValue]);
     setFindingsSearchField("");
     setFindingsSearchOptions([]);
-    return;
-  }
+  }, [findings]);
 
-  setFindings([...findings, selectedValue]);
-  setFindingsSearchField("");
-  setFindingsSearchOptions([]);
-}, [findings]);
-
+  // Elasticsearch search for Complaints (Symptoms) - limit 10, alphabetical, single text search
   const handleSymptomSearch = useCallback((searchText) => {
-  setSymptomLoading(true);
-  axios
-    .get(
-      `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}`
-    )
-    .then((res) => {
-      const apiSymptoms = res?.data
-        ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-        ?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
+    if (!searchText || searchText.length < 1) {
+      setSymptomOptions([]);
+      return;
+    }
 
-      const selectedSymptomIds = new Set(selectedSymptoms.map(s => s.id));
+    setSymptomLoading(true);
+    console.log('[Complaints Search] Searching for:', searchText);
+    axios
+      .get(
+        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}&limit=10&ordering=symptomes`
+      )
+      .then((res) => {
+        console.log('[Complaints Search] Raw response:', res?.data);
+        console.log('[Complaints Search] Response count:', res?.data?.length || 0);
 
-      const options = apiSymptoms.map(symptom => ({
-        ...symptom,
-        isSelected: selectedSymptomIds.has(symptom.data.id),
-        isExactMatch: symptom.value.toLowerCase() === searchText.toLowerCase()
-      }));
+        const apiSymptoms = res?.data
+          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+          ?.map((each) => {
+            return {
+              value: each?.symptomes,
+              data: each,
+            };
+          });
 
-      setSymptomOptions(options);
-    })
-    .catch((err) => console.log(err))
-    .finally(() => {
-      setSymptomLoading(false);
-    });
-}, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
+        console.log('[Complaints Search] Filtered symptoms:', apiSymptoms);
+
+        const selectedSymptomIds = new Set(selectedSymptoms.map(s => s.id));
+
+        const options = apiSymptoms.map(symptom => ({
+          ...symptom,
+          isSelected: selectedSymptomIds.has(symptom.data.id),
+          isExactMatch: symptom.value.toLowerCase() === searchText.toLowerCase()
+        }));
+
+        console.log('[Complaints Search] Processed options:', options);
+
+        if (!options || options.length === 0) {
+          console.warn('[Complaints Search] No results found - backend may be empty or no matches');
+        }
+
+        setSymptomOptions(options);
+      })
+      .catch((err) => {
+        console.error('[Complaints Search] Error:', err);
+        console.error('[Complaints Search] Error response:', err.response?.data);
+      })
+      .finally(() => {
+        setSymptomLoading(false);
+      });
+  }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
     if (selectedObj?.isSelected) {
@@ -3776,9 +3825,10 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       return;
     }
 
+    // Replace mode: clear existing and set only the selected symptom
     setSymptomFieldValue(selectedValue);
-    setSymptoms([...symptoms, selectedValue]);
-    setSelectedSymptoms([...selectedSymptoms, selectedObj?.data]);
+    setSymptoms([selectedValue]);
+    setSelectedSymptoms([selectedObj?.data]);
     setSymptomFieldValue("");
     setSymptomOptions([]);
 
@@ -4141,24 +4191,45 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setSelectedDiagnosis(updatedRowStates?.filter((e) => e.id !== index));
   }, [selectedDiagnosis]);
 
+  // Elasticsearch search for Diagnosis - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback((params = {}) => {
-  setDiagnosisLoading(true);
-  axios
-    .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-    .then((res) => {
-      const options = res?.data?.map((each, index) => ({
-        key: `diagnosis-${index}`,
-        value: each?.symptomes,
-        label: each?.symptomes,
-        data: each,
-      }));
-      setDiagnosisOptions(options);
-    })
-    .catch((err) => console.log(err))
-    .finally(() => {
-      setDiagnosisLoading(false);
-    });
-}, []);
+    setDiagnosisLoading(true);
+    console.log('[Diagnosis Search] Searching with params:', params);
+    axios
+      .get(`apiV1/symptomes-catlog/`, {
+        params: {
+          ...params,
+          limit: 10,
+          ordering: 'symptomes'
+        }
+      })
+      .then((res) => {
+        console.log('[Diagnosis Search] Raw response:', res?.data);
+        console.log('[Diagnosis Search] Response count:', res?.data?.length || 0);
+
+        const options = res?.data?.map((each, index) => ({
+          key: `diagnosis-${index}`,
+          value: each?.symptomes,
+          label: each?.symptomes,
+          data: each,
+        }));
+
+        console.log('[Diagnosis Search] Processed options:', options);
+
+        if (!options || options.length === 0) {
+          console.warn('[Diagnosis Search] No results found - backend may be empty or no matches');
+        }
+
+        setDiagnosisOptions(options);
+      })
+      .catch((err) => {
+        console.error('[Diagnosis Search] Error:', err);
+        console.error('[Diagnosis Search] Error response:', err.response?.data);
+      })
+      .finally(() => {
+        setDiagnosisLoading(false);
+      });
+  }, []);
 const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
   const diagnosisExistsById = selectedDiagnosis.some(
     diagnosis => diagnosis.id === selectedObj?.data?.id
@@ -5645,10 +5716,9 @@ const loadLastCaseData = useCallback(async () => {
     }
   }, [patient?.id]);
 
-  const _savePatientVitals = useCallback(async () => {
+  const _savePatientVitals = useCallback(async (retryCount = 0) => {
     if (!patient?.id) throw new Error('No patient selected');
     
-
     if (isSavingVitalsRef.current) {
       console.log('[Vitals Save] Already in progress, skipping duplicate call');
       return;
@@ -5657,15 +5727,228 @@ const loadLastCaseData = useCallback(async () => {
     isSavingVitalsRef.current = true;
     
     try {
-      await axios.put(`/apiV1/patient/${patient.id}/vitals/`, vitalSign);
+      // Check for validation errors before attempting to save
+      const validationErrors = [];
+      
+      // BP validation
+      if (vitalSign.high_bp) {
+        const highBp = parseFloat(vitalSign.high_bp);
+        if (isNaN(highBp) || highBp < 40 || highBp > 300) {
+          validationErrors.push(`Invalid high BP: ${vitalSign.high_bp} (must be 40-300)`);
+        }
+      }
+      if (vitalSign.low_bp) {
+        const lowBp = parseFloat(vitalSign.low_bp);
+        if (isNaN(lowBp) || lowBp < 20 || lowBp > 200) {
+          validationErrors.push(`Invalid low BP: ${vitalSign.low_bp} (must be 20-200)`);
+        }
+      }
+      
+      // Pulse validation
+      if (vitalSign.pulse) {
+        const pulse = parseFloat(vitalSign.pulse);
+        if (isNaN(pulse) || pulse < 30 || pulse > 250) {
+          validationErrors.push(`Invalid pulse: ${vitalSign.pulse} (must be 30-250)`);
+        }
+      }
+      
+      // SpO2 validation
+      if (vitalSign.spo2) {
+        const spo2 = parseFloat(vitalSign.spo2);
+        if (isNaN(spo2) || spo2 < 50 || spo2 > 100) {
+          validationErrors.push(`Invalid SpO2: ${vitalSign.spo2} (must be 50-100%)`);
+        }
+      }
+      
+      // Temperature validation (stored in Fahrenheit)
+      if (vitalSign.temperature) {
+        const temp = parseFloat(vitalSign.temperature);
+        const tempUnit = vitalSign.temperature_unit || '°F';
+        if (!isNaN(temp)) {
+          // Convert to Fahrenheit for validation if needed
+          const tempInF = tempUnit === '°C' ? (temp * 9/5) + 32 : temp;
+          if (tempInF < 85 || tempInF > 110) {
+            validationErrors.push(`Invalid temperature: ${vitalSign.temperature} (must be 85-110°F or 30-43°C)`);
+          }
+        }
+      }
+      
+      // Weight validation
+      if (vitalSign.weight) {
+        const weight = parseFloat(vitalSign.weight);
+        if (isNaN(weight) || weight < 0.5 || weight > 500) {
+          validationErrors.push(`Invalid weight: ${vitalSign.weight} (must be 0.5-500)`);
+        }
+      }
+      
+      // Height validation
+      if (vitalSign.height) {
+        const height = parseFloat(vitalSign.height);
+        if (isNaN(height) || height < 10 || height > 300) {
+          validationErrors.push(`Invalid height: ${vitalSign.height} (must be 10-300)`);
+        }
+      }
+      
+      // Respiratory rate validation
+      if (vitalSign.respiratory_rate) {
+        const rr = parseFloat(vitalSign.respiratory_rate);
+        if (isNaN(rr) || rr < 5 || rr > 60) {
+          validationErrors.push(`Invalid RR: ${vitalSign.respiratory_rate} (must be 5-60)`);
+        }
+      }
+      
+      // Glucose validation
+      if (vitalSign.glucose_level) {
+        const glucose = parseFloat(vitalSign.glucose_level);
+        if (isNaN(glucose) || glucose < 20 || glucose > 600) {
+          validationErrors.push(`Invalid glucose: ${vitalSign.glucose_level} (must be 20-600)`);
+        }
+      }
+      
+      if (validationErrors.length > 0) {
+        console.warn('[Vitals Save] Validation failed, skipping save:', validationErrors);
+        // Don't throw error - just skip save and let user fix the values
+        // The UI will show validation errors
+        isSavingVitalsRef.current = false;
+        return;
+      }
+      
+      // Filter out calculated/computed fields - backend only wants input vitals
+      const vitalsToSave = {
+        weight: vitalSign.weight,
+        weight_unit: vitalSign.weight_unit,
+        high_bp: vitalSign.high_bp,
+        low_bp: vitalSign.low_bp,
+        temperature: vitalSign.temperature,
+        temperature_unit: vitalSign.temperature_unit,
+        pulse: vitalSign.pulse,
+        respiratory_rate: vitalSign.respiratory_rate,
+        height: vitalSign.height,
+        height_unit: vitalSign.height_unit,
+        menstrual: vitalSign.menstrual,
+        glucose_level: vitalSign.glucose_level,
+        blood_group: vitalSign.blood_group,
+        referred_by: vitalSign.referred_by,
+        medical_history: vitalSign.medical_history,
+        allergy: vitalSign.allergy,
+        spo2: vitalSign.spo2,
+        bp_unit: vitalSign.bp_unit,
+        bp_position: vitalSign.bp_position,
+        head_circumference: vitalSign.head_circumference,
+        waist: vitalSign.waist,
+        hip: vitalSign.hip,
+        head_circumference_unit: vitalSign.head_circumference_unit,
+        waist_unit: vitalSign.waist_unit,
+        hip_unit: vitalSign.hip_unit,
+        lmp: vitalSign.lmp,
+        edo: vitalSign.edo,
+        medical_history_hindi: vitalSign.medical_history_hindi,
+        clinical_examination: vitalSign.clinical_examination,
+        diet_preferences: vitalSign.diet_preferences,
+        activity_level: vitalSign.activity_level,
+        notes: vitalSign.notes,
+      };
+      
+      // Remove empty strings and nulls to keep payload clean
+      Object.keys(vitalsToSave).forEach(key => {
+        if (vitalsToSave[key] === '' || vitalsToSave[key] === null || vitalsToSave[key] === undefined) {
+          delete vitalsToSave[key];
+        }
+      });
+      
+      // Remove unit fields if their corresponding value is not present
+      // Backend validation requires value+unit pairs to be complete
+      if (!vitalsToSave.weight) delete vitalsToSave.weight_unit;
+      if (!vitalsToSave.height) delete vitalsToSave.height_unit;
+      if (!vitalsToSave.temperature) delete vitalsToSave.temperature_unit;
+      if (!vitalsToSave.head_circumference) delete vitalsToSave.head_circumference_unit;
+      if (!vitalsToSave.waist) delete vitalsToSave.waist_unit;
+      if (!vitalsToSave.hip) delete vitalsToSave.hip_unit;
+      
+      console.log('[Vitals Save] Payload:', JSON.stringify(vitalsToSave, null, 2));
+      
+      await axios.put(`/apiV1/patient/${patient.id}/vitals/`, vitalsToSave);
       console.log('[Vitals Saved] Successfully saved vitals to backend');
     } catch (error) {
       console.error('[Vitals Save Error]', error);
+      console.error('[Vitals Save Error] Response:', error.response?.data);
+      console.error('[Vitals Save Error] Status:', error.response?.status);
+      console.error('[Vitals Save Error] Validation Errors:', JSON.stringify(error.response?.data?.errors, null, 2));
+      
+      // Retry with exponential backoff (max 3 retries)
+      if (retryCount < 3) {
+        const delay = Math.pow(2, retryCount) * 1000; // 1s, 2s, 4s
+        console.log(`[Vitals Save] Retrying in ${delay}ms... (attempt ${retryCount + 1}/3)`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        isSavingVitalsRef.current = false;
+        return _savePatientVitals(retryCount + 1);
+      }
+      
       throw error;
     } finally {
       isSavingVitalsRef.current = false;
     }
   }, [patient?.id, vitalSign]);
+
+  // Auto-save vitals with debounce (100ms) - prevents data loss on refresh
+  const vitalSaveDebounceRef = useRef(null);
+  const lastSavedVitalsRef = useRef(null);
+
+  useEffect(() => {
+    if (!patient?.id) return;
+
+    // Check if vitals actually changed from last save
+    const currentVitalsJson = JSON.stringify(vitalSign);
+    if (lastSavedVitalsRef.current === currentVitalsJson) return;
+
+    // Check if any vital has data worth saving
+    const hasVitalsToSave = vitalSign && (
+      vitalSign.weight || vitalSign.height || vitalSign.temperature ||
+      vitalSign.pulse || vitalSign.low_bp || vitalSign.high_bp ||
+      vitalSign.spo2 || vitalSign.respiratory_rate || vitalSign.glucose_level ||
+      vitalSign.head_circumference || vitalSign.waist || vitalSign.hip ||
+      vitalSign.bmi || vitalSign.bsa || vitalSign.lmp || vitalSign.edo
+    );
+
+    if (!hasVitalsToSave) return;
+
+    if (vitalSaveDebounceRef.current) {
+      clearTimeout(vitalSaveDebounceRef.current);
+    }
+
+    vitalSaveDebounceRef.current = setTimeout(() => {
+      _savePatientVitals().then(() => {
+        lastSavedVitalsRef.current = JSON.stringify(vitalSign);
+      }).catch(() => {
+        // Silent fail - will retry on next change
+      });
+    }, 100);
+
+    return () => {
+      if (vitalSaveDebounceRef.current) {
+        clearTimeout(vitalSaveDebounceRef.current);
+      }
+    };
+  }, [vitalSign, patient?.id, _savePatientVitals]);
+
+  // Handle beforeunload to save pending vitals
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      // Save pending vitals
+      if (vitalSaveDebounceRef.current) {
+        clearTimeout(vitalSaveDebounceRef.current);
+        // Attempt synchronous save - note: can't truly await in beforeunload
+        _savePatientVitals().catch(() => {});
+      }
+
+      // Note: We can't reliably await async in beforeunload
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [_savePatientVitals]);
 
   const _uploadEHRFile = useCallback(async (ehrId, file, metadata = {}) => {
     if (!ehrId || !file) return;
@@ -7587,23 +7870,28 @@ const handleMedicineSearch = async (searchTerm) => {
                       closeSubSection(e, 'complaints');
 
                       const sectionOrder = [
-                        { id: 'findings', setting: 'observations' },
-                        { id: 'diagnosis', setting: 'diagnosis' },
-                        { id: 'summary', setting: 'summary' },
-                        { id: 'medicines', setting: 'medicines' },
-                        { id: 'investigations', setting: 'diagnostics' },
-                        { id: 'advice', setting: 'advice' },
-                        { id: 'diagnostic-tests', setting: 'diagnostics' }
+                        { id: 'findings', setting: 'observations', ref: findingsRef },
+                        { id: 'diagnosis', setting: 'diagnosis', ref: diagnosisRef },
+                        { id: 'summary', setting: 'summary', ref: summaryRef },
+                        { id: 'medicines', setting: 'medicines', ref: medicineListRef },
+                        { id: 'investigations', setting: 'diagnostics', ref: investigationsRef },
+                        { id: 'advice', setting: 'advice', ref: adviceRef },
+                        { id: 'diagnostic-tests', setting: 'diagnostics', ref: diagnosticRef }
                       ];
 
                       const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
                       if (nextSection) {
                         setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+                        setTimeout(() => {
+                          nextSection.ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 100);
                       }
                     }}
                     searchValue={symptomFieldValue}
                     onSearchChange={setSymptomFieldValue}
                     onSearchSubmit={(value) => handleAddSymptom("Symptom", value)}
+                    searchOptions={_symptomOptions}
+                    onSearchSelect={onSymptomSelect}
                     selectedGroup={selectedComplaintGroups[0] || null}
                     onGroupChange={(group) => toggleComplaintGroupSelection(group)}
                     groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
@@ -7639,10 +7927,31 @@ const handleMedicineSearch = async (searchTerm) => {
                     ref={findingsRef}
                     isOpen={openSubSections.has("findings")}
                     onToggle={() => toggleSubSection('findings')}
-                    onClose={(e) => closeSubSection(e, 'findings')}
+                    onClose={(e) => {
+                      closeSubSection(e, 'findings');
+
+                      const sectionOrder = [
+                        { id: 'diagnosis', setting: 'diagnosis', ref: diagnosisRef },
+                        { id: 'summary', setting: 'summary', ref: summaryRef },
+                        { id: 'medicines', setting: 'medicines', ref: medicineListRef },
+                        { id: 'investigations', setting: 'diagnostics', ref: investigationsRef },
+                        { id: 'advice', setting: 'advice', ref: adviceRef },
+                        { id: 'diagnostic-tests', setting: 'diagnostics', ref: diagnosticRef }
+                      ];
+
+                      const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
+                      if (nextSection) {
+                        setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+                        setTimeout(() => {
+                          nextSection.ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 100);
+                      }
+                    }}
                     searchValue={findingsSearchField}
                     onSearchChange={setFindingsSearchField}
                     onSearchSubmit={saveNewFinding}
+                    searchOptions={_findingsSearchOptions}
+                    onSearchSelect={_onFindingsSearchSelect}
                     selectedGroup={selectedFindingGroups[0] || null}
                     onGroupChange={(group) => toggleFindingGroupSelection(group)}
                     groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => ({ value: g, label: g }))}
@@ -7677,19 +7986,21 @@ const handleMedicineSearch = async (searchTerm) => {
                       onToggle={() => toggleSubSection('diagnosis')}
                       onClose={(e) => {
                         closeSubSection(e, 'diagnosis');
-                        
 
                         const sectionOrder = [
-                          { id: 'summary', setting: 'summary' },
-                          { id: 'medicines', setting: 'medicines' },
-                          { id: 'investigations', setting: 'diagnostics' },
-                          { id: 'advice', setting: 'advice' },
-                          { id: 'diagnostic-tests', setting: 'diagnostics' }
+                          { id: 'summary', setting: 'summary', ref: summaryRef },
+                          { id: 'medicines', setting: 'medicines', ref: medicineListRef },
+                          { id: 'investigations', setting: 'diagnostics', ref: investigationsRef },
+                          { id: 'advice', setting: 'advice', ref: adviceRef },
+                          { id: 'diagnostic-tests', setting: 'diagnostics', ref: diagnosticRef }
                         ];
-                        
+
                         const nextSection = sectionOrder.find(s => getEmrSetting(s.setting, 'show'));
                         if (nextSection) {
                           setOpenSubSections(prev => new Set([...prev, nextSection.id]));
+                          setTimeout(() => {
+                            nextSection.ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          }, 100);
                         }
                       }}
                       selectedDiagnosis={selectedDiagnosis}
@@ -7721,8 +8032,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       onGroupChange={(group) => toggleDiagnosisGroupSelection(group)}
                       groupOptions={[...DIAGNOSIS_GROUP_OPTIONS, ...customDiagnosisGroups].map((g) => ({ value: g, label: g }))}
                       diagnosisLoading={diagnosisLoading}
-                      renderDiagnosisTags={renderDiagnosisTags}
-                      renderDiagnosisSuggestionTags={renderDiagnosisSuggestionTags}
+                      diagnosisOptions={prefilledDiagnosis.map(d => d?.data).filter(Boolean)}
                     />
                   )}
 

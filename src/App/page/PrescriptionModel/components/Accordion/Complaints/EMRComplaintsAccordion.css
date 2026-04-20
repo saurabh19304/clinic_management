@@ -90,61 +90,92 @@
 
 .complaints-search-row {
   display: flex;
-  align-items: center;
-  width: 100%;
+  gap: 10px;
+  margin-bottom: 16px;
+  position: relative;
 }
 
 .complaints-search-input {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  width: 100% !important;
-  max-width: none !important;
-  height: 40px !important;
-  border: 1px solid #bfdbfe !important;
-  border-radius: 10px !important;
-  background: #ffffff !important;
-  padding: 8px 12px !important;
-  font-family: "Roboto", sans-serif !important;
-  font-size: 14px !important;
-  line-height: 16px !important;
-  color: #0f172a !important;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 5px 10px;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  flex: none;
+  order: 2;
+  align-self: stretch;
+  flex-grow: 0;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
 }
 
-/* Header search - legacy support */
-/* Bottom search - full width */
-.complaints-search-input--bottom {
-  width: 100% !important;
-  max-width: none !important;
-}
-
-.complaints-search-input--bottom .ant-input-prefix {
-  margin-right: 10px;
-}
-
-.complaints-search-input--bottom input {
-  font-size: 14px !important;
+.complaints-search-input:hover,
+.complaints-search-input:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1);
 }
 
 .complaints-search-input .ant-input-prefix {
-  margin-right: 10px;
+  margin-right: 8px;
 }
 
-.complaints-search-icon {
-  color: #01549A;
-  font-size: 20px;
+.complaints-search-input.ant-input-affix-wrapper > input.ant-input {
+  height: 38px;
+  line-height: 38px;
+  padding: 0;
 }
 
 .complaints-search-input input::placeholder {
-  color: #64748b;
+  color: #9ca3af;
 }
 
-.complaints-search-input input {
-  border: none !important;
-  box-shadow: none !important;
-  outline: none !important;
-  height: 100% !important;
-  padding: 0 !important;
-  line-height: 24px !important;
+/* Search suggestions dropdown */
+.complaints-search-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.complaints-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.complaints-suggestion-item:hover {
+  background: #f8fbff;
+}
+
+.complaints-suggestion-text {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.complaints-suggestion-badge {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
 /* EMRGroupDropdown styles - Header placement */
@@ -216,6 +247,24 @@
   gap: 10px;
 }
 
+/* Selected Complaints Section */
+.complaints-selected-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.complaints-section-label {
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .complaints-chips-row {
   display: flex;
   flex-wrap: wrap;
@@ -255,8 +304,8 @@
 
 .complaints-chip.is-selected {
   border-color: #01549A;
-  background: #01549A;
-  color: #ffffff;
+  background: #eff6ff;
+  color: #01549A;
 }
 
 /* Collapsed State - Selected Chips Display */
@@ -278,7 +327,25 @@
   padding: 0;
   gap: 10px;
   flex: 1;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+}
+
+.complaints-collapsed-chips::-webkit-scrollbar {
+  height: 4px;
+}
+
+.complaints-collapsed-chips::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.complaints-collapsed-chips::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 2px;
 }
 
 .complaints-collapsed-chip {

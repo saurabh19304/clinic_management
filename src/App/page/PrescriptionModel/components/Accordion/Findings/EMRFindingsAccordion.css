@@ -89,46 +89,92 @@
 
 .findings-search-row {
   display: flex;
-  align-items: center;
   gap: 10px;
+  margin-bottom: 0;
+  position: relative;
 }
 
 .findings-search-input {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  width: 100% !important;
-  max-width: none !important;
-  height: 34px !important;
-  border: 1px solid #bfdbfe !important;
-  border-radius: 10px !important;
-  background: #ffffff !important;
-  padding: 5px 10px !important;
-  font-family: "Roboto", sans-serif !important;
-  font-size: 12px !important;
-  line-height: 14px !important;
-  color: #0f172a !important;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 5px 10px;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  flex: none;
+  order: 2;
+  align-self: stretch;
+  flex-grow: 0;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.findings-search-input:hover,
+.findings-search-input:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1);
 }
 
 .findings-search-input .ant-input-prefix {
-  margin-right: 10px;
+  margin-right: 8px;
 }
 
-.findings-search-icon {
-  color: #01549A;
-  font-size: 20px;
+.findings-search-input.ant-input-affix-wrapper > input.ant-input {
+  height: 38px;
+  line-height: 38px;
+  padding: 0;
 }
 
 .findings-search-input input::placeholder {
-  color: #64748b;
+  color: #9ca3af;
 }
 
-.findings-search-input input {
-  border: none !important;
-  box-shadow: none !important;
-  outline: none !important;
-  height: 100% !important;
-  padding: 0 !important;
-  line-height: 24px !important;
+/* Search suggestions dropdown */
+.findings-search-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.findings-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.findings-suggestion-item:hover {
+  background: #f8fbff;
+}
+
+.findings-suggestion-text {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.findings-suggestion-badge {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
 /* EMRGroupDropdown styles */
@@ -216,8 +262,26 @@
 
 .findings-chip.is-selected {
   border-color: #01549A;
-  background: #01549A;
-  color: #ffffff;
+  background: #eff6ff;
+  color: #01549A;
+}
+
+/* Selected Findings Section */
+.findings-selected-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.findings-section-label {
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 /* Collapsed State - Selected Chips Display */
@@ -239,7 +303,25 @@
   padding: 0;
   gap: 10px;
   flex: 1;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+}
+
+.findings-collapsed-chips::-webkit-scrollbar {
+  height: 4px;
+}
+
+.findings-collapsed-chips::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.findings-collapsed-chips::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 2px;
 }
 
 .findings-collapsed-chip {

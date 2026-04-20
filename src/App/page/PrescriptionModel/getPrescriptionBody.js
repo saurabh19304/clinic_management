@@ -231,7 +231,7 @@ export default function getPrescriptionBody({
       observations={prescriptionDetails?.observations}
       symptoms={prescriptionDetails?.symptoms}
       followupNote={prescriptionDetails?.followup_note}
-      medicinalNote={prescriptionDetails.medicinalNote}
+      medicinalNote={prescriptionDetails?.medicinalNote}
       date={date}
       {...settings}
     />

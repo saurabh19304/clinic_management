@@ -27,7 +27,25 @@
   padding: 0 12px;
   gap: 10px;
   flex: 1;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+}
+
+.medical-history-collapsed-chips::-webkit-scrollbar {
+  height: 4px;
+}
+
+.medical-history-collapsed-chips::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.medical-history-collapsed-chips::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 2px;
 }
 
 .medical-history-collapsed-chip {

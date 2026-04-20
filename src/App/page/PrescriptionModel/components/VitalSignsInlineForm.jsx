@@ -14,8 +14,63 @@ import { calculateEGFR } from "../../../utils/calculateEGFR";
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
 
+const VITAL_VALIDATION_RULES = {
+  // Blood Pressure - systolic (high) and diastolic (low)
+  high_bp: { min: 40, max: 300, message: "Systolic BP must be 40-300" },
+  low_bp: { min: 20, max: 200, message: "Diastolic BP must be 20-200" },
 
-const manualEdits = new Set();
+  // Heart Rate
+  pulse: { min: 30, max: 250, message: "Pulse must be 30-250 /min" },
+  respiratory_rate: { min: 5, max: 60, message: "RR must be 5-60 /min" },
+
+  // Oxygen
+  spo2: { min: 50, max: 100, message: "SpO2 must be 50-100%" },
+
+  // Temperature - validated per unit
+  temperature: {
+    fahrenheit: { min: 85, max: 110, message: "Temp must be 85-110°F" },
+    celsius: { min: 30, max: 43, message: "Temp must be 30-43°C" }
+  },
+
+  // Weight and Height
+  weight: { min: 0.5, max: 500, message: "Weight must be 0.5-500" },
+  height: { min: 10, max: 300, message: "Height must be 10-300 cm" },
+
+  // Body measurements
+  head_circumference: { min: 10, max: 100, message: "Head circ. must be 10-100 cm" },
+  waist: { min: 20, max: 200, message: "Waist must be 20-200 cm" },
+  hip: { min: 20, max: 200, message: "Hip must be 20-200 cm" },
+
+  // Glucose
+  glucose_level: { min: 20, max: 600, message: "Glucose must be 20-600" },
+};
+
+
+function validateVital(fieldId, value, unit) {
+  if (value === "" || value === null || value === undefined) return null;
+
+  const numValue = parseFloat(value);
+  if (isNaN(numValue)) return "Invalid number";
+
+  const rule = VITAL_VALIDATION_RULES[fieldId];
+  if (!rule) return null;
+
+  // Temperature has unit-specific validation
+  if (fieldId === 'temperature') {
+    const isCelsius = unit === '°C' || unit === 'c';
+    const tempRule = isCelsius ? rule.celsius : rule.fahrenheit;
+    if (numValue < tempRule.min || numValue > tempRule.max) {
+      return tempRule.message;
+    }
+    return null;
+  }
+
+  if (numValue < rule.min || numValue > rule.max) {
+    return rule.message;
+  }
+
+  return null;
+}
 
 function SplitField({ label, children, className = "" }) {
   return (
@@ -39,9 +94,11 @@ function ValueUnitSplit({
   unitDropdownClassName = "",
   placeholder,
   disabled = false,
+  staticUnit = false,
+  error = null,
 }) {
   return (
-    <div className={`vs-value-unit ${inputClassName} ${disabled ? 'vs-value-unit--disabled' : ''}`}>
+    <div className={`vs-value-unit ${inputClassName} ${disabled ? 'vs-value-unit--disabled' : ''} ${error ? 'vs-value-unit--error' : ''}`}>
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
@@ -74,33 +131,37 @@ function ValueUnitSplit({
         }}
       />
       <span className="vs-value-unit__divider" aria-hidden />
-      <Select
-        className={`vs-value-unit__unit ${unitDropdownClassName}`}
-        value={unitValue}
-        onChange={onUnitChange}
-        popupMatchSelectWidth={false}
-        dropdownClassName={unitDropdownClassName ? 'vs-unit-dropdown-menu' : ''}
-        suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
-      >
-        {unitOptions.map((o) =>
-          typeof o === "string" ? (
-            <Select.Option key={o} value={o}>
-              {o}
-            </Select.Option>
-          ) : (
-            <Select.Option key={o.value} value={o.value}>
-              {o.label}
-            </Select.Option>
-          )
-        )}
-      </Select>
+      {staticUnit ? (
+        <div className="vs-value-unit__unit vs-value-unit__unit--static">{unitValue}</div>
+      ) : (
+        <Select
+          className={`vs-value-unit__unit ${unitDropdownClassName}`}
+          value={unitValue}
+          onChange={onUnitChange}
+          popupMatchSelectWidth={false}
+          dropdownClassName={unitDropdownClassName ? 'vs-unit-dropdown-menu' : ''}
+          suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
+        >
+          {unitOptions.map((o) =>
+            typeof o === "string" ? (
+              <Select.Option key={o} value={o}>
+                {o}
+              </Select.Option>
+            ) : (
+              <Select.Option key={o.value} value={o.value}>
+                {o.label}
+              </Select.Option>
+            )
+          )}
+        </Select>
+      )}
     </div>
   );
 }
 
-function ValueUnitText({ value, onChange, unitLabel, placeholder, disabled = false }) {
+function ValueUnitText({ value, onChange, unitLabel, placeholder, disabled = false, error = null }) {
   return (
-    <div className={`vs-value-unit ${disabled ? 'vs-value-unit--disabled' : ''}`}>
+    <div className={`vs-value-unit ${disabled ? 'vs-value-unit--disabled' : ''} ${error ? 'vs-value-unit--error' : ''}`}>
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
@@ -159,10 +220,14 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
 
 
   if (row.id === "bp") {
+    const lowBpError = validateVital('low_bp', d('low_bp'));
+    const highBpError = validateVital('high_bp', d('high_bp'));
+    const hasError = lowBpError || highBpError;
+    
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
         <div className="vs-bp-row">
-          <div className="vs-value-unit vs-value-unit--wide">
+          <div className={`vs-value-unit vs-value-unit--wide ${hasError ? 'vs-value-unit--error' : ''}`}>
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
@@ -171,6 +236,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               onChange={(v) => patch({ low_bp: v })}
               controls={false}
               type="number"
+              min={20}
+              max={200}
             />
             <span className="vs-bp-slash">/</span>
             <InputNumber
@@ -181,6 +248,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               onChange={(v) => patch({ high_bp: v })}
               controls={false}
               type="number"
+              min={40}
+              max={300}
             />
             <span className="vs-value-unit__divider" aria-hidden />
             <Select
@@ -208,6 +277,11 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             </Select>
           </div>
         </div>
+        {hasError && (
+          <div className="vs-field-error">
+            {lowBpError || highBpError}
+          </div>
+        )}
       </SplitField>
     );
   }
@@ -284,6 +358,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       });
     };
     
+    const validationError = validateVital(row.id, d(row.id), currentUnit);
+    
     return (
       <SplitField label={row.label} className={`vs-split-field--metric ${readOnly ? 'vs-split-field--readonly' : ''}`}>
         <ValueUnitSplit
@@ -296,7 +372,11 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
           unitDropdownClassName={isHeightField ? 'vs-unit-dropdown' : ''}
           min={0}
           disabled={readOnly}
+          error={validationError}
         />
+        {validationError && (
+          <div className="vs-field-error">{validationError}</div>
+        )}
       </SplitField>
     );
   }
@@ -411,6 +491,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   }
 
 
+  const validationError = validateVital(row.id, d(row.id), row.unit);
+  
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
       <ValueUnitText
@@ -419,7 +501,11 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
         onChange={handleChange}
         unitLabel={row.unit}
         disabled={readOnly}
+        error={validationError}
       />
+      {validationError && (
+        <div className="vs-field-error">{validationError}</div>
+      )}
     </SplitField>
   );
 }
