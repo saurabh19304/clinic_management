@@ -338,21 +338,26 @@ const LinkedIdsAndHmis = () => {
     <div style={{ padding: '24px', maxWidth: '1100px', margin: '0 auto' }}>
       <Row
         style={{
-          padding: '10px 0',
+          padding: '10px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
         }}
       >
-        <Col span={24}>
+        <Col style={{ flex: 1 }}>
           <Title level={3} className='m-0'>
             Linked IDs And HMIS
           </Title>
+
           <Paragraph type='secondary' style={{ marginTop: 8, marginBottom: 0 }}>
             Update the Linked ID fields if you are registered in any database.
             Select YES if the facility is using any HMIS, otherwise select NO,
             and mention the HMIS name if applicable.
           </Paragraph>
-          <div style={{ marginTop: 12 }}>
-            <BackButton onClick={() => navigate('/config/basic-details')} />
-          </div>
+        </Col>
+
+        <Col>
+          <BackButton onClick={() => navigate('/config/basic-details')} />
         </Col>
       </Row>
 
