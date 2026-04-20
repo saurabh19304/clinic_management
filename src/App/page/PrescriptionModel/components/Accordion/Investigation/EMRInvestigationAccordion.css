@@ -8,11 +8,11 @@
 
 .investigation-accent-bar {
   display: block;
-  width: 4px;
+  width: 3px;
   height: 24px;
-  background: #6366f1;
-  border-radius: 2px;
-  margin-right: 12px;
+  background: #8A38F5;
+  border-radius: 50px;
+  margin-right: 10px;
 }
 
 /* Header Styles */
@@ -242,26 +242,28 @@
   font-size: 14px;
 }
 
-/* Table Header */
+/* Table Header - Dark Blue like Figma */
 .investigation-table-header {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 10px 12px;
-  background: #f8fafc;
+  padding: 12px;
+  background: #01549A;
   border-radius: 10px 10px 0 0;
   font-family: "Roboto", sans-serif;
   font-weight: 600;
-  font-size: 13px;
-  color: #64748b;
+  font-size: 14px;
+  color: #FFFFFF;
   margin-bottom: 0;
-  border-bottom: 1px solid #e2e8f0;
-  gap: 8px;
+  border-bottom: 1px solid #BFDBFE;
+  gap: 10px;
   width: 100%;
 }
 
 .investigation-table-header span {
   text-align: center;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
 }
 
 .investigation-table-header span:first-child {

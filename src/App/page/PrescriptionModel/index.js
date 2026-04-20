@@ -108,6 +108,7 @@ import {
   EMRMedicalHistoryAccordion,
   EMRCreateGroupModal
 } from "./components/Accordion";
+import { generateId } from "../../component/ReportReader";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -1254,7 +1255,7 @@ const [, setLoadingLastCase] = useState(false);
   const [followupNote, setFollowupNote] = useState("");
 
   const [investigations, setInvestigations] = useState([{
-    id: Date.now(),
+    id: generateId(),
     parameter: '',
     result: '',
     unit: '',
@@ -1266,6 +1267,60 @@ const [, setLoadingLastCase] = useState(false);
   useEffect(() => {
     investigationsStateRef.current = investigations;
   }, [investigations]);
+
+  // Load pending investigations from localStorage (extracted from EHR ReportReader)
+  useEffect(() => {
+    if (patient?.id) {
+      try {
+        const pendingData = localStorage.getItem('pendingInvestigations');
+        if (pendingData) {
+          const parsed = JSON.parse(pendingData);
+          // Only load if patient matches and data is recent (within 24 hours)
+          if (parsed.patientId === patient.id && 
+              (Date.now() - parsed.timestamp) < 24 * 60 * 60 * 1000) {
+            if (parsed.data && parsed.data.length > 0) {
+              const newInvestigations = parsed.data.map((item) => ({
+                id: generateId(),
+                parameter: item.parameter || '',
+                result: item.result || '',
+                unit: item.unit || '',
+                ref_range: item.reference_range || item.ref_range || '',
+                isNewParameter: true,
+                backendId: null
+              }));
+              
+              setInvestigations(prev => {
+                // Filter out empty rows and combine with new ones
+                const nonEmpty = prev.filter(inv => 
+                  inv.parameter?.trim() || inv.result?.trim() || inv.unit?.trim()
+                );
+                return [...nonEmpty, ...newInvestigations];
+              });
+              
+              // Auto-open investigations section
+              setOpenSubSections(prev => {
+                const next = new Set(prev);
+                next.add('investigations');
+                return next;
+              });
+              
+              message.success(`${newInvestigations.length} investigations loaded from EHR`);
+              
+              // Clear the stored data
+              localStorage.removeItem('pendingInvestigations');
+            }
+          } else {
+            // Clear expired/mismatched data
+            localStorage.removeItem('pendingInvestigations');
+          }
+        }
+      } catch (error) {
+        console.error('Error loading pending investigations:', error);
+        localStorage.removeItem('pendingInvestigations');
+      }
+    }
+  }, [patient?.id]);
+
   const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
   const [investigationOptions, setInvestigationOptions] = useState([]);
 
@@ -2169,7 +2224,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           console.info('[Draft] hydrateFromDraft -> using legacy key \'investigations\'');
         }
         const restored = invArray.map(item => ({
-          id: Date.now() + Math.random(),
+          id: generateId(),
           parameter: item.parameter || '',
           result: item.result || '',
           unit: item.unit || '',
@@ -2178,7 +2233,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           backendId: null
         }));
         restored.push({
-          id: Date.now() + Math.random(),
+          id: generateId(),
           parameter: '',
           result: '',
           unit: '',
@@ -2881,14 +2936,14 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       const formattedMostUsed = selectedMedicalHistoryMostUsed.map(item => {
         if (typeof item === 'object' && item !== null) {
           return {
-            id: item.id || `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            id: item.id || generateId(),
             label: item.label || item.name || 'Unknown',
             category_id: item.category_id || item.categoryId || null
           };
         }
 
         return {
-          id: `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          id: generateId(),
           label: item,
           category_id: null
         };
@@ -3080,10 +3135,33 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         }
       }
       
-      setTimeout(() => {
+      if (navigationTimeoutRef.current) clearTimeout(navigationTimeoutRef.current);
+      navigationTimeoutRef.current = setTimeout(() => {
         toggleSubSection('complaints');
         complaintsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
+    }
+    
+    // Auto-navigate to next available accordion when closing investigations
+    if (sectionName === 'investigations') {
+      // Determine next available section based on EMR settings
+      const nextSections = [
+        { id: 'follow-up-date', ref: followUpDateRef, setting: 'next_follow_up' },
+        { id: 'medicines', ref: medicinesRef, setting: 'medicines' },
+        { id: 'advice', ref: adviceRef, setting: 'advice' },
+        { id: 'diagnostic-tests', ref: diagnosticTestsRef, setting: 'diagnostics_tests' }
+      ];
+      
+      // Find first available section that is enabled in settings
+      const nextSection = nextSections.find(s => getEmrSetting(s.setting, 'show'));
+      
+      if (nextSection && nextSection.ref.current) {
+        if (navigationTimeoutRef.current) clearTimeout(navigationTimeoutRef.current);
+        navigationTimeoutRef.current = setTimeout(() => {
+          toggleSubSection(nextSection.id);
+          nextSection.ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      }
     }
     
     setOpenSubSections((prev) => {
@@ -4402,7 +4480,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
 
     if (investigations.length === 0 || !hasEmptyRow) {
       const newInvestigation = {
-        id: Date.now() + Math.random(),
+        id: generateId(),
         parameter: '',
         result: '',
         unit: '',
@@ -4501,7 +4579,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       const res = await axios.get(`/apiV1/patient/${patient.id}/investigations/`);
       if (res?.data && Array.isArray(res.data)) {
         const mappedInvestigations = res.data.map(inv => ({
-          id: inv.id || Date.now() + Math.random(),
+          id: inv.id || generateId(),
           parameter: inv.parameter || '',
           result: inv.result || '',
           unit: inv.unit || '',
@@ -4510,7 +4588,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           isNewParameter: false,
         }));
         setInvestigations(mappedInvestigations.length > 0 ? mappedInvestigations : [{
-          id: Date.now(),
+          id: generateId(),
           parameter: '',
           result: '',
           unit: '',
@@ -5010,7 +5088,7 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
 
     if (Array.isArray(presData?.investigations)) {
       const investigationRows = presData.investigations.map(inv => ({
-        id: Date.now() + Math.random(),
+        id: generateId(),
         parameter: inv.parameter || '',
         result: inv.result || '',
         unit: inv.unit || '',
@@ -5019,7 +5097,7 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
         backendId: null
       }));
       investigationRows.push({
-        id: Date.now() + Math.random(),
+        id: generateId(),
         parameter: '',
         result: '',
         unit: '',
@@ -5260,7 +5338,7 @@ const loadLastCaseData = useCallback(async () => {
 
       if (emptyRows.length === 0) {
         const newInvestigation = {
-          id: Date.now() + Math.random(),
+          id: generateId(),
           parameter: '',
           result: '',
           unit: '',
@@ -5288,8 +5366,12 @@ const loadLastCaseData = useCallback(async () => {
   const handleInvestigationEnterKey = useCallback((currentId) => {
     const currentInvestigation = investigations.find(inv => inv.id === currentId);
 
+    // Always add a new row when clicking the add button, regardless of current row state
+    setTimeout(() => ensureEmptyRow(), 100);
+    
+    // Show success message if parameter exists
     if (currentInvestigation && currentInvestigation.parameter && currentInvestigation.parameter.trim()) {
-      setTimeout(() => ensureEmptyRow(), 100);
+      message.success('New investigation row added');
     }
   }, [investigations, ensureEmptyRow]);
 
@@ -5316,8 +5398,10 @@ const loadLastCaseData = useCallback(async () => {
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
       if (prev.length <= 1) {
+        // Clear the last row instead of removing it
+        message.info('Investigation cleared');
         return [{
-          id: Date.now(),
+          id: generateId(),
           parameter: '',
           result: '',
           unit: '',
@@ -5326,6 +5410,7 @@ const loadLastCaseData = useCallback(async () => {
           backendId: null
         }];
       }
+      message.success('Investigation removed');
       return prev.filter(inv => inv.id !== id);
     });
   }, []);
@@ -5419,18 +5504,24 @@ const loadLastCaseData = useCallback(async () => {
             />
           </div>
           <div className="investigation-actions">
-            <button
-              className="investigation-delete-btn"
-              onClick={() => removeInvestigation(investigation.id)}
-            >
-              <DeleteOutlined />
-            </button>
-            <button
-              className="investigation-add-btn"
-              onClick={() => handleInvestigationEnterKey(investigation.id)}
-            >
-              <PlusOutlined />
-            </button>
+            <Tooltip title="Remove this investigation">
+              <button
+                className="investigation-delete-btn"
+                onClick={() => removeInvestigation(investigation.id)}
+                aria-label="Remove investigation"
+              >
+                <DeleteOutlined />
+              </button>
+            </Tooltip>
+            <Tooltip title="Add new investigation row">
+              <button
+                className="investigation-add-btn"
+                onClick={() => handleInvestigationEnterKey(investigation.id)}
+                aria-label="Add investigation row"
+              >
+                <PlusOutlined />
+              </button>
+            </Tooltip>
           </div>
         </div>
       );
@@ -5847,6 +5938,7 @@ const loadLastCaseData = useCallback(async () => {
   // Auto-save vitals with debounce (100ms) - prevents data loss on refresh
   const vitalSaveDebounceRef = useRef(null);
   const lastSavedVitalsRef = useRef(null);
+  const navigationTimeoutRef = useRef(null);
 
   useEffect(() => {
     if (!patient?.id) return;
@@ -5881,6 +5973,9 @@ const loadLastCaseData = useCallback(async () => {
     return () => {
       if (vitalSaveDebounceRef.current) {
         clearTimeout(vitalSaveDebounceRef.current);
+      }
+      if (navigationTimeoutRef.current) {
+        clearTimeout(navigationTimeoutRef.current);
       }
     };
   }, [vitalSign, patient?.id, _savePatientVitals]);
@@ -8516,6 +8611,7 @@ const handleMedicineSearch = async (searchTerm) => {
                 {getEmrSetting('diagnostics', 'show') && (
                   <div id="investigations" ref={investigationsRef} className="section-container section-container-compact section-container-with-title">
                     <h4 className="section-title section-title-sub">Investigation</h4>
+                    
                     <EMRInvestigationAccordion
                       isOpen={openSubSections.has("investigations")}
                       onToggle={() => toggleSubSection('investigations')}
@@ -8523,7 +8619,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       investigations={investigations}
                       onClearAll={() => {
                         setInvestigations([{
-                          id: Date.now(),
+                          id: generateId(),
                           parameter: '',
                           result: '',
                           unit: '',

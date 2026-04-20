@@ -5,7 +5,6 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
-  CalendarOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -23,7 +22,6 @@ const EMRInvestigationAccordion = forwardRef(({
   onSearchSubmit,
   onPastInvestigations,
   onCreateGroup,
-  onSettingsClick,
   selectedGroup,
   onGroupChange,
   groupOptions,
@@ -54,14 +52,6 @@ const EMRInvestigationAccordion = forwardRef(({
         placeholder="Select Group"
         className="investigation-group-dropdown"
       />
-      <Button
-        className="investigation-calendar-btn"
-        shape="circle"
-        onClick={onSettingsClick}
-        aria-label="Calendar"
-      >
-        <CalendarOutlined />
-      </Button>
     </>
   ) : null;
 
@@ -171,7 +161,6 @@ EMRInvestigationAccordion.propTypes = {
   onSearchSubmit: PropTypes.func,
   onPastInvestigations: PropTypes.func,
   onCreateGroup: PropTypes.func,
-  onSettingsClick: PropTypes.func,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,

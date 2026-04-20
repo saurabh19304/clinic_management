@@ -48,6 +48,7 @@ import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
 import FileUploadModal from "./FileUploadModal";
+import ReportReader from "../../component/ReportReader";
 import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
@@ -1230,6 +1231,24 @@ function PatientDetails({
                 <Empty className="mt-2" description="No files" />
               )}
             </div>
+            
+            {/* Report Reader for Lab Report Extraction */}
+            {details?.patient && (
+              <div className="report-reader-section" style={{ padding: '10px', borderTop: '1px solid #e8e8e8' }}>
+                <ReportReader
+                  patientId={details?.patient}
+                  onSaveToInvestigations={(extractedData) => {
+                    // Store extracted data in localStorage for use in prescription model
+                    localStorage.setItem('pendingInvestigations', JSON.stringify({
+                      patientId: details?.patient,
+                      data: extractedData,
+                      timestamp: Date.now()
+                    }));
+                    message.success(`${extractedData.length} investigations extracted and ready for prescription`);
+                  }}
+                />
+              </div>
+            )}
           </div>
           <div className="w-100 details_card  th-br-8 mt-3 ">
             <div className="d-flex justify-content-between align-items-center  p-2">
