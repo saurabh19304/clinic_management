@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
+import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
-import { Avatar, Button, Form, Input, Modal, Select, Space, Spin, Tag } from "antd";
+import { Avatar, Button, Form, Input, Modal, Select, Space, Spin, Tag, Tooltip } from "antd";
 import {
   HeatMapOutlined,
   LeftOutlined,
@@ -11,6 +12,8 @@ import {
   SaveOutlined,
   TranslationOutlined,
   YoutubeFilled,
+  MobileOutlined,
+  DesktopOutlined,
 } from "@ant-design/icons";
 import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import { useForm } from "antd/es/form/Form";
@@ -58,6 +61,42 @@ function PrescriptionViewStep({
   const { settings: config } = dataValue?.dataState;
   const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
   const [isTranslating, setIsTranslating] = useState(false);
+  
+  // Cache localStorage preference check to avoid reading on every resize
+  const hasViewPreferenceRef = useRef(
+    typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
+  );
+  
+  // Canvas view state - auto-enable on mobile/tablet (< 1024px)
+  const [useCanvasView, setUseCanvasView] = useState(() => 
+    typeof window !== 'undefined' && window.innerWidth < 1024
+  );
+  const [isMobile, setIsMobile] = useState(() => 
+    typeof window !== 'undefined' && window.innerWidth < 768
+  );
+  const [isTablet, setIsTablet] = useState(() => 
+    typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
+  );
+
+  // Handle window resize for responsive view switching
+  useEffect(() => {
+    const handleResize = () => {
+      const width = window.innerWidth;
+      const mobile = width < 768;
+      const tablet = width >= 768 && width < 1024;
+      setIsMobile(mobile);
+      setIsTablet(tablet);
+      
+      // Auto-switch to canvas on mobile/tablet, keep HTML on desktop
+      // Only auto-switch if user hasn't manually toggled
+      if (!hasViewPreferenceRef.current) {
+        setUseCanvasView(mobile || tablet);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   useEffect(() => {
     if (config?.language) setPreviewLanguage(config.language);
@@ -193,6 +232,15 @@ function PrescriptionViewStep({
       payload: { key: 'settings', value: updatedSettings },
     });
   }, [config, dataValue]);
+
+  const toggleCanvasView = () => {
+    const newValue = !useCanvasView;
+    setUseCanvasView(newValue);
+    // Store preference so auto-switch doesn't override it
+    localStorage.setItem('prescriptionViewPreference', newValue ? 'canvas' : 'html');
+    // Update ref so resize handler respects the new preference
+    hasViewPreferenceRef.current = true;
+  };
   return (
     <>
       <div className="d-flex justify-content-between align-items-center px-2 py-1">
@@ -223,6 +271,20 @@ function PrescriptionViewStep({
             popupMatchSelectWidth={false}
           />
           {isTranslating && <Spin size="small" />}
+          
+          {/* View toggle for mobile/tablet */}
+          {(isMobile || isTablet) && (
+            <Tooltip title={useCanvasView ? 'Switch to HTML view' : 'Switch to Canvas view (optimized for mobile)'}>
+              <Button
+                size="small"
+                icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
+                onClick={toggleCanvasView}
+                type={useCanvasView ? 'primary' : 'default'}
+              >
+                {useCanvasView ? 'HTML' : 'Canvas'}
+              </Button>
+            </Tooltip>
+          )}
         </Space>
 
         <Space className="">
@@ -247,54 +309,86 @@ function PrescriptionViewStep({
       </div>
       <div className="row px-3">
         <div className="col-md-8 p-2">
-          <div
-            className="th-br-8 card th-hidden-scrollbar shadow-sm"
-            style={{ maxHeight: "77vh", overflowY: "scroll" }}
-          >
-            <PrescriptionPreview
-              appointment_number={appointment_number}
-              patient={patient}
+          {useCanvasView ? (
+            // Canvas view for mobile/tablet
+            <PrescriptionCanvasView
               doctor={doctor}
+              patient={patient}
+              appointment_number={appointment_number}
+              date={date}
               vitalSigns={vitalSigns}
+              symptoms={translatedData.symptoms}
+              findings={translatedData.findings}
+              observations={translatedData.observations}
               diagnosis={translatedData.diagnosis}
               summary={translatedData.summary}
               prescription={translatedData.prescription}
-              medicinalNote={medicinalNote}
-              clinicDetails={clinicDetails}
+              advice={translatedData.advice?.filter((each) => each?.length > 0)}
               instruction={translatedData.instruction?.filter(
                 (each) => each?.length > 0
               )}
+              revisit={revisit}
               tests={tests}
               investigations={investigations}
-              findings={translatedData.findings}
-              observations={translatedData.observations}
-              symptoms={translatedData.symptoms}
-              revisit={revisit}
-              advice={translatedData.advice?.filter((each) => each?.length > 0)}
-              date={date}
-              {...settings}
               followupNote={followupNote}
+              clinicDetails={clinicDetails}
+              medicinalNote={medicinalNote}
+              onClose={editAgain}
+            />
+          ) : (
+            // Standard HTML view
+            <div
+              className="th-br-8 card th-hidden-scrollbar shadow-sm"
+              style={{ maxHeight: "77vh", overflowY: "scroll" }}
+            >
+              <PrescriptionPreview
+                appointment_number={appointment_number}
+                patient={patient}
+                doctor={doctor}
+                vitalSigns={vitalSigns}
+                diagnosis={translatedData.diagnosis}
+                summary={translatedData.summary}
+                prescription={translatedData.prescription}
+                medicinalNote={medicinalNote}
+                clinicDetails={clinicDetails}
+                instruction={translatedData.instruction?.filter(
+                  (each) => each?.length > 0
+                )}
+                tests={tests}
+                investigations={investigations}
+                findings={translatedData.findings}
+                observations={translatedData.observations}
+                symptoms={translatedData.symptoms}
+                revisit={revisit}
+                advice={translatedData.advice?.filter((each) => each?.length > 0)}
+                date={date}
+                {...settings}
+                followupNote={followupNote}
+              />
+            </div>
+          )}
+        </div>
+        {/* Hide DoctorReferral on mobile when using Canvas view */}
+        {!(useCanvasView && isMobile) && (
+          <div className="p-2 col-md-4">
+            <DoctorReferral
+              doctorName={`Dr. ${[
+                doctor?.first_name || "",
+                doctor?.middle_name || "",
+                doctor?.last_name || "",
+              ]
+                .filter(Boolean)
+                .join(" ")}`}
+              patientName={[
+                patient?.first_name ?? "",
+                patient?.middle_name ?? "",
+                patient?.last_name ?? "",
+              ]?.join(" ")}
+              selectedCard={referredDoctor}
+              setSelectedCard={setReferredDoctor}
             />
           </div>
-        </div>
-        <div className="p-2 col-md-4">
-          <DoctorReferral
-            doctorName={`Dr. ${[
-              doctor?.first_name || "",
-              doctor?.middle_name || "",
-              doctor?.last_name || "",
-            ]
-              .filter(Boolean)
-              .join(" ")}`}
-            patientName={[
-              patient?.first_name ?? "",
-              patient?.middle_name ?? "",
-              patient?.last_name ?? "",
-            ]?.join(" ")}
-            selectedCard={referredDoctor}
-            setSelectedCard={setReferredDoctor}
-          />
-        </div>
+        )}
       </div>
       <Modal
         open={nameModal}

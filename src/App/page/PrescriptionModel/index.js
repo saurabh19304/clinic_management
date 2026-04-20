@@ -1149,16 +1149,31 @@ const [, setLoadingLastCase] = useState(false);
   const [summaryTagList, setSummaryTagList] = useState([]);
   const [summaryFile, setSummaryFile] = useState([]);
 
+  // Ref to track if extracted_text has been processed to prevent navigation loops
+  const extractedTextProcessedRef = useRef(false);
+
   useEffect(() => {
-    if (location?.state?.extracted_text) {
+    const extractedText = location?.state?.extracted_text;
+    if (extractedText && !extractedTextProcessedRef.current) {
+      extractedTextProcessedRef.current = true;
+      
       setSummaries((prev) => {
-        if (!prev.includes(location.state.extracted_text)) {
-          return [...prev, location.state.extracted_text];
+        if (!prev.includes(extractedText)) {
+          message.success("Handwritten text digitized successfully!");
+          return [...prev, extractedText];
         }
         return prev;
       });
+
+      // Clear the extracted_text from state to prevent re-processing on refresh
+      // Use a stable snapshot of state to avoid dependency on location.state
+      const currentState = { ...location.state, extracted_text: undefined };
+      navigate(location.pathname, {
+        replace: true,
+        state: currentState
+      });
     }
-  }, [location?.state?.extracted_text]);
+  }, [location?.state?.extracted_text, navigate, location.pathname]);
 
   const [findingsField, _setFindingsField] = useState("");
   const [findings, setFindings] = useState([]);
