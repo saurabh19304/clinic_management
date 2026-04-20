@@ -1,44 +1,70 @@
-import { Card, Col, Row, Typography, Button, Switch, Space, Badge, Avatar, Modal } from "antd";
-import React, { useEffect, useState } from "react";
-import axios from "axios";
-import { useData } from "../../../context/data-context";
-import { useSubscriptionData } from "../../../context/subscription-data-context";
-import ClinicCardBg from "../../assest/images/dashboard/cliniic_card_background.svg";
-import ClinicCardArrow from "../../assest/images/dashboard/clinic_card_arrow.svg";
-import ClinicCardClinicIcon from "../../assest/images/dashboard/clinic_card_clinic_icon.svg";
-import ShortcutCreateEqueue from "../../assest/images/dashboard/shortcuts-create-equeue.svg";
-import ShortcutTv from "../../assest/images/dashboard/shortcuts-tv.svg";
+import {
+  Card,
+  Col,
+  Row,
+  Typography,
+  Button,
+  Switch,
+  Space,
+  Badge,
+  Avatar,
+  Modal,
+} from 'antd';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { useData } from '../../../context/data-context';
+import { useSubscriptionData } from '../../../context/subscription-data-context';
+import ClinicCardBg from '../../assest/images/dashboard/cliniic_card_background.svg';
+import ClinicCardArrow from '../../assest/images/dashboard/clinic_card_arrow.svg';
+import ClinicCardClinicIcon from '../../assest/images/dashboard/clinic_card_clinic_icon.svg';
+import ShortcutCreateEqueue from '../../assest/images/dashboard/shortcuts-create-equeue.svg';
+import ShortcutTv from '../../assest/images/dashboard/shortcuts-tv.svg';
 import ShortcutDevices from '../../assest/images/dashboard/devices.svg';
-import ShortcutsOpdRegister from "../../assest/images/dashboard/shortcuts-opd-register.svg";
-import ShortcutAnatomy from "../../assest/images/dashboard/shortcuts-anatomy.svg";
-import ShortcutManageEqueue from "../../assest/images/dashboard/shortcuts-manage-equeue.svg";
-import TransactionIcon from "../../assest/images/dashboard/transaction-icon.svg";
-import "./index.css";
-import { useNavigate } from "react-router-dom";
-import PerformanceCard from "./PerformanceCard";
-import OPDCard from "./OPDCard";
-import ReceptionCard from "./ReceptionCard";
-import TransactionsCard from "./TransactionsCard";
-import AddHealthcareProfessionalsCard from "./AddHealthcareProfessionalsCard";
-import SoftwareLinkageCard from "./SoftwareLinkageCard";
-import HPIDCreationCard from "./HPIDCreationCard";
-import ManagedFacilitiesCard from "./ManagedFacilitiesCard";
-import TransferFacilityCard from "./TransferFacilityCard";
-import TransferRequestsCard from "./TransferRequestsCard";
-import RoleManagementCard from "./RoleManagementCard";
-import Features from "./Extras/Features";
-import Videos from "./Extras/Videos";
-import WhatsNew from "./Extras/WhatsNew";
-import SubscriptionCard from "./SubscriptionCard";
-import AnatomyDrawer from "../../component/AnatomyDrawer";
-import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
-import _ from "lodash";
-import EqueueTvModal from "../../component/EqueueTvModal";
-import { getCurrentManagerSession, getTransferEligibleManagers, getTransferRequestsForManager, setCurrentManagerSession } from "./nhprWorkflowStore";
-import { Crown, Zap, Flame, Sparkles, Star, Calendar, Settings, Moon, Sun } from "lucide-react";
+import ShortcutsOpdRegister from '../../assest/images/dashboard/shortcuts-opd-register.svg';
+import ShortcutAnatomy from '../../assest/images/dashboard/shortcuts-anatomy.svg';
+import ShortcutManageEqueue from '../../assest/images/dashboard/shortcuts-manage-equeue.svg';
+import TransactionIcon from '../../assest/images/dashboard/transaction-icon.svg';
+import './index.css';
+import { useNavigate } from 'react-router-dom';
+import PerformanceCard from './PerformanceCard';
+import OPDCard from './OPDCard';
+import ReceptionCard from './ReceptionCard';
+import TransactionsCard from './TransactionsCard';
+import AddHealthcareProfessionalsCard from './AddHealthcareProfessionalsCard';
+import SoftwareLinkageCard from './SoftwareLinkageCard';
+import HPIDCreationCard from './HPIDCreationCard';
+import ManagedFacilitiesCard from './ManagedFacilitiesCard';
+import TransferFacilityCard from './TransferFacilityCard';
+import TransferRequestsCard from './TransferRequestsCard';
+import RoleManagementCard from './RoleManagementCard';
+import Features from './Extras/Features';
+import Videos from './Extras/Videos';
+import WhatsNew from './Extras/WhatsNew';
+import SubscriptionCard from './SubscriptionCard';
+import AnatomyDrawer from '../../component/AnatomyDrawer';
+import ExplicitEqueueModal from '../../component/ExplicitEqueueModal';
+import _ from 'lodash';
+import EqueueTvModal from '../../component/EqueueTvModal';
+import {
+  getCurrentManagerSession,
+  getTransferEligibleManagers,
+  getTransferRequestsForManager,
+  setCurrentManagerSession,
+} from './nhprWorkflowStore';
+import {
+  Crown,
+  Zap,
+  Flame,
+  Sparkles,
+  Star,
+  Calendar,
+  Settings,
+  Moon,
+  Sun,
+} from 'lucide-react';
 
 const buildFacilityOptions = (selectedBranchDetails) => {
-  const storedUser = JSON.parse(localStorage.getItem("user") || "null");
+  const storedUser = JSON.parse(localStorage.getItem('user') || 'null');
   const candidateCollections = [
     storedUser?.branches,
     storedUser?.branch_list,
@@ -52,120 +78,121 @@ const buildFacilityOptions = (selectedBranchDetails) => {
 
   const facilityMap = new Map();
 
-  candidateCollections.flat().filter(Boolean).forEach((facility) => {
-    const value = facility?.id ?? facility?.branch ?? facility?.value;
-    const label =
-      facility?.establishment_name ??
-      facility?.name ??
-      facility?.branch_name ??
-      facility?.label;
+  candidateCollections
+    .flat()
+    .filter(Boolean)
+    .forEach((facility) => {
+      const value = facility?.id ?? facility?.branch ?? facility?.value;
+      const label =
+        facility?.establishment_name ??
+        facility?.name ??
+        facility?.branch_name ??
+        facility?.label;
 
-    if (!value || !label || facilityMap.has(String(value))) {
-      return;
-    }
+      if (!value || !label || facilityMap.has(String(value))) {
+        return;
+      }
 
-    facilityMap.set(String(value), {
-      value: String(value),
-      label,
+      facilityMap.set(String(value), {
+        value: String(value),
+        label,
+      });
     });
-  });
 
   if (facilityMap.size === 0) {
-    facilityMap.set("default-facility", {
-      value: "default-facility",
-      label: selectedBranchDetails?.establishment_name || "Krishana Clinic",
+    facilityMap.set('default-facility', {
+      value: 'default-facility',
+      label: selectedBranchDetails?.establishment_name || 'Krishana Clinic',
     });
   }
 
   return Array.from(facilityMap.values());
 };
 
-
 const festivalThemes = [
   {
-    name: "normal",
-    displayName: "Standard",
+    name: 'normal',
+    displayName: 'Standard',
     colors: {
-      primary: "#01549A",
-      secondary: "#10b981",
-      accent: "#8b5cf6",
-      gradient: "linear-gradient(135deg, #01549A 0%, #10b981 100%)",
-      lightGradient: "linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%)",
-      cardBg: "#ffffff",
-      text: "#1f2937",
+      primary: '#01549A',
+      secondary: '#10b981',
+      accent: '#8b5cf6',
+      gradient: 'linear-gradient(135deg, #01549A 0%, #10b981 100%)',
+      lightGradient: 'linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%)',
+      cardBg: '#ffffff',
+      text: '#1f2937',
     },
-    icon: <Sun className="w-5 h-5" />,
-    greeting: "Welcome to your clinic dashboard",
-    decorations: []
+    icon: <Sun className='w-5 h-5' />,
+    greeting: 'Welcome to your clinic dashboard',
+    decorations: [],
   },
   {
-    name: "ganpati",
-    displayName: "Ganpati",
+    name: 'ganpati',
+    displayName: 'Ganpati',
     colors: {
-      primary: "#ff6b35",
-      secondary: "#ffd700",
-      accent: "#ff6b35",
-      gradient: "linear-gradient(135deg, #ff6b35 0%, #ffd700 100%)",
-      lightGradient: "linear-gradient(135deg, #fff5eb 0%, #fefce8 100%)",
-      cardBg: "#fffaf0",
-      text: "#78350f",
+      primary: '#ff6b35',
+      secondary: '#ffd700',
+      accent: '#ff6b35',
+      gradient: 'linear-gradient(135deg, #ff6b35 0%, #ffd700 100%)',
+      lightGradient: 'linear-gradient(135deg, #fff5eb 0%, #fefce8 100%)',
+      cardBg: '#fffaf0',
+      text: '#78350f',
     },
-    icon: <Crown className="w-5 h-5" />,
-    greeting: "Ganpati Bappa Morya! 🐘",
+    icon: <Crown className='w-5 h-5' />,
+    greeting: 'Ganpati Bappa Morya! 🐘',
     decorations: [
-      { type: "element", name: "ganpatiIdol", position: "top-right" },
-      { type: "pattern", name: "modak", intensity: "medium" }
-    ]
+      { type: 'element', name: 'ganpatiIdol', position: 'top-right' },
+      { type: 'pattern', name: 'modak', intensity: 'medium' },
+    ],
   },
   {
-    name: "dasera",
-    displayName: "Dasera",
+    name: 'dasera',
+    displayName: 'Dasera',
     colors: {
-      primary: "#dc2626",
-      secondary: "#fbbf24",
-      accent: "#dc2626",
-      gradient: "linear-gradient(135deg, #dc2626 0%, #fbbf24 100%)",
-      lightGradient: "linear-gradient(135deg, #fef2f2 0%, #fefce8 100%)",
-      cardBg: "#fef2f2",
-      text: "#7f1d1d",
+      primary: '#dc2626',
+      secondary: '#fbbf24',
+      accent: '#dc2626',
+      gradient: 'linear-gradient(135deg, #dc2626 0%, #fbbf24 100%)',
+      lightGradient: 'linear-gradient(135deg, #fef2f2 0%, #fefce8 100%)',
+      cardBg: '#fef2f2',
+      text: '#7f1d1d',
     },
-    icon: <Zap className="w-5 h-5" />,
-    greeting: "Victory of Good over Evil! 🏹",
+    icon: <Zap className='w-5 h-5' />,
+    greeting: 'Victory of Good over Evil! 🏹',
     decorations: [
-      { type: "element", name: "bowArrow", position: "top-left" },
-      { type: "pattern", name: "fort", intensity: "low" }
-    ]
+      { type: 'element', name: 'bowArrow', position: 'top-left' },
+      { type: 'pattern', name: 'fort', intensity: 'low' },
+    ],
   },
   {
-    name: "diwali",
-    displayName: "Diwali",
+    name: 'diwali',
+    displayName: 'Diwali',
     colors: {
-      primary: "#ea580c",
-      secondary: "#f59e0b",
-      accent: "#ea580c",
-      gradient: "linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)",
-      lightGradient: "linear-gradient(135deg, #fff7ed 0%, #fefce8 100%)",
-      cardBg: "#fffbeb",
-      text: "#78350f",
+      primary: '#ea580c',
+      secondary: '#f59e0b',
+      accent: '#ea580c',
+      gradient: 'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)',
+      lightGradient: 'linear-gradient(135deg, #fff7ed 0%, #fefce8 100%)',
+      cardBg: '#fffbeb',
+      text: '#78350f',
     },
-    icon: <Flame className="w-5 h-5 diya-icon" />,
-    greeting: "Happy Diwali! ✨",
+    icon: <Flame className='w-5 h-5 diya-icon' />,
+    greeting: 'Happy Diwali! ✨',
     decorations: [
-      { type: "element", name: "diya", position: "bottom-right" },
-      { type: "pattern", name: "rangoli", intensity: "high" },
-      { type: "animation", name: "fireworks", frequency: "medium" }
-    ]
-  }
+      { type: 'element', name: 'diya', position: 'bottom-right' },
+      { type: 'pattern', name: 'rangoli', intensity: 'high' },
+      { type: 'animation', name: 'fireworks', frequency: 'medium' },
+    ],
+  },
 ];
-
 
 const getThemeByFestivalName = (festivalName) => {
   if (!festivalName) return festivalThemes[0]; // Return normal theme if no festival name
-  
-  const theme = festivalThemes.find(t => 
-    t.name.toLowerCase() === festivalName.toLowerCase()
+
+  const theme = festivalThemes.find(
+    (t) => t.name.toLowerCase() === festivalName.toLowerCase(),
   );
-  
+
   return theme || festivalThemes[0]; // Return found theme or normal theme as fallback
 };
 
@@ -187,33 +214,38 @@ const NewDashboard2 = () => {
   const [festivalLoading, setFestivalLoading] = useState(true);
   const [showAddProfessional, setShowAddProfessional] = useState(false);
   const [showSoftwareLinkage, setShowSoftwareLinkage] = useState(false);
-  const [currentManager, setCurrentManager] = useState(getCurrentManagerSession());
-  const [managerOptions, setManagerOptions] = useState(getTransferEligibleManagers());
-  const [pendingRequests, setPendingRequests] = useState(
-    getTransferRequestsForManager(getCurrentManagerSession()?.hpid)
+  const [currentManager, setCurrentManager] = useState(
+    getCurrentManagerSession(),
   );
-  
+  const [managerOptions, setManagerOptions] = useState(
+    getTransferEligibleManagers(),
+  );
+  const [pendingRequests, setPendingRequests] = useState(
+    getTransferRequestsForManager(getCurrentManagerSession()?.hpid),
+  );
 
   useEffect(() => {
     const fetchFestivalData = async () => {
       try {
         setFestivalLoading(true);
-        const response = await axios.get("/apiV1/festival/");
+        const response = await axios.get('/apiV1/festival/');
         setFestivalData(response.data);
-        
 
         if (response.data.is_festival && response.data.festival_name) {
-          const festivalTheme = getThemeByFestivalName(response.data.festival_name);
-          const themeIndex = festivalThemes.findIndex(t => t.name === festivalTheme.name);
+          const festivalTheme = getThemeByFestivalName(
+            response.data.festival_name,
+          );
+          const themeIndex = festivalThemes.findIndex(
+            (t) => t.name === festivalTheme.name,
+          );
           setCurrentTheme(themeIndex >= 0 ? themeIndex : 0);
           setFestivalMode(true);
         } else {
-
           setCurrentTheme(0); // normal theme index
           setFestivalMode(false);
         }
       } catch (error) {
-        console.error("Error fetching festival data:", error);
+        console.error('Error fetching festival data:', error);
 
         setCurrentTheme(0);
         setFestivalMode(false);
@@ -226,43 +258,44 @@ const NewDashboard2 = () => {
   }, []);
 
   const theme = festivalThemes[currentTheme];
-  const isFestivalTheme = theme.name !== "normal" && festivalMode;
-  const facilityName = selectedBranchDetails?.establishment_name || "Krishana Clinic";
+  const isFestivalTheme = theme.name !== 'normal' && festivalMode;
+  const facilityName =
+    selectedBranchDetails?.establishment_name || 'Krishana Clinic';
   const facilityOptions = buildFacilityOptions(selectedBranchDetails);
   const pendingRequestCount = pendingRequests.filter(
-    (request) => request.status === "Pending"
+    (request) => request.status === 'Pending',
   ).length;
 
   const shortcutItems = [
+    // {
+    //   title: "Create eQueue",
+    //   icon: ShortcutCreateEqueue,
+    //   onClick: () => {
+    //     setShowEqueueModal(true);
+    //   },
+    //   openInNewTab: false,
+    // },
+    // {
+    //   title: "eQueue TV",
+    //   icon: ShortcutTv,
+    //   onClick: () => {
+    //     setShowEqueueTvModal(true);
+    //   },
+    // },
     {
-      title: "Create eQueue",
-      icon: ShortcutCreateEqueue,
-      onClick: () => {
-        setShowEqueueModal(true);
-      },
-      openInNewTab: false,
-    },
-    {
-      title: "eQueue TV",
-      icon: ShortcutTv,
-      onClick: () => {
-        setShowEqueueTvModal(true);
-      },
-    },
-    {
-      title: "Manage Devices",
+      title: 'Manage Devices',
       icon: ShortcutDevices,
       link: `/manage-devices`,
       openInNewTab: false,
     },
     {
-      title: "OPD Register",
+      title: 'OPD Register',
       icon: ShortcutsOpdRegister,
       link: `/opd-register`,
       openInNewTab: false,
     },
     {
-      title: "Human Anatomy and Physiology (HAP)",
+      title: 'Human Anatomy and Physiology (HAP)',
       icon: ShortcutAnatomy,
       onClick: () => {
         setShowAnatomyDrawer(true);
@@ -270,19 +303,19 @@ const NewDashboard2 = () => {
       openInNewTab: false,
     },
     {
-      title: "Manage eQueue",
+      title: 'Manage eQueue',
       icon: ShortcutManageEqueue,
       link: `/equeue`,
       openInNewTab: false,
     },
     {
-      title: "Office",
+      title: 'Office',
       icon: ShortcutTv,
       link: `/manage-office`,
       openInNewTab: false,
     },
     {
-      title: "Transaction History",
+      title: 'Transaction History',
       icon: TransactionIcon,
       link: `/billing`,
       openInNewTab: false,
@@ -305,8 +338,9 @@ const NewDashboard2 = () => {
     };
 
     syncManagerContext();
-    window.addEventListener("nhpr-storage-updated", syncManagerContext);
-    return () => window.removeEventListener("nhpr-storage-updated", syncManagerContext);
+    window.addEventListener('nhpr-storage-updated', syncManagerContext);
+    return () =>
+      window.removeEventListener('nhpr-storage-updated', syncManagerContext);
   }, []);
 
   const fetchDashboardData = (params = {}) => {
@@ -317,7 +351,7 @@ const NewDashboard2 = () => {
         setDashboardData(res.data);
         let groupedLinks = _.groupBy(
           res?.data?.dashboard_links,
-          (e) => e?.type
+          (e) => e?.type,
         );
         setDashboardLinks(groupedLinks);
       })
@@ -325,26 +359,28 @@ const NewDashboard2 = () => {
       .finally(() => setLoading(false));
   };
 
-
   const renderDecorations = () => {
     if (!isFestivalTheme || !festivalMode) return null;
-    
+
     return (
-      <div className="festival-decorations">
+      <div className='festival-decorations'>
         {theme.decorations.map((decoration, index) => {
-          if (decoration.type === "element") {
+          if (decoration.type === 'element') {
             return (
-              <div key={index} className={`decoration ${decoration.name} ${decoration.position}`}>
-                {decoration.name === "diya" && (
-                  <div className="diya">
-                    <div className="flame"></div>
+              <div
+                key={index}
+                className={`decoration ${decoration.name} ${decoration.position}`}
+              >
+                {decoration.name === 'diya' && (
+                  <div className='diya'>
+                    <div className='flame'></div>
                   </div>
                 )}
-                {decoration.name === "ganpatiIdol" && (
-                  <div className="ganpati-idol">🐘</div>
+                {decoration.name === 'ganpatiIdol' && (
+                  <div className='ganpati-idol'>🐘</div>
                 )}
-                {decoration.name === "bowArrow" && (
-                  <div className="bow-arrow">🏹</div>
+                {decoration.name === 'bowArrow' && (
+                  <div className='bow-arrow'>🏹</div>
                 )}
               </div>
             );
@@ -355,49 +391,50 @@ const NewDashboard2 = () => {
     );
   };
 
-
   if (festivalLoading) {
     return (
-      <div className="festival-dashboard-container loading">
-        <div className="loading-spinner">Loading...</div>
+      <div className='festival-dashboard-container loading'>
+        <div className='loading-spinner'>Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className={`festival-dashboard-container ${isFestivalTheme ? 'festival-active' : ''}`}>
+    <div
+      className={`festival-dashboard-container ${isFestivalTheme ? 'festival-active' : ''}`}
+    >
       {}
       {renderDecorations()}
-      
+
       {}
-      <div className="festival-header">
-        <div className="header-content">
-          <div className="clinic-info">
-            <div 
-              className="festival-icon" 
-              style={{ 
+      <div className='festival-header'>
+        <div className='header-content'>
+          <div className='clinic-info'>
+            <div
+              className='festival-icon'
+              style={{
                 background: theme.colors.gradient,
-                boxShadow: `0 4px 12px ${theme.colors.primary}40`
+                boxShadow: `0 4px 12px ${theme.colors.primary}40`,
               }}
             >
               {theme.icon}
             </div>
             <div>
               <h1 style={{ color: theme.colors.text }}>
-                {selectedBranchDetails?.establishment_name || "Medical Clinic"}
+                {selectedBranchDetails?.establishment_name || 'Medical Clinic'}
               </h1>
-              <p 
-                className="festival-greeting" 
-                style={{ 
+              <p
+                className='festival-greeting'
+                style={{
                   color: theme.colors.accent,
-                  fontWeight: 600
+                  fontWeight: 600,
                 }}
               >
                 {theme.greeting}
               </p>
             </div>
           </div>
-          
+
           <Space>
             {/* <Badge dot={isFestivalTheme} color={theme.colors.primary}>
               <Button 
@@ -406,41 +443,45 @@ const NewDashboard2 = () => {
                 style={{ borderColor: theme.colors.primary }}
               />
             </Badge> */}
-            
+
             {festivalData?.is_festival && (
               <Switch
-                checkedChildren="Festival Mode"
-                unCheckedChildren="Normal Mode"
+                checkedChildren='Festival Mode'
+                unCheckedChildren='Normal Mode'
                 checked={festivalMode}
                 onChange={setFestivalMode}
-                style={{ 
-                  backgroundColor: festivalMode ? theme.colors.primary : '#bfbfbf'
+                style={{
+                  backgroundColor: festivalMode
+                    ? theme.colors.primary
+                    : '#bfbfbf',
                 }}
               />
             )}
           </Space>
         </div>
-        
-        <div 
-          className="festival-divider" 
-          style={{ 
+
+        <div
+          className='festival-divider'
+          style={{
             background: theme.colors.gradient,
-            opacity: festivalMode ? 1 : 0.7
+            opacity: festivalMode ? 1 : 0.7,
           }}
         ></div>
       </div>
 
       <Row gutter={[16, 16]}>
-        <Col md={8} xs={24} className="dashboard-top-col">
+        <Col md={8} xs={24} className='dashboard-top-col'>
           <Card
-            className="festival-clinic-card festival-clinic-card--compact"
+            className='festival-clinic-card festival-clinic-card--compact'
             style={{
               backgroundImage: `url(${ClinicCardBg})`,
               minHeight: `160px`,
               border: `2px solid ${theme.colors.primary}40`,
               boxShadow: `0 10px 30px ${theme.colors.primary}30`,
               backgroundBlendMode: festivalMode ? 'overlay' : 'normal',
-              backgroundColor: festivalMode ? `${theme.colors.primary}15` : 'white'
+              backgroundColor: festivalMode
+                ? `${theme.colors.primary}15`
+                : 'white',
             }}
             onClick={() => {
               navigate(`/patient-profile`);
@@ -449,55 +490,55 @@ const NewDashboard2 = () => {
             <img
               src={ClinicCardArrow}
               height={50}
-              alt="arrow"
-              className="clinic-card-arrow"
+              alt='arrow'
+              className='clinic-card-arrow'
             />
-            <div className="clinic-card-content">
-              <img src={ClinicCardClinicIcon} height={40} alt="clinic_icon" />
-              <Typography.Title level={3} className="text-white m-0">
+            <div className='clinic-card-content'>
+              <img src={ClinicCardClinicIcon} height={40} alt='clinic_icon' />
+              <Typography.Title level={3} className='text-white m-0'>
                 Enter
               </Typography.Title>
-              <Typography.Title level={3} className="text-white m-0">
+              <Typography.Title level={3} className='text-white m-0'>
                 {selectedBranchDetails?.establishment_name}
               </Typography.Title>
-              <div className="clinic-rating">
-                <Star className="star-icon" />
-                <span className="rating-text">4.8/5.0</span>
+              <div className='clinic-rating'>
+                <Star className='star-icon' />
+                <span className='rating-text'>4.8/5.0</span>
               </div>
             </div>
-            {festivalMode && <Sparkles className="sparkles-icon" />}
-            <div className="pulse-ring"></div>
+            {festivalMode && <Sparkles className='sparkles-icon' />}
+            <div className='pulse-ring'></div>
           </Card>
         </Col>
 
-        <Col md={8} xs={24} className="dashboard-top-col">
-          <Card 
-            className="festival-shortcuts-card" 
-            style={{ 
+        <Col md={8} xs={24} className='dashboard-top-col'>
+          <Card
+            className='festival-shortcuts-card'
+            style={{
               background: festivalMode ? theme.colors.lightGradient : 'white',
               boxShadow: `0 10px 30px ${theme.colors.primary}20`,
             }}
           >
-            <div className="shortcuts-header">
-              <Typography.Title level={4} className="m-0 shortcuts-title">
+            <div className='shortcuts-header'>
+              <Typography.Title level={4} className='m-0 shortcuts-title'>
                 Shortcuts
               </Typography.Title>
             </div>
             <div
-              className="shortcuts-list"
-              style={{ maxHeight: "160px", overflowY: "scroll" }}
+              className='shortcuts-list'
+              style={{ maxHeight: '160px', overflowY: 'scroll' }}
             >
               {shortcutItems?.map(
                 ({ title, icon, link, onClick, openInNewTab }, index) => (
                   <div
                     key={index}
-                    className="shortcut-item"
+                    className='shortcut-item'
                     onClick={() => {
                       if (link) {
                         if (openInNewTab) {
-                          const a = document.createElement("a");
+                          const a = document.createElement('a');
                           a.href = link;
-                          a.target = "__blank";
+                          a.target = '__blank';
                           a.click();
                           a.remove();
                         } else navigate(link);
@@ -506,29 +547,27 @@ const NewDashboard2 = () => {
                       }
                     }}
                   >
-                    <div 
-                      className="shortcut-icon-container"
-                      style={{ 
-                        background: festivalMode ? 
-                          `linear-gradient(135deg, ${theme.colors.primary}15, ${theme.colors.secondary}15)` : 
-                          '#f8f9fa'
+                    <div
+                      className='shortcut-icon-container'
+                      style={{
+                        background: festivalMode
+                          ? `linear-gradient(135deg, ${theme.colors.primary}15, ${theme.colors.secondary}15)`
+                          : '#f8f9fa',
                       }}
                     >
                       <img src={icon} height={20} alt={title} />
                     </div>
-                    <p className="m-0 shortcut-text">
-                      {title}
-                    </p>
+                    <p className='m-0 shortcut-text'>{title}</p>
                   </div>
-                )
+                ),
               )}
             </div>
           </Card>
         </Col>
-        
-        <Col md={8} xs={24} className="dashboard-top-col">
+
+        <Col md={8} xs={24} className='dashboard-top-col'>
           <SubscriptionCard
-            data={dashboardLinks["subscription"] ?? []}
+            data={dashboardLinks['subscription'] ?? []}
             subscriptionData={subscription}
             theme={theme}
             festivalMode={festivalMode}
@@ -536,25 +575,25 @@ const NewDashboard2 = () => {
         </Col>
 
         <Col md={8} xs={24}>
-          <PerformanceCard 
-            performanceData={dashboardData?.performance} 
-            theme={theme} 
+          <PerformanceCard
+            performanceData={dashboardData?.performance}
+            theme={theme}
             festivalMode={festivalMode}
           />
         </Col>
 
         <Col md={8} xs={24}>
-          <OPDCard 
-            opdData={dashboardData?.out_patient_department} 
-            theme={theme} 
+          <OPDCard
+            opdData={dashboardData?.out_patient_department}
+            theme={theme}
             festivalMode={festivalMode}
           />
         </Col>
-        
+
         <Col md={8} xs={24}>
-          <ReceptionCard 
-            receptionData={dashboardData?.reception_status} 
-            theme={theme} 
+          <ReceptionCard
+            receptionData={dashboardData?.reception_status}
+            theme={theme}
             festivalMode={festivalMode}
           />
         </Col>
@@ -567,15 +606,15 @@ const NewDashboard2 = () => {
           />
         </Col>
 
-        <Videos 
-          data={dashboardLinks["youtube"] ?? []} 
-          theme={theme} 
+        <Videos
+          data={dashboardLinks['youtube'] ?? []}
+          theme={theme}
           festivalMode={festivalMode}
         />
-        
-        <WhatsNew 
-          data={dashboardLinks["whats_new"] ?? []} 
-          theme={theme} 
+
+        <WhatsNew
+          data={dashboardLinks['whats_new'] ?? []}
+          theme={theme}
           festivalMode={festivalMode}
         />
 
@@ -585,7 +624,9 @@ const NewDashboard2 = () => {
             festivalMode={festivalMode}
             onManagerSessionChange={(managerSession) => {
               setCurrentManager(managerSession);
-              setPendingRequests(getTransferRequestsForManager(managerSession?.hpid));
+              setPendingRequests(
+                getTransferRequestsForManager(managerSession?.hpid),
+              );
             }}
           />
         </Col>
@@ -595,33 +636,39 @@ const NewDashboard2 = () => {
             theme={theme}
             festivalMode={festivalMode}
             facilityName={facilityName}
-            facilityId={selectedBranch || "default-facility"}
+            facilityId={selectedBranch || 'default-facility'}
             facilityOptions={facilityOptions}
             currentManager={currentManager}
           />
         </Col>
 
-        <Col md={8} xs={24} className="dashboard-card-col">
+        <Col md={8} xs={24} className='dashboard-card-col'>
           <Card
-            className="abd-card software-linkage-launcher-card"
+            className='abd-card software-linkage-launcher-card'
             style={{
-              background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
-              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#01549A"}18`,
+              background: festivalMode
+                ? theme?.colors?.lightGradient
+                : '#ffffff',
+              boxShadow: `0 10px 28px ${theme?.colors?.primary || '#01549A'}18`,
             }}
           >
-            <div className="abd-card__header">
+            <div className='abd-card__header'>
               <div>
-                <Typography.Title level={4} className="abd-card__title">
+                <Typography.Title level={4} className='abd-card__title'>
                   Software Linkage
                 </Typography.Title>
-                <Typography.Text className="abd-card__subtitle">
+                <Typography.Text className='abd-card__subtitle'>
                   Link bridge software and manage QR setup for {facilityName}.
                 </Typography.Text>
               </div>
             </div>
-            <Space className="abd-card__actions">
-              <Button type="primary" size="large" onClick={() => setShowSoftwareLinkage((prev) => !prev)}>
-                {showSoftwareLinkage ? "Close" : "Open"}
+            <Space className='abd-card__actions'>
+              <Button
+                type='primary'
+                size='large'
+                onClick={() => setShowSoftwareLinkage((prev) => !prev)}
+              >
+                {showSoftwareLinkage ? 'Close' : 'Open'}
               </Button>
             </Space>
           </Card>
@@ -631,7 +678,7 @@ const NewDashboard2 = () => {
           <RoleManagementCard
             theme={theme}
             festivalMode={festivalMode}
-            facilityId={selectedBranch || "default-facility"}
+            facilityId={selectedBranch || 'default-facility'}
           />
         </Col>
 
@@ -645,33 +692,39 @@ const NewDashboard2 = () => {
 
         <Col md={8} xs={24}>
           <Card
-            className="abd-card add-healthcare-launcher-card"
+            className='abd-card add-healthcare-launcher-card'
             style={{
-              background: festivalMode ? theme?.colors?.lightGradient : "#ffffff",
-              boxShadow: `0 10px 28px ${theme?.colors?.primary || "#01549A"}18`,
+              background: festivalMode
+                ? theme?.colors?.lightGradient
+                : '#ffffff',
+              boxShadow: `0 10px 28px ${theme?.colors?.primary || '#01549A'}18`,
             }}
           >
-            <div className="abd-card__header">
+            <div className='abd-card__header'>
               <div>
-                <Typography.Title level={4} className="abd-card__title">
+                <Typography.Title level={4} className='abd-card__title'>
                   Add Healthcare Professional
                 </Typography.Title>
-                <Typography.Text className="abd-card__subtitle">
+                <Typography.Text className='abd-card__subtitle'>
                   Search and declare professionals for {facilityName}.
                 </Typography.Text>
               </div>
             </div>
-            <Space className="abd-card__actions">
-              <Button type="primary" size="large" onClick={() => setShowAddProfessional((prev) => !prev)}>
-                {showAddProfessional ? "Close" : "Open"}
+            <Space className='abd-card__actions'>
+              <Button
+                type='primary'
+                size='large'
+                onClick={() => setShowAddProfessional((prev) => !prev)}
+              >
+                {showAddProfessional ? 'Close' : 'Open'}
               </Button>
             </Space>
           </Card>
         </Col>
 
-        <Features 
-          data={dashboardLinks["quick_links"] ?? []} 
-          theme={theme} 
+        <Features
+          data={dashboardLinks['quick_links'] ?? []}
+          theme={theme}
           festivalMode={festivalMode}
         />
 
@@ -716,7 +769,7 @@ const NewDashboard2 = () => {
           theme={theme}
           festivalMode={festivalMode}
           facilityName={facilityName}
-          facilityId={selectedBranch || "default-facility"}
+          facilityId={selectedBranch || 'default-facility'}
           onClose={() => setShowAddProfessional(false)}
         />
       </Modal>
@@ -732,7 +785,7 @@ const NewDashboard2 = () => {
         <SoftwareLinkageCard
           theme={theme}
           festivalMode={festivalMode}
-          facilityId={selectedBranch || ""}
+          facilityId={selectedBranch || ''}
           facilityName={facilityName}
           onClose={() => setShowSoftwareLinkage(false)}
         />
@@ -742,13 +795,6 @@ const NewDashboard2 = () => {
 };
 
 export default NewDashboard2;
-
-
-
-
-
-
-
 
 // import { Card, Col, Row, Typography, Button, Switch, Space, Badge, Avatar } from "antd";
 // import React, { useEffect, useState } from "react";
@@ -780,7 +826,6 @@ export default NewDashboard2;
 // import _ from "lodash";
 // import EqueueTvModal from "../../component/EqueueTvModal";
 // import { Crown, Zap, Flame, Sparkles, Star, Calendar, Settings, Moon, Sun, Sword, Shield } from "lucide-react";
-
 
 // const festivalThemes = [
 //   {
@@ -879,14 +924,12 @@ export default NewDashboard2;
 //   }
 // ];
 
-
 // const isFestivalActive = (festival) => {
 //   if (!festival.activePeriod) return true; // Always available themes like "normal"
-  
+
 //   const now = new Date();
 //   return now >= festival.activePeriod && now <= festival.activePeriod.end;
 // };
-
 
 // const getActiveFestivals = () => {
 //   return festivalThemes.filter(festival => isFestivalActive(festival));
@@ -907,10 +950,8 @@ export default NewDashboard2;
 //   const [currentTheme, setCurrentTheme] = useState(2); // Set Dussehra as default (index 2)
 //   const [festivalMode, setFestivalMode] = useState(true);
 //   const [showThemeSelector, setShowThemeSelector] = useState(false);
-  
 
 //   const activeFestivals = getActiveFestivals();
-  
 
 //   useEffect(() => {
 //     const dussehraTheme = festivalThemes.find(t => t.name === "dussehra");
@@ -925,7 +966,7 @@ export default NewDashboard2;
 //       setCurrentTheme(themeIndex >= 0 ? themeIndex : 0);
 //     }
 //   }, []);
-  
+
 //   const theme = festivalThemes[currentTheme];
 //   const isFestivalTheme = theme.name !== "normal";
 
@@ -1000,18 +1041,14 @@ export default NewDashboard2;
 //         setDashboardData(res.data);
 //         let groupedLinks = _.groupBy(
 
-
-
 //         setDashboardLinks(groupedLinks);
 //       })
 
-
 //   };
-
 
 //   const renderDecorations = () => {
 //     if (!isFestivalTheme || !festivalMode) return null;
-    
+
 //     return (
 //       <div className="festival-decorations">
 //         {theme.decorations.map((decoration, index) => {
@@ -1045,7 +1082,7 @@ export default NewDashboard2;
 //     <div className={`festival-dashboard-container ${isFestivalTheme && festivalMode ? 'festival-active dussehra-theme' : ''}`}>
 //       {}
 //       {renderDecorations()}
-      
+
 //       {}
 
 //         background: festivalMode ? theme.colors.lightGradient : 'transparent',
@@ -1054,8 +1091,8 @@ export default NewDashboard2;
 //         <div className="header-content">
 //           <div className="clinic-info">
 
-//               className="festival-icon" 
-//               style={{ 
+//               className="festival-icon"
+//               style={{
 //                 background: theme.colors.gradient,
 //                 boxShadow: `0 4px 12px ${theme.colors.primary}40`,
 //                 border: festivalMode ? `2px solid ${theme.colors.secondary}` : 'none'
@@ -1071,8 +1108,8 @@ export default NewDashboard2;
 //                 {selectedBranchDetails?.establishment_name || "Medical Clinic"}
 //               </h1>
 
-//                 className="festival-greeting" 
-//                 style={{ 
+//                 className="festival-greeting"
+//                 style={{
 //                   color: theme.colors.accent,
 //                   fontWeight: 700,
 //                   fontSize: '16px',
@@ -1083,38 +1120,37 @@ export default NewDashboard2;
 //               </p>
 //             </div>
 //           </div>
-          
+
 //           <Space>
 
-//               dot={isFestivalTheme && festivalMode} 
+//               dot={isFestivalTheme && festivalMode}
 //               color={theme.colors.primary}
 //               size="small"
 
-
-//                 icon={<Settings size={16} />} 
-//                 shape="circle" 
+//                 icon={<Settings size={16} />}
+//                 shape="circle"
 //                 onClick={() => setShowThemeSelector(!showThemeSelector)}
-//                 style={{ 
+//                 style={{
 //                   borderColor: theme.colors.primary,
 //                   background: festivalMode ? theme.colors.cardBg : 'white'
 //                 }}
 
 //             </Badge>
-            
+
 //             {isFestivalTheme && (
 
 //                 checkedChildren="🎉 Festival"
 //                 unCheckedChildren="Normal"
 //                 checked={festivalMode}
 //                 onChange={setFestivalMode}
-//                 style={{ 
+//                 style={{
 //                   backgroundColor: festivalMode ? theme.colors.primary : '#bfbfbf'
 //                 }}
 
 //             )}
 //           </Space>
 //         </div>
-        
+
 //         {showThemeSelector && (
 
 //             background: theme.colors.cardBg,
@@ -1127,14 +1163,12 @@ export default NewDashboard2;
 //             <div className="theme-options">
 //               {festivalThemes
 
-
-
 //                   key={t.name}
 //                   type={index === currentTheme ? "primary" : "default"}
 //                   size="small"
 //                   onClick={() => setCurrentTheme(index)}
 //                   className="theme-button"
-//                   style={index === currentTheme ? { 
+//                   style={index === currentTheme ? {
 //                     backgroundColor: t.colors.primary,
 //                     borderColor: t.colors.primary,
 //                     fontWeight: 600
@@ -1152,10 +1186,9 @@ export default NewDashboard2;
 //             </div>
 //           </div>
 //         )}
-        
 
-//           className="festival-divider" 
-//           style={{ 
+//           className="festival-divider"
+//           style={{
 //             background: theme.colors.gradient,
 //             opacity: festivalMode ? 1 : 0.7,
 //             height: '3px',
@@ -1182,7 +1215,6 @@ export default NewDashboard2;
 //               navigate(`/patient-profile`);
 //             }}
 
-
 //               src={ClinicCardArrow}
 //               height={50}
 //               alt="arrow"
@@ -1203,7 +1235,7 @@ export default NewDashboard2;
 //             </div>
 //             {festivalMode && <Sparkles className="sparkles-icon" style={{ color: theme.colors.secondary }} />}
 //             <div className="pulse-ring" style={{ borderColor: theme.colors.secondary }}></div>
-            
+
 //             {}
 //             {festivalMode && (
 
@@ -1212,11 +1244,11 @@ export default NewDashboard2;
 //             )}
 //           </Card>
 //         </Col>
-        
+
 //         <Col md={8} xs={24}>
 
-//             className="festival-shortcuts-card" 
-//             style={{ 
+//             className="festival-shortcuts-card"
+//             style={{
 //               background: festivalMode ? theme.colors.lightGradient : 'white',
 //               boxShadow: festivalMode ? theme.colors.shadow : `0 10px 30px ${theme.colors.primary}20`,
 //               border: festivalMode ? `1px solid ${theme.colors.border}` : '1px solid #d9d9d9',
@@ -1260,11 +1292,10 @@ export default NewDashboard2;
 //                       padding: '12px 8px'
 //                     }}
 
-
 //                       className="shortcut-icon-container"
-//                       style={{ 
-//                         background: festivalMode ? 
-//                           `linear-gradient(135deg, ${theme.colors.primary}20, ${theme.colors.secondary}20)` : 
+//                       style={{
+//                         background: festivalMode ?
+//                           `linear-gradient(135deg, ${theme.colors.primary}20, ${theme.colors.secondary}20)` :
 
 //                         border: festivalMode ? `1px solid ${theme.colors.border}` : '1px solid #e0e0e0',
 //                         borderRadius: '10px',
@@ -1285,7 +1316,7 @@ export default NewDashboard2;
 //             </div>
 //           </Card>
 //         </Col>
-        
+
 //         <Col md={8} xs={24}>
 
 //             data={dashboardLinks["subscription"] ?? []}
@@ -1294,31 +1325,31 @@ export default NewDashboard2;
 //             festivalMode={festivalMode}
 
 //         </Col>
-        
+
 //         <Col md={8} xs={24}>
 
-//             performanceData={dashboardData?.performance} 
-//             theme={theme} 
+//             performanceData={dashboardData?.performance}
+//             theme={theme}
 //             festivalMode={festivalMode}
 
 //         </Col>
-        
+
 //         <Col md={8} xs={24}>
 
-//             opdData={dashboardData?.out_patient_department} 
-//             theme={theme} 
+//             opdData={dashboardData?.out_patient_department}
+//             theme={theme}
 //             festivalMode={festivalMode}
 
 //         </Col>
-        
+
 //         <Col md={8} xs={24}>
 
-//             receptionData={dashboardData?.reception_status} 
-//             theme={theme} 
+//             receptionData={dashboardData?.reception_status}
+//             theme={theme}
 //             festivalMode={festivalMode}
 
 //         </Col>
-        
+
 //         <Col md={8} xs={24}>
 
 //             transactionData={dashboardData?.payment_over_view}
@@ -1326,30 +1357,23 @@ export default NewDashboard2;
 //             festivalMode={festivalMode}
 
 //         </Col>
-        
 
-//           data={dashboardLinks["quick_links"] ?? []} 
-//           theme={theme} 
+//           data={dashboardLinks["quick_links"] ?? []}
+//           theme={theme}
 //           festivalMode={festivalMode}
 
-
-
-//           data={dashboardLinks["youtube"] ?? []} 
-//           theme={theme} 
+//           data={dashboardLinks["youtube"] ?? []}
+//           theme={theme}
 //           festivalMode={festivalMode}
 
-
-
-//           data={dashboardLinks["whats_new"] ?? []} 
-//           theme={theme} 
+//           data={dashboardLinks["whats_new"] ?? []}
+//           theme={theme}
 //           festivalMode={festivalMode}
 
 //       </Row>
 
-
 //         showAnatomyDrawer={showAnatomyDrawer}
 //         setShowAnatomyDrawer={setShowAnatomyDrawer}
-
 
 //         open={showEqueueModal}
 //         onCloseModal={() => {
