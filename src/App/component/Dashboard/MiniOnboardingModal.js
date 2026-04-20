@@ -1073,9 +1073,9 @@ function MiniOnboardingModal({
       }
     }
 
-    if (registerAs == 'Professional' || registerAs == 'Practice-office') {
+    if (registerAs === 'Professional' || registerAs === 'Practice-office') {
       let api = 'doctor-registration';
-      if (registerAs == 'Professional') {
+      if (registerAs === 'Professional') {
         api = 'doctor-registration';
         if (!onlyDoctor) {
           values.is_professional = true;
@@ -1113,9 +1113,15 @@ function MiniOnboardingModal({
         .catch((err) => {
           console.error(err);
           if (err.response && err.response.data && err.response.data.message) {
-            message.error(err.response.data.message);
+            message.error({
+              content: err.response.data.message,
+              key: 'err-message',
+            });
           } else {
-            message.error('An error occurred. Please try again.');
+            message.error({
+              content: 'An error occurred. Please try again.',
+              key: 'err-message',
+            });
           }
         })
         .finally(() => {
@@ -1174,18 +1180,30 @@ function MiniOnboardingModal({
                 err.response.data &&
                 err.response.data.message
               ) {
-                message.error(err.response.data.message);
+                message.error({
+                  content: err.response.data.message,
+                  key: 'err-msg',
+                });
               } else {
-                message.error('An error occurred. Please try again.');
+                message.error({
+                  content: 'An error occurred. Please try again.',
+                  key: 'err-msg',
+                });
               }
             });
         })
         .catch((err) => {
           console.error(err);
           if (err.response && err.response.data && err.response.data.message) {
-            message.error(err.response.data.message);
+            message.error({
+              content: err.response.data.message,
+              key: 'error-msg',
+            });
           } else {
-            message.error('An error occurred. Please try again.');
+            message.error({
+              content: 'An error occurred. Please try again.',
+              key: 'error-msg',
+            });
           }
         })
         .finally(() => {

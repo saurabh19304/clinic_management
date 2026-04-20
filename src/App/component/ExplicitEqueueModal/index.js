@@ -87,9 +87,10 @@ const ExplicitEqueueModal = ({
         setDoctorHolidays(res?.data || []);
       })
       .catch((err) => {
-        message.error(
-          err?.response?.data?.message ?? 'Failed to fetch holidays!',
-        );
+        message.error({
+          content: err?.response?.data?.message ?? 'Failed to fetch holidays!',
+          key: 'fetch-error',
+        });
         setDoctorHolidays([]);
       });
   };
@@ -191,7 +192,10 @@ const ExplicitEqueueModal = ({
         setEqueueCreatedFor(dates);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? 'Something went wrong!');
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'fetch-err',
+        });
         setEqueueCreatedFor([]);
       });
   };
@@ -253,7 +257,10 @@ const ExplicitEqueueModal = ({
         });
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? 'Something went wrong!');
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'fetch-error',
+        });
       });
   };
 
@@ -264,7 +271,10 @@ const ExplicitEqueueModal = ({
         setDoctors(res?.data || []);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? 'Something went wrong!');
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'fetch-doc-err',
+        });
       });
   };
 
@@ -347,7 +357,10 @@ const ExplicitEqueueModal = ({
 
   const addEqueue = (values) => {
     if (values?.limit > 200) {
-      message.error('Appointment limit cannot exceed 200!');
+      message.error({
+        content: 'Appointment limit cannot exceed 200!',
+        key: 'limit-err',
+      });
       return;
     }
 
@@ -397,18 +410,27 @@ const ExplicitEqueueModal = ({
     }
 
     if (!startDate || !endDate) {
-      message.error('Please select a valid date range!');
+      message.error({
+        content: 'Please select a valid date range!',
+        key: 'invalid-input',
+      });
       return;
     }
 
     const daysDifference = endDate.diff(startDate, 'days') + 1;
     if (daysDifference !== 15) {
-      message.error('Date range must be exactly 15 days!');
+      message.error({
+        content: 'Date range must be exactly 15 days!',
+        key: 'range-err',
+      });
       return;
     }
 
     if (startDate.isBefore(dayjs().startOf('day'), 'day')) {
-      message.error('Cannot create E-Queue for past dates!');
+      message.error({
+        content: 'Cannot create E-Queue for past dates!',
+        key: 'date-err',
+      });
       return;
     }
 
@@ -428,9 +450,10 @@ const ExplicitEqueueModal = ({
     }
 
     if (holidaysInRange.length > 0) {
-      message.error(
-        `Cannot create E-Queue for the following holidays: ${holidaysInRange.map((h) => `${h.date} (${h.reason})`).join(', ')}`,
-      );
+      message.error({
+        content: `Cannot create E-Queue for the following holidays: ${holidaysInRange.map((h) => `${h.date} (${h.reason})`).join(', ')}`,
+        key: 'holiday-range-err',
+      });
       return;
     }
 
@@ -466,7 +489,10 @@ const ExplicitEqueueModal = ({
         modalInitialized.current = false;
       })
       .catch((err) => {
-        message.error(err?.response?.data ?? 'Something went wrong!');
+        message.error({
+          content: err?.response?.data ?? 'Something went wrong!',
+          key: 'err-equeue',
+        });
       });
   };
 

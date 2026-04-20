@@ -395,15 +395,19 @@ const EditPatientModal = ({
       axios
         .put(`${url}${patient}/`, formData)
         .then((res) => {
-          message.success('Patient details updated successfully!');
+          message.success({
+            content: 'Patient details updated successfully!',
+            key: 'success-msg',
+          });
           successCallBack(); // Call success callback to refresh data
           onClose(); // Close the modal
         })
         .catch((err) => {
           console.log({ err });
-          message.error(
-            err?.response?.data?.message ?? 'Something went wrong!',
-          );
+          message.error({
+            content: err?.response?.data?.message ?? 'Something went wrong!',
+            key: 'err-update',
+          });
         })
         .finally(() => {
           setLoading(false);
@@ -412,15 +416,19 @@ const EditPatientModal = ({
       axios
         .post(`${url}`, formData)
         .then((res) => {
-          message.success('Patient added successfully!');
+          message.success({
+            content: 'Patient added successfully!',
+            key: 'success-msg',
+          });
           successCallBack(); // Call success callback to refresh data
           onClose(); // Close the modal
         })
         .catch((err) => {
           console.log({ err });
-          message.error(
-            err?.response?.data?.message ?? 'Something went wrong!',
-          );
+          message.error({
+            content: err?.response?.data?.message ?? 'Something went wrong!',
+            key: 'err-msg',
+          });
         })
         .finally(() => {
           setLoading(false);
@@ -434,7 +442,10 @@ const EditPatientModal = ({
     let allowedExtension = ['image/jpeg', 'image/jpg', 'image/png'];
     let imgType = event.target?.files[0]?.type;
     if (allowedExtension.indexOf(imgType) === -1) {
-      message.error('Only image(.jpeg, .jpg, .png) is acceptable!');
+      message.error({
+        content: 'Only image(.jpeg, .jpg, .png) is acceptable!',
+        key: 'file-type-err',
+      });
       return;
     }
     setSelectedImage(URL.createObjectURL(file));
@@ -490,9 +501,10 @@ const EditPatientModal = ({
         if (err.status === 404) {
           message.info('Please add patient details!');
         } else {
-          message.error(
-            err?.response?.data?.message ?? 'Something went wrong!',
-          );
+          message.error({
+            content: err?.response?.data?.message ?? 'Something went wrong!',
+            key: 'error-adding',
+          });
         }
       })
       .finally(() => {
@@ -552,7 +564,10 @@ const EditPatientModal = ({
           <Form
             onFinish={(values) => {
               if (!values.dob && !values.age) {
-                message.error('Either Date of Birth or Age is required!');
+                message.error({
+                  content: 'Either Date of Birth or Age is required!',
+                  key: 'invalid-input',
+                });
                 return;
               }
               onSubmit(values);

@@ -1,7 +1,7 @@
-import React, { useRef, useState } from "react";
-import "./index.css";
-import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, message, Image } from "antd";
+import React, { useRef, useState } from 'react';
+import './index.css';
+import { DeleteOutlined, UploadOutlined } from '@ant-design/icons';
+import { Button, message, Image } from 'antd';
 
 const UploadImage = ({
   value,
@@ -25,7 +25,7 @@ const UploadImage = ({
 
   return (
     <div
-      className="w-100 upload-image grid-center th-pointer position-relative"
+      className='w-100 upload-image grid-center th-pointer position-relative'
       onClick={handleImageClick}
       style={{ ...style }}
     >
@@ -33,8 +33,8 @@ const UploadImage = ({
         <>
           {!viewOnly && (
             <Button
-              size="medium"
-              shape="circle"
+              size='medium'
+              shape='circle'
               icon={<DeleteOutlined />}
               onClick={(e) => {
                 handleDeleteImage();
@@ -42,32 +42,32 @@ const UploadImage = ({
               }}
               style={{ top: 8, right: 10 }}
               danger
-              className="position-absolute"
+              className='position-absolute'
             />
           )}
           <div
-            className="w-100 h-100 th-bg-img"
+            className='w-100 h-100 th-bg-img'
             style={{
               backgroundImage: `url(${
-                typeof value == "object" ? URL.createObjectURL(value) : value
+                typeof value == 'object' ? URL.createObjectURL(value) : value
               })`,
             }}
           ></div>
         </>
       ) : (
-        <div className="text-center">
-          <UploadOutlined className="th-28 th-primary" />
-          <p className="m-0">Click on this area to upload</p>
+        <div className='text-center'>
+          <UploadOutlined className='th-28 th-primary' />
+          <p className='m-0'>Click on this area to upload</p>
           {showDescription ? (
             <>
-              <p className="th-grey m-0">
-                Upload image with dimensions 15.75 x 2.65{" "}
+              <p className='th-grey m-0'>
+                Upload image with dimensions 15.75 x 2.65{' '}
                 {maxSizeInMB > 0 ? `with max ${maxSizeInMB}MB` : ``}
               </p>
             </>
           ) : (
             maxSizeInMB > 0 && (
-              <p className="th-grey m-0">
+              <p className='th-grey m-0'>
                 {maxSizeInMB > 0 ? `Max size ${maxSizeInMB}MB` : ``}
               </p>
             )
@@ -81,21 +81,24 @@ const UploadImage = ({
           if (maxSizeInMB > 0) {
             const file = e.target.files[0];
             if (file.size > maxSizeInMB * 1024 * 1024) {
-              message.error(`Image size should not exceed ${maxSizeInMB} MB`);
+              message.error({
+                content: `Image size should not exceed ${maxSizeInMB} MB`,
+                key: 'size-err',
+              });
               inputRef.current.value = null;
               return;
             }
           }
           onChange(e);
         }}
-        type="file"
-        className="d-none"
+        type='file'
+        className='d-none'
       />
       {viewOnly && value && (
         <Image
           width={200}
-          style={{ display: "none" }}
-          src={typeof value === "object" ? URL.createObjectURL(value) : value}
+          style={{ display: 'none' }}
+          src={typeof value === 'object' ? URL.createObjectURL(value) : value}
           preview={{
             visible,
             onVisibleChange: (vis) => setVisible(vis),

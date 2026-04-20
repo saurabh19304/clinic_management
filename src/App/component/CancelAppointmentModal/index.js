@@ -3,7 +3,7 @@ import {
   InfoCircleOutlined,
   LeftOutlined,
   LoadingOutlined,
-} from "@ant-design/icons";
+} from '@ant-design/icons';
 import {
   Checkbox,
   Form,
@@ -21,13 +21,13 @@ import {
   Row,
   Col,
   Input,
-} from "antd";
-import { useForm } from "antd/es/form/Form";
-import TextArea from "antd/es/input/TextArea";
-import axios from "axios";
-import React, { useState, useEffect } from "react";
-import "./index.css";
-import _ from "lodash";
+} from 'antd';
+import { useForm } from 'antd/es/form/Form';
+import TextArea from 'antd/es/input/TextArea';
+import axios from 'axios';
+import React, { useState, useEffect } from 'react';
+import './index.css';
+import _ from 'lodash';
 
 function CancelAppointmentModal({ data, open, onClose, fetchData }) {
   const [form] = useForm();
@@ -59,14 +59,16 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       .then((res) => {
         let allServices = res?.data;
         let firstFee = allServices?.filter((each) =>
-          ["First Consult", "Follow Up", "Custom Visit"].includes(each?.service)
+          ['First Consult', 'Follow Up', 'Custom Visit'].includes(
+            each?.service,
+          ),
         );
         let services = allServices
           ?.filter(
             (each) =>
-              !["First Consult", "Follow Up", "Custom Visit"].includes(
-                each?.service
-              )
+              !['First Consult', 'Follow Up', 'Custom Visit'].includes(
+                each?.service,
+              ),
           )
           ?.map((each) => ({
             ...each,
@@ -84,7 +86,12 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         setPaidServices([...services]);
         setTempServices([...services]);
       })
-      .catch(() => message.error("Failed to load payment history!"))
+      .catch(() =>
+        message.error({
+          content: 'Failed to load payment history!',
+          key: 'loading-failed',
+        }),
+      )
       .finally(() => {
         setLoading(false);
       });
@@ -155,7 +162,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
     });
     let groupedServices = _.groupBy(
       serviceArray,
-      (service) => service?.payment_history
+      (service) => service?.payment_history,
     );
     let paymentHistory = [];
     Object.keys(groupedServices)?.map((group) => {
@@ -176,33 +183,33 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
     }
     let paymentMethods = serviceArray?.map((e) => e?.payment_type);
     if (
-      paymentMethods?.includes("cash") &&
-      paymentMethods?.includes("online")
+      paymentMethods?.includes('cash') &&
+      paymentMethods?.includes('online')
     ) {
-      formData.refund_method = "both";
+      formData.refund_method = 'both';
     } else if (
-      paymentMethods?.includes("cash") &&
-      !paymentMethods?.includes("online")
+      paymentMethods?.includes('cash') &&
+      !paymentMethods?.includes('online')
     ) {
-      formData.refund_method = "cash";
+      formData.refund_method = 'cash';
     } else {
-      formData.refund_method = "online";
+      formData.refund_method = 'online';
     }
     setLoading(true);
     axios
       .post(`/apiV1/clinic-cancel-appointment/`, formData)
       .then(() => {
         message.success(
-          "Appointment cancelled and refund initiated successfully!"
+          'Appointment cancelled and refund initiated successfully!',
         );
         // handleModalClose();
         let cashAmount = _.sumBy(
-          serviceArray?.filter((e) => e?.payment_type == "cash"),
-          (each) => each?.revised_amount
+          serviceArray?.filter((e) => e?.payment_type === 'cash'),
+          (each) => each?.revised_amount,
         );
         let onlineAmount = _.sumBy(
-          serviceArray?.filter((e) => e?.payment_type == "online"),
-          (each) => each?.revised_amount
+          serviceArray?.filter((e) => e?.payment_type === 'online'),
+          (each) => each?.revised_amount,
         );
         setRefuncDetails({
           total: cashAmount + onlineAmount,
@@ -213,7 +220,10 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
         fetchData();
       })
       .catch((err) =>
-        message.error(err?.response?.data?.message || "Something went wrong!")
+        message.error({
+          content: err?.response?.data?.message || 'Something went wrong!',
+          key: 'refund-error',
+        }),
       )
       .finally(() => setLoading(false));
   };
@@ -222,13 +232,13 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
     <Modal
       title={
         <div>
-          {step == 2 && (
+          {step === 2 && (
             <LeftOutlined
               onClick={() => {
                 if (loading) return;
                 setStep(1);
               }}
-              className="pr-2"
+              className='pr-2'
             />
           )}
           Cancel Services or Appointment
@@ -237,21 +247,24 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
       open={open}
       onCancel={handleModalClose}
       footer={
-        <div className="w-100">
-          {step == 1 ? (
+        <div className='w-100'>
+          {step === 1 ? (
             (firstFee || paidServices?.length > 0) && (
               <Button
-                className="w-100"
-                type="primary"
+                className='w-100'
+                type='primary'
                 disabled={
-                  !appointmentCancelOpted && servicesSelected?.length == 0
+                  !appointmentCancelOpted && servicesSelected?.length === 0
                 }
                 onClick={() => {
                   let amount =
                     (appointmentCancelOpted ? firstFee?.charge : 0) +
                     _.sumBy(servicesSelected, (each) => each?.charge);
                   if (amount <= 0) {
-                    return message.error("Refund amount should be more than 0");
+                    return message.error({
+                      content: 'Refund amount should be more than 0',
+                      key: 'ref-amount-err',
+                    });
                   }
                   form.setFieldsValue({
                     amount: amount,
@@ -266,8 +279,8 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
             )
           ) : step == 2 ? (
             <Button
-              className="w-100"
-              type="primary"
+              className='w-100'
+              type='primary'
               onClick={() => {
                 form.submit();
               }}
@@ -275,7 +288,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
               Initiate Refund
             </Button>
           ) : (
-            <Button className="w-100" type="primary" onClick={handleModalClose}>
+            <Button className='w-100' type='primary' onClick={handleModalClose}>
               Close
             </Button>
           )}
@@ -284,20 +297,20 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
     >
       <Spin
         spinning={loading}
-        indicator={<LoadingOutlined className="th-primary" />}
+        indicator={<LoadingOutlined className='th-primary' />}
       >
         {!firstFee && paidServices?.length == 0 ? (
-          <Empty description="No payment made" />
+          <Empty description='No payment made' />
         ) : step == 1 ? (
           <div>
             <div>
-              <p className="m-0 mb-1">Do you want to cancel the appointment?</p>
+              <p className='m-0 mb-1'>Do you want to cancel the appointment?</p>
               <div
                 className={
-                  " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
+                  ' d-flex rounded mb-2 p-2 w-100 justify-content-between ' +
                   (appointmentCancelOpted
-                    ? "th-cancel-select-tag-selected "
-                    : "th-cancel-select-tag ")
+                    ? 'th-cancel-select-tag-selected '
+                    : 'th-cancel-select-tag ')
                   // +
                   // (alreadyPaid ? " disabled-cancel-tag" : "")
                 }
@@ -311,7 +324,7 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                   }
                 }}
               >
-                <p className="m-0 th-14 th-fw-500">
+                <p className='m-0 th-14 th-fw-500'>
                   {appointmentCancelOpted && (
                     <CloseCircleFilled
                       onClick={() => {
@@ -323,14 +336,14 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                         setPaidServices([...tempServices]);
                         setAppointmentCancelOpted(false);
                       }}
-                      className="pr-2 th-primary"
+                      className='pr-2 th-primary'
                     />
                   )}
                   {firstFee?.service}
                 </p>
                 {appointmentCancelOpted ? (
                   <Input
-                    size="small"
+                    size='small'
                     controls={false}
                     value={firstFee?.charge}
                     onClick={(e) => {
@@ -346,38 +359,40 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                           charge: Number(e.target.value),
                         }));
                       } else {
-                        return message.error(
-                          "The refund amount should be less than actual charge!"
-                        );
+                        return message.error({
+                          content:
+                            'The refund amount should be less than actual charge!',
+                          key: 'ref-amount-err',
+                        });
                       }
                     }}
-                    style={{ maxWidth: "80px" }}
-                    prefix={"₹"}
+                    style={{ maxWidth: '80px' }}
+                    prefix={'₹'}
                   />
                 ) : (
-                  <p className="m-0 th-14">₹{firstFee?.prevCharge}</p>
+                  <p className='m-0 th-14'>₹{firstFee?.prevCharge}</p>
                 )}
               </div>
             </div>
             {!appointmentCancelOpted && paidServices?.length > 0 && (
-              <div className="d-flex justify-content-around align-items-center">
-                <hr style={{ minWidth: "150px" }} />
-                <div className=" th-18 th-fw-500">or</div>
-                <hr style={{ minWidth: "150px" }} />
+              <div className='d-flex justify-content-around align-items-center'>
+                <hr style={{ minWidth: '150px' }} />
+                <div className=' th-18 th-fw-500'>or</div>
+                <hr style={{ minWidth: '150px' }} />
               </div>
             )}
-            <div className="mb-4">
+            <div className='mb-4'>
               {!appointmentCancelOpted && paidServices?.length > 0 && (
-                <p className="m-0 mb-1">
+                <p className='m-0 mb-1'>
                   Do you want to cancel specific services?
-                  <Tooltip title="Select services to cancel">
-                    <InfoCircleOutlined className="mx-2" /> :
+                  <Tooltip title='Select services to cancel'>
+                    <InfoCircleOutlined className='mx-2' /> :
                   </Tooltip>
                 </p>
               )}
-              <div className="">
+              <div className=''>
                 {servicesSelected?.length > 0 && !appointmentCancelOpted && (
-                  <div className="d-flex mb-1">
+                  <div className='d-flex mb-1'>
                     <Checkbox
                       onChange={(e) => {
                         if (e.target.checked) {
@@ -393,12 +408,12 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                         servicesSelected?.length ==
                         paidServices?.filter((e) => !e?.is_cancelled)?.length
                       }
-                      className="pr-2"
+                      className='pr-2'
                     >
-                      {" "}
+                      {' '}
                       {servicesSelected?.length == paidServices?.length
-                        ? "Deselect All"
-                        : "Select All"}
+                        ? 'Deselect All'
+                        : 'Select All'}
                     </Checkbox>
                   </div>
                 )}
@@ -412,11 +427,11 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                     <div
                       key={`${each?.id}-${cancelled}`}
                       className={
-                        " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
+                        ' d-flex rounded mb-2 p-2 w-100 justify-content-between ' +
                         (selected && !cancelled
-                          ? "th-cancel-select-tag-selected "
-                          : "th-cancel-select-tag ") +
-                        (cancelled ? " disabled-cancel-tag" : "")
+                          ? 'th-cancel-select-tag-selected '
+                          : 'th-cancel-select-tag ') +
+                        (cancelled ? ' disabled-cancel-tag' : '')
                       }
                       onClick={() => {
                         if (cancelled) {
@@ -429,18 +444,18 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                         }
                       }}
                       style={{
-                        cursor: cancelled ? "not-allowed" : "pointer",
+                        cursor: cancelled ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      <p className="m-0 th-14 th-fw-500">
-                        {each?.service}{" "}
+                      <p className='m-0 th-14 th-fw-500'>
+                        {each?.service}{' '}
                         {cancelled && (
-                          <Badge count="Cancelled" size="small" color="red" />
+                          <Badge count='Cancelled' size='small' color='red' />
                         )}
                       </p>
                       {selected && !cancelled ? (
                         <Input
-                          size="small"
+                          size='small'
                           controls={false}
                           value={each?.charge}
                           onClick={(e) => {
@@ -453,27 +468,29 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
                             if (Number(e.target.value) <= each?.prevCharge) {
                               handleChangeCharges(
                                 Number(e?.target?.value),
-                                each
+                                each,
                               );
                             } else {
-                              return message.error(
-                                "The refund amount should be less than actual charge!"
-                              );
+                              return message.error({
+                                content:
+                                  'The refund amount should be less than actual charge!',
+                                key: 'ref-amount-err',
+                              });
                             }
                           }}
-                          style={{ maxWidth: "80px" }}
-                          prefix={"₹"}
+                          style={{ maxWidth: '80px' }}
+                          prefix={'₹'}
                         />
                       ) : (
-                        <p className="m-0 th-14">
-                          <span className={cancelled && "text-danger"}>
+                        <p className='m-0 th-14'>
+                          <span className={cancelled && 'text-danger'}>
                             {cancelled
                               ? `- ₹${each?.revised_amount}`
                               : `₹${each?.prevCharge}`}
                           </span>
                           {cancelled &&
                             each?.revised_amount !== each?.charge && (
-                              <span className=""> / ₹{each?.charge}</span>
+                              <span className=''> / ₹{each?.charge}</span>
                             )}
                         </p>
                       )}
@@ -485,70 +502,70 @@ function CancelAppointmentModal({ data, open, onClose, fetchData }) {
           </div>
         ) : step == 2 ? (
           <Form
-            layout="vertical"
+            layout='vertical'
             form={form}
             onFinish={handleCancelAppointment}
           >
             <Form.Item
-              label="Cancellation Reason"
-              name="cancellation_reason"
-              rules={[{ required: true, message: "This field is required!" }]}
+              label='Cancellation Reason'
+              name='cancellation_reason'
+              rules={[{ required: true, message: 'This field is required!' }]}
             >
               <Select>
-                <Select.Option value="by_doctor">
+                <Select.Option value='by_doctor'>
                   Cancelled by doctor
                 </Select.Option>
-                <Select.Option value="by_patient">
+                <Select.Option value='by_patient'>
                   Cancelled by patient
                 </Select.Option>
               </Select>
             </Form.Item>
 
             <Form.Item
-              label="Refund Amount"
-              name="amount"
-              rules={[{ required: true, message: "This field is required!" }]}
+              label='Refund Amount'
+              name='amount'
+              rules={[{ required: true, message: 'This field is required!' }]}
             >
-              <InputNumber className="w-100" readOnly />
+              <InputNumber className='w-100' readOnly />
             </Form.Item>
 
             <Form.Item
-              label="Reason for refund"
-              name="refund_reason"
-              rules={[{ required: true, message: "This field is required!" }]}
+              label='Reason for refund'
+              name='refund_reason'
+              rules={[{ required: true, message: 'This field is required!' }]}
             >
               <TextArea
                 rows={3}
-                className="w-100"
-                placeholder="Reason for refund"
+                className='w-100'
+                placeholder='Reason for refund'
               />
             </Form.Item>
           </Form>
         ) : (
           <Result
-            className="mt-5"
+            className='mt-5'
             style={{ padding: 0 }}
-            status="success"
-            title="Success!"
+            status='success'
+            title='Success!'
             subTitle={`Refund of ₹ ${refundDetails?.total} initiated!`}
             extra={[
-              <Row gutter={[12, 12]} className="">
+              <Row gutter={[12, 12]} className=''>
                 <Col xs={12}>
                   <Statistic
-                    title="Refund by cash"
+                    title='Refund by cash'
                     value={refundDetails?.cash}
-                    valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-                    prefix="₹"
-                    className="th-cancel-select-tag py-1 px-3"
+                    valueStyle={{ fontSize: '16px', color: '#3f8600' }}
+                    prefix='₹'
+                    className='th-cancel-select-tag py-1 px-3'
                   />
                 </Col>
                 <Col xs={12}>
                   <Statistic
-                    title="Refund by online"
+                    title='Refund by online'
                     value={refundDetails?.online}
-                    valueStyle={{ fontSize: "16px", color: "#3f8600" }}
-                    prefix="₹"
-                    className="th-cancel-select-tag py-1 px-3"
+                    valueStyle={{ fontSize: '16px', color: '#3f8600' }}
+                    prefix='₹'
+                    className='th-cancel-select-tag py-1 px-3'
                   />
                 </Col>
               </Row>,

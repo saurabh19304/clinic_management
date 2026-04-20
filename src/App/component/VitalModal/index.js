@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -7,7 +13,7 @@ import {
   UploadOutlined,
   FileOutlined,
   EyeOutlined,
-} from "@ant-design/icons";
+} from '@ant-design/icons';
 import {
   Avatar,
   Button,
@@ -24,21 +30,21 @@ import {
   Upload,
   List,
   Typography,
-} from "antd";
-import { useForm } from "antd/es/form/Form";
-import SkeletonAvatar from "antd/es/skeleton/Avatar";
-import SkeletonInput from "antd/es/skeleton/Input";
-import axios from "axios";
-import { generateVitalsPdf } from "../../utils/generateVitalsPdf";
-import generateQR from "../../utils/generateQr";
-import { useData } from "../../../context/data-context";
-import calculateAge from "../../utils/calculateAge";
-import { mapPatientPrefix } from "../../utils/constants";
-import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
-import dayjs from "dayjs";
-import { now, format, isSame } from "../../utils/timeProvider";
-import FileUploadModal from "../../page/PatientProfile/FileUploadModal";
-import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
+} from 'antd';
+import { useForm } from 'antd/es/form/Form';
+import SkeletonAvatar from 'antd/es/skeleton/Avatar';
+import SkeletonInput from 'antd/es/skeleton/Input';
+import axios from 'axios';
+import { generateVitalsPdf } from '../../utils/generateVitalsPdf';
+import generateQR from '../../utils/generateQr';
+import { useData } from '../../../context/data-context';
+import calculateAge from '../../utils/calculateAge';
+import { mapPatientPrefix } from '../../utils/constants';
+import { generateWritingPadPdf } from '../../utils/generateWritingPadPdf';
+import dayjs from 'dayjs';
+import { now, format, isSame } from '../../utils/timeProvider';
+import FileUploadModal from '../../page/PatientProfile/FileUploadModal';
+import { getBMIClassification, calculateBMI } from '../../utils/calculateBMI';
 
 const { Dragger } = Upload;
 const { Text } = Typography;
@@ -51,7 +57,7 @@ function VitalModal({
   extraFileList,
   extraFileId,
   fetchExtraFiles,
-  fileHistory = []
+  fileHistory = [],
 }) {
   const [form] = useForm();
   const formRef = useRef(form);
@@ -62,13 +68,13 @@ function VitalModal({
   const [vitalModalLoading, setVitalModalLoading] = useState(true);
   const [patientVitals, setPatientVitals] = useState();
   const [vitalSubmitLoading, setVitalSubmitLoading] = useState(false);
-  const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
+  const [medicalHistoryInput, setMedicalHistoryInput] = useState('');
   const [medicalHistory, setMedicalHistory] = useState([]);
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [fileUploadLoading, setFileUploadLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("1");
+  const [activeTab, setActiveTab] = useState('1');
   const [uploadFileList, setUploadFileList] = useState([]);
-  const [tempUnit, setTempUnit] = useState("°F");
+  const [tempUnit, setTempUnit] = useState('°F');
   const scrollContainerRef = useRef(null);
 
   const hasFetchedVitals = useRef(false);
@@ -77,11 +83,14 @@ function VitalModal({
   const [viewedFiles, setViewedFiles] = useState(new Set());
 
   useEffect(() => {
-    setAllUploadedFiles(prev => {
+    setAllUploadedFiles((prev) => {
       // Only update if content actually changed (prevent infinite loop from new array references)
       // Use length check and reference equality for efficiency
       if (prev === fileHistory) return prev;
-      if (prev.length === fileHistory.length && prev.every((f, i) => f === fileHistory[i])) {
+      if (
+        prev.length === fileHistory.length &&
+        prev.every((f, i) => f === fileHistory[i])
+      ) {
         return prev;
       }
       return fileHistory;
@@ -92,14 +101,15 @@ function VitalModal({
     if (typeof file?.file === 'string') {
       return `${file.file}_${file.date || index}`;
     } else if (file?.file && typeof file.file === 'object') {
-      const url = file.file.url || file.file.src || file.file.path || file.file.href;
+      const url =
+        file.file.url || file.file.src || file.file.path || file.file.href;
       return `${url}_${file.date || index}`;
     }
     return `file_${index}`;
   };
 
   const markFileAsViewed = (fileIdentifier) => {
-    setViewedFiles(prev => new Set([...prev, fileIdentifier]));
+    setViewedFiles((prev) => new Set([...prev, fileIdentifier]));
   };
 
   const isFileViewed = (fileIdentifier) => {
@@ -115,24 +125,29 @@ function VitalModal({
           return {
             ...file,
             is_opened: true,
-            highlight: true
+            highlight: true,
           };
         }
         return file;
       });
 
       const putData = { files: updatedFiles };
-      await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, putData);
+      await axios.put(
+        `/apiV1/electronics-health-record/${extraFileId}/`,
+        putData,
+      );
 
       if (fetchExtraFiles) {
         fetchExtraFiles();
       }
 
       setAllUploadedFiles(updatedFiles);
-
     } catch (error) {
       console.error('Error marking file as opened:', error);
-      message.error('Failed to update file status');
+      message.error({
+        content: 'Failed to update file status',
+        key: 'file-err',
+      });
     }
   };
 
@@ -143,40 +158,47 @@ function VitalModal({
     // Fetch both patient demographics and vitals from dedicated endpoints
     Promise.all([
       axios.get(`/apiV1/patient/${patient}/`),
-      axios.get(`/apiV1/patient/${patient}/vitals/`).catch(() => ({ data: {} })) // Gracefully handle 404
+      axios
+        .get(`/apiV1/patient/${patient}/vitals/`)
+        .catch(() => ({ data: {} })), // Gracefully handle 404
     ])
       .then(([patientRes, vitalsRes]) => {
         const patientData = patientRes.data;
         const vitalsData = vitalsRes.data || {};
-        
+
         // Merge patient demographics with vitals data
         const mergedData = { ...patientData, ...vitalsData };
         setPatientVitals(mergedData);
-        
+
         // Check if vitals were updated today
-        const vitalDate = vitalsData.vital_updated_date || patientData.vital_updated_date;
-        if (
-          vitalDate &&
-          isSame(dayjs(vitalDate), "day")
-        ) {
+        const vitalDate =
+          vitalsData.vital_updated_date || patientData.vital_updated_date;
+        if (vitalDate && isSame(dayjs(vitalDate), 'day')) {
           const formValues = {
             weight: vitalsData?.weight ?? patientData?.weight,
             high_bp: vitalsData?.high_bp ?? patientData?.high_bp,
             low_bp: vitalsData?.low_bp ?? patientData?.low_bp,
             bp_position: vitalsData?.bp_position ?? patientData?.bp_position,
-            head_circumference: vitalsData?.head_circumference ?? patientData?.head_circumference,
+            head_circumference:
+              vitalsData?.head_circumference ?? patientData?.head_circumference,
             waist: vitalsData?.waist ?? patientData?.waist,
             hip: vitalsData?.hip ?? patientData?.hip,
             bsa: vitalsData?.bsa ?? patientData?.bsa,
             temperature: vitalsData?.temperature ?? patientData?.temperature,
-            temperature_method: vitalsData?.temperature_method ?? patientData?.temperature_method,
-            temperature_unit: vitalsData?.temperature_unit ?? patientData?.temperature_unit ?? "°F",
+            temperature_method:
+              vitalsData?.temperature_method ?? patientData?.temperature_method,
+            temperature_unit:
+              vitalsData?.temperature_unit ??
+              patientData?.temperature_unit ??
+              '°F',
             pulse: vitalsData?.pulse ?? patientData?.pulse,
-            respiratory_rate: vitalsData?.respiratory_rate ?? patientData?.respiratory_rate,
+            respiratory_rate:
+              vitalsData?.respiratory_rate ?? patientData?.respiratory_rate,
             height: vitalsData?.height ?? patientData?.height,
             height_unit: vitalsData?.height_unit ?? patientData?.height_unit,
             menstrual: vitalsData?.menstrual ?? patientData?.menstrual,
-            glucose_level: vitalsData?.glucose_level ?? patientData?.glucose_level,
+            glucose_level:
+              vitalsData?.glucose_level ?? patientData?.glucose_level,
             blood_group: patientData?.blood_group,
             referred_by: patientData?.referred_by ?? null,
             medical_history: patientData?.medical_history ?? null,
@@ -191,7 +213,7 @@ function VitalModal({
           };
 
           formRef.current.setFieldsValue(formValues);
-          setMedicalHistory(patientData?.medical_history?.split(",") ?? []);
+          setMedicalHistory(patientData?.medical_history?.split(',') ?? []);
           setTempUnit(formValues.temperature_unit);
 
           // BMI is now computed via useMemo from form values automatically
@@ -199,7 +221,10 @@ function VitalModal({
         hasFetchedVitals.current = true;
       })
       .catch((error) => {
-        message.error(error.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: error.response?.data?.message ?? 'Something went wrong!',
+          key: 'error-msg',
+        });
       })
       .finally(() => {
         setVitalModalLoading(false);
@@ -217,16 +242,16 @@ function VitalModal({
     if (!open) {
       form.resetFields();
       setUploadFileList([]);
-      setTempUnit("°F");
+      setTempUnit('°F');
       setMedicalHistory([]);
-      setMedicalHistoryInput("");
+      setMedicalHistoryInput('');
       hasFetchedVitals.current = false;
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (activeTab !== "1" || !open) return;
+      if (activeTab !== '1' || !open) return;
 
       const scrollContainer = scrollContainerRef.current;
       if (!scrollContainer) return;
@@ -234,7 +259,7 @@ function VitalModal({
       const scrollAmount = 100;
       const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
 
-      switch(e.key) {
+      switch (e.key) {
         case 'ArrowDown':
           e.preventDefault();
           scrollContainer.scrollBy({ top: scrollAmount, behavior: 'smooth' });
@@ -245,11 +270,17 @@ function VitalModal({
           break;
         case 'PageDown':
           e.preventDefault();
-          scrollContainer.scrollBy({ top: clientHeight * 0.9, behavior: 'smooth' });
+          scrollContainer.scrollBy({
+            top: clientHeight * 0.9,
+            behavior: 'smooth',
+          });
           break;
         case 'PageUp':
           e.preventDefault();
-          scrollContainer.scrollBy({ top: -clientHeight * 0.9, behavior: 'smooth' });
+          scrollContainer.scrollBy({
+            top: -clientHeight * 0.9,
+            behavior: 'smooth',
+          });
           break;
         case 'Home':
           e.preventDefault();
@@ -278,69 +309,87 @@ function VitalModal({
     return calculateBMI(weight, height, heightUnit);
   }, [weight, height, heightUnit]);
 
-  const updateVitals = useCallback((vitals) => {
-    setVitalSubmitLoading(true);
-    vitals.medical_history =
-      medicalHistory?.length > 0 ? medicalHistory?.toString() : "";
-    vitals.vital_updated_date = format("YYYY-MM-DD");
-    // Save to dedicated vitals endpoint (same endpoint PrescriptionModel fetches from)
-    axios
-      .put(`/apiV1/patient/${patient}/vitals/`, vitals)
-      .then((response) => {
-        message.success("Details updated successfully!");
-        if (afterSubmitCallback) {
-          afterSubmitCallback();
-        }
-        onClose();
-      })
-      .catch((error) => {
-        if (error.response?.data) {
-          const errorData = error.response.data;
-
-          const hasFieldErrors = Object.keys(errorData).some(key =>
-            key !== 'message' && key !== 'non_field_errors'
-          );
-
-          if (hasFieldErrors) {
-            const formErrors = [];
-
-            Object.keys(errorData).forEach(field => {
-              if (field !== 'non_field_errors') {
-                const errorMessages = Array.isArray(errorData[field])
-                  ? errorData[field]
-                  : [errorData[field]];
-
-                formErrors.push({
-                  name: field,
-                  errors: errorMessages,
-                });
-              }
-            });
-
-            form.setFields(formErrors);
-            const firstErrorField = Object.keys(errorData)[0];
-            if (firstErrorField && firstErrorField !== 'non_field_errors') {
-              const errorElement = document.querySelector(`[data-field="${firstErrorField}"]`);
-              if (errorElement) {
-                errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                errorElement.focus();
-              }
-            }
-
-            message.error("Please fix the validation errors");
-          } else {
-            message.error(
-              errorData.message || errorData.non_field_errors?.[0] || "Something Went Wrong!"
-            );
+  const updateVitals = useCallback(
+    (vitals) => {
+      setVitalSubmitLoading(true);
+      vitals.medical_history =
+        medicalHistory?.length > 0 ? medicalHistory?.toString() : '';
+      vitals.vital_updated_date = format('YYYY-MM-DD');
+      // Save to dedicated vitals endpoint (same endpoint PrescriptionModel fetches from)
+      axios
+        .put(`/apiV1/patient/${patient}/vitals/`, vitals)
+        .then((response) => {
+          message.success('Details updated successfully!');
+          if (afterSubmitCallback) {
+            afterSubmitCallback();
           }
-        } else {
-          message.error("Something Went Wrong!");
-        }
-      })
-      .finally(() => {
-        setVitalSubmitLoading(false);
-      });
-  }, [medicalHistory, patient, afterSubmitCallback, onClose]);
+          onClose();
+        })
+        .catch((error) => {
+          if (error.response?.data) {
+            const errorData = error.response.data;
+
+            const hasFieldErrors = Object.keys(errorData).some(
+              (key) => key !== 'message' && key !== 'non_field_errors',
+            );
+
+            if (hasFieldErrors) {
+              const formErrors = [];
+
+              Object.keys(errorData).forEach((field) => {
+                if (field !== 'non_field_errors') {
+                  const errorMessages = Array.isArray(errorData[field])
+                    ? errorData[field]
+                    : [errorData[field]];
+
+                  formErrors.push({
+                    name: field,
+                    errors: errorMessages,
+                  });
+                }
+              });
+
+              form.setFields(formErrors);
+              const firstErrorField = Object.keys(errorData)[0];
+              if (firstErrorField && firstErrorField !== 'non_field_errors') {
+                const errorElement = document.querySelector(
+                  `[data-field="${firstErrorField}"]`,
+                );
+                if (errorElement) {
+                  errorElement.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center',
+                  });
+                  errorElement.focus();
+                }
+              }
+
+              message.error({
+                content: 'Please fix the validation errors',
+                key: 'err-validation',
+              });
+            } else {
+              message.error({
+                content:
+                  errorData.message ||
+                  errorData.non_field_errors?.[0] ||
+                  'Something Went Wrong!',
+                key: 'error-data',
+              });
+            }
+          } else {
+            message.error({
+              content: 'Something Went Wrong!',
+              key: 'error-msg',
+            });
+          }
+        })
+        .finally(() => {
+          setVitalSubmitLoading(false);
+        });
+    },
+    [medicalHistory, patient, afterSubmitCallback, onClose],
+  );
 
   const handleDirectFileUpload = async (files) => {
     setFileUploadLoading(true);
@@ -348,10 +397,10 @@ function VitalModal({
     try {
       const uploadPromises = files.map((file) => {
         const formData = new FormData();
-        formData.append("file", file);
-        formData.append("folder", "prescription");
+        formData.append('file', file);
+        formData.append('folder', 'prescription');
 
-        return axios.post("apiV1/upload-to-aws/", formData);
+        return axios.post('apiV1/upload-to-aws/', formData);
       });
 
       const uploadResponses = await Promise.all(uploadPromises);
@@ -359,30 +408,39 @@ function VitalModal({
         file: response.data,
         file_url: response.data.url || response.data.location,
         file_name: files[index].name,
-        date: format("YYYY-MM-DD"),
+        date: format('YYYY-MM-DD'),
       }));
 
-      setAllUploadedFiles(prev => [...uploadedFiles, ...prev]);
+      setAllUploadedFiles((prev) => [...uploadedFiles, ...prev]);
 
-      const ehrFormData = { files: [...uploadedFiles, ...(extraFileList ?? [])] };
+      const ehrFormData = {
+        files: [...uploadedFiles, ...(extraFileList ?? [])],
+      };
 
       if (extraFileList?.length > 0) {
-        await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, ehrFormData);
+        await axios.put(
+          `/apiV1/electronics-health-record/${extraFileId}/`,
+          ehrFormData,
+        );
       } else {
         ehrFormData.patient = patient;
         await axios.post(`/apiV1/electronics-health-record/`, ehrFormData);
       }
 
-      message.success("Files uploaded successfully!");
+      message.success('Files uploaded successfully!');
       setUploadFileList([]);
       if (fetchExtraFiles) {
         fetchExtraFiles();
       }
     } catch (err) {
-      console.error("Error uploading files:", err);
-      message.error(
-        err?.response?.data?.patient?.[0] ?? err?.response?.data?.message ?? "Something went wrong!"
-      );
+      console.error('Error uploading files:', err);
+      message.error({
+        content:
+          err?.response?.data?.patient?.[0] ??
+          err?.response?.data?.message ??
+          'Something went wrong!',
+        key: 'err-upload',
+      });
     } finally {
       setFileUploadLoading(false);
     }
@@ -395,12 +453,12 @@ function VitalModal({
         file: each,
         file_url: URL.createObjectURL(each),
         file_name: each.name,
-        date: format("YYYY-MM-DD"),
+        date: format('YYYY-MM-DD'),
       };
       return obj;
     });
 
-    setAllUploadedFiles(prev => [...fileList, ...prev]);
+    setAllUploadedFiles((prev) => [...fileList, ...prev]);
 
     const formData = { files: [...fileList, ...(extraFileList ?? [])] };
 
@@ -408,17 +466,21 @@ function VitalModal({
       axios
         .put(`/apiV1/electronics-health-record/${extraFileId}/`, formData)
         .then((res) => {
-          message.success("Files added successfully!");
+          message.success({
+            content: 'Files added successfully!',
+            key: 'success-err',
+          });
           setFileUploadModal(false);
           if (fetchExtraFiles) {
             fetchExtraFiles();
           }
         })
         .catch((err) => {
-          console.error("Error uploading files:", err);
-          message.error(
-            err?.response?.data?.patient[0] ?? "Something went wrong!"
-          );
+          console.error('Error uploading files:', err);
+          message.error({
+            content: err?.response?.data?.patient[0] ?? 'Something went wrong!',
+            key: 'err-upload',
+          });
         })
         .finally(() => {
           setFileUploadLoading(false);
@@ -428,17 +490,21 @@ function VitalModal({
       axios
         .post(`/apiV1/electronics-health-record/`, formData)
         .then((res) => {
-          message.success("Files added successfully!");
+          message.success({
+            content: 'Files added successfully!',
+            key: 'success-msg',
+          });
           setFileUploadModal(false);
           if (fetchExtraFiles) {
             fetchExtraFiles();
           }
         })
         .catch((err) => {
-          console.error("Error uploading files:", err);
-          message.error(
-            err?.response?.data?.patient[0] ?? "Something went wrong!"
-          );
+          console.error('Error uploading files:', err);
+          message.error({
+            content: err?.response?.data?.patient[0] ?? 'Something went wrong!',
+            key: 'err-upload',
+          });
         })
         .finally(() => {
           setFileUploadLoading(false);
@@ -453,16 +519,20 @@ function VitalModal({
       try {
         await form.validateFields(['weight', 'height']);
       } catch (error) {
-        message.error("Please fix validation errors before generating the vitals slip");
+        message.error({
+          content:
+            'Please fix validation errors before generating the vitals slip',
+          key: 'validation-err',
+        });
         return;
       }
 
       const patientData = {
         ...formData,
         name: [
-          patientVitals?.first_name ?? "",
-          patientVitals?.last_name ?? "",
-        ]?.join(" "),
+          patientVitals?.first_name ?? '',
+          patientVitals?.last_name ?? '',
+        ]?.join(' '),
         age: patientVitals?.age,
         dob: patientVitals?.dob,
         gender: patientVitals?.gender,
@@ -477,7 +547,7 @@ function VitalModal({
 
       const blobUrl = URL.createObjectURL(pdfBlob);
 
-      const downloadLink = document.createElement("a");
+      const downloadLink = document.createElement('a');
       downloadLink.href = blobUrl;
       downloadLink.download = `vitals_slip.pdf`;
 
@@ -489,9 +559,12 @@ function VitalModal({
 
       updateVitals(formData);
 
-      message.success("Vitals slip downloaded successfully!");
+      message.success('Vitals slip downloaded successfully!');
     } catch (error) {
-      message.error("Failed to generate vitals slip!");
+      message.error({
+        content: 'Failed to generate vitals slip!',
+        key: 'err-vital',
+      });
       console.error(error);
     }
   };
@@ -503,16 +576,20 @@ function VitalModal({
       try {
         await form.validateFields(['weight', 'height']);
       } catch (error) {
-        message.error("Please fix validation errors before generating the writing pad");
+        message.error({
+          content:
+            'Please fix validation errors before generating the writing pad',
+          key: 'err-validation',
+        });
         return;
       }
 
       const patientData = {
         ...formData,
         name: [
-          patientVitals?.first_name ?? "",
-          patientVitals?.last_name ?? "",
-        ]?.join(" "),
+          patientVitals?.first_name ?? '',
+          patientVitals?.last_name ?? '',
+        ]?.join(' '),
         age: patientVitals?.age,
         dob: patientVitals?.dob,
         gender: patientVitals?.gender,
@@ -528,19 +605,25 @@ function VitalModal({
 
       const blobUrl = URL.createObjectURL(pdfBlob);
 
-      const pdfWindow = window.open(blobUrl, "_blank");
+      const pdfWindow = window.open(blobUrl, '_blank');
 
       if (pdfWindow) {
-        pdfWindow.addEventListener("load", () => {
+        pdfWindow.addEventListener('load', () => {
           pdfWindow.print();
         });
       }
 
       updateVitals(formData);
 
-      message.success("Vitals slip printed successfully!");
+      message.success({
+        content: 'Vitals slip printed successfully!',
+        key: 'success-msg',
+      });
     } catch (error) {
-      message.error("Failed to generate vitals slip!");
+      message.error({
+        content: 'Failed to generate vitals slip!',
+        key: 'err-vital',
+      });
       console.error(error);
     }
   };
@@ -551,17 +634,20 @@ function VitalModal({
     fileList: uploadFileList,
     beforeUpload: (file) => {
       if (file.size > 2 * 1024 * 1024) {
-        message.error("Enter file with size less than 2MB");
+        message.error({
+          content: 'Enter file with size less than 2MB',
+          key: 'file-err',
+        });
         return false;
       }
 
-      setUploadFileList(prev => [...prev, file]);
+      setUploadFileList((prev) => [...prev, file]);
       return false;
     },
     onRemove: (file) => {
-      setUploadFileList(prev => prev.filter(item => item.uid !== file.uid));
+      setUploadFileList((prev) => prev.filter((item) => item.uid !== file.uid));
     },
-    accept: ".pdf,.jpg,.jpeg,.png,.doc,.docx,.txt",
+    accept: '.pdf,.jpg,.jpeg,.png,.doc,.docx,.txt',
     showUploadList: {
       showPreviewIcon: true,
       showDownloadIcon: false,
@@ -582,647 +668,734 @@ function VitalModal({
           };
           reader.readAsDataURL(file.originFileObj);
         } catch (error) {
-          message.error("Could not preview file");
+          message.error({
+            content: 'Could not preview file',
+            key: 'file-err',
+          });
         }
       }
-    }
+    },
   };
 
   const handleUploadFiles = () => {
     if (uploadFileList.length === 0) {
-      message.warning("Please select files to upload");
+      message.warning('Please select files to upload');
       return;
     }
     handleDirectFileUpload(uploadFileList);
   };
 
   const handleClear = () => {
-    if (activeTab === "1") {
+    if (activeTab === '1') {
       form.resetFields();
       setMedicalHistory([]);
-      setMedicalHistoryInput("");
-    } else if (activeTab === "2") {
+      setMedicalHistoryInput('');
+    } else if (activeTab === '2') {
       setUploadFileList([]);
     }
   };
 
   const {
-    prefix = "",
-    first_name = "",
-    last_name = "",
-    age = "",
-    dob = "",
-    gender = "",
-    avatar = "",
+    prefix = '',
+    first_name = '',
+    last_name = '',
+    age = '',
+    dob = '',
+    gender = '',
+    avatar = '',
   } = patientVitals || {};
 
-  const user = localStorage.getItem("user");
+  const user = localStorage.getItem('user');
   const userData = user ? JSON.parse(user) : {};
   const role = userData?.roles?.id || 1;
 
-  const tabItems = useMemo(() => [
-    {
-      key: "1",
-      label: "User Vital",
-      children: (
-        <Form
-          id={"vitalForm"}
-          onFinish={updateVitals}
-          form={form}
-          layout="vertical"
-        >
-          {vitalModalLoading ? (
-            <div className="row align-items-center mt-3">
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
+  const tabItems = useMemo(
+    () => [
+      {
+        key: '1',
+        label: 'User Vital',
+        children: (
+          <Form
+            id={'vitalForm'}
+            onFinish={updateVitals}
+            form={form}
+            layout='vertical'
+          >
+            {vitalModalLoading ? (
+              <div className='row align-items-center mt-3'>
+                <div className='col-md-6 pt-3'>
+                  <SkeletonInput className='w-100' />
+                </div>
+                <div className='col-md-6 pt-3'>
+                  <SkeletonInput className='w-100' />
+                </div>
+                <div className='col-md-6 pt-3'>
+                  <SkeletonInput className='w-100' />
+                </div>
+                <div className='col-md-6 pt-3'>
+                  <SkeletonInput className='w-100' />
+                </div>
               </div>
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-              <div className="col-md-6 pt-3">
-                <SkeletonInput className="w-100" />
-              </div>
-            </div>
-          ) : (
-            <div
-              ref={scrollContainerRef}
-              style={{
-                maxHeight: "300px",
-                overflowY: "scroll",
-              }}
-              className="row align-items-center mt-3"
-              tabIndex={0}
-            >
-              <div className="col-md-12">
-                <p className=" th-16 th-fw-500">Primary Sign</p>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Weight(Kg)"
-                  name="weight"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && value > 700) {
-                          return Promise.reject(
-                            "Weight cannot be greater than 700"
-                          );
-                        }
-                        if (value && value < 0) {
-                          return Promise.reject(
-                            "Please enter a valid positive number"
-                          );
-                        }
-                        return Promise.resolve();
+            ) : (
+              <div
+                ref={scrollContainerRef}
+                style={{
+                  maxHeight: '300px',
+                  overflowY: 'scroll',
+                }}
+                className='row align-items-center mt-3'
+                tabIndex={0}
+              >
+                <div className='col-md-12'>
+                  <p className=' th-16 th-fw-500'>Primary Sign</p>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Weight(Kg)'
+                    name='weight'
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && value > 700) {
+                            return Promise.reject(
+                              'Weight cannot be greater than 700',
+                            );
+                          }
+                          if (value && value < 0) {
+                            return Promise.reject(
+                              'Please enter a valid positive number',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    className="w-100"
-                    min={0}
-                    data-field="weight"
-                  />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  name={"pulse"}
-                  label="Pulse(Heart beat / min)"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 10 || value > 200)) {
-                          return Promise.reject(
-                            "Pulse should be between 10 & 200"
-                          );
-                        }
-                        return Promise.resolve();
+                    ]}
+                  >
+                    <InputNumber
+                      className='w-100'
+                      min={0}
+                      data-field='weight'
+                    />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    name={'pulse'}
+                    label='Pulse(Heart beat / min)'
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && (value < 10 || value > 200)) {
+                            return Promise.reject(
+                              'Pulse should be between 10 & 200',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="pulse" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Systolic BP"
-                  name={"low_bp"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 50 || value > 300)) {
-                          return Promise.reject(
-                            "Systolic BP should be between 50 & 300"
-                          );
-                        }
-                        return Promise.resolve();
+                    ]}
+                  >
+                    <InputNumber className='w-100' data-field='pulse' />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Systolic BP'
+                    name={'low_bp'}
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && (value < 50 || value > 300)) {
+                            return Promise.reject(
+                              'Systolic BP should be between 50 & 300',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="low_bp" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label={"BP Measurement Position"}
-                  initialValue="sitting"
-                  name="bp_position"
-                >
-                  <Select className="w-100" defaultValue={"sitting"} data-field="bp_position">
-                    <Select.Option value="sitting">Sitting</Select.Option>
-                    <Select.Option value="standing">Standing</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Diastolic BP"
-                  name={"high_bp"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 25 || value > 200)) {
-                          return Promise.reject(
-                            "Diastolic BP should be between 25 & 200"
-                          );
-                        }
-                        return Promise.resolve();
+                    ]}
+                  >
+                    <InputNumber className='w-100' data-field='low_bp' />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label={'BP Measurement Position'}
+                    initialValue='sitting'
+                    name='bp_position'
+                  >
+                    <Select
+                      className='w-100'
+                      defaultValue={'sitting'}
+                      data-field='bp_position'
+                    >
+                      <Select.Option value='sitting'>Sitting</Select.Option>
+                      <Select.Option value='standing'>Standing</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Diastolic BP'
+                    name={'high_bp'}
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && (value < 25 || value > 200)) {
+                            return Promise.reject(
+                              'Diastolic BP should be between 25 & 200',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="high_bp" />
-                </Form.Item>
-              </div>
+                    ]}
+                  >
+                    <InputNumber className='w-100' data-field='high_bp' />
+                  </Form.Item>
+                </div>
 
-              <div className="col-md-6">
-                <Form.Item
-                  name={"temperature"}
-                  label={`Body Temperature ${tempUnit ? ` (${tempUnit})` : ''}`}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value) {
-                          if (tempUnit === "°F") {
-                            if (value < 95 || value > 107) {
-                              return Promise.reject(
-                                "Body temperature should be between 95°F and 107°F"
-                              );
-                            }
-                          } else if (tempUnit === "°C") {
-                            if (value < 35 || value > 42) {
-                              return Promise.reject(
-                                "Body temperature should be between 35°C and 42°C"
-                              );
+                <div className='col-md-6'>
+                  <Form.Item
+                    name={'temperature'}
+                    label={`Body Temperature ${tempUnit ? ` (${tempUnit})` : ''}`}
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value) {
+                            if (tempUnit === '°F') {
+                              if (value < 95 || value > 107) {
+                                return Promise.reject(
+                                  'Body temperature should be between 95°F and 107°F',
+                                );
+                              }
+                            } else if (tempUnit === '°C') {
+                              if (value < 35 || value > 42) {
+                                return Promise.reject(
+                                  'Body temperature should be between 35°C and 42°C',
+                                );
+                              }
                             }
                           }
-                        }
-                        return Promise.resolve();
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    className="w-100"
-                    min={tempUnit === "°F" ? 95 : 35}
-                    max={tempUnit === "°F" ? 107 : 42}
-                    data-field="temperature"
-                  />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  name={"temperature_unit"}
-                  label="Temperature Unit"
-                  initialValue="°F"
-                >
-                  <Select
-                    className="w-100"
-                    defaultValue={"°F"}
-                    onChange={(value) => setTempUnit(value)}
-                    data-field="temperature_unit"
+                    ]}
                   >
-                    <Select.Option value="°F">Fahrenheit</Select.Option>
-                    <Select.Option value="°C">Celsius</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label={"Body Temperature Method"}
-                  initialValue="axillary"
-                  name="temperature_method"
-                >
-                  <Select className="w-100" defaultValue={"axillary"} data-field="temperature_method">
-                    <Select.Option value="axillary">Axillary(Armpit)</Select.Option>
-                    <Select.Option value="oral">Oral (Mouth)</Select.Option>
-                    <Select.Option value="tympanic">Tympanic (Ear)</Select.Option>
-                    <Select.Option value="temporal">Temporal (Head)</Select.Option>
-                    <Select.Option value="rectal">Rectal (Anus)</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Respiratory Rate (Breaths/min)"
-                  name={"respiratory_rate"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 10 || value > 70)) {
-                          return Promise.reject(
-                            "Respiration rate should be between 10 & 70"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="respiratory_rate" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label={"Height"}
-                  name="height"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && value < 0) {
-                          return Promise.reject(
-                            "Please enter a valid positive number"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber
-                    className="w-100"
-                    min={0}
-                    data-field="height"
-                  />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label={"Height Unit"}
-                  initialValue="cm"
-                  name="height_unit"
-                >
-                  <Select className="w-100" defaultValue={"cm"} data-field="height_unit">
-                    <Select.Option value="feet">feet</Select.Option>
-                    <Select.Option value="cm">cm</Select.Option>
-                    <Select.Option value="m">m</Select.Option>
-                  </Select>
-                </Form.Item>
-
-              </div>
-              <div className="col-md-6">
-                <Form.Item label="BMI (kg/m²)">
-                  <Tooltip
-                    title={bmi ? `BMI Classification: ${getBMIClassification(bmi)}` : 'Enter weight and height to calculate BMI'}
-                    placement="top"
-                  >
-                    <Input
-                      className="w-100"
-                      value={bmi ? `${bmi} (${getBMIClassification(bmi)})` : ''}
-                      disabled
-                      placeholder="Auto-calculated when weight & height are entered"
-                      style={{
-                        backgroundColor: '#f5f5f5',
-                        color: bmi ? '#333' : '#999',
-                        cursor: 'not-allowed',
-                        fontWeight: bmi ? '500' : 'normal'
-                      }}
+                    <InputNumber
+                      className='w-100'
+                      min={tempUnit === '°F' ? 95 : 35}
+                      max={tempUnit === '°F' ? 107 : 42}
+                      data-field='temperature'
                     />
-                  </Tooltip>
-                </Form.Item>
-              </div>
-              <div className="col-md-12">
-                <p className=" th-16 th-fw-500">Other Signs</p>
-              </div>
-              <div className="col-md-6">
-                <Form.Item name={"menstrual"} label="Menstrual cycle(/MC)">
-                  <InputNumber className="w-100" data-field="menstrual" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item name={"spo2"} label="SpO2(%)">
-                  <Input type="number" min={0} max={100} className="w-100" data-field="spo2" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  name={"glucose_level"}
-                  label="Blood Glucose level(mg/dL)"
-                >
-                  <InputNumber className="w-100" data-field="glucose_level" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item name={"blood_group"} label="Blood Group">
-                  <Select allowClear className="w-100" data-field="blood_group">
-                    <Select.Option value="a+">A+</Select.Option>
-                    <Select.Option value="a-">A-</Select.Option>
-                    <Select.Option value="b+">B+</Select.Option>
-                    <Select.Option value="b-">B-</Select.Option>
-                    <Select.Option value="o+">O+</Select.Option>
-                    <Select.Option value="o-">O-</Select.Option>
-                    <Select.Option value="ab+">AB+</Select.Option>
-                    <Select.Option value="ab-">AB-</Select.Option>
-                  </Select>
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Head Circumference"
-                  name={"head_circumference"}
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 15 || value > 200)) {
-                          return Promise.reject(
-                            "Head Circumference should be between 15 & 300"
-                          );
-                        }
-                        return Promise.resolve();
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    name={'temperature_unit'}
+                    label='Temperature Unit'
+                    initialValue='°F'
+                  >
+                    <Select
+                      className='w-100'
+                      defaultValue={'°F'}
+                      onChange={(value) => setTempUnit(value)}
+                      data-field='temperature_unit'
+                    >
+                      <Select.Option value='°F'>Fahrenheit</Select.Option>
+                      <Select.Option value='°C'>Celsius</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label={'Body Temperature Method'}
+                    initialValue='axillary'
+                    name='temperature_method'
+                  >
+                    <Select
+                      className='w-100'
+                      defaultValue={'axillary'}
+                      data-field='temperature_method'
+                    >
+                      <Select.Option value='axillary'>
+                        Axillary(Armpit)
+                      </Select.Option>
+                      <Select.Option value='oral'>Oral (Mouth)</Select.Option>
+                      <Select.Option value='tympanic'>
+                        Tympanic (Ear)
+                      </Select.Option>
+                      <Select.Option value='temporal'>
+                        Temporal (Head)
+                      </Select.Option>
+                      <Select.Option value='rectal'>
+                        Rectal (Anus)
+                      </Select.Option>
+                    </Select>
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Respiratory Rate (Breaths/min)'
+                    name={'respiratory_rate'}
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && (value < 10 || value > 70)) {
+                            return Promise.reject(
+                              'Respiration rate should be between 10 & 70',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="head_circumference" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Waist"
-                  name="waist"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && (value < 40 || value > 150)) {
-                          return Promise.reject(
-                            "Waist should be between 40 and 150 cm"
-                          );
-                        }
-                        if (value && value < 0) {
-                          return Promise.reject(
-                            "Please enter a valid positive number"
-                          );
-                        }
-                        return Promise.resolve();
+                    ]}
+                  >
+                    <InputNumber
+                      className='w-100'
+                      data-field='respiratory_rate'
+                    />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label={'Height'}
+                    name='height'
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && value < 0) {
+                            return Promise.reject(
+                              'Please enter a valid positive number',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
                       },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" min={40} max={150} data-field="waist" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="Hip"
-                  name="hip"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && value > 700) {
-                          return Promise.reject(
-                            "Hip cannot be greater than 700"
-                          );
+                    ]}
+                  >
+                    <InputNumber
+                      className='w-100'
+                      min={0}
+                      data-field='height'
+                    />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label={'Height Unit'}
+                    initialValue='cm'
+                    name='height_unit'
+                  >
+                    <Select
+                      className='w-100'
+                      defaultValue={'cm'}
+                      data-field='height_unit'
+                    >
+                      <Select.Option value='feet'>feet</Select.Option>
+                      <Select.Option value='cm'>cm</Select.Option>
+                      <Select.Option value='m'>m</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item label='BMI (kg/m²)'>
+                    <Tooltip
+                      title={
+                        bmi
+                          ? `BMI Classification: ${getBMIClassification(bmi)}`
+                          : 'Enter weight and height to calculate BMI'
+                      }
+                      placement='top'
+                    >
+                      <Input
+                        className='w-100'
+                        value={
+                          bmi ? `${bmi} (${getBMIClassification(bmi)})` : ''
                         }
-                        if (value && value < 0) {
-                          return Promise.reject(
-                            "Please enter a valid positive number"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="hip" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item
-                  label="BSA"
-                  name="bsa"
-                  rules={[
-                    {
-                      validator(_, value) {
-                        if (value && value > 700) {
-                          return Promise.reject(
-                            "BSA cannot be greater than 700"
-                          );
-                        }
-                        if (value && value < 0) {
-                          return Promise.reject(
-                            "Please enter a valid positive number"
-                          );
-                        }
-                        return Promise.resolve();
-                      },
-                    },
-                  ]}
-                >
-                  <InputNumber className="w-100" data-field="bsa" />
-                </Form.Item>
-              </div>
-              <div className="col-md-6">
-                <Form.Item label="Allergy" name="allergy">
-                  <Input className="w-100" placeholder="Allergy" data-field="allergy" />
-                </Form.Item>
-              </div>
-
-              <div className="col-md-6">
-                <Form.Item name="medical_history" label="Medical History">
-                  <Space.Compact className="w-100">
+                        disabled
+                        placeholder='Auto-calculated when weight & height are entered'
+                        style={{
+                          backgroundColor: '#f5f5f5',
+                          color: bmi ? '#333' : '#999',
+                          cursor: 'not-allowed',
+                          fontWeight: bmi ? '500' : 'normal',
+                        }}
+                      />
+                    </Tooltip>
+                  </Form.Item>
+                </div>
+                <div className='col-md-12'>
+                  <p className=' th-16 th-fw-500'>Other Signs</p>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item name={'menstrual'} label='Menstrual cycle(/MC)'>
+                    <InputNumber className='w-100' data-field='menstrual' />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item name={'spo2'} label='SpO2(%)'>
                     <Input
-                      value={medicalHistoryInput}
-                      onChange={(e) => {
-                        setMedicalHistoryInput(e.target.value);
-                      }}
-                      onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key == "Enter") {
-                          e.preventDefault();
+                      type='number'
+                      min={0}
+                      max={100}
+                      className='w-100'
+                      data-field='spo2'
+                    />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    name={'glucose_level'}
+                    label='Blood Glucose level(mg/dL)'
+                  >
+                    <InputNumber className='w-100' data-field='glucose_level' />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item name={'blood_group'} label='Blood Group'>
+                    <Select
+                      allowClear
+                      className='w-100'
+                      data-field='blood_group'
+                    >
+                      <Select.Option value='a+'>A+</Select.Option>
+                      <Select.Option value='a-'>A-</Select.Option>
+                      <Select.Option value='b+'>B+</Select.Option>
+                      <Select.Option value='b-'>B-</Select.Option>
+                      <Select.Option value='o+'>O+</Select.Option>
+                      <Select.Option value='o-'>O-</Select.Option>
+                      <Select.Option value='ab+'>AB+</Select.Option>
+                      <Select.Option value='ab-'>AB-</Select.Option>
+                    </Select>
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Head Circumference'
+                    name={'head_circumference'}
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && (value < 15 || value > 200)) {
+                            return Promise.reject(
+                              'Head Circumference should be between 15 & 300',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                  >
+                    <InputNumber
+                      className='w-100'
+                      data-field='head_circumference'
+                    />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Waist'
+                    name='waist'
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && (value < 40 || value > 150)) {
+                            return Promise.reject(
+                              'Waist should be between 40 and 150 cm',
+                            );
+                          }
+                          if (value && value < 0) {
+                            return Promise.reject(
+                              'Please enter a valid positive number',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                  >
+                    <InputNumber
+                      className='w-100'
+                      min={40}
+                      max={150}
+                      data-field='waist'
+                    />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='Hip'
+                    name='hip'
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && value > 700) {
+                            return Promise.reject(
+                              'Hip cannot be greater than 700',
+                            );
+                          }
+                          if (value && value < 0) {
+                            return Promise.reject(
+                              'Please enter a valid positive number',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                  >
+                    <InputNumber className='w-100' data-field='hip' />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item
+                    label='BSA'
+                    name='bsa'
+                    rules={[
+                      {
+                        validator(_, value) {
+                          if (value && value > 700) {
+                            return Promise.reject(
+                              'BSA cannot be greater than 700',
+                            );
+                          }
+                          if (value && value < 0) {
+                            return Promise.reject(
+                              'Please enter a valid positive number',
+                            );
+                          }
+                          return Promise.resolve();
+                        },
+                      },
+                    ]}
+                  >
+                    <InputNumber className='w-100' data-field='bsa' />
+                  </Form.Item>
+                </div>
+                <div className='col-md-6'>
+                  <Form.Item label='Allergy' name='allergy'>
+                    <Input
+                      className='w-100'
+                      placeholder='Allergy'
+                      data-field='allergy'
+                    />
+                  </Form.Item>
+                </div>
+
+                <div className='col-md-6'>
+                  <Form.Item name='medical_history' label='Medical History'>
+                    <Space.Compact className='w-100'>
+                      <Input
+                        value={medicalHistoryInput}
+                        onChange={(e) => {
+                          setMedicalHistoryInput(e.target.value);
+                        }}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key == 'Enter') {
+                            e.preventDefault();
+                            if (!medicalHistoryInput) {
+                              return;
+                            }
+                            setMedicalHistory((p) => [
+                              ...p,
+                              medicalHistoryInput,
+                            ]);
+                            setMedicalHistoryInput('');
+                          }
+                        }}
+                      />
+                      <Button
+                        onClick={() => {
                           if (!medicalHistoryInput) {
                             return;
                           }
                           setMedicalHistory((p) => [...p, medicalHistoryInput]);
-                          setMedicalHistoryInput("");
-                        }
-                      }}
-                    />
-                    <Button
-                      onClick={() => {
-                        if (!medicalHistoryInput) {
-                          return;
-                        }
-                        setMedicalHistory((p) => [...p, medicalHistoryInput]);
-                        setMedicalHistoryInput("");
-                      }}
-                      type="primary"
-                    >
-                      Add
-                    </Button>
-                  </Space.Compact>
-                  <div className="d-flex flex-wrap gap-3">
-                    {medicalHistory?.map((item, index) => {
-                      return (
-                        <Tag
-                          key={item}
-                          color="#7594D1"
-                          closable
-                          className="my-2"
-                          onClose={(e) => {
-                            setMedicalHistory((a) => a.filter((i) => i !== item));
-                          }}
-                        >
-                          {item}
-                        </Tag>
-                      );
-                    })}
-                  </div>
-                </Form.Item>
-              </div>
-            </div>
-          )}
-        </Form>
-      ),
-    },
-    {
-      key: "2",
-      label: "Upload EHR",
-      children: (
-        <div
-          style={{
-            maxHeight: "400px",
-            overflowY: "auto",
-          }}
-          className="p-3"
-        >
-          <div className="mb-3">
-            <h6>Upload Electronic Health Records</h6>
-            <Text type="secondary">
-              Upload patient's medical documents, reports, prescriptions, etc.
-              Supported formats: PDF, JPG, PNG, DOC, DOCX, TXT
-            </Text>
-          </div>
-
-          <Dragger {...uploadProps} className="mb-3">
-            <p className="ant-upload-drag-icon">
-              <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
-            </p>
-            <p className="ant-upload-text">
-              Click or drag files to this area to upload
-            </p>
-            <p className="ant-upload-hint">
-              Support for single or bulk upload. You can select multiple files at once.
-            </p>
-          </Dragger>
-
-          {uploadFileList.length > 0 && (
-            <div className="mb-3">
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <Text strong>Selected Files ({uploadFileList.length})</Text>
-                <Space>
-                  <Button
-                    onClick={() => setUploadFileList([])}
-                  >
-                    Clear All
-                  </Button>
-                </Space>
-              </div>
-            </div>
-          )}
-
-          {}
-          {allUploadedFiles.length > 0 && (
-            <div className="mt-4">
-              <h6>Uploaded Files:</h6>
-              <div className="uploaded-files-list">
-                {allUploadedFiles.map((item, index) => {
-                  const fileName = item.file_name || item.file?.name || `File ${index + 1}`;
-                  const displayName = fileName.length > 25 ? `${fileName.substring(0, 22)}...` : fileName;
-                  const uploadDate = item.date || 'Unknown date';
-                  const fileIdentifier = getFileIdentifier(item, index);
-                  const isViewed = isFileViewed(fileIdentifier);
-
-                  return (
-                    <div
-                      key={index}
-                      className={`uploaded-file-item ${item.highlight ? 'highlighted-file' : ''}`}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '8px 0',
-                        borderBottom: '1px solid #f0f0f0',
-                        backgroundColor: item.highlight ? '#e6f7ff' : 'transparent',
-                        borderLeft: item.highlight ? '3px solid #1890ff' : 'none',
-                        transition: 'all 0.3s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
-                        <FileOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
-                        <div style={{ flex: 1 }}>
-                          <div
-                            style={{
-                              fontWeight: isViewed || item.is_opened ? 'normal' : 'bold',
-                              color: isViewed || item.is_opened ? '#666' : '#000'
+                          setMedicalHistoryInput('');
+                        }}
+                        type='primary'
+                      >
+                        Add
+                      </Button>
+                    </Space.Compact>
+                    <div className='d-flex flex-wrap gap-3'>
+                      {medicalHistory?.map((item, index) => {
+                        return (
+                          <Tag
+                            key={item}
+                            color='#7594D1'
+                            closable
+                            className='my-2'
+                            onClose={(e) => {
+                              setMedicalHistory((a) =>
+                                a.filter((i) => i !== item),
+                              );
                             }}
                           >
-                            {displayName}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>{uploadDate}</div>
-                        </div>
-                      </div>
-                      <Button
-                        type="text"
-                        icon={<EyeOutlined />}
-                        onClick={async () => {
-                          let fileUrl = null;
-
-                          if (item.file_url) {
-                            fileUrl = item.file_url;
-                          } else if (item.file && item.file.url) {
-                            fileUrl = item.file.url;
-                          } else if (typeof item?.file === 'string') {
-                            fileUrl = item.file;
-                          }
-
-                          if (fileUrl) {
-                            markFileAsViewed(fileIdentifier);
-
-                            await handleMarkFileAsOpened(index, fileIdentifier);
-
-                            window.open(fileUrl, '_blank');
-                          }
-                        }}
-                        style={{ color: '#1890ff' }}
-                      >
-                        View
-                      </Button>
+                            {item}
+                          </Tag>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                  </Form.Item>
+                </div>
               </div>
+            )}
+          </Form>
+        ),
+      },
+      {
+        key: '2',
+        label: 'Upload EHR',
+        children: (
+          <div
+            style={{
+              maxHeight: '400px',
+              overflowY: 'auto',
+            }}
+            className='p-3'
+          >
+            <div className='mb-3'>
+              <h6>Upload Electronic Health Records</h6>
+              <Text type='secondary'>
+                Upload patient's medical documents, reports, prescriptions, etc.
+                Supported formats: PDF, JPG, PNG, DOC, DOCX, TXT
+              </Text>
             </div>
-          )}
-        </div>
-      ),
-    },
-  ], [form, updateVitals, vitalModalLoading]);
+
+            <Dragger {...uploadProps} className='mb-3'>
+              <p className='ant-upload-drag-icon'>
+                <UploadOutlined
+                  style={{ fontSize: '48px', color: '#1890ff' }}
+                />
+              </p>
+              <p className='ant-upload-text'>
+                Click or drag files to this area to upload
+              </p>
+              <p className='ant-upload-hint'>
+                Support for single or bulk upload. You can select multiple files
+                at once.
+              </p>
+            </Dragger>
+
+            {uploadFileList.length > 0 && (
+              <div className='mb-3'>
+                <div className='d-flex justify-content-between align-items-center mb-2'>
+                  <Text strong>Selected Files ({uploadFileList.length})</Text>
+                  <Space>
+                    <Button onClick={() => setUploadFileList([])}>
+                      Clear All
+                    </Button>
+                  </Space>
+                </div>
+              </div>
+            )}
+
+            {}
+            {allUploadedFiles.length > 0 && (
+              <div className='mt-4'>
+                <h6>Uploaded Files:</h6>
+                <div className='uploaded-files-list'>
+                  {allUploadedFiles.map((item, index) => {
+                    const fileName =
+                      item.file_name || item.file?.name || `File ${index + 1}`;
+                    const displayName =
+                      fileName.length > 25
+                        ? `${fileName.substring(0, 22)}...`
+                        : fileName;
+                    const uploadDate = item.date || 'Unknown date';
+                    const fileIdentifier = getFileIdentifier(item, index);
+                    const isViewed = isFileViewed(fileIdentifier);
+
+                    return (
+                      <div
+                        key={index}
+                        className={`uploaded-file-item ${item.highlight ? 'highlighted-file' : ''}`}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '8px 0',
+                          borderBottom: '1px solid #f0f0f0',
+                          backgroundColor: item.highlight
+                            ? '#e6f7ff'
+                            : 'transparent',
+                          borderLeft: item.highlight
+                            ? '3px solid #1890ff'
+                            : 'none',
+                          transition: 'all 0.3s ease',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            flex: 1,
+                          }}
+                        >
+                          <FileOutlined
+                            style={{ marginRight: '8px', color: '#1890ff' }}
+                          />
+                          <div style={{ flex: 1 }}>
+                            <div
+                              style={{
+                                fontWeight:
+                                  isViewed || item.is_opened
+                                    ? 'normal'
+                                    : 'bold',
+                                color:
+                                  isViewed || item.is_opened ? '#666' : '#000',
+                              }}
+                            >
+                              {displayName}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {uploadDate}
+                            </div>
+                          </div>
+                        </div>
+                        <Button
+                          type='text'
+                          icon={<EyeOutlined />}
+                          onClick={async () => {
+                            let fileUrl = null;
+
+                            if (item.file_url) {
+                              fileUrl = item.file_url;
+                            } else if (item.file && item.file.url) {
+                              fileUrl = item.file.url;
+                            } else if (typeof item?.file === 'string') {
+                              fileUrl = item.file;
+                            }
+
+                            if (fileUrl) {
+                              markFileAsViewed(fileIdentifier);
+
+                              await handleMarkFileAsOpened(
+                                index,
+                                fileIdentifier,
+                              );
+
+                              window.open(fileUrl, '_blank');
+                            }
+                          }}
+                          style={{ color: '#1890ff' }}
+                        >
+                          View
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [form, updateVitals, vitalModalLoading],
+  );
 
   const getFooterButtons = () => {
     const baseButtons = [
@@ -1230,16 +1403,16 @@ function VitalModal({
         danger
         onClick={handleClear}
         icon={<DeleteOutlined />}
-        key="clear"
+        key='clear'
       >
         Clear
       </Button>,
     ];
 
-    if (activeTab === "1") {
+    if (activeTab === '1') {
       return [
         role === 8 && (
-          <Tooltip title="Upload Old Rx, Reports, files" key="upload">
+          <Tooltip title='Upload Old Rx, Reports, files' key='upload'>
             <Button
               onClick={() => setFileUploadModal(true)}
               icon={<UploadOutlined />}
@@ -1248,33 +1421,41 @@ function VitalModal({
             </Button>
           </Tooltip>
         ),
-        <Button onClick={generateWritingPad} icon={<EditOutlined />} key="writing">
+        <Button
+          onClick={generateWritingPad}
+          icon={<EditOutlined />}
+          key='writing'
+        >
           Writing Pad
         </Button>,
-        <Button onClick={generateVitalsSlip} icon={<DownloadOutlined />} key="print">
+        <Button
+          onClick={generateVitalsSlip}
+          icon={<DownloadOutlined />}
+          key='print'
+        >
           Print
         </Button>,
         ...baseButtons,
         <Button
           loading={vitalSubmitLoading}
-          htmlType="submit"
-          form="vitalForm"
-          type="primary"
-          key="submit"
+          htmlType='submit'
+          form='vitalForm'
+          type='primary'
+          key='submit'
         >
           Submit
         </Button>,
       ];
-    } else if (activeTab === "2") {
+    } else if (activeTab === '2') {
       return [
         ...baseButtons,
         <Button
-          type="primary"
+          type='primary'
           loading={fileUploadLoading}
           disabled={uploadFileList.length === 0}
           onClick={handleUploadFiles}
           icon={<UploadOutlined />}
-          key="upload"
+          key='upload'
         >
           Upload Files ({uploadFileList.length})
         </Button>,
@@ -1292,9 +1473,9 @@ function VitalModal({
         width={800}
         footer={getFooterButtons()}
       >
-        <div className="d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2 mb-3">
-          <div className="d-flex w-100 ">
-            <div className="">
+        <div className='d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2 mb-3'>
+          <div className='d-flex w-100 '>
+            <div className=''>
               {vitalModalLoading ? (
                 <SkeletonAvatar size={60} />
               ) : avatar ? (
@@ -1304,35 +1485,39 @@ function VitalModal({
               )}
             </div>
             {vitalModalLoading ? (
-              <div className="px-3 d-flex flex-column">
-                <SkeletonInput size="small" className="pt" />
-                <SkeletonInput size="small" className="pt-2" />
-                <SkeletonInput size="small" className="pt-2" />
+              <div className='px-3 d-flex flex-column'>
+                <SkeletonInput size='small' className='pt' />
+                <SkeletonInput size='small' className='pt-2' />
+                <SkeletonInput size='small' className='pt-2' />
               </div>
             ) : (
-              <div className="d-flex justify-content-between">
-                <div className="px-3">
-                  <h6 className="m-0 text-capitalize">
+              <div className='d-flex justify-content-between'>
+                <div className='px-3'>
+                  <h6 className='m-0 text-capitalize'>
                     {[
-                      prefix ? mapPatientPrefix[prefix] : "",
-                      first_name ?? "",
-                      last_name ?? "",
-                    ]?.join(" ")}
+                      prefix ? mapPatientPrefix[prefix] : '',
+                      first_name ?? '',
+                      last_name ?? '',
+                    ]?.join(' ')}
                   </h6>
-                  <div className="d-flex flex-column  alilgn-items-center ">
-                    <p className="m-0">
-                      Age : {dob ? calculateAge(dob) : age}{" "}
+                  <div className='d-flex flex-column  alilgn-items-center '>
+                    <p className='m-0'>
+                      Age : {dob ? calculateAge(dob) : age}{' '}
                     </p>
-                    <p className="m-0 text-capitalize">Sex : {gender}</p>
+                    <p className='m-0 text-capitalize'>Sex : {gender}</p>
                   </div>
                 </div>
               </div>
             )}
           </div>
-          <div className="col-md-6">
+          <div className='col-md-6'>
             <Form form={form}>
-              <Form.Item label="" name={"referred_by"}>
-                <Input className="w-100" placeholder="Referred By" data-field="referred_by" />
+              <Form.Item label='' name={'referred_by'}>
+                <Input
+                  className='w-100'
+                  placeholder='Referred By'
+                  data-field='referred_by'
+                />
               </Form.Item>
             </Form>
           </div>
@@ -1342,13 +1527,15 @@ function VitalModal({
           activeKey={activeTab}
           onChange={setActiveTab}
           items={tabItems}
-          size="large"
+          size='large'
         />
 
         {}
-        {activeTab === "1" && (
+        {activeTab === '1' && (
           <div style={{ fontSize: '12px', color: '#666', marginTop: '8px' }}>
-            <span>Keyboard navigation: ↑↓ Arrow Keys, Page Up/Down, Home/End</span>
+            <span>
+              Keyboard navigation: ↑↓ Arrow Keys, Page Up/Down, Home/End
+            </span>
           </div>
         )}
       </Modal>

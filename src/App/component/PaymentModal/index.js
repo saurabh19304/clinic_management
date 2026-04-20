@@ -18,10 +18,10 @@ import {
   List,
   Skeleton,
   Typography,
-} from "antd";
-import { useEffect, useState } from "react";
-import "./index.css";
-import { useData } from "../../../context/data-context";
+} from 'antd';
+import { useEffect, useState } from 'react';
+import './index.css';
+import { useData } from '../../../context/data-context';
 import {
   CloseCircleOutlined,
   InfoCircleOutlined,
@@ -29,24 +29,24 @@ import {
   QrcodeOutlined,
   ReloadOutlined,
   SendOutlined,
-} from "@ant-design/icons";
-import _ from "lodash";
-import axios from "axios";
-import { generateUniqueIntId } from "../../utils/constants";
-import MyDesktop from "../UtilComponents/MyDesktop";
-import { SiPhonepe } from "react-icons/si";
-import { FaGoogle } from "react-icons/fa";
+} from '@ant-design/icons';
+import _ from 'lodash';
+import axios from 'axios';
+import { generateUniqueIntId } from '../../utils/constants';
+import MyDesktop from '../UtilComponents/MyDesktop';
+import { SiPhonepe } from 'react-icons/si';
+import { FaGoogle } from 'react-icons/fa';
 
 const paymentMethodList = [
   {
-    label: "Cash",
-    value: "cash",
-    icon: <i className="fas fa-rupee-sign"></i>,
+    label: 'Cash',
+    value: 'cash',
+    icon: <i className='fas fa-rupee-sign'></i>,
     disabled: false,
   },
   {
-    label: "Online Payment",
-    value: "online",
+    label: 'Online Payment',
+    value: 'online',
     icon: <QrcodeOutlined />,
     disabled: false,
   },
@@ -73,7 +73,7 @@ function PaymentModal({
   const [servicesOffered, setServicesOffered] = useState([]);
   const [currentStep, setCurrentStep] = useState(0);
   const [appointmentType, setAppointmentType] = useState();
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentMethod, setPaymentMethod] = useState('cash');
   const [selectedServices, setSelectedServices] = useState([]);
   const [totalServiceCharges, setTotalServiceCharges] = useState(0);
   const [extraServiceCharge, setExtraServiceCharge] = useState(0);
@@ -83,9 +83,13 @@ function PaymentModal({
   const [consultationOptions, setConsultationOptions] = useState({});
   const [cancelledServices, setCancelledServices] = useState([]);
   const [paymentNumber, setPaymentNumber] = useState(
-    appointment?.patient__contact ?? null
+    appointment?.patient__contact ?? null,
   );
-  const [patientName, setPatientName] = useState((appointment?.patient__first_name ? appointment?.patient__first_name: "")  + " " + (appointment?.patient__last_name? appointment?.patient__last_name : ""));
+  const [patientName, setPatientName] = useState(
+    (appointment?.patient__first_name ? appointment?.patient__first_name : '') +
+      ' ' +
+      (appointment?.patient__last_name ? appointment?.patient__last_name : ''),
+  );
   const [cancelling, setCancelling] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState();
   const [linkSent, setLinkSent] = useState(false);
@@ -94,26 +98,26 @@ function PaymentModal({
     type: null,
   });
   const [checkingStatus, setCheckingStatus] = useState(false);
-  const [extraPaymentDetail, setExtraPaymentDetail] = useState("cash");
+  const [extraPaymentDetail, setExtraPaymentDetail] = useState('cash');
 
   // States for transactions
   const [initLoading, setInitLoading] = useState(false);
-  const [list , setList] = useState([]);
+  const [list, setList] = useState([]);
   const [transactionData, setTransactionData] = useState([]);
   const [page, setPage] = useState(1);
-  const [activeKey, setActiveKey] = useState("1");
+  const [activeKey, setActiveKey] = useState('1');
 
   useEffect(() => {
-    (async() => {
+    (async () => {
       fetchPaymentDetails({
         doctor: appointment?.doctor,
         appointment: appointment?.id,
         branch: selectedBranch,
       });
       await fetchDoctorCharges({
-        doctor: appointment?.doctor
+        doctor: appointment?.doctor,
       });
-    })()
+    })();
   }, []);
 
   useEffect(() => {
@@ -123,7 +127,7 @@ function PaymentModal({
       !appointmentType
     ) {
       setAppointmentType(
-        appointment?.is_first_visit ? "first_time_charge" : "returning_charge"
+        appointment?.is_first_visit ? 'first_time_charge' : 'returning_charge',
       );
     }
 
@@ -134,11 +138,11 @@ function PaymentModal({
       servicesOptedJSON = servicesOptedJSON?.map((each) => {
         return {
           ...each,
-          payment_instrument: appointment?.payment_instrument?.toLowerCase() ?? "cash",
+          payment_instrument:
+            appointment?.payment_instrument?.toLowerCase() ?? 'cash',
         };
       });
       setTransactionData(servicesOptedJSON);
-      
     }
   }, [consultationOptions, firstFeeDetails]);
 
@@ -149,19 +153,19 @@ function PaymentModal({
       .then((res) => {
         const options = {
           first_time_charge: {
-            label: "First Consult",
+            label: 'First Consult',
             amount: res?.data?.first_time_charge,
           },
           returning_charge: {
-            label: "Follow Up",
+            label: 'Follow Up',
             amount: res?.data?.returning_charge,
           },
-          free_visit:{
-            label: "Free Visit",
+          free_visit: {
+            label: 'Free Visit',
             amount: 0,
           },
           custom_visit: {
-            label: "Custom Visit",
+            label: 'Custom Visit',
             amount: 1,
           },
         };
@@ -178,7 +182,10 @@ function PaymentModal({
       })
       .catch((err) => {
         console.log({ err });
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'err-fetch',
+        });
       })
       .finally(() => {
         setLoading(false);
@@ -188,10 +195,10 @@ function PaymentModal({
   const fetchPaymentDetails = (params = {}) => {
     let servicesPaid = [];
     const paidServices = appointment?.services_opted
-      ? JSON.parse(appointment?.services_opted) ?? []
+      ? (JSON.parse(appointment?.services_opted) ?? [])
       : [];
     setPaidServices(paidServices);
-    
+
     // FIX: Check is_paid status first - if not paid, ensure all consultation options are enabled
     if (!appointment?.is_paid) {
       setFirstFeeDetails({
@@ -199,11 +206,11 @@ function PaymentModal({
         type: null,
         charge: 0,
       });
-      
+
       // Still process the services to track what was selected but cancelled
       servicesPaid = [...paidServices?.map((e) => e?.id)];
       if (
-        paidServices?.filter((e) => e?.service?.includes("Other Services"))
+        paidServices?.filter((e) => e?.service?.includes('Other Services'))
           ?.length > 0
       ) {
         servicesPaid.push(-1);
@@ -211,11 +218,11 @@ function PaymentModal({
     } else {
       // Original logic for paid appointments
       let firstFee = paidServices?.filter((each) =>
-        ["First Consult", "Follow Up", "Custom Visit"].includes(each?.service)
+        ['First Consult', 'Follow Up', 'Custom Visit'].includes(each?.service),
       );
       servicesPaid = [...paidServices?.map((e) => e?.id)];
       if (
-        paidServices?.filter((e) => e?.service?.includes("Other Services"))
+        paidServices?.filter((e) => e?.service?.includes('Other Services'))
           ?.length > 0
       ) {
         servicesPaid.push(-1);
@@ -226,15 +233,15 @@ function PaymentModal({
           type: firstFee[0]?.service,
           charge: firstFee[0]?.charge,
         });
-      } else if(appointment?.is_paid && appointment?.paid_amount === 0) {
+      } else if (appointment?.is_paid && appointment?.paid_amount === 0) {
         setFirstFeeDetails({
           paid: true,
-          type: "Free Visit",
+          type: 'Free Visit',
           charge: 0,
         });
       }
     }
-    
+
     setPaidServicesId(servicesPaid);
   };
 
@@ -249,13 +256,20 @@ function PaymentModal({
       ]);
     }
   };
-  
+
   const handleFirstStep = () => {
     if (!firstFeeDetails?.paid) {
-      if (!appointmentType) return message.error("Select appointment type");
+      if (!appointmentType)
+        return message.error({
+          content: 'Select appointment type',
+          key: 'err-appointment',
+        });
     } else {
-      if (totalServiceCharges == 0 && extraServiceCharge == 0) {
-        return message.error("Add atleast one service!");
+      if (totalServiceCharges === 0 && extraServiceCharge === 0) {
+        return message.error({
+          content: 'Add atleast one service!',
+          key: 'err-appointment',
+        });
       }
     }
     setCurrentStep(1);
@@ -267,7 +281,7 @@ function PaymentModal({
     if (extraServiceCharge > 0) {
       selectedServiceList.push({
         charge: extraServiceCharge,
-        service: "Other Services",
+        service: 'Other Services',
       });
     }
     if (!firstFeeDetails.paid) {
@@ -289,7 +303,7 @@ function PaymentModal({
     let updatedPaidServices = paidServices?.filter(
       (each) =>
         !cancelledServices?.includes(each?.id) &&
-        !selectedList?.includes(each?.id)
+        !selectedList?.includes(each?.id),
     );
     let formData = {
       services_opted: JSON.stringify([
@@ -302,16 +316,16 @@ function PaymentModal({
       doctor: selectedDoctorDetails?.id,
       appointment: appointment?.id,
     };
-    
-    if (paymentMethod == "cash") {
+
+    if (paymentMethod == 'cash') {
       formData = {
         ...formData,
         is_paid: true,
         payment_method: paymentMethod,
-        payment_instrument: "cash",
+        payment_instrument: 'cash',
       };
       handleCashPayment(formData);
-    } else if (paymentMethod == "online") {
+    } else if (paymentMethod == 'online') {
       // For online payments, we're just marking them as paid without using Razorpay
       formData = {
         ...formData,
@@ -325,7 +339,7 @@ function PaymentModal({
         ...formData,
         branch: selectedBranchDetails?.id,
         contact: paymentNumber,
-        url: "https://clinic.welldonehealth.in",
+        url: 'https://clinic.welldonehealth.in',
       };
       handleOnlinePayment(formData);
     }
@@ -336,13 +350,14 @@ function PaymentModal({
     axios
       .post(`/apiV1/offline-payment/`, formData)
       .then((res) => {
-        message.success("Payment received successfully!");
+        message.success('Payment received successfully!');
         setCurrentStep(2);
       })
       .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
+        message.error({
+          content: error?.response?.data?.message ?? 'Something went wrong!',
+          key: 'err-payment',
+        });
       })
       .finally(() => {
         setPaymentLoading(false);
@@ -353,14 +368,15 @@ function PaymentModal({
     axios
       .post(`apiV1/rzp-payment-link/`, formData)
       .then((res) => {
-        message.success("Payment link sent!");
+        message.success('Payment link sent!');
         setLinkSent(true);
         setPaymentDetails(res?.data);
       })
       .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
+        message.error({
+          content: error?.response?.data?.message ?? 'Something went wrong!',
+          key: 'err-payment',
+        });
       })
       .finally(() => {
         setPaymentLoading(false);
@@ -371,13 +387,14 @@ function PaymentModal({
     axios
       .post(`/apiV1/offline-payment/`, formData)
       .then((res) => {
-        message.success("You can collect the payment in cash!");
+        message.success('You can collect the payment in cash!');
         setCurrentStep(2);
       })
       .catch((error) => {
-        message.error(
-          error?.response?.data?.message ?? "Something went wrong!"
-        );
+        message.error({
+          content: error?.response?.data?.message ?? 'Something went wrong!',
+          key: 'err-cash',
+        });
       })
       .finally(() => {
         setPaymentLoading(false);
@@ -386,32 +403,32 @@ function PaymentModal({
 
   const items = [
     {
-      title: "",
+      title: '',
     },
     {
-      title: "",
+      title: '',
     },
     {
-      title: "",
+      title: '',
     },
   ];
 
   const cancelRequest = () => {
     setCancelling(true);
     const formData = new FormData();
-    formData.append("transaction_id", paymentDetails?.transaction_id);
-    formData.append("appointment", appointment?.id);
+    formData.append('transaction_id', paymentDetails?.transaction_id);
+    formData.append('appointment', appointment?.id);
     axios
-      .post("apiV1/rzp-cancel-payment-link/", formData)
+      .post('apiV1/rzp-cancel-payment-link/', formData)
       .then((res) => {
-        message.success("Payment cancelled successfully!");
+        message.success('Payment cancelled successfully!');
         onClose();
         if (successCallBack) {
           successCallBack();
         }
       })
       .catch((err) => {
-        console.log("error", err);
+        console.log('error', err);
       })
       .finally(() => {
         setCancelling(false);
@@ -421,35 +438,35 @@ function PaymentModal({
   const checkStatus = () => {
     setCheckingStatus(true);
     const formData = new FormData();
-    formData.append("transaction_id", paymentDetails?.transaction_id);
-    formData.append("appointment", appointment?.id);
+    formData.append('transaction_id', paymentDetails?.transaction_id);
+    formData.append('appointment', appointment?.id);
     axios
-      .post("apiV1/rzp-verify/", formData)
+      .post('apiV1/rzp-verify/', formData)
       .then((res) => {
-        if (res?.data?.message === "success") {
+        if (res?.data?.message === 'success') {
           notification.success({
-            message: "Payment recieved",
+            message: 'Payment recieved',
           });
           onClose();
           if (successCallBack) {
             successCallBack();
           }
-        } else if (res?.data?.message === "failed") {
+        } else if (res?.data?.message === 'failed') {
           notification.error({
-            message: "Something went wrong!",
+            message: 'Something went wrong!',
           });
-        } else if (res?.data?.message === "pending") {
+        } else if (res?.data?.message === 'pending') {
           notification.warning({
-            message: "Payment pending!",
+            message: 'Payment pending!',
           });
         } else {
           notification.error({
-            message: "Payment details not found!",
+            message: 'Payment details not found!',
           });
         }
       })
       .catch((err) => {
-        console.log("error", err);
+        console.log('error', err);
       })
       .finally(() => {
         setCheckingStatus(false);
@@ -458,13 +475,13 @@ function PaymentModal({
 
   const stepContents = {
     0: {
-      title: "Services Opted",
+      title: 'Services Opted',
       body: (
         <>
           {
             <Radio.Group
               onChange={(e) => setAppointmentType(e.target.value)}
-              className="row mb-2 gx-5"
+              className='row mb-2 gx-5'
               value={appointmentType}
               disabled={firstFeeDetails?.paid}
             >
@@ -472,28 +489,25 @@ function PaymentModal({
                 const label = consultationOptions[value].label;
                 const amount = consultationOptions[value].amount;
                 const selected = appointmentType == value;
-                const isCustomAmount = label.includes("Custom");
+                const isCustomAmount = label.includes('Custom');
                 const isPaid =
                   firstFeeDetails?.paid && firstFeeDetails?.type == label;
                 return (
-                  <div
-                    className={"col-6 mt-2"}
-                    key={value + index}
-                  >
+                  <div className={'col-6 mt-2'} key={value + index}>
                     <Badge.Ribbon
                       style={{
-                        display: isPaid ? "block" : "none",
+                        display: isPaid ? 'block' : 'none',
                       }}
-                      text="Paid"
-                      color="green"
+                      text='Paid'
+                      color='green'
                     >
                       <div
                         className={
-                          "th-pointer card p-1 px-3 th-br-0 d-flex align-items-center flex-row gap-2 " +
+                          'th-pointer card p-1 px-3 th-br-0 d-flex align-items-center flex-row gap-2 ' +
                           (selected
-                            ? "th-select-tag-selected "
-                            : "th-select-tag") +
-                          (firstFeeDetails?.paid ? " disabled-tag" : "")
+                            ? 'th-select-tag-selected '
+                            : 'th-select-tag') +
+                          (firstFeeDetails?.paid ? ' disabled-tag' : '')
                         }
                         onClick={() => {
                           if (!firstFeeDetails?.paid) {
@@ -502,14 +516,14 @@ function PaymentModal({
                         }}
                       >
                         <Radio value={value} />
-                        <div className="">
-                          <p className="th-16 th-fw-500 m-0">{label}</p>
+                        <div className=''>
+                          <p className='th-16 th-fw-500 m-0'>{label}</p>
                           {isCustomAmount && !isPaid ? (
                             <InputNumber
-                              size="small"
-                              prefix="₹"
+                              size='small'
+                              prefix='₹'
                               disabled={!selected}
-                              className="mt-1"
+                              className='mt-1'
                               value={amount}
                               min={1}
                               onChange={(e) => {
@@ -524,8 +538,13 @@ function PaymentModal({
                               }}
                             />
                           ) : (
-                            <p className="th-14 m-0">
-                              ₹{firstFeeDetails.charge ? (firstFeeDetails.type == label ? firstFeeDetails?.charge: 0 ): amount}
+                            <p className='th-14 m-0'>
+                              ₹
+                              {firstFeeDetails.charge
+                                ? firstFeeDetails.type == label
+                                  ? firstFeeDetails?.charge
+                                  : 0
+                                : amount}
                             </p>
                           )}
                         </div>
@@ -536,10 +555,10 @@ function PaymentModal({
               })}
             </Radio.Group>
           }
-          <p className="m-0 mb-1">
+          <p className='m-0 mb-1'>
             Select services opted
-            <Tooltip title="Click on services to select/deselect">
-              <InfoCircleOutlined className="mx-2" /> :
+            <Tooltip title='Click on services to select/deselect'>
+              <InfoCircleOutlined className='mx-2' /> :
             </Tooltip>
           </p>
           {servicesOffered?.map((each) => {
@@ -554,9 +573,9 @@ function PaymentModal({
               <div
                 key={each?.id}
                 className={
-                  " d-flex rounded mb-2 p-2 w-100 justify-content-between " +
-                  (selected ? "th-select-tag-selected " : "th-select-tag ") +
-                  (alreadyPaid ? " disabled-tag" : "")
+                  ' d-flex rounded mb-2 p-2 w-100 justify-content-between ' +
+                  (selected ? 'th-select-tag-selected ' : 'th-select-tag ') +
+                  (alreadyPaid ? ' disabled-tag' : '')
                 }
                 onClick={() => {
                   if (!alreadyPaid) {
@@ -564,23 +583,23 @@ function PaymentModal({
                   }
                 }}
                 style={{
-                  cursor: alreadyPaid ? "not-allowed" : "pointer",
+                  cursor: alreadyPaid ? 'not-allowed' : 'pointer',
                 }}
               >
-                <p className="m-0 th-14 th-fw-500">
-                  {each?.service}{" "}
+                <p className='m-0 th-14 th-fw-500'>
+                  {each?.service}{' '}
                   {alreadyPaid && (
-                    <Badge count="Paid" size="small" color="green" />
+                    <Badge count='Paid' size='small' color='green' />
                   )}
                 </p>
-                <p className="m-0 th-14">₹{each?.charge}</p>
+                <p className='m-0 th-14'>₹{each?.charge}</p>
               </div>
             );
           })}
-          <div className="d-flex justify-content-between mt-1">
-            <p className="m-0 th-14 th-fw-500">Other service charges </p>
+          <div className='d-flex justify-content-between mt-1'>
+            <p className='m-0 th-14 th-fw-500'>Other service charges </p>
             <InputNumber
-              prefix={"₹"}
+              prefix={'₹'}
               min={0}
               value={extraServiceCharge}
               onChange={(e) => {
@@ -590,10 +609,10 @@ function PaymentModal({
           </div>
         </>
       ),
-      footer: ( activeKey === "1" &&
-        <div className="w-100">
-          <Button onClick={handleFirstStep} type="primary" className="w-100">
-            Proceed with ₹{" "}
+      footer: activeKey === '1' && (
+        <div className='w-100'>
+          <Button onClick={handleFirstStep} type='primary' className='w-100'>
+            Proceed with ₹{' '}
             {(appointmentType
               ? consultationOptions[appointmentType].amount
               : 0) +
@@ -610,7 +629,7 @@ function PaymentModal({
             onClick={() => {
               setCurrentStep((prev) => prev - 1);
             }}
-          />{" "}
+          />{' '}
           Payment Method
         </>
       ),
@@ -619,104 +638,96 @@ function PaymentModal({
           {paymentMethodList?.map(({ label, value, icon, disabled }) => {
             let selected = value == paymentMethod;
             return (
-              <div key={value} className="">
+              <div key={value} className=''>
                 <div
                   className={
-                    "th-pointer d-flex rounded justify-content-between mb-2 p-2 w-100  " +
+                    'th-pointer d-flex rounded justify-content-between mb-2 p-2 w-100  ' +
                     (selected
-                      ? "th-select-tag-selected"
+                      ? 'th-select-tag-selected'
                       : disabled
-                      ? "disabled-tag"
-                      : "th-select-tag")
+                        ? 'disabled-tag'
+                        : 'th-select-tag')
                   }
                   onClick={() => {
                     if (!disabled) {
                       setPaymentMethod(value);
                       // Set default payment instrument based on payment method
-                      if (value === "cash") {
-                        setExtraPaymentDetail("cash");
-                      } else if (value === "online") {
-                        setExtraPaymentDetail("card"); // Default to card for online
+                      if (value === 'cash') {
+                        setExtraPaymentDetail('cash');
+                      } else if (value === 'online') {
+                        setExtraPaymentDetail('card'); // Default to card for online
                       }
                     }
                   }}
-                  style={{ cursor: disabled ? "not-allowed" : "pointer" }}
+                  style={{ cursor: disabled ? 'not-allowed' : 'pointer' }}
                 >
-                  <Space className="">
+                  <Space className=''>
                     <Radio value={value} disabled={disabled} />
-                    <p className="m-0 th-14">{label}</p>
+                    <p className='m-0 th-14'>{label}</p>
                   </Space>
-                  <p className={"m-0 th-18 " + (selected ? "th-primary" : "")}>
+                  <p className={'m-0 th-18 ' + (selected ? 'th-primary' : '')}>
                     {icon}
                   </p>
                 </div>
-                {selected && value === "cash" ? (
+                {selected && value === 'cash' ? (
                   <Radio.Group
                     options={[
-                      { 
+                      {
                         label: (
                           <>
-                            <i className="fas fa-rupee-sign"></i>
-                            <span className="th-12 th-fw-400">
-                              {" "}
-                              Cash
-                            </span>
+                            <i className='fas fa-rupee-sign'></i>
+                            <span className='th-12 th-fw-400'> Cash</span>
                           </>
-                        ), 
-                        value: "cash" 
+                        ),
+                        value: 'cash',
                       },
                     ]}
                     onChange={(e) => setExtraPaymentDetail(e.target.value)}
-                    defaultValue="cash"
-                    optionType="button"
-                    buttonStyle="solid"
-                    className="w-100 mb-3"
+                    defaultValue='cash'
+                    optionType='button'
+                    buttonStyle='solid'
+                    className='w-100 mb-3'
                   />
                 ) : null}
-                {selected && value === "online" ? (
+                {selected && value === 'online' ? (
                   <Radio.Group
                     options={[
-                      { 
+                      {
                         label: (
                           <>
-                            <i className="fas fa-credit-card"></i>
-                            <span className="th-12 th-fw-400">
-                              {" "}
-                              Card
-                            </span>
+                            <i className='fas fa-credit-card'></i>
+                            <span className='th-12 th-fw-400'> Card</span>
                           </>
-                        ), 
-                        value: "card" 
+                        ),
+                        value: 'card',
                       },
-                      { 
+                      {
                         label: (
                           <>
-                          <span className="th-14 th-fw-400">
-                            <SiPhonepe />
-                          </span>
-                            <span className="th-12 th-fw-400">
-                              {" "}
-                              Phone Pe
+                            <span className='th-14 th-fw-400'>
+                              <SiPhonepe />
+                            </span>
+                            <span className='th-12 th-fw-400'> Phone Pe</span>
+                          </>
+                        ),
+                        value: 'phonepe',
+                      },
+                      {
+                        label: (
+                          <>
+                            <span className='relative th-14 th-fw-400'>
+                              <FaGoogle /> Pay
                             </span>
                           </>
-                        ), 
-                        value: "phonepe" 
-                      },
-                      { label: (
-                        <>
-                          <span className="relative th-14 th-fw-400">
-                            <FaGoogle />{" "} Pay
-                          </span>
-                        </>
-                        ), 
-                        value: "gpay" 
+                        ),
+                        value: 'gpay',
                       },
                     ]}
                     onChange={(e) => setExtraPaymentDetail(e.target.value)}
-                    defaultValue="card"
-                    optionType="button"
-                    buttonStyle="solid"
-                    className="w-100 mb-3"
+                    defaultValue='card'
+                    optionType='button'
+                    buttonStyle='solid'
+                    className='w-100 mb-3'
                   />
                 ) : null}
               </div>
@@ -724,23 +735,26 @@ function PaymentModal({
           })}
         </Radio.Group>
       ),
-      footer: ( activeKey === "1" &&
-        <div className="w-100">
+      footer: activeKey === '1' && (
+        <div className='w-100'>
           <Button
             onClick={() => {
-              if (paymentMethod == "cash") {
+              if (paymentMethod === 'cash') {
                 handlePayment();
-              } else if (paymentMethod == "online") {
+              } else if (paymentMethod === 'online') {
                 if (!extraPaymentDetail) {
-                  return message.error("Select online payment method");
+                  return message.error({
+                    content: 'Select online payment method',
+                    key: 'err-payment-method',
+                  });
                 }
                 handlePayment();
               } else {
                 setCurrentStep(2);
               }
             }}
-            type="primary"
-            className="w-100"
+            type='primary'
+            className='w-100'
             loading={paymentLoading}
           >
             Proceed
@@ -749,13 +763,13 @@ function PaymentModal({
       ),
     },
     2: {
-      title: "Finish",
+      title: 'Finish',
       body:
-        paymentMethod === "cash" ? (
+        paymentMethod === 'cash' ? (
           <Result
             style={{ padding: 0 }}
-            status="success"
-            title="Success!"
+            status='success'
+            title='Success!'
             subTitle={`Collect cash for payment of ₹${
               (appointmentType
                 ? consultationOptions[appointmentType].amount
@@ -771,19 +785,19 @@ function PaymentModal({
                     successCallBack();
                   }
                 }}
-                type="primary"
-                key="console"
+                type='primary'
+                key='console'
               >
                 Close
               </Button>,
               ,
             ]}
           />
-        ) : paymentMethod === "online" ? (
+        ) : paymentMethod === 'online' ? (
           <Result
             style={{ padding: 0 }}
-            status="success"
-            title="Success!"
+            status='success'
+            title='Success!'
             subTitle={`Payment of ₹${
               (appointmentType
                 ? consultationOptions[appointmentType].amount
@@ -799,8 +813,8 @@ function PaymentModal({
                     successCallBack();
                   }
                 }}
-                type="primary"
-                key="console"
+                type='primary'
+                key='console'
               >
                 Close
               </Button>,
@@ -808,9 +822,9 @@ function PaymentModal({
             ]}
           />
         ) : (
-          <div className="">
-            <div className="pl-1 pb-1">
-              Mobile number <span className="text-danger">*</span>
+          <div className=''>
+            <div className='pl-1 pb-1'>
+              Mobile number <span className='text-danger'>*</span>
             </div>
             <Input
               onChange={(e) => {
@@ -821,14 +835,14 @@ function PaymentModal({
                 }
               }}
               maxLength={10}
-              placeholder="Mobile Number"
+              placeholder='Mobile Number'
               value={paymentNumber}
             />
           </div>
         ),
       footer:
-        paymentMethod === "cash" || paymentMethod === "online" ? null : (
-          <div className="d-flex justify-content-between">
+        paymentMethod === 'cash' || paymentMethod === 'online' ? null : (
+          <div className='d-flex justify-content-between'>
             {linkSent ? (
               <Button
                 loading={cancelling}
@@ -843,7 +857,7 @@ function PaymentModal({
                 onClick={handlePayment}
                 loading={paymentLoading}
                 icon={<SendOutlined />}
-                type="primary"
+                type='primary'
               >
                 Send Payment Link
               </Button>
@@ -860,71 +874,82 @@ function PaymentModal({
         ),
     },
   };
-  
+
   const tabItems = [
     {
-      key: "1",
+      key: '1',
       label: `Payment`,
-      children: 
+      children: (
         <>
           <Spin spinning={loading}>
             <MyDesktop>
               <Steps
                 current={currentStep}
                 onChange={null}
-                labelPlacement="vertical"
+                labelPlacement='vertical'
                 items={items}
               />
             </MyDesktop>
-            <div className="card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar">
+            <div className='card p-2 py-3 th-bg-grey-1 th-content-card th-hidden-scrollbar'>
               {stepContents[currentStep].body}
             </div>
           </Spin>
         </>
+      ),
     },
     {
-      key: "2",
+      key: '2',
       label: `Transactions (₹${transactionData?.reduce((acc, item) => acc + (item?.charge ?? 0), 0)})`,
-      children: 
+      children: (
         <>
           <List
-            className="demo-loadmore-list"
+            className='demo-loadmore-list'
             loading={initLoading}
-            itemLayout="horizontal"
+            itemLayout='horizontal'
             dataSource={transactionData}
-            renderItem={item => (
-              <List.Item className="px-2 my-2" style={{backgroundColor: "#f5f5f5", borderRadius: "10px"}} key={item?.id}>
+            renderItem={(item) => (
+              <List.Item
+                className='px-2 my-2'
+                style={{ backgroundColor: '#f5f5f5', borderRadius: '10px' }}
+                key={item?.id}
+              >
                 <Skeleton avatar title={false} loading={item.loading} active>
                   <List.Item.Meta
                     title={item.service}
                     // hide edit and more actions
                   />
                   <div>
-                    <i className="fas fa-rupee-sign" style={{color: "green"}}></i>{" "}
-                    <Typography.Text className="" style={{ fontWeight: 'bold', fontSize: '16px', color: 'green' }}>
-                      {item.charge} {" "} {
-                        item?.payment_instrument === "phonepe" ? (
-                          <>
-                            <span className="th-14 th-fw-400">
-                              <SiPhonepe />
-                            </span>
-                            <span className="th-12 th-fw-400">
-                              {" "}
-                              Phone Pe
-                            </span>
-                          </>
-                        ) : item?.payment_instrument === "gpay" ? (
-                          <>
-                            <span className="relative th-14 th-fw-400">
-                              <FaGoogle />{" "} Pay
-                            </span>
-                          </>
-                        ) : item?.payment_instrument === "card" ? (
-                          <i className="fas fa-credit-card ml-1"></i>
-                        ) : item?.payment_instrument === "cash" ? (
-                          <>Cash</>
-                        ) : null
-                      }
+                    <i
+                      className='fas fa-rupee-sign'
+                      style={{ color: 'green' }}
+                    ></i>{' '}
+                    <Typography.Text
+                      className=''
+                      style={{
+                        fontWeight: 'bold',
+                        fontSize: '16px',
+                        color: 'green',
+                      }}
+                    >
+                      {item.charge}{' '}
+                      {item?.payment_instrument === 'phonepe' ? (
+                        <>
+                          <span className='th-14 th-fw-400'>
+                            <SiPhonepe />
+                          </span>
+                          <span className='th-12 th-fw-400'> Phone Pe</span>
+                        </>
+                      ) : item?.payment_instrument === 'gpay' ? (
+                        <>
+                          <span className='relative th-14 th-fw-400'>
+                            <FaGoogle /> Pay
+                          </span>
+                        </>
+                      ) : item?.payment_instrument === 'card' ? (
+                        <i className='fas fa-credit-card ml-1'></i>
+                      ) : item?.payment_instrument === 'cash' ? (
+                        <>Cash</>
+                      ) : null}
                     </Typography.Text>
                   </div>
                 </Skeleton>
@@ -932,7 +957,8 @@ function PaymentModal({
             )}
           />
         </>
-    }
+      ),
+    },
   ];
 
   return (
@@ -945,30 +971,34 @@ function PaymentModal({
         }
         onClose();
       }}
-      footer={ activeKey === "1" &&
-        <Space direction="vertical" className="w-100">
-          {stepContents[currentStep].footer}
-          {currentStep !== 2 && skip && (
-            <Button
-              className="w-100"
-              onClick={() => {
-                skipCallback();
-                onClose();
-              }}
-            >
-              Skip
-            </Button>
-          )}
-        </Space>
+      footer={
+        activeKey === '1' && (
+          <Space direction='vertical' className='w-100'>
+            {stepContents[currentStep].footer}
+            {currentStep !== 2 && skip && (
+              <Button
+                className='w-100'
+                onClick={() => {
+                  skipCallback();
+                  onClose();
+                }}
+              >
+                Skip
+              </Button>
+            )}
+          </Space>
+        )
       }
     >
-    <h6 className="mb-2 text-right">Patient Name: {" "}{patientName}</h6>
-    <Tabs 
-      defaultActiveKey="1"
-      items={tabItems}
-      onChange={(key) => {setActiveKey(key)}}
-      className="th-tabs"
-    />
+      <h6 className='mb-2 text-right'>Patient Name: {patientName}</h6>
+      <Tabs
+        defaultActiveKey='1'
+        items={tabItems}
+        onChange={(key) => {
+          setActiveKey(key);
+        }}
+        className='th-tabs'
+      />
     </Modal>
   );
 }

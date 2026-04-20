@@ -1,9 +1,9 @@
-import { useData } from "../../../../../context/data-context";
+import { useData } from '../../../../../context/data-context';
 import {
   MinusCircleOutlined,
   PlusOutlined,
   UserAddOutlined,
-} from "@ant-design/icons";
+} from '@ant-design/icons';
 import {
   Button,
   Calendar,
@@ -19,12 +19,19 @@ import {
   Table,
   TimePicker,
   message,
-} from "antd";
-import React, { useEffect, useRef, useState } from "react";
-import axios from "axios";
-import dayjs from "dayjs";
-import { now, format, diff, startOfDay, isSame, isBefore } from "../../../../utils/timeProvider";
-import { useForm } from "antd/es/form/Form";
+} from 'antd';
+import React, { useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import dayjs from 'dayjs';
+import {
+  now,
+  format,
+  diff,
+  startOfDay,
+  isSame,
+  isBefore,
+} from '../../../../utils/timeProvider';
+import { useForm } from 'antd/es/form/Form';
 
 function EqueueModal() {
   const [formRef] = useForm();
@@ -39,20 +46,20 @@ function EqueueModal() {
   const [lastEqueueData, setLastEqueueData] = useState();
   const [doctors, setDoctors] = useState([]);
   const storedData = dataValue?.dataState;
-  const doctorInputValue = Form.useWatch("doctor", formRef);
+  const doctorInputValue = Form.useWatch('doctor', formRef);
   const { selectedDoctor, selectedBranch, openEqueueModal } = storedData;
   useEffect(() => {
     formRef.setFieldsValue({
-      doctor_visiting_time: dayjs("10:00 AM", "h:mm A"),
-      doctor_closing_time: dayjs("10:00 PM", "h:mm A"),
+      doctor_visiting_time: dayjs('10:00 AM', 'h:mm A'),
+      doctor_closing_time: dayjs('10:00 PM', 'h:mm A'),
     });
     if (openEqueueModal && selectedBranch && selectedDoctor) {
       fecthLastEqueue({
         is_last: true,
         doctor: selectedDoctor,
-        current_date: format("YYYY-MM-DD"),
+        current_date: format('YYYY-MM-DD'),
       });
-      fetchDoctors({ roles: "4,7" });
+      fetchDoctors({ roles: '4,7' });
     }
   }, [selectedBranch, selectedDoctor, openEqueueModal]);
   const fetchDoctors = (params = {}) => {
@@ -62,15 +69,18 @@ function EqueueModal() {
         setDoctors(res?.data);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'fetch-doc-err',
+        });
       });
   };
   const disableDates = (currentDate) => {
     const today = startOfDay(); // Get today's date
     // Disable dates from the array and past dates
     return (
-      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), "day")) ||
-      currentDate.isBefore(today, "day")
+      equeueCreatedFor.some((date) => currentDate.isSame(dayjs(date), 'day')) ||
+      currentDate.isBefore(today, 'day')
     );
   };
   const fecthLastEqueue = (params = {}) => {
@@ -80,22 +90,19 @@ function EqueueModal() {
         setLastEqueueData(res.data);
 
         let openModal = true;
-        if (
-          res?.data?.date &&
-          diff(dayjs(res?.data?.date), "days") == 0
-        ) {
+        if (res?.data?.date && diff(dayjs(res?.data?.date), 'days') == 0) {
           openModal = false;
           dataValue.dispatch({
-            type: "SET_STATE",
+            type: 'SET_STATE',
             payload: {
-              key: "openEqueueModal",
+              key: 'openEqueueModal',
               value: false,
             },
           });
           dataValue.dispatch({
-            type: "SET_STATE",
+            type: 'SET_STATE',
             payload: {
-              key: "todaysEqueueCreated",
+              key: 'todaysEqueueCreated',
               value: true,
             },
           });
@@ -105,18 +112,18 @@ function EqueueModal() {
             limit: res?.data?.limit,
             average_time: res?.data?.average_time,
             doctor_visiting_time: dayjs(
-              res?.data?.doctor_visiting_time ?? "00:01:00",
-              "HH:mm"
+              res?.data?.doctor_visiting_time ?? '00:01:00',
+              'HH:mm',
             ),
             doctor_closing_time: dayjs(
-              res?.data?.doctor_closing_time ?? "23:59:00",
-              "HH:mm"
+              res?.data?.doctor_closing_time ?? '23:59:00',
+              'HH:mm',
             ),
           });
           dataValue.dispatch({
-            type: "SET_STATE",
+            type: 'SET_STATE',
             payload: {
-              key: "todaysEqueueCreated",
+              key: 'todaysEqueueCreated',
               value: false,
             },
           });
@@ -124,15 +131,18 @@ function EqueueModal() {
         setShowModal(openModal);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data?.message ?? 'Something went wrong!',
+          key: 'err-equeue',
+        });
       });
   };
   const onCloseModal = () => {
     setShowModal(false);
     dataValue.dispatch({
-      type: "SET_STATE",
+      type: 'SET_STATE',
       payload: {
-        key: "openEqueueModal",
+        key: 'openEqueueModal',
         value: false,
       },
     });
@@ -141,16 +151,16 @@ function EqueueModal() {
   const addEqueue = (values) => {
     const formValues = {
       average_time: values?.average_time,
-      doctor_visiting_time: values.doctor_visiting_time?.format("HH:mm"),
-      doctor_closing_time: values.doctor_closing_time?.format("HH:mm"),
-      expected_time: values.doctor_visiting_time?.format("HH:mm"),
+      doctor_visiting_time: values.doctor_visiting_time?.format('HH:mm'),
+      doctor_closing_time: values.doctor_closing_time?.format('HH:mm'),
+      expected_time: values.doctor_visiting_time?.format('HH:mm'),
       is_active: true,
       doctor: values?.doctor,
       branch: selectedBranch,
       limit: values?.limit,
       break_times: values.breaks?.map((slot) => ({
-        start: slot.start_time.format("HH:mm:00"),
-        end: slot.end_time.format("HH:mm:00"),
+        start: slot.start_time.format('HH:mm:00'),
+        end: slot.end_time.format('HH:mm:00'),
       })),
     };
 
@@ -164,30 +174,33 @@ function EqueueModal() {
     for (
       let currentDate = startDate;
       currentDate.isBefore(endDate) || currentDate.isSame(endDate);
-      currentDate = currentDate.add(1, "day")
+      currentDate = currentDate.add(1, 'day')
     ) {
       let eachDayObj = {
         ...formValues,
-        date: currentDate.format("YYYY-MM-DD"),
+        date: currentDate.format('YYYY-MM-DD'),
       };
       formData.push(eachDayObj);
     }
 
     axios
-      .post("apiV1/create-equeue/", formData)
+      .post('apiV1/create-equeue/', formData)
       .then((res) => {
-        message.success("E-Queue created successfully!");
+        message.success('E-Queue created successfully!');
         onCloseModal();
         dataValue.dispatch({
-          type: "SET_STATE",
+          type: 'SET_STATE',
           payload: {
-            key: "todaysEqueueCreated",
+            key: 'todaysEqueueCreated',
             value: true,
           },
         });
       })
       .catch((err) => {
-        message.error(err?.response?.data ?? "Something went wrong!");
+        message.error({
+          content: err?.response?.data ?? 'Something went wrong!',
+          key: 'err-eueue',
+        });
       })
       .finally(() => {});
   };
@@ -196,16 +209,16 @@ function EqueueModal() {
       open={showModal}
       closeIcon={null}
       title={
-        <Row align={"middle"} justify={"space-between"}>
-          <Button size="small" onClick={onCloseModal}>
+        <Row align={'middle'} justify={'space-between'}>
+          <Button size='small' onClick={onCloseModal}>
             Close
           </Button>
           <div>Add Equeue for today</div>
           <Button
-            size="small"
-            htmlType="submit"
-            form="equeueForm"
-            type="primary"
+            size='small'
+            htmlType='submit'
+            form='equeueForm'
+            type='primary'
           >
             Submit
           </Button>
@@ -215,20 +228,20 @@ function EqueueModal() {
     >
       <Form
         form={formRef}
-        layout="vertical"
-        id="equeueForm"
+        layout='vertical'
+        id='equeueForm'
         onFinish={addEqueue}
       >
         <Row gutter={24}>
           <Col md={12} sm={24}>
             <Form.Item
-              name={"doctor"}
-              label={"Doctor"}
-              rules={[{ required: true, message: "Enter appointment limit!" }]}
+              name={'doctor'}
+              label={'Doctor'}
+              rules={[{ required: true, message: 'Enter appointment limit!' }]}
             >
               <Select
-                className="w-100"
-                placeholder="Select Doctor"
+                className='w-100'
+                placeholder='Select Doctor'
                 options={doctors?.map((each) => {
                   return {
                     label: each?.user?.name,
@@ -236,30 +249,30 @@ function EqueueModal() {
                   };
                 })}
                 showSearch
-                optionFilterProp="children"
+                optionFilterProp='children'
                 filterOption={(input, option) =>
-                  (option?.label?.toLowerCase() ?? "").includes(input)
+                  (option?.label?.toLowerCase() ?? '').includes(input)
                 }
               />
             </Form.Item>
           </Col>
           <Col md={12} sm={24}>
             <Form.Item
-              name={"limit"}
-              label={"Appointment Limit"}
-              rules={[{ required: true, message: "Enter appointment limit!" }]}
+              name={'limit'}
+              label={'Appointment Limit'}
+              rules={[{ required: true, message: 'Enter appointment limit!' }]}
             >
-              <InputNumber className="w-100" min={1} />
+              <InputNumber className='w-100' min={1} />
             </Form.Item>
           </Col>
           <Col md={24}>
             <Form.Item
-              name={"date"}
-              label={"Select Date Range"}
-              rules={[{ required: true, message: "Select a range!" }]}
+              name={'date'}
+              label={'Select Date Range'}
+              rules={[{ required: true, message: 'Select a range!' }]}
             >
               <DatePicker.RangePicker
-                className="w-100"
+                className='w-100'
                 disabledDate={disableDates}
                 disabled={!doctorInputValue}
                 allowEmpty={[true, true]}
@@ -269,79 +282,79 @@ function EqueueModal() {
 
           <Col md={12} sm={24}>
             <Form.Item
-              name={"average_time"}
-              label={"Average Checkup Time"}
+              name={'average_time'}
+              label={'Average Checkup Time'}
               rules={[
-                { required: true, message: "Enter average checkup time!" },
+                { required: true, message: 'Enter average checkup time!' },
               ]}
             >
-              <InputNumber className="w-100" min={1} />
+              <InputNumber className='w-100' min={1} />
             </Form.Item>
           </Col>
           <Col md={12} sm={24}>
             <Form.Item
-              name={"doctor_visiting_time"}
-              label={"Doctor Visiting Time"}
+              name={'doctor_visiting_time'}
+              label={'Doctor Visiting Time'}
               rules={[
-                { required: true, message: "Enter doctor visiting time!" },
+                { required: true, message: 'Enter doctor visiting time!' },
               ]}
             >
-              <TimePicker use12Hours format="h:mm a" className="w-100" />
+              <TimePicker use12Hours format='h:mm a' className='w-100' />
             </Form.Item>
           </Col>
           <Col md={12} sm={24}>
             <Form.Item
-              name={"doctor_closing_time"}
-              label={"Doctor Closing Time"}
+              name={'doctor_closing_time'}
+              label={'Doctor Closing Time'}
               rules={[
-                { required: true, message: "Enter doctor closing time!" },
+                { required: true, message: 'Enter doctor closing time!' },
               ]}
             >
-              <TimePicker use12Hours format="h:mm a" className="w-100" />
+              <TimePicker use12Hours format='h:mm a' className='w-100' />
             </Form.Item>
           </Col>
           <Col md={24}>
-            <Form.Item label="Breaks">
-              <Form.List name="breaks">
+            <Form.Item label='Breaks'>
+              <Form.List name='breaks'>
                 {(fields, { add, remove }) => (
                   <>
                     {fields.map(({ key, name, ...restField }) => (
-                      <Row key={key} gutter={16} align="top">
+                      <Row key={key} gutter={16} align='top'>
                         <Col md={10}>
                           <Form.Item
                             {...restField}
-                            name={[name, "start_time"]}
+                            name={[name, 'start_time']}
                             rules={[
-                              { required: true, message: "Enter start time!" },
+                              { required: true, message: 'Enter start time!' },
                             ]}
                           >
                             <TimePicker
                               use12Hours
-                              format="h:mm a"
-                              className="w-100"
-                              placeholder="Start Time"
+                              format='h:mm a'
+                              className='w-100'
+                              placeholder='Start Time'
                             />
                           </Form.Item>
                         </Col>
                         <Col md={10}>
                           <Form.Item
                             {...restField}
-                            name={[name, "end_time"]}
+                            name={[name, 'end_time']}
                             rules={[
-                              { required: true, message: "Enter end time!" },
+                              { required: true, message: 'Enter end time!' },
                             ]}
                           >
                             <TimePicker
                               use12Hours
-                              format="h:mm a"
-                              className="w-100"
-                              placeholder="End Time"
+                              format='h:mm a'
+                              className='w-100'
+                              placeholder='End Time'
                             />
                           </Form.Item>
                         </Col>
                         <Col md={4}>
                           <Button
-                            type="danger"
+                            type='danger'
                             icon={<MinusCircleOutlined />}
                             onClick={() => remove(name)}
                           />
@@ -349,7 +362,7 @@ function EqueueModal() {
                       </Row>
                     ))}
                     <Button
-                      type="dashed"
+                      type='dashed'
                       onClick={() => add()}
                       block
                       icon={<PlusOutlined />}
