@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from 'react';
 import {
   Form,
   Input,
@@ -9,50 +9,50 @@ import {
   Col,
   Card,
   message,
-} from "antd";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { useForm } from "antd/es/form/Form";
-import BackButton from "../../../component/BackButton/BackButton";
+} from 'antd';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { useForm } from 'antd/es/form/Form';
+import BackButton from '../../../component/BackButton/BackButton';
 
 const MESSAGE_KEYS = {
-  PAN_REQUIRED: "pan-gst-pan-required",
-  PAN_VERIFY: "pan-gst-pan-verify",
-  PAN_SUBMIT: "pan-gst-pan-submit",
+  PAN_REQUIRED: 'pan-gst-pan-required',
+  PAN_VERIFY: 'pan-gst-pan-verify',
+  PAN_SUBMIT: 'pan-gst-pan-submit',
 };
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const GST_REGEX = /^[A-Z0-9]{15}$/;
 const PAN_HOLDER_NAME_REGEX = /^[A-Za-z][A-Za-z\s.]{1,78}[A-Za-z.]$/;
 
-const sanitizePanNumber = (value = "") =>
+const sanitizePanNumber = (value = '') =>
   String(value)
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
+    .replace(/[^A-Z0-9]/g, '')
     .slice(0, 10);
 
-const sanitizePanHolderName = (value = "") =>
+const sanitizePanHolderName = (value = '') =>
   String(value)
-    .replace(/[^A-Za-z\s.]/g, "")
-    .replace(/\s{2,}/g, " ")
+    .replace(/[^A-Za-z\s.]/g, '')
+    .replace(/\s{2,}/g, ' ')
     .slice(0, 80);
 
-const sanitizeGstNumber = (value = "") =>
+const sanitizeGstNumber = (value = '') =>
   String(value)
     .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
+    .replace(/[^A-Z0-9]/g, '')
     .slice(0, 15);
 
 const handlePanKeyDown = (event) => {
   const allowedKeys = [
-    "Backspace",
-    "Delete",
-    "ArrowLeft",
-    "ArrowRight",
-    "Home",
-    "End",
-    "Tab",
-    "Enter",
+    'Backspace',
+    'Delete',
+    'ArrowLeft',
+    'ArrowRight',
+    'Home',
+    'End',
+    'Tab',
+    'Enter',
   ];
   if (allowedKeys.includes(event.key) || event.metaKey || event.ctrlKey) {
     return;
@@ -80,7 +80,7 @@ const PanGSTDetails = () => {
   const [prefillData, setPrefillData] = useState(false);
   const [form] = useForm();
   const [selectedBranchDetails] = useState(
-    getStoredValue("selectedBranchDetails", {})
+    getStoredValue('selectedBranchDetails', {}),
   );
   const [id, setId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -97,7 +97,7 @@ const PanGSTDetails = () => {
   const fetchData = () => {
     setLoading(true);
     axios
-      .get("/apiV1/clinic-details/", {
+      .get('/apiV1/clinic-details/', {
         params: { branch: selectedBranchDetails?.id },
       })
       .then((res) => {
@@ -111,7 +111,7 @@ const PanGSTDetails = () => {
           form.setFieldsValue({
             pan_number: gstDetails.pan_number,
             pan_holder_name: gstDetails.pan_holder_name,
-            is_gst: gstDetails.is_gst ? "yes" : "no",
+            is_gst: gstDetails.is_gst ? 'yes' : 'no',
             gst_no: gstDetails.gst_no,
             gst_holder_name: gstDetails?.gst_holder_name,
             qualification: gstDetails?.qualification,
@@ -123,7 +123,7 @@ const PanGSTDetails = () => {
       })
       .catch((err) => {
         console.log(err);
-        message.error("Failed to fetch data");
+        message.error('Failed to fetch data');
       })
       .finally(() => {
         setLoading(false);
@@ -131,40 +131,53 @@ const PanGSTDetails = () => {
   };
 
   const verifyPan = () => {
-    const panNumber = sanitizePanNumber(form.getFieldValue("pan_number"));
+    const panNumber = sanitizePanNumber(form.getFieldValue('pan_number'));
     if (!panNumber) {
       message.open({
         key: MESSAGE_KEYS.PAN_REQUIRED,
-        type: "warning",
-        content: "Please enter a PAN number",
+        type: 'warning',
+        content: 'Please enter a PAN number',
       });
       return;
     }
     if (!PAN_REGEX.test(panNumber)) {
       form.setFields([
         {
-          name: "pan_number",
-          errors: ["PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)"],
+          name: 'pan_number',
+          errors: [
+            'PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)',
+          ],
         },
       ]);
       message.open({
         key: MESSAGE_KEYS.PAN_VERIFY,
-        type: "warning",
-        content: "Enter a valid PAN format before verification",
+        type: 'warning',
+        content: 'Enter a valid PAN format before verification',
       });
       return;
     }
 
     setIsVerifying(true);
+    const panHolderName = form.getFieldValue('pan_holder_name');
+
     const formData = new FormData();
-    formData.append("pan_number", panNumber);
+    formData.append('pan_number', panNumber);
+    formData.append('name', panHolderName);
+
+    if (!panHolderName) {
+      message.warning({
+        content: 'Please enter PAN holder name before verification',
+        key: 'name-warning',
+      });
+      return;
+    }
 
     axios
-      .post("/apiV1/pan/", formData)
+      .post('/apiV1/pan/', formData)
       .then((response) => {
         const { valid, message: apiMessage, status, pan } = response.data;
 
-        if (status == 200) {
+        if (status === 200) {
           setIsPanVerified(true);
           message.destroy(MESSAGE_KEYS.PAN_VERIFY);
           message.success(`PAN verified successfully`);
@@ -172,17 +185,18 @@ const PanGSTDetails = () => {
           setIsPanVerified(false);
           message.open({
             key: MESSAGE_KEYS.PAN_VERIFY,
-            type: "error",
+            type: 'error',
             content: apiMessage,
           });
         }
       })
       .catch((error) => {
-        console.error("PAN verification error:", error);
+        console.error('PAN verification error:', error);
         message.open({
           key: MESSAGE_KEYS.PAN_VERIFY,
-          type: "error",
-          content: "PAN verification failed due to an internal error.",
+          type: 'error',
+          content:
+            'PAN verification service temporarily unavailable. Please try again later.',
         });
       })
       .finally(() => {
@@ -194,8 +208,8 @@ const PanGSTDetails = () => {
     if (!isPanVerified) {
       message.open({
         key: MESSAGE_KEYS.PAN_SUBMIT,
-        type: "warning",
-        content: "Please verify the PAN number before submitting",
+        type: 'warning',
+        content: 'Please verify the PAN number before submitting',
       });
       return;
     }
@@ -205,7 +219,7 @@ const PanGSTDetails = () => {
     let obj = {
       pan_number: sanitizePanNumber(val.pan_number),
       pan_holder_name: val.pan_holder_name,
-      is_gst: val.is_gst == "yes" ? true : false,
+      is_gst: val.is_gst == 'yes' ? true : false,
       gst_no: sanitizeGstNumber(val.gst_no),
       gst_holder_name: val?.gst_holder_name,
       qualification: val?.qualification,
@@ -235,20 +249,20 @@ const PanGSTDetails = () => {
     setSubmitLoading(true);
     const apiCall = prefillData
       ? axios.put(`/apiV1/clinic-details/${id}/`, data)
-      : axios.post("/apiV1/clinic-details/", data);
+      : axios.post('/apiV1/clinic-details/', data);
 
     apiCall
       .then(() => {
         message.destroy(MESSAGE_KEYS.PAN_SUBMIT);
         message.destroy(MESSAGE_KEYS.PAN_VERIFY);
         message.destroy(MESSAGE_KEYS.PAN_REQUIRED);
-        message.success("Successfully Submitted");
+        message.success('Successfully Submitted');
         fetchData();
-        navigate("/config/basic-details")
+        navigate('/config/basic-details');
       })
       .catch((error) => {
         console.log(error);
-        message.error("Submission failed");
+        message.error('Submission failed');
       })
       .finally(() => setSubmitLoading(false));
   };
@@ -257,28 +271,28 @@ const PanGSTDetails = () => {
     <>
       <Row
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          padding: "10px",
+          display: 'flex',
+          justifyContent: 'space-between',
+          padding: '10px',
         }}
       >
         <Col>
-          <Typography.Title level={3} className="ml-4 my-2">
+          <Typography.Title level={3} className='ml-4 my-2'>
             Establishment Business Details
           </Typography.Title>
         </Col>
         <Col>
           <BackButton
-            className="ml-4 my-2 mx-2"
-            onClick={() => navigate("/config/basic-details")}
+            className='ml-4 my-2 mx-2'
+            onClick={() => navigate('/config/basic-details')}
           />
         </Col>
       </Row>
-      <Card className="m-4" style={{ backgroundColor: "#FAFAFA" }}>
+      <Card className='m-4' style={{ backgroundColor: '#FAFAFA' }}>
         <Form
           form={form}
-          id="form"
-          layout="vertical"
+          id='form'
+          layout='vertical'
           onFinish={handleSubmit}
           loading={loading}
         >
@@ -308,30 +322,30 @@ const PanGSTDetails = () => {
             <Col xs={24} sm={24} md={12} lg={6} xl={6}>
               <Form.Item
                 shouldUpdate
-                name={"pan_number"}
-                label="Pan Card Number"
+                name={'pan_number'}
+                label='Pan Card Number'
                 rules={[
-                  { required: true, message: "Please enter PAN card number" },
+                  { required: true, message: 'Please enter PAN card number' },
                   {
                     pattern: PAN_REGEX,
                     message:
-                      "PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)",
+                      'PAN must be 5 letters + 4 digits + 1 letter (e.g., ABCDE1234F)',
                   },
                 ]}
                 normalize={(value) => sanitizePanNumber(value)}
               >
                 <Input
-                  placeholder="Enter Pan Number"
+                  placeholder='Enter Pan Number'
                   maxLength={10}
-                  inputMode="latin"
+                  inputMode='latin'
                   onKeyDown={(event) => {
                     const allowedKeys = [
-                      "Backspace",
-                      "Delete",
-                      "ArrowLeft",
-                      "ArrowRight",
-                      "Tab",
-                      "Enter",
+                      'Backspace',
+                      'Delete',
+                      'ArrowLeft',
+                      'ArrowRight',
+                      'Tab',
+                      'Enter',
                     ];
                     if (
                       event.key.length === 1 &&
@@ -339,7 +353,11 @@ const PanGSTDetails = () => {
                     ) {
                       event.preventDefault();
                     }
-                    if (!event.ctrlKey && !event.metaKey && allowedKeys.includes(event.key)) {
+                    if (
+                      !event.ctrlKey &&
+                      !event.metaKey &&
+                      allowedKeys.includes(event.key)
+                    ) {
                       return;
                     }
                   }}
@@ -350,17 +368,17 @@ const PanGSTDetails = () => {
                   }}
                   suffix={
                     <Button
-                      size="small"
+                      size='small'
                       // type={isPanVerified ? "" : "primary"}
                       onClick={verifyPan}
                       loading={isVerifying}
                       style={{
-                        backgroundColor: isPanVerified ? "green" : "#1677ff",
-                        borderColor: isPanVerified ? "#52c41a" : undefined,
-                        color: "white",
+                        backgroundColor: isPanVerified ? 'green' : '#1677ff',
+                        borderColor: isPanVerified ? '#52c41a' : undefined,
+                        color: 'white',
                       }}
                     >
-                      {isPanVerified ? "Verified" : "Verify"}
+                      {isPanVerified ? 'Verified' : 'Verify'}
                     </Button>
                   }
                 />
@@ -368,20 +386,22 @@ const PanGSTDetails = () => {
             </Col>
             <Col xs={24} sm={24} md={12} lg={6} xl={6}>
               <Form.Item
-                name={"pan_holder_name"}
-                label="Name of Pan Card Holder"
+                name={'pan_holder_name'}
+                label='Name of Pan Card Holder'
                 rules={[
-                  { required: true, message: "Please enter PAN card holder name" },
+                  {
+                    required: true,
+                    message: 'Please enter PAN card holder name',
+                  },
                   {
                     pattern: PAN_HOLDER_NAME_REGEX,
-                    message:
-                      "Name can contain letters, spaces and dots only",
+                    message: 'Name can contain letters, spaces and dots only',
                   },
                 ]}
                 normalize={(value) => sanitizePanHolderName(value)}
               >
                 <Input
-                  placeholder="Enter PAN holder name"
+                  placeholder='Enter PAN holder name'
                   maxLength={80}
                   onChange={(e) => {
                     form.setFieldsValue({
@@ -392,15 +412,15 @@ const PanGSTDetails = () => {
               </Form.Item>
             </Col>
             <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-              <Form.Item name={"is_gst"} label="Is the GST number">
+              <Form.Item name={'is_gst'} label='Is the GST number'>
                 <Radio.Group
-                  defaultValue="no"
+                  defaultValue='no'
                   onChange={(e) =>
-                    setIsGST(e.target.value == "yes" ? true : false)
+                    setIsGST(e.target.value == 'yes' ? true : false)
                   }
                 >
-                  <Radio value="yes">Yes</Radio>
-                  <Radio value="no">No</Radio>
+                  <Radio value='yes'>Yes</Radio>
+                  <Radio value='no'>No</Radio>
                 </Radio.Group>
               </Form.Item>
             </Col>
@@ -408,43 +428,44 @@ const PanGSTDetails = () => {
               <>
                 <Col xs={24} sm={24} md={12} lg={6} xl={6}>
                   <Form.Item
-                    name={"gst_no"}
-                    label="is this business registered for GST?"
+                    name={'gst_no'}
+                    label='is this business registered for GST?'
                     required
                     shouldUpdate
                     rules={[
-                      { required: true, message: "Please enter GST number" },
+                      { required: true, message: 'Please enter GST number' },
                       {
                         len: 15,
-                        message: "GST number must be exactly 15 characters",
+                        message: 'GST number must be exactly 15 characters',
                       },
                       {
                         pattern: GST_REGEX,
-                        message: "GST number must contain letters and numbers only",
+                        message:
+                          'GST number must contain letters and numbers only',
                       },
                     ]}
                     normalize={(value) => sanitizeGstNumber(value)}
                   >
                     <Input
                       maxLength={15}
-                      inputMode="latin"
+                      inputMode='latin'
                       onKeyDown={handlePanKeyDown}
                       onChange={(e) => {
                         form.setFieldsValue({
                           gst_no: sanitizeGstNumber(e.target.value),
                         });
                       }}
-                      placeholder="Enter your GSTIN *"
+                      placeholder='Enter your GSTIN *'
                     />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={24} md={12} lg={6} xl={6}>
                   <Form.Item
-                    name={"gst_holder_name"}
-                    label="Legal Name on GST Certificate"
+                    name={'gst_holder_name'}
+                    label='Legal Name on GST Certificate'
                     required
                   >
-                    <Input placeholder="Enter Name" />
+                    <Input placeholder='Enter Name' />
                   </Form.Item>
                 </Col>
               </>
@@ -455,13 +476,13 @@ const PanGSTDetails = () => {
           <Col span={24}>
             <Form.Item
               style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                width: "100%",
-                marginTop: "20px",
+                display: 'flex',
+                justifyContent: 'flex-end',
+                width: '100%',
+                marginTop: '20px',
               }}
             >
-              <Button type="primary" htmlType="submit" loading={submitLoading}>
+              <Button type='primary' htmlType='submit' loading={submitLoading}>
                 Submit
               </Button>
             </Form.Item>
@@ -469,7 +490,7 @@ const PanGSTDetails = () => {
         </Form>
         <Typography>
           <strong>
-            <span className="text-danger">*</span> Note:{" "}
+            <span className='text-danger'>*</span> Note:{' '}
           </strong>
           If there is no Business PAN, add Personal PAN
         </Typography>

@@ -224,7 +224,10 @@ function EqueueModal() {
     axios
       .post('apiV1/create-equeue/', formData)
       .then((res) => {
-        message.success('E-Queue created successfully!');
+        message.success({
+          content: 'E-Queue created successfully!',
+          key: 'success-msg',
+        });
         onCloseModal();
         dataValue.dispatch({
           type: 'SET_STATE',
