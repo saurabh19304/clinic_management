@@ -237,26 +237,24 @@ function OPDRegister() {
         console.log('RAW API DATA:', res?.data?.results);
 
         const processedData = res?.data?.results?.map((item) => {
-          if (
-            !item.original_paid_amount &&
-            item.paid_amount &&
-            item.refund_amount
-          ) {
+          if (!item.original_paid_amount && (item.paid_amount || item.refund)) {
             return {
               ...item,
               original_paid_amount:
-                parseFloat(item.paid_amount) +
-                parseFloat(item.refund_amount || 0),
+                parseFloat(item.paid_amount) + parseFloat(item.refund || 0),
+              refund_amount: parseFloat(item.refund || 0),
             };
           } else if (item.original_paid_amount) {
             return {
               ...item,
               original_paid_amount: parseFloat(item.original_paid_amount),
+              refund_amount: parseFloat(item.refund || 0),
             };
           } else {
             return {
               ...item,
               original_paid_amount: parseFloat(item.paid_amount || 0),
+              refund_amount: parseFloat(item.refund || 0),
             };
           }
         });
