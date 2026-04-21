@@ -6,6 +6,8 @@ import {
   CopyOutlined,
   PlusOutlined,
   SearchOutlined,
+  ClearOutlined,
+  CheckCircleFilled,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -27,6 +29,7 @@ const EMRAdviceAccordion = forwardRef(({
   selectedGroup,
   onGroupChange,
   groupOptions,
+  onClearAll,
 }, ref) => {
   const headerActions = (
     <>
@@ -55,7 +58,40 @@ const EMRAdviceAccordion = forwardRef(({
     </>
   );
 
-  const collapsedSummary = null;
+  const collapsedActions = selectedAdvice?.length > 0 ? (
+    <Button
+      type="button"
+      className="advice-clear-all-btn"
+      icon={<ClearOutlined />}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClearAll?.();
+      }}
+    >
+      Clear all
+    </Button>
+  ) : null;
+
+  const collapsedSummary = selectedAdvice?.length > 0 ? (
+    <div className="advice-collapsed-content">
+      <div className="advice-collapsed-chips">
+        {selectedAdvice?.map((adviceItem, index) => (
+          <span
+            key={adviceItem}
+            className="advice-collapsed-chip"
+            onClick={(e) => {
+              e.stopPropagation();
+              onAdviceSelect(adviceItem);
+            }}
+            title="Click to remove"
+          >
+            <CheckCircleFilled className="advice-collapsed-chip-icon" />
+            {adviceItem}
+          </span>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <EMRAccordion
@@ -71,7 +107,7 @@ const EMRAdviceAccordion = forwardRef(({
           isOpen={isOpen}
           onClose={onClose}
           actions={headerActions}
-          collapsedSummary={collapsedSummary}
+          collapsedActions={collapsedActions}
           showCloseButton={false}
           customTitleClass="advice-title"
         />
@@ -132,6 +168,7 @@ EMRAdviceAccordion.propTypes = {
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onClearAll: PropTypes.func,
 };
 
 EMRAdviceAccordion.defaultProps = {

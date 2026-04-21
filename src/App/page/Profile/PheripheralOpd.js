@@ -2284,7 +2284,7 @@ const PheripheralOpd = () => {
           
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)', 
+            gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(300px, 1fr))', 
             gap: '16px' 
           }}>
             {days.map(day => (
@@ -2300,7 +2300,8 @@ const PheripheralOpd = () => {
                   display: 'flex',
                   flexDirection: 'column',
                   opacity: daysEnabled[day] ? 1 : 0.6,
-                  width: '100%'  // Ensure it uses the full width available within its grid cell
+                  width: '100%',  // Ensure it uses the full width available within its grid cell
+                  minWidth: 0     // Allow card to shrink below content width so grid doesn't overflow
                 }}
               >
                 <div style={{ 
@@ -2356,7 +2357,7 @@ const PheripheralOpd = () => {
                           flexDirection: 'column', 
                           gap: '8px' 
                         }}>
-                          <div style={{ display: 'flex', gap: '12px', flexDirection: isMobile ? 'column' : 'row' }}>
+                          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
                                     Start

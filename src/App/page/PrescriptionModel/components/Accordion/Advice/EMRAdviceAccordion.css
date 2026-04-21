@@ -231,3 +231,83 @@
   line-height: 20px;
   color: #1e293b;
 }
+
+/* Collapsed Preview - Figma Design */
+.advice-collapsed-content {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.advice-collapsed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.advice-collapsed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #d1fae5;
+  border-radius: 20px;
+  font-family: "Inter", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 18px;
+  color: #064e3b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.advice-collapsed-chip:hover {
+  background: #a7f3d0;
+}
+
+.advice-collapsed-chip-icon {
+  color: #059669;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* Override global CSS that hides collapsed content */
+#advice.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+  display: flex !important;
+}
+
+/* Collapsed content container */
+.advice-accordion .accordion-collapsed-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 10px;
+}
+
+/* Clear All Button - Collapsed */
+.advice-clear-all-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.advice-clear-all-btn:hover {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #7c3aed;
+}

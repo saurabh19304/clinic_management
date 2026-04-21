@@ -8865,6 +8865,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           }).filter(Boolean) || []),
                           ...customAdviceOptions
                         ]))}
+                        onClearAll={() => setAdvice([])}
                         onPastInvestigation={() => {
                           setHistoryModal(true);
                           fetchPrescriptionHistory({
