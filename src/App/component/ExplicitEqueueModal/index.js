@@ -489,8 +489,20 @@ const ExplicitEqueueModal = ({
         modalInitialized.current = false;
       })
       .catch((err) => {
+        const errorData = err?.response?.data;
+        let errorMessage = 'Something went wrong!';
+        if (typeof errorData === 'string') {
+          errorMessage = errorData;
+        } else if (errorData?.message && typeof errorData.message === 'string') {
+          errorMessage = errorData.message;
+        } else if (errorData?.error && typeof errorData.error === 'string') {
+          errorMessage = errorData.error;
+        } else if (errorData && typeof errorData === 'object') {
+          const firstStringValue = Object.values(errorData).find(v => typeof v === 'string');
+          if (firstStringValue) errorMessage = firstStringValue;
+        }
         message.error({
-          content: err?.response?.data ?? 'Something went wrong!',
+          content: errorMessage,
           key: 'err-equeue',
         });
       });

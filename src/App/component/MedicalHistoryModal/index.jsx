@@ -186,10 +186,24 @@ const AddNewQuestionModal = ({
 
         if (results?.results_by_category) {
           const allResults = Object.values(results.results_by_category)
-            .flatMap(cat => (cat.results || []).map(r => r?.label || r?.name || (typeof r === 'string' ? r : '')));
+            .flatMap(cat => (cat.results || []).map(r => {
+              const label = r?.label;
+              const name = r?.name;
+              if (typeof label === 'string') return label;
+              if (typeof name === 'string') return name;
+              if (typeof r === 'string') return r;
+              return '';
+            }));
           setSearchResults([...new Set(allResults.filter(Boolean))]);
         } else if (Array.isArray(results)) {
-          setSearchResults(results.map(r => typeof r === 'string' ? r : r?.label || r?.name || '').filter(Boolean));
+          setSearchResults(results.map(r => {
+            if (typeof r === 'string') return r;
+            const label = r?.label;
+            const name = r?.name;
+            if (typeof label === 'string') return label;
+            if (typeof name === 'string') return name;
+            return '';
+          }).filter(Boolean));
         } else {
           setSearchResults([]);
         }
@@ -232,8 +246,8 @@ const AddNewQuestionModal = ({
       if (categoryOptions && categoryOptions.length > 0) {
         setOptions(
           categoryOptions.map((opt) =>
-            typeof opt === "object" ? opt.label : opt,
-          ),
+            typeof opt === "object" && typeof opt.label === "string" ? opt.label : opt,
+          ).filter((opt) => typeof opt === "string"),
         );
       } else {
         console.log(
@@ -653,11 +667,13 @@ const AddNewQuestionModal = ({
 
   const renderChipSelectionContent = (title, defaultOptions) => {
 
-    const normalizedDefaults = defaultOptions.map((opt) =>
-      typeof opt === "string"
-        ? opt
-        : opt?.label || opt?.name || opt?.value || String(opt),
-    );
+    const normalizedDefaults = defaultOptions.map((opt) => {
+      if (typeof opt === "string") return opt;
+      if (typeof opt?.label === "string") return opt.label;
+      if (typeof opt?.name === "string") return opt.name;
+      if (typeof opt?.value === "string") return opt.value;
+      return '';
+    }).filter((opt) => typeof opt === "string");
 
     const allOptions = searchValue.trim() && searchResults.length > 0
       ? [...new Set([...searchResults, ...normalizedDefaults])]

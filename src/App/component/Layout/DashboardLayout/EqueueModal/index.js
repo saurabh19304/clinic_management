@@ -149,6 +149,44 @@ function EqueueModal() {
     formRef.resetFields();
   };
   const addEqueue = (values) => {
+    // Validation: Check doctor is selected and valid
+    if (!values?.doctor) {
+      message.error({
+        content: 'Please select a valid doctor from the dropdown!',
+        key: 'err-equeue',
+      });
+      return;
+    }
+
+    // Validation: Check date range
+    if (!values?.date || values.date.length !== 2 || !values.date[0] || !values.date[1]) {
+      message.error({
+        content: 'Please select a valid date range!',
+        key: 'err-equeue',
+      });
+      return;
+    }
+
+    const validationStartDate = dayjs(values.date[0]);
+    if (!validationStartDate.isValid()) {
+      message.error({
+        content: 'Invalid start date!',
+        key: 'err-equeue',
+      });
+      return;
+    }
+
+    const today = dayjs().startOf('day');
+
+    // Validation: Prevent past dates
+    if (validationStartDate.isBefore(today, 'day')) {
+      message.error({
+        content: 'Cannot create E-Queue for past dates!',
+        key: 'err-equeue',
+      });
+      return;
+    }
+
     const formValues = {
       average_time: values?.average_time,
       doctor_visiting_time: values.doctor_visiting_time?.format('HH:mm'),
@@ -197,9 +235,22 @@ function EqueueModal() {
         });
       })
       .catch((err) => {
+        const errorData = err?.response?.data;
+        let errorMessage = 'Something went wrong!';
+        if (typeof errorData === 'string') {
+          errorMessage = errorData;
+        } else if (errorData?.message && typeof errorData.message === 'string') {
+          errorMessage = errorData.message;
+        } else if (errorData?.error && typeof errorData.error === 'string') {
+          errorMessage = errorData.error;
+        } else if (errorData && typeof errorData === 'object') {
+          // Try to extract first string value from error object
+          const firstStringValue = Object.values(errorData).find(v => typeof v === 'string');
+          if (firstStringValue) errorMessage = firstStringValue;
+        }
         message.error({
-          content: err?.response?.data ?? 'Something went wrong!',
-          key: 'err-eueue',
+          content: errorMessage,
+          key: 'err-equeue',
         });
       })
       .finally(() => {});
