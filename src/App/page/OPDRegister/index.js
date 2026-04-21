@@ -240,8 +240,7 @@ function OPDRegister() {
           if (!item.original_paid_amount && (item.paid_amount || item.refund)) {
             return {
               ...item,
-              original_paid_amount:
-                parseFloat(item.paid_amount) + parseFloat(item.refund || 0),
+              original_paid_amount: parseFloat(item.paid_amount || 0),
               refund_amount: parseFloat(item.refund || 0),
             };
           } else if (item.original_paid_amount) {
