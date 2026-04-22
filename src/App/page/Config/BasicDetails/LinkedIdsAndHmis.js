@@ -71,6 +71,7 @@ const LinkedIdsAndHmis = () => {
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publicDisplaySaving, setPublicDisplaySaving] = useState(false);
+  const [linkedProgramIdError, setLinkedProgramIdError] = useState('');
 
   const canSearch = useMemo(
     () => Boolean(linkedProgramType && linkedProgramId.trim()),
@@ -142,6 +143,14 @@ const LinkedIdsAndHmis = () => {
       return;
     }
 
+    if (linkedProgramIdError) {
+      message.error({
+        content: linkedProgramIdError,
+        key: 'reg-id-error',
+      });
+      return;
+    }
+
     setSearching(true);
     setLookupMessage('');
     try {
@@ -190,6 +199,14 @@ const LinkedIdsAndHmis = () => {
       message.error({
         content: 'Please enter the linked program registration ID.',
         key: 'reg-id-err',
+      });
+      return;
+    }
+
+    if (linkedProgramIdError) {
+      message.error({
+        content: linkedProgramIdError,
+        key: 'reg-id-error',
       });
       return;
     }
@@ -416,10 +433,25 @@ const LinkedIdsAndHmis = () => {
             <Text strong>Linked Registration ID</Text>
             <Input
               value={linkedProgramId}
-              onChange={(event) => setLinkedProgramId(event.target.value)}
+              status={linkedProgramIdError ? 'error' : ''}
+              onChange={(event) => {
+                const value = event.target.value;
+
+                if (/^[a-zA-Z0-9]*$/.test(value)) {
+                  setLinkedProgramId(value);
+                  setLinkedProgramIdError('');
+                } else {
+                  setLinkedProgramIdError(
+                    'Linked Registration ID must contain only alphanumeric characters (no special characters).',
+                  );
+                }
+              }}
               placeholder='Enter registration ID'
               style={{ marginTop: 8 }}
             />
+            {linkedProgramIdError && (
+              <Text type='danger'>{linkedProgramIdError}</Text>
+            )}
           </Col>
 
           <Col xs={24} md={8}>
