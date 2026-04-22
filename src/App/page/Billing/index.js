@@ -167,7 +167,7 @@ const normalizeTransaction = (record, index) => {
 
   return {
     ...record,
-    key: `${orderId || 'transaction'}-${pickFirstValue(record, ['date', 'created_at']) || index}`,
+    key: record.id ?? `${orderId || 'transaction'}-${index}`,
     normalizedType: type,
     normalizedStatus: status,
     normalizedAmount: amount,
@@ -204,6 +204,14 @@ const Billing = () => {
         ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
       };
       const response = await axios.get('/apiV1/dashboard/', { params });
+
+      // logs to check the response
+      console.log('FULL API RESPONSE:', response);
+      console.log('RAW payment_over_view:', response?.data?.payment_over_view);
+      console.log('TOTAL COUNT (if exists):', response?.data?.count);
+      console.log('NEXT PAGE:', response?.data?.next);
+      console.log('PREVIOUS PAGE:', response?.data?.previous);
+
       const normalizedTransactions = (
         response?.data?.payment_over_view || []
       ).map(normalizeTransaction);
