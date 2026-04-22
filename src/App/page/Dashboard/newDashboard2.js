@@ -469,13 +469,15 @@ const NewDashboard2 = () => {
         ></div>
       </div>
 
-      <Row gutter={[16, 16]}>
+      <Row gutter={[16, 16]} align='stretch'>
         <Col md={8} xs={24} className='dashboard-top-col'>
           <Card
             className='festival-clinic-card festival-clinic-card--compact'
             style={{
+              position: 'relative',
+              overflow: 'hidden',
               backgroundImage: `url(${ClinicCardBg})`,
-              minHeight: `160px`,
+              minHeight: `180px`,
               border: `2px solid ${theme.colors.primary}40`,
               boxShadow: `0 10px 30px ${theme.colors.primary}30`,
               backgroundBlendMode: festivalMode ? 'overlay' : 'normal',
@@ -493,12 +495,23 @@ const NewDashboard2 = () => {
               alt='arrow'
               className='clinic-card-arrow'
             />
-            <div className='clinic-card-content'>
+            <div
+              className='clinic-card-content'
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'flex-start',
+                height: '100%',
+                gap: '6px',
+                paddingLeft: '16px',
+              }}
+            >
               <img src={ClinicCardClinicIcon} height={40} alt='clinic_icon' />
-              <Typography.Title level={3} className='text-white m-0'>
+              <Typography.Title level={4} className='text-white m-0'>
                 Enter
               </Typography.Title>
-              <Typography.Title level={3} className='text-white m-0'>
+              <Typography.Title level={5} className='text-white m-0'>
                 {selectedBranchDetails?.establishment_name}
               </Typography.Title>
               <div className='clinic-rating'>
@@ -517,22 +530,45 @@ const NewDashboard2 = () => {
             style={{
               background: festivalMode ? theme.colors.lightGradient : 'white',
               boxShadow: `0 10px 30px ${theme.colors.primary}20`,
+              height: '200px',
+              padding: '0px',
+            }}
+            bodyStyle={{
+              display: 'flex',
+              flexDirection: 'column',
+              height: '100%',
+              padding: '12px',
             }}
           >
-            <div className='shortcuts-header'>
+            <div
+              className='shortcuts-header'
+              style={{ marginBottom: '8px', flexShrink: 0 }}
+            >
               <Typography.Title level={4} className='m-0 shortcuts-title'>
                 Shortcuts
               </Typography.Title>
             </div>
             <div
               className='shortcuts-list'
-              style={{ maxHeight: '160px', overflowY: 'scroll' }}
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                paddingRight: '6px',
+                minHeight: 0,
+              }}
             >
               {shortcutItems?.map(
                 ({ title, icon, link, onClick, openInNewTab }, index) => (
                   <div
                     key={index}
                     className='shortcut-item'
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '6px 4px',
+                      borderRadius: '8px',
+                    }}
                     onClick={() => {
                       if (link) {
                         if (openInNewTab) {
@@ -566,12 +602,14 @@ const NewDashboard2 = () => {
         </Col>
 
         <Col md={8} xs={24} className='dashboard-top-col'>
-          <SubscriptionCard
-            data={dashboardLinks['subscription'] ?? []}
-            subscriptionData={subscription}
-            theme={theme}
-            festivalMode={festivalMode}
-          />
+          <div style={{ height: '200px' }}>
+            <SubscriptionCard
+              data={dashboardLinks['subscription'] ?? []}
+              subscriptionData={subscription}
+              theme={theme}
+              festivalMode={festivalMode}
+            />
+          </div>
         </Col>
 
         <Col md={8} xs={24}>
