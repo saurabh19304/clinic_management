@@ -77,12 +77,9 @@ const Branding = () => {
   const [logoFile, setLogoFile] = useState(null);
   const [desktopBannerFile, setDesktopBannerFile] = useState(null);
   const [mobileBannerFile, setMobileBannerFile] = useState(null);
-  const [desktopPreview, setDesktopPreview] = useState(
-    'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&h=400&q=80',
-  );
-  const [mobilePreview, setMobilePreview] = useState(
-    'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300&q=80',
-  );
+  const [desktopPreview, setDesktopPreview] = useState(null);
+  const [mobilePreview, setMobilePreview] = useState(null);
+  // 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=300&q=80',
   const [logoPreview, setLogoPreview] = useState(
     'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&h=200&q=80',
   );
@@ -935,7 +932,23 @@ const Branding = () => {
       </Card>
     );
   };
-
+  if (loading) {
+    return (
+      <div
+        style={{
+          height: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#f5f7fa',
+          textAlign: 'center',
+        }}
+      >
+        <div className='loading-spinner' />
+        <div style={{ marginTop: 12, color: '#888' }}>Loading branding...</div>
+      </div>
+    );
+  }
   return (
     <div style={{ padding: '24px', background: '#f5f7fa', minHeight: '100vh' }}>
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
