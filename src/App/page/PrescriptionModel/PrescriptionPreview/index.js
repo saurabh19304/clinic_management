@@ -40,6 +40,7 @@ function PrescriptionPreview({
   isPrint = false,
   medicinalNote,
   investigations = [],
+  medicalHistory = [],
 }) {
 
   const capitalizeFirstLetter = (str) => {
@@ -477,18 +478,42 @@ function PrescriptionPreview({
                   textTransform: "capitalize",
                 }}
               >
-                {vitals?.length > 0 ? vitals?.join(", ") : "N/A"}
+                {vitals?.join(", ")}
               </span>
             </div>
           </>
         )}
-        {symptoms?.length > 0 && (
+        {medicalHistory?.length > 0 && (
           <>
             {vitals?.length > 0 && <div style={blackLineStyle}></div>}
             <div
               style={{
                 paddingLeft: "5px",
                 marginTop: vitals?.length > 0 ? "-5px" : 0,
+                marginBottom: "-5px",
+              }}
+            >
+              <span style={{ fontWeight: "600", fontSize: headingFont }}>
+                MEDICAL HISTORY :
+              </span>{" "}
+              <span
+                style={{
+                  marginLeft: "10px",
+                  fontSize: paraFont,
+                }}
+              >
+                {medicalHistory?.join(", ")}
+              </span>
+            </div>
+          </>
+        )}
+        {symptoms?.length > 0 && (
+          <>
+            {(vitals?.length > 0 || medicalHistory?.length > 0) && <div style={blackLineStyle}></div>}
+            <div
+              style={{
+                paddingLeft: "5px",
+                marginTop: (vitals?.length > 0 || medicalHistory?.length > 0) ? "-5px" : 0,
                 marginBottom: "-5px",
               }}
             >

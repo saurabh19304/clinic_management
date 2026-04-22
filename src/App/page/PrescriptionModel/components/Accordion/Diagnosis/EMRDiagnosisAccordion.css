@@ -140,16 +140,39 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: default;
 }
 
-.diagnosis-collapsed-chip .ant-tag-close-icon {
-  color: #908BD2;
+.chip-edit-icon,
+.chip-delete-icon {
   font-size: 12px;
-  margin-left: 4px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background 0.15s ease;
 }
 
-.diagnosis-collapsed-chip .ant-tag-close-icon:hover {
+.chip-edit-icon:hover {
+  background: rgba(144, 139, 210, 0.1);
+}
+
+.chip-delete-icon:hover {
+  background: rgba(239, 68, 68, 0.1);
   color: #ef4444;
+}
+
+.chip-edit-input {
+  border: none;
+  background: transparent;
+  color: #908BD2;
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  outline: none;
+  width: 100%;
+  min-width: 80px;
+  padding: 0;
+  margin: 0;
 }
 
 /* Override global CSS that hides collapsed content - MUST use !important to override index.css */
@@ -165,17 +188,17 @@
 
 /* Selected Section */
 .diagnosis-selected-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
 .diagnosis-section-label {
   font-family: "Roboto", sans-serif;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: #64748b;
-  margin-bottom: 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 /* Chips Row */
@@ -189,25 +212,26 @@
 .diagnosis-chip {
   box-sizing: border-box;
   display: inline-flex;
-  flex-direction: row;
-  justify-content: center;
   align-items: center;
-  padding: 6px 12px;
-  gap: 8px;
-  height: 34px;
-  background: #ffffff;
-  border: 1px solid #bfdbfe;
+  justify-content: center;
+  padding: 10px 14px;
+  gap: 10px;
+  height: 38px;
+  border: 1px solid #e5e7eb;
   border-radius: 10px;
-  color: #0f172a;
+  background: #ffffff;
+  color: #64748b;
   font-family: "Roboto", sans-serif;
   font-style: normal;
-  font-weight: 400;
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.01em;
   cursor: pointer;
   transition: all 0.2s ease;
+  user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .diagnosis-chip:hover {
@@ -237,19 +261,6 @@
 .diagnosis-search-wrapper {
   position: relative;
   width: 100%;
-}
-
-/* Search Input */
-.diagnosis-search-input {
-  flex: 1;
-  height: 40px;
-  background: #ffffff;
-  border: 1px solid #bfdbfe;
-  border-radius: 10px;
-  padding: 0 12px;
-  font-family: "Roboto", sans-serif;
-  font-size: 14px;
-  color: #0f172a;
 }
 
 /* Search Input */

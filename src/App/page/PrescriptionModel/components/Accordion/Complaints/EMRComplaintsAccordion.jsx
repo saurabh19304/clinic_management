@@ -1,4 +1,4 @@
-import React, { forwardRef, useMemo } from "react";
+import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
@@ -49,7 +49,26 @@ const EMRComplaintsAccordion = forwardRef(({
   onPastComplaints,
   onCreateGroup,
   onClearAll,
+  onEditItem,
 }, ref) => {
+  const searchRowRef = useRef(null);
+  const [showSuggestions, setShowSuggestions] = useState(true);
+
+  // Hover/edit states for collapsed chips
+  const [hoveredChip, setHoveredChip] = useState(null);
+  const [editingChip, setEditingChip] = useState(null);
+  const [editValue, setEditValue] = useState('');
+
+  // Click outside to close search suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   // Show limited default complaints (excluding already selected)
   const displayedComplaints = useMemo(() => {
     const allOptions = complaintOptions || [];
@@ -75,7 +94,7 @@ const EMRComplaintsAccordion = forwardRef(({
     if (defaults.length === 0) {
       const fallbackOptions = allOptions
         .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
-        .slice(0, 15);
+        .slice(0, 10);
       return fallbackOptions;
     }
     return defaults;
@@ -104,7 +123,7 @@ const EMRComplaintsAccordion = forwardRef(({
   const collapsedActions = selectedComplaints?.length > 0 ? (
     <Button
       className="complaints-clear-all-btn"
-      icon={<ClearOutlined />}
+      icon={<i className="fas fa-eraser" />}
       onClick={(e) => {
         e.stopPropagation();
         onClearAll?.();
@@ -117,19 +136,72 @@ const EMRComplaintsAccordion = forwardRef(({
   const collapsedSummary = selectedComplaints?.length > 0 ? (
     <div className="complaints-collapsed-content">
       <div className="complaints-collapsed-chips">
-        {selectedComplaints?.map((complaint, index) => (
-          <span
-            key={index}
-            className="complaints-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onComplaintToggle(complaint);
-            }}
-            title="Click to remove"
-          >
-            {complaint}
-          </span>
-        ))}
+        {selectedComplaints?.map((complaint, index) => {
+          const isEditing = editingChip === index;
+          return (
+            <span
+              key={index}
+              className="complaints-collapsed-chip"
+              onMouseEnter={() => setHoveredChip(index)}
+              onMouseLeave={() => setHoveredChip(null)}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {isEditing ? (
+                <input
+                  className="chip-edit-input"
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.stopPropagation();
+                      if (editValue.trim() !== '') {
+                        onEditItem?.(index, editValue);
+                      }
+                      setEditingChip(null);
+                    }
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      setEditingChip(null);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (editValue.trim() !== '') {
+                      onEditItem?.(index, editValue);
+                    }
+                    setEditingChip(null);
+                  }}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : (
+                <>
+                  {complaint}
+                  {hoveredChip === index && (
+                    <>
+                      <i
+                        className="fas fa-pencil-alt chip-edit-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditValue(complaint);
+                          setEditingChip(index);
+                        }}
+                        title="Edit"
+                      />
+                      <i
+                        className="fas fa-times chip-delete-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onComplaintToggle(complaint);
+                        }}
+                        title="Delete"
+                      />
+                    </>
+                  )}
+                </>
+              )}
+            </span>
+          );
+        })}
       </div>
     </div>
   ) : null;
@@ -198,17 +270,21 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
-        <div className="complaints-search-row" style={{ position: 'relative' }}>
+        <div ref={searchRowRef} className="complaints-search-row" style={{ position: 'relative' }}>
           <Input
             className="complaints-search-input"
             value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
+            onChange={(e) => {
+              onSearchChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => setShowSuggestions(true)}
             onPressEnter={onSearchSubmit}
             placeholder="Search Complaints or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Search suggestions dropdown */}
-          {searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && searchValue && (
             <div className="complaints-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -248,6 +324,7 @@ EMRComplaintsAccordion.propTypes = {
   onPastComplaints: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onClearAll: PropTypes.func,
+  onEditItem: PropTypes.func,
 };
 
 EMRComplaintsAccordion.defaultProps = {

@@ -13,7 +13,9 @@ const EMRGroupDropdown = ({
   id,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, right: 0 });
   const dropdownRef = useRef(null);
+  const triggerRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -26,7 +28,16 @@ const EMRGroupDropdown = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const toggleDropdown = () => setIsOpen(!isOpen);
+  const toggleDropdown = () => {
+    if (!isOpen && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      setMenuPosition({
+        top: rect.bottom + 6,
+        right: window.innerWidth - rect.right
+      });
+    }
+    setIsOpen(!isOpen);
+  };
 
   const handleSelect = (group) => {
     const isSelected = selectedGroups.includes(group);
@@ -50,6 +61,7 @@ const EMRGroupDropdown = ({
       <div className="emr-group-dropdown-main">
         <Button
           type="default"
+          ref={triggerRef}
           className={`emr-group-dropdown-trigger ${isOpen ? "is-active" : ""} ${selectedGroups.length > 0 ? "has-selection" : ""}`}
           onClick={toggleDropdown}
           aria-haspopup="listbox"
@@ -67,7 +79,14 @@ const EMRGroupDropdown = ({
       </div>
 
       {isOpen && (
-        <div className="emr-group-dropdown-menu" role="listbox">
+        <div 
+          className="emr-group-dropdown-menu" 
+          role="listbox"
+          style={{
+            top: `${menuPosition.top}px`,
+            right: `${menuPosition.right}px`
+          }}
+        >
           {options.map((option) => {
             const isSelected = selectedGroups.includes(option.value);
             return (

@@ -1,4 +1,4 @@
-import React, { forwardRef, useState, useMemo, useEffect } from "react";
+import React, { forwardRef, useState, useMemo, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Spin } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
@@ -38,6 +38,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   onClearAll,
   onPastHistory,
   onRemoveChip,
+  onEditChip,
   previewItems,
   children,
   medicalHistorySaving,
@@ -45,6 +46,23 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const [searchResults, setSearchResults] = useState([]);
+  const searchRowRef = useRef(null);
+
+  // Hover/edit states for collapsed chips
+  const [hoveredChip, setHoveredChip] = useState(null);
+  const [editingChip, setEditingChip] = useState(null);
+  const [editValue, setEditValue] = useState('');
+
+  // Click outside to close search suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   
   // Debounce search value
   const debouncedSearchValue = useDebounce(searchValue, 300);
@@ -68,7 +86,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
             }
           });
         }
-        setSearchResults(flattened.slice(0, 20));
+        setSearchResults(flattened.slice(0, 10));
       }).catch(err => {
         console.log('[Medical History] Global search API failed, using local fallback:', err.message);
         setSearchResults([]);
@@ -169,7 +187,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   );
 
   const searchRow = (
-    <div className="medical-history-search-row" style={{ position: 'relative' }}>
+    <div ref={searchRowRef} className="medical-history-search-row" style={{ position: 'relative' }}>
       <Input
         className="medical-history-search-input"
         value={searchValue}
@@ -247,17 +265,68 @@ const EMRMedicalHistoryAccordion = forwardRef(({
       <div className="medical-history-collapsed-chips">
         {previewItems.map((item, index) => {
           const displayLabel = typeof item === 'string' ? item : (item?.label || item?.name || item?.id || 'Unknown');
+          const isEditing = editingChip === index;
           return (
             <span
               key={`${displayLabel}-${index}`}
               className="medical-history-collapsed-chip"
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveChip?.(item);
-              }}
-              title="Click to remove"
+              onMouseEnter={() => setHoveredChip(index)}
+              onMouseLeave={() => setHoveredChip(null)}
+              onClick={(e) => e.stopPropagation()}
             >
-              {displayLabel}
+              {isEditing ? (
+                <input
+                  className="chip-edit-input"
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.stopPropagation();
+                      if (editValue.trim() !== '') {
+                        onEditChip?.(index, editValue);
+                      }
+                      setEditingChip(null);
+                    }
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      setEditingChip(null);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (editValue.trim() !== '') {
+                      onEditChip?.(index, editValue);
+                    }
+                    setEditingChip(null);
+                  }}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : (
+                <>
+                  {displayLabel}
+                  {hoveredChip === index && (
+                    <>
+                      <i
+                        className="fas fa-pencil-alt chip-edit-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditValue(displayLabel);
+                          setEditingChip(index);
+                        }}
+                        title="Edit"
+                      />
+                      <i
+                        className="fas fa-times chip-delete-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveChip?.(item);
+                        }}
+                        title="Delete"
+                      />
+                    </>
+                  )}
+                </>
+              )}
             </span>
           );
         })}
@@ -313,6 +382,7 @@ EMRMedicalHistoryAccordion.propTypes = {
   onClearAll: PropTypes.func,
   onPastHistory: PropTypes.func,
   onRemoveChip: PropTypes.func,
+  onEditChip: PropTypes.func,
   previewItems: PropTypes.arrayOf(PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({

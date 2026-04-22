@@ -1,4 +1,4 @@
-import React, { forwardRef, useMemo } from "react";
+import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Tag } from "antd";
 import {
@@ -49,7 +49,26 @@ const EMRDiagnosisAccordion = forwardRef(({
   onGroupChange,
   groupOptions,
   diagnosisOptions,
+  onEditItem,
 }, ref) => {
+  const searchRowRef = useRef(null);
+  const [showSuggestions, setShowSuggestions] = useState(true);
+
+  // Hover/edit states for collapsed chips
+  const [hoveredChip, setHoveredChip] = useState(null);
+  const [editingChip, setEditingChip] = useState(null);
+  const [editValue, setEditValue] = useState('');
+
+  // Click outside to close search suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   // Show limited default diagnosis (excluding already selected)
   const displayedDiagnosis = useMemo(() => {
     const allOptions = diagnosisOptions || [];
@@ -69,24 +88,18 @@ const EMRDiagnosisAccordion = forwardRef(({
       return { name: '', id: null };
     };
 
-    // Show defaults that exist in options and are NOT already selected
-    const defaults = DEFAULT_DIAGNOSIS.filter(diagnosis => {
-      const lowerDiag = diagnosis.toLowerCase();
-      return allOptions.some(opt => getOptionData(opt).name.toLowerCase() === lowerDiag) &&
-        !selectedNames.has(lowerDiag);
-    });
-
-    // If no defaults match, show all options (excluding selected) as fallback
-    if (defaults.length === 0) {
+    if (allOptions.length > 0) {
       return allOptions
         .filter(opt => {
           const { name, id } = getOptionData(opt);
           const lowerName = name.toLowerCase();
           return !selectedNames.has(lowerName) && !selectedIds.has(id);
         })
-        .slice(0, 15);
+        .slice(0, 10);
     }
-    return defaults;
+
+    // Fallback to hardcoded defaults when options aren't loaded yet
+    return DEFAULT_DIAGNOSIS.filter(d => !selectedNames.has(d.toLowerCase()));
   }, [diagnosisOptions, selectedDiagnosis]);
 
   const headerActions = (
@@ -127,19 +140,69 @@ const EMRDiagnosisAccordion = forwardRef(({
       <div className="diagnosis-collapsed-chips">
         {selectedDiagnosis?.map((each, index) => {
           const label = each?.symptomes || each?.value || each?.name || each?.label || '';
-          const id = each?.id ?? label;
+          const isEditing = editingChip === index;
           return (
-            <Tag
-              key={`${id}-${index}`}
+            <span
+              key={`${label}-${index}`}
               className="diagnosis-collapsed-chip"
-              closable
-              onClose={(e) => {
-                e.preventDefault();
-                onDiagnosisToggle?.(each);
-              }}
+              onMouseEnter={() => setHoveredChip(index)}
+              onMouseLeave={() => setHoveredChip(null)}
+              onClick={(e) => e.stopPropagation()}
             >
-              {label || 'Unknown'}
-            </Tag>
+              {isEditing ? (
+                <input
+                  className="chip-edit-input"
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.stopPropagation();
+                      if (editValue.trim() !== '') {
+                        onEditItem?.(index, editValue);
+                      }
+                      setEditingChip(null);
+                    }
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      setEditingChip(null);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (editValue.trim() !== '') {
+                      onEditItem?.(index, editValue);
+                    }
+                    setEditingChip(null);
+                  }}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : (
+                <>
+                  {label || 'Unknown'}
+                  {hoveredChip === index && (
+                    <>
+                      <i
+                        className="fas fa-pencil-alt chip-edit-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditValue(label);
+                          setEditingChip(index);
+                        }}
+                        title="Edit"
+                      />
+                      <i
+                        className="fas fa-times chip-delete-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDiagnosisToggle?.(each);
+                        }}
+                        title="Delete"
+                      />
+                    </>
+                  )}
+                </>
+              )}
+            </span>
           );
         })}
       </div>
@@ -217,17 +280,21 @@ const EMRDiagnosisAccordion = forwardRef(({
         )}
 
         {/* Search at bottom - full width */}
-        <div className="diagnosis-search-row" style={{ position: 'relative' }}>
+        <div ref={searchRowRef} className="diagnosis-search-row" style={{ position: 'relative' }}>
           <Input
             className="diagnosis-search-input"
             value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
+            onChange={(e) => {
+              onSearchChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => setShowSuggestions(true)}
             onPressEnter={onSearchSubmit}
             placeholder="Search Diagnosis or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Search suggestions dropdown */}
-          {searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && searchValue && (
             <div className="diagnosis-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -267,6 +334,7 @@ EMRDiagnosisAccordion.propTypes = {
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   diagnosisOptions: PropTypes.array,
+  onEditItem: PropTypes.func,
 };
 
 EMRDiagnosisAccordion.defaultProps = {

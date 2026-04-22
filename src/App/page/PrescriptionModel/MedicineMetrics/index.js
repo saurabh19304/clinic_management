@@ -723,17 +723,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { useData } from "../../../../context/data-context";
 import {
   DeleteOutlined,
-  PlusOutlined,
   UnorderedListOutlined,
   PlusCircleOutlined,
   MinusCircleOutlined,
-  CalendarOutlined,
   HolderOutlined,
 } from "@ant-design/icons";
 import { Draggable } from "react-beautiful-dnd";
 import { getTimestamp } from "../../../utils/timeProvider";
 import { Cross, X } from "lucide-react";
-import DateRangePopup from '../components/DateRangePopup';
 const { Option } = Select;
 
 function MedicineMetrics({
@@ -753,7 +750,6 @@ function MedicineMetrics({
   const [dosageChoices, setDosageChoices] = useState([]);
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
-  const [dateRangeModal, setDateRangeModal] = useState({ open: false, stepIndex: null, initialDate: null });
 
   const medicineTypeOptions = ["TAB", "LIQ", "INJ", "OIN", "CAP", "SYR", "DROP", "POWDER", "CREAM", "GEL"];
 
@@ -836,14 +832,14 @@ function MedicineMetrics({
   }, [refreshMedicineCounter]);
 
   useEffect(() => {
-    const fetchDrugPredictions = async () => {
-      if (!medicine?.drug_name) return;
-      
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => {
-        controller.abort();
-      }, 800);
+    if (!medicine?.drug_name) return;
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, 800);
+
+    const fetchDrugPredictions = async () => {
       try {
         const response = await axios.post(
           "/apiV1/predict-drug-usage/",
@@ -853,7 +849,7 @@ function MedicineMetrics({
           { signal: controller.signal }
         );
 
-        clearTimeout(timeoutId); 
+        clearTimeout(timeoutId);
 
         const data = response.data;
         if (data && data.predicted_usage) {
@@ -891,14 +887,14 @@ function MedicineMetrics({
           console.log("Prediction API error:", error);
         }
       }
-
-      return () => {
-        clearTimeout(timeoutId);
-        controller.abort();
-      };
     };
 
     fetchDrugPredictions();
+
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, [medicine?.drug_name]); 
   
   const handlePropertyChange = (index, property, value, object, stepIndex = null) => {
@@ -922,7 +918,7 @@ function MedicineMetrics({
     }
 
     if (stepIndex !== null) {
-      const step = updatedPrescription[index].taperingSteps[stepIndex];
+      const step = updatedPrescription[index].taperingSteps?.[stepIndex];
       if (step) {
         step[property] = valueToStore;
         if (actualObject) {
@@ -1177,13 +1173,17 @@ function MedicineMetrics({
 
       {}
       <div className="cell cell-drug">
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="med-drug-box" style={{ ...(shouldShowFieldError(medicine, medicine?.drug_name) ? { borderColor: '#fca5a5', boxShadow: '0 0 0 1px #fee2e2' } : {}) }}>
+        <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+          <div className="med-drug-badge-wrap">
             <span className="med-drug-name">{medicine?.drug_name}</span>
-            <Tooltip title={medicine?.composition_name}>
-              <span className="med-drug-composition">{medicine?.composition_name}</span>
-            </Tooltip>
+            <span className="med-dose-badge">
+              <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} />
+              Dose
+            </span>
           </div>
+          <Tooltip title={medicine?.composition_name}>
+            <span className="med-drug-composition">{medicine?.composition_name}</span>
+          </Tooltip>
           {shouldShowFieldError(medicine, medicine?.drug_name) && (
             <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', marginLeft: '4px' }}>These fields are required</span>
           )}
@@ -1193,53 +1193,51 @@ function MedicineMetrics({
       {}
       <div className="cell cell-dosage">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
-            {stepsToRender.map((step, i) => {
-                let freqString = step.data?.frequency || "1-1-1-1";
-                if (dosageChoices && dosageChoices.length > 0) {
-                    const dosageObj = dosageChoices.find(d => d.id === step.data?.frequency);
-                    if (dosageObj) freqString = dosageObj.title;
-                }
-                const parts = freqString.includes('-') ? freqString.split('-') : [freqString, "1", "1", "1"];
-                return (
-                    <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {[0, 1, 2, 3].map((idx) => (
-                            <Input
-                                key={idx}
-                                className="dosage-input"
-                                style={{ width: '38px', height: '38px', textAlign: 'center', borderRadius: '10px', borderColor: '#E5E7EB', color: '#374151', fontSize: '14px', padding: '0' }}
-                                value={parts[idx] || ""}
-                                onChange={(e) => {
-                                    const newParts = [...parts];
-                                    newParts[idx] = e.target.value.replace(/[^0-9]/g, '') || "0";
-                                    const newTitle = newParts.join('-');
-                                    const existing = dosageChoices?.find(d => d.title === newTitle);
-                                    if (existing) {
-                                        handlePropertyChange(index, "frequency", existing.id, null, step.stepIndex);
-                                    } else {
-                                        const newId = `temp-${Date.now()}`;
-                                        setDosageChoices(prev => [...(prev || []), { id: newId, title: newTitle }]);
-                                        handlePropertyChange(index, "frequency", newId, null, step.stepIndex);
-                                    }
-                                }}
-                            />
-                        ))}
-                    </div>
-                );
-            })}
-        </Space>
-      </div>
-
-      {}
-      <div className="cell cell-unit">
-        <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
-                <Input 
-                   key={step.stepIndex ?? 'base'}
-                   style={{ width: "100%", height: '38px', borderRadius: '10px', borderColor: '#E5E7EB', textAlign: 'center' }} 
-                   value={step.data?.unit} 
-                   onChange={(e) => handlePropertyChange(index, "unit", e.target.value, null, step.stepIndex)} 
-                   placeholder="0"
-                />
+                <div key={`dosage-${step.stepIndex ?? 'base'}`}>
+                    <Select
+                        data-row={index}
+                        data-select="dosage"
+                        data-step={getStepKey(step.stepIndex)}
+                        showSearch
+                        placeholder="Select Dose"
+                        onSearch={(value) => {
+                            setDosageFreqSearchInput(value);
+                            handlePropertyChange(index, "new_dosage", value, null, step.stepIndex);
+                        }}
+                        filterOption={(input, option) => {
+                            const dosage = dosageChoices.find(d => d.id === option.value);
+                            if (!dosage) return false;
+                            return dosage.title.toLowerCase().includes(input.toLowerCase());
+                        }}
+                        value={step.data?.frequency}
+                        open={dropdownVisibility.dosage === getStepKey(step.stepIndex)}
+                        onChange={(e, obj) => {
+                            handlePropertyChange(index, "frequency", e, obj, step.stepIndex);
+                            setDropdownVisibility((prev) => ({
+                                ...prev,
+                                dosage: false,
+                                instruction: getStepKey(step.stepIndex),
+                            }));
+                            focusNextSelectInRow(index, "instruction", step.stepIndex);
+                        }}
+                        onDropdownVisibleChange={(open) => {
+                            setDropdownVisibility((prev) => ({
+                                ...prev,
+                                dosage: open ? getStepKey(step.stepIndex) : false,
+                            }));
+                        }}
+                        className="w-100"
+                        listHeight={800}
+                        popupMatchSelectWidth={false}
+                    >
+                        {dosageChoices?.map((dosage) => (
+                            <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
+                                {dosage?.title}
+                            </Option>
+                        ))}
+                    </Select>
+                </div>
             ))}
         </Space>
       </div>
@@ -1248,7 +1246,7 @@ function MedicineMetrics({
       <div className="cell cell-instruction">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
-                <div key={step.stepIndex ?? 'base'}>
+                <div key={`instruction-${step.stepIndex ?? 'base'}`}>
                     <Select
                         data-row={index}
                         data-select="instruction"
@@ -1271,9 +1269,9 @@ function MedicineMetrics({
                             setDropdownVisibility((prev) => ({
                             ...prev,
                             instruction: false,
-                            duration: getStepKey(step.stepIndex),
+                            durationType: getStepKey(step.stepIndex),
                             }));
-                            focusNextSelectInRow(index, "duration", step.stepIndex);
+                            focusNextSelectInRow(index, "durationType", step.stepIndex);
                         }}
                         onDropdownVisibleChange={(open) => {
                             setDropdownVisibility((prev) => ({
@@ -1297,18 +1295,26 @@ function MedicineMetrics({
       </div>
 
       {}
-      <div className="cell cell-daterange">
+      <div className="cell cell-durationtype">
         <Space direction="vertical" style={{ width: '100%' }} size={4}>
             {stepsToRender.map((step, i) => (
-                <Input
-                   key={step.stepIndex ?? 'base'}
-                   style={{ width: "100%", height: '38px', borderRadius: '10px', borderColor: '#E5E7EB', cursor: 'pointer' }} 
-                   value={step.data?.dateRange}
-                   placeholder="Set Dates"
-                   suffix={<CalendarOutlined style={{ color: "#9ca3af" }} />}
-                   readOnly
-                   onClick={() => setDateRangeModal({ open: true, stepIndex: step.stepIndex, initialDate: step.data?.dateRange })}
-                />
+                <Select
+                    key={`durationType-${step.stepIndex ?? 'base'}`}
+                    data-row={index}
+                    data-select="durationType"
+                    data-step={getStepKey(step.stepIndex)}
+                    style={{ width: "100%" }}
+                    value={step.data?.duration || "Days(s)"}
+                    onChange={(e) => {
+                        handlePropertyChange(index, "duration", e, null, step.stepIndex);
+                    }}
+                    listHeight={800}
+                    popupMatchSelectWidth={false}
+                >
+                    <Option value="Days(s)">Days</Option>
+                    <Option value="Week(s)">Wks</Option>
+                    <Option value="Month(s)">Mos</Option>
+                </Select>
             ))}
         </Space>
       </div>
@@ -1319,44 +1325,25 @@ function MedicineMetrics({
             {stepsToRender.map((step, i) => {
                 const isDurationError = shouldShowFieldError(medicine, step.data?.durationNumber);
                 return (
-                 <div key={step.stepIndex ?? 'base'} style={{ display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', gap: "4px", ...(isDurationError ? { border: '1px solid #fca5a5', borderRadius: '10px', boxShadow: '0 0 0 1px #fee2e2' } : {}) }}>
-                      <Select
-                          data-row={index}
-                          data-select="duration"
-                          data-step={getStepKey(step.stepIndex)}
-                          style={{ width: "50%" }}
-                          value={step.data?.durationNumber}
-                          onChange={(e) => {
-                              handlePropertyChange(index, "durationNumber", e, null, step.stepIndex);
-                              focusNextSelectInRow(index, "durationType", step.stepIndex);
-                          }}
-                          bordered={!isDurationError}
-                          listHeight={800}
-                          popupMatchSelectWidth={false}
-                      >
-                          {Array.from({ length: 30 }, (_, index) => index + 1)?.map((each) => (
-                              <Option key={each} value={each}>{each}</Option>
-                          ))}
-                      </Select>
-                      <Select
-                          data-row={index}
-                          data-select="durationType"
-                          data-step={getStepKey(step.stepIndex)}
-                          style={{ width: "50%", minWidth: '60px' }}
-                          value={step.data?.duration || "Days"}
-                          onChange={(e) => {
-                              handlePropertyChange(index, "duration", e, null, step.stepIndex);
-                          }}
-                          bordered={!isDurationError}
-                          listHeight={800}
-                          popupMatchSelectWidth={false}
-                      >
-                          <Option value="Days(s)">Days</Option>
-                          <Option value="Week(s)">Wks</Option>
-                          <Option value="Month(s)">Mos</Option>
-                      </Select>
-                  </div>
+                 <div key={`duration-${step.stepIndex ?? 'base'}`} style={{ display: 'flex', flexDirection: 'column' }}>
+                  <Select
+                      data-row={index}
+                      data-select="duration"
+                      data-step={getStepKey(step.stepIndex)}
+                      style={{ width: "100%" }}
+                      value={step.data?.durationNumber}
+                      onChange={(e) => {
+                          handlePropertyChange(index, "durationNumber", e, null, step.stepIndex);
+                      }}
+                      bordered={!isDurationError}
+                      listHeight={800}
+                      popupMatchSelectWidth={false}
+                      placeholder="Select days"
+                  >
+                      {Array.from({ length: 30 }, (_, index) => index + 1)?.map((each) => (
+                          <Option key={each} value={each}>{each}</Option>
+                      ))}
+                  </Select>
                   {isDurationError && (
                       <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', marginLeft: '4px', whiteSpace: 'nowrap' }}>This field is required</span>
                   )}
@@ -1367,57 +1354,18 @@ function MedicineMetrics({
       </div>
 
       {}
-      <div className="cell cell-quantity">
-        <Space direction="vertical" style={{ width: '100%' }} size={4}>
-            {stepsToRender.map((step, i) => (
-                <Input 
-                   key={step.stepIndex ?? 'base'}
-                   style={{  width: "100%", height: '38px', borderRadius: '10px', borderColor: '#E5E7EB', textAlign: 'center' }} 
-                   value={step.data?.quantity} 
-                   onChange={(e) => handlePropertyChange(index, "quantity", e.target.value, null, step.stepIndex)} 
-                   placeholder="1"
-                />
-            ))}
-        </Space>
-      </div>
-
-      {}
       <div className="cell cell-actions">
         <Space direction="horizontal" size={8} style={{ display: 'flex', justifyContent: 'center', height: '38px', alignItems: 'center' }}>
             <Button
                 type="text"
                 danger
                 onClick={() => handleRemovePrescrip(index)}
-                icon={<DeleteOutlined style={{ fontSize: '18px', color: '#ef4444' }} />}
-                style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
+                icon={<DeleteOutlined style={{ fontSize: '16px', color: '#FF0000' }} />}
+                className="med-delete-btn"
             />
-            {medicine.isTapering ? (
-                <Button 
-                    type="text" 
-                    onClick={() => handleAddTaperStep(index)} 
-                    icon={<PlusOutlined style={{ color: '#01549A', fontSize: '18px' }} />} 
-                    style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
-                />
-            ) : (
-                <Button 
-                    type="text" 
-                    onClick={() => handleToggleTapering(index)} 
-                    icon={<PlusOutlined style={{ color: '#01549A', fontSize: '18px' }} />} 
-                    style={{ padding: '0', minWidth: '24px', height: '24px', border: 'none', background: 'transparent' }}
-                />
-            )}
         </Space>
       </div>
       
-      <DateRangePopup
-        open={dateRangeModal.open}
-        initialDate={dateRangeModal.initialDate}
-        onCancel={() => setDateRangeModal({ open: false, stepIndex: null, initialDate: null })}
-        onSave={(dateString) => {
-          handlePropertyChange(index, "dateRange", dateString, null, dateRangeModal.stepIndex);
-          setDateRangeModal({ open: false, stepIndex: null, initialDate: null });
-        }}
-      />
     </div>
   );
 }

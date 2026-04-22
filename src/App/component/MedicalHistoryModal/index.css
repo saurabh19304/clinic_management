@@ -305,25 +305,39 @@
 }
 
 .preview-answer-chip {
-  padding: 6px 16px;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #64748b;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  gap: 10px;
+  min-width: 106px;
+  width: fit-content;
+  height: 39px;
   background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  font-family: "Roboto", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  color: #64748b;
   cursor: pointer;
   transition: all 0.2s ease;
+  user-select: none;
+  opacity: 1;
 }
 
 .preview-answer-chip:hover {
-  border-color: #01549A;
-  color: #01549A;
+  background: #e7f2ff;
+  border-color: #c3d4ea;
+  color: #01549a;
 }
 
 .preview-answer-chip.selected {
-  background: #01549A !important;
-  border-color: #01549A !important;
-  color: #ffffff !important;
+  background: #e7f2ff !important;
+  border-color: #c3d4ea !important;
+  color: #01549a !important;
 }
 
 .preview-controls {
@@ -435,32 +449,40 @@
   gap: 10px;
 }
 
-.illness-chip {
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 13px;
-  color: #6b7280;
-  background: #fff;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  min-height: 34px;
+.chip-container .illness-chip {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 10px;
+  gap: 10px;
+  min-width: 106px;
+  width: fit-content;
+  height: 39px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  color: #64748b;
   font-family: "Roboto", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  opacity: 1;
 }
 
-.illness-chip:hover {
-  border-color: #01549A;
-  color: #01549A;
+.chip-container .illness-chip:hover {
+  background: #e7f2ff;
+  border-color: #c3d4ea;
+  color: #01549a;
 }
 
-.illness-chip.selected {
-  background: #01549A !important;
-  border-color: #01549A !important;
-  color: #ffffff !important;
+.chip-container .illness-chip.selected {
+  background: #e7f2ff !important;
+  border-color: #c3d4ea !important;
+  color: #01549a !important;
 }
 
 .mh-chip-container {
@@ -470,31 +492,39 @@
 }
 
 .mh-chip {
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 13px;
-  color: #6b7280;
-  background: #fff;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
-  min-height: 34px;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 10px;
+  gap: 10px;
+  min-width: 106px;
+  width: fit-content;
+  height: 39px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  color: #64748b;
   font-family: "Roboto", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  opacity: 1;
 }
 
 .mh-chip:hover {
-  border-color: #01549A;
-  color: #01549A;
+  background: #e7f2ff;
+  border-color: #c3d4ea;
+  color: #01549a;
 }
 
 .mh-chip.mh-selected {
-  background: #01549A !important;
-  border-color: #01549A !important;
-  color: #ffffff !important;
+  background: #e7f2ff !important;
+  border-color: #c3d4ea !important;
+  color: #01549a !important;
 }
 
 .mh-chip-content {

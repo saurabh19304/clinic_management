@@ -84,7 +84,13 @@ import MedicineTemplateDrawer from "../../component/MedicineTemplateDrawer";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
-import { getComplaints, getComplaintGroups, createComplaintGroup, deleteComplaintGroup } from "../../services/complaints";
+import {
+  getComplaints, getComplaintGroups, createComplaintGroup, deleteComplaintGroup,
+  getFindingGroups, createFindingGroup, deleteFindingGroup,
+  getDiagnosisGroups, createDiagnosisGroup, deleteDiagnosisGroup,
+  getInvestigationGroups, createInvestigationGroup, deleteInvestigationGroup,
+  getAdviceGroups, createAdviceGroup, deleteAdviceGroup
+} from "../../services/complaints";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
 import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHypertensionModal";
@@ -1029,17 +1035,135 @@ const [, setLoadingLastCase] = useState(false);
     }
   }, [selectedDoctor]);
 
-  useEffect(() => {
-    if (selectedDoctor) {
-      fetchEMRSettings();
-      fetchMedicalHistoryConfig();
-      fetchVitalSettingsConfig();
-      fetchMedicalHistoryCatalog(); // NEW: Fetch enhanced catalog with categories + chips
-      fetchCalculatorConfig();
-      fetchFrontendConfig();
-      fetchComplaintsConfig();
+  // Fetch groups for other sections (backend may not support these yet)
+  const fetchFindingGroups = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const groups = await getFindingGroups(selectedDoctor);
+      if (groups && groups.length > 0) {
+        setFindingGroups(groups);
+        const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        FINDING_GROUP_OPTIONS.length = 0;
+        FINDING_GROUP_OPTIONS.push(...groupNames);
+      }
+    } catch {
+      setFindingGroups([]);
     }
   }, [selectedDoctor]);
+
+  const fetchDiagnosisGroups = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const groups = await getDiagnosisGroups(selectedDoctor);
+      if (groups && groups.length > 0) {
+        setDiagnosisGroups(groups);
+        const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        DIAGNOSIS_GROUP_OPTIONS.length = 0;
+        DIAGNOSIS_GROUP_OPTIONS.push(...groupNames);
+      }
+    } catch {
+      setDiagnosisGroups([]);
+    }
+  }, [selectedDoctor]);
+
+  const fetchInvestigationGroups = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const groups = await getInvestigationGroups(selectedDoctor);
+      if (groups && groups.length > 0) {
+        setInvestigationGroups(groups);
+        const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        INVESTIGATION_GROUP_OPTIONS.length = 0;
+        INVESTIGATION_GROUP_OPTIONS.push(...groupNames);
+      }
+    } catch {
+      setInvestigationGroups([]);
+    }
+  }, [selectedDoctor]);
+
+  const fetchAdviceGroups = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const groups = await getAdviceGroups(selectedDoctor);
+      if (groups && groups.length > 0) {
+        setAdviceGroups(groups);
+        const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        ADVICE_GROUP_OPTIONS.length = 0;
+        ADVICE_GROUP_OPTIONS.push(...groupNames);
+      }
+    } catch {
+      setAdviceGroups([]);
+    }
+  }, [selectedDoctor]);
+
+  // Lazy-load section-specific data when accordion opens (load once per mount)
+  const loadedOnceRef = useRef({});
+
+  useEffect(() => {
+    if (selectedDoctor) {
+      loadedOnceRef.current = {};
+      fetchEMRSettings();
+      fetchCalculatorConfig();
+      fetchFrontendConfig();
+    }
+  }, [selectedDoctor]);
+  const isMedicalHistoryOpen = openSubSections.has('medical-history');
+  useEffect(() => {
+    if (isMedicalHistoryOpen && selectedDoctor && !loadedOnceRef.current['medical-history']) {
+      loadedOnceRef.current['medical-history'] = true;
+      fetchMedicalHistoryConfig();
+      fetchMedicalHistoryCatalog();
+    }
+  }, [isMedicalHistoryOpen, selectedDoctor]);
+
+  const isVitalsOpen = openSubSections.has('vital-signs');
+  useEffect(() => {
+    if (isVitalsOpen && selectedDoctor && !loadedOnceRef.current['vital-signs']) {
+      loadedOnceRef.current['vital-signs'] = true;
+      fetchVitalSettingsConfig();
+    }
+  }, [isVitalsOpen, selectedDoctor]);
+
+  const isComplaintsOpen = openSubSections.has('complaints');
+  useEffect(() => {
+    if (isComplaintsOpen && selectedDoctor && !loadedOnceRef.current['complaints']) {
+      fetchComplaintsConfig().then(() => {
+        loadedOnceRef.current['complaints'] = true;
+      });
+    }
+  }, [isComplaintsOpen, selectedDoctor]);
+
+  const isFindingsOpen = openSubSections.has('findings');
+  useEffect(() => {
+    if (isFindingsOpen && selectedDoctor && !loadedOnceRef.current['findings']) {
+      loadedOnceRef.current['findings'] = true;
+      fetchFindingGroups();
+    }
+  }, [isFindingsOpen, selectedDoctor]);
+
+  const isDiagnosisOpen = openSubSections.has('diagnosis');
+  useEffect(() => {
+    if (isDiagnosisOpen && selectedDoctor && !loadedOnceRef.current['diagnosis']) {
+      loadedOnceRef.current['diagnosis'] = true;
+      fetchDiagnosisGroups();
+    }
+  }, [isDiagnosisOpen, selectedDoctor]);
+
+  const isInvestigationOpen = openSubSections.has('investigations');
+  useEffect(() => {
+    if (isInvestigationOpen && selectedDoctor && !loadedOnceRef.current['investigations']) {
+      loadedOnceRef.current['investigations'] = true;
+      fetchInvestigationGroups();
+    }
+  }, [isInvestigationOpen, selectedDoctor]);
+
+  const isAdviceOpen = openSubSections.has('advice');
+  useEffect(() => {
+    if (isAdviceOpen && selectedDoctor && !loadedOnceRef.current['advice']) {
+      loadedOnceRef.current['advice'] = true;
+      fetchAdviceGroups();
+    }
+  }, [isAdviceOpen, selectedDoctor]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -1339,6 +1463,12 @@ const [, setLoadingLastCase] = useState(false);
   const [customInvestigationGroups, setCustomInvestigationGroups] = useState([]);
   const [customAdviceGroups, setCustomAdviceGroups] = useState([]);
 
+  // Backend-loaded group objects (for resolving group data when selected)
+  const [findingGroups, setFindingGroups] = useState([]);
+  const [diagnosisGroups, setDiagnosisGroups] = useState([]);
+  const [investigationGroups, setInvestigationGroups] = useState([]);
+  const [adviceGroups, setAdviceGroups] = useState([]);
+
   const [_complaintsConfig, setComplaintsConfig] = useState(null);
   const [_complaintsConfigLoading, setComplaintsConfigLoading] = useState(false);
   const [complaintOptions, setComplaintOptions] = useState([]);
@@ -1475,38 +1605,56 @@ const [, setLoadingLastCase] = useState(false);
   }, [customComplaintGroups, complaintGroups]);
 
   const toggleInvestigationGroupSelection = useCallback((group) => {
+    const groupData = investigationGroups.find(g => (g.name || g.label || g.value) === group) ||
+                      customInvestigationGroups.find(g => g.name === group);
+    if (groupData && groupData.investigations?.length > 0) {
+      setInvestigations(groupData.investigations);
+      message.success(`Replaced with ${groupData.investigations.length} investigations from ${group}`);
+    } else {
+      message.warning(`Group "${group}" has no investigations`);
+    }
     setSelectedInvestigationGroups((prev) =>
       prev[0] === group ? [] : [group]
     );
-  }, []);
+  }, [investigationGroups, customInvestigationGroups]);
 
   const toggleAdviceGroupSelection = useCallback((group) => {
+    const groupData = adviceGroups.find(g => (g.name || g.label || g.value) === group) ||
+                      customAdviceGroups.find(g => g.name === group);
+    if (groupData && groupData.advice?.length > 0) {
+      setAdvice(groupData.advice);
+      message.success(`Replaced with ${groupData.advice.length} advice items from ${group}`);
+    } else {
+      message.warning(`Group "${group}" has no advice items`);
+    }
     setSelectedAdviceGroups((prev) =>
       prev[0] === group ? [] : [group]
     );
-  }, []);
+  }, [adviceGroups, customAdviceGroups]);
 
   const toggleFindingGroupSelection = useCallback((group) => {
-    const groupData = customFindingGroups.find(g => g.name === group);
-
-    if (groupData && groupData.complaints?.length > 0) {
-      // Replace mode: set group's findings
-      setFindings(groupData.complaints);
-      message.success(`Replaced with ${groupData.complaints.length} findings from ${group}`);
+    const groupData = findingGroups.find(g => (g.name || g.label || g.value) === group) ||
+                      customFindingGroups.find(g => g.name === group);
+    if (groupData && groupData.findings?.length > 0) {
+      setFindings(groupData.findings);
+      message.success(`Replaced with ${groupData.findings.length} findings from ${group}`);
     } else {
       message.warning(`Group "${group}" has no findings`);
     }
-
-    setSelectedFindingGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
-  }, [customFindingGroups]);
+    setSelectedFindingGroups((prev) => prev[0] === group ? [] : [group]);
+  }, [findingGroups, customFindingGroups]);
 
   const toggleDiagnosisGroupSelection = useCallback((group) => {
-    setSelectedDiagnosisGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
-  }, []);
+    const groupData = diagnosisGroups.find(g => (g.name || g.label || g.value) === group) ||
+                      customDiagnosisGroups.find(g => g.name === group);
+    if (groupData && groupData.diagnosis?.length > 0) {
+      _setDiagnosis(groupData.diagnosis);
+      message.success(`Replaced with ${groupData.diagnosis.length} diagnosis from ${group}`);
+    } else {
+      message.warning(`Group "${group}" has no diagnosis`);
+    }
+    setSelectedDiagnosisGroups((prev) => prev[0] === group ? [] : [group]);
+  }, [diagnosisGroups, customDiagnosisGroups]);
 
   const openVitalSettingsModal = useCallback(() => {
     setVitalSettingsDraftRows(vitalSettingRows.map((row) => ({ ...row })));
@@ -1596,27 +1744,42 @@ const [, setLoadingLastCase] = useState(false);
     }
     
 
-    const newGroup = { name: trimmedName, complaints: [] };
+    const newGroup = { name: trimmedName };
 
     if (section === "Complaints") {
       newGroup.complaints = selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '');
     } else if (section === "Findings") {
-      newGroup.complaints = findings.map(f => f?.label || f?.name || f?.finding || '');
+      newGroup.findings = findings.map(f => f?.finding || f?.label || f?.name || '');
     } else if (section === "Diagnosis") {
-      newGroup.complaints = diagnosis.map(d => d?.label || d?.name || d?.diagnosis || '');
+      newGroup.diagnosis = diagnosis.map(d => d?.diagnosis || d?.label || d?.name || '');
     } else if (section === "Investigation") {
-      newGroup.complaints = investigations.map(i => i?.parameter || '');
+      newGroup.investigations = investigations.map(i => i?.investigation || i?.label || i?.name || '');
     } else if (section === "Advice") {
-      newGroup.complaints = advice.map(a => a?.label || a?.name || a?.advice || '');
+      newGroup.advice = advice.map(a => a?.advice || a?.label || a?.name || '');
     }
 
-    if (section === "Complaints" && selectedDoctor) {
-      createComplaintGroup(selectedDoctor, newGroup)
+    if (selectedDoctor) {
+      const saveToBackend = () => {
+        if (section === "Complaints") {
+          return createComplaintGroup(selectedDoctor, newGroup);
+        } else if (section === "Findings") {
+          return createFindingGroup(selectedDoctor, newGroup);
+        } else if (section === "Diagnosis") {
+          return createDiagnosisGroup(selectedDoctor, newGroup);
+        } else if (section === "Investigation") {
+          return createInvestigationGroup(selectedDoctor, newGroup);
+        } else if (section === "Advice") {
+          return createAdviceGroup(selectedDoctor, newGroup);
+        }
+        return Promise.resolve();
+      };
+
+      saveToBackend()
         .then(() => {
           message.success(`${trimmedName} group created and saved to server`);
         })
         .catch((err) => {
-          console.error("Failed to save complaint group to server:", err);
+          console.error(`Failed to save ${section.toLowerCase()} group to server:`, err);
           message.warning(`${trimmedName} group created locally but failed to save to server`);
         });
     } else {
@@ -1631,36 +1794,51 @@ const [, setLoadingLastCase] = useState(false);
     const confirmDelete = window.confirm(`Delete "${groupName}" group?`);
     if (!confirmDelete) return;
 
-    if (section === "Complaints") {
-
-      const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName);
+    const deleteFromBackend = (groupToDelete, deleteFn) => {
       if (groupToDelete?.id && selectedDoctor) {
-        deleteComplaintGroup(selectedDoctor, groupToDelete.id)
+        deleteFn(selectedDoctor, groupToDelete.id)
           .then(() => {
             message.success(`"${groupName}" group deleted from server`);
           })
           .catch((err) => {
-            console.error("Failed to delete complaint group from server:", err);
+            console.error(`Failed to delete ${section.toLowerCase()} group from server:`, err);
             message.warning(`"${groupName}" deleted locally but failed to delete from server`);
           });
       }
+    };
+
+    if (section === "Complaints") {
+      const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName);
+      deleteFromBackend(groupToDelete, deleteComplaintGroup);
       setCustomComplaintGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedComplaintGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Findings") {
+      const groupToDelete = findingGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+                            customFindingGroups.find(g => g.name === groupName);
+      deleteFromBackend(groupToDelete, deleteFindingGroup);
       setCustomFindingGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedFindingGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Diagnosis") {
+      const groupToDelete = diagnosisGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+                            customDiagnosisGroups.find(g => g.name === groupName);
+      deleteFromBackend(groupToDelete, deleteDiagnosisGroup);
       setCustomDiagnosisGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedDiagnosisGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Investigation") {
+      const groupToDelete = investigationGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+                            customInvestigationGroups.find(g => g.name === groupName);
+      deleteFromBackend(groupToDelete, deleteInvestigationGroup);
       setCustomInvestigationGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedInvestigationGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Advice") {
+      const groupToDelete = adviceGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+                            customAdviceGroups.find(g => g.name === groupName);
+      deleteFromBackend(groupToDelete, deleteAdviceGroup);
       setCustomAdviceGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedAdviceGroups(prev => prev.filter(g => g !== groupName));
     }
     message.success(`"${groupName}" group deleted`);
-  }, [complaintGroups, selectedDoctor]);
+  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, selectedDoctor]);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) =>
@@ -3002,7 +3180,23 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   const toggleSubSection = (sectionName) => {
     setOpenSubSections((prev) => {
       const next = new Set(prev);
-      if (!next.has(sectionName)) {
+      const sectionGroups = [
+        ['medical-history', 'vital-signs', 'complaints', 'findings', 'diagnosis', 'summary', 'observations-sub'],
+        ['medicine-list', 'medicine-notes'],
+        ['followup-date', 'advice', 'instructions'],
+        ['investigations'],
+        ['diagnostic-tests']
+      ];
+      const group = sectionGroups.find(g => g.includes(sectionName));
+
+      if (next.has(sectionName)) {
+        next.delete(sectionName);
+      } else {
+        if (group) {
+          for (const s of group) {
+            next.delete(s);
+          }
+        }
         next.add(sectionName);
       }
       return next;
@@ -3459,7 +3653,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       if (value?.length > 2) {
         handleSearch(value);
       }
-    }, 300);
+    }, 120);
 
     return () => clearTimeout(debounceTimer);
   }, [value]);
@@ -4864,6 +5058,7 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       vital_sign: vitalSign,
       followup_note: followupNote,
       medicinalNote: prescriptionDetails.medicinalNote,
+      medical_history: prescriptionDetails.medical_history || [],
     };
 
     if (!selectedFollowUp) {
@@ -4875,7 +5070,25 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     } else {
       prescriptionData["next_follow_up"] = selectedDate.format("YYYY-MM-DD");
     }
-    formValue.prescription = prescriptionData;
+    const removeEmptyValues = (obj) => {
+      const result = {};
+      for (const key in obj) {
+        if (!obj.hasOwnProperty(key)) continue;
+        const val = obj[key];
+        // Preserve explicit null for follow-up (backend expects it)
+        if (key === 'next_follow_up' && val === null) {
+          result[key] = null;
+          continue;
+        }
+        if (val === null || val === undefined) continue;
+        if (Array.isArray(val) && val.length === 0) continue;
+        if (typeof val === 'string' && val.trim() === '') continue;
+        if (typeof val === 'object' && !Array.isArray(val) && Object.keys(val).length === 0) continue;
+        result[key] = val;
+      }
+      return result;
+    };
+    formValue.prescription = removeEmptyValues(prescriptionData);
 
     try {
       const _res = await axios.post(`/apiV1/prescription/`, formValue);
@@ -5679,6 +5892,147 @@ const loadLastCaseData = useCallback(async () => {
       });
   }, []);
 
+  const autoSelectFromHistory = useCallback(async (sectionType) => {
+    if (!patient?.id) return;
+    try {
+      const res = await axios.get(`apiV1/prescription/`, {
+        params: { patient: patient?.id, doctor: dataValue?.dataState?.selectedDoctor, ordering: '-created_at', limit: 1 }
+      });
+      const latest = res?.data?.[0]?.prescription;
+      if (!latest) {
+        message.info("No past case found for auto-select");
+        return;
+      }
+
+      switch (sectionType) {
+        case 'medical-history':
+          if (latest.medical_history?.length > 0) {
+            const mapped = latest.medical_history.map((item, idx) =>
+              typeof item === 'string'
+                ? { id: `past_${idx}`, label: item, category_id: null }
+                : { ...item, id: item.id || `past_${idx}` }
+            );
+            setSelectedMedicalHistoryMostUsed(mapped);
+            setSavedMedicalHistoryMostUsed(mapped);
+            message.success("Past medical history auto-selected");
+          }
+          break;
+        case 'complaints':
+          if (latest.symptoms?.length > 0 || latest.symptoms_params?.length > 0) {
+            const params = latest.symptoms_params || [];
+            // Build symptoms from symptoms array or fallback to params names
+            const symptomNames = latest.symptoms?.length > 0
+              ? latest.symptoms
+              : params.map(p => p.name || p.label || '');
+            const mappedSymptoms = symptomNames.map((name, idx) => ({
+              id: params[idx]?.id || `past_${idx}`,
+              symptomes: name,
+              label: name,
+              name: name,
+            })).filter(s => s.symptomes && s.symptomes.trim() !== '');
+            setSelectedSymptoms(mappedSymptoms);
+            if (params.length > 0) {
+              const severityMap = {};
+              params.forEach((p, idx) => {
+                const key = p.id || `past_${idx}`;
+                severityMap[key] = {
+                  note: p.note || '',
+                  severity: p.severity || '',
+                  facing_since: p.facing_since || null,
+                };
+              });
+              setSymptomSeverityData(prev => ({ ...prev, ...severityMap }));
+            }
+            message.success("Past complaints auto-selected");
+          }
+          break;
+        case 'findings':
+          if (latest.findings?.length > 0) {
+            setFindings(latest.findings.filter(f => f && String(f).trim() !== ''));
+            message.success("Past findings auto-selected");
+          }
+          break;
+        case 'diagnosis':
+          if (latest.diagnosis?.length > 0) {
+            const mapped = latest.diagnosis
+              .filter(d => d && String(d).trim() !== '')
+              .map((d, idx) => ({
+                id: latest.diagnosis_ids?.[idx] || `past_${idx}`,
+                symptomes: d,
+                label: d,
+                name: d,
+              }));
+            setSelectedDiagnosis(mapped);
+            message.success("Past diagnosis auto-selected");
+          }
+          break;
+        case 'vitals':
+          if (latest.vital_sign && Object.keys(latest.vital_sign).length > 0) {
+            const nonNullVitals = Object.fromEntries(
+              Object.entries(latest.vital_sign).filter(([_, v]) => v != null && String(v).trim() !== '')
+            );
+            if (Object.keys(nonNullVitals).length > 0) {
+              setVitalSign(prev => ({ ...prev, ...nonNullVitals }));
+              message.success("Past vitals auto-selected");
+            }
+          }
+          break;
+        case 'advice':
+          if (latest.advice?.length > 0) {
+            setAdvice(latest.advice.filter(a => a && String(a).trim() !== ''));
+            message.success("Past advice auto-selected");
+          }
+          break;
+        case 'instructions':
+          if (latest.instruction?.length > 0) {
+            setInstruction(latest.instruction.filter(i => i && String(i).trim() !== ''));
+            message.success("Past instructions auto-selected");
+          }
+          break;
+        case 'investigations':
+          if (latest.investigations?.length > 0) {
+            const validInvestigations = latest.investigations.filter(
+              inv => inv && inv.parameter && String(inv.parameter).trim() !== ''
+            );
+            if (validInvestigations.length > 0) {
+              setInvestigations(validInvestigations);
+              message.success("Past investigations auto-selected");
+            }
+          }
+          break;
+        case 'summary':
+          if (latest.summary?.length > 0) {
+            setSummaries(latest.summary.filter(s => s && String(s).trim() !== ''));
+            message.success("Past summary auto-selected");
+          }
+          break;
+        case 'observations':
+          if (latest.observations?.length > 0) {
+            setObservations(latest.observations.filter(o => o && String(o).trim() !== ''));
+            message.success("Past observations auto-selected");
+          }
+          break;
+        case 'diagnostics':
+        case 'lab_test':
+          if (latest.lab_test?.length > 0) {
+            const validTests = latest.lab_test.filter(
+              t => t && (t.id || t.name) && String(t.name || '').trim() !== ''
+            );
+            if (validTests.length > 0) {
+              setLabTest(validTests);
+              message.success("Past lab tests auto-selected");
+            }
+          }
+          break;
+        default:
+          break;
+      }
+    } catch (err) {
+      console.error("Auto-select from history failed:", err);
+      message.error("Failed to auto-select past case");
+    }
+  }, [patient?.id, dataValue?.dataState?.selectedDoctor]);
+
   const _fetchPastMedicines = useCallback(async () => {
     if (!patient?.id) return;
     setPastMedsLoading(true);
@@ -6160,6 +6514,9 @@ const loadLastCaseData = useCallback(async () => {
       ...vitalSign,
       weight_unit: vitalSign.weight_unit || "kg"
     },
+      medical_history: (selectedMedicalHistoryMostUsed || [])
+        .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
+        .filter(item => item && item.trim && item.trim() !== ''),
       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
       summary: summaries,
       prescription: prescription,
@@ -7111,6 +7468,7 @@ const handleMedicineSearch = async (searchTerm) => {
           </div>
 
           <div className="d-flex" style={{ height: "calc(100vh - 244px)" }}>
+            {false && (
             <div className="pr-2 sidebar-nav-container">
               <div className="sidebar-nav">
                 <div
@@ -7320,6 +7678,7 @@ const handleMedicineSearch = async (searchTerm) => {
                 </div>
               </div>
             </div>
+            )}
 
             <div className="scrollable-content-container">
               <div
@@ -7438,14 +7797,11 @@ const handleMedicineSearch = async (searchTerm) => {
                       }
                     }}
                     onPastHistory={() => {
-                      setHistoryModal(true);
-                      fetchPrescriptionHistory({
-                        patient: patient?.id,
-                        doctor: dataValue?.dataState?.selectedDoctor,
-                      });
+                      autoSelectFromHistory('medical-history');
                     }}
                     previewItems={savedMedicalHistoryMostUsed}
-                    onRemoveChip={async (chipLabel) => {
+                    onRemoveChip={async (chip) => {
+                      const chipLabel = typeof chip === 'object' && chip !== null ? chip.label : chip;
 
                       const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
                         const itemLabel = typeof item === 'object' ? item.label : item;
@@ -7497,6 +7853,15 @@ const handleMedicineSearch = async (searchTerm) => {
                       }
                     }}
                     medicalHistorySaving={medicalHistorySaving}
+                    onEditChip={(index, newValue) => {
+                      const update = (prev) => prev.map((item, i) => {
+                        if (i !== index) return item;
+                        if (typeof item === 'string') return newValue;
+                        return { ...item, label: newValue, name: newValue };
+                      });
+                      setSelectedMedicalHistoryMostUsed(update);
+                      setSavedMedicalHistoryMostUsed(update);
+                    }}
                   >
     <div className="medical-history-open-panel">
         <div className="medical-history-open-panel-main">
@@ -7769,6 +8134,61 @@ const handleMedicineSearch = async (searchTerm) => {
             aria-label="Vitals settings"
           />
         }
+        collapsedActions={
+          (vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position) ? (
+            <Button
+              className="medical-history-action-btn"
+              icon={<i className="fas fa-eraser" />}
+              onClick={(e) => {
+                e.stopPropagation();
+                setVitalSign({
+                  weight: "",
+                  weight_unit: "",
+                  high_bp: "",
+                  low_bp: "",
+                  temperature: "",
+                  temperature_unit: "",
+                  pulse: "",
+                  respiratory_rate: "",
+                  height: "",
+                  height_unit: "",
+                  menstrual: "",
+                  glucose_level: "",
+                  blood_group: "",
+                  referred_by: "",
+                  medical_history: "",
+                  allergy: "",
+                  spo2: "",
+                  bp_unit: "",
+                  bp_position: "",
+                  head_circumference: "",
+                  waist: "",
+                  hip: "",
+                  head_circumference_unit: "",
+                  waist_unit: "",
+                  hip_unit: "",
+                  bmi: "",
+                  bsa: "",
+                  waist_hip: "",
+                  quicki: "",
+                  child: "",
+                  meld: "",
+                  egfr: "",
+                  lmp: null,
+                  edo: null,
+                  medical_history_hindi: "",
+                  clinical_examination: "",
+                  diet_preferences: "",
+                  activity_level: "",
+                  notes: "",
+                });
+                vitalsForm?.resetFields();
+              }}
+            >
+              Clear all
+            </Button>
+          ) : null
+        }
         ariaLabel="Close vitals section"
       />
     }
@@ -7887,13 +8307,15 @@ const handleMedicineSearch = async (searchTerm) => {
         }
         
         return (
-          <div className="vs-collapsed-chips">
-            {chips.map((chip, idx) => (
-              <span key={idx} className="vs-chip">
-                <span className="vs-chip-label">{chip.label}</span>
-                <span className="vs-chip-value">{chip.value}</span>
-              </span>
-            ))}
+          <div className="vs-collapsed-content">
+            <div className="vs-collapsed-chips">
+              {chips.map((chip, idx) => (
+                <span key={idx} className="vs-chip">
+                  <span className="vs-chip-label">{chip.label}</span>
+                  <span className="vs-chip-value">{chip.value}</span>
+                </span>
+              ))}
+            </div>
           </div>
         );
       })()
@@ -7955,11 +8377,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       }
                     }}
                     onPastComplaints={() => {
-                      setHistoryModal(true);
-                      fetchPrescriptionHistory({
-                        patient: patient?.id,
-                        doctor: dataValue?.dataState?.selectedDoctor,
-                      });
+                      autoSelectFromHistory('complaints');
                     }}
                     onCreateGroup={() => openCreateGroupModal("Complaints")}
                     onClearAll={() => {
@@ -7968,6 +8386,12 @@ const handleMedicineSearch = async (searchTerm) => {
                       setPrefilledDiagnosis([]);
                       setSymptomSeverityData({});
                       message.success("All complaints cleared");
+                    }}
+                    onEditItem={(index, newValue) => {
+                      setSelectedSymptoms(prev => prev.map((s, i) => {
+                        if (i !== index) return s;
+                        return { ...s, symptomes: newValue, label: newValue, name: newValue };
+                      }));
                     }}
                   />
                 )}
@@ -8014,16 +8438,15 @@ const handleMedicineSearch = async (searchTerm) => {
                       }
                     }}
                     onPastFindings={() => {
-                      setHistoryModal(true);
-                      fetchPrescriptionHistory({
-                        patient: patient?.id,
-                        doctor: dataValue?.dataState?.selectedDoctor,
-                      });
+                      autoSelectFromHistory('findings');
                     }}
                     onCreateGroup={() => openCreateGroupModal("Findings")}
                     onClearAll={() => {
                       setFindings([]);
                       message.success("All findings cleared");
+                    }}
+                    onEditItem={(index, newValue) => {
+                      setFindings(prev => prev.map((f, i) => i === index ? newValue : f));
                     }}
                   />
                 )}
@@ -8070,11 +8493,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       searchOptions={diagnosisOptions}
                       onSearchSelect={onDiagnosisSelect}
                       onPastDiagnosis={() => {
-                        setHistoryModal(true);
-                        fetchPrescriptionHistory({
-                          patient: patient?.id,
-                          doctor: dataValue?.dataState?.selectedDoctor,
-                        });
+                        autoSelectFromHistory('diagnosis');
                       }}
                       onCreateGroup={() => openCreateGroupModal("Diagnosis")}
                       selectedGroup={selectedDiagnosisGroups[0] || null}
@@ -8082,6 +8501,12 @@ const handleMedicineSearch = async (searchTerm) => {
                       groupOptions={[...DIAGNOSIS_GROUP_OPTIONS, ...customDiagnosisGroups].map((g) => ({ value: g, label: g }))}
                       diagnosisLoading={diagnosisLoading}
                       diagnosisOptions={prefilledDiagnosis.map(d => d?.data).filter(Boolean)}
+                      onEditItem={(index, newValue) => {
+                        setSelectedDiagnosis(prev => prev.map((d, i) => {
+                          if (i !== index) return d;
+                          return { ...d, diagnosis: newValue, label: newValue, name: newValue };
+                        }));
+                      }}
                     />
                   )}
 
@@ -8115,14 +8540,10 @@ const handleMedicineSearch = async (searchTerm) => {
                                 className="findings-open-action-btn"
                                 icon={<FileTextOutlined />}
                                 onClick={() => {
-                                  setHistoryModal(true);
-                                  fetchPrescriptionHistory({
-                                    patient: patient?.id,
-                                    doctor: dataValue?.dataState?.selectedDoctor,
-                                  });
+                                  autoSelectFromHistory('summary');
                                 }}
                               >
-                                Past Complaints
+                                Past Summary
                               </Button>
                               <Button
                                 className="findings-open-action-btn"
@@ -8245,14 +8666,10 @@ const handleMedicineSearch = async (searchTerm) => {
                                 className="findings-open-action-btn"
                                 icon={<FileTextOutlined />}
                                 onClick={() => {
-                                  setHistoryModal(true);
-                                  fetchPrescriptionHistory({
-                                    patient: patient?.id,
-                                    doctor: dataValue?.dataState?.selectedDoctor,
-                                  });
+                                  autoSelectFromHistory('observations');
                                 }}
                               >
-                                Past Complaints
+                                Past Observations
                               </Button>
                               <Button
                                 className="findings-open-action-btn"
@@ -8387,14 +8804,7 @@ const handleMedicineSearch = async (searchTerm) => {
                           {openSubSections.has("medicine-list") ? (
                             <>
                               <Button
-                                className="findings-open-action-btn"
-                                icon={<LinkOutlined />}
-                                onClick={() => setOpenDrawer(true)}
-                                style={{ borderRadius: '16px', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', fontSize: '13px', color: '#374151', height: '32px' }}
-                              >
-                                Add Drug
-                              </Button>
-                              <Button
+                                type="button"
                                 className="findings-open-action-btn"
                                 icon={<FileTextOutlined />}
                                 onClick={() => {
@@ -8404,32 +8814,36 @@ const handleMedicineSearch = async (searchTerm) => {
                                     doctor: dataValue?.dataState?.selectedDoctor,
                                   });
                                 }}
-                                style={{ borderRadius: '16px', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', fontSize: '13px', color: '#374151', height: '32px' }}
+                                style={{ borderRadius: '10px', border: '1px solid #BFDBFE', display: 'flex', alignItems: 'center', fontSize: '16px', color: '#0F172A', height: '40px', padding: '5px 10px', gap: '10px' }}
                               >
                                 Past RX
                               </Button>
                               <Button
+                                type="button"
                                 className="findings-open-action-btn"
                                 icon={<PlusOutlined />}
                                 onClick={() => setMedicineNameModal(true)}
-                                style={{ borderRadius: '16px', border: '1px solid #E5E7EB', display: 'flex', alignItems: 'center', fontSize: '13px', color: '#374151', height: '32px' }}
+                                style={{ borderRadius: '10px', border: '1px solid #BFDBFE', display: 'flex', alignItems: 'center', fontSize: '16px', color: '#0F172A', height: '40px', padding: '5px 10px', gap: '10px' }}
                               >
                                 Create Group
                               </Button>
                               <Button
-                                className="findings-open-settings-btn"
-                                shape="circle"
-                                icon={<SettingOutlined />}
-                                onClick={() => message.info("Medicine settings will be available soon")}
-                                style={{ border: '1px solid #E5E7EB', color: '#9CA3AF', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-                              />
+                                type="button"
+                                className="findings-open-action-btn"
+                                icon={<DownOutlined />}
+                                onClick={() => setShowMedicineGroup(true)}
+                                style={{ borderRadius: '10px', border: '1px solid #BFDBFE', display: 'flex', alignItems: 'center', fontSize: '16px', color: '#0F172A', height: '40px', padding: '5px 10px', gap: '10px', minWidth: '159px' }}
+                              >
+                                Select Group
+                              </Button>
                               <Button
+                                type="button"
                                 className="findings-open-close-btn"
                                 shape="circle"
                                 icon={<MinusOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />}
                                 onClick={(e) => closeSubSection(e, 'medicine-list')}
                                 aria-label="Close medicines section"
-                                style={{ backgroundColor: '#01549A', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                                style={{ background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)', color: '#fff', border: 'none', height: '36px', width: '36px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
                               />
                             </>
                           ) : (
@@ -8456,11 +8870,11 @@ const handleMedicineSearch = async (searchTerm) => {
                       {!openSubSections.has('medicine-list') ? (
                         <>
                           {prescription && prescription.length > 0 ? (
-                            <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px', marginTop: '12px', paddingLeft: '8px', paddingBottom: '8px' }}>
+                            <div className="medicine-list-collapsed-preview" style={{ borderTop: '1px solid #E5E7EB', paddingTop: '12px', marginTop: '12px', paddingLeft: '8px', paddingBottom: '8px' }}>
                               <div className="d-flex gap-2 flex-wrap">
                                 {prescription.map((med, index) => (
                                   <Tag
-                                    key={index}
+                                    key={med?.id || med?.drug_name || index}
                                     color="#01549A"
                                     className="th-pointer m-0"
                                     style={{ padding: '6px 14px', borderRadius: '16px', border: 'none', fontSize: '13px', display: 'flex', alignItems: 'center' }}
@@ -8481,9 +8895,90 @@ const handleMedicineSearch = async (searchTerm) => {
                           overflowX: "auto",
                         }}
                       >
-                        {openSubSections.has('medicine-list') ? (
+                        {openSubSections.has('medicine-list') && prescription?.length > 0 && (
+                          <div className="medicine-list-open-chips" style={{ padding: '12px 16px' }}>
+                            <div className="d-flex gap-2 flex-wrap">
+                              {prescription.map((med, index) => (
+                                <Tag
+                                  key={med?.id || med?.drug_name || index}
+                                  color="#01549A"
+                                  className="th-pointer m-0"
+                                  style={{ padding: '6px 14px', borderRadius: '16px', border: 'none', fontSize: '13px', display: 'flex', alignItems: 'center' }}
+                                  closable={false}
+                                >
+                                  {med?.drug_name || 'Unnamed Medicine'}
+                                </Tag>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {openSubSections.has('medicine-list') && prescription?.length > 0 && (
+                          <DragDropContext onDragEnd={handleOnDragEnd}>
+                            <Droppable droppableId="prescriptionTable">
+                              {(provided) => (
+                                <div
+                                  className="w-100 emr-med-table"
+                                  {...provided.droppableProps}
+                                  ref={provided.innerRef}
+                                >
+                                  <MedicineTableHeader
+                                    setPrescription={setPrescription}
+                                    prescription={prescription}
+                                    setRefreshMedicineCounter={
+                                      setRefreshMedicineCounter
+                                    }
+                                    onAddMedicine={() =>
+                                      setPrescription((prev) => [
+                                        ...prev,
+                                        {
+                                          id: `temp-${Date.now()}`,
+                                          drug_name: "",
+                                          type: "TAB",
+                                          frequency: "",
+                                          Intake: "",
+                                          durationNumber: "",
+                                          duration: "Days",
+                                          unit: "",
+                                          quantity: 1,
+                                        },
+                                      ])
+                                    }
+                                  />
+                                    <div className="med-table">
+                                      {prescription?.map((each, index) => (
+                                      <Draggable
+                                        key={index}
+                                        draggableId={`${index}`}
+                                        index={index}
+                                      >
+                                        {(provided) => (
+                                          <MedicineMetrics
+                                            setPrescription={setPrescription}
+                                            prescription={prescription}
+                                            key={index}
+                                            medicine={each}
+                                            index={index}
+                                            handleRemovePrescrip={
+                                              handleRemovePrescrip
+                                            }
+                                            refreshMedicineCounter={
+                                              refreshMedicineCounter
+                                            }
+                                            focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
+                                            providedProps={provided}
+                                          />
+                                        )}
+                                      </Draggable>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </Droppable>
+                          </DragDropContext>
+                        )}
+                        {openSubSections.has('medicine-list') && (
                           <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
-                            <div className="search-row" style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
+                            <div className="search-row" style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
                               <AutoComplete
                                 ref={medicineSearchRef}
                                 style={{ flex: 1 }}
@@ -8527,63 +9022,23 @@ const handleMedicineSearch = async (searchTerm) => {
                                 />
                               </AutoComplete>
                               <Button
-                                className="group-select"
-                                onClick={() => setShowMedicineGroup(true)}
-                                style={{ minWidth: 180, height: 42, borderRadius: 10, border: '1.5px solid #e5e7eb', background: '#fff', color: '#374151', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between', padding: '0 14px' }}
+                                type="button"
+                                onClick={() => setOpenDrawer(true)}
+                                style={{ height: 40, borderRadius: 10, border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
                               >
-                                <span>Select Groups</span>
-                                <DownOutlined style={{ fontSize: 11, color: '#9CA3AF' }} />
+                                <LinkOutlined />
+                                Add Drug
+                              </Button>
+                              <Button
+                                type="button"
+                                onClick={() => setMedicinalNote({ show: true, note: "" })}
+                                style={{ height: 40, borderRadius: 10, border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
+                              >
+                                <EditOutlined />
+                                Add Notes
                               </Button>
                             </div>
                           </div>
-                        ) : null}
-                        {openSubSections.has('medicine-list') && prescription?.length > 0 && (
-                          <DragDropContext onDragEnd={handleOnDragEnd}>
-                            <Droppable droppableId="prescriptionTable">
-                              {(provided) => (
-                                <div
-                                  className="w-100 emr-med-table"
-                                  {...provided.droppableProps}
-                                  ref={provided.innerRef}
-                                >
-                                  <MedicineTableHeader
-                                    setPrescription={setPrescription}
-                                    prescription={prescription}
-                                    setRefreshMedicineCounter={
-                                      setRefreshMedicineCounter
-                                    }
-                                  />
-                                    <div className="med-table">
-                                      {prescription?.map((each, index) => (
-                                      <Draggable
-                                        key={index}
-                                        draggableId={`${index}`}
-                                        index={index}
-                                      >
-                                        {(provided) => (
-                                          <MedicineMetrics
-                                            setPrescription={setPrescription}
-                                            prescription={prescription}
-                                            key={index}
-                                            medicine={each}
-                                            index={index}
-                                            handleRemovePrescrip={
-                                              handleRemovePrescrip
-                                            }
-                                            refreshMedicineCounter={
-                                              refreshMedicineCounter
-                                            }
-                                            focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
-                                            providedProps={provided}
-                                          />
-                                        )}
-                                      </Draggable>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                            </Droppable>
-                          </DragDropContext>
                         )}
                         {openSubSections.has('medicine-list') ?
                           <div className="d-flex justify-content-end mt-2 mb-2">
@@ -8867,11 +9322,7 @@ const handleMedicineSearch = async (searchTerm) => {
                         ]))}
                         onClearAll={() => setAdvice([])}
                         onPastInvestigation={() => {
-                          setHistoryModal(true);
-                          fetchPrescriptionHistory({
-                            patient: patient?.id,
-                            doctor: dataValue?.dataState?.selectedDoctor,
-                          });
+                          autoSelectFromHistory('advice');
                         }}
                       />
                     )}
@@ -8905,11 +9356,7 @@ const handleMedicineSearch = async (searchTerm) => {
                                   className="findings-open-action-btn"
                                   icon={<FileTextOutlined />}
                                   onClick={() => {
-                                    setHistoryModal(true);
-                                    fetchPrescriptionHistory({
-                                      patient: patient?.id,
-                                      doctor: dataValue?.dataState?.selectedDoctor,
-                                    });
+                                    autoSelectFromHistory('instructions');
                                   }}
                                 >
                                   Past Instructions
@@ -9099,11 +9546,7 @@ const handleMedicineSearch = async (searchTerm) => {
       }}
       selectedTests={labTest}
       onPastInvestigation={() => {
-        setHistoryModal(true);
-        fetchPrescriptionHistory({
-          patient: patient?.id,
-          doctor: dataValue?.dataState?.selectedDoctor,
-        });
+        autoSelectFromHistory('diagnostics');
       }}
       onCreateGroup={() => message.info("Diagnostic groups will be available soon")}
       onCalendarClick={() => {}}

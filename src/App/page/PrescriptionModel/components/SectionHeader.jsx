@@ -18,7 +18,7 @@ const SectionHeader = ({ icon, title, iconBgColor: _iconBgColor, iconColor: _ico
       >
         {icon}
       </div>
-      <h5 className="m-0" style={{ color: "#11151f", fontSize: "16px", fontWeight: 600 }}>
+      <h5 className="m-0" style={{ color: "#11151f", fontSize: "16px", fontWeight: 600, fontFamily: '"Roboto", sans-serif', lineHeight: "100%", letterSpacing: "-0.02em", textAlign: "center" }}>
         {title}
       </h5>
     </div>

@@ -57,39 +57,70 @@
 
 .med-table-header {
   display: grid;
-  grid-template-columns: 28px 76px 1fr 184px 64px 140px 176px 120px 72px 64px;
-  gap: 8px;
-  align-items: center;
-  padding: 0 8px 10px;
-  border-bottom: 1px solid #F3F4F6;
-  margin-bottom: 6px;
+  grid-template-columns: 35px 64px 1fr 226px 1fr 1fr 174px 56px;
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
+  background: #01549A;
+  border-radius: 8px;
+  margin-bottom: 0;
+  overflow: hidden;
 }
 
 .drag-placeholder {
   display: block;
-  width: 28px;
+  width: 35px;
 }
 
 .col-header {
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
-  color: #6B7280;
+  color: #ffffff;
   white-space: nowrap;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.02em;
+  padding: 10px;
+  border-right: 1px solid #BFDBFE;
+  display: flex;
+  align-items: center;
+  background: #01549A;
+}
+
+.col-header:last-child {
+  border-right: none;
+}
+
+.med-table-header-add-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+}
+
+.med-table-header-add-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #ffffff;
 }
 
 .med-table {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .med-row {
   display: grid;
-  grid-template-columns: 28px 76px 1fr 184px 64px 140px 176px 120px 72px 64px;
-  gap: 8px;
-  align-items: center;
-  padding: 4px 8px;
+  grid-template-columns: 35px 64px 1fr 226px 1fr 1fr 174px 56px;
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
 }
 
 .drag-handle {
@@ -99,6 +130,10 @@
   cursor: grab;
   color: #9CA3AF;
   font-size: 16px;
+  background: #FDFDFC;
+  border-right: 1px solid #BFDBFE;
+  border-bottom: 1px solid #BFDBFE;
+  height: 100%;
 }
 
 .drag-handle:active {
@@ -109,6 +144,40 @@
   display: flex;
   align-items: center;
   width: 100%;
+  padding: 10px;
+  border-right: 1px solid #BFDBFE;
+  border-bottom: 1px solid #BFDBFE;
+  height: 100%;
+}
+
+.cell-type {
+  background: #FFFFFF;
+}
+
+.cell-drug {
+  background: #FDFDFC;
+}
+
+.cell-dosage {
+  background: #FFFFFF;
+}
+
+.cell-instruction {
+  background: #FFFFFF;
+}
+
+.cell-durationtype {
+  background: #FDFDFC;
+}
+
+.cell-duration {
+  background: #FFFFFF;
+}
+
+.cell-actions {
+  background: #FDFDFC;
+  border-right: none;
+  justify-content: center;
 }
 
 .cell-type .ant-select-selector {
@@ -128,24 +197,26 @@
 .med-drug-box {
   width: 100%;
   min-height: 38px;
-  padding: 4px 12px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border: 1px solid #E5E7EB;
-  border-radius: 10px;
-  background: #fff;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   line-height: 1.3;
 }
 
 .med-drug-name {
-  font-weight: 500;
-  font-size: 13px;
-  color: #374151;
+  font-weight: 400;
+  font-size: 16px;
+  color: #000000;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 160px;
+  line-height: 19px;
+  letter-spacing: -0.02em;
 }
 
 .med-drug-composition {
@@ -181,22 +252,6 @@
   box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
 }
 
-.cell-unit .ant-input {
-  height: 38px;
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-}
-
-.cell-unit .ant-input:hover,
-.cell-unit .ant-input:focus {
-  border-color: #93C5FD !important;
-  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
-}
-
 .cell-instruction {
   width: 100%;
 }
@@ -219,26 +274,8 @@
   border-color: #93C5FD !important;
 }
 
-.cell-daterange {
+.cell-durationtype {
   width: 100%;
-}
-
-.cell-daterange .ant-input-affix-wrapper {
-  height: 38px;
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  font-size: 13px;
-}
-
-.cell-daterange .ant-input-affix-wrapper:hover,
-.cell-daterange .ant-input-affix-wrapper:focus-within {
-  border-color: #93C5FD !important;
-  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
-}
-
-.cell-daterange .ant-input {
-  font-size: 13px;
-  color: #374151;
 }
 
 .cell-duration {
@@ -265,36 +302,50 @@
   align-items: center !important;
 }
 
-.cell-quantity .ant-input {
-  height: 38px;
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-}
-
-.cell-quantity .ant-input:hover,
-.cell-quantity .ant-input:focus {
-  border-color: #93C5FD !important;
-  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
-}
-
-.cell-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .med-delete-btn {
   padding: 0 !important;
-  min-width: 24px !important;
-  height: 24px !important;
+  width: 36px !important;
+  height: 20px !important;
+  min-width: 36px !important;
   border: none !important;
-  background: transparent !important;
+  background: #FEEBEF !important;
   box-shadow: none !important;
-  color: #ef4444 !important;
+  color: #FF0000 !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.med-delete-btn .anticon {
+  font-size: 16px;
+}
+
+.med-drug-badge-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.med-dose-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #E7F8F2;
+  color: #008A5C;
+  border-radius: 10px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.med-dose-badge .anticon {
+  font-size: 12px;
+  color: #008A5C;
 }
 
 .med-add-btn {

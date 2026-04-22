@@ -1,4 +1,4 @@
-import React, { forwardRef, useMemo } from "react";
+import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
@@ -42,7 +42,26 @@ const EMRFindingsAccordion = forwardRef(({
   onPastFindings,
   onCreateGroup,
   onClearAll,
+  onEditItem,
 }, ref) => {
+  const searchRowRef = useRef(null);
+  const [showSuggestions, setShowSuggestions] = useState(true);
+
+  // Hover/edit states for collapsed chips
+  const [hoveredChip, setHoveredChip] = useState(null);
+  const [editingChip, setEditingChip] = useState(null);
+  const [editValue, setEditValue] = useState('');
+
+  // Click outside to close search suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   // Show limited default findings (excluding already selected)
   const displayedFindings = useMemo(() => {
     const allOptions = findingOptions || [];
@@ -57,20 +76,14 @@ const EMRFindingsAccordion = forwardRef(({
       return '';
     };
 
-    // Show defaults that exist in options and are NOT already selected
-    const defaults = DEFAULT_FINDINGS.filter(finding => {
-      const lowerFinding = finding.toLowerCase();
-      return allOptions.some(opt => getOptionValue(opt).toLowerCase() === lowerFinding) &&
-        !selectedSet.has(lowerFinding);
-    });
-
-    // If no defaults match, show all options (excluding selected) as fallback
-    if (defaults.length === 0) {
+    if (allOptions.length > 0) {
       return allOptions
         .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
-        .slice(0, 8);
+        .slice(0, 10);
     }
-    return defaults;
+
+    // Fallback to hardcoded defaults when options aren't loaded yet
+    return DEFAULT_FINDINGS.filter(f => !selectedSet.has(f.toLowerCase()));
   }, [findingOptions, selectedFindings]);
 
   const headerActions = (
@@ -109,19 +122,72 @@ const EMRFindingsAccordion = forwardRef(({
   const collapsedSummary = selectedFindings?.length > 0 ? (
     <div className="findings-collapsed-content">
       <div className="findings-collapsed-chips">
-        {selectedFindings?.map((finding, index) => (
-          <span
-            key={index}
-            className="findings-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onFindingToggle(finding);
-            }}
-            title="Click to remove"
-          >
-            {finding}
-          </span>
-        ))}
+        {selectedFindings?.map((finding, index) => {
+          const isEditing = editingChip === index;
+          return (
+            <span
+              key={index}
+              className="findings-collapsed-chip"
+              onMouseEnter={() => setHoveredChip(index)}
+              onMouseLeave={() => setHoveredChip(null)}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {isEditing ? (
+                <input
+                  className="chip-edit-input"
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.stopPropagation();
+                      if (editValue.trim() !== '') {
+                        onEditItem?.(index, editValue);
+                      }
+                      setEditingChip(null);
+                    }
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      setEditingChip(null);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (editValue.trim() !== '') {
+                      onEditItem?.(index, editValue);
+                    }
+                    setEditingChip(null);
+                  }}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                />
+              ) : (
+                <>
+                  {finding}
+                  {hoveredChip === index && (
+                    <>
+                      <i
+                        className="fas fa-pencil-alt chip-edit-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditValue(finding);
+                          setEditingChip(index);
+                        }}
+                        title="Edit"
+                      />
+                      <i
+                        className="fas fa-times chip-delete-icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFindingToggle(finding);
+                        }}
+                        title="Delete"
+                      />
+                    </>
+                  )}
+                </>
+              )}
+            </span>
+          );
+        })}
       </div>
     </div>
   ) : null;
@@ -191,17 +257,21 @@ const EMRFindingsAccordion = forwardRef(({
         )}
 
         {/* Search Row */}
-        <div className="findings-search-row" style={{ position: 'relative' }}>
+        <div ref={searchRowRef} className="findings-search-row" style={{ position: 'relative' }}>
           <Input
             className="findings-search-input"
             value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
+            onChange={(e) => {
+              onSearchChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => setShowSuggestions(true)}
             onPressEnter={onSearchSubmit}
             placeholder="Search Findings or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Search suggestions dropdown */}
-          {searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && searchValue && (
             <div className="findings-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -241,6 +311,7 @@ EMRFindingsAccordion.propTypes = {
   onPastFindings: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onClearAll: PropTypes.func,
+  onEditItem: PropTypes.func,
 };
 
 EMRFindingsAccordion.defaultProps = {

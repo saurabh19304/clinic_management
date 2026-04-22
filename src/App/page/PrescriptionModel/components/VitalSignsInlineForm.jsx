@@ -16,33 +16,33 @@ const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
 
 const VITAL_VALIDATION_RULES = {
   // Blood Pressure - systolic (high) and diastolic (low)
-  high_bp: { min: 40, max: 300, message: "Systolic BP must be 40-300" },
-  low_bp: { min: 20, max: 200, message: "Diastolic BP must be 20-200" },
+  high_bp: { min: 40, max: 300, message: "Systolic: 40-300" },
+  low_bp: { min: 20, max: 200, message: "Diastolic: 20-200" },
 
   // Heart Rate
-  pulse: { min: 30, max: 250, message: "Pulse must be 30-250 /min" },
-  respiratory_rate: { min: 5, max: 60, message: "RR must be 5-60 /min" },
+  pulse: { min: 30, max: 250, message: "Pulse: 30-250" },
+  respiratory_rate: { min: 5, max: 60, message: "RR: 5-60" },
 
   // Oxygen
-  spo2: { min: 50, max: 100, message: "SpO2 must be 50-100%" },
+  spo2: { min: 50, max: 100, message: "SpO2: 50-100" },
 
   // Temperature - validated per unit
   temperature: {
-    fahrenheit: { min: 85, max: 110, message: "Temp must be 85-110°F" },
-    celsius: { min: 30, max: 43, message: "Temp must be 30-43°C" }
+    fahrenheit: { min: 85, max: 110, message: "Temp: 85-110" },
+    celsius: { min: 30, max: 43, message: "Temp: 30-43" }
   },
 
   // Weight and Height
-  weight: { min: 0.5, max: 500, message: "Weight must be 0.5-500" },
-  height: { min: 10, max: 300, message: "Height must be 10-300 cm" },
+  weight: { min: 0.5, max: 500, message: "Weight: 0.5-500" },
+  height: { min: 10, max: 300, message: "Height: 10-300" },
 
   // Body measurements
-  head_circumference: { min: 10, max: 100, message: "Head circ. must be 10-100 cm" },
-  waist: { min: 20, max: 200, message: "Waist must be 20-200 cm" },
-  hip: { min: 20, max: 200, message: "Hip must be 20-200 cm" },
+  head_circumference: { min: 10, max: 100, message: "Head circ.: 10-100" },
+  waist: { min: 20, max: 200, message: "Waist: 20-200" },
+  hip: { min: 20, max: 200, message: "Hip: 20-200" },
 
   // Glucose
-  glucose_level: { min: 20, max: 600, message: "Glucose must be 20-600" },
+  glucose_level: { min: 20, max: 600, message: "Glucose: 20-600" },
 };
 
 
@@ -533,15 +533,21 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
     const lmp = vitalSign?.lmp;
     if (!lmp) {
       setLmpError(null);
+      if (!manualEditsRef.current.has('edo')) {
+        patch({ edo: null });
+      }
       return;
     }
 
-    const result = calculateEDO(lmp, DEFAULT_MENSTRUAL_CYCLE_DAYS, 'delivery');
+    const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
+    const result = calculateEDO(lmp, cycleLength, 'delivery');
     setLmpError(result.error);
     if (result.error) {
       message.warning(result.error);
+    } else if (result.value && !manualEditsRef.current.has('edo')) {
+      patch({ edo: result.value });
     }
-  }, [vitalSign?.lmp]);
+  }, [vitalSign?.lmp, vitalSign?.menstrual]);
 
 
   useEffect(() => {
@@ -778,15 +784,20 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
                 patch({ lmp: dateStr });
 
                 if (dateStr) {
-
-                  const result = calculateEDO(dateStr, DEFAULT_MENSTRUAL_CYCLE_DAYS, 'delivery');
+                  const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
+                  const result = calculateEDO(dateStr, cycleLength, 'delivery');
                   setLmpError(result.error);
 
                   if (result.error) {
                     message.warning(result.error);
+                  } else if (result.value && !manualEditsRef.current.has('edo')) {
+                    patch({ edo: result.value });
                   }
                 } else {
                   setLmpError(null);
+                  if (!manualEditsRef.current.has('edo')) {
+                    patch({ edo: null });
+                  }
                 }
               }}
               format="DD/MM/YYYY"

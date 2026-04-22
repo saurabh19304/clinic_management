@@ -1,19 +1,27 @@
 import React from "react";
+import { PlusOutlined } from "@ant-design/icons";
 import "./Medicines.css";
 
-const MedicineTableHeader = () => {
+const MedicineTableHeader = ({ onAddMedicine }) => {
   return (
     <div className="med-table-header">
       <span className="drag-placeholder" />
       <span className="col-header col-type">Type</span>
-      <span className="col-header col-drug">Drug &amp; Composition</span>
+      <span className="col-header col-drug">Drug</span>
       <span className="col-header col-dosage">Dosage Frequency</span>
-      <span className="col-header col-unit">Unit</span>
-      <span className="col-header col-instruction">Instruction</span>
-      <span className="col-header col-daterange">Date Range</span>
+      <span className="col-header col-instruction">Instructions</span>
+      <span className="col-header col-durationtype">Duration Type</span>
       <span className="col-header col-duration">Duration</span>
-      <span className="col-header col-quantity">Quantity</span>
-      <span className="col-header col-actions" />
+      <span className="col-header col-actions">
+        <button
+          type="button"
+          className="med-table-header-add-btn"
+          onClick={onAddMedicine}
+          title="Add new medicine"
+        >
+          <PlusOutlined />
+        </button>
+      </span>
     </div>
   );
 };

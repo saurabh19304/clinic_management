@@ -234,19 +234,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px;
+  padding: 10px 14px;
   gap: 10px;
-  height: 34px;
+  height: 38px;
   border: 1px solid #bfdbfe;
   border-radius: 10px;
   background: #ffffff;
   color: #64748b;
   font-family: "Roboto", sans-serif;
   font-style: normal;
-  font-weight: 400;
-  font-size: 12px;
-  line-height: 14px;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.01em;
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
@@ -277,11 +277,9 @@
 
 .findings-section-label {
   font-family: "Roboto", sans-serif;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 /* Collapsed State - Selected Chips Display */
@@ -345,6 +343,39 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: default;
+}
+
+.chip-edit-icon,
+.chip-delete-icon {
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background 0.15s ease;
+}
+
+.chip-edit-icon:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.chip-delete-icon:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ffcccc;
+}
+
+.chip-edit-input {
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  outline: none;
+  width: 100%;
+  min-width: 80px;
+  padding: 0;
+  margin: 0;
 }
 
 /* Clear All Button - Shown when collapsed */
