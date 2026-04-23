@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
   MinusOutlined,
-  CopyOutlined,
+  HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
   CheckCircleFilled,
@@ -33,8 +33,8 @@ const EMRAdviceAccordion = forwardRef(({
   const headerActions = (
     <>
       <Button type="button" className="advice-action-btn" onClick={onPastInvestigation}>
-        <CopyOutlined />
-        <span>Past Investigation</span>
+        <HistoryOutlined />
+        <span>Past Advice</span>
       </Button>
       <Button type="button" className="advice-action-btn" onClick={onCreateGroup}>
         <PlusOutlined />
@@ -114,17 +114,6 @@ const EMRAdviceAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="advice-open-panel">
-        <div className="advice-input-row">
-          <Input
-            className="advice-search-input"
-            value={inputValue}
-            onChange={(e) => onInputChange(e.target.value)}
-            onPressEnter={onInputSave}
-            placeholder="Enter advice to save"
-            prefix={<SearchOutlined className="advice-search-icon" />}
-          />
-        </div>
-
         <div className="advice-section-label">
           Select one from the below option
         </div>
@@ -146,6 +135,17 @@ const EMRAdviceAccordion = forwardRef(({
               </button>
             );
           })}
+        </div>
+
+        <div className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px' }}>
+          <Input
+            className="advice-search-input"
+            value={inputValue}
+            onChange={(e) => onInputChange(e.target.value)}
+            onPressEnter={onInputSave}
+            placeholder="Enter advice to save"
+            prefix={<SearchOutlined className="advice-search-icon" />}
+          />
         </div>
       </div>
     </EMRAccordion>

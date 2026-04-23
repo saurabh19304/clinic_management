@@ -1,17 +1,17 @@
 /* Investigation Accordion Styles */
 .investigation-accordion {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.1);
-  border-radius: 12px;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0px 2px 2px rgba(191, 219, 254, 0.25);
+  border-radius: 10px;
 }
 
 .investigation-accent-bar {
   display: block;
   width: 3px;
-  height: 24px;
+  height: 20px;
   background: #8A38F5;
-  border-radius: 50px;
+  border-radius: 2px;
   margin-right: 10px;
 }
 
@@ -30,18 +30,17 @@
 /* Action Buttons */
 .investigation-action-btn {
   box-sizing: border-box;
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid #e2e8f0;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #bfdbfe;
   border-radius: 8px;
   background: #ffffff;
-  color: #475569;
+  color: #0f172a;
   font-family: "Roboto", sans-serif;
-  font-style: normal;
   font-weight: 500;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   box-shadow: none;
   display: inline-flex;
   align-items: center;
@@ -52,63 +51,24 @@
 
 .investigation-action-btn:hover,
 .investigation-action-btn:focus {
-  border-color: #6366f1 !important;
-  background: #eef2ff !important;
-  color: #6366f1 !important;
-}
-
-/* Calendar Button */
-.investigation-calendar-btn.ant-btn {
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
-  border: 1px solid #e2e8f0;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #64748b;
-  box-shadow: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin-right: 8px;
-  transition: all 0.2s ease;
-}
-
-.investigation-calendar-btn.ant-btn .anticon {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.investigation-calendar-btn.ant-btn:hover,
-.investigation-calendar-btn.ant-btn:focus {
-  border-color: #6366f1 !important;
-  background: #eef2ff !important;
-  color: #6366f1 !important;
+  border-color: #c4b5fd !important;
+  background: #f5f3ff !important;
+  color: #0f172a !important;
 }
 
 /* Clear All Button */
 .investigation-clear-all-btn.ant-btn {
-  box-sizing: border-box;
-  display: inline-flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  padding: 5px 10px;
-  gap: 10px;
-  width: 88px;
-  height: 22px;
-  background: #ffffff;
+  height: 32px;
   border: 1px solid #bfdbfe;
-  border-radius: 5px;
+  border-radius: 8px;
+  background: #ffffff;
   color: #0f172a;
-  font-family: "Roboto", sans-serif;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 12px;
-  line-height: 14px;
-  text-align: center;
-  letter-spacing: -0.02em;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
   box-shadow: none;
   margin-right: 8px;
 }
@@ -129,90 +89,56 @@
   color: #7C3AED;
 }
 
-/* Collapsed State - Investigation Text Display (Figma Style) */
+/* Collapsed State - Follow Up style */
 .investigation-collapsed-content {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  padding: 0 10px;
-  gap: 10px;
   width: 100%;
-}
-
-.investigation-collapsed-text {
+  padding: 0 10px;
+  margin-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 0;
+  flex-direction: column;
   gap: 4px;
-  flex: 1;
-  font-family: "Roboto", sans-serif;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 14px;
-  line-height: 20px;
-  color: #1e293b;
 }
 
-.investigation-item {
-  display: inline;
-}
-
-.investigation-date {
-  font-weight: 500;
-  color: #0f172a;
-}
-
-.investigation-detail {
-  color: #334155;
-}
-
-/* Override global CSS that hides collapsed content */
-#investigations.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content,
-.investigation-accordion.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+.investigation-collapsed-rows {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-/* Open Panel Layout */
+.investigation-collapsed-row {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 20px;
+}
+
+.investigation-collapsed-label {
+  font-weight: 600;
+  color: #0f172a;
+  font-family: "Roboto", sans-serif;
+}
+
+.investigation-collapsed-value {
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+}
+
+.investigation-collapsed-date {
+  color: #94a3b8;
+  font-size: 12px;
+  font-family: "Roboto", sans-serif;
+}
+
+/* Collapsed content container */
+.investigation-accordion .accordion-collapsed-content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Open Panel */
 .investigation-open-panel {
   padding: 10px;
-}
-
-/* Search Row */
-.investigation-search-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-/* Search Input */
-.investigation-search-input {
-  flex: 1;
-  height: 44px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 0 16px;
-  font-family: "Roboto", sans-serif;
-  font-size: 14px;
-  color: #1e293b;
-  transition: all 0.2s ease;
-}
-
-.investigation-search-input:hover,
-.investigation-search-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-}
-
-.investigation-search-input .ant-input-prefix {
-  margin-right: 8px;
-}
-
-.investigation-search-icon {
-  color: #64748b;
-  font-size: 16px;
 }
 
 /* Group Dropdown */
@@ -220,95 +146,90 @@
   width: 130px;
 }
 
-.investigation-group-dropdown .ant-select-selector {
-  height: 40px !important;
-  background: #ffffff !important;
-  border: 1px solid #bfdbfe !important;
-  border-radius: 10px !important;
+/* ═══════════════════════════════════════════════════
+   TABLE — grid mirrors Medicines table structure
+   Columns: drag | Type | Ref.Range | Unit | Result Today | Past Date | delete
+   ═══════════════════════════════════════════════════ */
+.investigation-table-wrap {
   display: flex;
-  align-items: center;
-  padding: 0 12px !important;
+  flex-direction: column;
+  border: 1px solid #BFDBFE;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 10px;
 }
 
-.investigation-group-dropdown .ant-select-selection-placeholder {
-  color: #64748b;
-  font-family: "Roboto", sans-serif;
-  font-size: 14px;
-}
-
-.investigation-group-dropdown .ant-select-selection-item {
-  color: #0f172a;
-  font-family: "Roboto", sans-serif;
-  font-size: 14px;
-}
-
-/* Table Header - Dark Blue like Figma */
+/* ── Table Header ── */
 .investigation-table-header {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 12px;
+  display: grid;
+  grid-template-columns: 35px 1fr 120px 90px 130px 140px 52px;
   background: #01549A;
-  border-radius: 10px 10px 0 0;
-  font-family: "Roboto", sans-serif;
+  border-bottom: 1px solid #BFDBFE;
+}
+
+.investigation-col-header {
+  font-family: 'Roboto', sans-serif;
   font-weight: 600;
   font-size: 14px;
-  color: #FFFFFF;
-  margin-bottom: 0;
-  border-bottom: 1px solid #BFDBFE;
-  gap: 10px;
-  width: 100%;
-}
-
-.investigation-table-header span {
-  text-align: center;
-  color: #FFFFFF;
+  color: #ffffff;
+  padding: 10px 12px;
+  border-right: 1px solid rgba(191,219,254,0.4);
+  display: flex;
+  align-items: center;
+  min-height: 39px;
+  white-space: nowrap;
   letter-spacing: -0.02em;
 }
 
-.investigation-table-header span:first-child {
-  width: 24px;
-  min-width: 24px;
-  text-align: center;
+.investigation-col-header:last-child {
+  border-right: none;
+  justify-content: center;
 }
 
-.investigation-table-header span:nth-child(2) {
-  flex: 1;
-  min-width: 150px;
-  text-align: left;
+.investigation-col-header.col-drag {
+  justify-content: center;
+  padding: 0;
 }
 
-.investigation-table-header span:nth-child(3),
-.investigation-table-header span:nth-child(4),
-.investigation-table-header span:nth-child(5),
-.investigation-table-header span:nth-child(6) {
-  width: 100px;
-  min-width: 80px;
+/* DatePicker inside blue header */
+.investigation-datepicker-custom {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: 120px !important;
 }
 
-.investigation-table-header span:nth-child(7) {
-  width: 80px;
-  min-width: 70px;
-}
-
-/* Custom DatePicker inside header */
 .investigation-datepicker-custom .ant-picker-input > input {
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   font-family: "Roboto", sans-serif;
   font-weight: 600;
   font-size: 14px;
-  text-align: center;
+  text-align: left;
+  cursor: pointer;
 }
 
 .investigation-datepicker-custom .ant-picker-input > input::placeholder {
-  color: #BFDBFE !important;
+  color: rgba(255,255,255,0.7) !important;
 }
 
+.investigation-datepicker-custom .ant-picker-suffix {
+  color: #ffffff !important;
+  margin-left: 6px;
+}
+
+.investigation-datepicker-custom.ant-picker-focused,
+.investigation-datepicker-custom:hover {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Add (+) button in header */
 .investigation-header-add-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  background: #e6f4ea;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  background: #DCFCE7;
   border-radius: 50%;
   border: none;
   display: flex;
@@ -316,164 +237,173 @@
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  transition: all 0.2s ease;
-  margin: 0 auto;
+  transition: background 0.15s ease;
+  margin: auto;
 }
 
 .investigation-header-add-btn:hover {
-  background: #ceead6;
-  transform: scale(1.05);
+  background: #BBF7D0;
 }
 
 .investigation-header-add-btn .anticon {
-  color: #1e8e3e;
-  font-size: 16px;
+  color: #16A34A;
+  font-size: 14px;
   font-weight: bold;
 }
 
-/* Table Container */
-.investigation-table-container {
-  margin-top: 0;
-}
-
-/* Investigation Table Styles - Figma Design */
-.investigation-table-row {
+/* ── Table Body ── */
+.investigation-table-body {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 10px 12px;
-  gap: 8px;
-  min-height: 48px;
-  border-bottom: 1px solid #f1f5f9;
-  width: 100%;
-  transition: background 0.2s ease;
+  flex-direction: column;
 }
 
-.investigation-table-row:hover {
-  background: #f8fafc;
+/* ── Table Row ── */
+.investigation-table-row {
+  display: grid;
+  grid-template-columns: 35px 1fr 120px 90px 130px 140px 52px;
+  min-height: 42px;
+  border-bottom: 1px solid #BFDBFE;
+  align-items: stretch;
 }
 
 .investigation-table-row:last-child {
   border-bottom: none;
 }
 
+.investigation-table-row--drag-over {
+  outline: 2px solid #3B82F6;
+  outline-offset: -2px;
+  background: #EFF6FF;
+}
+
+.investigation-table-row[draggable="true"] {
+  user-select: none;
+}
+
+/* ── Drag handle cell ── */
 .investigation-drag-handle {
-  width: 24px;
-  min-width: 24px;
-  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
-  cursor: default;
-  transition: color 0.2s ease;
+  border-right: 1px solid #BFDBFE;
+  background: #FDFDFC;
+  color: #9CA3AF;
+  cursor: grab;
+  transition: color 0.15s;
+}
+
+.investigation-drag-handle:active {
+  cursor: grabbing;
 }
 
 .investigation-drag-handle:hover {
   color: #6366f1;
 }
 
-.investigation-type-field {
-  flex: 1;
-  min-width: 150px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.investigation-type-field .ant-select,
-.investigation-type-field input {
-  height: 36px !important;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  font-family: "Roboto", sans-serif;
-  font-size: 14px;
-  color: #1e293b;
-  transition: all 0.2s ease;
-}
-
-.investigation-type-field .ant-select:hover,
-.investigation-type-field input:hover {
-  border-color: #6366f1;
-}
-
-.investigation-type-field .ant-select-selector {
-  height: 36px !important;
-  border-radius: 8px !important;
-  border: 1px solid #e2e8f0 !important;
+/* ── Data cells — borderless like Medicines ── */
+.investigation-cell {
   display: flex;
   align-items: center;
+  border-right: 1px solid #BFDBFE;
+  padding: 0;
+  background: #fff;
+  position: relative;
 }
 
-.investigation-ref-range-field,
-.investigation-result-today-field,
-.investigation-date-field,
-.investigation-unit-field {
-  width: 100px;
-  min-width: 80px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.investigation-cell:last-child {
+  border-right: none;
 }
 
-.investigation-ref-range-field input,
-.investigation-result-today-field input,
-.investigation-date-field input,
-.investigation-unit-field input {
-  height: 36px !important;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  font-family: "Roboto", sans-serif;
+/* Input/AutoComplete fills the cell */
+.investigation-cell .ant-input,
+.investigation-cell .ant-select,
+.investigation-cell .ant-input-affix-wrapper {
+  height: 100% !important;
+  min-height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-family: 'Roboto', sans-serif;
   font-size: 14px;
-  color: #1e293b;
-  text-align: center;
-  padding: 0 6px;
-  transition: all 0.2s ease;
+  color: #111827;
+  padding: 0 10px !important;
+  width: 100%;
 }
 
-.investigation-ref-range-field input:hover,
-.investigation-result-today-field input:hover,
-.investigation-date-field input:hover,
-.investigation-unit-field input:hover {
-  border-color: #6366f1;
+.investigation-cell .ant-select-selector {
+  height: 100% !important;
+  min-height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 10px !important;
 }
 
-.investigation-date-field input {
-  background: #f8fafc;
+.investigation-cell .ant-select-selection-search-input {
+  height: 100% !important;
+}
+
+.investigation-cell .ant-select-selection-placeholder,
+.investigation-cell .ant-input::placeholder {
+  color: #9CA3AF;
+  font-size: 14px;
+}
+
+.investigation-cell .ant-input:focus,
+.investigation-cell .ant-select-focused .ant-select-selector {
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Filled cell tint — same as medicines blue */
+.investigation-cell.is-filled {
+  background: #C9E1FF;
+}
+
+.investigation-cell.is-filled .ant-input,
+.investigation-cell.is-filled .ant-select-selector {
+  background: #C9E1FF !important;
+}
+
+/* Past date column — read-only tint */
+.investigation-cell.cell-past {
+  background: #F8FAFC;
+}
+
+.investigation-cell.cell-past .ant-input {
+  background: #F8FAFC !important;
   color: #64748b;
-  font-weight: 500;
+  cursor: default;
 }
 
-.investigation-actions {
-  width: 80px;
-  min-width: 70px;
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 12px;
+/* Delete cell */
+.investigation-cell.cell-actions {
+  justify-content: center;
+  border-right: none;
+  background: #FDFDFC;
 }
 
 .investigation-delete-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  background: #fee2e2;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  background: #FEEBEF;
+  border-radius: 50%;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease;
 }
 
 .investigation-delete-btn:hover {
   background: #fecaca;
-  transform: scale(1.05);
 }
 
 .investigation-delete-btn .anticon,
@@ -482,28 +412,40 @@
   font-size: 14px;
 }
 
-.investigation-add-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  background: #dcfce7;
-  border-radius: 8px;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-  transition: all 0.2s ease;
+/* ── Search bar below table ── */
+.investigation-search-row {
+  margin-top: 10px;
 }
 
-.investigation-add-btn:hover {
-  background: #bbf7d0;
-  transform: scale(1.05);
-}
-
-.investigation-add-btn .anticon,
-.investigation-add-btn i {
-  color: #22c55e;
+.investigation-search-input {
+  width: 100%;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid #E5E7EB;
+  border-radius: 10px;
+  font-family: "Roboto", sans-serif;
   font-size: 14px;
+  color: #1e293b;
+  transition: border-color 0.2s ease;
+}
+
+.investigation-search-input:hover,
+.investigation-search-input:focus,
+.investigation-search-input.ant-input-affix-wrapper-focused {
+  border-color: #93C5FD !important;
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1) !important;
+}
+
+.investigation-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.investigation-search-input--header {
+  flex: 1;
+  min-width: 200px;
+}
+
+.investigation-search-icon {
+  color: #9CA3AF;
+  font-size: 15px;
 }
