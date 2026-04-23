@@ -331,7 +331,7 @@ export const usePrescriptionCanvas = (options = {}) => {
       // Instruction
       const frequency = med.frequency_obj?.title || med.frequency || '';
       const intake = med.Intake_obj?.title || med.Intake || '';
-      const instruction = frequency || intake ? `(${frequency}) ${intake}` : '--';
+      const instruction = frequency || intake ? `(${String(frequency).replace(/-/g, '—')}) ${intake}` : '--';
       ctx.fillText(instruction, layoutWidth / 2, currentY);
 
       // Days
@@ -355,7 +355,7 @@ export const usePrescriptionCanvas = (options = {}) => {
 
           const stepFreq = step.frequency_obj?.title || step.frequency || '';
           const stepIntake = step.Intake_obj?.title || step.Intake || '';
-          const stepInstruction = stepFreq || stepIntake ? `(${stepFreq}) ${stepIntake}` : '--';
+          const stepInstruction = stepFreq || stepIntake ? `(${String(stepFreq).replace(/-/g, '—')}) ${stepIntake}` : '--';
           ctx.fillText(stepInstruction, layoutWidth / 2, currentY);
 
           const stepDuration = step.durationNumber && step.duration
@@ -509,7 +509,7 @@ export const usePrescriptionCanvas = (options = {}) => {
       setRenderError(error.message);
       setIsRendering(false);
     }
-  }, [drawHeader, drawPatientInfo, drawVitals, drawSection, drawMedicines, drawFooter, width]);
+  }, [drawHeader, drawPatientInfo, drawVitals, drawSection, drawMedicines, drawFooter]);
 
   const downloadImage = useCallback((filename = 'prescription.png') => {
     const canvas = canvasRef.current;

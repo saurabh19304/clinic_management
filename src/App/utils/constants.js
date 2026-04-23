@@ -154,50 +154,29 @@ export const generateUniqueIntId = () => {
 
 export const followupOptions = [
   {
-    value: 3,
-    label: "3 Days",
-    displayText: `3 Days - ${getDateWithDayName(3)}`
-  },
-  {
     value: 5,
-    label: "5 Days", 
-    displayText: `5 Days - ${getDateWithDayName(5)}`
+    label: "5 Days"
   },
   {
     value: 7,
-    label: "1 Week",
-    displayText: `1 Week - ${getDateWithDayName(7)}`
+    label: "1 Week"
   },
   {
     value: 14,
-    label: "2 Weeks",
-    displayText: `2 Weeks - ${getDateWithDayName(14)}`
+    label: "2 Weeks"
   },
   {
     value: 30,
-    label: "1 Month",
-    displayText: `1 Month - ${getDateWithDayName(30)}`
-  },
-  {
-    value: 45,
-    label: "45 Days",
-    displayText: `45 Days - ${getDateWithDayName(45)}`
+    label: "1 Month"
   },
   {
     value: 90,
-    label: "3 Months",
-    displayText: `3 Months - ${getDateWithDayName(90)}`
+    label: "3 Months"
   },
   {
     value: 180,
-    label: "6 Months",
-    displayText: `6 Months - ${getDateWithDayName(180)}`
-  },
-  {
-    value: -1,
-    label: "Select Date",
-    displayText: (selectedDate) => selectedDate ? `On ${selectedDate.format('DD MMM YYYY (dddd)')}` : 'Select Date'
-  },
+    label: "6 Months"
+  }
 ];
 
 
@@ -205,13 +184,16 @@ export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null) =>
   if (selectedFollowUp === null || selectedFollowUp === undefined) {
     return "Not set";
   }
-  
+
   if (selectedFollowUp === -1) {
-    return selectedDate ? `On ${selectedDate.format('DD MMM YYYY (dddd)')}` : 'Select Date';
+    return selectedDate ? `${selectedDate.format('DD MMM YYYY (dddd)')}` : 'Select Date';
   }
-  
+
   const option = followupOptions.find(o => o.value === selectedFollowUp);
-  return option ? option.displayText : `After ${selectedFollowUp} days - ${getDateWithDayName(selectedFollowUp)}`;
+  if (option) {
+    return `${option.label} - ${getDateWithDayName(selectedFollowUp)}`;
+  }
+  return `After ${selectedFollowUp} days - ${getDateWithDayName(selectedFollowUp)}`;
 };
 
 export const patientPrefixes = [

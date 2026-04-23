@@ -113,7 +113,7 @@ const EMRComplaintsAccordion = forwardRef(({
       <EMRGroupDropdown
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onChange={(groups) => onGroupChange(groups[0] || null)}
+        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="complaints-group-dropdown complaints-group-dropdown--header"
       />

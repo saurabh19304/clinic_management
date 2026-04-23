@@ -284,7 +284,7 @@
 .advice-accordion .accordion-collapsed-content {
   display: flex;
   flex-direction: column;
-  padding: 0 10px 10px;
+  padding: 0 10px;
 }
 
 /* Clear All Button - Collapsed */
@@ -302,12 +302,22 @@
   line-height: 20px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: all 0.2s ease;
+  gap: 8px;
+  box-shadow: none;
 }
 
-.advice-clear-all-btn:hover {
+.advice-clear-all-btn:hover,
+.advice-clear-all-btn:focus {
   background: #f5f3ff;
   border-color: #c4b5fd;
+  color: #7c3aed;
+}
+
+.advice-clear-all-btn .fas {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.advice-clear-all-btn:hover .fas {
   color: #7c3aed;
 }

@@ -1,10 +1,12 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input } from "antd";
+import { Button, Input, DatePicker } from "antd";
+import dayjs from "dayjs";
 import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
+  CalendarOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -26,7 +28,10 @@ const EMRInvestigationAccordion = forwardRef(({
   onGroupChange,
   groupOptions,
   renderInvestigationRows,
+  onAddRow,
 }, ref) => {
+  const [selectedPastDate, setSelectedPastDate] = React.useState(dayjs().subtract(30, 'day'));
+  
   const headerActions = isOpen ? (
     <>
       <Input
@@ -48,7 +53,7 @@ const EMRInvestigationAccordion = forwardRef(({
       <EMRGroupDropdown
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onChange={(groups) => onGroupChange(groups[0] || null)}
+        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="investigation-group-dropdown"
       />
@@ -137,10 +142,31 @@ const EMRInvestigationAccordion = forwardRef(({
           <span></span>
           <span>Type</span>
           <span>Ref. Range</span>
-          <span>Result today</span>
-          <span>{new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
           <span>Unit</span>
-          <span></span>
+          <span>Result Today</span>
+          <span className="investigation-header-date-picker" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <DatePicker 
+              value={selectedPastDate}
+              onChange={(date) => setSelectedPastDate(date)}
+              format="DD MMM YYYY"
+              bordered={false}
+              suffixIcon={<CalendarOutlined style={{ color: '#fff', fontSize: '16px' }} />}
+              allowClear={false}
+              className="investigation-datepicker-custom"
+              style={{ color: '#fff', fontWeight: 600, width: '130px', cursor: 'pointer' }}
+            />
+          </span>
+          <span>
+            <button
+              className="investigation-header-add-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onAddRow) onAddRow();
+              }}
+            >
+              <PlusOutlined />
+            </button>
+          </span>
         </div>
         <div className="investigation-table-container">
           {renderInvestigationRows?.()}
@@ -165,6 +191,7 @@ EMRInvestigationAccordion.propTypes = {
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   renderInvestigationRows: PropTypes.func,
+  onAddRow: PropTypes.func,
 };
 
 EMRInvestigationAccordion.defaultProps = {

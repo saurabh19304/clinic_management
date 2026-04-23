@@ -18,6 +18,7 @@
   width: 100%;
   min-height: 39px;
   border-top: 1px solid #bfdbfe;
+  margin-top: 10px;
 }
 
 .medical-history-collapsed-chips {

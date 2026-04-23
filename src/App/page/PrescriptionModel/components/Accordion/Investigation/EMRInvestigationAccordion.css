@@ -134,7 +134,7 @@
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  padding: 0 10px 10px;
+  padding: 0 10px;
   gap: 10px;
   width: 100%;
 }
@@ -289,6 +289,46 @@
 .investigation-table-header span:nth-child(7) {
   width: 80px;
   min-width: 70px;
+}
+
+/* Custom DatePicker inside header */
+.investigation-datepicker-custom .ant-picker-input > input {
+  color: #FFFFFF !important;
+  font-family: "Roboto", sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: center;
+}
+
+.investigation-datepicker-custom .ant-picker-input > input::placeholder {
+  color: #BFDBFE !important;
+}
+
+.investigation-header-add-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  background: #e6f4ea;
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin: 0 auto;
+}
+
+.investigation-header-add-btn:hover {
+  background: #ceead6;
+  transform: scale(1.05);
+}
+
+.investigation-header-add-btn .anticon {
+  color: #1e8e3e;
+  font-size: 16px;
+  font-weight: bold;
 }
 
 /* Table Container */

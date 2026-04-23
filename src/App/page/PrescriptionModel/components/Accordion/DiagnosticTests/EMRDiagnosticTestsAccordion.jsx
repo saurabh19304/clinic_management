@@ -6,16 +6,16 @@
 
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Select, AutoComplete, Radio } from "antd";
+import { Button, AutoComplete } from "antd";
 import {
-  CalendarOutlined,
-  MinusOutlined,
+  FileTextOutlined,
+  PlusOutlined,
   SearchOutlined,
-  DownOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRAccordionChipGroup from "../EMRAccordion/EMRAccordionChipGroup";
+import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 
 const EMRDiagnosticTestsAccordion = forwardRef(({
   isOpen,
@@ -33,44 +33,36 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   suggestedTests,
   onToggleTest,
   selectedTests,
-  onPastInvestigation,
+  onPastHistory,
   onCreateGroup,
-  onCalendarClick,
 }, ref) => {
   const headerActions = (
     <>
-      <AutoComplete
-        className="diagnostic-search diagnostic-search--header"
-        value={searchValue}
-        options={searchOptions}
-        onSelect={onSearchSelect}
-        onChange={onSearchChange}
-        placeholder="Search for test"
-        prefix={<SearchOutlined className="diagnostic-search-icon" />}
-      />
       <Button
-        className="diagnostic-action-btn"
-        onClick={onPastInvestigation}
+        className="diagnostic-action-btn diagnostic-action-btn--outline"
+        onClick={onPastHistory}
+        icon={<FileTextOutlined />}
       >
-        Past Investigation
+        Past History
       </Button>
       <Button
-        className="diagnostic-action-btn"
+        className="diagnostic-action-btn diagnostic-action-btn--outline"
         onClick={onCreateGroup}
+        icon={<PlusOutlined />}
       >
         Create Group
       </Button>
-      <Button
-        className="diagnostic-action-btn"
-        shape="circle"
-        icon={<CalendarOutlined />}
-        onClick={onCalendarClick}
+      <EMRGroupDropdown
+        options={groupOptions}
+        selectedGroups={selectedGroups}
+        onGroupChange={onGroupsChange}
+        placeholder="Select Group"
+        className="diagnostic-group-dropdown"
       />
       <Button
-        className="diagnostic-close-btn"
+        className="diagnostic-primary-btn"
         shape="circle"
-        icon={<MinusOutlined />}
-        onClick={onClose}
+        onClick={onToggle}
       />
     </>
   );
@@ -112,50 +104,68 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="diagnostic-open-panel">
-        {}
-        <div className="diagnostic-groups-row">
-          <Select
-            className="diagnostic-groups-select diagnostic-groups-select--full"
-            value={selectedGroups}
-            onChange={onGroupsChange}
-            placeholder="Select Groups"
-            suffixIcon={<DownOutlined />}
-            mode="multiple"
-            maxTagCount={0}
-            maxTagPlaceholder={() => `Select Groups`}
-          >
-            {groupOptions?.map((opt) => (
-              <Select.Option key={opt.value} value={opt.value}>
-                {opt.label}
-              </Select.Option>
-            ))}
-          </Select>
+        {/* Test Type Options */}
+        <div className="diagnostic-section-label">
+          Select one from the below option
         </div>
 
-        {}
-        <div className="diagnostic-radio-group">
-          <Radio.Group
-            value={testType}
-            onChange={(e) => onTestTypeChange(e.target.value)}
-            className="diagnostic-radio-buttons"
-          >
-            <Radio value="requested">Tests Requested</Radio>
-            <Radio value="next-visit">Test for next visit</Radio>
-          </Radio.Group>
+        <div className="diagnostic-options-list">
+          {[
+            { value: 'requested', label: 'Tests Requested' },
+            { value: 'next-visit', label: 'Test for next visit' }
+          ].map((option) => {
+            const isSelected = testType === option.value;
+            return (
+              <button
+                key={option.value}
+                className={`diagnostic-option-row ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => onTestTypeChange(option.value)}
+                type="button"
+              >
+                <span className={`diagnostic-checkbox ${isSelected ? 'is-checked' : ''}`}>
+                  {isSelected && <span className="diagnostic-check-icon">✓</span>}
+                </span>
+                <span className="diagnostic-option-text">{option.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {}
+        {/* Suggested Tests */}
         {suggestedTests?.length > 0 && (
           <EMRAccordionChipGroup
-            title="Suggested tests:"
             items={suggestedTests}
             selectedItems={selectedTests}
             onToggle={onToggleTest}
             getKey={(item) => item.id || item.name}
             getLabel={(item) => item.name}
             className="diagnostic-suggested-tests"
+            showHeader={false}
           />
         )}
+
+        {/* Search at bottom */}
+        <div className="diagnostic-search-row">
+          <AutoComplete
+            className="diagnostic-search diagnostic-search--full"
+            value={searchValue}
+            options={searchOptions}
+            onSelect={onSearchSelect}
+            onChange={onSearchChange}
+            placeholder="Search for test"
+          >
+            <div className="diagnostic-search-input-wrapper">
+              <SearchOutlined className="diagnostic-search-icon" />
+              <input
+                type="text"
+                className="diagnostic-search-input"
+                placeholder="Search for test"
+                value={searchValue}
+                onChange={(e) => onSearchChange(e.target.value)}
+              />
+            </div>
+          </AutoComplete>
+        </div>
       </div>
     </EMRAccordion>
   );
@@ -177,9 +187,8 @@ EMRDiagnosticTestsAccordion.propTypes = {
   suggestedTests: PropTypes.array,
   onToggleTest: PropTypes.func,
   selectedTests: PropTypes.array,
-  onPastInvestigation: PropTypes.func,
+  onPastHistory: PropTypes.func,
   onCreateGroup: PropTypes.func,
-  onCalendarClick: PropTypes.func,
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {

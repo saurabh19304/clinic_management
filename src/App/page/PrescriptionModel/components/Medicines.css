@@ -1,8 +1,9 @@
 .med-search-row {
   display: flex;
-  gap: 12px;
+  gap: 20px;
   align-items: center;
   margin-bottom: 16px;
+  height: 40px;
 }
 
 .med-search-autocomplete {
@@ -13,7 +14,7 @@
 .med-search-autocomplete .ant-input-affix-wrapper {
   border-radius: 10px !important;
   border: 1px solid #E5E7EB !important;
-  height: 42px !important;
+  height: 40px !important;
   display: flex;
   align-items: center;
   font-size: 14px;
@@ -38,7 +39,7 @@
 
 .med-group-btn {
   min-width: 180px;
-  height: 42px !important;
+  height: 40px !important;
   border-radius: 10px !important;
   border: 1px solid #e5e7eb !important;
   background: #fff !important;
@@ -57,12 +58,12 @@
 
 .med-table-header {
   display: grid;
-  grid-template-columns: 35px 64px 1fr 226px 1fr 1fr 174px 56px;
+  grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px 80px;
   gap: 0;
   align-items: stretch;
   padding: 0;
   background: #01549A;
-  border-radius: 8px;
+  border-radius: 0;
   margin-bottom: 0;
   overflow: hidden;
 }
@@ -73,40 +74,58 @@
 }
 
 .col-header {
-  font-size: 16px;
+  font-family: 'Roboto', sans-serif;
   font-weight: 600;
+  font-size: 16px;
+  line-height: 100%;
+  letter-spacing: -0.02em;
   color: #ffffff;
   white-space: nowrap;
-  letter-spacing: -0.02em;
-  padding: 10px;
+  padding: 10px 12px;
   border-right: 1px solid #BFDBFE;
   display: flex;
   align-items: center;
   background: #01549A;
+  min-height: 39px;
 }
 
 .col-header:last-child {
   border-right: none;
 }
 
+.col-actions {
+  background: #FFFFFF;
+  justify-content: center;
+}
+
+/* + button: mint pill matching Figma */
 .med-table-header-add-btn {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  color: #ffffff;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  background: #DCFCE7;
+  border: none;
+  color: #16A34A;
+  width: 44px;
+  height: 32px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 20px;
+  font-weight: 400;
   padding: 0;
+  line-height: 1;
+  transition: background 0.15s;
 }
 
 .med-table-header-add-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: #ffffff;
+  background: #BBF7D0;
+  color: #15803D;
+}
+
+.emr-med-table {
+  width: 1219px;
+  min-height: 180px;
+  opacity: 1;
 }
 
 .med-table {
@@ -117,82 +136,222 @@
 
 .med-row {
   display: grid;
-  grid-template-columns: 35px 64px 1fr 226px 1fr 1fr 174px 56px;
+  grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px 80px;
   gap: 0;
   align-items: stretch;
   padding: 0;
+  min-height: 38px;
 }
 
-.drag-handle {
+.row-bullet {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
-  color: #9CA3AF;
-  font-size: 16px;
+  width: 35px;
   background: #FDFDFC;
   border-right: 1px solid #BFDBFE;
   border-bottom: 1px solid #BFDBFE;
   height: 100%;
 }
 
-.drag-handle:active {
+.row-drag-handle {
+  cursor: grab;
+}
+
+.row-drag-handle:active {
   cursor: grabbing;
 }
 
+/* Row being dragged over – shows a blue top-border accent */
+.med-row--drag-over {
+  outline: 2px solid #3B82F6;
+  outline-offset: -2px;
+  background: #EFF6FF;
+}
+
+.med-row[draggable="true"] {
+  user-select: none;
+}
+
+/* ── Cell: the entire cell IS the dropdown ──────────────────────────── */
 .cell {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   width: 100%;
-  padding: 10px;
+  padding: 0;
   border-right: 1px solid #BFDBFE;
   border-bottom: 1px solid #BFDBFE;
   height: 100%;
-}
-
-.cell-type {
+  position: relative;
+  overflow: hidden;
   background: #FFFFFF;
 }
 
-.cell-drug {
-  background: #FDFDFC;
+/* Blue background when a value has been selected */
+.cell:has(.ant-select-has-value) {
+  background: #C9E1FF;
 }
 
-.cell-dosage {
-  background: #FFFFFF;
+/* Fallback for browsers without :has() support - use .has-value class via JS */
+.cell.has-value {
+  background: #C9E1FF;
 }
 
-.cell-instruction {
-  background: #FFFFFF;
+/* Select fills the whole cell */
+.cell .ant-select {
+  width: 100%;
+  height: 100%;
+  flex: 1;
 }
 
-.cell-durationtype {
-  background: #FDFDFC;
-}
-
-.cell-duration {
-  background: #FFFFFF;
-}
-
-.cell-actions {
-  background: #FDFDFC;
-  border-right: none;
-  justify-content: center;
-}
-
-.cell-type .ant-select-selector {
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  height: 38px !important;
+/* Selector (the visible part) fills the cell — no box, no border, no radius */
+.cell .ant-select-selector {
+  height: 100% !important;
+  min-height: 100% !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  background: transparent !important;
   display: flex !important;
   align-items: center !important;
-  font-size: 13px !important;
+  padding: 0 10px !important;
+  cursor: pointer !important;
 }
 
-.cell-type .ant-select-selector:hover,
-.cell-type .ant-select-focused .ant-select-selector {
-  border-color: #93C5FD !important;
+/* No focus ring either */
+.cell .ant-select-focused .ant-select-selector,
+.cell .ant-select:focus .ant-select-selector,
+.cell .ant-select-open .ant-select-selector {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
+
+/* Placeholder typography */
+.cell .ant-select-selection-placeholder {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  color: #9CA3AF;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/* Selected value typography */
+.cell .ant-select-selection-item {
+  font-family: 'Roboto', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  color: #111827;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+
+
+
+
+/* Search input inside the selector */
+.cell .ant-select-selection-search {
+  display: flex;
+  align-items: center;
+  inset-inline-start: 10px !important;
+  inset-inline-end: 24px !important;
+}
+
+/* Chevron suffix icon — matches Select Group */
+.med-select-chevron {
+  font-size: 10px !important;
+  color: #6B7280;
+}
+
+/* Ensure the arrow wrapper itself is vertically centred */
+.cell .ant-select-arrow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  right: 6px !important;
+  height: 100% !important;
+  margin-top: 0 !important;
+  transform: none !important;
+  pointer-events: none;
+}
+
+.cell .ant-select-selection-search-input {
+  height: 100% !important;
+}
+
+/* Dropdown popup */
+.cell .ant-select-dropdown {
+  min-height: 154px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #BFDBFE;
+  padding: 5px 10px;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.cell .ant-select-dropdown .ant-select-item {
+  border-radius: 0 !important;
+  padding: 5px 10px;
+}
+
+.cell .ant-select-dropdown .ant-select-item-option {
+  border-radius: 0 !important;
+}
+
+.col-type {
+  width: 80px;
+  height: 45px;
+  gap: 10px;
+  padding: 10px;
+  border-right-width: 1px;
+  opacity: 1;
+}
+
+/* ── All dropdown cells: white by default, blue when value selected ── */
+
+/* Cell turns blue when the select inside has a value */
+.cell-type:has(.ant-select-has-value),
+.cell-dosage:has(.ant-select-has-value),
+.cell-instruction:has(.ant-select-has-value),
+.cell-durationtype:has(.ant-select-has-value),
+.cell-duration:has(.ant-select-has-value) {
+  background: #C9E1FF !important;
+}
+
+/* Fallback for browsers without :has() support */
+.cell-type.has-value,
+.cell-dosage.has-value,
+.cell-instruction.has-value,
+.cell-durationtype.has-value,
+.cell-duration.has-value {
+  background: #C9E1FF !important;
+}
+
+/* Dropdown selected-option highlight */
+.cell-type .ant-select-dropdown .ant-select-item-option-selected,
+.cell-dosage .ant-select-dropdown .ant-select-item-option-selected,
+.cell-instruction .ant-select-dropdown .ant-select-item-option-selected,
+.cell-durationtype .ant-select-dropdown .ant-select-item-option-selected,
+.cell-duration .ant-select-dropdown .ant-select-item-option-selected {
+  background: #C9E1FF !important;
+}
+
+/* Individual cell base backgrounds */
+.cell-type        { background: #FFFFFF; }
+.cell-drug        { background: #FDFDFC; padding: 0 12px; overflow: hidden; }
+.cell-dosage      { background: #FFFFFF; }
+.cell-instruction { background: #FFFFFF; }
+.cell-durationtype{ background: #FFFFFF; }
+.cell-duration    { background: #FFFFFF; }
+.cell-actions     { background: #FDFDFC; border-right: none; display: flex; align-items: center; justify-content: center; }
+
+.cell-drug .med-drug-composition { display: none; }
 
 .med-drug-box {
   width: 100%;
@@ -228,90 +387,56 @@
   max-width: 160px;
 }
 
-.cell-dosage {
-  display: flex;
-  gap: 5px;
-  align-items: center;
+.cell-dosage .ant-select-selection-item:empty {
+  background: #FFFFFF !important;
 }
 
-.dosage-input.ant-input {
-  width: 36px !important;
-  height: 38px !important;
-  text-align: center;
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  font-size: 14px;
-  font-weight: 500;
-  color: #374151;
-  padding: 0 !important;
+.cell-dosage .ant-select-has-value .ant-select-selector {
+  background: #C9E1FF !important;
 }
 
-.dosage-input.ant-input:hover,
-.dosage-input.ant-input:focus {
-  border-color: #93C5FD !important;
-  box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.2) !important;
+.cell-instruction .ant-select-selection-item:empty {
+  background: #FFFFFF !important;
 }
 
-.cell-instruction {
-  width: 100%;
-}
-
-.cell-instruction .ant-select {
-  width: 100%;
-}
-
-.cell-instruction .ant-select-selector {
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  height: 38px !important;
-  display: flex !important;
-  align-items: center !important;
-  font-size: 13px !important;
-}
-
-.cell-instruction .ant-select-selector:hover,
-.cell-instruction.ant-select-focused .ant-select-selector {
-  border-color: #93C5FD !important;
+.cell-instruction .ant-select-has-value .ant-select-selector {
+  background: #C9E1FF !important;
 }
 
 .cell-durationtype {
-  width: 100%;
+  background: #FDFDFC;
+}
+
+.cell-durationtype .ant-select-selection-item:empty {
+  background: #FFFFFF !important;
+}
+
+.cell-durationtype .ant-select-has-value .ant-select-selector {
+  background: #C9E1FF !important;
 }
 
 .cell-duration {
-  width: 100%;
+  background: #FFFFFF;
 }
 
-.cell-duration .ant-select-selector {
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  font-size: 13px !important;
+.cell-duration .ant-select-selection-item:empty {
+  background: #FFFFFF !important;
 }
 
-.duration-wrap {
-  display: flex;
-  gap: 4px;
-  width: 100%;
-}
-
-.duration-wrap .ant-select-selector {
-  border-radius: 10px !important;
-  border-color: #E5E7EB !important;
-  height: 38px !important;
-  display: flex !important;
-  align-items: center !important;
+.cell-duration .ant-select-has-value .ant-select-selector {
+  background: #C9E1FF !important;
 }
 
 .med-delete-btn {
   padding: 0 !important;
   width: 36px !important;
-  height: 20px !important;
+  height: 28px !important;
   min-width: 36px !important;
   border: none !important;
   background: #FEEBEF !important;
   box-shadow: none !important;
   color: #FF0000 !important;
-  border-radius: 10px !important;
+  border-radius: 50% !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -367,23 +492,37 @@
 }
 
 .med-chip {
-  border: 1px solid #E5E7EB !important;
-  background: #ffffff !important;
-  color: #374151 !important;
+  border: 1px solid #BFDBFE !important;
+  background: #E7F2FF !important;
+  color: #01549A !important;
   border-radius: 10px !important;
-  height: 36px;
-  padding: 0 16px;
-  font-size: 13px;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 10px 14px !important;
+  height: 36px !important;
   cursor: pointer;
   transition: all 0.18s ease;
   display: flex;
   align-items: center;
+  box-sizing: border-box;
 }
 
 .med-chip:hover {
-  background: #EFF6FF !important;
+  background: #DBEAFE !important;
   border-color: #93C5FD !important;
-  color: #1d4ed8 !important;
+}
+
+.med-chip-selected {
+  background: #01549A !important;
+  border-color: #01549A !important;
+  color: #FFFFFF !important;
+}
+
+.med-chip-selected:hover {
+  background: #01549A !important;
+  border-color: #01549A !important;
+  color: #FFFFFF !important;
 }
 
 .search-row {
@@ -399,7 +538,7 @@
 .search-input .ant-input-affix-wrapper {
   border-radius: 10px !important;
   border: 1px solid #E5E7EB !important;
-  height: 42px !important;
+  height: 40px !important;
   box-shadow: none !important;
 }
 
@@ -411,7 +550,7 @@
 .search-input .ant-select-selector {
   border-radius: 10px !important;
   border: 1px solid #E5E7EB !important;
-  height: 42px !important;
+  height: 40px !important;
   box-shadow: none !important;
   display: flex !important;
   align-items: center !important;
@@ -419,7 +558,7 @@
 
 .group-select {
   min-width: 180px;
-  height: 42px !important;
+  height: 40px !important;
   border-radius: 10px !important;
   border: 1px solid #e5e7eb !important;
   background: #fff !important;
@@ -458,3 +597,37 @@
   background: #EFF6FF !important;
   border-color: #93C5FD !important;
 }
+.med-preview-grid {
+  display: grid;
+  grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px;
+  gap: 0;
+  border: 1px solid #BFDBFE;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.med-preview-grid > div {
+  padding: 10px 12px;
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #BFDBFE;
+  border-right: 1px solid #BFDBFE;
+}
+
+.med-preview-grid > div.med-preview-header {
+  background: #C9E1FF;
+  color: #01549A;
+  font-weight: 500;
+  border-bottom: 1px solid #BFDBFE;
+}
+
+/* Remove right border for the last column in every row */
+.med-preview-grid > div:nth-child(7n) {
+  border-right: none;
+}
+
+/* We handle bottom borders individually for cells that span multiple rows */

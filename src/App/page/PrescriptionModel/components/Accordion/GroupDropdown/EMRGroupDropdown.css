@@ -34,36 +34,38 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  background: #01549A;
-  color: #ffffff;
-  border-radius: 6px;
-  font-family: "Roboto", sans-serif;
-  font-size: 12px;
+  background: #C9E1FF;
+  border: none;
+  border-radius: 50px;
+  padding: 4px 12px;
+  color: #01549A;
   font-weight: 500;
+  font-size: 14px;
+  height: 26px;
+  line-height: 1;
+  transition: background 0.15s ease;
 }
 
 .emr-group-dropdown-chip-remove {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: none;
   background: transparent;
-  color: #ffffff;
-  font-size: 14px;
-  line-height: 1;
+  border: none;
+  color: #01549A;
+  font-size: 12px;
   cursor: pointer;
+  padding: 0;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  transition: background 0.15s ease;
 }
 
 .emr-group-dropdown-chip-remove:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(1, 84, 154, 0.15);
 }
 
-/* Dropdown Trigger Button */
 .emr-group-dropdown-trigger {
   height: 34px;
   width: 118px;
@@ -109,26 +111,26 @@
 
 /* Blue pill style when group is selected - entire button becomes blue */
 .emr-group-dropdown-trigger.has-selection {
-  background: #01549A !important;
-  border-color: #01549A !important;
-  color: #ffffff !important;
+  background: #C9E1FF !important;
+  border-color: #C9E1FF !important;
+  color: #01549A !important;
 }
 
-.emr-group-dropdown-trigger.has-selection:hover,
-.emr-group-dropdown-trigger.has-selection:focus {
-  background: #3566d9 !important;
-  border-color: #3566d9 !important;
+.emr-group-dropdown-trigger.has-selection:hover {
+  background: #b5d4ff !important;
+  border-color: #b5d4ff !important;
+  color: #01549A !important;
 }
 
 .emr-group-dropdown-selected-text {
   font-family: "Roboto", sans-serif;
   font-size: 14px;
   font-weight: 500;
-  color: #ffffff;
+  color: #01549A;
 }
 
 .emr-group-dropdown-trigger.has-selection .emr-group-dropdown-arrow {
-  color: #ffffff;
+  color: #01549A;
 }
 
 /* Dropdown Menu - Figma design */
@@ -152,6 +154,34 @@
 
 .emr-group-dropdown-menu::-webkit-scrollbar {
   display: none;
+}
+
+.emr-group-dropdown-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  gap: 8px;
+}
+
+.emr-group-dropdown-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emr-group-dropdown-empty-icon svg {
+  stroke: #9CA3AF;
+}
+
+.emr-group-dropdown-empty-text {
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #9CA3AF;
+  margin: 0;
+  text-align: center;
 }
 
 .emr-group-dropdown-item {

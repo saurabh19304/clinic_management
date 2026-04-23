@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import PropTypes from "prop-types";
 import { Button } from "antd";
 import { CaretDownOutlined } from "@ant-design/icons";
@@ -7,13 +7,13 @@ import "./EMRGroupDropdown.css";
 const EMRGroupDropdown = ({
   options = [],
   selectedGroups = [],
-  onChange,
+  onGroupChange,
   placeholder = "Select Group",
   className = "",
   id,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({ top: 0, right: 0 });
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 0 });
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
 
@@ -28,15 +28,39 @@ const EMRGroupDropdown = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const toggleDropdown = () => {
-    if (!isOpen && triggerRef.current) {
+  useLayoutEffect(() => {
+    if (isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       setMenuPosition({
         top: rect.bottom + 6,
-        right: window.innerWidth - rect.right
+        left: rect.left,
+        width: rect.width
       });
     }
-    setIsOpen(!isOpen);
+  }, [isOpen, triggerRef]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleScroll = () => {
+      if (triggerRef.current) {
+        const rect = triggerRef.current.getBoundingClientRect();
+        setMenuPosition({
+          top: rect.bottom + 6,
+          left: rect.left,
+          width: rect.width
+        });
+      }
+    };
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleScroll);
+    };
+  }, [isOpen, triggerRef]);
+
+  const toggleDropdown = () => {
+    setIsOpen((prev) => !prev);
   };
 
   const handleSelect = (group) => {
@@ -49,7 +73,7 @@ const EMRGroupDropdown = ({
       newSelection = [...selectedGroups, group];
     }
     
-    onChange(newSelection);
+    onGroupChange(newSelection);
   };
 
   return (
@@ -84,10 +108,21 @@ const EMRGroupDropdown = ({
           role="listbox"
           style={{
             top: `${menuPosition.top}px`,
-            right: `${menuPosition.right}px`
+            left: `${menuPosition.left}px`,
+            width: `${menuPosition.width}px`
           }}
         >
-          {options.map((option) => {
+          {options.length === 0 ? (
+            <div className="emr-group-dropdown-empty">
+              <div className="emr-group-dropdown-empty-icon">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#9CA3AF" strokeWidth="1.5">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <p className="emr-group-dropdown-empty-text">No groups available</p>
+            </div>
+          ) : (
+            options.map((option) => {
             const isSelected = selectedGroups.includes(option.value);
             return (
               <button
@@ -104,7 +139,8 @@ const EMRGroupDropdown = ({
                 <span>{option.label}</span>
               </button>
             );
-          })}
+          })
+          )}
         </div>
       )}
     </div>
@@ -119,7 +155,7 @@ EMRGroupDropdown.propTypes = {
     })
   ),
   selectedGroups: PropTypes.arrayOf(PropTypes.string),
-  onChange: PropTypes.func.isRequired,
+  onGroupChange: PropTypes.func.isRequired,
   placeholder: PropTypes.string,
   className: PropTypes.string,
   id: PropTypes.string,

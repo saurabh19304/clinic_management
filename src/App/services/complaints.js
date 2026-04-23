@@ -6,6 +6,7 @@ const FINDING_GROUPS_BASE = '/apiV1/finding-groups/';
 const DIAGNOSIS_GROUPS_BASE = '/apiV1/diagnosis-groups/';
 const INVESTIGATION_GROUPS_BASE = '/apiV1/investigation-groups/';
 const ADVICE_GROUPS_BASE = '/apiV1/advice-groups/';
+const MEDICINE_GROUPS_BASE = '/apiV1/medicine-groups/';
 
 /**
  * Fetch all complaints for a doctor
@@ -320,6 +321,40 @@ export async function deleteAdviceGroup(doctor, groupId) {
     await axios.delete(`${ADVICE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
   } catch (err) {
     console.error('Error deleting advice group:', err);
+    throw err;
+  }
+}
+
+// ─── Medicine Groups ─────────────────────────────────────────────
+
+export async function getMedicineGroups(doctor) {
+  if (!doctor) return [];
+  try {
+    const { data } = await axios.get(`${MEDICINE_GROUPS_BASE}`, { params: { doctor } });
+    return Array.isArray(data) ? data : (data?.groups || []);
+  } catch (err) {
+    console.error('Error fetching medicine groups:', err);
+    return [];
+  }
+}
+
+export async function createMedicineGroup(doctor, group) {
+  if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
+  try {
+    const { data } = await axios.post(`${MEDICINE_GROUPS_BASE}create/`, { ...group, doctor });
+    return data;
+  } catch (err) {
+    console.error('Error creating medicine group:', err);
+    throw err;
+  }
+}
+
+export async function deleteMedicineGroup(doctor, groupId) {
+  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  try {
+    await axios.delete(`${MEDICINE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+  } catch (err) {
+    console.error('Error deleting medicine group:', err);
     throw err;
   }
 }

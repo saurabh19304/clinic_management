@@ -2,7 +2,6 @@ import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Tag } from "antd";
 import {
-  ClearOutlined,
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -115,7 +114,7 @@ const EMRDiagnosisAccordion = forwardRef(({
       <EMRGroupDropdown
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onChange={(groups) => onGroupChange(groups[0] || null)}
+        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="diagnosis-group-dropdown diagnosis-group-dropdown--header"
       />
@@ -125,7 +124,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   const collapsedActions = selectedDiagnosis?.length > 0 ? (
     <Button
       className="diagnosis-clear-all-btn"
-      icon={<ClearOutlined />}
+      icon={<i className="fas fa-eraser" />}
       onClick={(e) => {
         e.stopPropagation();
         onClearAll?.();

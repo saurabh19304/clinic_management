@@ -6,7 +6,6 @@ import {
   CopyOutlined,
   PlusOutlined,
   SearchOutlined,
-  ClearOutlined,
   CheckCircleFilled,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
@@ -44,7 +43,7 @@ const EMRAdviceAccordion = forwardRef(({
       <EMRGroupDropdown
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onChange={(groups) => onGroupChange(groups[0] || null)}
+        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="advice-group-dropdown"
       />
@@ -62,7 +61,7 @@ const EMRAdviceAccordion = forwardRef(({
     <Button
       type="button"
       className="advice-clear-all-btn"
-      icon={<ClearOutlined />}
+      icon={<i className="fas fa-eraser" />}
       onClick={(e) => {
         e.stopPropagation();
         onClearAll?.();

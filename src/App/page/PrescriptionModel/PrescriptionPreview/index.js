@@ -727,7 +727,7 @@ function PrescriptionPreview({
                           <div style={{ fontSize: paraFont }}>
                             {row.data?.frequency_obj?.title && (
                               <span style={{ fontWeight: 600 }}>
-                                ({row.data.frequency_obj.title.toUpperCase()}){" "}
+                                ({String(row.data.frequency_obj.title).toUpperCase().replace(/-/g, '—')}){" "}
                               </span>
                             )}
                             {row.data?.Intake_obj?.title?.toUpperCase()}
@@ -794,7 +794,7 @@ function PrescriptionPreview({
                         {row.data?.frequency_obj?.title || row.data?.frequency ? (
                           <div style={{ fontSize: paraFont }}>
                             <span style={{ fontWeight: 600 }}>
-                              ({row.data?.frequency_obj?.title || row.data?.frequency}){" "}
+                              ({String(row.data?.frequency_obj?.title || row.data?.frequency || "").replace(/-/g, '—')}){" "}
                             </span>
                             {row.data?.Intake_obj?.title || row.data?.Intake}
                           </div>
