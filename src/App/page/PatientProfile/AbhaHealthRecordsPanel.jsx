@@ -592,7 +592,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
                         'abhaPatientLinkContext',
                         JSON.stringify({
                           patientId,
-                          returnTo: `/patient-profile/${patientId}`,
+                          returnTo: `/patient-profile?patientId=${patientId}`,
                         }),
                       );
 
