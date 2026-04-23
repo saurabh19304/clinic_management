@@ -4,7 +4,7 @@ import { ArrowDownToLine, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import healthMinLogo from '../../../assest/abhalogos/healthMinLogo.svg';
 import healthLogo from '../../../assest/abhalogos/healthLogo.svg';
-import sideLogo from "../../../assest/abhalogos/sideLogo.svg";
+import sideLogo from '../../../assest/abhalogos/sideLogo.svg';
 import './Profile.css'; // Import the CSS file
 import { useProgress } from '../../../../context/ProgressContext';
 
@@ -14,7 +14,7 @@ function Profile() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [isLinkingPatient, setIsLinkingPatient] = useState(false);
   const navigate = useNavigate();
-  const [profile, setProfile] = useState({})
+  const [profile, setProfile] = useState({});
   const { setCurrentStep } = useProgress();
 
   const extractErrorMessage = (error, fallback = 'Something went wrong.') => {
@@ -97,14 +97,28 @@ function Profile() {
   };
 
   const linkAbhaToPatient = async (abhaProfile) => {
+    console.log('🚀 linkAbhaToPatient CALLED');
+    console.log('Incoming ABHA Profile:', abhaProfile);
     const contextRaw = localStorage.getItem('abhaPatientLinkContext');
+    console.log('Raw Context from localStorage:', contextRaw);
     if (!contextRaw || !abhaProfile?.ABHANumber) {
+      return;
+    }
+
+    if (!contextRaw) {
+      console.log('❌ No context found → linking skipped');
+      return;
+    }
+
+    if (!abhaProfile?.ABHANumber) {
+      console.log('❌ No ABHA number → linking skipped');
       return;
     }
 
     let context;
     try {
       context = JSON.parse(contextRaw);
+      console.log('Parsed Context:', context);
     } catch (error) {
       localStorage.removeItem('abhaPatientLinkContext');
       return;
@@ -119,12 +133,16 @@ function Profile() {
     try {
       const payload = buildAbhaLinkPayload(abhaProfile);
 
-      await updateEntity(`/apiV1/patient/${context.patientId}/`, payload);
+      // await updateEntity(`/apiV1/patient/${context.patientId}/`, payload);
+      console.log('✅ ABHA login success, waiting for backend linking API...');
 
       try {
         const clinicPatientId = await findClinicPatientId(context);
         if (clinicPatientId) {
-          await updateEntity(`/apiV1/clinic-patient/${clinicPatientId}/`, payload);
+          await updateEntity(
+            `/apiV1/clinic-patient/${clinicPatientId}/`,
+            payload,
+          );
         }
       } catch (clinicSyncError) {
         console.warn('Clinic patient ABHA sync skipped:', clinicSyncError);
@@ -143,6 +161,9 @@ function Profile() {
     } finally {
       setIsLinkingPatient(false);
     }
+
+    console.log('Context:', context);
+    console.log('ABHA Profile:', abhaProfile);
   };
 
   useEffect(() => {
@@ -152,28 +173,31 @@ function Profile() {
           const response = await axios.post('apiV1/abdm/profile/', {
             token: token,
           });
-          setProfile(response.data)
+          setProfile(response.data);
           await linkAbhaToPatient(response.data);
         } catch (error) {
           console.error('Error fetching profile:', error);
         }
         try {
-          const response = await axios.post('apiV1/abdm/profile/qr-code/', {
-            token: token,
-          }, {
-            responseType: 'blob',
-          })
+          const response = await axios.post(
+            'apiV1/abdm/profile/qr-code/',
+            {
+              token: token,
+            },
+            {
+              responseType: 'blob',
+            },
+          );
           const qrBlob = new Blob([response.data], { type: 'image/png' });
           const qrBlobUrl = URL.createObjectURL(qrBlob);
           setQrUrl(qrBlobUrl);
         } catch (error) {
           console.error('Error fetching QR code:', error);
         }
-      }
-      storedProfile()
-    }
-    else {
-      handleLogout()
+      };
+      storedProfile();
+    } else {
+      handleLogout();
     }
   }, [token]);
 
@@ -183,24 +207,19 @@ function Profile() {
       const response = await axios.post(
         'apiV1/abdm/profile/download-card/',
         { token: token },
-        { responseType: 'blob' } // Ensure the response is treated as binary data
+        { responseType: 'blob' }, // Ensure the response is treated as binary data
       );
-
 
       const blob = new Blob([response.data], { type: 'image/png' });
 
-
       const url = URL.createObjectURL(blob);
-
 
       const link = document.createElement('a');
       link.href = url;
       link.download = 'ABHA_Card.png'; // Set the filename
       document.body.appendChild(link);
 
-
       link.click();
-
 
       document.body.removeChild(link);
       URL.revokeObjectURL(url); // Revoke the Blob URL
@@ -220,7 +239,7 @@ function Profile() {
       localStorage.removeItem('token');
       localStorage.removeItem('selectedProfile');
       localStorage.removeItem('finalProfile');
-      localStorage.getItem('token')
+      localStorage.getItem('token');
       setCurrentStep(1);
       navigate('/abha');
     } catch (error) {
@@ -231,36 +250,35 @@ function Profile() {
   };
 
   return (
-    <div className="profile-container">
+    <div className='profile-container'>
       {}
 
-      <div className="header-content">
-        <div className="header-logos">
-          <img src={healthMinLogo} alt="" />
-          <img src={sideLogo} alt="" />
+      <div className='header-content'>
+        <div className='header-logos'>
+          <img src={healthMinLogo} alt='' />
+          <img src={sideLogo} alt='' />
         </div>
-        <button
-          onClick={handleLogout}
-          className="logout-button"
-        >Logout
+        <button onClick={handleLogout} className='logout-button'>
+          Logout
         </button>
       </div>
 
-
       {}
-      <div className="main-content">
+      <div className='main-content'>
         {}
-        <div className="welcome-section">
-          <div className="welcome-header">
-            <div className="welcome-user-info">
-              <div className="user-icon-container">
-                <User className="user-icon" />
+        <div className='welcome-section'>
+          <div className='welcome-header'>
+            <div className='welcome-user-info'>
+              <div className='user-icon-container'>
+                <User className='user-icon' />
               </div>
               <div>
-                <h2 className="welcome-title">
+                <h2 className='welcome-title'>
                   Welcome, {profile?.name || 'User'}
                 </h2>
-                <p className="welcome-subtitle">Ayushman Bharat Health Account</p>
+                <p className='welcome-subtitle'>
+                  Ayushman Bharat Health Account
+                </p>
               </div>
             </div>
 
@@ -270,84 +288,96 @@ function Profile() {
               disabled={isDownloading || isLinkingPatient}
               className={`download-button ${isDownloading ? 'downloading' : ''}`}
             >
-              <ArrowDownToLine className="download-icon" />
-              <span>{isLinkingPatient ? 'Linking Patient...' : isDownloading ? 'Downloading...' : 'Download ABHA Card'}</span>
+              <ArrowDownToLine className='download-icon' />
+              <span>
+                {isLinkingPatient
+                  ? 'Linking Patient...'
+                  : isDownloading
+                    ? 'Downloading...'
+                    : 'Download ABHA Card'}
+              </span>
             </button>
           </div>
         </div>
 
-        <div className="abha-card">
+        <div className='abha-card'>
           {}
-          <div className="card-header">
-            <div className="card-header-content">
-              <img className='health-logo' src={healthLogo} alt="logo" />
+          <div className='card-header'>
+            <div className='card-header-content'>
+              <img className='health-logo' src={healthLogo} alt='logo' />
               <div>
-                <div className="card-title-en">Ayushman Bharat Health Account (ABHA)</div>
-                <div className="card-title-hi">आयुष्मान भारत स्वास्थ्य खाता (आभा)</div>
+                <div className='card-title-en'>
+                  Ayushman Bharat Health Account (ABHA)
+                </div>
+                <div className='card-title-hi'>
+                  आयुष्मान भारत स्वास्थ्य खाता (आभा)
+                </div>
               </div>
             </div>
-            <img className='side-logo' src={sideLogo} alt="" />
+            <img className='side-logo' src={sideLogo} alt='' />
           </div>
 
           {}
-          <div className="card-body">
+          <div className='card-body'>
             {}
 
-            <img
-              src={`data:image/jpeg;base64,${profile.kycPhoto || profile.profilePhoto}`}
-              alt="Profile"
-              className="profile-image"
-            />
+            {(profile.kycPhoto || profile.profilePhoto) && (
+              <img
+                src={`data:image/jpeg;base64,${profile.kycPhoto || profile.profilePhoto}`}
+                alt='Profile'
+                className='profile-image'
+              />
+            )}
 
             {}
-            <div className="profile-details">
-              <div className="detail-item">
-                <div className="detail-label">Name/नाम</div>
-                <div className="detail-value">{`${profile.name}/${profile.localizedDetails?.name}`}</div>
+            <div className='profile-details'>
+              <div className='detail-item'>
+                <div className='detail-label'>Name/नाम</div>
+                <div className='detail-value'>{`${profile.name}/${profile.localizedDetails?.name}`}</div>
               </div>
 
               {}
-              <div className="detail-item">
-                <div className="detail-label">ABHA number/आभा-संख्या</div>
-                <div className="abha-number">{profile.ABHANumber}</div>
+              <div className='detail-item'>
+                <div className='detail-label'>ABHA number/आभा-संख्या</div>
+                <div className='abha-number'>{profile.ABHANumber}</div>
               </div>
 
               {}
-              <div className="detail-item">
-                <div className="detail-label">ABHA address/आभा पता</div>
-                <div className="abha-address">{profile.preferredAbhaAddress}</div>
+              <div className='detail-item'>
+                <div className='detail-label'>ABHA address/आभा पता</div>
+                <div className='abha-address'>
+                  {profile.preferredAbhaAddress}
+                </div>
               </div>
             </div>
 
             {}
-            <div className="qr-section">
-              <div className="qr-container">
+            <div className='qr-section'>
+              <div className='qr-container'>
                 {qrUrl ? (
-                  <img
-                    src={qrUrl}
-                    alt="QR Code"
-                    className="qr-image"
-                  />
+                  <img src={qrUrl} alt='QR Code' className='qr-image' />
                 ) : (
-                  <span className="qr-loading">Loading QR...</span>
+                  <span className='qr-loading'>Loading QR...</span>
                 )}
               </div>
             </div>
           </div>
 
           {}
-          <div className="card-footer">
-            <div className="footer-item">
-              <div className="detail-label">Gender/लिंग</div>
-              <div className="detail-value">{profile.gender === 'M' ? 'Male/पुरुष' : 'Female/महिला'}</div>
+          <div className='card-footer'>
+            <div className='footer-item'>
+              <div className='detail-label'>Gender/लिंग</div>
+              <div className='detail-value'>
+                {profile.gender === 'M' ? 'Male/पुरुष' : 'Female/महिला'}
+              </div>
             </div>
-            <div className="footer-item">
-              <div className="detail-label">Date of birth/जन्मतिथि</div>
-              <div className="detail-value">{`${profile.dayOfBirth}-${profile.monthOfBirth}-${profile.yearOfBirth}`}</div>
+            <div className='footer-item'>
+              <div className='detail-label'>Date of birth/जन्मतिथि</div>
+              <div className='detail-value'>{`${profile.dayOfBirth}-${profile.monthOfBirth}-${profile.yearOfBirth}`}</div>
             </div>
-            <div className="footer-item">
-              <div className="detail-label">Mobile/मोबाइल</div>
-              <div className="detail-value">{profile.mobile}</div>
+            <div className='footer-item'>
+              <div className='detail-label'>Mobile/मोबाइल</div>
+              <div className='detail-value'>{profile.mobile}</div>
             </div>
           </div>
         </div>
