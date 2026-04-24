@@ -24,6 +24,14 @@ import {
   DownOutlined,
   CaretDownOutlined,
   CalendarOutlined,
+  MedicineBoxOutlined,
+  BulbOutlined,
+  EyeOutlined,
+  DashboardOutlined,
+  ExperimentOutlined,
+  MessageOutlined,
+  SafetyCertificateOutlined,
+  QuestionCircleOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -264,6 +272,21 @@ const DEFAULT_CALCULATOR_CONFIGS = [
   { id: "egfr", label: "eGFR (CKD-EPI 2021)", visible: false },
 ];
 
+const DEFAULT_MEDICINE_COLUMNS = [
+  { id: "type", label: "Type", visible: true, sequence: 0 },
+  { id: "drug", label: "Drug", visible: true, sequence: 1 },
+  { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2 },
+  { id: "instructions", label: "Instructions", visible: true, sequence: 3 },
+  { id: "duration_type", label: "Duration Type", visible: true, sequence: 4 },
+  { id: "duration", label: "Duration", visible: true, sequence: 5 },
+  // Hidden by default - optional columns
+  { id: "date_range", label: "Date Range", visible: false, sequence: 6 },
+  { id: "unit", label: "Unit", visible: false, sequence: 7 },
+  { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
+  { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
+  { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10 },
+];
+
 const DEFAULT_VITAL_SETTING_ROWS = [
   {
     id: "weight",
@@ -274,6 +297,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Wt",
     modeOptions: ["Wt"],
     visible: true,
+    sequence: 0,
   },
   {
     id: "height",
@@ -284,6 +308,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Ht",
     modeOptions: ["Ht"],
     visible: true,
+    sequence: 1,
   },
   {
     id: "temperature",
@@ -294,6 +319,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Temp",
     modeOptions: ["Temp"],
     visible: true,
+    sequence: 2,
   },
   {
     id: "pulse",
@@ -304,6 +330,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "HR/P",
     modeOptions: ["HR/P"],
     visible: true,
+    sequence: 3,
   },
   {
     id: "spo2",
@@ -314,6 +341,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "SpO2",
     modeOptions: ["SpO2"],
     visible: true,
+    sequence: 4,
   },
   {
     id: "bp",
@@ -324,6 +352,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Bp",
     modeOptions: ["Bp"],
     visible: true,
+    sequence: 5,
   },
   {
     id: "respiratory_rate",
@@ -334,6 +363,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "RR",
     modeOptions: ["RR"],
     visible: true,
+    sequence: 6,
   },
   {
     id: "head_circumference",
@@ -344,6 +374,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Hc",
     modeOptions: ["Hc"],
     visible: true,
+    sequence: 7,
   },
   {
     id: "blood_glucose",
@@ -354,6 +385,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "BG",
     modeOptions: ["BG"],
     visible: false,
+    sequence: 8,
   },
   {
     id: "waist",
@@ -364,6 +396,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Wc",
     modeOptions: ["Wc"],
     visible: true,
+    sequence: 9,
   },
   {
     id: "hip",
@@ -374,6 +407,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Hc",
     modeOptions: ["Hc"],
     visible: true,
+    sequence: 10,
   },
   {
     id: "bmi",
@@ -384,6 +418,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Auto",
     modeOptions: ["Auto"],
     visible: true,
+    sequence: 11,
   },
   {
     id: "bsa",
@@ -394,6 +429,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "Auto",
     modeOptions: ["Auto"],
     visible: true,
+    sequence: 12,
   },
   {
     id: "temperature_method",
@@ -404,6 +440,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "TempMethod",
     modeOptions: ["TempMethod"],
     visible: false,
+    sequence: 13,
     selectOptions: [
       { value: "axillary", label: "Axillary (Armpit)" },
       { value: "oral", label: "Oral (Mouth)" },
@@ -421,6 +458,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "BpPos",
     modeOptions: ["BpPos"],
     visible: false,
+    sequence: 14,
     selectOptions: [
       { value: "sitting", label: "Sitting" },
       { value: "standing", label: "Standing" }
@@ -434,7 +472,8 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     unitOptions: ["days"],
     mode: "MC",
     modeOptions: ["MC"],
-    visible: false, // Hidden by default, show for female patients
+    visible: false,
+    sequence: 15,
   },
   {
     id: "blood_group",
@@ -445,6 +484,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "BG",
     modeOptions: ["BG"],
     visible: false,
+    sequence: 16,
     selectOptions: [
       { value: "a+", label: "A+" },
       { value: "a-", label: "A-" },
@@ -461,6 +501,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     label: "Allergy",
     type: "Text",
     unit: "",
+    sequence: 17,
     unitOptions: [],
     mode: "Allergy",
     modeOptions: ["Allergy"],
@@ -475,6 +516,7 @@ const DEFAULT_VITAL_SETTING_ROWS = [
     mode: "MedHist",
     modeOptions: ["MedHist"],
     visible: false,
+    sequence: 18,
   },
 ];
 
@@ -774,6 +816,7 @@ const [, setLoadingLastCase] = useState(false);
       }
 
       const defaultSettings = {
+        medical_history: { show: true },
         symptoms: { show: true, mode: 'physician' },
         observations: { show: true },
         diagnosis: { show: true },
@@ -1521,11 +1564,9 @@ const [, setLoadingLastCase] = useState(false);
 
   useEffect(() => {
     if (vitalSettingsConfig && Array.isArray(vitalSettingsConfig) && vitalSettingsConfig.length > 0) {
-
       const mergedRows = DEFAULT_VITAL_SETTING_ROWS.map(defaultRow => {
         const savedRow = vitalSettingsConfig.find(r => r.id === defaultRow.id);
         if (savedRow) {
-
           return {
             ...defaultRow,
             ...savedRow,
@@ -1534,13 +1575,29 @@ const [, setLoadingLastCase] = useState(false);
         }
         return defaultRow;
       });
-      setVitalSettingRows(mergedRows);
+      // Sort by sequence, fallback to default sequence if not set
+      const sortedRows = mergedRows.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+      setVitalSettingRows(sortedRows);
     }
   }, [vitalSettingsConfig]);
 
   const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
 
-    const [calculatorConfigs, setCalculatorConfigs] = useState(DEFAULT_CALCULATOR_CONFIGS);
+  const [calculatorConfigs, setCalculatorConfigs] = useState(DEFAULT_CALCULATOR_CONFIGS);
+
+  // Medicine column settings
+  const [medicineSettingsModalOpen, setMedicineSettingsModalOpen] = useState(false);
+  const [medicineColumns, setMedicineColumns] = useState(() =>
+    DEFAULT_MEDICINE_COLUMNS.map((col) => ({ ...col }))
+  );
+  const [medicineSettingsDraftColumns, setMedicineSettingsDraftColumns] = useState([]);
+
+  // Drag state for medicine settings
+  const medicineSettingsDragFromRef = useRef(null);
+  const [medicineSettingsDragOver, setMedicineSettingsDragOver] = useState(null);
+
+  // EMR Settings drawer
+  const [emrSettingsDrawerOpen, setEmrSettingsDrawerOpen] = useState(false);
 
   const [_frontendConfig, setFrontendConfig] = useState(null);
   const [_frontendConfigLoading, setFrontendConfigLoading] = useState(false);
@@ -1597,7 +1654,14 @@ const [, setLoadingLastCase] = useState(false);
   const [hasRemoteDraft, setHasRemoteDraft] = useState(false);
 
   const doctorId = dataValue?.dataState?.selectedDoctor;
-  const patientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
+  const safeJsonParse = (str, fallback = null) => {
+    try {
+      return str ? JSON.parse(str) : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const patientId = patient?.id || safeJsonParse(sessionStorage.getItem('patientData'))?.id;
   const draftStorageKey = doctorId && patientId ? `prescription-draft-${doctorId}-${patientId}` : null;
 
   useEffect(() => {
@@ -1763,6 +1827,79 @@ const [, setLoadingLastCase] = useState(false);
 
   const closeVitalSettingsModal = useCallback(() => {
     setVitalSettingsModalOpen(false);
+  }, []);
+
+  // ── Medicine Settings Modal Handlers ─────────────────────────────
+  const openMedicineSettingsModal = useCallback(() => {
+    setMedicineSettingsDraftColumns(medicineColumns.map((col) => ({ ...col })));
+    setMedicineSettingsModalOpen(true);
+  }, [medicineColumns]);
+
+  const closeMedicineSettingsModal = useCallback(() => {
+    setMedicineSettingsModalOpen(false);
+  }, []);
+
+  const updateMedicineDraftColumn = useCallback((colId, patch) => {
+    setMedicineSettingsDraftColumns((prev) =>
+      prev.map((col) => (col.id === colId ? { ...col, ...patch } : col))
+    );
+  }, []);
+
+  // ── Drag-to-reorder medicine columns ────────────────────────────────
+  const handleMedicineSettingsDragStart = useCallback((index) => {
+    medicineSettingsDragFromRef.current = index;
+  }, []);
+
+  const handleMedicineSettingsDragOver = useCallback((index) => {
+    setMedicineSettingsDragOver(index);
+  }, []);
+
+  const handleMedicineSettingsDrop = useCallback((toIndex) => {
+    const fromIndex = medicineSettingsDragFromRef.current;
+    if (fromIndex === null || fromIndex === toIndex) {
+      setMedicineSettingsDragOver(null);
+      medicineSettingsDragFromRef.current = null;
+      return;
+    }
+    setMedicineSettingsDraftColumns((prev) => {
+      const reordered = [...prev];
+      const [moved] = reordered.splice(fromIndex, 1);
+      reordered.splice(toIndex, 0, moved);
+      return reordered;
+    });
+    medicineSettingsDragFromRef.current = null;
+    setMedicineSettingsDragOver(null);
+  }, []);
+
+  const saveMedicineSettingsDraft = useCallback(async () => {
+    // Add sequence based on current array order after drag-and-drop reordering
+    const colsWithSequence = (medicineSettingsDraftColumns.length ? medicineSettingsDraftColumns : medicineColumns)
+      .map((col, index) => ({ ...col, sequence: index }));
+    
+    if (medicineSettingsDraftColumns.length) {
+      setMedicineColumns(colsWithSequence);
+    }
+
+    try {
+      await axios.post(`/apiV1/medicine-column-config/${selectedDoctor}/`, {
+        columns: colsWithSequence
+      });
+      message.success("Medicine column settings saved successfully");
+    } catch (error) {
+      console.warn("Failed to save medicine column settings:", error);
+      message.error("Failed to save medicine column settings");
+    }
+
+    setMedicineSettingsModalOpen(false);
+  }, [medicineSettingsDraftColumns, medicineColumns, selectedDoctor]);
+
+  // ── EMR Settings Drawer Handlers ─────────────────────────────────
+  const openEmrSettingsDrawer = useCallback(() => {
+    setEmrSettingsDrawerOpen(true);
+  }, []);
+
+  const closeEmrSettingsDrawer = useCallback(() => {
+    setEmrSettingsDrawerOpen(false);
   }, []);
 
   const openCreateGroupModal = useCallback((section) => {
@@ -2016,14 +2153,17 @@ const [, setLoadingLastCase] = useState(false);
   }, []);
 
   const saveVitalSettingsDraft = useCallback(async () => {
+    // Add sequence based on current array order after drag-and-drop reordering
+    const rowsWithSequence = (vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows)
+      .map((row, index) => ({ ...row, sequence: index }));
+    
     if (vitalSettingsDraftRows.length) {
-      setVitalSettingRows(vitalSettingsDraftRows.map((row) => ({ ...row })));
+      setVitalSettingRows(rowsWithSequence);
     }
 
     try {
-
       await axios.post(`/apiV1/vital-settings-config/${selectedDoctor}/`, {
-        vital_rows: vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows
+        vital_rows: rowsWithSequence
       });
       
 
@@ -3357,7 +3497,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
   }, []);
 
   useEffect(() => {
-    const storedPatient = JSON.parse(sessionStorage.getItem("patientData")) || location?.state?.patient;
+    const storedPatient = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
     if (storedPatient) {
       setPatient(storedPatient);
       
@@ -4835,15 +4975,16 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
       );
     }
     if (advice?.length === 0) {
-      const adviceTagList = JSON.parse(localStorage.getItem("advice-taglist"));
+      const adviceTagList = safeJsonParse(localStorage.getItem("advice-taglist"), []);
       const newAdviceTagList = [...new Set(adviceTagList)];
 
       setAdviceTagList(newAdviceTagList);
       localStorage.setItem("advice-taglist", JSON.stringify(newAdviceTagList));
     }
     if (instruction?.length === 0) {
-      const instructionTagList = JSON.parse(
-        localStorage.getItem("instruction-taglist")
+      const instructionTagList = safeJsonParse(
+        localStorage.getItem("instruction-taglist"),
+        []
       );
       const newInstructionTafList = [...new Set(instructionTagList)];
 
@@ -5825,13 +5966,6 @@ const loadLastCaseData = useCallback(async () => {
   const investigationDragFromRef = useRef(null);
   const [investigationDragOver, setInvestigationDragOver] = useState(null);
 
-  // Cleanup drag state on unmount to prevent stale refs
-  useEffect(() => {
-    return () => {
-      investigationDragFromRef.current = null;
-      setInvestigationDragOver(null);
-    };
-  }, []);
 
   const renderInvestigationRows = useCallback(() => {
     const handleDragStart = (fromIndex) => { investigationDragFromRef.current = fromIndex; };
@@ -6504,6 +6638,15 @@ const loadLastCaseData = useCallback(async () => {
   const vitalSaveDebounceRef = useRef(null);
   const lastSavedVitalsRef = useRef(null);
   const navigationTimeoutRef = useRef(null);
+
+  // Cleanup navigation timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (navigationTimeoutRef.current) {
+        clearTimeout(navigationTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!patient?.id) return;
@@ -7275,7 +7418,7 @@ const _renderSymptomTags = useCallback(() => {
   }, [emrSettings, emrSettingsLoading]);
 
   const handleExitWithoutSaving = useCallback(() => {
-    const currentPatientId = patient?.id || JSON.parse(sessionStorage.getItem('patientData'))?.id;
+    const currentPatientId = patient?.id || safeJsonParse(sessionStorage.getItem('patientData'))?.id;
 
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
 
@@ -7503,18 +7646,6 @@ const handleMedicineSearch = async (searchTerm) => {
       ) : (
         <div className="position-relative">
           <div className="th-br-8 py-2 px-3 details_card  mb-2 th-bg-grey-1 position-relative">
-            <div
-              className="position-absolute details_card__edit"
-              style={{ zIndex: 2 }}
-            >
-              <Button
-                shape="circle"
-                type="primary"
-                size="large"
-                icon={<EditOutlined />}
-                onClick={editVitals}
-              />
-            </div>
             <div className="d-flex">
               <div className="">
                 <div style={{ width: "max-content" }}>
@@ -7652,9 +7783,7 @@ const handleMedicineSearch = async (searchTerm) => {
               <Button
                 className="mt-2"
                 icon={<SettingOutlined />}
-                onClick={() => {
-                  navigate('/config/emr')
-                }}
+                onClick={openEmrSettingsDrawer}
               >
                 EMR Settings
               </Button>
@@ -9097,6 +9226,14 @@ const handleMedicineSearch = async (searchTerm) => {
                               >
                                 Create Group
                               </Button>
+                              <Button
+                                type="button"
+                                className="findings-open-action-btn"
+                                icon={<SettingOutlined />}
+                                onClick={openMedicineSettingsModal}
+                              >
+                                Settings
+                              </Button>
                               <EMRGroupDropdown
                                 options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                                 selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
@@ -9469,8 +9606,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
       {/* <div className="mb-2">
         <Button
-          size="small"
-          type={selectedFollowUp === null ? "primary" : "default"}
+                    type={selectedFollowUp === null ? "primary" : "default"}
           onClick={() => {
             setSelectedFollowUp(null);
             setSelectedDate(null);
@@ -10148,7 +10284,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   storage: medicine.storage || ""
                 });
               }}
-              notFoundContent={medicineSearchLoading ? <Spin size="small" /> : "No medicines found"}
+              notFoundContent={medicineSearchLoading ? <Spin  /> : "No medicines found"}
             />
           </Form.Item>
           <Form.Item
@@ -10226,7 +10362,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   }
                 }
               }}
-              notFoundContent={compositionSearchLoading ? <Spin size="small" /> : "No compositions found"}
+              notFoundContent={compositionSearchLoading ? <Spin  /> : "No compositions found"}
             />
           </Form.Item>
 
@@ -10366,13 +10502,13 @@ const handleMedicineSearch = async (searchTerm) => {
                   onDragEnd={() => setVitalDragOver(null)}
                 >
                   <div className="vital-config-modal__param-cell">
-                    <svg className="vital-config-modal__drag" width="8" height="16" viewBox="0 0 8 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg className="vital-config-modal__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="2" cy="2" r="1.5" fill="#94a3b8"/>
                       <circle cx="6" cy="2" r="1.5" fill="#94a3b8"/>
-                      <circle cx="2" cy="6" r="1.5" fill="#94a3b8"/>
-                      <circle cx="6" cy="6" r="1.5" fill="#94a3b8"/>
-                      <circle cx="2" cy="10" r="1.5" fill="#94a3b8"/>
-                      <circle cx="6" cy="10" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="7" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="7" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="12" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="12" r="1.5" fill="#94a3b8"/>
                     </svg>
                     <span>{row.label}</span>
                   </div>
@@ -10389,8 +10525,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   <div className="vital-config-modal__unit-cell">
                     {row.unitOptions?.length > 1 ? (
                       <Select
-                        size="small"
-                        value={row.unit}
+                                                value={row.unit}
                         className="vital-config-modal__select"
                         onChange={(value) => updateVitalDraftRow(row.id, { unit: value })}
                         options={row.unitOptions.map((option) => ({ value: option, label: option }))}
@@ -10409,8 +10544,7 @@ const handleMedicineSearch = async (searchTerm) => {
                   <div className="vital-config-modal__mode-cell">
                     {row.modeOptions?.length > 1 ? (
                       <Select
-                        size="small"
-                        value={row.mode}
+                                                value={row.mode}
                         className="vital-config-modal__select"
                         onChange={(value) => updateVitalDraftRow(row.id, { mode: value })}
                         options={row.modeOptions.map((option) => ({ value: option, label: option }))}
@@ -10435,13 +10569,13 @@ const handleMedicineSearch = async (searchTerm) => {
               {calculatorConfigs.map((calc) => (
                 <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
                   <div className="vital-config-modal__param-cell">
-                    <svg className="vital-config-modal__drag" width="8" height="16" viewBox="0 0 8 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <svg className="vital-config-modal__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <circle cx="2" cy="2" r="1.5" fill="#94a3b8"/>
                       <circle cx="6" cy="2" r="1.5" fill="#94a3b8"/>
-                      <circle cx="2" cy="6" r="1.5" fill="#94a3b8"/>
-                      <circle cx="6" cy="6" r="1.5" fill="#94a3b8"/>
-                      <circle cx="2" cy="10" r="1.5" fill="#94a3b8"/>
-                      <circle cx="6" cy="10" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="7" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="7" r="1.5" fill="#94a3b8"/>
+                      <circle cx="2" cy="12" r="1.5" fill="#94a3b8"/>
+                      <circle cx="6" cy="12" r="1.5" fill="#94a3b8"/>
                     </svg>
                     <span>{calc.label}</span>
                   </div>
@@ -10480,6 +10614,465 @@ const handleMedicineSearch = async (searchTerm) => {
           </div>
         </div>
       </Modal>
+      <Drawer
+        open={medicineSettingsModalOpen}
+        onClose={closeMedicineSettingsModal}
+        placement="right"
+        width={491}
+        className="medicine-config-drawer"
+        closable={false}
+      >
+        <div className="medicine-config-drawer__header">
+          <div className="medicine-config-drawer__title-row">
+            <MedicineBoxOutlined className="medicine-config-drawer__icon" style={{ fontSize: 20, color: '#8B5CF6' }} />
+            <h3 className="medicine-config-drawer__title">Medicine Settings</h3>
+          </div>
+          <Button
+            className="medicine-config-drawer__close-btn"
+            shape="circle"
+            icon={<CloseOutlined />}
+            onClick={closeMedicineSettingsModal}
+            aria-label="Close medicine settings"
+          />
+        </div>
+
+        <p className="medicine-config-drawer__subtitle">Drag the handle to change sequence.</p>
+
+        <div className="medicine-config-drawer__table-body">
+          {(medicineSettingsDraftColumns.length ? medicineSettingsDraftColumns : medicineColumns)
+            .map((col, colIndex) => (
+            <div
+              key={col.id}
+              className={`medicine-config-drawer__row${medicineSettingsDragOver === colIndex ? ' medicine-config-drawer__row--drag-over' : ''}`}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = 'move';
+                handleMedicineSettingsDragStart(colIndex);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                handleMedicineSettingsDragOver(colIndex);
+              }}
+              onDragLeave={() => setMedicineSettingsDragOver(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleMedicineSettingsDrop(colIndex);
+              }}
+              onDragEnd={() => setMedicineSettingsDragOver(null)}
+            >
+              <div className="medicine-config-drawer__param-cell">
+                <svg className="medicine-config-drawer__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="2" cy="2" r="1.5" fill="#94a3b8"/>
+                  <circle cx="6" cy="2" r="1.5" fill="#94a3b8"/>
+                  <circle cx="2" cy="7" r="1.5" fill="#94a3b8"/>
+                  <circle cx="6" cy="7" r="1.5" fill="#94a3b8"/>
+                  <circle cx="2" cy="12" r="1.5" fill="#94a3b8"/>
+                  <circle cx="6" cy="12" r="1.5" fill="#94a3b8"/>
+                </svg>
+                <span>{col.label}</span>
+              </div>
+
+              <div className="medicine-config-drawer__switch-cell">
+                <Switch
+                  checked={col.visible}
+                  onChange={(checked) => updateMedicineDraftColumn(col.id, { visible: checked })}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="medicine-config-drawer__footer">
+          <Button className="medicine-config-drawer__cancel-btn" onClick={closeMedicineSettingsModal}>
+            Cancel
+          </Button>
+          <Button type="primary" className="medicine-config-drawer__save-btn" onClick={saveMedicineSettingsDraft}>
+            Save Configuration
+          </Button>
+        </div>
+      </Drawer>
+      <Drawer
+        open={emrSettingsDrawerOpen}
+        onClose={closeEmrSettingsDrawer}
+        placement="right"
+        width={491}
+        className="emr-settings-drawer"
+        closable={false}
+      >
+        {/* Top Header with Close Button Only */}
+        <div className="emr-settings-drawer__top-header">
+          <div />
+          <Button
+            className="emr-settings-drawer__top-close-btn"
+            shape="circle"
+            icon={<CloseOutlined />}
+            onClick={closeEmrSettingsDrawer}
+            aria-label="Close EMR settings"
+          />
+        </div>
+
+        {/* Hero Banner with SVG Background */}
+        <div className="emr-settings-drawer__hero">
+          <img
+            src="/emr-settings-header.svg"
+            alt="EMR Settings"
+            className="emr-settings-drawer__hero-img"
+          />
+        </div>
+
+        {/* Info Alert */}
+        <div className="emr-settings-drawer__info-banner">
+          Settings are automatically saved as you make changes Your preferences will be applied to all EMR forms fot this practice.
+        </div>
+
+        <div className="emr-settings-drawer__content">
+          {/* Medical History */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--history">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="12" cy="12" r="9" fill="#F3E8FF" stroke="#8B5CF6" strokeWidth="1.5"/>
+                  <path d="M12 7V12L15 15" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M4 12H6" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round"/>
+                  <path d="M18 12H20" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round"/>
+                  <path d="M12 4V6" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Medical History</div>
+                <div className="emr-settings-drawer__card-desc">Display medical history section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('medical_history', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('medical_history', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, medical_history: { ...prev.medical_history, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    medical_history: { show: checked }
+                  }).then(() => message.success('Medical History setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Symptoms */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--symptoms">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="16" height="16" rx="2" fill="#E0F2FE" stroke="#0EA5E9" strokeWidth="1.5"/>
+                  <line x1="8" y1="8" x2="16" y2="8" stroke="#0EA5E9" strokeWidth="1.5"/>
+                  <line x1="8" y1="12" x2="14" y2="12" stroke="#0EA5E9" strokeWidth="1.5"/>
+                  <circle cx="17" cy="16" r="4" fill="#22C55E"/>
+                  <path d="M15.5 16L16.5 17L18.5 15" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Complaint/Symptoms</div>
+                <div className="emr-settings-drawer__card-desc">Display symptoms section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('symptoms', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('symptoms', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, symptoms: { ...prev.symptoms, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    symptoms: { show: checked }
+                  }).then(() => message.success('Symptoms setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Findings */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--findings">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="12" cy="12" r="9" fill="#DBEAFE" stroke="#3B82F6" strokeWidth="1.5"/>
+                  <circle cx="12" cy="12" r="4" fill="#3B82F6"/>
+                  <path d="M12 2V6M12 18V22M2 12H6M18 12H22" stroke="#3B82F6" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Findings</div>
+                <div className="emr-settings-drawer__card-desc">Display clinical findings section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('findings', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('findings', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, findings: { ...prev.findings, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    findings: { show: checked }
+                  }).then(() => message.success('Findings setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Observations */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--observations">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="12" cy="12" r="9" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="1.5"/>
+                  <circle cx="12" cy="12" r="5" fill="#F59E0B"/>
+                  <circle cx="12" cy="12" r="2" fill="white"/>
+                  <path d="M12 5V3M12 21V19M5 12H3M21 12H19" stroke="#F59E0B" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Observations</div>
+                <div className="emr-settings-drawer__card-desc">Display observations subsection in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('observations', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('observations', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, observations: { ...prev.observations, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    observations: { show: checked }
+                  }).then(() => message.success('Observations setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Diagnosis */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--diagnosis">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="6" width="16" height="14" rx="2" fill="#FCE7F3" stroke="#EC4899" strokeWidth="1.5"/>
+                  <line x1="7" y1="10" x2="17" y2="10" stroke="#EC4899" strokeWidth="1.5"/>
+                  <line x1="7" y1="14" x2="13" y2="14" stroke="#EC4899" strokeWidth="1.5"/>
+                  <path d="M16 16L18 18L21 15" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Diagnosis</div>
+                <div className="emr-settings-drawer__card-desc">Display diagnosis section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('diagnosis', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('diagnosis', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, diagnosis: { ...prev.diagnosis, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    diagnosis: { show: checked }
+                  }).then(() => message.success('Diagnosis setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Summary */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--summary">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="16" height="18" rx="2" fill="#F3E8FF" stroke="#8B5CF6" strokeWidth="1.5"/>
+                  <line x1="8" y1="9" x2="16" y2="9" stroke="#8B5CF6" strokeWidth="1.5"/>
+                  <line x1="8" y1="13" x2="14" y2="13" stroke="#8B5CF6" strokeWidth="1.5"/>
+                  <line x1="8" y1="17" x2="12" y2="17" stroke="#8B5CF6" strokeWidth="1.5"/>
+                  <circle cx="17" cy="17" r="3" fill="#22C55E"/>
+                  <path d="M16 17L17 18L18.5 16.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Summary</div>
+                <div className="emr-settings-drawer__card-desc">Display summary section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('summary', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('summary', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, summary: { ...prev.summary, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    summary: { show: checked }
+                  }).then(() => message.success('Summary setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Medicines */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--medicines">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="6" y="3" width="12" height="18" rx="2" fill="#DCFCE7" stroke="#22C55E" strokeWidth="1.5"/>
+                  <line x1="10" y1="8" x2="14" y2="8" stroke="#22C55E" strokeWidth="1.5"/>
+                  <line x1="10" y1="12" x2="14" y2="12" stroke="#22C55E" strokeWidth="1.5"/>
+                  <line x1="10" y1="16" x2="12" y2="16" stroke="#22C55E" strokeWidth="1.5"/>
+                  <path d="M15 3V5C15 6.65685 16.3431 8 18 8H20" stroke="#22C55E" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Medicines</div>
+                <div className="emr-settings-drawer__card-desc">Display medicines section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('medicines', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('medicines', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, medicines: { ...prev.medicines, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    medicines: { show: checked }
+                  }).then(() => message.success('Medicines setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Diagnostics */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--diagnostics">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="12" cy="12" r="8" fill="#E0E7FF" stroke="#6366F1" strokeWidth="1.5"/>
+                  <circle cx="12" cy="12" r="4" fill="#6366F1"/>
+                  <path d="M12 4V2M12 22V20M4 12H2M22 12H20" stroke="#6366F1" strokeWidth="1.5" strokeLinecap="round"/>
+                  <circle cx="12" cy="12" r="2" fill="white"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Diagnostics</div>
+                <div className="emr-settings-drawer__card-desc">Display diagnostics section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('diagnostics', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('diagnostics', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, diagnostics: { ...prev.diagnostics, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    diagnostics: { show: checked }
+                  }).then(() => message.success('Diagnostics setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Next Follow-Up */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--followup">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="5" width="16" height="16" rx="2" fill="#FEF9C3" stroke="#EAB308" strokeWidth="1.5"/>
+                  <path d="M8 11L12 15L16 11" stroke="#EAB308" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <line x1="12" y1="15" x2="12" y2="3" stroke="#EAB308" strokeWidth="1.5"/>
+                  <path d="M16 17H8" stroke="#EAB308" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Next Follow-Up</div>
+                <div className="emr-settings-drawer__card-desc">Display next follow-up section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('next_follow_up', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('next_follow_up', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, next_follow_up: { ...prev.next_follow_up, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    next_follow_up: { show: checked }
+                  }).then(() => message.success('Next Follow-Up setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Advice */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--advice">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="6" width="16" height="14" rx="2" fill="#FED7AA" stroke="#F97316" strokeWidth="1.5"/>
+                  <path d="M8 10H16" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round"/>
+                  <path d="M8 14H12" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round"/>
+                  <circle cx="17" cy="10" r="4" fill="#22C55E"/>
+                  <path d="M15.5 10L16.5 11L18.5 9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Advice</div>
+                <div className="emr-settings-drawer__card-desc">Display advice section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('advice', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('advice', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, advice: { ...prev.advice, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    advice: { show: checked }
+                  }).then(() => message.success('Advice setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Instructions */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--instructions">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="5" y="4" width="14" height="16" rx="2" fill="#E0F2FE" stroke="#0EA5E9" strokeWidth="1.5"/>
+                  <path d="M9 9L11 11L15 7" stroke="#0EA5E9" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M9 14H15" stroke="#0EA5E9" strokeWidth="1.5" strokeLinecap="round"/>
+                  <path d="M9 17H13" stroke="#0EA5E9" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Instructions</div>
+                <div className="emr-settings-drawer__card-desc">Display instructions section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('instructions', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                                checked={getEmrSetting('instructions', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, instructions: { ...prev.instructions, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    instructions: { show: checked }
+                  }).then(() => message.success('Instructions setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Buttons */}
+        <div className="emr-settings-drawer__footer-buttons">
+          <Button className="emr-settings-drawer__cancel-btn" onClick={closeEmrSettingsDrawer}>
+            Cancel
+          </Button>
+          <Button type="primary" className="emr-settings-drawer__save-btn" onClick={closeEmrSettingsDrawer}>
+            Save Configuration
+          </Button>
+        </div>
+      </Drawer>
       <Modal
         open={showDetails}
         title={null}
@@ -10919,7 +11512,7 @@ const handleMedicineSearch = async (searchTerm) => {
         <PaymentModal
           open={paymentModal}
           onClose={() => setPaymentModal(false)}
-          appointment={JSON.parse(sessionStorage.getItem("appointmentDetails")) || location?.state?.appointmentDetails}
+          appointment={safeJsonParse(sessionStorage.getItem("appointmentDetails")) || location?.state?.appointmentDetails}
           successCallBack={() => { }}
         />
       )}

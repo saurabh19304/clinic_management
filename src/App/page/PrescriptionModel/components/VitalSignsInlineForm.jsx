@@ -673,11 +673,11 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
   }, [vitalSign?.creatinine, vitalSign?.age, vitalSign?.gender, isCalculatorVisible]);
 
 
-  const visibleRows = (vitalSettingRows || []).filter(row => row.visible !== false);
-  
+  const visibleRows = (vitalSettingRows || [])
+    .filter(row => row.visible !== false)
+    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
   const visibleCalculators = (calculatorConfigs || []).filter(calc => calc.visible !== false);
-  
 
   const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
 

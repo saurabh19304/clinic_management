@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import PropTypes from "prop-types";
 import { Button } from "antd";
 import { CaretDownOutlined } from "@ant-design/icons";
@@ -59,22 +59,22 @@ const EMRGroupDropdown = ({
     };
   }, [isOpen, triggerRef]);
 
-  const toggleDropdown = () => {
+  const toggleDropdown = useCallback(() => {
     setIsOpen((prev) => !prev);
-  };
+  }, []);
 
-  const handleSelect = (group) => {
+  const handleSelect = useCallback((group) => {
     const isSelected = selectedGroups.includes(group);
     let newSelection;
-    
+
     if (isSelected) {
       newSelection = selectedGroups.filter((g) => g !== group);
     } else {
       newSelection = [...selectedGroups, group];
     }
-    
+
     onGroupChange(newSelection);
-  };
+  }, [selectedGroups, onGroupChange]);
 
   return (
     <div
