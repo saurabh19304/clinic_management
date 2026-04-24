@@ -662,10 +662,7 @@ export default function PatientForm({
                   </Form.Item>
 
                   {/* Visible input for display */}
-                  <div>
-                    <label className='ant-form-item-label'>
-                      <span>Age *</span>
-                    </label>
+                  <Form.Item label='Age *' className='compact-form-item'>
                     <Input
                       style={{ width: '100%' }}
                       size='middle'
@@ -731,13 +728,14 @@ export default function PatientForm({
                         }
                       }}
                     />
+
                     {isAgeFromDob && calculatedAge && (
                       <div className='age-source-indicator'>
                         <CalculatorOutlined className='me-1' />
                         <small>From DOB</small>
                       </div>
                     )}
-                  </div>
+                  </Form.Item>
                 </Col>
 
                 <Col xs={24} sm={12} md={8}>
@@ -1280,9 +1278,13 @@ export default function PatientForm({
         
         .gender-radio-group {
           width: 100%;
+          display: flex;
         }
-        
+              
         .gender-radio-group :global(.ant-radio-button-wrapper) {
+          display: flex;
+          align-items: center;
+          justify-content: center;
           flex: 1;
           text-align: center;
           padding: 0 8px;
