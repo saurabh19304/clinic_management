@@ -5,6 +5,7 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -32,6 +33,7 @@ const EMRFindingsAccordion = forwardRef(({
   onSearchSubmit,
   onSearchSelect,
   searchOptions,
+  searchLoading = false,
   selectedGroup,
   onGroupChange,
   groupOptions,
@@ -267,7 +269,8 @@ const EMRFindingsAccordion = forwardRef(({
             onFocus={() => setShowSuggestions(true)}
             onPressEnter={onSearchSubmit}
             placeholder="Search Findings or enter new one"
-            prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
+            prefix={searchLoading ? <LoadingOutlined style={{ color: '#01549A' }} spin /> : <SearchOutlined style={{ color: '#9ca3af' }} />}
+            disabled={searchLoading}
           />
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && searchValue && (
@@ -301,6 +304,7 @@ EMRFindingsAccordion.propTypes = {
   onSearchSubmit: PropTypes.func,
   onSearchSelect: PropTypes.func,
   searchOptions: PropTypes.array,
+  searchLoading: PropTypes.bool,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,

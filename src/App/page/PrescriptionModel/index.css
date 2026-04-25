@@ -112,7 +112,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 135px;
+  width: 200px;
   height: 58px;
   min-width: 0;
 }
@@ -1823,10 +1823,10 @@
 .emr-chip-default.selected,
 .medical-history-chip-btn.selected,
 .complaints-open-chip.selected {
-  border-color: #01549A;
-  background: #01549A;
-  color: #ffffff;
-  font-weight: 400;
+  border-color: #c3d4ea;
+  background: #e7f2ff;
+  color: #01549a;
+  font-weight: 500;
 }
 
 .findings-open-chip-grid .findings-open-chip-tag.ant-tag.is-selected:hover,
@@ -1834,9 +1834,9 @@
 .emr-chip-default.selected:hover,
 .medical-history-chip-btn.selected:hover,
 .complaints-open-chip.selected:hover {
-  background: #3566d9;
-  border-color: #3566d9;
-  color: #ffffff;
+  background: #d1e4ff;
+  border-color: #93c5fd;
+  color: #01549a;
 }
 
 @media (max-width: 992px) {
@@ -2900,25 +2900,19 @@
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-start;
-  align-content: flex-start;
-  padding: 0;
-  gap: 10px;
-  row-gap: 24px;
+  gap: 16px;
   width: 100%;
-  max-width: 100%;
-  align-self: stretch;
-  box-sizing: border-box;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 .vs-form-grid > .vs-split-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  flex: 0 0 135px;
-  width: 135px;
-  min-width: 135px;
-  max-width: 135px;
+  gap: 8px;
+  flex: 0 0 200px;
+  width: 200px;
+  min-width: 200px;
+  max-width: 200px;
   box-sizing: border-box;
   position: relative;
 }
@@ -2933,39 +2927,39 @@
 
 
 .vs-form-grid > .vs-split-field--bp {
-  flex: 0 1 224px;
-  min-width: 224px;
-  max-width: 224px;
+  flex: 0 1 320px;
+  min-width: 320px;
+  max-width: 320px;
 }
 
 @media (max-width: 1200px) {
   .vs-form-grid > .vs-split-field {
-    flex: 0 0 calc((100% - 20px) / 3);
-    width: calc((100% - 20px) / 3);
-    min-width: calc((100% - 20px) / 3);
-    max-width: calc((100% - 20px) / 3);
+    flex: 0 0 calc((100% - 32px) / 3);
+    width: calc((100% - 32px) / 3);
+    min-width: calc((100% - 32px) / 3);
+    max-width: calc((100% - 32px) / 3);
   }
   
   .vs-form-grid > .vs-split-field--bp {
-    flex: 0 0 calc((100% - 10px) / 2);
-    width: calc((100% - 10px) / 2);
-    min-width: calc((100% - 10px) / 2);
-    max-width: calc((100% - 10px) / 2);
+    flex: 0 0 calc((100% - 16px) / 2);
+    width: calc((100% - 16px) / 2);
+    min-width: 280px;
+    max-width: 100%;
   }
 }
 
 @media (max-width: 768px) {
   .vs-form-grid > .vs-split-field {
-    flex: 0 0 calc((100% - 10px) / 2);
-    width: calc((100% - 10px) / 2);
-    min-width: calc((100% - 10px) / 2);
-    max-width: calc((100% - 10px) / 2);
+    flex: 0 0 calc((100% - 16px) / 2);
+    width: calc((100% - 16px) / 2);
+    min-width: calc((100% - 16px) / 2);
+    max-width: calc((100% - 16px) / 2);
   }
   
   .vs-form-grid > .vs-split-field--bp {
     flex: 0 0 100%;
     width: 100%;
-    min-width: 100%;
+    min-width: 280px;
     max-width: 100%;
   }
 }
@@ -2981,17 +2975,18 @@
 
 .vs-split-field__label {
   font-family: 'Roboto', sans-serif;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 400;
   color: #0f172a;
   width: 100%;
-  height: 14px;
-  line-height: 14px;
+  height: 18px;
+  line-height: 18px;
   letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
+  cursor: help;
   padding-left: 10px;
   box-sizing: border-box;
 }
@@ -3002,13 +2997,13 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 10px;
+  padding: 6px 10px;
   gap: 8px;
   isolation: isolate;
   width: 100%;
   min-width: 0;
-  min-height: 34px;
-  height: 34px;
+  min-height: 42px;
+  height: 42px;
   border: 1px solid #bfdbfe;
   border-radius: 10px;
   background: #ffffff;
@@ -3037,9 +3032,9 @@
 }
 
 .vs-value-unit--wide {
-  height: 34px;
-  min-height: 34px;
-  padding: 2px 6px;
+  height: 42px;
+  min-height: 42px;
+  padding: 6px 6px;
   display: flex;
   align-items: center;
 }
@@ -3057,53 +3052,26 @@
   box-shadow: none !important;
 }
 
-/* Select fields in vital signs - full width */
-.vs-select-full {
-  flex: 1 1 0;
-  min-width: 0;
-  width: 100%;
-}
-
-.vs-select-full .ant-select-selector {
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  height: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-}
-
-.vs-select-full .ant-select-selection-item {
-  color: #64748b !important;
-  font-size: 14px !important;
-  line-height: 1 !important;
-}
-
-.vs-select-full .ant-select-arrow {
-  right: 0;
-}
-
 .vs-value-unit__value .ant-input-number-input-wrap {
   height: 100%;
 }
 
 .vs-value-unit__value .ant-input-number-input {
-  height: 14px !important;
-  padding: 0 4px !important;
+  height: 24px !important;
+  padding: 2px 6px !important;
   margin: auto 0 !important;
   font-family: "Roboto", sans-serif;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 16px;
   color: #64748B;
   text-align: left;
-  line-height: 14px !important;
+  line-height: 20px !important;
   letter-spacing: -0.02em;
 }
 
 .vs-split-field .vs-value-unit {
   align-items: center;
-  padding: 0 10px;
+  padding: 6px 10px;
 }
 
 .vs-split-field .vs-value-unit__value.ant-input-number {
@@ -3118,17 +3086,19 @@
 }
 
 .vs-split-field .vs-value-unit__value .ant-input-number-input {
-  height: 14px !important;
-  line-height: 14px !important;
+  height: 24px !important;
+  line-height: 20px !important;
   color: #64748B;
-  padding: 0 !important;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 2px 6px !important;
   text-align: left;
 }
 
 .vs-split-field .vs-value-unit__unit.ant-select {
   min-width: 45px;
   width: auto;
-  height: 22px;
+  height: 28px;
   background: #F2F4F9;
   border-radius: 2px;
   border: none;
@@ -3168,15 +3138,17 @@
 .vs-split-field .vs-value-unit__unit--text {
   min-width: 45px;
   width: auto;
-  height: 20px;
+  height: 24px;
+  padding: 0 8px;
+  background: #F1F5F9;
   border-radius: 2px;
-  background: #F2F4F9;
-  border: 1px solid #BFDBFE;
-  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 400;
+  color: #64748B;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  align-self: center;
   line-height: 1;
   align-self: center;
 }
@@ -3185,37 +3157,42 @@
   justify-content: flex-start;
   align-items: center;
   gap: 6px;
-  padding: 10px 8px 10px 10px;
+  padding: 6px 8px;
   border: 1px solid #BFDBFE;
 }
 
 .vs-split-field--bp .vs-value-unit__value .ant-input-number-input {
-  height: 30px !important;
-  line-height: 30px !important;
-  padding-left: 0 !important;
+  height: 24px !important;
+  line-height: 20px !important;
+  padding: 2px 4px !important;
+  text-align: center !important;
 }
 
 .vs-split-field--bp .vs-value-unit__unit.ant-select {
-  min-width: 32px;
+  min-width: 55px;
   width: auto;
   margin-right: 0;
 }
 
+.vs-split-field--bp .vs-value-unit__unit.ant-select.bp-position-select {
+  min-width: 60px;
+}
+
 .vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-selector {
-  height: 24px !important;
-  min-height: 24px !important;
-  padding: 0 4px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 6px !important;
 }
 
 .vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-selection-item {
-  line-height: 16px !important;
-  font-size: 10px;
+  line-height: 20px !important;
+  font-size: 16px;
   padding-right: 10px !important;
 }
 
 .vs-split-field--bp .vs-value-unit__unit.ant-select .ant-select-arrow {
-  right: 2px;
-  font-size: 10px;
+  right: 4px;
+  font-size: 12px;
   transition: transform 0.2s ease;
   pointer-events: auto !important;
   z-index: 1;
@@ -3276,9 +3253,10 @@
 }
 
 .vs-value-unit__unit.ant-select .ant-select-selection-item {
-  font-size: 12px;
+  font-size: 16px;
+  font-weight: 400;
   color: #64748b !important;
-  line-height: 18px !important;
+  line-height: 20px !important;
   padding-inline-end: 18px !important;
 }
 
@@ -3292,11 +3270,11 @@
   gap: 10px;
   width: auto;
   min-width: 50px;
-  height: 22px;
+  height: 28px;
   flex: none;
   flex-grow: 0;
   font-family: "Roboto", sans-serif;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 400;
   color: #64748b;
   background: #f2f4f9;
@@ -3313,27 +3291,27 @@
 
 .vs-bp-slash {
   flex: 0 0 auto;
-  padding: 0 2px;
+  padding: 0 4px;
   display: flex;
   align-items: center;
   color: #64748b;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .vs-split-field--bp .vs-value-unit--wide .vs-value-unit__value {
-  flex: 1 1 35px;
-  min-width: 25px;
-  max-width: 45px;
+  flex: 1 1 60px;
+  min-width: 55px;
+  max-width: 80px;
 }
 
 .vs-value-unit--wide .vs-value-unit__value {
-  flex: 1 1 80px;
+  flex: 1 1 100px;
 }
 
 .vs-value-unit--wide .vs-value-unit__value .ant-input-number-input {
   height: 24px !important;
-  line-height: 24px !important;
+  line-height: 20px !important;
 }
 
 .vs-value-unit--wide .vs-value-unit__unit.ant-select .ant-select-selector {
@@ -3364,14 +3342,13 @@
 
 .vs-unit-dropdown .ant-select-selection-item {
   color: #01549A !important;
-  font-weight: 500 !important;
-  font-size: 14px !important;
+  font-weight: 400 !important;
+  font-size: 16px !important;
 }
 
 .vs-unit-dropdown .ant-select-arrow {
   color: #01549A !important;
 }
-
 
 .vs-unit-dropdown-menu {
   border: 2px solid #8b5cf6 !important;
@@ -3383,7 +3360,7 @@
 .vs-unit-dropdown-menu .ant-select-item {
   border-radius: 6px !important;
   padding: 8px 16px !important;
-  font-size: 14px !important;
+  font-size: 16px !important;
   color: #374151 !important;
 }
 
@@ -3407,17 +3384,17 @@
 }
 
 .vs-calc-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 400;
   color: #0f172a;
   margin: 0;
 }
 
 .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
-  flex: 0 0 135px;
-  width: 135px;
-  min-width: 135px;
-  max-width: 135px;
+  flex: 0 0 200px;
+  width: 200px;
+  min-width: 200px;
+  max-width: 200px;
 }
 
 .vs-form-grid.vs-form-grid--r3 .vs-value-unit {
@@ -3426,19 +3403,19 @@
 
 @media (max-width: 1200px) {
   .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
-    flex: 0 0 calc((100% - 20px) / 3);
-    width: calc((100% - 20px) / 3);
-    min-width: calc((100% - 20px) / 3);
-    max-width: calc((100% - 20px) / 3);
+    flex: 0 0 calc((100% - 32px) / 3);
+    width: calc((100% - 32px) / 3);
+    min-width: calc((100% - 32px) / 3);
+    max-width: calc((100% - 32px) / 3);
   }
 }
 
 @media (max-width: 768px) {
   .vs-form-grid.vs-form-grid--r3 > .vs-split-field {
-    flex: 0 0 calc((100% - 10px) / 2);
-    width: calc((100% - 10px) / 2);
-    min-width: calc((100% - 10px) / 2);
-    max-width: calc((100% - 10px) / 2);
+    flex: 0 0 calc((100% - 16px) / 2);
+    width: calc((100% - 16px) / 2);
+    min-width: calc((100% - 16px) / 2);
+    max-width: calc((100% - 16px) / 2);
   }
 }
 
@@ -3453,14 +3430,14 @@
 
 .vs-date-picker.ant-picker {
   width: 100%;
-  height: 40px;
+  height: 42px;
   border-radius: 10px;
   border: 1px solid #bfdbfe;
   background: #fff;
 }
 
 .vs-date-picker .ant-picker-input > input {
-  font-size: 14px;
+  font-size: 16px;
   color: #0f172a;
 }
 
@@ -3474,10 +3451,10 @@
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  padding: 10px;
+  padding: 6px 10px;
   gap: 10px;
   width: 100%;
-  height: 34px;
+  height: 42px;
   background: #ffffff;
   border: 1px solid #bfdbfe;
   border-radius: 10px;
@@ -3488,7 +3465,7 @@
 }
 
 .vs-date-picker-inline.ant-picker .ant-picker-input > input {
-  font-size: 14px;
+  font-size: 16px;
   color: #64748b;
   text-align: center;
 }
@@ -7653,14 +7630,15 @@
 
 .vs-value-unit__value input {
   color: #64748B !important;
-  font-weight: 500 !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
 }
 
 
 .vs-value-unit__unit .ant-select-selection-item {
   color: #64748B !important;
-  font-weight: 500 !important;
-  font-size: 10px !important;
+  font-weight: 400 !important;
+  font-size: 16px !important;
   padding-right: 10px !important;
   line-height: 20px !important;
 }
@@ -7688,14 +7666,15 @@
 
 .vs-value-unit__value input {
   color: #64748B !important;
-  font-weight: 500 !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
 }
 
 
 .vs-value-unit__unit .ant-select-selection-item {
   color: #64748B !important;
-  font-weight: 500 !important;
-  font-size: 10px !important;
+  font-weight: 400 !important;
+  font-size: 16px !important;
   padding-right: 10px !important;
   line-height: 20px !important;
 }
@@ -7704,6 +7683,25 @@
 .vs-split-field input:not(:placeholder-shown) {
   opacity: 1 !important;
   visibility: visible !important;
+}
+
+/* Fix notification/message overlapping */
+.ant-message {
+  z-index: 9999 !important;
+}
+
+.ant-notification {
+  z-index: 9999 !important;
+}
+
+.ant-message-notice {
+  margin-bottom: 8px !important;
+}
+
+/* Prevent multiple message stacking */
+.ant-message-notice-content {
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
 }
 
 /* --- Left Vertical Timeline for EMR Accordions --- */

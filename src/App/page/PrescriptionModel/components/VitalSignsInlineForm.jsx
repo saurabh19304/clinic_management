@@ -75,7 +75,7 @@ function validateVital(fieldId, value, unit) {
 function SplitField({ label, children, className = "" }) {
   return (
     <div className={`vs-split-field ${className}`}>
-      {label ? <div className="vs-split-field__label">{label}</div> : null}
+      {label ? <div className="vs-split-field__label" title={label}>{label}</div> : null}
       {children}
     </div>
   );
@@ -140,7 +140,7 @@ function ValueUnitSplit({
           onChange={onUnitChange}
           popupMatchSelectWidth={false}
           dropdownClassName={unitDropdownClassName ? 'vs-unit-dropdown-menu' : ''}
-          suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
+          suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
         >
           {unitOptions.map((o) =>
             typeof o === "string" ? (
@@ -257,7 +257,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               value={d("bp_unit") || row.unit}
               onChange={(v) => patch({ bp_unit: v })}
               popupMatchSelectWidth={false}
-              suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
+              suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
             >
               {row.unitOptions?.map(opt => (
                 <Select.Option key={opt} value={opt}>{opt}</Select.Option>
@@ -269,7 +269,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               value={d("bp_position") || row.mode}
               onChange={(v) => patch({ bp_position: v })}
               popupMatchSelectWidth={false}
-              suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
+              suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
             >
               {row.modeOptions?.map(opt => (
                 <Select.Option key={opt} value={opt}>{opt}</Select.Option>
@@ -394,7 +394,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             placeholder={`Select ${row.label}`}
             disabled={readOnly}
             popupMatchSelectWidth={false}
-            suffixIcon={<CaretDownOutlined style={{ fontSize: '10px', color: '#64748B' }} />}
+            suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
           >
             {row.selectOptions.map(opt => (
               <Select.Option key={opt.value} value={opt.value}>{opt.label}</Select.Option>

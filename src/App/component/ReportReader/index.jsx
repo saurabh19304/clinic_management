@@ -4,12 +4,14 @@ import {
   FileTextOutlined,
   InfoCircleOutlined,
   ThunderboltOutlined,
-  CameraOutlined,
+  UploadOutlined,
   CloseOutlined,
   CheckCircleOutlined,
   EditOutlined,
   ScanOutlined,
   FileImageOutlined,
+  FileWordOutlined,
+  FileOutlined,
 } from '@ant-design/icons';
 import axios from 'axios';
 
@@ -95,17 +97,17 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
   const [loading, setLoading] = useState(false);
   const [parsedCount, setParsedCount] = useState(null);
   
-  // Image upload states
+  // File upload states
   const [activeTab, setActiveTab] = useState('text');
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
-  const [extractedData, setExtractedData] = useState(null);
+  const [uploadedFile, setUploadedFile] = useState(null);   // the raw File object
+  const [filePreview, setFilePreview] = useState(null);     // data URL for preview
   const [verificationModalVisible, setVerificationModalVisible] = useState(false);
   const [editableData, setEditableData] = useState([]);
   const [saving, setSaving] = useState(false);
-  
+
   const fileInputRef = useRef(null);
   const isMountedRef = useRef(true);
+  const fileReaderRef = useRef(null);
 
   // Text parsing (existing functionality)
   const handleParse = useCallback(async () => {
@@ -162,42 +164,81 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
     }
   }, [text, onParsed]);
 
-  // Image handling
-  const handleImageSelect = useCallback((file) => {
-    if (!file) return;
-    
-    const isImage = file.type.startsWith('image/');
-    if (!isImage) {
-      message.error('Please upload an image file (JPG, PNG, etc.)');
-      return false;
-    }
-    
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    if (file.size > maxSize) {
-      message.error('Image size should not exceed 10MB');
-      return false;
-    }
-    
-    setImageFile(file);
-    const reader = new FileReader();
-    reader.onload = (e) => setImagePreview(e.target.result);
-    reader.readAsDataURL(file);
-    return false; // Prevent default upload behavior
+  // Supported file types for upload
+  const ALLOWED_TYPES = [
+    'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ];
+
+  // Fallback MIME type detection for unreliable file.type (especially on Windows)
+  const getFileType = useCallback((file) => {
+    if (file.type) return file.type;
+    const ext = file.name.split('.').pop().toLowerCase();
+    const mimeTypes = {
+      'jpg': 'image/jpeg',
+      'jpeg': 'image/jpeg',
+      'png': 'image/png',
+      'webp': 'image/webp',
+      'gif': 'image/gif',
+      'bmp': 'image/bmp',
+      'pdf': 'application/pdf',
+      'doc': 'application/msword',
+      'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    };
+    return mimeTypes[ext] || '';
   }, []);
 
-  const clearImage = useCallback(() => {
-    setImageFile(null);
-    setImagePreview(null);
-    setExtractedData(null);
+  // File selection handler — supports images, PDF, Word docs
+  const handleFileSelect = useCallback((file) => {
+    if (!file) return false;
+
+    const fileType = getFileType(file);
+
+    // Check file type first (before size) for better UX
+    if (!ALLOWED_TYPES.includes(fileType)) {
+      message.error('Unsupported file type. Please upload an image (JPG, PNG, WEBP), PDF, or Word document (.doc/.docx).');
+      return false;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10 MB
+    if (file.size > maxSize) {
+      message.error('File size should not exceed 10 MB.');
+      return false;
+    }
+
+    setUploadedFile(file);
+    // Generate data URL for preview (works for images AND PDFs natively in the browser)
+    const reader = new FileReader();
+    fileReaderRef.current = reader;
+    reader.onload = (e) => {
+      if (isMountedRef.current) {
+        setFilePreview(e.target.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    return false; // Prevent Ant Design's default upload behaviour
+  }, [getFileType]);
+
+  const clearFile = useCallback(() => {
+    // Abort any in-progress FileReader to prevent memory leaks
+    if (fileReaderRef.current && fileReaderRef.current.readyState === FileReader.LOADING) {
+      fileReaderRef.current.abort();
+    }
+    fileReaderRef.current = null;
+
+    setUploadedFile(null);
+    setFilePreview(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = null;
     }
   }, []);
 
-  // Extract from image using new endpoint
+  // Extract from uploaded file using AI endpoint
   const handleExtractFromImage = useCallback(async () => {
-    if (!imageFile) {
-      message.warning('Please upload a lab report image first.');
+    if (!uploadedFile) {
+      message.warning('Please upload a lab report file first.');
       return;
     }
     
@@ -206,19 +247,54 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
       return;
     }
 
+    const fileType = getFileType(uploadedFile);
+
+    // Only image files are supported for AI extraction (not PDF/Word)
+    if (!fileType.startsWith('image/')) {
+      message.error('AI extraction only supports image files (JPG, PNG). Please use the "Text Input" tab for PDF or Word documents.');
+      return;
+    }
+
+    // Check file size - limit to 5MB for API
+    const maxApiSize = 5 * 1024 * 1024; // 5 MB
+    if (uploadedFile.size > maxApiSize) {
+      message.warning('Image is too large. Please upload an image under 5MB for better processing.');
+      return;
+    }
+
     setLoading(true);
     
     try {
-      // Convert file to base64 with proper prefix
-      const base64 = await new Promise((resolve, reject) => {
+      // Convert file to base64 — strip the data URL prefix so backend gets raw base64
+      const { rawBase64, mimeType } = await new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
+        reader.onload = () => {
+          const dataUrl = reader.result; // e.g. "data:image/jpeg;base64,/9j/..."
+          const commaIdx = dataUrl.indexOf(',');
+          if (commaIdx === -1) {
+            reject(new Error('Unexpected FileReader output format.'));
+            return;
+          }
+          // Extract MIME type from "data:<mimeType>;base64"
+          const meta = dataUrl.substring(5, commaIdx);      // "image/jpeg;base64"
+          const mime = meta.split(';')[0];                  // "image/jpeg"
+          const raw  = dataUrl.substring(commaIdx + 1);     // raw base64 string
+          resolve({ rawBase64: raw, mimeType: mime });
+        };
         reader.onerror = () => reject(new Error('Failed to read image file. Please try a different image.'));
-        reader.readAsDataURL(imageFile);
+        reader.readAsDataURL(uploadedFile);
+      });
+
+      console.log('Sending extraction request:', {
+        patientId,
+        mimeType,
+        base64Length: rawBase64?.length,
+        fileSize: uploadedFile.size
       });
 
       const res = await axios.post(`/apiV1/patient/${patientId}/extract-report-investigations/`, {
-        image_base64: base64,
+        image_base64: rawBase64,
+        image_type: mimeType,   // e.g. "image/jpeg" — helps backend reconstruct the image
       });
 
       if (!res?.data || !Array.isArray(res.data)) {
@@ -236,16 +312,22 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
       }));
 
       if (isMountedRef.current) {
-        setExtractedData(extracted);
         setEditableData(extracted);
         setVerificationModalVisible(true);
         message.success(`Extracted ${extracted.length} parameters from image.`);
       }
     } catch (err) {
       console.error('Image extraction error:', err);
+      // Log full server response to help diagnose backend 500s
+      if (err?.response) {
+        console.error('Server response status:', err.response.status);
+        console.error('Server response data:', err.response.data);
+      }
       const errMsg =
         err?.response?.data?.detail ||
         err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        (err?.response?.status === 500 ? 'Server error while processing the image. Please try a different image or use text input.' : null) ||
         err?.message ||
         'Failed to extract data from image. Please try again or use text input.';
       if (isMountedRef.current) {
@@ -256,7 +338,7 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
         setLoading(false);
       }
     }
-  }, [imageFile, patientId]);
+  }, [uploadedFile, patientId]);
 
   // Handle verification modal edits
   const handleEditExtraction = useCallback((id, field, value) => {
@@ -272,8 +354,15 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
       return;
     }
 
+    // Validate required fields before saving
+    const invalidItems = editableData.filter(item => !item.parameter?.trim() || !item.result?.trim());
+    if (invalidItems.length > 0) {
+      message.error(`Please fill in parameter name and result value for all items. ${invalidItems.length} item(s) missing required fields.`);
+      return;
+    }
+
     setSaving(true);
-    
+
     try {
       const payload = {
         investigations: editableData.map(item => ({
@@ -301,7 +390,7 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
         onSaveToInvestigations(editableData);
       }
       
-      clearImage();
+      clearFile();
     } catch (err) {
       console.error('Save extractions error:', err);
       const errMsg =
@@ -317,7 +406,7 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
         setSaving(false);
       }
     }
-  }, [editableData, patientId, onSaveToInvestigations, clearImage]);
+  }, [editableData, patientId, onSaveToInvestigations, clearFile]);
 
   // Add to investigation table without saving to backend (for draft/preview)
   const handleAddToInvestigations = useCallback(() => {
@@ -328,14 +417,14 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
       setVerificationModalVisible(false);
       message.success('Added to investigation table!');
     }
-    clearImage();
-  }, [editableData, onSaveToInvestigations, clearImage]);
+    clearFile();
+  }, [editableData, onSaveToInvestigations, clearFile]);
 
   const handleClear = useCallback(() => {
     setText('');
     setParsedCount(null);
-    clearImage();
-  }, [clearImage]);
+    clearFile();
+  }, [clearFile]);
 
   const handleKeyDown = useCallback(
     (e) => {
@@ -368,12 +457,8 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
   useEffect(() => {
     return () => {
       isMountedRef.current = false;
-      // Clear image preview to free memory
-      if (imagePreview) {
-        setImagePreview(null);
-      }
     };
-  }, [imagePreview]);
+  }, []);
 
   return (
     <div style={styles.wrapper}>
@@ -452,16 +537,17 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
             key: 'image',
             label: (
               <span>
-                <CameraOutlined style={{ marginRight: 6 }} />
-                Upload Image
+                <UploadOutlined style={{ marginRight: 6 }} />
+                Upload File
               </span>
             ),
             children: (
               <>
-                {!imagePreview ? (
+                {!filePreview ? (
+                  /* ── Drop zone ── */
                   <Upload.Dragger
-                    accept="image/*"
-                    beforeUpload={handleImageSelect}
+                    accept="image/*,.pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    beforeUpload={handleFileSelect}
                     showUploadList={false}
                     customRequest={() => {}}
                     style={styles.uploadArea}
@@ -470,41 +556,83 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
                     <p className="ant-upload-drag-icon">
                       <FileImageOutlined style={{ fontSize: 32, color: '#52c41a' }} />
                     </p>
-                    <p className="ant-upload-text">Click or drag lab report image to upload</p>
+                    <p className="ant-upload-text">Click or drag lab report to upload</p>
                     <p className="ant-upload-hint">
-                      Supports JPG, PNG, WEBP. Max 10MB.
+                      Supports JPG, PNG, WEBP, PDF, DOC, DOCX — Max 10 MB
                     </p>
                   </Upload.Dragger>
                 ) : (
+                  /* ── Preview area — adapts to file type ── */
                   <div style={styles.imagePreviewContainer}>
-                    <Badge
-                      count={
-                        <Button
-                          size="small"
-                          icon={<CloseOutlined />}
-                          onClick={clearImage}
-                          shape="circle"
-                          danger
-                          style={{ background: COLORS.error, color: COLORS.background, border: 'none' }}
-                        />
-                      }
-                    >
+                    {/* Close button */}
+                    <Button
+                      size="small"
+                      icon={<CloseOutlined />}
+                      onClick={clearFile}
+                      shape="circle"
+                      danger
+                      style={styles.previewCloseBtn}
+                    />
+
+                    {uploadedFile?.type?.startsWith('image/') && (
+                      /* Image preview */
                       <Image
-                        src={imagePreview}
+                        src={filePreview}
                         alt="Lab report preview"
                         style={styles.imagePreview}
                         preview={true}
                       />
-                    </Badge>
+                    )}
+
+                    {uploadedFile?.type === 'application/pdf' && (
+                      /* PDF inline preview */
+                      <iframe
+                        src={filePreview}
+                        title="PDF Preview"
+                        style={styles.pdfPreview}
+                      />
+                    )}
+
+                    {(uploadedFile?.type === 'application/msword' ||
+                      uploadedFile?.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') && (
+                      /* Word doc — browser can't render; show file card */
+                      <div style={styles.fileCard}>
+                        <FileWordOutlined style={styles.fileCardIcon} />
+                        <div style={styles.fileCardInfo}>
+                          <span style={styles.fileCardName}>{uploadedFile.name}</span>
+                          <span style={styles.fileCardMeta}>
+                            {(uploadedFile.size / 1024).toFixed(1)} KB · Word Document
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Fallback for any other allowed type */}
+                    {uploadedFile &&
+                      !uploadedFile.type.startsWith('image/') &&
+                      uploadedFile.type !== 'application/pdf' &&
+                      uploadedFile.type !== 'application/msword' &&
+                      uploadedFile.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' && (
+                      <div style={styles.fileCard}>
+                        <FileOutlined style={styles.fileCardIcon} />
+                        <div style={styles.fileCardInfo}>
+                          <span style={styles.fileCardName}>{uploadedFile.name}</span>
+                          <span style={styles.fileCardMeta}>
+                            {(uploadedFile.size / 1024).toFixed(1)} KB
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
+
                 <div style={{ ...styles.footer, marginTop: 12 }}>
                   <span style={styles.hint}>
-                    {imageFile ? imageFile.name : 'No image selected'}
+                    {uploadedFile ? uploadedFile.name : 'No file selected'}
                   </span>
                   <div style={styles.btnGroup}>
-                    {imageFile && !loading && (
-                      <Button size='small' onClick={clearImage} style={styles.clearBtn}>
+                    {uploadedFile && !loading && (
+                      <Button size='small' onClick={clearFile} style={styles.clearBtn}>
                         Clear
                       </Button>
                     )}
@@ -512,7 +640,7 @@ const ReportReader = ({ onParsed, patientId, onSaveToInvestigations }) => {
                       type='primary'
                       icon={loading ? <Spin size='small' /> : <ScanOutlined />}
                       onClick={handleExtractFromImage}
-                      disabled={!imageFile || loading}
+                      disabled={!uploadedFile || loading}
                       style={styles.parseBtn}
                     >
                       {loading ? 'Extracting…' : 'Extract Values'}
@@ -810,7 +938,7 @@ const styles = {
     fontWeight: 500,
     width: '100%',
   },
-  // Image upload styles
+  // File upload styles
   uploadArea: {
     background: COLORS.backgroundLight,
     border: `2px dashed ${COLORS.border}`,
@@ -819,24 +947,79 @@ const styles = {
     width: '100%',
   },
   imagePreviewContainer: {
+    position: 'relative',
     display: 'flex',
-    justifyContent: 'center',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 10,
     padding: '12px',
     background: COLORS.backgroundAlt,
     borderRadius: '10px',
     border: `1px dashed ${COLORS.border}`,
     width: '100%',
   },
+  // Close button sits at top-right of the preview container
+  previewCloseBtn: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    background: COLORS.error,
+    color: COLORS.background,
+    border: 'none',
+    zIndex: 1,
+  },
+  // Image preview
   imagePreview: {
     maxHeight: 200,
     maxWidth: '100%',
     objectFit: 'contain',
     borderRadius: '10px',
   },
-  // Tabs styling
-  tabsContainer: {
+  // PDF iframe preview
+  pdfPreview: {
+    width: '100%',
+    height: 280,
+    border: 'none',
+    borderRadius: '10px',
+  },
+  // File card for Word / unsupported-but-allowed types
+  fileCard: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: '12px 16px',
+    background: COLORS.background,
+    border: `1px solid ${COLORS.border}`,
+    borderRadius: '10px',
     width: '100%',
   },
+  fileCardIcon: {
+    fontSize: 32,
+    color: '#2B579A', // Word blue
+  },
+  fileCardInfo: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4,
+    overflow: 'hidden',
+  },
+  fileCardName: {
+    fontSize: '14px',
+    fontWeight: 600,
+    color: COLORS.textPrimary,
+    fontFamily: 'Inter, sans-serif',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    maxWidth: '260px',
+  },
+  fileCardMeta: {
+    fontSize: '12px',
+    color: COLORS.textSecondary,
+    fontFamily: 'Roboto, sans-serif',
+  },
+
   // Modal styles
   modalOverlay: {
     position: 'fixed',

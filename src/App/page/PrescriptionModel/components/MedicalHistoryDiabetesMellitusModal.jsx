@@ -54,7 +54,7 @@ const MedicalHistoryDiabetesMellitusModal = ({
       closable={false}
       width={460}
       centered
-      destroyOnHidden
+      destroyOnClose
       maskClosable={false}
       className="mh-t2dm-modal"
       styles={{

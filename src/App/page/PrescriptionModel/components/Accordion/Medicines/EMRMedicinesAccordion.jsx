@@ -7,6 +7,7 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Select, AutoComplete } from "antd";
+
 import {
   LinkOutlined,
   FileTextOutlined,
@@ -20,6 +21,10 @@ import {
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
+
+// Robust ID generator to avoid key collisions
+let idCounter = 0;
+const generateId = () => `${Date.now()}-${++idCounter}`;
 
 const EMRMedicinesAccordion = forwardRef(({
   isOpen,
@@ -160,7 +165,7 @@ const EMRMedicinesAccordion = forwardRef(({
         {}
         <div className="medicines-table-body">
           {medicines?.map((medicine, index) => (
-            <div key={medicine.id || medicine._tempId || `med-${medicine.name || 'empty'}-${index}`} className="medicines-row">
+            <div key={medicine.id || medicine._tempId || generateId()} className="medicines-row">
               <div className="medicines-td medicines-td-drag">
                 <HolderOutlined className="medicines-drag-handle" />
               </div>

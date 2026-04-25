@@ -86,7 +86,7 @@ const MedicalHistoryHypertensionModal = ({
       closable={false}
       width={520}
       centered
-      destroyOnHidden
+      destroyOnClose
       maskClosable={false}
       className="mh-t2dm-modal"
       styles={{

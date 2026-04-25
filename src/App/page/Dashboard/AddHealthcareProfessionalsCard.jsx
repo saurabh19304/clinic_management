@@ -850,7 +850,7 @@ const AddHealthcareProfessionalsCard = ({
         okButtonProps={{ danger: true, loading }}
         onOk={handleRejectConfirmation}
         onCancel={closeRejectModal}
-        destroyOnHidden
+        destroyOnClose
       >
         <Space direction='vertical' size='middle' style={{ width: '100%' }}>
           <Text>
