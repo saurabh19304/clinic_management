@@ -1,6 +1,6 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, DatePicker } from "antd";
+import { Button, Input, DatePicker, AutoComplete } from "antd";
 import dayjs from "dayjs";
 import {
   HistoryOutlined,
@@ -22,6 +22,8 @@ const EMRInvestigationAccordion = forwardRef(({
   searchValue,
   onSearchChange,
   onSearchSubmit,
+  onSearchSelect,
+  searchOptions,
   onPastInvestigations,
   onCreateGroup,
   selectedGroup,
@@ -67,35 +69,20 @@ const EMRInvestigationAccordion = forwardRef(({
     </Button>
   ) : null;
 
-  const collapsedContent = hasInvestigations ? (
-    <div className="investigation-collapsed-content">
-      <div className="investigation-collapsed-rows">
-        {investigations
-          ?.filter(inv => inv.parameter?.trim())
-          ?.map((inv, index) => {
-            let date = '';
-            if (inv.date) {
-              try {
-                const parsedDate = new Date(inv.date);
-                if (!isNaN(parsedDate.getTime())) {
-                  date = parsedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-                }
-              } catch (_) { date = ''; }
-            }
-            const resultParts = [inv.result?.trim(), inv.unit?.trim()].filter(Boolean).join(' ');
-            return (
-              <div key={inv.id || index} className="investigation-collapsed-row">
-                <span className="investigation-collapsed-label">{inv.parameter}</span>
-                {resultParts && (
-                  <span className="investigation-collapsed-value"> : {resultParts}</span>
-                )}
-                {date && (
-                  <span className="investigation-collapsed-date"> ({date})</span>
-                )}
-              </div>
-            );
-          })}
-      </div>
+  const filteredInvestigations = investigations?.filter(inv => inv.parameter?.trim()) || [];
+
+  const collapsedContent = filteredInvestigations.length > 0 ? (
+    <div className="investigation-collapsed-summary">
+      {filteredInvestigations.slice(0, 3).map((inv, i) => (
+        <span key={inv.id || i} className="investigation-summary-pill">
+          {inv.parameter}
+        </span>
+      ))}
+      {filteredInvestigations.length > 3 && (
+        <span className="investigation-summary-more">
+          +{filteredInvestigations.length - 3} more
+        </span>
+      )}
     </div>
   ) : null;
 
@@ -122,53 +109,49 @@ const EMRInvestigationAccordion = forwardRef(({
       collapsedContent={collapsedContent}
     >
       <div className="investigation-open-panel">
-        {/* ── Table ── */}
-        <div className="investigation-table-wrap">
-          {/* Header row */}
-          <div className="investigation-table-header">
-            {/* drag placeholder */}
-            <div className="investigation-col-header col-drag" />
-            <div className="investigation-col-header">Type</div>
-            <div className="investigation-col-header">Ref. Range</div>
-            <div className="investigation-col-header">Unit</div>
-            <div className="investigation-col-header">Result Today</div>
-            {/* Past date with inline DatePicker */}
-            <div className="investigation-col-header" style={{ padding: '0 10px' }}>
-              <DatePicker
-                value={selectedPastDate}
-                onChange={(date) => setSelectedPastDate(date)}
-                format="DD MMM YYYY"
-                bordered={false}
-                suffixIcon={<CalendarOutlined style={{ color: '#fff', fontSize: '15px' }} />}
-                allowClear={false}
-                className="investigation-datepicker-custom"
-                popupClassName="investigation-datepicker-popup"
-              />
-            </div>
-            {/* Add row button */}
-            <div className="investigation-col-header" style={{ justifyContent: 'center' }}>
-              <button
-                className="investigation-header-add-btn"
-                onClick={(e) => { e.stopPropagation(); onAddRow?.(); }}
-                title="Add row"
-              >
-                <PlusOutlined />
-              </button>
-            </div>
+        {/* ── Table Header ── */}
+        <div className="investigation-table-header">
+          <div className="investigation-th investigation-th-drag" />
+          <div className="investigation-th investigation-th-type">Type</div>
+          <div className="investigation-th investigation-th-ref">Ref. Range</div>
+          <div className="investigation-th investigation-th-unit">Unit</div>
+          <div className="investigation-th investigation-th-result">Result Today</div>
+          <div className="investigation-th investigation-th-past">
+            <DatePicker
+              value={selectedPastDate}
+              onChange={(date) => setSelectedPastDate(date)}
+              format="DD MMM YYYY"
+              bordered={false}
+              suffixIcon={<CalendarOutlined style={{ color: '#fff', fontSize: '15px' }} />}
+              allowClear={false}
+              className="investigation-datepicker-custom"
+              popupClassName="investigation-datepicker-popup"
+            />
           </div>
-
-          {/* Body rows */}
-          <div className="investigation-table-body">
-            {renderInvestigationRows?.()}
+          <div className="investigation-th investigation-th-actions">
+            <button
+              className="investigation-header-add-btn"
+              onClick={(e) => { e.stopPropagation(); onAddRow?.(); }}
+              title="Add row"
+            >
+              <PlusOutlined />
+            </button>
           </div>
         </div>
 
-        {/* ── Search bar ── */}
+        {/* ── Table Body ── */}
+        <div className="investigation-table-body">
+          {renderInvestigationRows?.()}
+        </div>
+
+        {/* ── Search bar at bottom ── */}
         <div className="investigation-search-row">
-          <Input
-            className="investigation-search-input"
+          <AutoComplete
+            className="investigation-search investigation-search--bottom"
             value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
+            options={searchOptions}
+            onSelect={onSearchSelect}
+            onChange={onSearchChange}
             onPressEnter={onSearchSubmit}
             placeholder="Enter investigation to save"
             prefix={<SearchOutlined className="investigation-search-icon" />}
@@ -188,6 +171,8 @@ EMRInvestigationAccordion.propTypes = {
   searchValue: PropTypes.string,
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
+  onSearchSelect: PropTypes.func,
+  searchOptions: PropTypes.array,
   onPastInvestigations: PropTypes.func,
   onCreateGroup: PropTypes.func,
   selectedGroup: PropTypes.string,
@@ -199,6 +184,7 @@ EMRInvestigationAccordion.propTypes = {
 
 EMRInvestigationAccordion.defaultProps = {
   searchValue: "",
+  searchOptions: [],
   selectedGroup: null,
   groupOptions: [],
   investigations: [],

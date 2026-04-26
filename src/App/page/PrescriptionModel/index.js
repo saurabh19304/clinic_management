@@ -590,10 +590,8 @@ function PrescriptionModel() {
   const complaintsGroupsRef = useRef(null);
   const medicalHistoryRef = useRef(null);
   const vitalSignsRef = useRef(null);
-  const summaryRef = useRef(null);
   const diagnosisRef = useRef(null);
   const findingsRef = useRef(null);
-  const observationsSubRef = useRef(null);
 
   const medicineListRef = useRef(null);
   const medicineNotesRef = useRef(null);
@@ -676,11 +674,6 @@ function PrescriptionModel() {
     notes: "",
   });
 
-  const [observationField, setObservationField] = useState("");
-  const [observations, setObservations] = useState([]);
-  const [observationFile, _setObservationFile] = useState([]);
-  const [observationTagList, _setObservationTagList] = useState([]);
-
   const [diagnosticSearchField, setDiagnosticSearchField] = useState("");
   const [diagnosticSearchOptions, setDiagnosticSearchOptions] = useState([]);
   const [_diagnosticSearchLoading, setDiagnosticSearchLoading] = useState(false);
@@ -739,10 +732,8 @@ const [, setLoadingLastCase] = useState(false);
       'medical-history': medicalHistoryRef,
       'vital-signs': vitalSignsRef,
       'complaints': complaintsRef,
-      'summary': summaryRef,
       'diagnosis': diagnosisRef,
       'findings': findingsRef,
-      'observations-sub': observationsSubRef,
       'medicine-list': medicineListRef,
       'medicine-notes': medicineNotesRef,
       'followup-date': followUpDateRef,
@@ -818,9 +809,7 @@ const [, setLoadingLastCase] = useState(false);
       const defaultSettings = {
         medical_history: { show: true },
         symptoms: { show: true, mode: 'physician' },
-        observations: { show: true },
         diagnosis: { show: true },
-        summary: { show: true },
         medicines: { show: true },
         advice: { show: true },
         diagnostics: { show: true },
@@ -1259,10 +1248,8 @@ const [, setLoadingLastCase] = useState(false);
       medicalHistoryRef.current,
       vitalSignsRef.current,
       complaintsRef.current,
-      summaryRef.current,
       diagnosisRef.current,
       findingsRef.current,
-      observationsSubRef.current,
       medicineListRef.current,
       medicineNotesRef.current,
       followUpDateRef.current,
@@ -1334,14 +1321,8 @@ const [, setLoadingLastCase] = useState(false);
   const [symptoms, setSymptoms] = useState([]);
   const [_symptomsTagList, setSymptomsTagList] = useState([]);
   const [prefilledDiagnosis, setPrefilledDiagnosis] = useState([]);
-  const [prefilledObservations, setPrefilledObservations] = useState([]);
 
   const [symptomFile, setSymptomsFile] = useState([]);
-
-  const [summaryField, setSummaryField] = useState("");
-  const [summaries, setSummaries] = useState([]);
-  const [summaryTagList, setSummaryTagList] = useState([]);
-  const [summaryFile, setSummaryFile] = useState([]);
 
   // Ref to track if extracted_text has been processed to prevent navigation loops
   const extractedTextProcessedRef = useRef(false);
@@ -1350,24 +1331,9 @@ const [, setLoadingLastCase] = useState(false);
     const extractedText = location?.state?.extracted_text;
     if (extractedText && !extractedTextProcessedRef.current) {
       extractedTextProcessedRef.current = true;
-      
-      setSummaries((prev) => {
-        if (!prev.includes(extractedText)) {
-          message.success("Handwritten text digitized successfully!");
-          return [...prev, extractedText];
-        }
-        return prev;
-      });
-
-      // Clear the extracted_text from state to prevent re-processing on refresh
-      // Use a stable snapshot of state to avoid dependency on location.state
-      const currentState = { ...location.state, extracted_text: undefined };
-      navigate(location.pathname, {
-        replace: true,
-        state: currentState
-      });
+      message.success("Handwritten text digitized successfully!");
     }
-  }, [location?.state?.extracted_text, navigate, location.pathname]);
+  }, [location?.state?.extracted_text]);
 
   const [findingsField, _setFindingsField] = useState("");
   const [findings, setFindings] = useState([]);
@@ -2260,17 +2226,6 @@ const [, setLoadingLastCase] = useState(false);
             setRecentInstructions(newInstrChips);
           }
 
-          if (Array.isArray(response.data.suggested_observation) && response.data.suggested_observation.length > 0) {
-            const newObsOptions = response.data.suggested_observation.map((name, idx) => ({
-              value: name,
-              data: { id: `smart-obs-${idx}`, symptomes: name, _isSmart: true },
-            }));
-            setPrefilledObservations(prev => {
-              const nonSmart = (prev || []).filter(o => !o?.data?._isSmart);
-              return [...newObsOptions, ...nonSmart];
-            });
-          }
-
           if (Array.isArray(response.data.suggested_diagnosis) && response.data.suggested_diagnosis.length > 0) {
             const newDiagOptions = response.data.suggested_diagnosis.map((name, idx) => ({
               value: name,
@@ -2417,56 +2372,52 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           symptoms: each?.symptomes || each?.label || each?.name || ''
         })).filter(s => s.id),
       observation: [],
-      observation_str: [findings || []],
-
       findings: findings || [],
       findings_data: findings || [],
-      observations: observations || [],
-      observations_data: observations || [[]],
-        summary: (summaries || []).join(" "),
-        lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
-        lab_test_data: (labTest || []),
-        diagnostics: (labTest || []).map(e => e?.id).filter(Boolean),
-        diagnostics_data: (labTest || []),
-        advice: (advice || []).join(", "),
-        advice_list: (advice || []),
-        instruction: (instruction || []).join(", "),
-        instruction_list: (instruction || []),
-        next_follow_up: nextFollowUpStr,
-        follow_up_selection: {
-          type: selectedFollowUp === -1 ? 'date' : 'preset',
-          value: selectedFollowUp,
-          label: selectedFollowUp === -1 && selectedDate
-            ? dayjs(selectedDate).format("DD MMM YYYY (dddd)")
-            : getFollowUpDisplayText(selectedFollowUp, selectedDate),
-          date: selectedFollowUp === -1 && selectedDate ? dayjs(selectedDate).toISOString() : null,
-          days: typeof days === 'number' ? days : null
-        },
-        followup_note: followupNote || '',
-        investigation: (investigationsStateRef.current || [])
-          .filter(inv => inv?.parameter && inv.parameter.trim())
-          .map(inv => ({
-            parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
-            result: inv.result || '',
-            unit: inv.unit || '',
-            ref_range: inv.ref_range || ''
-          })),
+      summary: "",
+      lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
+      lab_test_data: (labTest || []),
+      diagnostics: (labTest || []).map(e => e?.id).filter(Boolean),
+      diagnostics_data: (labTest || []),
+      advice: (advice || []).join(", "),
+      advice_list: (advice || []),
+      instruction: (instruction || []).join(", "),
+      instruction_list: (instruction || []),
+      next_follow_up: nextFollowUpStr,
+      follow_up_selection: {
+        type: selectedFollowUp === -1 ? 'date' : 'preset',
+        value: selectedFollowUp,
+        label: selectedFollowUp === -1 && selectedDate
+          ? dayjs(selectedDate).format("DD MMM YYYY (dddd)")
+          : getFollowUpDisplayText(selectedFollowUp, selectedDate),
+        date: selectedFollowUp === -1 && selectedDate ? dayjs(selectedDate).toISOString() : null,
+        days: typeof days === 'number' ? days : null
+      },
+      followup_note: followupNote || '',
+      investigation: (investigationsStateRef.current || [])
+        .filter(inv => inv?.parameter && inv.parameter.trim())
+        .map(inv => ({
+          parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
+          result: inv.result || '',
+          unit: inv.unit || '',
+          ref_range: inv.ref_range || ''
+        })),
         investigations: (investigationsStateRef.current || [])
           .filter(inv => inv?.parameter && inv.parameter.trim())
           .map(inv => ({
-            parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
-            result: inv.result || '',
-            unit: inv.unit || '',
-            ref_range: inv.ref_range || ''
-          })),
+              parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
+              result: inv.result || '',
+              unit: inv.unit || '',
+              ref_range: inv.ref_range || ''
+            })),
         investigation_json: (investigationsStateRef.current || [])
           .filter(inv => inv?.parameter && inv.parameter.trim())
           .map(inv => ({
-            parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
-            result: inv.result || '',
-            unit: inv.unit || '',
-            ref_range: inv.ref_range || ''
-          })),
+              parameter: typeof capitalizeFirstLetter === 'function' ? capitalizeFirstLetter(inv.parameter) : inv.parameter,
+              result: inv.result || '',
+              unit: inv.unit || '',
+              ref_range: inv.ref_range || ''
+            })),
         investigations_data: (investigationsStateRef.current || []),
         vital_sign: {
         ...vitalSign,
@@ -2478,7 +2429,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       console.warn('Failed to build draft payload', e);
       return null;
     }
-  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, observations, summaries, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, getFollowUpDisplayText]);
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile]);
 
   const hydrateFromDraft = useCallback((draft) => {
     if (!draft) return;
@@ -2594,27 +2545,8 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
         setSelectedDiagnosis(mergedDx);
       }
 
-      if (Array.isArray(draft.observation_str)) {
-      const flat = draft.observation_str.flat().filter(Boolean);
-      setFindings(flat);
-    }
-    else if (Array.isArray(draft.findings)) {
-      setFindings(draft.findings);
-    }
-    else if (Array.isArray(draft.findings_data)) {
-      setFindings(draft.findings_data);
-    }
-
-    if (Array.isArray(draft.observations)) {
-      setObservations(draft.observations);
-    }
-    else if (Array.isArray(draft.observations_data)) {
-      setObservations(draft.observations_data);
-    }
-
-      if (typeof draft.summary === 'string') {
-        const parts = draft.summary?.length ? [draft.summary] : [];
-        setSummaries(parts);
+      if (Array.isArray(draft.findings)) {
+        setFindings(draft.findings);
       }
 
       if (Array.isArray(draft.diagnostics_data) && draft.diagnostics_data.length) {
@@ -2851,22 +2783,22 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
       if (!branchId || !doctorId) {
         message.error("Branch ID or Doctor ID not found");
         return false;
-      }
-
-      const payload = {
-        instruction: instructionText,
-        description: "",
-        branch: parseInt(branchId),
-        doctor: parseInt(doctorId)
-      };
-
-      await axios.post('/apiV1/instruction-catlog/', payload);
-      return true;
-    } catch (error) {
-      console.error("Error saving instruction:", error);
-      return false;
     }
-  }, [dataValue?.dataState]);
+
+    const payload = {
+      instruction: instructionText,
+      description: "",
+      branch: parseInt(branchId),
+      doctor: parseInt(doctorId)
+    };
+
+    await axios.post('/apiV1/instruction-catlog/', payload);
+    return true;
+  } catch (error) {
+    console.error("Error saving instruction:", error);
+    return false;
+  }
+}, [dataValue?.dataState]);
 
   const saveFindingToBackend = useCallback(async (findingText) => {
     try {
@@ -2906,25 +2838,6 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
     } catch (error) {
       console.error('Failed to save finding to backend:', error);
       throw error;
-    }
-  }, [dataValue?.dataState?.selectedBranch]);
-
-  const saveObservationToBackend = useCallback(async (observationText) => {
-    try {
-      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      if (!branchId) {
-        console.error('Branch ID not found in localStorage');
-        return;
-      }
-      const payload = {
-        symptomes: observationText,
-        branch: parseInt(branchId),
-        is_observation: true
-      };
-
-      await axios.post('/apiV1/symptomes-catlog/', payload);
-    } catch (error) {
-      console.error('Failed to save observation to backend:', error);
     }
   }, [dataValue?.dataState?.selectedBranch]);
 
@@ -3474,7 +3387,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setOpenSubSections((prev) => {
       const next = new Set(prev);
       const sectionGroups = [
-        ['medical-history', 'vital-signs', 'complaints', 'findings', 'diagnosis', 'summary', 'observations-sub'],
+        ['medical-history', 'vital-signs', 'complaints', 'findings', 'diagnosis'],
         ['medicine-list', 'medicine-notes'],
         ['followup-date', 'advice', 'instructions'],
         ['investigations'],
@@ -3856,9 +3769,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
     setSymptomSeverityData(symptom_severity_data);
     setFindings([...findings, ...observationValues]);
     setSelectedDiagnosis([...diagnosisValues]);
-    if (template?.summary?.trim()?.length > 0) {
-      setSummaries([...summaries, template?.summary]);
-    }
     if (template?.advice?.trim()?.length > 0) {
       setAdvice([...advice, template?.advice]);
     }
@@ -4435,25 +4345,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       .finally(() => { });
   }
 
-  function fetchPrefilledObservation(params = {}) {
-    axios
-      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const observationOptions = res?.data?.map((each) => {
-          return {
-            value: each?.symptomes,
-            data: each,
-          };
-        });
-        setPrefilledObservations([
-          ...prefilledObservations,
-          ...observationOptions,
-        ]);
-      })
-      .catch((err) => console.log(err))
-      .finally(() => { });
-  }
-
   const getDoctorSpecialtyText = async (doctorDetails) => {
     if (!doctorDetails) return "";
 
@@ -4639,21 +4530,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         setOptions(medOptions);
       }
 
-      if (!skipFields?.has('observation') && data.observation && Array.isArray(data.observation)) {
-        const obsOptions = data.observation.map(o => ({
-          value: o.symptomes,
-          data: o
-        }));
-        setPrefilledObservations(obsOptions);
-      }
-
-      if (!skipFields?.has('summary') && data.summary && Array.isArray(data.summary)) {
-        const validSummaries = data.summary.map(s => s.summary).filter(s => s && s.trim().length > 0);
-        if (validSummaries.length > 0) {
-            setSummaryTagList(validSummaries);
-        }
-      }
-
       if (!skipFields?.has('advice') && data.advice && Array.isArray(data.advice)) {
         const adviceData = data.advice.map(a => typeof a === 'string' ? { advice: a } : { ...a });
         setRecentAdvice(adviceData);
@@ -4723,10 +4599,6 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         context.medicines = prescription.map(m => m.drug_name || m.product_name).filter(Boolean);
       }
 
-      if (observations && observations.length > 0) {
-        context.observation = observations.filter(Boolean);
-      }
-
       if (advice && advice.length > 0) {
         context.advice = advice.filter(Boolean);
       }
@@ -4747,7 +4619,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
 
       fetchAIRecommendations(context, skipFields);
     }, 600);
-  }, [selectedSymptoms, selectedDiagnosis, prescription, observations, advice, instruction, labTest, fetchAIRecommendations]);
+  }, [selectedSymptoms, selectedDiagnosis, prescription, advice, instruction, labTest, fetchAIRecommendations]);
 
   useEffect(() => {
     triggerCascadingPredictionRef.current = triggerCascadingPrediction;
@@ -4893,8 +4765,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         .then((response) => {
           if (key === "symptom") {
             setSymptomsFile([...symptomFile, response?.data]);
-          } else if (key === "summary") {
-            setSummaryFile([...summaryFile, response?.data]);
           } else if (key === "findings") {
             setFindingsFile([...findingsFile, response?.data]);
           } else if (key === "diagnosis") {
@@ -4929,23 +4799,6 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
         JSON.stringify(newSymptomsTagList)
       );
     }
-    if (summaries?.length === 0) {
-      const summaryTagList = JSON.parse(
-        localStorage.getItem("summary-taglist")
-      );
-      const newSummaryTagList = [...new Set(summaryTagList)];
-
-      if (newSummaryTagList?.length > 5) {
-        newSummaryTagList.shift();
-      }
-
-      setSummaryTagList(newSummaryTagList);
-      localStorage.setItem(
-        "summary-taglist",
-        JSON.stringify(newSummaryTagList)
-      );
-    }
-
     if (findings?.length === 0) {
       const findingsTagList = JSON.parse(
         localStorage.getItem("findings-taglist")
@@ -5365,15 +5218,8 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
           name: each?.symptomes || each?.label || each?.name || "",
         };
       }),
-      summary: summaries,
-      summary_file: summaryFile,
-
-    findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
-    findings_file: findingsFile,
-    observations: Array.isArray(prescriptionDetails.observations) ? prescriptionDetails.observations : [],
-    observation_file: observationFile || [],
-
-    observation_str: [Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : []],
+      findings: Array.isArray(prescriptionDetails.findings) ? prescriptionDetails.findings : [],
+      findings_file: findingsFile,
 
       diagnosis: selectedDiagnosis?.map((each) => each?.symptomes),
       diagnosis_ids: selectedDiagnosis?.map((each) => each?.id),
@@ -5490,12 +5336,8 @@ const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     selectedSymptoms,
     symptomFile,
     symptomSeverityData,
-    observations,
-    observationFile,
     findings,
     findingsFile,
-    summaries,
-    summaryFile,
     selectedDiagnosis,
     diagnosisFile,
     files,
@@ -5560,8 +5402,6 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
     setSelectedSymptoms([]);
     setSelectedDiagnosis([]);
     setFindings([]);
-    setObservations([]);
-    setSummaries([]);
     setLabTest([]);
     setAdvice([]);
     setCustomAdviceOptions([]);
@@ -5614,13 +5454,6 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
 
     if (Array.isArray(presData?.findings)) {
       setFindings(presData.findings);
-    }
-    if (Array.isArray(presData?.observations)) {
-      setObservations(presData.observations);
-    }
-
-    if (presData?.summary) {
-      setSummaries([presData.summary]);
     }
 
     if (Array.isArray(presData?.lab_test_data)) {
@@ -5703,7 +5536,6 @@ const loadLastCaseData = useCallback(async () => {
       medicine: prescriptionIds,
       symptoms: selectedSymptoms?.map((each) => each?.id),
       diagnosis: selectedDiagnosis?.map((each) => each?.id),
-      summary: summaries?.toString(),
       lab_test: labTest?.map((each) => each?.id),
       advice: advice?.toString(),
       instruction: instruction?.toString(),
@@ -5722,7 +5554,7 @@ const loadLastCaseData = useCallback(async () => {
       .finally(() => {
         setTemplateLoading(false);
       });
-  }, [selectedDoctor, prescriptionIds, selectedSymptoms, selectedDiagnosis, summaries, labTest, advice, instruction, findings]);
+  }, [selectedDoctor, prescriptionIds, selectedSymptoms, selectedDiagnosis, labTest, advice, instruction, findings]);
 
   const [medicineTemplateLoading, setMedicineTemplateLoading] = useState(false);
 
@@ -5942,6 +5774,24 @@ const loadLastCaseData = useCallback(async () => {
 
     message.success(`Loaded template: ${templateData.parameter}`);
   }, [ensureEmptyRow]);
+
+  // Handler for header search - adds new investigation from template
+  const handleHeaderInvestigationSelect = useCallback((value, option) => {
+    const templateData = option.data;
+    const newInvestigation = {
+      id: generateId(),
+      parameter: capitalizeFirstLetter(templateData.parameter),
+      result: '',
+      unit: templateData.unit || '',
+      ref_range: templateData.ref_range || '',
+      isNewParameter: false,
+      templateId: templateData.id,
+      backendId: null
+    };
+    setInvestigations(prev => [...prev, newInvestigation]);
+    setInvestigationSearchInput('');
+    message.success(`Added investigation: ${templateData.parameter}`);
+  }, []);
 
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
@@ -6343,18 +6193,6 @@ const loadLastCaseData = useCallback(async () => {
               setInvestigations(validInvestigations);
               message.success("Past investigations auto-selected");
             }
-          }
-          break;
-        case 'summary':
-          if (latest.summary?.length > 0) {
-            setSummaries(latest.summary.filter(s => s && String(s).trim() !== ''));
-            message.success("Past summary auto-selected");
-          }
-          break;
-        case 'observations':
-          if (latest.observations?.length > 0) {
-            setObservations(latest.observations.filter(o => o && String(o).trim() !== ''));
-            message.success("Past observations auto-selected");
           }
           break;
         case 'diagnostics':
@@ -6781,9 +6619,7 @@ const loadLastCaseData = useCallback(async () => {
 
   const validateSection = useCallback((section) => {
     const formState = {
-      summaryField,
       findingsField,
-      observationField,
       diagnosisField,
       symptomFieldValue,
       prescription,
@@ -6795,13 +6631,11 @@ const loadLastCaseData = useCallback(async () => {
     };
 
     return validateSectionModule(section, formState);
-  }, [summaryField, findingsField, observationField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
+  }, [findingsField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
 
   const _validateStep = useCallback(() => {
     const formState = {
-      summaryField,
       findingsField,
-      observationField,
       diagnosisField,
       symptomFieldValue,
       prescription,
@@ -6813,7 +6647,7 @@ const loadLastCaseData = useCallback(async () => {
     };
 
     return validateAllSections(formState);
-  }, [summaryField, findingsField,observationField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
+  }, [findingsField, diagnosisField, symptomFieldValue, prescription, selectedDate, selectedFollowUp, days, adviceField, instructionField]);
 
   const handleAddSymptom = useCallback((source, symptomText = null) => {
   let formData = new FormData();
@@ -6853,10 +6687,6 @@ const loadLastCaseData = useCallback(async () => {
     });
 }, [dataValue?.dataState?.selectedBranch, onSymptomSelect, onDiagnosisSelect, selectedDiagnosis]);
 
-  let observationSuggestions = _.groupBy(
-    prefilledObservations ?? [],
-    (e) => e.data.symptomes_fk
-  );
   let diagnosisSuggestions = _.groupBy(
     prefilledDiagnosis ?? [],
     (e) => e.data.symptomes_fk
@@ -6872,7 +6702,6 @@ const loadLastCaseData = useCallback(async () => {
         .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
         .filter(item => item && item.trim && item.trim() !== ''),
       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
-      summary: summaries,
       prescription: prescription,
       instruction: instruction,
       lab_test: labTest,
@@ -6886,7 +6715,6 @@ const loadLastCaseData = useCallback(async () => {
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
       advice: advice,
       findings: findings,
-      observations:observations,
       symptoms: selectedSymptoms?.map((each) => {
         const severityData = symptomSeverityData[each?.id];
         const symptomName = each?.symptomes || "";
@@ -6965,47 +6793,6 @@ const handleSelectFollowUp = useCallback((value) => {
     setFollowUpDateModal(true);
   }
 }, [selectedDate, openSubSections, toggleSubSection]);
-
-  const saveObservation = useCallback((e) => {
-    e.preventDefault();
-    const val = (observationField || '').trim();
-    if (!val) return;
-    const exists = (observations || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
-    if (exists) {
-      message.info('Observation already added');
-      setObservationField("");
-      return;
-    }
-    const nextObservations = [...observations, val];
-    setObservations(nextObservations);
-
-    saveObservationToBackend(val);
-
-    const merged = [...nextObservations, ...((observationTagList || []))].map(s => (s || '').trim()).filter(Boolean);
-    const uniqueMerged = Array.from(new Set(merged));
-    localStorage.setItem("observation-taglist", JSON.stringify(uniqueMerged));
-    setObservationField("");
-
-    triggerCascadingPredictionRef.current?.('observation');
-  }, [observationField, observations, observationTagList, saveObservationToBackend]);
-
-  const saveSummary = useCallback((e) => {
-    e.preventDefault();
-    const val = (summaryField || '').trim();
-    if (!val) return;
-    const exists = (summaries || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
-    if (exists) {
-      message.info('Summary already added');
-      setSummaryField("");
-      return;
-    }
-    const nextSummaries = [...summaries, val];
-    setSummaries(nextSummaries);
-    const merged = [...nextSummaries, ...((summaryTagList || []))].map(s => (s || '').trim()).filter(Boolean);
-    const uniqueMerged = Array.from(new Set(merged));
-    localStorage.setItem("summary-taglist", JSON.stringify(uniqueMerged));
-    setSummaryField("");
-  }, [summaryField, summaries, summaryTagList]);
 
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
@@ -7120,11 +6907,6 @@ const _renderSymptomTags = useCallback(() => {
           }}
           onClose={() => {
             handleRemoveSymptoms(symptom.id);
-            setPrefilledObservations(
-              prefilledObservations?.filter(
-                (e) => e?.data?.symptomes_fk !== symptom.id
-              )
-            );
             setPrefilledDiagnosis(
               prefilledDiagnosis?.filter(
                 (e) => e?.data?.symptomes_fk !== symptom.id
@@ -7144,7 +6926,6 @@ const _renderSymptomTags = useCallback(() => {
   symptomSeverityData,
   onSymptomSelect,
   handleRemoveSymptoms,
-  setPrefilledObservations,
   setPrefilledDiagnosis,
   setSymptomSeverityModalData,
   getSeverityText,
@@ -7156,16 +6937,9 @@ const _renderSymptomTags = useCallback(() => {
       findingsTagList.map(item => item)
     );
 
-    const observationSuggestionsSet = new Set(
-      Object.values(observationSuggestions).flatMap((items) =>
-        items.map((item) => item.value)
-      )
-    );
-
     const filteredFindings = findings.filter(
       (finding) =>
-        !idsToExclude.has(finding) &&
-        !observationSuggestionsSet.has(finding)
+        !idsToExclude.has(finding)
     );
 
     const result = filteredFindings
@@ -7188,53 +6962,8 @@ const _renderSymptomTags = useCallback(() => {
         </Tag>
       ));
     return result;
-  }, [findings, findingsTagList, observationSuggestions]);
+  }, [findings, findingsTagList]);
 
-  const _renderFindingsSuggestionTags = useCallback(() => {
-    const result = [];
-
-    Object.keys(observationSuggestions)?.forEach((key, _index) => {
-      const filteredSuggestions = observationSuggestions[key]?.filter(
-        (each) =>
-          !findingsTagList?.some(
-            (tag) => tag === each?.value || tag?.value === each?.value
-          )
-      );
-
-      if (filteredSuggestions.length > 0) {
-        filteredSuggestions.forEach((each) => {
-          const valueToToggle = each?.value;
-          const isSelected = findings?.some((item) => item === valueToToggle);
-          result.push(
-            <Tag
-              key={`${key}-${valueToToggle}`}
-              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-              color={""}
-              className={`th-pointer accordion-shared-chip findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
-              closable={isSelected}
-              onClose={(e) => {
-                e.preventDefault();
-                if (isSelected) {
-                  setFindings(
-                    findings.filter((item) => item !== valueToToggle)
-                  );
-                }
-              }}
-              onClick={() => {
-                if (!isSelected) {
-                  setFindings([...findings, valueToToggle]);
-                }
-              }}
-            >
-              {each?.value}
-            </Tag>
-          );
-        });
-      }
-    });
-
-    return result;
-  }, [findings, observationSuggestions, findingsTagList]);
 
   const renderDiagnosisTags = useCallback(() => {
     const idsToExclude = new Set(
@@ -7561,7 +7290,6 @@ const handleMedicineSearch = async (searchTerm) => {
   doctor={dataValue?.dataState?.selectedDoctorDetails}
   vitalSigns={vitalSign}
   diagnosis={selectedDiagnosis?.map((e) => e?.symptomes)}
-  summary={summaries}
   prescription={prescription}
   clinicDetails={dataValue?.dataState?.selectedBranchDetails}
   instruction={instruction}
@@ -7581,7 +7309,6 @@ const handleMedicineSearch = async (searchTerm) => {
     return completeInvestigations;
   })()}
   findings={findings || []}
-  observations={observations || []}
   medicinalNote={medicinalNote.show ? medicinalNote.note : null}
   symptoms={selectedSymptoms?.map((each) => {
     const severityData = symptomSeverityData[each?.id];
@@ -7809,14 +7536,14 @@ const handleMedicineSearch = async (searchTerm) => {
             <div className="pr-2 sidebar-nav-container">
               <div className="sidebar-nav">
                 <div
-                  className={`sidebar-nav-item ${activeSection === 'clinic-notes' || ['medical-history', 'vital-signs', 'complaints', 'summary', 'diagnosis', 'findings', 'observations-sub'].includes(activeSection) ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${activeSection === 'clinic-notes' || ['medical-history', 'vital-signs', 'complaints', 'diagnosis', 'findings'].includes(activeSection) ? 'active' : ''}`}
                   onClick={() => scrollToSection('clinic-notes')}
                 >
                   <p><i className="fas fa-notes-medical sidebar-nav-icon"></i></p>
                   <p>Clinic Notes</p>
                 </div>
 
-                <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['medical-history', 'vital-signs', 'complaints', 'summary', 'diagnosis', 'findings', 'observations-sub'].includes(activeSection) ? 'expanded' : ''}`}>
+                <div className={`sidebar-nav-child-container ${activeSection === 'clinic-notes' || ['medical-history', 'vital-signs', 'complaints', 'diagnosis', 'findings'].includes(activeSection) ? 'expanded' : ''}`}>
                   {getEmrSetting('history', 'show') && (
                     <div
                       className={`sidebar-nav-child-item ${activeSection === 'medical-history' ? 'active' : ''}`}
@@ -7844,15 +7571,6 @@ const handleMedicineSearch = async (searchTerm) => {
                       <p>Complaints</p>
                     </div>
                   }
-                  {getEmrSetting('observations', 'show') && (
-                    <div
-                      className={`sidebar-nav-child-item ${activeSection === 'findings' ? 'active' : ''}`}
-                      onClick={() => scrollToSection('clinic-notes', 'findings')}
-                    >
-                      <i className="fas fa-binoculars sidebar-nav-child-icon"></i>
-                      Findings
-                    </div>
-                  )}
                   {getEmrSetting('diagnosis', 'show') && (
                     <div
                       className={`sidebar-nav-child-item ${activeSection === 'diagnosis' ? 'active' : ''}`}
@@ -7860,26 +7578,6 @@ const handleMedicineSearch = async (searchTerm) => {
                     >
                       <i className="fas fa-stethoscope sidebar-nav-child-icon"></i>
                       Diagnosis
-                    </div>
-                  )}
-
-                  {getEmrSetting('summary', 'show') && (
-                    <div
-                      className={`sidebar-nav-child-item ${activeSection === 'summary' ? 'active' : ''}`}
-                      onClick={() => scrollToSection('clinic-notes', 'summary')}
-                    >
-                      <i className="fas fa-notes-medical sidebar-nav-child-icon"></i>
-                      Summary
-                    </div>
-                  )}
-
-                  {getEmrSetting('observations', 'show') && (
-                    <div
-                      className={`sidebar-nav-child-item ${activeSection === 'observations-sub' ? 'active' : ''}`}
-                      onClick={() => scrollToSection('clinic-notes', 'observations-sub')}
-                    >
-                      <i className="fas fa-eye sidebar-nav-child-icon"></i>
-                      Observations
                     </div>
                   )}
                 </div>
@@ -8090,9 +7788,7 @@ const handleMedicineSearch = async (searchTerm) => {
                       const sectionOrder = [
                         { id: 'vital-signs', setting: 'vitals' },
                         { id: 'complaints', setting: 'symptoms' },
-                        { id: 'findings', setting: 'observations' },
                         { id: 'diagnosis', setting: 'diagnosis' },
-                        { id: 'summary', setting: 'summary' },
                         { id: 'medicines', setting: 'medicines' },
                         { id: 'investigations', setting: 'diagnostics' },
                         { id: 'advice', setting: 'advice' },
@@ -8500,9 +8196,7 @@ const handleMedicineSearch = async (searchTerm) => {
 
           const sectionOrder = [
             { id: 'complaints', setting: 'symptoms' },
-            { id: 'findings', setting: 'observations' },
             { id: 'diagnosis', setting: 'diagnosis' },
-            { id: 'summary', setting: 'summary' },
             { id: 'medicines', setting: 'medicines' },
             { id: 'investigations', setting: 'diagnostics' },
             { id: 'advice', setting: 'advice' },
@@ -8731,9 +8425,8 @@ const handleMedicineSearch = async (searchTerm) => {
                       closeSubSection(e, 'complaints');
 
                       const sectionOrder = [
-                        { id: 'findings', setting: 'observations', ref: findingsRef },
+                        { id: 'findings', setting: 'findings', ref: findingsRef },
                         { id: 'diagnosis', setting: 'diagnosis', ref: diagnosisRef },
-                        { id: 'summary', setting: 'summary', ref: summaryRef },
                         { id: 'medicines', setting: 'medicines', ref: medicineListRef },
                         { id: 'investigations', setting: 'diagnostics', ref: investigationsRef },
                         { id: 'advice', setting: 'advice', ref: adviceRef },
@@ -8772,7 +8465,6 @@ const handleMedicineSearch = async (searchTerm) => {
                     onCreateGroup={() => openCreateGroupModal("Complaints")}
                     onClearAll={() => {
                       setSelectedSymptoms([]);
-                      setPrefilledObservations([]);
                       setPrefilledDiagnosis([]);
                       setSymptomSeverityData({});
                       message.success("All complaints cleared");
@@ -8795,7 +8487,6 @@ const handleMedicineSearch = async (searchTerm) => {
 
                       const sectionOrder = [
                         { id: 'diagnosis', setting: 'diagnosis', ref: diagnosisRef },
-                        { id: 'summary', setting: 'summary', ref: summaryRef },
                         { id: 'medicines', setting: 'medicines', ref: medicineListRef },
                         { id: 'investigations', setting: 'diagnostics', ref: investigationsRef },
                         { id: 'advice', setting: 'advice', ref: adviceRef },
@@ -8850,7 +8541,6 @@ const handleMedicineSearch = async (searchTerm) => {
                         closeSubSection(e, 'diagnosis');
 
                         const sectionOrder = [
-                          { id: 'summary', setting: 'summary', ref: summaryRef },
                           { id: 'medicines', setting: 'medicines', ref: medicineListRef },
                           { id: 'investigations', setting: 'diagnostics', ref: investigationsRef },
                           { id: 'advice', setting: 'advice', ref: adviceRef },
@@ -8911,266 +8601,6 @@ const handleMedicineSearch = async (searchTerm) => {
                     />
                   )}
 
-                  {getEmrSetting('summary', 'show') && (
-                    <div ref={summaryRef} id="summary" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("summary") ? "is-open" : ""}`}>
-                      <div
-                        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => toggleSubSection('summary')}
-                      >
-                        {!openSubSections.has("summary") ? (
-                          <SectionHeader
-                            title={"Summary"}
-                            icon={<i className="fas fa-notes-medical" />}
-                            iconBgColor={"#CBB268"}
-                            iconColor={"#fff"}
-                          />
-                        ) : (
-                          <div className="findings-open-heading d-flex align-items-center">
-                            <span className="findings-open-heading-accent" style={{ backgroundColor: '#CBB268' }} aria-hidden />
-                            <h5 className="findings-open-heading-title">Summary</h5>
-                          </div>
-                        )}
-                        <div
-                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {openSubSections.has("summary") ? (
-                            <>
-                              <Button
-                                className="findings-open-action-btn"
-                                icon={<FileTextOutlined />}
-                                onClick={() => {
-                                  autoSelectFromHistory('summary');
-                                }}
-                              >
-                                Past Summary
-                              </Button>
-                              <Button
-                                className="findings-open-action-btn"
-                                icon={<PlusOutlined />}
-                                onClick={() => message.info("Summary groups will be available soon")}
-                              >
-                                Create Group
-                              </Button>
-                              <Button
-                                className="findings-open-close-btn"
-                                shape="circle"
-                                icon={<MinusOutlined />}
-                                onClick={(e) => closeSubSection(e, 'summary')}
-                                aria-label="Close summary section"
-                              />
-                            </>
-                          ) : (
-                            renderAccordionToggle("summary", "Close summary section")
-                          )}
-                        </div>
-                      </div>
-                      {!openSubSections.has('summary') ?
-                        <>
-                          <div className="d-flex gap-3 flex-wrap">
-                            {summaries?.map((each, index) => (
-                              <Tag
-                                key={index + each}
-                                color={""}
-                                className="my-1 findings-open-chip-tag is-selected"
-                                style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                closable
-                                onClose={() => {
-                                  let arr = summaries;
-                                  arr.splice(index, 1);
-                                  setSummaries([...arr]);
-                                }}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
-                          </div>
-                        </>
-                        :
-                        <>
-                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
-                            <EMRAccordionSearch
-                              value={summaryField}
-                              onChange={setSummaryField}
-                              onSearch={saveSummary}
-                              placeholder="Write Summary here..."
-                              minSearchLength={1}
-                            />
-                            <div className="findings-open-chip-grid">
-                              {summaries?.map((each, index) => (
-                                <Tag
-                                  key={index}
-                                  color={""}
-                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                  className="findings-open-chip-tag is-selected"
-                                  closable
-                                  onClose={() => {
-                                    let arr = [...summaries];
-                                    arr.splice(index, 1);
-                                    setSummaries(arr);
-                                  }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                              {summaryTagList?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  className="mt-1 th-pointer findings-open-chip-tag"
-                                  style={{ cursor: "pointer" }}
-                                  color={""}
-                                  onClick={() => {
-                                    const val = (each || '').trim();
-                                    const exists = (summaries || []).some((s) => (s || '').trim().toLowerCase() === val.toLowerCase());
-                                    if (exists) { message.info('Summary already added'); return; }
-                                    setSummaries([...(summaries || []), each]);
-                                  }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </div>
-                          </div>
-                        </>
-                      }
-                    </div>
-                  )}
-
-                  {getEmrSetting('observations', 'show') && (
-                    <div ref={observationsSubRef} id="observations-sub" className={`clinic-notes-accordion findings-accordion ${openSubSections.has("observations-sub") ? "is-open" : ""}`}>
-                      <div
-                        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
-                        onClick={() => toggleSubSection('observations-sub')}
-                        style={{ cursor: 'pointer' }}
-                      >
-                        {!openSubSections.has("observations-sub") ? (
-                          <SectionHeader
-                            title={"Observations"}
-                            icon={<i className="fas fa-eye" />}
-                            iconBgColor={"#6366F1"}
-                            iconColor={"#fff"}
-                          />
-                        ) : (
-                          <div className="findings-open-heading d-flex align-items-center">
-                            <span className="findings-open-heading-accent" style={{ backgroundColor: '#6366F1' }} aria-hidden />
-                            <h5 className="findings-open-heading-title">Observations</h5>
-                          </div>
-                        )}
-                        <div
-                          className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {openSubSections.has("observations-sub") ? (
-                            <>
-                              <Button
-                                className="findings-open-action-btn"
-                                icon={<FileTextOutlined />}
-                                onClick={() => {
-                                  autoSelectFromHistory('observations');
-                                }}
-                              >
-                                Past Observations
-                              </Button>
-                              <Button
-                                className="findings-open-action-btn"
-                                icon={<PlusOutlined />}
-                                onClick={() => message.info("Observation groups will be available soon")}
-                              >
-                                Create Group
-                              </Button>
-                              <Button
-                                className="findings-open-close-btn"
-                                shape="circle"
-                                icon={<MinusOutlined />}
-                                onClick={(e) => closeSubSection(e, 'observations-sub')}
-                                aria-label="Close observations section"
-                              />
-                            </>
-                          ) : (
-                            renderAccordionToggle("observations-sub", "Close observations section")
-                          )}
-                        </div>
-                      </div>
-                      {!openSubSections.has('observations-sub') ?
-                        <>
-                          <div className="d-flex gap-3 flex-wrap">
-                            {observations?.map((each, index) => (
-                              <Tag
-                                key={index + each}
-                                className="th-pointer my-1 findings-open-chip-tag is-selected"
-                                style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                closable={observations?.some(
-                                  (item) => item === each || item?.value === each
-                                )}
-                                onClose={(e) => {
-                                  e.preventDefault();
-                                  const valueToRemove = each?.value || each;
-                                  setObservations(observations.filter(
-                                    (item) => item !== valueToRemove && item?.value !== valueToRemove
-                                  ));
-                                }}
-                                color={""}
-                                onClick={() => {
-                                  if (
-                                    !observations?.some(
-                                      (item) =>
-                                        item === each?.value ||
-                                        item === each
-                                    )
-                                  )
-                                    setObservations([...observations, each]);
-                                }}
-                              >
-                                {each}
-                              </Tag>
-                            ))}
-                          </div>
-                        </>
-                        :
-                        <>
-                          <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
-                            <EMRAccordionSearch
-                              value={observationField}
-                              onChange={setObservationField}
-                              onSearch={saveObservation}
-                              placeholder="Write Observation here..."
-                              minSearchLength={1}
-                            />
-                            <div className="findings-open-chip-grid">
-                              {observations?.map((each, index) => (
-                                <Tag
-                                  key={index}
-                                  color={""}
-                                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                  className="findings-open-chip-tag is-selected"
-                                  closable
-                                  onClose={() => {
-                                    let arr = [...observations];
-                                    arr.splice(index, 1);
-                                    setObservations(arr);
-                                  }}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                              {observationTagList?.map((each, index) => (
-                                <Tag
-                                  key={index + each}
-                                  color=""
-                                  className="mt-1 th-pointer findings-open-chip-tag"
-                                  style={{ cursor: "pointer" }}
-                                  onClick={() => setObservations([...observations, each])}
-                                >
-                                  {each}
-                                </Tag>
-                              ))}
-                            </div>
-                          </div>
-                        </>
-                      }
-                    </div>
-                  )}
                 </div>
 
                 {getEmrSetting('medicines', 'show') && (
@@ -9512,6 +8942,8 @@ const handleMedicineSearch = async (searchTerm) => {
                         setInvestigationSearchInput(val);
                         if (val.trim().length >= 2) searchInvestigationTemplates(val.trim());
                       }}
+                      searchOptions={investigationOptions}
+                      onSearchSelect={handleHeaderInvestigationSelect}
                       onSearchSubmit={() => {
                         if (investigationSearchInput.trim()) {
                           handleInvestigationEnterKey(investigations[investigations.length - 1]?.id);
@@ -10818,36 +10250,6 @@ const handleMedicineSearch = async (searchTerm) => {
             </div>
           </div>
 
-          {/* Observations */}
-          <div className="emr-settings-drawer__card">
-            <div className="emr-settings-drawer__card-left">
-              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--observations">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="9" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="1.5"/>
-                  <circle cx="12" cy="12" r="5" fill="#F59E0B"/>
-                  <circle cx="12" cy="12" r="2" fill="white"/>
-                  <path d="M12 5V3M12 21V19M5 12H3M21 12H19" stroke="#F59E0B" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
-              </div>
-              <div className="emr-settings-drawer__card-info">
-                <div className="emr-settings-drawer__card-label">Observations</div>
-                <div className="emr-settings-drawer__card-desc">Display observations subsection in EMR</div>
-              </div>
-            </div>
-            <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('observations', 'show') ? '' : 'OFF'}</span>
-              <Switch
-                                checked={getEmrSetting('observations', 'show')}
-                onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, observations: { ...prev.observations, show: checked } }));
-                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
-                    observations: { show: checked }
-                  }).then(() => message.success('Observations setting updated')).catch(() => message.error('Failed to update'));
-                }}
-              />
-            </div>
-          </div>
-
           {/* Diagnosis */}
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
@@ -10873,38 +10275,6 @@ const handleMedicineSearch = async (searchTerm) => {
                   axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
                     diagnosis: { show: checked }
                   }).then(() => message.success('Diagnosis setting updated')).catch(() => message.error('Failed to update'));
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Summary */}
-          <div className="emr-settings-drawer__card">
-            <div className="emr-settings-drawer__card-left">
-              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--summary">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="4" y="4" width="16" height="18" rx="2" fill="#F3E8FF" stroke="#8B5CF6" strokeWidth="1.5"/>
-                  <line x1="8" y1="9" x2="16" y2="9" stroke="#8B5CF6" strokeWidth="1.5"/>
-                  <line x1="8" y1="13" x2="14" y2="13" stroke="#8B5CF6" strokeWidth="1.5"/>
-                  <line x1="8" y1="17" x2="12" y2="17" stroke="#8B5CF6" strokeWidth="1.5"/>
-                  <circle cx="17" cy="17" r="3" fill="#22C55E"/>
-                  <path d="M16 17L17 18L18.5 16.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <div className="emr-settings-drawer__card-info">
-                <div className="emr-settings-drawer__card-label">Summary</div>
-                <div className="emr-settings-drawer__card-desc">Display summary section in EMR</div>
-              </div>
-            </div>
-            <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('summary', 'show') ? '' : 'OFF'}</span>
-              <Switch
-                                checked={getEmrSetting('summary', 'show')}
-                onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, summary: { ...prev.summary, show: checked } }));
-                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
-                    summary: { show: checked }
-                  }).then(() => message.success('Summary setting updated')).catch(() => message.error('Failed to update'));
                 }}
               />
             </div>
@@ -11538,13 +10908,6 @@ const handleMedicineSearch = async (searchTerm) => {
         onDeleteSymptom={() => {
           handleRemoveSymptoms(
             symptomSeverityModalData?.symptom
-          );
-          setPrefilledObservations(
-            prefilledObservations?.filter(
-              (e) =>
-                e?.data?.symptomes_fk !==
-                symptomSeverityModalData?.symptom?.id
-            )
           );
           setPrefilledDiagnosis(
             prefilledDiagnosis?.filter(

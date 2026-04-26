@@ -622,10 +622,9 @@ import {
 import { 
   SettingOutlined, QuestionCircleOutlined, 
   CheckCircleOutlined, MedicineBoxOutlined,
-  ExperimentOutlined, FileTextOutlined,
+  ExperimentOutlined,
   CalendarOutlined, MessageOutlined,
   InfoCircleOutlined, DashboardOutlined,
-  SearchOutlined, EyeOutlined,
   BulbOutlined, SafetyCertificateOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
@@ -677,25 +676,11 @@ const EMRSettings = () => {
         key: 'findings',
         label: 'Findings',
         description: 'Configure clinical findings settings in EMR',
-        icon: <BulbOutlined />, // Changed from BinocularsOutlined to BulbOutlined
+        icon: <BulbOutlined />,
         properties: {
           show: {
             label: 'Show Findings',
             description: 'Display clinical findings section in EMR',
-            type: 'switch',
-            defaultValue: true
-          },
-        }
-      },
-      {
-        key: 'observations',
-        label: 'Observations',
-        description: 'Configure general observations settings in EMR',
-        icon: <EyeOutlined />,
-        properties: {
-          show: {
-            label: 'Show Observations',
-            description: 'Display observations subsection in EMR',
             type: 'switch',
             defaultValue: true
           },
@@ -716,20 +701,6 @@ const EMRSettings = () => {
             type: 'switch',
             defaultValue: true
           }
-        }
-      },
-      {
-        key: "summary",
-        label: "Summary",
-        description: "Configure summary settings in EMR",
-        icon: <FileTextOutlined />,
-        properties: {
-          show: {
-            label: "Show Summary",
-            description: "Display summary section in EMR",
-            type: "switch",
-            defaultValue: true
-          },
         }
       }
     ],
@@ -1149,15 +1120,6 @@ const EMRSettings = () => {
               </Text>
             </div>
           </Col>
-          <Col xs={24} md={12}>
-            <div style={{ padding: '12px', borderLeft: '4px solid #52c41a' }}>
-              <Text strong>Observations Section</Text>
-              <br />
-              <Text type="secondary" style={{ fontSize: '13px' }}>
-                General observations and notes. This is a separate subsection for additional clinical observations.
-              </Text>
-            </div>
-          </Col>
         </Row>
       </Card>
       
@@ -1201,8 +1163,7 @@ const EMRSettings = () => {
                 header={
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ 
-                      color: item.key === 'findings' ? '#1890ff' : 
-                            item.key === 'observations' ? '#52c41a' : '#722ed1',
+                      color: item.key === 'findings' ? '#1890ff' : '#722ed1',
                       fontSize: '18px' 
                     }}>
                       {item.icon}
@@ -1286,7 +1247,6 @@ const EMRSettings = () => {
           <Text strong>Key Sections:</Text>
           <ul style={{ margin: '8px 0', paddingLeft: '20px' }}>
             <li><Text strong>Findings:</Text> Clinical examination results and assessment findings</li>
-            <li><Text strong>Observations:</Text> General clinical observations and additional notes</li>
             <li><Text strong>Diagnosis:</Text> Medical diagnosis and conditions</li>
             <li><Text strong>Medicines:</Text> Prescription and medication management</li>
           </ul>
