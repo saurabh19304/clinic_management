@@ -1321,6 +1321,7 @@ const [, setLoadingLastCase] = useState(false);
   const [symptoms, setSymptoms] = useState([]);
   const [_symptomsTagList, setSymptomsTagList] = useState([]);
   const [prefilledDiagnosis, setPrefilledDiagnosis] = useState([]);
+  const [prefilledObservation, setPrefilledObservation] = useState([]);
 
   const [symptomFile, setSymptomsFile] = useState([]);
 
@@ -4340,6 +4341,22 @@ const handleDiagnosticSearchChange = useCallback((value) => {
           };
         });
         setPrefilledDiagnosis([...diagnosisOptions, ...prefilledDiagnosis]);
+      })
+      .catch((err) => console.log(err))
+      .finally(() => { });
+  }
+
+  function fetchPrefilledObservation(params = {}) {
+    axios
+      .get(`apiV1/symptomes-catlog/`, { params: { ...params } })
+      .then((res) => {
+        const observationOptions = res?.data?.map((each) => {
+          return {
+            value: each?.symptomes,
+            data: each,
+          };
+        });
+        setPrefilledObservation([...observationOptions, ...prefilledObservation]);
       })
       .catch((err) => console.log(err))
       .finally(() => { });
