@@ -610,7 +610,7 @@ function PrescriptionPreview({
                 SUMMARY :
               </span>{" "}
               <span style={{ fontSize: paraFont, marginLeft: "10px" }}>
-                {summary?.join(",")}
+                {Array.isArray(summary) ? summary?.join(", ") : summary}
               </span>
             </div>
           </>

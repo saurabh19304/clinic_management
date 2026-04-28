@@ -188,7 +188,7 @@ function PrescriptionViewStep({
             diagnosis: Array.isArray(diagnosis) ? diagnosis : [],
             findings: Array.isArray(findings) ? findings : [],
             observations: Array.isArray(observations) ? observations : [],
-            summary: Array.isArray(summary) ? summary : [],
+            summary: typeof summary === 'string' ? [summary] : Array.isArray(summary) ? summary : [],
           },
           targetLang
         );
