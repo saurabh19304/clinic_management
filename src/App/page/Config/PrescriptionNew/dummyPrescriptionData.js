@@ -105,7 +105,7 @@ export const dummyData = {
         doctor: null,
       },
       durationNumber: 1,
-      duration: "Days(s)",
+      duration: "Days",
       new_dosage: "",
       new_route: "",
       new_route_type: "",

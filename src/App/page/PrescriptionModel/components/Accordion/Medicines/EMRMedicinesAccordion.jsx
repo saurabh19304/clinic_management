@@ -1,9 +1,3 @@
-/**
- * EMRMedicinesAccordion - Medicines accordion matching Figma design
- * 
- * Purple accent variant with medicines table layout
- */
-
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Select, AutoComplete } from "antd";

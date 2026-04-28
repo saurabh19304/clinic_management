@@ -411,7 +411,7 @@ function PatientDetails({
             frequency: each?.frequency,
             frequency_obj: each?.frequency_obj,
             durationNumber: each?.durationNumber,
-            duration: each?.duration ?? "Days(s)",
+            duration: each?.duration ?? "Days",
           },
 
           isTapering: isTapering || false,
@@ -421,7 +421,7 @@ function PatientDetails({
             Intake: step.Intake,
             Intake_obj: step.Intake_obj,
             durationNumber: step.durationNumber,
-            duration: step.duration || "Days(s)"
+            duration: step.duration || "Days"
           })) : []
         };
       });
@@ -441,7 +441,7 @@ function PatientDetails({
             frequency: each?.frequency,
             frequency_obj: each?.frequency_obj,
             durationNumber: each?.durationNumber,
-            duration: each?.duration ?? "Days(s)",
+            duration: each?.duration ?? "Days",
           },
 
           isTapering: isTapering || false,
@@ -451,7 +451,7 @@ function PatientDetails({
             Intake: step.Intake,
             Intake_obj: step.Intake_obj,
             durationNumber: step.durationNumber,
-            duration: step.duration || "Days(s)"
+            duration: step.duration || "Days"
           })) : []
         };
       });

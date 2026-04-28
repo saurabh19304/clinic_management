@@ -1358,7 +1358,7 @@ const [, setLoadingLastCase] = useState(false);
       frequency: "1-1-1-1",
       unit: "5",
       durationNumber: 5,
-      duration: "Days(s)",
+      duration: "Days",
       quantity: 1
     },
     {
@@ -1368,7 +1368,7 @@ const [, setLoadingLastCase] = useState(false);
       frequency: "1-1-1-1",
       unit: "5",
       durationNumber: 5,
-      duration: "Days(s)",
+      duration: "Days",
       quantity: 1
     }
   ];
@@ -2462,7 +2462,7 @@ symptom_with_severity: (selectedSymptoms || []).map(each => {
           Intake: m?.Intake ?? m?.additional?.Intake ?? '',
           Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
           durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
-          duration: m?.duration ?? m?.additional?.duration ?? "Days(s)",
+          duration: m?.duration ?? m?.additional?.duration ?? "Days",
           new_dosage: m?.new_dosage ?? '',
           new_route: m?.new_route ?? '',
           new_route_type: m?.new_route_type ?? '',
@@ -3801,7 +3801,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         Intake: each?.additional?.Intake_obj?.title || "",
         Intake_obj: each?.additional?.Intake_obj,
         durationNumber: each?.additional?.durationNumber,
-        duration: each?.additional?.duration ?? "Days(s)",
+        duration: each?.additional?.duration ?? "Days",
         new_dosage: "",
         new_route: "",
         new_route_type: "",
@@ -3837,7 +3837,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         Intake: each?.additional?.Intake_obj?.title || "",
         Intake_obj: each?.additional?.Intake_obj,
         durationNumber: each?.additional?.durationNumber,
-        duration: each?.additional?.duration ?? "Days(s)",
+        duration: each?.additional?.duration ?? "Days",
         new_dosage: "",
         new_route: "",
         new_route_type: "",
@@ -3970,7 +3970,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
       Intake: selectedDrug?.data?.additional?.Intake_obj?.title || "",
       Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
       durationNumber: selectedDrug?.data?.additional?.durationNumber,
-      duration: selectedDrug?.data?.additional?.duration ?? "Days(s)",
+      duration: selectedDrug?.data?.additional?.duration ?? "Days",
       new_dosage: "",
       new_route: "",
       new_route_type: "",
@@ -4038,7 +4038,7 @@ const handleDiagnosticSearchChange = useCallback((value) => {
         Intake: res?.data?.additional?.Intake_obj?.title || "",
         Intake_obj: res?.data?.additional?.Intake_obj,
         durationNumber: res?.data?.additional?.durationNumber,
-        duration: res?.data?.additional?.duration ?? "Days(s)",
+        duration: res?.data?.additional?.duration ?? "Days",
         new_dosage: "",
         new_route: "",
         new_route_type: "",
@@ -5446,7 +5446,7 @@ const hydrateFromLastPrescription = useCallback((prescription) => {
         Intake: m?.Intake ?? m?.additional?.Intake ?? '',
         Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
         durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
-        duration: m?.duration ?? m?.additional?.duration ?? "Days(s)",
+        duration: m?.duration ?? m?.additional?.duration ?? "Days",
         new_dosage: m?.new_dosage ?? '',
         new_route: m?.new_route ?? '',
         new_route_type: m?.new_route_type ?? '',
@@ -8732,7 +8732,12 @@ const handleMedicineSearch = async (searchTerm) => {
 
                                 {/* Rows */}
                                 {prescription.map((med, index) => {
-                                  const steps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [med];
+                                  // Build steps array: base medicine first, then tapering steps
+                                  const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
+                                  const steps = [
+                                    { frequency: med.frequency, Intake: med.Intake, duration: med.duration, durationNumber: med.durationNumber },
+                                    ...taperSteps
+                                  ];
                                   const isLastMed = index === prescription.length - 1;
                                   
                                   return steps.map((step, stepIndex) => {
@@ -8743,28 +8748,28 @@ const handleMedicineSearch = async (searchTerm) => {
                                       <Fragment key={`${index}-${stepIndex}`}>
                                         {stepIndex === 0 ? (
                                           <>
-                                            <div style={{ gridRow: `span ${steps.length}`, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE' }}>
+                                            <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: '1px solid #BFDBFE' }}>
                                               <HolderOutlined style={{ color: '#9CA3AF' }} />
                                             </div>
-                                            <div style={{ gridRow: `span ${steps.length}`, borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE' }}>
+                                            <div style={{ gridRow: `span ${steps.length}`, gridColumn: 2, borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: '1px solid #BFDBFE' }}>
                                               {med.type || 'Tab'} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
                                             </div>
-                                            <div style={{ gridRow: `span ${steps.length}`, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE' }}>
+                                            <div style={{ gridRow: `span ${steps.length}`, gridColumn: 3, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: '1px solid #BFDBFE' }}>
                                               {med.drug_name || '-'}
                                             </div>
                                           </>
                                         ) : null}
                                         
-                                        <div style={{ justifyContent: 'center', borderBottom: bottomBorder }}>
+                                        <div style={{ gridColumn: 4, justifyContent: 'center', borderBottom: bottomBorder, borderRight: '1px solid #BFDBFE' }}>
                                           {step.frequency || '-'}
                                         </div>
-                                        <div style={{ justifyContent: 'center', borderBottom: bottomBorder }}>
+                                        <div style={{ gridColumn: 5, justifyContent: 'center', borderBottom: bottomBorder, borderRight: '1px solid #BFDBFE' }}>
                                           {step.Intake || '-'}
                                         </div>
-                                        <div style={{ justifyContent: 'center', borderBottom: bottomBorder }}>
+                                        <div style={{ gridColumn: 6, justifyContent: 'center', borderBottom: bottomBorder, borderRight: '1px solid #BFDBFE' }}>
                                           {step.duration || '-'}
                                         </div>
-                                        <div style={{ justifyContent: 'center', borderBottom: bottomBorder }}>
+                                        <div style={{ gridColumn: 7, justifyContent: 'center', borderBottom: bottomBorder }}>
                                           {step.durationNumber ? `${step.durationNumber} ${step.duration?.replace('(s)', '') || 'Days'}` : '-'}
                                         </div>
                                       </Fragment>
