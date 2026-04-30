@@ -48,6 +48,7 @@ const EMRComplaintsAccordion = forwardRef(({
   complaintOptions,
   onPastComplaints,
   onCreateGroup,
+  createGroupButtonRef,
   onClearAll,
   onEditItem,
 }, ref) => {
@@ -106,7 +107,11 @@ const EMRComplaintsAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past History</span>
       </Button>
-      <Button className="complaints-action-btn" onClick={onCreateGroup}>
+      <Button 
+        ref={createGroupButtonRef}
+        className="complaints-action-btn" 
+        onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
+      >
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
@@ -279,7 +284,7 @@ const EMRComplaintsAccordion = forwardRef(({
               setShowSuggestions(true);
             }}
             onFocus={() => setShowSuggestions(true)}
-            onPressEnter={onSearchSubmit}
+            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search Complaints or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
@@ -323,6 +328,7 @@ EMRComplaintsAccordion.propTypes = {
   groupOptions: PropTypes.array,
   onPastComplaints: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
   onEditItem: PropTypes.func,
 };

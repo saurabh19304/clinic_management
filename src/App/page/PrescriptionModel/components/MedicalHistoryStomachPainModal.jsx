@@ -62,7 +62,7 @@ const MedicalHistoryStomachPainModal = ({
       closable={false}
       width={480}
       centered
-      destroyOnClose
+      destroyOnHidden
       maskClosable={false}
       className="mh-stomach-modal"
       styles={{

@@ -86,7 +86,7 @@ const MedicalHistoryHypertensionModal = ({
       closable={false}
       width={520}
       centered
-      destroyOnClose
+      destroyOnHidden
       maskClosable={false}
       className="mh-t2dm-modal"
       styles={{
@@ -144,7 +144,7 @@ const MedicalHistoryHypertensionModal = ({
               value={newMember}
               onChange={(e) => setNewMember(e.target.value)}
               onBlur={handleAddCustomMember}
-              onPressEnter={handleAddCustomMember}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAddCustomMember(); }}
               placeholder="e.g. Cousin"
             />
           ) : (

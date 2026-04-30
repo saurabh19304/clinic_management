@@ -1,9 +1,8 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { Button } from "antd";
-import { MinusOutlined } from "@ant-design/icons";
 import SectionHeader from "../../SectionHeader";
 import AccordionTriangleArrow from "../../../../../assest/images/dashboard/accordion_triangle_arrow.svg";
+import EMRCloseButton from "./EMRCloseButton";
 
 const EMRAccordionHeader = ({
   title,
@@ -14,7 +13,7 @@ const EMRAccordionHeader = ({
   collapsedActions,
   showCloseButton = true,
   ariaLabel = "Toggle section",
-  closeButtonClass = "medical-history-close-btn",
+  closeButtonClass = "",
 }) => {
   const handleClose = (e) => {
     if (e) e.stopPropagation();
@@ -27,20 +26,16 @@ const EMRAccordionHeader = ({
 
       <div
         className="clinic-notes-accordion-header-right ms-auto d-flex align-items-center"
-        onClick={(e) => e.stopPropagation()}
       >
         {isOpen ? (
           <>
             {actions}
             {showCloseButton && (
-              <Button
-                className={closeButtonClass}
-                shape="circle"
+              <EMRCloseButton
                 onClick={handleClose}
-                aria-label={ariaLabel}
-              >
-                <MinusOutlined />
-              </Button>
+                ariaLabel={ariaLabel}
+                className={closeButtonClass}
+              />
             )}
           </>
         ) : (

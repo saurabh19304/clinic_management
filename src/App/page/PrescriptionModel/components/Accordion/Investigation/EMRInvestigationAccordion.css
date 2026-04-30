@@ -217,7 +217,7 @@
 /* ── Table Header ── */
 .investigation-table-header {
   display: grid;
-  grid-template-columns: 35px 1fr 120px 90px 130px 140px 52px;
+  grid-template-columns: 35px 1fr 120px 90px 130px 160px 52px;
   background: #01549A;
   border-bottom: 1px solid #BFDBFE;
 }
@@ -234,6 +234,7 @@
   min-height: 45px;
   white-space: nowrap;
   letter-spacing: -0.02em;
+  pointer-events: auto;
 }
 
 .investigation-th:last-child {
@@ -252,8 +253,13 @@
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  padding: 0 !important;
-  width: 120px !important;
+  padding: 0;
+  width: 160px !important;
+  pointer-events: auto !important;
+}
+
+.investigation-datepicker-custom .ant-picker-input {
+  width: 100%;
 }
 
 .investigation-datepicker-custom .ant-picker-input > input {
@@ -262,11 +268,53 @@
   font-weight: 600;
   font-size: 14px;
   text-align: left;
-  cursor: pointer;
+  cursor: text !important;
+  pointer-events: auto !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  caret-color: #ffffff !important;
+}
+
+.investigation-datepicker-custom .ant-picker-input > input:focus {
+  outline: none !important;
+  background: rgba(255,255,255,0.1) !important;
+}
+
+/* Force remove readonly attribute styling */
+.investigation-datepicker-custom .ant-picker-input > input:read-only {
+  pointer-events: auto !important;
+  cursor: text !important;
 }
 
 .investigation-datepicker-custom .ant-picker-input > input::placeholder {
   color: rgba(255,255,255,0.7) !important;
+}
+
+/* Editable Date Input (replacing DatePicker for manual entry) */
+.editable-date-wrapper {
+  width: 100%;
+}
+
+.editable-date-input.ant-input-affix-wrapper {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+
+.editable-date-input.ant-input-affix-wrapper .ant-input {
+  color: #ffffff !important;
+  font-family: "Roboto", sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: left;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.editable-date-input.ant-input-affix-wrapper .ant-input-suffix {
+  color: #ffffff !important;
+  margin-left: 6px;
 }
 
 .investigation-datepicker-custom .ant-picker-suffix {
@@ -278,6 +326,15 @@
 .investigation-datepicker-custom:hover {
   border: none !important;
   box-shadow: none !important;
+}
+
+/* DatePicker popup - ensure it fits within accordion */
+.investigation-datepicker-popup {
+  max-height: 300px !important;
+}
+
+.investigation-datepicker-popup .ant-picker-date-panel {
+  max-height: 280px;
 }
 
 /* Add (+) button in header - on white background */
@@ -326,7 +383,7 @@
 /* ── Table Row ── */
 .investigation-table-row {
   display: grid;
-  grid-template-columns: 35px 1fr 120px 90px 130px 140px 52px;
+  grid-template-columns: 35px 1fr 120px 90px 130px 160px 52px;
   height: 45px;
   min-height: 45px;
   border-bottom: 1px solid #BFDBFE;
@@ -480,6 +537,27 @@
   gap: 12px;
   align-items: center;
   padding: 12px 14px 14px;
+}
+
+/* Limit AutoComplete dropdown height */
+.investigation-search--bottom .ant-select-dropdown,
+.investigation-cell .ant-select-dropdown {
+  max-height: 300px !important;
+  overflow-y: auto;
+}
+
+/* Ensure dropdown items are visible */
+.investigation-search--bottom .ant-select-item,
+.investigation-cell .ant-select-item {
+  min-height: 32px;
+  line-height: 1.5;
+  padding: 6px 12px;
+}
+
+/* Dropdown menu proper sizing */
+.investigation-search--bottom .ant-select-dropdown-menu,
+.investigation-cell .ant-select-dropdown-menu {
+  max-height: 300px !important;
 }
 
 .investigation-search--bottom {

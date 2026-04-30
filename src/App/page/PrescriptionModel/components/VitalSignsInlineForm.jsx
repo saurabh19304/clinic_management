@@ -139,7 +139,7 @@ function ValueUnitSplit({
           value={unitValue}
           onChange={onUnitChange}
           popupMatchSelectWidth={false}
-          dropdownClassName={unitDropdownClassName ? 'vs-unit-dropdown-menu' : ''}
+          classNames={{ popup: { root: unitDropdownClassName ? 'vs-unit-dropdown-menu' : '' } }}
           suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
         >
           {unitOptions.map((o) =>

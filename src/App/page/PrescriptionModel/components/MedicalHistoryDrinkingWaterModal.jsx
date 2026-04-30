@@ -63,7 +63,7 @@ const MedicalHistoryDrinkingWaterModal = ({
       closable={false}
       width={520}
       centered
-      destroyOnClose
+      destroyOnHidden
       maskClosable={false}
       className="mh-t2dm-modal"
       styles={{

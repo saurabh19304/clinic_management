@@ -70,7 +70,7 @@ const MedicalHistoryT2DMModal = ({
       closable={false}
       width={520}
       centered
-      destroyOnClose
+      destroyOnHidden
       maskClosable={false}
       className="mh-t2dm-modal"
       styles={{

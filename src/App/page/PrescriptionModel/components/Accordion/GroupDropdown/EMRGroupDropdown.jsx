@@ -42,14 +42,8 @@ const EMRGroupDropdown = ({
   useEffect(() => {
     if (!isOpen) return;
     const handleScroll = () => {
-      if (triggerRef.current) {
-        const rect = triggerRef.current.getBoundingClientRect();
-        setMenuPosition({
-          top: rect.bottom + 6,
-          left: rect.left,
-          width: rect.width
-        });
-      }
+      // Close dropdown on scroll instead of repositioning
+      setIsOpen(false);
     };
     window.addEventListener("scroll", handleScroll, true);
     window.addEventListener("resize", handleScroll);
@@ -57,9 +51,10 @@ const EMRGroupDropdown = ({
       window.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("resize", handleScroll);
     };
-  }, [isOpen, triggerRef]);
+  }, [isOpen]);
 
-  const toggleDropdown = useCallback(() => {
+  const toggleDropdown = useCallback((e) => {
+    e.stopPropagation();
     setIsOpen((prev) => !prev);
   }, []);
 

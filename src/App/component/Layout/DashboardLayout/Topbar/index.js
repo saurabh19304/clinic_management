@@ -34,6 +34,8 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
         className="d-flex justify-content-between align-items-center px-3"
         style={{
           padding: 0,
+          height: "68px",
+          lineHeight: "68px",
           background: colorBgContainer,
           ...style,
         }}

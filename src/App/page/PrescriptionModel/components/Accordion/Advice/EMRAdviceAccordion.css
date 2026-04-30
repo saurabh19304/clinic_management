@@ -102,20 +102,22 @@
 .advice-close-btn.ant-btn {
   width: 32px;
   height: 32px;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  background: #01549A;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: all 0.2s ease;
+  transition: filter 300ms ease-out, transform 300ms ease-out;
 }
 
 .advice-close-btn.ant-btn:hover {
-  background: #013d6e;
-  border-color: #013d6e;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  filter: brightness(1.2);
+  transform: scale(1.08);
+  color: #ffffff !important;
 }
 
 /* Open Panel */

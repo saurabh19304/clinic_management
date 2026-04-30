@@ -32,6 +32,9 @@ import {
   MessageOutlined,
   SafetyCertificateOutlined,
   QuestionCircleOutlined,
+  CheckOutlined,
+  PrinterOutlined,
+  SaveOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -92,6 +95,7 @@ import { followupOptions, mapPatientPrefix, getFollowUpDisplayText } from "../..
 import calculateAge from "../../utils/calculateAge";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
+import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
@@ -560,6 +564,78 @@ function PrescriptionModel() {
   const [previewModal, setPreviewModal] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [historyModal, setHistoryModal] = useState(false);
+
+  // Fetch patient visit history when patient changes
+  useEffect(() => {
+    if (patient?.id) {
+      fetchPatientVisitHistory(patient.id);
+    }
+  }, [patient?.id]);
+
+  const fetchPatientVisitHistory = async (patientId) => {
+    setVisitHistoryLoading(true);
+    setVisitHistoryError(null);
+    try {
+      const response = await axios.get(`/apiV1/patient/${patientId}/visits/`);
+      if (response.data && Array.isArray(response.data)) {
+        // Sort by date descending (most recent first) - clone array to avoid mutating original
+        const sortedVisits = [...response.data].sort((a, b) =>
+          dayjs(b.date || b.created_at).valueOf() - dayjs(a.date || a.created_at).valueOf()
+        );
+        setPatientVisitHistory(sortedVisits.slice(0, 5)); // Last 5 visits
+      } else {
+        setPatientVisitHistory([]);
+      }
+    } catch (error) {
+      console.error("Error fetching patient visit history:", error);
+      setVisitHistoryError("Failed to load visit history");
+      setPatientVisitHistory([]);
+    } finally {
+      setVisitHistoryLoading(false);
+    }
+  };
+
+  const handleVisitClick = (visit) => {
+    setSelectedVisit(visit);
+    setVisitHistoryModalOpen(true);
+  };
+
+  // Calculate timeline line height based on number of visits
+  // Line starts from above (-20px offset) and extends down through all nodes
+  const getTimelineLineHeight = () => {
+    const count = Math.min(patientVisitHistory.length, 4);
+    // Base height: 20px (above offset) + 52px (current node) + spacing
+    if (count === 0) return 72; // Just enough to show line above current node
+    // 20px above + 52px current node + 16px gap + (count * 68px per past node)
+    return 20 + 52 + 16 + (count * 68) - 16;
+  };
+
+  const handleUseAsTemplate = (visitData) => {
+    // Copy visit data to current form
+    if (visitData.vitals) {
+      setVitalSign(visitData.vitals);
+    }
+    if (visitData.complaints) {
+      setSelectedSymptoms(visitData.complaints.map(c => ({ symptomes: c, label: c, name: c })));
+    }
+    if (visitData.diagnosis) {
+      setSelectedDiagnosis(visitData.diagnosis.map(d => ({ symptomes: d, label: d, name: d })));
+    }
+    if (visitData.medicines) {
+      setPrescription(visitData.medicines);
+    }
+    if (visitData.findings) {
+      setFindingsTagList(visitData.findings);
+    }
+    if (visitData.advice) {
+      setAdvice(visitData.advice);
+    }
+    if (visitData.instructions) {
+      setInstruction(visitData.instructions);
+    }
+    message.success("Visit data loaded as template");
+    setVisitHistoryModalOpen(false);
+  };
   const [history, setHistory] = useState([]);
   const [pastMedsModal, setPastMedsModal] = useState(false);
   const [pastMedsHistory, setPastMedsHistory] = useState([]);
@@ -1352,6 +1428,13 @@ function PrescriptionModel() {
   const [findingsFile, setFindingsFile] = useState([]);
   const [summaryText, setSummaryText] = useState("");
 
+  // Visit History Modal state
+  const [visitHistoryModalOpen, setVisitHistoryModalOpen] = useState(false);
+  const [selectedVisit, setSelectedVisit] = useState(null);
+  const [patientVisitHistory, setPatientVisitHistory] = useState([]);
+  const [visitHistoryLoading, setVisitHistoryLoading] = useState(false);
+  const [visitHistoryError, setVisitHistoryError] = useState(null);
+
   const [_newDiagnosis, setNewDiagnosis] = useState();
   const [diagnosisField, setDiagnosisField] = useState("");
   const [diagnosisLoading, setDiagnosisLoading] = useState(false);
@@ -1525,6 +1608,16 @@ function PrescriptionModel() {
   const [allInvestigationTemplates, setAllInvestigationTemplates] = useState([]);
   const [investigationOptions, setInvestigationOptions] = useState([]);
   const [investigationSearchInput, setInvestigationSearchInput] = useState('');
+  const investigationSearchDebounceRef = useRef(null);
+
+  // Cleanup debounce timer on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (investigationSearchDebounceRef.current) {
+        clearTimeout(investigationSearchDebounceRef.current);
+      }
+    };
+  }, []);
 
   const [openDrawer, setOpenDrawer] = useState(false);
 
@@ -1614,7 +1707,18 @@ function PrescriptionModel() {
 
   const [nameModal, setNameModal] = useState(false);
   const [medicineNameModal, setMedicineNameModal] = useState(false);
-  const [createGroupModal, setCreateGroupModal] = useState({ open: false, section: null });
+  const [createGroupModal, setCreateGroupModal] = useState({ open: false, section: null, anchorEl: null });
+
+  // Refs for Create Group buttons to position dropdown
+  const createGroupBtnRefs = {
+    Complaints: useRef(null),
+    Findings: useRef(null),
+    Diagnosis: useRef(null),
+    Investigation: useRef(null),
+    Medicines: useRef(null),
+    Advice: useRef(null),
+    "Diagnostic Tests": useRef(null),
+  };
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateAdded, setTemplateAdded] = useState(false);
 
@@ -1912,12 +2016,12 @@ function PrescriptionModel() {
     setEmrSettingsDrawerOpen(false);
   }, []);
 
-  const openCreateGroupModal = useCallback((section) => {
-    setCreateGroupModal({ open: true, section });
+  const openCreateGroupModal = useCallback((section, anchorEl = null) => {
+    setCreateGroupModal({ open: true, section, anchorEl });
   }, []);
 
   const closeCreateGroupModal = useCallback(() => {
-    setCreateGroupModal({ open: false, section: null });
+    setCreateGroupModal({ open: false, section: null, anchorEl: null });
   }, []);
 
   const handleCreateGroupSave = useCallback((groupName) => {
@@ -2682,7 +2786,7 @@ function PrescriptionModel() {
           unit: item.unit || '',
           ref_range: item.ref_range || '',
           isNewParameter: false,
-          backendId: null
+          backendId: null,
         }));
         restored.push({
           id: generateId(),
@@ -2691,14 +2795,14 @@ function PrescriptionModel() {
           unit: '',
           ref_range: '',
           isNewParameter: true,
-          backendId: null
+          backendId: null,
         });
         setInvestigations(restored);
       }
     } catch (e) {
       console.warn('Failed to hydrate from draft', e);
     }
-  }, [labTest, selectedDiagnosis, selectedSymptoms]);
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile]);
 
   const load = async (source = 'auto') => {
     if (!doctorId || !patientId) return;
@@ -5679,48 +5783,54 @@ function PrescriptionModel() {
   }, [dataValue?.dataState?.selectedBranch]);
 
   const searchInvestigationTemplates = useCallback(async (searchTerm) => {
-    if (!searchTerm || searchTerm.length < 2) {
+    // Clear any existing debounce timer
+    if (investigationSearchDebounceRef.current) {
+      clearTimeout(investigationSearchDebounceRef.current);
+    }
+
+    if (!searchTerm || searchTerm.length < 1) {
       setInvestigationOptions([]);
       return;
     }
 
-    const branchId = dataValue?.dataState?.selectedBranch;
-    if (!branchId) {
-      return [];
-    }
+    // Debounce the search by 150ms
+    investigationSearchDebounceRef.current = setTimeout(async () => {
+      const branchId = dataValue?.dataState?.selectedBranch;
+      if (!branchId) {
+        return;
+      }
 
-    try {
-      const response = await axios.get('/apiV1/investigation-catalog/', {
-        params: {
-          branch: branchId,
-          search: searchTerm
+      try {
+        const response = await axios.get('/apiV1/investigation-catalog/', {
+          params: {
+            branch: branchId,
+            search: searchTerm
+          }
+        });
+
+        const data = response.data || [];
+        if (Array.isArray(data)) {
+          const options = data.slice(0, 10).map((item) => ({
+            value: capitalizeFirstLetter(item.parameter),
+            label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
+            data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
+          }));
+          setInvestigationOptions(options);
         }
-      });
+      } catch (error) {
+        const filtered = allInvestigationTemplates
+          .filter(item => item.parameter.toLowerCase().includes(searchTerm.toLowerCase()))
+          .slice(0, 10);
 
-      const data = response.data || [];
-      if (Array.isArray(data)) {
-        const options = data.map((item) => ({
+        const options = filtered.map((item) => ({
           value: capitalizeFirstLetter(item.parameter),
           label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
           data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
         }));
+
         setInvestigationOptions(options);
       }
-      return data;
-    } catch (error) {
-      const filtered = allInvestigationTemplates.filter(item =>
-        item.parameter.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-
-      const options = filtered.map((item) => ({
-        value: capitalizeFirstLetter(item.parameter),
-        label: `${capitalizeFirstLetter(item.parameter)}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
-        data: { ...item, parameter: capitalizeFirstLetter(item.parameter) }
-      }));
-
-      setInvestigationOptions(options);
-      return [];
-    }
+    }, 150);
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
 
   const findExistingTemplate = useCallback((parameterName) => {
@@ -5911,7 +6021,14 @@ function PrescriptionModel() {
         >
           {/* Drag handle */}
           <div className="investigation-drag-handle">
-            <HolderOutlined />
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <rect x="2" y="2" width="3" height="3" rx="1" fill="#9CA3AF"/>
+              <rect x="8" y="2" width="3" height="3" rx="1" fill="#9CA3AF"/>
+              <rect x="2" y="7" width="3" height="3" rx="1" fill="#9CA3AF"/>
+              <rect x="8" y="7" width="3" height="3" rx="1" fill="#9CA3AF"/>
+              <rect x="2" y="12" width="3" height="3" rx="1" fill="#9CA3AF"/>
+              <rect x="8" y="12" width="3" height="3" rx="1" fill="#9CA3AF"/>
+            </svg>
           </div>
 
           {/* Type / Parameter */}
@@ -5920,14 +6037,20 @@ function PrescriptionModel() {
             <AutoComplete
               value={investigation.parameter}
               options={investigationOptions}
+              filterOption={false}
+              defaultOpen={false}
               onSearch={(value) => {
                 updateInvestigation(investigation.id, 'parameter', value);
-                if (value.length >= 2) searchInvestigationTemplates(value);
+                if (value.length >= 1) {
+                  searchInvestigationTemplates(value);
+                } else {
+                  setInvestigationOptions([]);
+                }
               }}
               onSelect={(_value, option) => handleInvestigationSelect(investigation.id, option)}
               onChange={(value) => updateInvestigation(investigation.id, 'parameter', value)}
               onKeyPress={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="Type"
+              placeholder="Search investigation..."
               style={{ width: '100%', height: '100%' }}
             />
           </div>
@@ -5939,7 +6062,7 @@ function PrescriptionModel() {
               value={investigation.ref_range}
               onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="0.6 - 1.3"
+              placeholder="e.g., 70-100"
             />
           </div>
 
@@ -5950,7 +6073,7 @@ function PrescriptionModel() {
               value={investigation.unit}
               onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="MG/DL"
+              placeholder="e.g., mg/dL"
             />
           </div>
 
@@ -5961,16 +6084,38 @@ function PrescriptionModel() {
               value={investigation.result}
               onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="1.4"
+              placeholder="Enter result"
             />
           </div>
 
-          {/* Past result (read-only) */}
-          <div className="investigation-cell cell-past">
+          {/* Past result - editable with date keyword support */}
+          <div className={`investigation-cell cell-past${isFilled(investigation.past_result || investigation.pastResult) ? ' is-filled' : ''}`}>
             <Input
               value={investigation.past_result || investigation.pastResult || ''}
-              readOnly
-              placeholder="—"
+              onChange={(e) => updateInvestigation(investigation.id, 'past_result', e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                const input = e.target.value.toLowerCase().trim();
+                const today = dayjs();
+                let parsedDate = null;
+
+                switch (input) {
+                  case 'today': case 't': parsedDate = today; break;
+                  case 'tomorrow': case 'tom': case 'tmrw': parsedDate = today.add(1, 'day'); break;
+                  case 'yesterday': case 'yes': case 'yday': parsedDate = today.subtract(1, 'day'); break;
+                  case 'next week': case 'nw': parsedDate = today.add(1, 'week'); break;
+                  case 'last week': case 'lw': parsedDate = today.subtract(1, 'week'); break;
+                  default:
+                    const tryParse = dayjs(input, ['DD MMM YYYY', 'DD-MM-YYYY', 'DD/MM/YYYY'], true);
+                    if (tryParse.isValid()) parsedDate = tryParse;
+                }
+
+                if (parsedDate) {
+                  updateInvestigation(investigation.id, 'past_result', parsedDate.format('DD MMM YYYY'));
+                }
+                handleInvestigationEnterKey(investigation.id);
+              }}
+              placeholder="today/tomorrow"
             />
           </div>
 
@@ -7462,44 +7607,71 @@ function PrescriptionModel() {
         />
       ) : (
         <div className="position-relative prescrpition-main-container" style={{ height: 'calc(100vh - 110px)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div className="d-flex justify-content-between align-items-center w-100" style={{ background: '#FFFFFF', padding: '10px 30px', height: '103px', borderBottom: '1px solid #E2E8F0', flexShrink: 0, boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px', background: '#FFFFFF', borderRadius: '10px', padding: '8px 20px', boxShadow: '0px 0px 18.8px 0px #01549A40', width: '531px', minHeight: '83px', boxSizing: 'border-box' }}>
-              <Avatar shape="square" size={48} style={{ backgroundColor: "#DBEAFE", color: "#1E3A8A", fontWeight: "600", fontSize: "16px", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                {patient?.first_name ? patient?.first_name.charAt(0).toUpperCase() : ""}{patient?.last_name ? patient?.last_name.charAt(0).toUpperCase() : ""}
-              </Avatar>
-              <Space direction="vertical" size={2} style={{ flex: 1, minWidth: 0 }}>
-                <Space size={8} align="center">
-                  <Typography.Text strong style={{ color: "#0F172A", fontSize: "16px", textTransform: "capitalize", lineHeight: "1.3" }}>
-                    {[
-                      patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
-                      patient?.first_name ?? "",
-                      patient?.last_name ?? "",
-                    ].join(" ").trim()}
+          <div className="d-flex justify-content-between align-items-center w-100" style={{ width: "100%", height: "103px", padding: "10px 30px", borderBottom: "1px solid #E2E8F0", background: "#FFFFFF", flexShrink: 0, boxSizing: "border-box", opacity: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFFFFF', borderRadius: '10px', padding: '8px 10px', boxShadow: '0px 0px 9.4px 0px #407BFF80', width: '458px', height: '83px', boxSizing: 'border-box' }}>
+              <div style={{ display: 'flex', alignItems: 'center', width: '280px', height: '57px', gap: '10px', opacity: 1 }}>
+                {/* Circular Avatar */}
+                <div style={{ width: "48px", height: "48px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: "10px", boxSizing: "border-box" }}>
+                  <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    {patient?.first_name ? patient?.first_name.charAt(0).toUpperCase() : ""}{patient?.last_name ? patient?.last_name.charAt(0).toUpperCase() : ""}
+                  </span>
+                </div>
+                
+                <div style={{ width: "222px", height: "57px", display: "flex", flexDirection: "column", gap: "5px", opacity: 1, justifyContent: "center" }}>
+                  {/* Name with edit icon */}
+                  <div style={{ display: "flex", alignItems: "center", width: "222px", height: "19px", gap: "5px" }}>
+                    <Typography.Text style={{ color: "#004B8F", fontFamily: "Roboto, sans-serif", fontSize: "16px", fontWeight: 700, lineHeight: "100%", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {[
+                        patient?.first_name ?? "",
+                        patient?.last_name ?? "",
+                      ].join(" ").trim()}
+                    </Typography.Text>
+                    <div style={{ position: "relative", width: "17px", height: "17px", flexShrink: 0 }}>
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512" style={{ position: "absolute", top: "2.83px", left: "2.13px", width: "13.8125px", height: "11.6875px", cursor: "pointer", opacity: 1 }} fill="#004B8F">
+                        <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H322.8c-3.1-8.8-3.7-18.4-1.4-27.8l15-60.1c2.8-11.3 8.6-21.5 16.8-29.7l40.3-40.3c-32.1-31-75.7-50.1-123.9-50.1H178.3zm435.5-68.3c-15.6-15.6-40.9-15.6-56.6 0l-61.1 61.1-18.3-18.3c-15.6-15.6-40.9-15.6-56.6 0s-15.6 40.9 0 56.6l46.6 46.6c15.6 15.6 40.9 15.6 56.6 0l89.4-89.4c15.6-15.6 15.6-40.9 0-56.6z"/>
+                      </svg>
+                    </div>
+                  </div>
+                  
+                  {/* Gender | Age */}
+                  <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em" }}>
+                    {patient?.gender || patient?.sex ? (patient?.gender || patient?.sex).charAt(0).toUpperCase() + (patient?.gender || patient?.sex).slice(1).toLowerCase() : ""}
+                    {((patient?.gender || patient?.sex) && (patient?.age || patient?.date_of_birth)) && " | "}
+                    {(patient?.age || patient?.date_of_birth) && `${patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : patient?.age} yrs`}
                   </Typography.Text>
-                  {(patient?.gender || patient?.sex) && (
-                    <Tag style={{ border: "1px solid #BFDBFE", borderRadius: "20px", padding: "0 8px", fontSize: "12px", color: "#1E40AF", background: "#EFF6FF", textTransform: "capitalize", margin: 0 }}>
-                      {patient?.gender || patient?.sex}
-                    </Tag>
-                  )}
-                  {(patient?.age || patient?.date_of_birth) && (
-                    <Tag style={{ border: "1px solid #BFDBFE", borderRadius: "20px", padding: "0 8px", fontSize: "12px", color: "#1E40AF", background: "#EFF6FF", margin: 0 }}>
-                      {patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : patient?.age} yrs
-                    </Tag>
-                  )}
-                </Space>
-                <Typography.Text style={{ fontSize: "12px", color: "#64748B", lineHeight: "1.3" }}>
-                  Consultation with Dr. {selectedDoctorDetails?.user?.first_name || dataValue?.dataState?.selectedDoctorDetails?.user?.first_name || ""} {selectedDoctorDetails?.user?.last_name || dataValue?.dataState?.selectedDoctorDetails?.user?.last_name || ""}
-                </Typography.Text>
-              </Space>
+                  
+                  {/* Doctor Name */}
+                  <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    Consultation with Dr. {selectedDoctorDetails?.user?.first_name || dataValue?.dataState?.selectedDoctorDetails?.user?.first_name || ""} {selectedDoctorDetails?.user?.last_name || dataValue?.dataState?.selectedDoctorDetails?.user?.last_name || ""}
+                  </Typography.Text>
+                </div>
+              </div>
 
-              <Space direction="vertical" align="end" size={6} style={{ flexShrink: 0 }}>
-                <Tag color="success" style={{ borderRadius: "20px", margin: 0, padding: "2px 12px", fontSize: "12px", fontWeight: "500", display: "flex", alignItems: "center", gap: "4px" }}>
-                  ABHA Verified <RightOutlined style={{ fontSize: "10px" }} />
-                </Tag>
-                <Typography.Text type="secondary" style={{ fontSize: "12px", lineHeight: "1" }}>
-                  {dayjs().format("DD/MM/YYYY")}
-                </Typography.Text>
-              </Space>
+              {/* ABHA Verified Badge - Figma Style */}
+              <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", height: "28px", background: "#1D9E75", borderRadius: "50px", padding: "1px 10px 1px 1px", boxSizing: "border-box" }}>
+                  <img 
+                    src="/abha_logo.webp" 
+                    alt="ABHA Logo" 
+                    style={{ 
+                      width: "27px", 
+                      height: "26px", 
+                      opacity: 1, 
+                      borderRadius: "44px",
+                      transform: "rotate(0deg)",
+                      flexShrink: 0
+                    }} 
+                  />
+                  {/* Text */}
+                  <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "12px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF" }}>
+                    ABHA Verified
+                  </span>
+                  {/* Check Icon */}
+                  <div style={{ width: "14.17px", height: "14.17px", borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <CheckOutlined style={{ fontSize: "10px", color: "#1D9E75", fontWeight: "bold" }} />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <Space size="middle">
@@ -7513,23 +7685,23 @@ function PrescriptionModel() {
                 }}
                 onCancel={handleExitWithoutSaving}
               >
-                <Button size="large" icon={<LogoutOutlined style={{ transform: "scaleX(-1)" }} />} style={{ borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: 'flex', alignItems: 'center', fontWeight: "400", fontSize: "16px", height: "39px", padding: "5px 10px" }}>
-                  Exit EMR
+                <Button size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }}>
+                  Save draft
                 </Button>
               </Popconfirm>
               {!templateSelected && (
-                <Button size="large" icon={<FilePdfOutlined />} style={{ borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: 'flex', alignItems: 'center', fontWeight: "400", fontSize: "16px", height: "39px", padding: "5px 10px" }} onClick={() => setTemplateDrawer(true)}>
+                <Button size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
                   Use template
                 </Button>
               )}
-              <Button size="large" icon={<UserOutlined />} style={{ borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: 'flex', alignItems: 'center', fontWeight: "400", fontSize: "16px", height: "39px", padding: "5px 10px" }} onClick={() => setShowAnatomyDrawer(true)}>
+              <Button size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
                 Anatomy
               </Button>
-              <Button size="large" icon={<SettingOutlined />} style={{ borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: 'flex', alignItems: 'center', fontWeight: "400", fontSize: "16px", height: "39px", padding: "5px 10px" }} onClick={openEmrSettingsDrawer}>
+              <Button className="emr-settings-btn" size="large" icon={<SettingOutlined />} style={{ width: "170px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={openEmrSettingsDrawer}>
                 EMR Settings
               </Button>
-              <Button size="large" type="primary" icon={<i className="fas fa-print"></i>} style={{ borderRadius: "8px", backgroundColor: "#0056B3", borderColor: "#0056B3", display: 'flex', alignItems: 'center', fontWeight: "500" }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
-                Print & Submit
+              <Button size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", backgroundImage: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
+                Preview
               </Button>
             </Space>
           </div>
@@ -7538,11 +7710,17 @@ function PrescriptionModel() {
 
             <div className="emr-timeline-layout" style={{ alignItems: 'stretch' }}>
               {/* Left Timeline Column (Fixed) */}
-              <div className="emr-visits-timeline" style={{ position: 'sticky', top: 0 }}>
-                <div className="emr-timeline-line"></div>
+              <div className="emr-visits-timeline" style={{ position: 'sticky', top: 0, marginLeft: '20px', maxHeight: 'calc(100vh - 200px)', overflowY: 'auto', paddingTop: '20px' }}>
+                {/* Timeline line - height based on visit count */}
+                <div
+                  className="emr-timeline-line"
+                  style={{
+                    height: `${getTimelineLineHeight()}px`
+                  }}
+                />
 
-                {/* Current Visit Node */}
-                <div className="emr-timeline-node current-node" style={{ marginTop: '10px' }}>
+                {/* Current Visit Node - positioned below the descending line */}
+                <div className="emr-timeline-node current-node" style={{ marginTop: '30px' }}>
                   <div className="emr-timeline-date-circle active">
                     <div className="date-text-block">
                       <span className="date-day">{dayjs().format('DD')}</span>
@@ -7552,40 +7730,77 @@ function PrescriptionModel() {
                   </div>
                 </div>
 
-                {/* Past Visit Nodes — 34px gap between each card */}
-                <div className="emr-timeline-node past-node" style={{ marginTop: '34px' }}>
-                  <div className="emr-timeline-date-circle">
-                    <div className="date-text-block">
-                      <span className="date-day">{dayjs().subtract(4, 'day').format('DD')}</span>
-                      <span className="date-month">{dayjs().subtract(4, 'day').format('MMM')}</span>
-                      <span className="date-year">{dayjs().subtract(4, 'day').format('YYYY')}</span>
+                {/* Loading State */}
+                {visitHistoryLoading && (
+                  <div className="emr-timeline-node" style={{ marginTop: '16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '10px' }}>
+                      <div className="spinner-border spinner-border-sm text-primary" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
-                <div className="emr-timeline-node past-node" style={{ marginTop: '34px' }}>
-                  <div className="emr-timeline-date-circle">
-                    <div className="date-text-block">
-                      <span className="date-day">{dayjs().subtract(9, 'day').format('DD')}</span>
-                      <span className="date-month">{dayjs().subtract(9, 'day').format('MMM')}</span>
-                      <span className="date-year">{dayjs().subtract(9, 'day').format('YYYY')}</span>
+                {/* Error State */}
+                {visitHistoryError && (
+                  <div className="emr-timeline-node" style={{ marginTop: '16px' }}>
+                    <Tooltip title={visitHistoryError}>
+                      <div style={{ 
+                        display: 'flex', 
+                        justifyContent: 'center', 
+                        alignItems: 'center',
+                        padding: '8px',
+                        color: '#dc2626',
+                        fontSize: '12px'
+                      }}>
+                        <i className="fas fa-exclamation-circle" style={{ marginRight: '4px' }}></i>
+                        Error loading
+                      </div>
+                    </Tooltip>
+                  </div>
+                )}
+
+                {/* Visit History from API - Show max 4 visits */}
+                {!visitHistoryLoading && !visitHistoryError && patientVisitHistory.length === 0 && (
+                  <div className="emr-timeline-node" style={{ marginTop: '16px' }}>
+                    <div style={{ 
+                      display: 'flex', 
+                      justifyContent: 'center', 
+                      padding: '10px',
+                      color: '#94a3b8',
+                      fontSize: '12px',
+                      fontStyle: 'italic'
+                    }}>
+                      No past visits
                     </div>
                   </div>
-                </div>
+                )}
 
-                <div className="emr-timeline-node past-node" style={{ marginTop: '34px' }}>
-                  <div className="emr-timeline-date-circle">
-                    <div className="date-text-block">
-                      <span className="date-day">{dayjs().subtract(14, 'day').format('DD')}</span>
-                      <span className="date-month">{dayjs().subtract(14, 'day').format('MMM')}</span>
-                      <span className="date-year">{dayjs().subtract(14, 'day').format('YYYY')}</span>
-                    </div>
+                {!visitHistoryLoading && patientVisitHistory.slice(0, 4).map((visit, index) => (
+                  <div
+                    key={visit.id || `visit-${index}`}
+                    className="emr-timeline-node past-node"
+                    style={{ marginTop: '16px', cursor: 'pointer' }}
+                    onClick={() => handleVisitClick(visit)}
+                  >
+                    <Tooltip title={visit.date ? `View visit from ${dayjs(visit.date).format('DD MMM YYYY')}` : 'View visit'}>
+                      <div className="emr-timeline-date-circle">
+                        <div className="date-text-block">
+                          <span className="date-day">{visit.date ? dayjs(visit.date).format('DD') : '--'}</span>
+                          <span className="date-month">{visit.date ? dayjs(visit.date).format('MMM') : '---'}</span>
+                          <span className="date-year">{visit.date ? dayjs(visit.date).format('YYYY') : '----'}</span>
+                        </div>
+                      </div>
+                    </Tooltip>
                   </div>
-                </div>
+                ))}
 
-                <button className="emr-timeline-view-more" onClick={() => setHistoryModal(true)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '20px auto 0 auto' }}>
-                  View More <CaretDownOutlined style={{ fontSize: '10px', marginLeft: '4px' }} />
-                </button>
+                {/* View More - only show if there are more than 4 visits */}
+                {!visitHistoryLoading && patientVisitHistory.length > 4 && (
+                  <button className="emr-timeline-view-more" onClick={() => setHistoryModal(true)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '20px auto 0 auto' }}>
+                    View More <CaretDownOutlined style={{ fontSize: '10px', marginLeft: '4px' }} />
+                  </button>
+                )}
               </div>
 
               {/* Right Accordions Column (Scrollable) */}
@@ -8234,7 +8449,8 @@ function PrescriptionModel() {
                         onPastComplaints={() => {
                           autoSelectFromHistory('complaints');
                         }}
-                        onCreateGroup={() => openCreateGroupModal("Complaints")}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Complaints", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs.Complaints}
                         onClearAll={() => {
                           setSelectedSymptoms([]);
                           setPrefilledDiagnosis([]);
@@ -8277,7 +8493,8 @@ function PrescriptionModel() {
                         onPastFindings={() => {
                           autoSelectFromHistory('findings');
                         }}
-                        onCreateGroup={() => openCreateGroupModal("Findings")}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Findings", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs.Findings}
                         onClearAll={() => {
                           setFindings([]);
                           message.success("All findings cleared");
@@ -8327,7 +8544,8 @@ function PrescriptionModel() {
                         onPastDiagnosis={() => {
                           autoSelectFromHistory('diagnosis');
                         }}
-                        onCreateGroup={() => openCreateGroupModal("Diagnosis")}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnosis", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs.Diagnosis}
                         selectedGroup={selectedDiagnosisGroups[0] || null}
                         onGroupChange={(group) => toggleDiagnosisGroupSelection(group)}
                         groupOptions={[...DIAGNOSIS_GROUP_OPTIONS, ...customDiagnosisGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -8424,10 +8642,11 @@ function PrescriptionModel() {
                                   Past RX
                                 </Button>
                                 <Button
+                                  ref={createGroupBtnRefs.Medicines}
                                   type="button"
                                   className="findings-open-action-btn"
                                   icon={<PlusOutlined />}
-                                  onClick={() => openCreateGroupModal("Medicines")}
+                                  onClick={(e) => openCreateGroupModal("Medicines", e.currentTarget)}
                                 >
                                   Create Group
                                 </Button>
@@ -8720,7 +8939,11 @@ function PrescriptionModel() {
                         searchValue={investigationSearchInput}
                         onSearchChange={(val) => {
                           setInvestigationSearchInput(val);
-                          if (val.trim().length >= 2) searchInvestigationTemplates(val.trim());
+                          if (val.trim().length >= 1) {
+                            searchInvestigationTemplates(val.trim());
+                          } else {
+                            setInvestigationOptions([]);
+                          }
                         }}
                         searchOptions={investigationOptions}
                         onSearchSelect={handleHeaderInvestigationSelect}
@@ -8731,7 +8954,8 @@ function PrescriptionModel() {
                           }
                         }}
                         onPastInvestigations={() => { }}
-                        onCreateGroup={() => openCreateGroupModal("Investigation")}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Investigation", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs.Investigation}
                         onSettingsClick={() => { }}
                         investigationLoading={false}
                         selectedGroup={selectedInvestigationGroups[0] || null}
@@ -8941,7 +9165,8 @@ function PrescriptionModel() {
                               setAdvice([...advice, selectedValue]);
                             }
                           }}
-                          onCreateGroup={() => openCreateGroupModal("Advice")}
+                          onCreateGroup={(anchorEl) => openCreateGroupModal("Advice", anchorEl)}
+                          createGroupButtonRef={createGroupBtnRefs.Advice}
                           selectedGroup={selectedAdviceGroups[0] || null}
                           onGroupChange={toggleAdviceGroupSelection}
                           groupOptions={[...ADVICE_GROUP_OPTIONS, ...customAdviceGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -9179,7 +9404,8 @@ function PrescriptionModel() {
                         onPastHistory={() => {
                           autoSelectFromHistory('diagnostics');
                         }}
-                        onCreateGroup={() => openCreateGroupModal("Diagnostic Tests")}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
                         onClearAll={() => setLabTest([])}
                         onRemoveTest={(test) => {
                           setLabTest(prev => prev.filter(t =>
@@ -9206,6 +9432,19 @@ function PrescriptionModel() {
               </div>
             </div>
           </div>
+
+          {/* Visit History Modal */}
+          <VisitHistoryModal
+            open={visitHistoryModalOpen}
+            onClose={() => setVisitHistoryModalOpen(false)}
+            visitData={selectedVisit}
+            patientId={patient?.id}
+            onUseAsTemplate={handleUseAsTemplate}
+            onLastCaseFollowUp={(visit) => {
+              handleUseAsTemplate(visit);
+              setActiveSection('follow-up');
+            }}
+          />
         </div>
       )}
       <Modal
@@ -10744,9 +10983,11 @@ function PrescriptionModel() {
             <Input
               placeholder="Name of the Complaint, Symptoms, Disease, Disorder"
               className="w-100"
-              onPressEnter={(e) => {
-                e.preventDefault();
-                medicineTemplateForm.submit();
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  medicineTemplateForm.submit();
+                }
               }}
             />
           </Form.Item>
@@ -10760,6 +11001,7 @@ function PrescriptionModel() {
         onClose={closeCreateGroupModal}
         onSave={handleCreateGroupSave}
         title={`Create ${createGroupModal.section || ""} Group`.trim()}
+        anchorEl={createGroupModal.anchorEl}
       />
     </div >
   );

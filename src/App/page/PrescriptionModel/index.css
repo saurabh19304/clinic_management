@@ -101,6 +101,41 @@
   padding: var(--spacing-md) var(--spacing-lg) var(--spacing-sm);
 }
 
+.emr-settings-btn {
+  background: #BFDBFE !important;
+  border: 1px solid #BFDBFE !important;
+  color: #0F172A !important;
+  transition: background 300ms ease-out, color 300ms ease-out !important;
+}
+
+.emr-settings-btn:hover {
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+
+.emr-close-btn,
+.emr-close-btn.ant-btn,
+.emr-close-btn.ant-btn-default,
+.emr-close-btn.ant-btn-circle {
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  background-color: transparent !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  transition: filter 300ms ease-out, transform 300ms ease-out !important;
+}
+
+.emr-close-btn:hover,
+.emr-close-btn.ant-btn:hover,
+.emr-close-btn.ant-btn-default:hover,
+.emr-close-btn.ant-btn-circle:hover {
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  background-color: transparent !important;
+  filter: brightness(1.2) !important;
+  transform: scale(1.08) !important;
+  color: #FFFFFF !important;
+}
+
 .emr-patient-strip-left {
   display: flex;
   flex-direction: column;
@@ -7814,14 +7849,19 @@
 
 .emr-timeline-line {
   position: absolute;
-  top: 0;
+  top: -20px;
   left: 50%;
   transform: translateX(-50%);
   width: 2px;
-  height: 294px;
-  /* ends at center of 4th/last circle: 36 + (52+34)*3 = 294px */
+  /* Height is calculated: 52px per circle + 16px gap between them */
+  /* Current visit + 4 past visits max = 5 items */
+  /* Height = (5 * 52px) + (4 * 16px) + padding = ~340px max */
+  height: auto;
+  min-height: 80px;
+  max-height: 360px;
   background-color: #94a3b8;
   z-index: 0;
+  /* The line extends from above with triangle at top */
 }
 
 .emr-timeline-line::before {
@@ -7832,7 +7872,8 @@
   transform: translateX(-50%);
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
-  border-top: 8px solid #94a3b8;
+  border-top: 10px solid #94a3b8;
+  /* Downward pointing triangle at top of line */
 }
 
 .emr-timeline-node {
@@ -7870,12 +7911,13 @@
 
 .emr-timeline-date-circle:hover {
   transform: scale(1.05);
-  box-shadow: 0px 4px 20px 0px rgba(0, 0, 0, 0.12);
+  box-shadow: 0px 4px 20px 0px rgba(25, 96, 214, 0.3);
+  background: linear-gradient(140.56deg, #71A2F3 16.18%, #1960D6 84.76%);
 }
 
 .emr-timeline-date-circle.active {
-  background: #FFFFFF;
-  box-shadow: 0px 4px 20px 0px rgba(0, 0, 0, 0.06);
+  background: linear-gradient(140.56deg, #71A2F3 16.18%, #1960D6 84.76%);
+  box-shadow: 0px 4px 20px 0px rgba(25, 96, 214, 0.4);
   z-index: 2;
 }
 
@@ -7912,7 +7954,7 @@
 }
 
 .emr-timeline-date-circle.active .date-day {
-  color: #0F172A;
+  color: #FFFFFF;
 }
 
 .emr-timeline-date-circle .date-month {
@@ -7927,7 +7969,7 @@
 }
 
 .emr-timeline-date-circle.active .date-month {
-  color: #475569;
+  color: #FFFFFF;
 }
 
 .emr-timeline-date-circle .date-year {
@@ -7941,7 +7983,7 @@
 }
 
 .emr-timeline-date-circle.active .date-year {
-  color: #475569;
+  color: #E0E7FF;
 }
 
 .emr-accordions-column {

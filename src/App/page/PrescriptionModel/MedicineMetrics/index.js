@@ -492,7 +492,7 @@ function MedicineMetrics({
               }));
               focusNextSelectInRow(index, "instruction", stepIndex);
             }}
-            onDropdownVisibleChange={(open) => {
+            onOpenChange={(open) => {
               setDropdownVisibility((prev) => ({
                 ...prev,
                 dosage: open ? stepKey : false,
@@ -501,7 +501,7 @@ function MedicineMetrics({
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            dropdownStyle={{ maxWidth: 140 }}
+            styles={{ popup: { root: { maxWidth: 140 } } }}
           >
             {dosageChoices?.map((dosage) => (
               <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
@@ -541,7 +541,7 @@ function MedicineMetrics({
               }));
               focusNextSelectInRow(index, "durationType", stepIndex);
             }}
-            onDropdownVisibleChange={(open) => {
+            onOpenChange={(open) => {
               setDropdownVisibility((prev) => ({
                 ...prev,
                 instruction: open ? stepKey : false,
@@ -550,7 +550,7 @@ function MedicineMetrics({
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            dropdownStyle={{ maxWidth: 140 }}
+            styles={{ popup: { root: { maxWidth: 140 } } }}
           >
             {instructionChoices?.map((instruction) => (
               <Option obj={instruction} value={instruction?.id} key={instruction?.id}>
@@ -574,7 +574,7 @@ function MedicineMetrics({
             onChange={(e) => {
               handlePropertyChange(index, "duration", e, null, stepIndex);
             }}
-            onDropdownVisibleChange={(open) => {
+            onOpenChange={(open) => {
               setDropdownVisibility((prev) => ({
                 ...prev,
                 durationType: open ? stepKey : false,
@@ -583,7 +583,7 @@ function MedicineMetrics({
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            dropdownStyle={{ maxWidth: 90 }}
+            styles={{ popup: { root: { maxWidth: 90 } } }}
           >
             <Option value="Days">Daily</Option>
             <Option value="Weeks">Weekly</Option>
@@ -604,7 +604,7 @@ function MedicineMetrics({
             onChange={(e) => {
               handlePropertyChange(index, "durationNumber", e, null, stepIndex);
             }}
-            onDropdownVisibleChange={(open) => {
+            onOpenChange={(open) => {
               setDropdownVisibility((prev) => ({
                 ...prev,
                 duration: open ? stepKey : false,
@@ -613,7 +613,7 @@ function MedicineMetrics({
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            dropdownStyle={{ maxWidth: 90 }}
+            styles={{ popup: { root: { maxWidth: 90 } } }}
             placeholder="Select days"
           >
             {Array.from({ length: 30 }, (_, idx) => idx + 1)?.map((each) => (
@@ -678,7 +678,7 @@ function MedicineMetrics({
             setDropdownVisibility((prev) => ({ ...prev, type: false, dosage: 'base' }));
             focusNextSelectInRow(index, "dosage", null);
           }}
-          onDropdownVisibleChange={(open) => {
+          onOpenChange={(open) => {
             setDropdownVisibility((prev) => ({
               ...prev,
               type: open ? 'base' : false,
@@ -688,7 +688,7 @@ function MedicineMetrics({
           placeholder="Type"
           listHeight={200}
           popupMatchSelectWidth={false}
-          dropdownStyle={{ maxWidth: 80 }}
+          styles={{ popup: { root: { maxWidth: 80 } } }}
         >
           {medicineTypeOptions.map((type) => (
             <Option value={type} key={type}>

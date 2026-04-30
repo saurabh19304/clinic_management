@@ -42,6 +42,7 @@ const EMRFindingsAccordion = forwardRef(({
   findingOptions,
   onPastFindings,
   onCreateGroup,
+  createGroupButtonRef,
   onClearAll,
   onEditItem,
 }, ref) => {
@@ -93,7 +94,11 @@ const EMRFindingsAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past Findings</span>
       </Button>
-      <Button className="findings-action-btn" onClick={onCreateGroup}>
+      <Button 
+        ref={createGroupButtonRef}
+        className="findings-action-btn" 
+        onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
+      >
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
@@ -267,7 +272,7 @@ const EMRFindingsAccordion = forwardRef(({
               setShowSuggestions(true);
             }}
             onFocus={() => setShowSuggestions(true)}
-            onPressEnter={onSearchSubmit}
+            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search Findings or enter new one"
             prefix={searchLoading ? <LoadingOutlined style={{ color: '#01549A' }} spin /> : <SearchOutlined style={{ color: '#9ca3af' }} />}
             disabled={searchLoading}
@@ -313,6 +318,7 @@ EMRFindingsAccordion.propTypes = {
   findingOptions: PropTypes.array,
   onPastFindings: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
   onEditItem: PropTypes.func,
 };

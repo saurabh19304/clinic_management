@@ -63,6 +63,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   selectedTests,
   onPastHistory,
   onCreateGroup,
+  createGroupButtonRef,
   onSearchSubmit,
   onClearAll,
   onRemoveTest,
@@ -107,8 +108,9 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
         Past History
       </Button>
       <Button
+        ref={createGroupButtonRef}
         className="diagnostic-action-btn diagnostic-action-btn--outline"
-        onClick={onCreateGroup}
+        onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
         icon={<PlusOutlined />}
       >
         Create Group
@@ -275,7 +277,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               setShowSuggestions(true);
             }}
             onFocus={() => setShowSuggestions(true)}
-            onPressEnter={onSearchSubmit}
+            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search for test"
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
@@ -323,6 +325,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   selectedTests: PropTypes.array,
   onPastHistory: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onSearchSubmit: PropTypes.func,
   onClearAll: PropTypes.func,
   onRemoveTest: PropTypes.func,

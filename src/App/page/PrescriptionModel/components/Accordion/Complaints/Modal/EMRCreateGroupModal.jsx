@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useLayoutEffect, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
@@ -11,8 +11,11 @@ const EMRCreateGroupModal = ({
   title = "Create group card",
   placeholder = "Create group name",
   saveButtonText = "Save",
+  anchorEl = null, // Reference element to position dropdown under
 }) => {
   const [groupName, setGroupName] = useState("");
+  const [position, setPosition] = useState({ top: 0, left: 0, width: 280 });
+  const dropdownRef = useRef(null);
 
   const handleClose = () => {
     setGroupName("");
@@ -33,14 +36,84 @@ const EMRCreateGroupModal = ({
     }
   };
 
+  // Calculate position based on anchor element
+  useLayoutEffect(() => {
+    if (open && anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      // Only update if we have valid rect values (not 0,0 which means element not ready)
+      if (rect.width > 0 && rect.height > 0) {
+        setPosition({
+          top: rect.bottom + 6,
+          left: rect.left,
+          width: Math.max(rect.width, 280),
+        });
+      }
+    }
+  }, [open, anchorEl]);
+
+  // Also calculate position when modal opens (handles initial open timing issues)
+  useEffect(() => {
+    if (open && anchorEl) {
+      // Small delay to ensure DOM is ready and button is rendered
+      const timer = setTimeout(() => {
+        const rect = anchorEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setPosition({
+            top: rect.bottom + 6,
+            left: rect.left,
+            width: Math.max(rect.width, 280),
+          });
+        }
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [open, anchorEl]);
+
+  // Close on scroll - memoize handler to avoid re-registering listeners
+  useEffect(() => {
+    if (!open) return;
+    const handleScroll = () => onClose();
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleScroll);
+    };
+    // Note: onClose should be stable (useCallback) from parent to prevent re-registration
+  }, [open]);
+
+  // Close on click outside
+  useEffect(() => {
+    if (!open) return;
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) && 
+          anchorEl && !anchorEl.contains(event.target)) {
+        onClose();
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open, onClose, anchorEl]);
+
   if (!open) return null;
 
+  // Don't render until we have a valid position (both top and left must be set)
+  const isPositionReady = position.top > 0 && position.left > 0;
+
   return (
-    <div className="emr-create-group-overlay" onClick={handleClose}>
-      <div
-        className="emr-create-group-card"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <div 
+      className="emr-create-group-dropdown" 
+      ref={dropdownRef}
+      style={{
+        position: 'fixed',
+        top: `${position.top}px`,
+        left: `${position.left}px`,
+        width: `${position.width}px`,
+        zIndex: 9999,
+        visibility: isPositionReady ? 'visible' : 'hidden',
+      }}
+    >
+      <div className="emr-create-group-card">
         <div className="emr-create-group-header">
           <span className="emr-create-group-title">{title}</span>
           <Button
@@ -81,6 +154,7 @@ EMRCreateGroupModal.propTypes = {
   title: PropTypes.string,
   placeholder: PropTypes.string,
   saveButtonText: PropTypes.string,
+  anchorEl: PropTypes.object,
 };
 
 export default EMRCreateGroupModal;

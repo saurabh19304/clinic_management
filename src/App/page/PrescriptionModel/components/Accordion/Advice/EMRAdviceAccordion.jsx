@@ -2,7 +2,6 @@ import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
-  MinusOutlined,
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -11,6 +10,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
 import "./EMRAdviceAccordion.css";
 
 const EMRAdviceAccordion = forwardRef(({
@@ -25,6 +25,7 @@ const EMRAdviceAccordion = forwardRef(({
   adviceOptions,
   onPastInvestigation,
   onCreateGroup,
+  createGroupButtonRef,
   selectedGroup,
   onGroupChange,
   groupOptions,
@@ -36,7 +37,12 @@ const EMRAdviceAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past Advice</span>
       </Button>
-      <Button type="button" className="advice-action-btn" onClick={onCreateGroup}>
+      <Button 
+        ref={createGroupButtonRef}
+        type="button" 
+        className="advice-action-btn" 
+        onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
+      >
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
@@ -47,13 +53,7 @@ const EMRAdviceAccordion = forwardRef(({
         placeholder="Select Group"
         className="advice-group-dropdown"
       />
-      <Button
-        type="button"
-        className="advice-close-btn"
-        shape="circle"
-        icon={<MinusOutlined />}
-        onClick={onClose}
-      />
+      <EMRCloseButton onClick={onClose} ariaLabel="Close advice section" />
     </>
   );
 
@@ -142,7 +142,7 @@ const EMRAdviceAccordion = forwardRef(({
             className="advice-search-input"
             value={inputValue}
             onChange={(e) => onInputChange(e.target.value)}
-            onPressEnter={onInputSave}
+            onKeyDown={(e) => { if (e.key === 'Enter') onInputSave?.(e); }}
             placeholder="Enter advice to save"
             prefix={<SearchOutlined className="advice-search-icon" />}
           />
@@ -164,6 +164,7 @@ EMRAdviceAccordion.propTypes = {
   adviceOptions: PropTypes.array,
   onPastInvestigation: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,

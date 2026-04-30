@@ -26,6 +26,7 @@ const EMRInvestigationAccordion = forwardRef(({
   searchOptions,
   onPastInvestigations,
   onCreateGroup,
+  createGroupButtonRef,
   selectedGroup,
   onGroupChange,
   groupOptions,
@@ -34,13 +35,53 @@ const EMRInvestigationAccordion = forwardRef(({
 }, ref) => {
   const [selectedPastDate, setSelectedPastDate] = React.useState(dayjs().subtract(30, 'day'));
 
+  // Parse relative date keywords (today, tomorrow, yesterday, etc.)
+  const parseRelativeDate = (input) => {
+    const normalized = input.toLowerCase().trim();
+    const today = dayjs();
+
+    switch (normalized) {
+      case 'today':
+      case 't':
+        return today;
+      case 'tomorrow':
+      case 'tom':
+      case 'tmrw':
+        return today.add(1, 'day');
+      case 'yesterday':
+      case 'yes':
+      case 'yday':
+        return today.subtract(1, 'day');
+      case 'next week':
+      case 'nw':
+        return today.add(1, 'week');
+      case 'last week':
+      case 'lw':
+        return today.subtract(1, 'week');
+      case 'next month':
+      case 'nm':
+        return today.add(1, 'month');
+      case 'last month':
+      case 'lm':
+        return today.subtract(1, 'month');
+      default:
+        // Try to parse as a dayjs date string
+        const parsed = dayjs(normalized, ['DD MMM YYYY', 'DD-MM-YYYY', 'DD/MM/YYYY', 'YYYY-MM-DD'], true);
+        return parsed.isValid() ? parsed : null;
+    }
+  };
+
   const headerActions = isOpen ? (
     <>
-      <Button className="investigation-action-btn" onClick={onPastInvestigations}>
+      <Button className="investigation-action-btn" onClick={(e) => { e.stopPropagation(); onPastInvestigations?.(); }}>
         <HistoryOutlined />
         <span>Past History</span>
       </Button>
-      <Button className="investigation-action-btn" onClick={onCreateGroup}>
+      <Button 
+        ref={createGroupButtonRef}
+        className="investigation-action-btn" 
+        onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
+      >
         <PlusOutlined />
         <span>Create Group</span>
       </Button>
@@ -121,11 +162,11 @@ const EMRInvestigationAccordion = forwardRef(({
               value={selectedPastDate}
               onChange={(date) => setSelectedPastDate(date)}
               format="DD MMM YYYY"
-              bordered={false}
+              variant="borderless"
               suffixIcon={<CalendarOutlined style={{ color: '#fff', fontSize: '15px' }} />}
               allowClear={false}
               className="investigation-datepicker-custom"
-              popupClassName="investigation-datepicker-popup"
+              classNames={{ popup: { root: 'investigation-datepicker-popup' } }}
             />
           </div>
           <div className="investigation-th investigation-th-actions">
@@ -150,10 +191,12 @@ const EMRInvestigationAccordion = forwardRef(({
             className="investigation-search investigation-search--bottom"
             value={searchValue}
             options={searchOptions}
+            filterOption={false}
+            defaultOpen={false}
             onSelect={onSearchSelect}
             onChange={onSearchChange}
-            onPressEnter={onSearchSubmit}
-            placeholder="Enter investigation to save"
+            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
+            placeholder="Search & add investigation to table..."
             prefix={<SearchOutlined className="investigation-search-icon" />}
           />
         </div>
@@ -175,6 +218,7 @@ EMRInvestigationAccordion.propTypes = {
   searchOptions: PropTypes.array,
   onPastInvestigations: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
