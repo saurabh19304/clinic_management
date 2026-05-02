@@ -190,6 +190,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           showCloseButton={true}
           closeButtonClass="medical-history-close-btn"
           customTitleClass="diagnostic-title"
+          isEmpty={!selectedTests?.length}
         />
       }
       collapsedContent={collapsedContent}

@@ -230,6 +230,7 @@ const EMRComplaintsAccordion = forwardRef(({
           showCloseButton={true}
           closeButtonClass="medical-history-close-btn"
           customTitleClass="complaints-title"
+          isEmpty={!selectedComplaints?.length}
         />
       }
       collapsedContent={collapsedSummary}

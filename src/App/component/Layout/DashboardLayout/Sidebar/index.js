@@ -7,7 +7,7 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
-import { SettingOutlined } from "@ant-design/icons";
+import { SettingOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
 const { Sider } = Layout;
 
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
@@ -17,7 +17,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const [warningModal, setWarningModal] = useState(false);
   const [nextRoute, setNextRoute] = useState();
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState(["/"]);
-  
+
   const currUserData = authData?.currUser;
   const role = currUserData?.roles?.id;
   const isConfigPage = location.pathname?.includes("config");
@@ -143,35 +143,61 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           trigger={null}
         >
           <div className="d-flex flex-column justify-content-between h-100">
-            {/* Logo Section */}
+            {/* Logo + Toggle + Menu Section */}
             <div>
-              <Space
-                className="demo-logo-vertical p-2 py-3 text-center d-flex justify-content-center"
-                align="center"
-                style={{ 
-                  letterSpacing: "1px", 
-                  fontSize: "16px", 
-                  gap: 8,
-                  color: "#000000",
-                  borderBottom: "1px solid #f0f0f0",
-                  marginBottom: "8px",
-                  minHeight: "64px"
+              {/* Logo Row */}
+              <div
+                className="d-flex align-items-center"
+                style={{
+                  padding: collapsed ? '16px 8px' : '16px 16px',
+                  justifyContent: 'center',
+                  gap: '8px',
                 }}
               >
-                <img  
-                  style={{ cursor: "pointer", display: "block" }}  
-                  onClick={handleLogoClick}   
-                  src={Logo} 
-                  height={32} 
+                <img
+                  style={{ display: 'block', flexShrink: 0, cursor: 'pointer' }}
+                  onClick={handleLogoClick}
+                  src={Logo}
+                  height={32}
                   alt="Logo"
                 />
-                <span 
-                  style={{ cursor: "pointer", fontWeight: "600", lineHeight: 1.2 }} 
-                  onClick={() => handleNavigation('/')}
-                > 
-                  {!collapsed && brandLabel}
-                </span>
-              </Space>
+                {!collapsed && (
+                  <span
+                    style={{ fontWeight: '600', fontSize: '16px', lineHeight: 1.2, whiteSpace: 'nowrap', letterSpacing: '1px', cursor: 'pointer' }}
+                    onClick={() => handleNavigation('/')}
+                  >
+                    {brandLabel}
+                  </span>
+                )}
+              </div>
+
+              {/* Collapse/Expand Toggle Button - between logo and menu */}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  padding: '4px 8px 8px',
+                  borderBottom: '1px solid #f0f0f0',
+                  marginBottom: '4px',
+                }}
+              >
+                <Button
+                  type="text"
+                  icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                  onClick={() => setCollapsed(!collapsed)}
+                  style={{
+                    fontSize: '16px',
+                    width: collapsed ? 40 : '100%',
+                    height: 36,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '8px',
+                    color: '#64748B',
+                    transition: 'all 0.2s',
+                  }}
+                />
+              </div>
 
               {/* Main Menu */}
               <Menu
@@ -179,7 +205,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 mode="inline"
                 selectedKeys={defaultSelectedMenu}
                 items={transformedMenuItems}
-                style={{ 
+                style={{
                   background: "#f5f5f5",
                   border: "none"
                 }}
@@ -189,9 +215,9 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             {/* Settings Section */}
             <div>
               {!isConfigPage && [4, 6, 7, 8]?.includes(role) && (
-                <div 
+                <div
                   className="d-flex gap-3 px-4 py-3 th-pointer"
-                  style={{ 
+                  style={{
                     borderTop: "1px solid #f0f0f0",
                     marginTop: "8px"
                   }}
@@ -199,7 +225,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                   <div
                     onClick={handleSettingsClick}
                     className="p-auto m-auto d-flex align-items-center"
-                    style={{ 
+                    style={{
                       color: "#666666",
                       fontSize: "14px",
                       cursor: "pointer",
@@ -219,10 +245,10 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
       </MyDesktop>
       <MyMobile>
         <Drawer
-          style={{ 
-            maxWidth: "256px", 
-            background: "#f5f5f5", 
-            padding: 0 
+          style={{
+            maxWidth: "256px",
+            background: "#f5f5f5",
+            padding: 0
           }}
           placement="left"
           open={!collapsed}
@@ -234,9 +260,9 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             <Space
               className="demo-logo-vertical p-2 text-center d-flex justify-content-center"
               align="center"
-              style={{ 
-                letterSpacing: "1px", 
-                fontSize: "16px", 
+              style={{
+                letterSpacing: "1px",
+                fontSize: "16px",
                 gap: 8,
                 color: "#000000",
                 fontWeight: "600",
@@ -251,7 +277,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           <Menu
             theme="light"
             mode="inline"
-            style={{ 
+            style={{
               background: "#f5f5f5",
               border: "none"
             }}

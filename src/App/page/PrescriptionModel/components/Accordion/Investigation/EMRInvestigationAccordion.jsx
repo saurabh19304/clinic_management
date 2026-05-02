@@ -145,6 +145,7 @@ const EMRInvestigationAccordion = forwardRef(({
           showCloseButton={true}
           closeButtonClass="medical-history-close-btn"
           customTitleClass="investigation-title"
+          isEmpty={!hasInvestigations}
         />
       }
       collapsedContent={collapsedContent}

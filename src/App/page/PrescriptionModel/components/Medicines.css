@@ -438,15 +438,43 @@
 }
 
 /* Individual cell base backgrounds */
-.cell-type        { background: #FFFFFF; }
-.cell-drug        { background: #FDFDFC; padding: 0 12px; overflow: hidden; }
-.cell-dosage      { background: #FFFFFF; }
-.cell-instruction { background: #FFFFFF; }
-.cell-durationtype{ background: #FFFFFF; }
-.cell-duration    { background: #FFFFFF; }
-.cell-actions     { background: #FDFDFC; border-right: none; display: flex; align-items: center; justify-content: center; }
+.cell-type {
+  background: #FFFFFF;
+}
 
-.cell-drug .med-drug-composition { display: none; }
+.cell-drug {
+  background: #FDFDFC;
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+.cell-dosage {
+  background: #FFFFFF;
+}
+
+.cell-instruction {
+  background: #FFFFFF;
+}
+
+.cell-durationtype {
+  background: #FFFFFF;
+}
+
+.cell-duration {
+  background: #FFFFFF;
+}
+
+.cell-actions {
+  background: #FDFDFC;
+  border-right: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cell-drug .med-drug-composition {
+  display: none;
+}
 
 .med-drug-box {
   width: 100%;
@@ -692,6 +720,7 @@
   background: #EFF6FF !important;
   border-color: #93C5FD !important;
 }
+
 .med-preview-grid {
   display: grid;
   grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px;
@@ -703,7 +732,7 @@
   background: #FFFFFF;
 }
 
-.med-preview-grid > div {
+.med-preview-grid>div {
   padding: 10px 12px;
   font-family: 'Roboto', sans-serif;
   font-size: 14px;
@@ -712,7 +741,7 @@
   align-items: center;
 }
 
-.med-preview-grid > div.med-preview-header {
+.med-preview-grid>div.med-preview-header {
   background: #C9E1FF;
   color: #01549A;
   font-weight: 500;
@@ -720,7 +749,7 @@
 }
 
 /* Remove right border for the last column in every row */
-.med-preview-grid > div:nth-child(7n) {
+.med-preview-grid>div:nth-child(7n) {
   border-right: none;
 }
 

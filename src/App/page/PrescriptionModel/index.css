@@ -400,16 +400,6 @@
   background-color: var(--color-gray-600);
 }
 
-.btn-submit-sticky {
-  position: sticky;
-  bottom: var(--spacing-4xl);
-  text-align: right;
-  padding-top: var(--spacing-4xl);
-  background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 1) 25%);
-}
-
 .rotate-icon {
   display: inline-block;
   transition: transform var(--transition-normal);
@@ -2130,8 +2120,9 @@
 }
 
 .clinic-notes-accordion:hover {
-  border-color: #bfdbfe;
-  background: #f8fbff;
+  border-color: #93C5FD;
+  background: #ffffff;
+  box-shadow: 0px 4px 8px 0px rgba(191, 219, 254, 0.4) !important;
 }
 
 .clinic-notes-accordion.is-open {
@@ -2210,6 +2201,36 @@
   transform: rotate(180deg);
 }
 
+.clinic-notes-empty-label {
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: #64748B;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 50px;
+  padding: 4px 10px;
+  margin-right: 8px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  box-sizing: border-box;
+  line-height: 100%;
+  letter-spacing: -0.02em;
+}
+
+.clinic-notes-empty-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748B;
+}
+
 .medical-history-header-actions {
   gap: 10px;
 }
@@ -2235,9 +2256,9 @@
 }
 
 .medical-history-accordion.clinic-notes-accordion:hover {
-  border-color: #bfdbfe;
+  border-color: #93C5FD;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(64, 123, 255, 0.1);
+  box-shadow: 0px 4px 8px 0px rgba(191, 219, 254, 0.4) !important;
 }
 
 .medical-history-accordion.clinic-notes-accordion.is-open {
@@ -7833,7 +7854,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: 378px;
+  height: fit-content;
+  max-height: 340px;
   opacity: 1;
   overflow-y: auto;
   scrollbar-width: none;

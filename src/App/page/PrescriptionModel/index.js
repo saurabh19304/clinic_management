@@ -35,6 +35,7 @@ import {
   CheckOutlined,
   PrinterOutlined,
   SaveOutlined,
+  WhatsAppOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -563,6 +564,8 @@ function PrescriptionModel() {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [previewModal, setPreviewModal] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  // NOTE: historyModal is for the full visit history list ("View More" button)
+  // visitHistoryModalOpen is for the VisitHistoryModal detail view
   const [historyModal, setHistoryModal] = useState(false);
 
   // Fetch patient visit history when patient changes
@@ -598,16 +601,6 @@ function PrescriptionModel() {
   const handleVisitClick = (visit) => {
     setSelectedVisit(visit);
     setVisitHistoryModalOpen(true);
-  };
-
-  // Calculate timeline line height based on number of visits
-  // Line starts from above (-20px offset) and extends down through all nodes
-  const getTimelineLineHeight = () => {
-    const count = Math.min(patientVisitHistory.length, 4);
-    // Base height: 20px (above offset) + 52px (current node) + spacing
-    if (count === 0) return 72; // Just enough to show line above current node
-    // 20px above + 52px current node + 16px gap + (count * 68px per past node)
-    return 20 + 52 + 16 + (count * 68) - 16;
   };
 
   const handleUseAsTemplate = (visitData) => {
@@ -685,7 +678,6 @@ function PrescriptionModel() {
 
   const followUpDateRef = useRef(null);
   const adviceRef = useRef(null);
-  const instructionsRef = useRef(null);
 
   const diagnosticTestsRef = useRef(null);
   const smartSuggestDebounceRef = useRef(null);
@@ -824,7 +816,6 @@ function PrescriptionModel() {
       'medicine-notes': medicineNotesRef,
       'followup-date': followUpDateRef,
       'advice': adviceRef,
-      'instructions': instructionsRef,
       'diagnostic-tests': diagnosticTestsRef
     }[subsectionId || sectionId];
 
@@ -899,7 +890,6 @@ function PrescriptionModel() {
         medicines: { show: true },
         advice: { show: true },
         diagnostics: { show: true },
-        instructions: { show: true },
         next_follow_up: { show: true }
       };
       setEmrSettings(defaultSettings);
@@ -1340,7 +1330,6 @@ function PrescriptionModel() {
       medicineNotesRef.current,
       followUpDateRef.current,
       adviceRef.current,
-      instructionsRef.current,
       diagnosticTestsRef.current
     ];
 
@@ -3444,81 +3433,81 @@ function PrescriptionModel() {
     const savePromise = (async () => {
       isSavingMedicalHistoryRef.current = true;
 
-    if (!force) {
-      const prevMostUsed = prevMedicalHistoryMostUsedRef.current;
-      const prevGroups = prevMedicalHistoryGroupsRef.current;
-      const currentMostUsed = selectedMedicalHistoryMostUsed;
-      const currentGroups = selectedMedicalHistoryGroups;
+      if (!force) {
+        const prevMostUsed = prevMedicalHistoryMostUsedRef.current;
+        const prevGroups = prevMedicalHistoryGroupsRef.current;
+        const currentMostUsed = selectedMedicalHistoryMostUsed;
+        const currentGroups = selectedMedicalHistoryGroups;
 
-      const mostUsedChanged = JSON.stringify(prevMostUsed) !== JSON.stringify(currentMostUsed);
-      const groupsChanged = JSON.stringify(prevGroups) !== JSON.stringify(currentGroups);
+        const mostUsedChanged = JSON.stringify(prevMostUsed) !== JSON.stringify(currentMostUsed);
+        const groupsChanged = JSON.stringify(prevGroups) !== JSON.stringify(currentGroups);
 
-      if (!mostUsedChanged && !groupsChanged) {
-        isSavingMedicalHistoryRef.current = false;
-        return;
+        if (!mostUsedChanged && !groupsChanged) {
+          isSavingMedicalHistoryRef.current = false;
+          return;
+        }
       }
-    }
 
-    const hideLoading = silent ? () => { } : message.loading("Saving Medical History...", 0);
-    setMedicalHistorySaving(true);
+      const hideLoading = silent ? () => { } : message.loading("Saving Medical History...", 0);
+      setMedicalHistorySaving(true);
 
-    try {
+      try {
 
-      const formattedMostUsed = selectedMedicalHistoryMostUsed.map(item => {
-        if (typeof item === 'object' && item !== null) {
+        const formattedMostUsed = selectedMedicalHistoryMostUsed.map(item => {
+          if (typeof item === 'object' && item !== null) {
+            return {
+              id: item.id || generateId(),
+              label: item.label || item.name || 'Unknown',
+              category_id: item.category_id || item.categoryId || null
+            };
+          }
+
           return {
-            id: item.id || generateId(),
-            label: item.label || item.name || 'Unknown',
-            category_id: item.category_id || item.categoryId || null
+            id: generateId(),
+            label: item,
+            category_id: null
           };
-        }
+        });
 
-        return {
-          id: generateId(),
-          label: item,
-          category_id: null
-        };
-      });
+        const formattedGroups = selectedMedicalHistoryGroups.map(group => {
+          if (typeof group === 'object' && group !== null) {
+            return {
+              category_id: group.category_id || group.id || group,
+              is_active: group.is_active !== undefined ? group.is_active : true
+            };
+          }
 
-      const formattedGroups = selectedMedicalHistoryGroups.map(group => {
-        if (typeof group === 'object' && group !== null) {
           return {
-            category_id: group.category_id || group.id || group,
-            is_active: group.is_active !== undefined ? group.is_active : true
+            category_id: group,
+            is_active: true
           };
-        }
+        });
 
-        return {
-          category_id: group,
-          is_active: true
+        const payload = {
+          most_used: formattedMostUsed,
+          groups: formattedGroups,
+          timestamp: new Date().toISOString()
         };
-      });
 
-      const payload = {
-        most_used: formattedMostUsed,
-        groups: formattedGroups,
-        timestamp: new Date().toISOString()
-      };
+        await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
+        if (!silent) hideLoading();
+        if (!silent) message.success("Medical History saved successfully");
 
-      await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
-      if (!silent) hideLoading();
-      if (!silent) message.success("Medical History saved successfully");
+        prevMedicalHistoryMostUsedRef.current = [...selectedMedicalHistoryMostUsed];
+        prevMedicalHistoryGroupsRef.current = [...selectedMedicalHistoryGroups];
+        hasUnsavedMedicalHistoryChangesRef.current = false;
 
-      prevMedicalHistoryMostUsedRef.current = [...selectedMedicalHistoryMostUsed];
-      prevMedicalHistoryGroupsRef.current = [...selectedMedicalHistoryGroups];
-      hasUnsavedMedicalHistoryChangesRef.current = false;
-
-      setSavedMedicalHistoryMostUsed([...selectedMedicalHistoryMostUsed]);
-    } catch (error) {
-      if (!silent) hideLoading();
-      if (!silent) message.error("Failed to save Medical History. Please try again.");
-      // Only throw in silent mode (where caller handles errors)
-      // In non-silent mode, UI already showed error so don't propagate
-      if (silent) throw error;
-    } finally {
-      setMedicalHistorySaving(false);
-      isSavingMedicalHistoryRef.current = false;
-    }
+        setSavedMedicalHistoryMostUsed([...selectedMedicalHistoryMostUsed]);
+      } catch (error) {
+        if (!silent) hideLoading();
+        if (!silent) message.error("Failed to save Medical History. Please try again.");
+        // Only throw in silent mode (where caller handles errors)
+        // In non-silent mode, UI already showed error so don't propagate
+        if (silent) throw error;
+      } finally {
+        setMedicalHistorySaving(false);
+        isSavingMedicalHistoryRef.current = false;
+      }
     })();
 
     pendingSaveRef.current = savePromise;
@@ -6022,12 +6011,12 @@ function PrescriptionModel() {
           {/* Drag handle */}
           <div className="investigation-drag-handle">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <rect x="2" y="2" width="3" height="3" rx="1" fill="#9CA3AF"/>
-              <rect x="8" y="2" width="3" height="3" rx="1" fill="#9CA3AF"/>
-              <rect x="2" y="7" width="3" height="3" rx="1" fill="#9CA3AF"/>
-              <rect x="8" y="7" width="3" height="3" rx="1" fill="#9CA3AF"/>
-              <rect x="2" y="12" width="3" height="3" rx="1" fill="#9CA3AF"/>
-              <rect x="8" y="12" width="3" height="3" rx="1" fill="#9CA3AF"/>
+              <rect x="2" y="2" width="3" height="3" rx="1" fill="#9CA3AF" />
+              <rect x="8" y="2" width="3" height="3" rx="1" fill="#9CA3AF" />
+              <rect x="2" y="7" width="3" height="3" rx="1" fill="#9CA3AF" />
+              <rect x="8" y="7" width="3" height="3" rx="1" fill="#9CA3AF" />
+              <rect x="2" y="12" width="3" height="3" rx="1" fill="#9CA3AF" />
+              <rect x="8" y="12" width="3" height="3" rx="1" fill="#9CA3AF" />
             </svg>
           </div>
 
@@ -7606,211 +7595,163 @@ function PrescriptionModel() {
           advice={advice}
         />
       ) : (
-        <div className="position-relative prescrpition-main-container" style={{ height: 'calc(100vh - 110px)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div className="d-flex justify-content-between align-items-center w-100" style={{ width: "100%", height: "103px", padding: "10px 30px", borderBottom: "1px solid #E2E8F0", background: "#FFFFFF", flexShrink: 0, boxSizing: "border-box", opacity: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFFFFF', borderRadius: '10px', padding: '8px 10px', boxShadow: '0px 0px 9.4px 0px #407BFF80', width: '458px', height: '83px', boxSizing: 'border-box' }}>
-              <div style={{ display: 'flex', alignItems: 'center', width: '280px', height: '57px', gap: '10px', opacity: 1 }}>
-                {/* Circular Avatar */}
-                <div style={{ width: "48px", height: "48px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: "10px", boxSizing: "border-box" }}>
-                  <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {patient?.first_name ? patient?.first_name.charAt(0).toUpperCase() : ""}{patient?.last_name ? patient?.last_name.charAt(0).toUpperCase() : ""}
-                  </span>
-                </div>
-                
-                <div style={{ width: "222px", height: "57px", display: "flex", flexDirection: "column", gap: "5px", opacity: 1, justifyContent: "center" }}>
-                  {/* Name with edit icon */}
-                  <div style={{ display: "flex", alignItems: "center", width: "222px", height: "19px", gap: "5px" }}>
-                    <Typography.Text style={{ color: "#004B8F", fontFamily: "Roboto, sans-serif", fontSize: "16px", fontWeight: 700, lineHeight: "100%", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {[
-                        patient?.first_name ?? "",
-                        patient?.last_name ?? "",
-                      ].join(" ").trim()}
+        <div className="position-relative prescrpition-main-container" style={{ height: 'calc(100vh - 110px)', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
+          {/* Main Header Card Container */}
+          <div style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box", borderTop: "1px solid #E2E8F0" }}>
+            <div className="d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                  {/* Circular Avatar */}
+                  <div style={{ width: "48px", height: "48px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: "10px", boxSizing: "border-box" }}>
+                    <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {patient?.first_name ? patient?.first_name.charAt(0).toUpperCase() : ""}{patient?.last_name ? patient?.last_name.charAt(0).toUpperCase() : ""}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "5px", justifyContent: "center", minWidth: 0, overflow: "hidden" }}>
+                    {/* Name with edit icon */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                      <Typography.Text style={{ color: "#004B8F", fontFamily: "Roboto, sans-serif", fontSize: "16px", fontWeight: 700, lineHeight: "100%", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textTransform: "capitalize" }}>
+                        {[
+                          patient?.first_name ?? "",
+                          patient?.last_name ?? "",
+                        ].join(" ").trim().toLowerCase()}
+                      </Typography.Text>
+                      <div style={{ position: "relative", width: "17px", height: "17px", flexShrink: 0 }}>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512" style={{ position: "absolute", top: "2.83px", left: "2.13px", width: "13.8125px", height: "11.6875px", cursor: "pointer", opacity: 1 }} fill="#004B8F">
+                          <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H322.8c-3.1-8.8-3.7-18.4-1.4-27.8l15-60.1c2.8-11.3 8.6-21.5 16.8-29.7l40.3-40.3c-32.1-31-75.7-50.1-123.9-50.1H178.3zm435.5-68.3c-15.6-15.6-40.9-15.6-56.6 0l-61.1 61.1-18.3-18.3c-15.6-15.6-40.9-15.6-56.6 0s-15.6 40.9 0 56.6l46.6 46.6c15.6 15.6 40.9 15.6 56.6 0l89.4-89.4c15.6-15.6 15.6-40.9 0-56.6z" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Gender | Age */}
+                    <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em" }}>
+                      {patient?.gender || patient?.sex ? (patient?.gender || patient?.sex).charAt(0).toUpperCase() + (patient?.gender || patient?.sex).slice(1).toLowerCase() : ""}
+                      {((patient?.gender || patient?.sex) && (patient?.age || patient?.date_of_birth)) && " | "}
+                      {(patient?.age || patient?.date_of_birth) && `${patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : patient?.age} yrs`}
                     </Typography.Text>
-                    <div style={{ position: "relative", width: "17px", height: "17px", flexShrink: 0 }}>
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512" style={{ position: "absolute", top: "2.83px", left: "2.13px", width: "13.8125px", height: "11.6875px", cursor: "pointer", opacity: 1 }} fill="#004B8F">
-                        <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H322.8c-3.1-8.8-3.7-18.4-1.4-27.8l15-60.1c2.8-11.3 8.6-21.5 16.8-29.7l40.3-40.3c-32.1-31-75.7-50.1-123.9-50.1H178.3zm435.5-68.3c-15.6-15.6-40.9-15.6-56.6 0l-61.1 61.1-18.3-18.3c-15.6-15.6-40.9-15.6-56.6 0s-15.6 40.9 0 56.6l46.6 46.6c15.6 15.6 40.9 15.6 56.6 0l89.4-89.4c15.6-15.6 15.6-40.9 0-56.6z"/>
-                      </svg>
+
+                    {/* Doctor Name */}
+                    <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      Consultation with Dr. {selectedDoctorDetails?.user?.first_name || selectedDoctorDetails?.first_name || dataValue?.dataState?.selectedDoctorDetails?.user?.first_name || dataValue?.dataState?.selectedDoctorDetails?.first_name || ""} {selectedDoctorDetails?.user?.last_name || selectedDoctorDetails?.last_name || dataValue?.dataState?.selectedDoctorDetails?.user?.last_name || dataValue?.dataState?.selectedDoctorDetails?.last_name || ""}
+                    </Typography.Text>
+                  </div>
+                </div>
+
+                {/* ABHA Verified Badge - Figma Style */}
+                <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", height: "28px", background: "#1D9E75", borderRadius: "50px", padding: "1px 10px 1px 1px", boxSizing: "border-box" }}>
+                    <img
+                      src="/abha_logo.webp"
+                      alt="ABHA Logo"
+                      style={{
+                        width: "27px",
+                        height: "26px",
+                        opacity: 1,
+                        borderRadius: "44px",
+                        transform: "rotate(0deg)",
+                        flexShrink: 0
+                      }}
+                    />
+                    {/* Text */}
+                    <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "12px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF" }}>
+                      ABHA Verified
+                    </span>
+                    {/* Check Icon */}
+                    <div style={{ width: "14.17px", height: "14.17px", borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <CheckOutlined style={{ fontSize: "10px", color: "#1D9E75", fontWeight: "bold" }} />
                     </div>
                   </div>
-                  
-                  {/* Gender | Age */}
-                  <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em" }}>
-                    {patient?.gender || patient?.sex ? (patient?.gender || patient?.sex).charAt(0).toUpperCase() + (patient?.gender || patient?.sex).slice(1).toLowerCase() : ""}
-                    {((patient?.gender || patient?.sex) && (patient?.age || patient?.date_of_birth)) && " | "}
-                    {(patient?.age || patient?.date_of_birth) && `${patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : patient?.age} yrs`}
-                  </Typography.Text>
-                  
-                  {/* Doctor Name */}
-                  <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    Consultation with Dr. {selectedDoctorDetails?.user?.first_name || dataValue?.dataState?.selectedDoctorDetails?.user?.first_name || ""} {selectedDoctorDetails?.user?.last_name || dataValue?.dataState?.selectedDoctorDetails?.user?.last_name || ""}
-                  </Typography.Text>
                 </div>
               </div>
 
-              {/* ABHA Verified Badge - Figma Style */}
-              <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", height: "28px", background: "#1D9E75", borderRadius: "50px", padding: "1px 10px 1px 1px", boxSizing: "border-box" }}>
-                  <img 
-                    src="/abha_logo.webp" 
-                    alt="ABHA Logo" 
-                    style={{ 
-                      width: "27px", 
-                      height: "26px", 
-                      opacity: 1, 
-                      borderRadius: "44px",
-                      transform: "rotate(0deg)",
-                      flexShrink: 0
-                    }} 
-                  />
-                  {/* Text */}
-                  <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "12px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF" }}>
-                    ABHA Verified
-                  </span>
-                  {/* Check Icon */}
-                  <div style={{ width: "14.17px", height: "14.17px", borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <CheckOutlined style={{ fontSize: "10px", color: "#1D9E75", fontWeight: "bold" }} />
-                  </div>
-                </div>
-              </div>
+              <Space size="middle" style={{ flexShrink: 0 }}>
+                <Popconfirm
+                  title="Save changes as draft before exiting?"
+                  okText="Yes, Save Draft"
+                  cancelText="No, Exit Without Saving"
+                  onConfirm={async () => {
+                    await saveDraft();
+                    handleExitWithoutSaving();
+                  }}
+                  onCancel={handleExitWithoutSaving}
+                >
+                  <Button size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }}>
+                    Save Draft
+                  </Button>
+                </Popconfirm>
+                <Button size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
+                  Anatomy
+                </Button>
+                {!templateSelected && (
+                  <Button size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
+                    Use Template
+                  </Button>
+                )}
+                <Button className="emr-settings-btn" size="large" icon={<SettingOutlined />} style={{ width: "170px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={openEmrSettingsDrawer}>
+                  EMR Settings
+                </Button>
+                <Button size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", backgroundImage: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
+                  Preview
+                </Button>
+              </Space>
             </div>
-
-            <Space size="middle">
-              <Popconfirm
-                title="Save changes as draft before exiting?"
-                okText="Yes, Save Draft"
-                cancelText="No, Exit Without Saving"
-                onConfirm={async () => {
-                  await saveDraft();
-                  handleExitWithoutSaving();
-                }}
-                onCancel={handleExitWithoutSaving}
-              >
-                <Button size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }}>
-                  Save draft
-                </Button>
-              </Popconfirm>
-              {!templateSelected && (
-                <Button size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
-                  Use template
-                </Button>
-              )}
-              <Button size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
-                Anatomy
-              </Button>
-              <Button className="emr-settings-btn" size="large" icon={<SettingOutlined />} style={{ width: "170px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={openEmrSettingsDrawer}>
-                EMR Settings
-              </Button>
-              <Button size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", backgroundImage: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
-                Preview
-              </Button>
-            </Space>
           </div>
 
-          <div className="d-flex w-100" style={{ flex: 1, minHeight: 0, background: '#F8FAFC' }}>
+          <div className="d-flex w-100" style={{ flex: 1, minHeight: 0, background: '#F1F5F9' }}>
 
-            <div className="emr-timeline-layout" style={{ alignItems: 'stretch' }}>
-              {/* Left Timeline Column (Fixed) */}
-              <div className="emr-visits-timeline" style={{ position: 'sticky', top: 0, marginLeft: '20px', maxHeight: 'calc(100vh - 200px)', overflowY: 'auto', paddingTop: '20px' }}>
-                {/* Timeline line - height based on visit count */}
-                <div
-                  className="emr-timeline-line"
-                  style={{
-                    height: `${getTimelineLineHeight()}px`
-                  }}
-                />
-
-                {/* Current Visit Node - positioned below the descending line */}
-                <div className="emr-timeline-node current-node" style={{ marginTop: '30px' }}>
-                  <div className="emr-timeline-date-circle active">
-                    <div className="date-text-block">
-                      <span className="date-day">{dayjs().format('DD')}</span>
-                      <span className="date-month">{dayjs().format('MMM')}</span>
-                      <span className="date-year">{dayjs().format('YYYY')}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Loading State */}
-                {visitHistoryLoading && (
-                  <div className="emr-timeline-node" style={{ marginTop: '16px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', padding: '10px' }}>
-                      <div className="spinner-border spinner-border-sm text-primary" role="status">
-                        <span className="visually-hidden">Loading...</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Error State */}
-                {visitHistoryError && (
-                  <div className="emr-timeline-node" style={{ marginTop: '16px' }}>
-                    <Tooltip title={visitHistoryError}>
-                      <div style={{ 
-                        display: 'flex', 
-                        justifyContent: 'center', 
-                        alignItems: 'center',
-                        padding: '8px',
-                        color: '#dc2626',
-                        fontSize: '12px'
-                      }}>
-                        <i className="fas fa-exclamation-circle" style={{ marginRight: '4px' }}></i>
-                        Error loading
-                      </div>
-                    </Tooltip>
-                  </div>
-                )}
-
-                {/* Visit History from API - Show max 4 visits */}
-                {!visitHistoryLoading && !visitHistoryError && patientVisitHistory.length === 0 && (
-                  <div className="emr-timeline-node" style={{ marginTop: '16px' }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      justifyContent: 'center', 
-                      padding: '10px',
-                      color: '#94a3b8',
-                      fontSize: '12px',
-                      fontStyle: 'italic'
-                    }}>
-                      No past visits
-                    </div>
-                  </div>
-                )}
-
-                {!visitHistoryLoading && patientVisitHistory.slice(0, 4).map((visit, index) => (
-                  <div
-                    key={visit.id || `visit-${index}`}
-                    className="emr-timeline-node past-node"
-                    style={{ marginTop: '16px', cursor: 'pointer' }}
-                    onClick={() => handleVisitClick(visit)}
-                  >
-                    <Tooltip title={visit.date ? `View visit from ${dayjs(visit.date).format('DD MMM YYYY')}` : 'View visit'}>
-                      <div className="emr-timeline-date-circle">
-                        <div className="date-text-block">
-                          <span className="date-day">{visit.date ? dayjs(visit.date).format('DD') : '--'}</span>
-                          <span className="date-month">{visit.date ? dayjs(visit.date).format('MMM') : '---'}</span>
-                          <span className="date-year">{visit.date ? dayjs(visit.date).format('YYYY') : '----'}</span>
-                        </div>
-                      </div>
-                    </Tooltip>
-                  </div>
-                ))}
-
-                {/* View More - only show if there are more than 4 visits */}
-                {!visitHistoryLoading && patientVisitHistory.length > 4 && (
-                  <button className="emr-timeline-view-more" onClick={() => setHistoryModal(true)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '20px auto 0 auto' }}>
-                    View More <CaretDownOutlined style={{ fontSize: '10px', marginLeft: '4px' }} />
-                  </button>
-                )}
-              </div>
-
-              {/* Right Accordions Column (Scrollable) */}
-              <div className="scrollable-content-container emr-accordions-column" style={{ flex: 1, paddingLeft: '0', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+            <div className="emr-timeline-layout" style={{ alignItems: 'stretch', width: '100%' }}>
+              {/* Single Column Layout - Timeline will be at bottom */}
+              <div className="scrollable-content-container emr-accordions-column" style={{ flex: 1, paddingLeft: '0', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: '#F1F5F9' }}>
                 <div
                   ref={scrollContainerRef}
                   className="scroll-spy-container"
-                  style={{ flex: 1, overflowY: 'auto', padding: '10px 30px 24px 30px', minHeight: 0 }}
+                  style={{ flex: 1, overflowY: 'auto', padding: '10px 30px 24px 30px', minHeight: 0, background: '#F1F5F9' }}
                 >
-                  <div id="clinic-notes" ref={clinicNotesRef} className="section-container">
+                  {/* Connector: line extends from triangle through banner down to Medical History border */}
+                  <div style={{ display: 'flex', alignItems: 'stretch' }}>
+                    {/* Left: connector line with downward triangle at top */}
+                    <div style={{ width: '80px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                      {/* SVG Triangle with 2px flat tip to merge flawlessly with the 2px line below */}
+                      <svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0, display: 'block' }}>
+                        <path d="M0 0 H12 L7 8 H5 Z" fill="#94a3b8" />
+                      </svg>
+                      <div style={{ width: '2px', flex: 1, background: '#94a3b8' }}></div>
+                    </div>
+                    {/* Right: Banner + Medical History stacked vertically */}
+                    <div style={{ flex: 1, paddingLeft: '10px', display: 'flex', flexDirection: 'column' }}>
+                      {/* Follow-up Alert Banner */}
+                      <div style={{ width: '100%', height: '50px', padding: '0 10px', background: '#FFFBEB', border: '1px solid #F59E0B', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', boxSizing: 'border-box', flexShrink: 0 }}>
+                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#F59E0B', flexShrink: 0 }}></span>
+                        <span style={{ fontFamily: 'Roboto, sans-serif', fontSize: '14px', fontWeight: 400, color: '#92400E', lineHeight: '100%', letterSpacing: '-0.02em' }}>
+                          {(() => {
+                            const followUpDate = patient?.follow_up_date || patient?.next_follow_up;
+                            const isFollowUp = patient?.is_followup || patient?.appointment_type === 'follow-up';
+                            const today = dayjs().startOf('day');
+
+                            if (isFollowUp && followUpDate) {
+                              const scheduledDate = dayjs(followUpDate);
+                              const daysDiff = scheduledDate.diff(today, 'days');
+
+                              if (daysDiff === 0) {
+                                return `Today's Follow-up: Scheduled for ${scheduledDate.format("DD/MM/YYYY")}`;
+                              } else if (daysDiff < 0) {
+                                return `Follow-up missed by ${Math.abs(daysDiff)} days - Scheduled for ${scheduledDate.format("DD/MM/YYYY")}`;
+                              } else {
+                                return `Follow-up scheduled for ${scheduledDate.format("DD MMM YYYY (dddd)")}`;
+                              }
+                            }
+
+                            return `Today's Follow-up: Scheduled for ${dayjs().format("DD/MM/YYYY")}`;
+                          })()}
+                        </span>
+                      </div>
+                      {/* Spacer to extend connector line to Medical History border */}
+                      <div style={{ height: '12px', flexShrink: 0 }}></div>
+                    </div>
+                  </div>
+                  {/* Accordions — full width, no connector line */}
+                  <div id="clinic-notes" ref={clinicNotesRef} className="section-container" style={{ marginTop: 0 }}>
                     {getEmrSetting('history', 'show') && (
                       <EMRMedicalHistoryAccordion
                         ref={medicalHistoryRef}
@@ -8278,6 +8219,7 @@ function PrescriptionModel() {
                               ) : null
                             }
                             ariaLabel="Close vitals section"
+                            isEmpty={!(vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position)}
                           />
                         }
                         collapsedContent={
@@ -8575,6 +8517,7 @@ function PrescriptionModel() {
                           onClose={(e) => {
                             closeSubSection(e, 'summary');
                           }}
+                          isEmpty={!summaryText}
                         />
                       }
                       collapsedContent={
@@ -9014,6 +8957,7 @@ function PrescriptionModel() {
                                 </Button>
                               ) : null
                             }
+                            isEmpty={!((selectedFollowUp !== null && selectedFollowUp !== undefined) || Boolean((followupNote || "").trim()))}
                           />
                         }
                         collapsedContent={
@@ -9183,169 +9127,6 @@ function PrescriptionModel() {
                           }}
                         />
                       )}
-                      {getEmrSetting('instructions', 'show') && (
-                        <div ref={instructionsRef} id="instructions" className={`mb-4 clinic-notes-accordion findings-accordion ${openSubSections.has("instructions") ? "is-open" : ""}`}>
-                          <div
-                            className="clinic-notes-accordion-header d-flex justify-content-between align-items-center mb-1"
-                            style={{ cursor: 'pointer' }}
-                            onClick={() => toggleSubSection('instructions')}
-                          >
-                            {!openSubSections.has("instructions") ? (
-                              <SectionHeader
-                                title={"Instructions"}
-                                icon={<i className="far fa-clipboard" />}
-                                iconBgColor={"#8B5CF6"}
-                                iconColor={"#fff"}
-                              />
-                            ) : (
-                              <div className="findings-open-heading d-flex align-items-center">
-                                <span className="findings-open-heading-accent" style={{ backgroundColor: "#8B5CF6" }} aria-hidden />
-                                <h5 className="findings-open-heading-title">Instructions</h5>
-                              </div>
-                            )}
-                            <div
-                              className="clinic-notes-accordion-header-right findings-open-top-actions ms-auto d-flex align-items-center"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {openSubSections.has("instructions") ? (
-                                <>
-                                  <Button
-                                    className="findings-open-action-btn"
-                                    icon={<FileTextOutlined />}
-                                    onClick={() => {
-                                      autoSelectFromHistory('instructions');
-                                    }}
-                                  >
-                                    Past Instructions
-                                  </Button>
-                                  <Button
-                                    className="findings-open-action-btn"
-                                    icon={<PlusOutlined />}
-                                    onClick={() => {
-                                      message.info("Instruction groups will be available soon");
-                                    }}
-                                  >
-                                    Create Group
-                                  </Button>
-                                  <Button
-                                    className="findings-open-close-btn"
-                                    shape="circle"
-                                    icon={<MinusOutlined />}
-                                    onClick={(e) => closeSubSection(e, 'instructions')}
-                                    aria-label="Close instructions section"
-                                  />
-                                </>
-                              ) : (
-                                renderAccordionToggle("instructions", "Close instructions section")
-                              )}
-                            </div>
-                          </div>
-
-                          {!openSubSections.has('instructions') ? (
-                            <>
-                              <div className="d-flex gap-3 flex-wrap my-2 rounded">
-                                {instruction?.map((each, index) => (
-                                  <Tag
-                                    key={index + each}
-                                    className="th-pointer my-1 findings-open-chip-tag is-selected"
-                                    style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
-                                    closable
-                                    onClose={(e) => {
-                                      e.preventDefault();
-                                      let arr = [...instruction];
-                                      arr.splice(index, 1);
-                                      setInstruction(arr);
-                                    }}
-                                    color={""}
-                                  >
-                                    {each}
-                                  </Tag>
-                                ))}
-                              </div>
-                            </>
-                          ) : (
-                            <div className="findings-open-layout" onClick={(e) => e.stopPropagation()}>
-                              <EMRAccordionSearchRow
-                                value={instructionSearchField}
-                                onChange={handleInstructionSearchChange}
-                                onSearch={saveInstruction}
-                                options={instructionSearchOptions}
-                                onSelect={(value, _option) => {
-                                  if (!instruction.some(item => item.toLowerCase() === value.toLowerCase())) {
-                                    setInstruction([...instruction, value]);
-                                    setInstructionSearchField("");
-                                    setInstructionSearchOptions([]);
-                                    message.success('Instruction added!');
-                                  } else {
-                                    message.info('This instruction is already added');
-                                  }
-                                }}
-                                placeholder="Search or type new instruction..."
-                                loading={instructionSearchLoading}
-                                extraButtons={[
-                                  <Button
-                                    key="groups"
-                                    className="findings-open-select-groups-btn"
-                                    onClick={() => message.info("Instruction groups will be available soon")}
-                                  >
-                                    <span>Select Groups</span>
-                                    <DownOutlined className="findings-open-select-caret" />
-                                  </Button>
-                                ]}
-                              />
-
-                              <div className="findings-open-chip-grid">
-                                {instruction?.map((each, index) => (
-                                  <Tag
-                                    key={index + each}
-                                    className="mt-1 th-pointer findings-open-chip-tag is-selected"
-                                    style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                                    color={""}
-                                    closable
-                                    onClose={(e) => {
-                                      e.preventDefault();
-                                      let arr = [...instruction];
-                                      arr.splice(index, 1);
-                                      setInstruction(arr);
-                                    }}
-                                  >
-                                    {each}
-                                  </Tag>
-                                ))}
-
-                                {recentInstructions.length > 0 && (
-                                  <>
-                                    <div style={{ width: "100%", marginTop: "10px", fontSize: "12px", color: "#64748b" }}>
-                                      Recently used:
-                                    </div>
-                                    {recentInstructions
-                                      .filter(item => item.instruction && !instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase()))
-                                      .slice(0, 10)
-                                      .map((item, index) => (
-                                        <Tag
-                                          key={item.id || index}
-                                          className="mt-1 th-pointer findings-open-chip-tag"
-                                          style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                                          color={""}
-                                          onClick={() => {
-                                            if (!instruction.some(i => i.toLowerCase() === item.instruction.toLowerCase())) {
-                                              setInstruction([...instruction, item.instruction]);
-                                              message.success('Instruction added!');
-                                            } else {
-                                              message.info('Instruction already added');
-                                            }
-                                          }}
-                                        >
-                                          {item.instruction}
-                                        </Tag>
-                                      ))}
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
                     </div>
                   )}
 
@@ -9416,18 +9197,134 @@ function PrescriptionModel() {
                     </div>
                   )}
 
-                </div>
-                <div className="d-flex justify-content-center py-3 mt-3" style={{ background: '#F8F9FB', borderTop: '1px solid #E2E8F0', marginTop: 'auto' }}>
-                  <Button
-                    onClick={handleSubmit}
-                    type="primary"
-                    icon={<SendOutlined />}
-                    size="large"
-                    style={{ borderRadius: "8px", backgroundColor: "#0056B3", borderColor: "#0056B3", display: "flex", alignItems: "center", padding: "0 32px", fontWeight: "500", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)" }}
-                    disabled={areAllEmrSettingsDisabled()}
-                  >
-                    Preview & Submit
-                  </Button>
+                  {/* Timeline / Visit History Section - After all accordions */}
+                  <div id="visit-history-timeline" className="section-container" style={{ marginTop: '40px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
+                      <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontStyle: 'italic' }}>
+                        Last {Math.min(patientVisitHistory.length, 5)} visits since {patientVisitHistory.length > 0 ? dayjs(patientVisitHistory[0]?.date).format('MMM DD, YYYY') : dayjs().format('MMM DD, YYYY')}
+                      </Typography.Text>
+                    </div>
+
+                    {/* Visit Cards */}
+                    {!visitHistoryLoading && patientVisitHistory.slice(0, 4).map((visit, index) => (
+                      <div key={visit.id || `visit-${index}`} className="visit-history-card" style={{ background: '#EFF6FF', borderRadius: '8px', padding: '16px', marginBottom: '16px', border: '1px solid #BFDBFE' }}>
+                        {/* Visit Header */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Typography.Text style={{ fontSize: '14px', fontWeight: 600, color: '#1E40AF' }}>
+                              {visit.date ? dayjs(visit.date).format('h : mm A') : '-- : --'}
+                            </Typography.Text>
+                            <Typography.Text style={{ fontSize: '14px', color: '#64748B' }}>
+                              {visit.date ? dayjs(visit.date).format('DD MMM YYYY') : '-- --- ----'}
+                            </Typography.Text>
+                            <Typography.Text style={{ fontSize: '14px', color: '#64748B' }}>
+                              Appointment with <span style={{ color: '#1E40AF', fontWeight: 500 }}>Dr. {visit.doctor_name || visit.doctor?.first_name || 'Unknown'}</span>
+                            </Typography.Text>
+                          </div>
+                          <Space>
+                            <Button size="small" style={{ borderRadius: '6px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#1E40AF' }}>
+                              Use as template
+                            </Button>
+                            <Button size="small" style={{ borderRadius: '6px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#1E40AF' }}>
+                              Last case follow up
+                            </Button>
+                            <Button size="small" icon={<PrinterOutlined />} style={{ borderRadius: '6px', border: '1px solid #BFDBFE', background: '#FFFFFF' }} />
+                            <Button size="small" icon={<WhatsAppOutlined />} style={{ borderRadius: '6px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#10B981' }} />
+                          </Space>
+                        </div>
+
+                        {/* Vitals */}
+                        {visit.vitals && (
+                          <div style={{ background: '#FFFFFF', borderRadius: '6px', padding: '12px', marginBottom: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                              <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                              <Typography.Text style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Vitals Signs</Typography.Text>
+                            </div>
+                            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                              {visit.vitals.weight && <Typography.Text style={{ fontSize: '12px', color: '#1E40AF' }}>Weight - {visit.vitals.weight}</Typography.Text>}
+                              {visit.vitals.temperature && <Typography.Text style={{ fontSize: '12px', color: '#1E40AF' }}>Temperature - {visit.vitals.temperature}</Typography.Text>}
+                              {visit.vitals.pulse && <Typography.Text style={{ fontSize: '12px', color: '#1E40AF' }}>Pulse - {visit.vitals.pulse}</Typography.Text>}
+                              {visit.vitals.spo2 && <Typography.Text style={{ fontSize: '12px', color: '#1E40AF' }}>SpO2 - {visit.vitals.spo2}</Typography.Text>}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Complaints */}
+                        {visit.complaints && visit.complaints.length > 0 && (
+                          <div style={{ background: '#FFFFFF', borderRadius: '6px', padding: '12px', marginBottom: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                              <span style={{ width: '3px', height: '16px', background: '#F59E0B', borderRadius: '2px' }}></span>
+                              <Typography.Text style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Complaints</Typography.Text>
+                            </div>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                              {visit.complaints.map((complaint, i) => (
+                                <Typography.Text key={i} style={{ fontSize: '12px', color: '#1E40AF' }}>{complaint}</Typography.Text>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Diagnosis */}
+                        {visit.diagnosis && visit.diagnosis.length > 0 && (
+                          <div style={{ background: '#FFFFFF', borderRadius: '6px', padding: '12px', marginBottom: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                              <span style={{ width: '3px', height: '16px', background: '#EF4444', borderRadius: '2px' }}></span>
+                              <Typography.Text style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Diagnosis</Typography.Text>
+                            </div>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                              {visit.diagnosis.map((diag, i) => (
+                                <Typography.Text key={i} style={{ fontSize: '12px', color: '#1E40AF' }}>{diag}</Typography.Text>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Medicines */}
+                        {visit.medicines && visit.medicines.length > 0 && (
+                          <div style={{ background: '#FFFFFF', borderRadius: '6px', padding: '12px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                              <span style={{ width: '3px', height: '16px', background: '#8B5CF6', borderRadius: '2px' }}></span>
+                              <Typography.Text style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Medicine</Typography.Text>
+                            </div>
+                            <table style={{ width: '100%', fontSize: '12px' }}>
+                              <thead>
+                                <tr style={{ background: '#EFF6FF' }}>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Type</th>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Drug</th>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Dosage Frequency</th>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Instructions</th>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Duration Type</th>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Duration</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {visit.medicines.map((med, i) => (
+                                  <tr key={i}>
+                                    <td style={{ padding: '8px', color: '#0F172A' }}>{med.type || 'Tab'}</td>
+                                    <td style={{ padding: '8px', color: '#0F172A' }}>{med.drug_name || med.name || med}</td>
+                                    <td style={{ padding: '8px', color: '#1E40AF' }}>{med.dosage_frequency || med.frequency || '-'}</td>
+                                    <td style={{ padding: '8px', color: '#0F172A' }}>{med.instructions || '-'}</td>
+                                    <td style={{ padding: '8px', color: '#0F172A' }}>{med.duration_type || 'Daily'}</td>
+                                    <td style={{ padding: '8px', color: '#0F172A' }}>{med.duration || '-'}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+
+                    {/* View More Button */}
+                    {!visitHistoryLoading && patientVisitHistory.length > 4 && (
+                      <div style={{ display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
+                        <button className="emr-timeline-view-more" onClick={() => setHistoryModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'none', border: 'none', color: '#1E40AF', fontSize: '14px', cursor: 'pointer' }}>
+                          View More <CaretDownOutlined style={{ fontSize: '10px' }} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                 </div>
               </div>
             </div>
@@ -10419,35 +10316,6 @@ function PrescriptionModel() {
             </div>
           </div>
 
-          {/* Instructions */}
-          <div className="emr-settings-drawer__card">
-            <div className="emr-settings-drawer__card-left">
-              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--instructions">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="5" y="4" width="14" height="16" rx="2" fill="#E0F2FE" stroke="#0EA5E9" strokeWidth="1.5" />
-                  <path d="M9 9L11 11L15 7" stroke="#0EA5E9" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M9 14H15" stroke="#0EA5E9" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M9 17H13" stroke="#0EA5E9" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </div>
-              <div className="emr-settings-drawer__card-info">
-                <div className="emr-settings-drawer__card-label">Instructions</div>
-                <div className="emr-settings-drawer__card-desc">Display instructions section in EMR</div>
-              </div>
-            </div>
-            <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('instructions', 'show') ? '' : 'OFF'}</span>
-              <Switch
-                checked={getEmrSetting('instructions', 'show')}
-                onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, instructions: { ...prev.instructions, show: checked } }));
-                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
-                    instructions: { show: checked }
-                  }).then(() => message.success('Instructions setting updated')).catch(() => message.error('Failed to update'));
-                }}
-              />
-            </div>
-          </div>
         </div>
 
         {/* Footer Buttons */}

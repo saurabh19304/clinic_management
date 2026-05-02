@@ -5,7 +5,7 @@ import { useAuth } from '../../../../../../context/auth-context';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './index.css';
-import { SettingOutlined, CloseOutlined } from '@ant-design/icons';
+import { SettingOutlined, CloseOutlined, SwapOutlined } from '@ant-design/icons';
 function Branch({ width }) {
   const authValue = useAuth();
   const dataValue = useData();
@@ -139,9 +139,30 @@ function Branch({ width }) {
         onClick={() => {
           setBranchDrawer(true);
         }}
-        icon={<i className='fas fa-random th-primary' />}
+        icon={<SwapOutlined />}
+        style={{
+          width: "156px",
+          height: "40px",
+          gap: "10px",
+          borderRadius: "10px",
+          border: "1px solid #BFDBFE",
+          padding: "10px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#FFFFFF",
+        }}
       >
-        {selectedBranchDetails?.establishment_name}
+        <span style={{
+          fontFamily: "Roboto, sans-serif",
+          fontWeight: 400,
+          fontSize: "16px",
+          lineHeight: "100%",
+          letterSpacing: "-0.02em",
+          color: "#0F172A",
+        }}>
+          {selectedBranchDetails?.establishment_name}
+        </span>
       </Button>
       <Drawer
         styles={{

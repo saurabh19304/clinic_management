@@ -217,6 +217,7 @@ const EMRFindingsAccordion = forwardRef(({
           showCloseButton={true}
           closeButtonClass="medical-history-close-btn"
           customTitleClass="findings-title"
+          isEmpty={!selectedFindings?.length}
         />
       }
       collapsedContent={collapsedSummary}

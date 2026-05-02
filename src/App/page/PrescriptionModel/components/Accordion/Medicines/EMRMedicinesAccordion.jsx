@@ -102,6 +102,7 @@ const EMRMedicinesAccordion = forwardRef(({
           customTitleClass="medicines-title"
           showCloseButton={true}
           closeButtonClass="medicines-close-btn"
+          isEmpty={!medicines?.length}
         />
       }
       collapsedContent={

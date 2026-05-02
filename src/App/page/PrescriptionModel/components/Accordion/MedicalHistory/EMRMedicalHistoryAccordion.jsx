@@ -350,6 +350,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
           actions={headerActions}
           collapsedActions={collapsedActions}
           ariaLabel="Close medical history"
+          isEmpty={!previewItems?.length}
         />
       }
       collapsedContent={collapsedSummary}

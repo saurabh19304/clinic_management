@@ -183,7 +183,7 @@ const DashboardLayout = ({ children, visible }) => {
           <Content
             style={{
               marginBottom: "5px",
-              padding: 10,
+              paddingLeft: 10,
               overflowY: "scroll",
               background: colorBgContainer,
               borderRadius:"0px 0px 0px 28px",
@@ -207,7 +207,7 @@ const DashboardLayout = ({ children, visible }) => {
           <ChatwootScript />
           <Content
             style={{
-              padding: 10,
+              paddingLeft: 10,
               overflowY: "scroll",
               background: colorBgContainer,
               overflow: "auto",

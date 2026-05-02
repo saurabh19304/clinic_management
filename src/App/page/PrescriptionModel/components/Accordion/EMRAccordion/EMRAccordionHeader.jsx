@@ -14,6 +14,7 @@ const EMRAccordionHeader = ({
   showCloseButton = true,
   ariaLabel = "Toggle section",
   closeButtonClass = "",
+  isEmpty = false,
 }) => {
   const handleClose = (e) => {
     if (e) e.stopPropagation();
@@ -41,6 +42,9 @@ const EMRAccordionHeader = ({
         ) : (
           <>
             {collapsedActions}
+            {isEmpty && !collapsedActions && (
+              <span className="clinic-notes-empty-label">Empty</span>
+            )}
             <img
               src={AccordionTriangleArrow}
               alt="toggle"
@@ -63,6 +67,7 @@ EMRAccordionHeader.propTypes = {
   showCloseButton: PropTypes.bool,
   ariaLabel: PropTypes.string,
   closeButtonClass: PropTypes.string,
+  isEmpty: PropTypes.bool,
 };
 
 export default EMRAccordionHeader;

@@ -109,6 +109,7 @@ const EMRAdviceAccordion = forwardRef(({
           collapsedActions={collapsedActions}
           showCloseButton={false}
           customTitleClass="advice-title"
+          isEmpty={!selectedAdvice?.length}
         />
       }
       collapsedContent={collapsedSummary}

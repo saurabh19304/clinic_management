@@ -232,6 +232,7 @@ const EMRDiagnosisAccordion = forwardRef(({
           showCloseButton={true}
           closeButtonClass="medical-history-close-btn"
           customTitleClass="diagnosis-title"
+          isEmpty={!selectedDiagnosis?.length}
         />
       }
       collapsedContent={collapsedSummary}
