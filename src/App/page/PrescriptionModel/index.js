@@ -72,7 +72,7 @@ import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
 
 import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
-import ABHALogo from "../../assest/abhalogos/abha_logo.webp";
+import ABHALogo from "../../assest/abhalogos/abha_logo.svg";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
 import { validateSection as validateSectionModule, validateAllSections } from "./validateSection";

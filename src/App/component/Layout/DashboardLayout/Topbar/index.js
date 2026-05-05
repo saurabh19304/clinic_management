@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
 import { useSubscriptionData } from "../../../../../context/subscription-data-context";
 import NotificationBell from "../../../UtilComponents/NotificationBell";
-import ABHALogo from "../../../../assest/abhalogos/abha_logo.webp";
+import ABHALogo from "../../../../assest/abhalogos/abha_logo.svg";
 
 const { Header } = Layout;
 
