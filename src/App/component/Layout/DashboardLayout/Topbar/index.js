@@ -10,10 +10,9 @@ import { useNavigate } from "react-router-dom";
 import timeProvider from "../../../../utils/timeProvider";
 import { useSubscriptionData } from "../../../../../context/subscription-data-context";
 import NotificationBell from "../../../UtilComponents/NotificationBell";
+import ABHALogo from "../../../../assest/abhalogos/abha_logo.webp";
 
 const { Header } = Layout;
-
-const ABHALogo = "/abha_logo.webp";
 
 const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style }) => {
   const authValue = useAuth();
