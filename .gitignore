@@ -37,3 +37,11 @@ packages/react-devtools-inline/dist
 packages/react-devtools-shell/dist
 packages/react-devtools-timeline/dist
 .env
+
+# EMR Backend Requirements Documentation
+emr-backend-requirements/
+
+# Graphify temporary files
+.graphify_*.json
+.graphify_*.txt
+graphify_chunk_*.txt
