@@ -45,3 +45,9 @@ emr-backend-requirements/
 .graphify_*.json
 .graphify_*.txt
 graphify_chunk_*.txt
+.graphify_python
+
+# Graphify output files
+graphify-out/
+API_TESTING_GUIDE.md
+BACKEND_COMMUNICATION_SUMMARY.md
