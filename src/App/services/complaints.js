@@ -37,8 +37,6 @@ export async function getComplaintDefaults(doctor) {
 }
 
 
-
-
 /**
  * Track complaint usage analytics
  * @param {string} doctorId - Doctor ID
