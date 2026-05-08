@@ -168,10 +168,7 @@ const DashboardLayout = ({ children, visible }) => {
       <Layout>
         <MyDesktop>
           <Topbar
-            style={{
-              borderRadius: "28px 0px 0px 0px",
-              marginTop: "5px",
-            }}
+            style={{}}
             colorBgContainer={colorBgContainer}
             setCollapsed={setCollapsed}
             collapsed={collapsed}
@@ -182,11 +179,9 @@ const DashboardLayout = ({ children, visible }) => {
           <ChatwootScript />
           <Content
             style={{
-              marginBottom: "5px",
               paddingLeft: 10,
               overflowY: "scroll",
               background: colorBgContainer,
-              borderRadius:"0px 0px 0px 28px",
               overflow: "auto",
               height: "100%",
             }}

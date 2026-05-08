@@ -329,9 +329,11 @@
 }
 
 .preview-answer-chip:hover {
-  background: #e7f2ff;
+  background: #ffffff;
   border-color: #c3d4ea;
   color: #01549a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(1, 73, 144, 0.15);
 }
 
 .preview-answer-chip.selected {
@@ -474,9 +476,11 @@
 }
 
 .chip-container .illness-chip:hover {
-  background: #e7f2ff;
+  background: #ffffff;
   border-color: #c3d4ea;
   color: #01549a;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(1, 73, 144, 0.15);
 }
 
 .chip-container .illness-chip.selected {
@@ -516,7 +520,7 @@
 }
 
 .mh-chip:hover {
-  background: #e7f2ff;
+  background: #ffffff;
   border-color: #c3d4ea;
   color: #01549a;
 }

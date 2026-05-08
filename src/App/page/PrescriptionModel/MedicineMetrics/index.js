@@ -25,6 +25,21 @@ import { getTimestamp } from "../../../utils/timeProvider";
 import { Cross, X } from "lucide-react";
 const { Option } = Select;
 
+const formatDurationLabel = (value) => {
+  if (!value) return value;
+
+  const normalized = value.toString().trim().toLowerCase();
+  if (normalized === "days") return "Daily";
+  if (normalized === "weeks") return "Weekly";
+  if (normalized === "months") return "Monthly";
+  return value;
+};
+
+const normalizeDosageFrequencyLabel = (value) => {
+  if (!value) return value;
+  return value.toString().replace(/-{2,}/g, "-");
+};
+
 function MedicineMetrics({
   medicine,
   prescription,
@@ -38,6 +53,10 @@ function MedicineMetrics({
   onDragOver,
   onDrop,
   isDragOver,
+  medicineTypeOptions = [],
+  durationTypes = [],
+  defaultDuration = "days",
+  instructionOptions = [],
 }) {
   const dataValue = useData();
   const [routeText, setRouteText] = useState(false);
@@ -47,7 +66,8 @@ function MedicineMetrics({
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
 
-  const medicineTypeOptions = ["Tab", "Liq", "Inj", "Oin", "Cap", "Syr", "Drop", "Powder", "Cream", "Gel"];
+  // Medicine types are now loaded from backend via medicineTypeOptions prop
+// Removed hardcoded medicineTypeOptions as per backend requirements
 
   const dosageRef = useRef(null);
   const instructionRef = useRef(null);
@@ -125,12 +145,8 @@ function MedicineMetrics({
     return stringValue.length === 0;
   };
 
-  const errorStyle = {
-    border: '2px solid #ff4d4f',
-    borderRadius: '6px',
-    boxShadow: '0 0 0 2px rgba(255, 77, 79, 0.2)',
-    borderColor: '#ff4d4f'
-  };
+  const getRequiredClass = (record, fieldValue) =>
+    shouldShowFieldError(record, fieldValue) ? " cell-required" : "";
 
   const [dropdownVisibility, setDropdownVisibility] = useState({
     type: false,
@@ -335,7 +351,7 @@ function MedicineMetrics({
     med.taperingSteps.splice(stepIndex, 1);
     setPrescription(updatedPrescription);
   };
-  
+
   const handleAddNewSetting = (
     index,
     property_type,
@@ -462,7 +478,7 @@ function MedicineMetrics({
     const stepKey = getStepKey(stepIndex);
     return (
       <>
-        <div className="cell cell-dosage">
+        <div className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}>
           <Select
             key={`dosage-${index}-${stepKey}`}
             data-row={index}
@@ -471,7 +487,7 @@ function MedicineMetrics({
             showSearch
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            placeholder="Select Dose"
+            placeholder="Dose"
             onSearch={(value) => {
               setDosageFreqSearchInput(value);
               handlePropertyChange(index, "new_dosage", value, null, stepIndex);
@@ -481,7 +497,7 @@ function MedicineMetrics({
               if (!dosage) return false;
               return dosage.title.toLowerCase().includes(input.toLowerCase());
             }}
-            value={step.frequency || undefined}
+            value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
             open={dropdownVisibility.dosage === stepKey}
             onChange={(e, obj) => {
               handlePropertyChange(index, "frequency", e, obj, stepIndex);
@@ -505,13 +521,13 @@ function MedicineMetrics({
           >
             {dosageChoices?.map((dosage) => (
               <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
-                {dosage?.title}
+                {normalizeDosageFrequencyLabel(dosage?.title)}
               </Option>
             ))}
           </Select>
         </div>
 
-        <div className="cell cell-instruction">
+        <div className={`cell cell-instruction${getRequiredClass(step, step.Intake)}`}>
           <Select
             key={`instruction-${index}-${stepKey}`}
             data-row={index}
@@ -520,7 +536,7 @@ function MedicineMetrics({
             showSearch
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            placeholder="Select"
+            placeholder="Instruction"
             onSearch={(value) => {
               setInstructionSearchInput(value);
               handlePropertyChange(index, "new_instruction", value, null, stepIndex);
@@ -560,19 +576,18 @@ function MedicineMetrics({
           </Select>
         </div>
 
-        <div className="cell cell-durationtype">
+        <div className={`cell cell-durationtype${getRequiredClass(step, step.duration || step.durationType || defaultDuration)}`}>
           <Select
-            key={`durationType-${index}-${stepKey}`}
+            key={`duration-type-${index}-${stepKey}`}
             data-row={index}
             data-select="durationType"
             data-step={stepKey}
-            value={step.duration || undefined}
+            value={step.durationType || defaultDuration || "days"}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            placeholder="Daily"
             open={dropdownVisibility.durationType === stepKey}
             onChange={(e) => {
-              handlePropertyChange(index, "duration", e, null, stepIndex);
+              handlePropertyChange(index, "durationType", e, null, stepIndex);
             }}
             onOpenChange={(open) => {
               setDropdownVisibility((prev) => ({
@@ -585,13 +600,19 @@ function MedicineMetrics({
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            <Option value="Days">Daily</Option>
-            <Option value="Weeks">Weekly</Option>
-            <Option value="Months">Monthly</Option>
+            {durationTypes.length > 0 ? durationTypes.map((type) => (
+              <Option key={type} value={type}>{formatDurationLabel(type)}</Option>
+            )) : (
+              <>
+                <Option value="days">Daily</Option>
+                <Option value="weeks">Weekly</Option>
+                <Option value="months">Monthly</Option>
+              </>
+            )}
           </Select>
         </div>
 
-        <div className="cell cell-duration">
+        <div className={`cell cell-duration${getRequiredClass(step, step.durationNumber)}`}>
           <Select
             key={`duration-${index}-${stepKey}`}
             data-row={index}
@@ -614,7 +635,7 @@ function MedicineMetrics({
             listHeight={200}
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
-            placeholder="Select days"
+            placeholder="Duration"
           >
             {Array.from({ length: 30 }, (_, idx) => idx + 1)?.map((each) => (
               <Option key={each} value={each}>{each}</Option>
@@ -649,18 +670,18 @@ function MedicineMetrics({
     >
       {/* Base row cells */}
       <span className="row-bullet row-drag-handle">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <rect x="2" y="2" width="3" height="3" rx="1" fill="#9CA3AF"/>
-          <rect x="8" y="2" width="3" height="3" rx="1" fill="#9CA3AF"/>
-          <rect x="2" y="7" width="3" height="3" rx="1" fill="#9CA3AF"/>
-          <rect x="8" y="7" width="3" height="3" rx="1" fill="#9CA3AF"/>
-          <rect x="2" y="12" width="3" height="3" rx="1" fill="#9CA3AF"/>
-          <rect x="8" y="12" width="3" height="3" rx="1" fill="#9CA3AF"/>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
+          <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
+          <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
+          <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
+          <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
+          <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
         </svg>
       </span>
 
       <div
-        className={`cell cell-type${medicine?.isTapering ? ' cell-type--taper' : ''}`}
+        className={`cell cell-type${medicine?.isTapering ? ' cell-type--taper' : ''}${getRequiredClass(medicine, medicine?.type)}`}
         style={medicine?.isTapering ? { gridRow: `span ${totalRows}` } : {}}
       >
         <Select
@@ -699,7 +720,7 @@ function MedicineMetrics({
       </div>
 
       <div
-        className={`cell cell-drug${medicine?.isTapering ? ' cell-drug--taper' : ''}`}
+        className={`cell cell-drug${medicine?.isTapering ? ' cell-drug--taper' : ''}${getRequiredClass(medicine, medicine?.drug_name)}`}
         style={medicine?.isTapering ? { gridRow: `span ${totalRows}` } : {}}
       >
         {medicine?.isTapering ? (
@@ -716,36 +737,38 @@ function MedicineMetrics({
                 >
                   <EditOutlined style={{ fontSize: 14, color: '#01549A' }} />
                 </span>
-                <span
-                  className="med-dose-badge"
-                  onClick={() => handleAddTaperStep(index)}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} />
-                  Dose
-                </span>
               </div>
+              <span
+                className="med-dose-badge"
+                onClick={() => handleAddTaperStep(index)}
+                role="button"
+                tabIndex={0}
+              >
+                <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} />
+                Dose
+              </span>
             </div>
           </Tooltip>
         ) : (
           <Tooltip title={medicine?.composition_name}>
             <div className="med-drug-badge-wrap">
-              <span className="med-drug-name">{medicine?.drug_name}</span>
               <span
                 className="med-drug-edit-icon"
                 onClick={focusOnMedicineSearch}
                 role="button"
                 tabIndex={0}
                 title="Edit drug"
+                style={{ marginRight: '8px' }}
               >
                 <EditOutlined style={{ fontSize: 12, color: '#01549A' }} />
               </span>
+              <span className="med-drug-name">{medicine?.drug_name}</span>
               <span
                 className="med-dose-badge"
                 onClick={() => handleToggleTapering(index)}
                 role="button"
                 tabIndex={0}
+                style={{ marginLeft: '8px' }}
               >
                 <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} />
                 Dose

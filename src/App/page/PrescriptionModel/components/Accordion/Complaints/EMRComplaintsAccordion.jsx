@@ -12,24 +12,8 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import "./EMRComplaintsAccordion.css";
 
-// Default/common complaints to show initially (limited set for better UX)
-const DEFAULT_COMPLAINTS = [
-  "Chest Pain",
-  "Dizziness",
-  "Edema",
-  "Orthopnea",
-  "Palpitations",
-  "Fever",
-  "Fatigue",
-  "Headache",
-  "Cough",
-  "Shortness of Breath",
-  "Nausea",
-  "Vomiting",
-  "Abdominal Pain",
-  "Back Pain",
-  "Joint Pain",
-];
+// Default complaints are now loaded from backend via getComplaintDefaults()
+// Removed hardcoded DEFAULT_COMPLAINTS as per backend requirements
 
 const EMRComplaintsAccordion = forwardRef(({
   isOpen,
@@ -84,21 +68,12 @@ const EMRComplaintsAccordion = forwardRef(({
       return '';
     };
 
-    // Show defaults that exist in options and are NOT already selected
-    const defaults = DEFAULT_COMPLAINTS.filter(complaint => {
-      const lowerComplaint = complaint.toLowerCase();
-      const matchFound = allOptions.some(opt => getOptionValue(opt).toLowerCase() === lowerComplaint);
-      return matchFound && !selectedSet.has(lowerComplaint);
-    });
+    // Show available options that are NOT already selected
+    const availableOptions = allOptions
+      .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
+      .slice(0, 15); // Limit to 15 for better UX
 
-    // If no defaults match, show all options (excluding selected) as fallback
-    if (defaults.length === 0) {
-      const fallbackOptions = allOptions
-        .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
-        .slice(0, 10);
-      return fallbackOptions;
-    }
-    return defaults;
+    return availableOptions;
   }, [complaintOptions, selectedComplaints]);
 
   const headerActions = (

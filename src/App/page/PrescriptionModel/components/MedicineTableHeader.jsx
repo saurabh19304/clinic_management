@@ -7,7 +7,7 @@ const MedicineTableHeader = ({ onAddMedicine }) => {
     <div className="med-table-header">
       <span className="drag-placeholder" />
       <span className="col-header col-type">Type</span>
-      <span className="col-header col-drug">Drug</span>
+      <span className="col-header col-drug col-drug-header-empty" aria-hidden="true" />
       <span className="col-header col-dosage">Dosage Frequency</span>
       <span className="col-header col-instruction">Instructions</span>
       <span className="col-header col-durationtype">Duration Type</span>
@@ -17,7 +17,8 @@ const MedicineTableHeader = ({ onAddMedicine }) => {
           type="button"
           className="med-table-header-add-btn"
           onClick={onAddMedicine}
-          title="Add new medicine"
+          title="Add Column"
+          aria-label="Add Column"
         >
           <PlusOutlined />
         </button>

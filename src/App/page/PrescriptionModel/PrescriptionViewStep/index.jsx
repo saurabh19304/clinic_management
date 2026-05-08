@@ -289,8 +289,10 @@ function PrescriptionViewStep({
 
         <Space className="">
           <Button
+            className="prescription-primary-btn"
             loading={submitLoading}
             icon={<PrinterOutlined />}
+            type="primary"
             onClick={() => {
               onSubmit(false);
             }}
@@ -298,6 +300,7 @@ function PrescriptionViewStep({
             Submit
           </Button>
           <Button
+            className="prescription-primary-btn"
             icon={<PrinterOutlined />}
             onClick={handlePrintAndSave}
             type="primary"

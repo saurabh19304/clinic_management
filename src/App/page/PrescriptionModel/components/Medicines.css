@@ -58,90 +58,152 @@
 
 .med-table-header {
   display: grid;
-  grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px 80px;
+  grid-template-columns: 35px 96px minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
   gap: 0;
   align-items: stretch;
   padding: 0;
-  background: #01549A;
-  border-radius: 0;
+  background: #F1F5F9;
+  border: none;
+  border-radius: 10px;
   margin-bottom: 0;
   overflow: hidden;
+  width: 100%;
+  min-width: 1243px;
+  height: 45px;
 }
 
 .drag-placeholder {
   display: block;
   width: 35px;
+  background: transparent;
+  min-height: 45px;
 }
 
 .col-header {
   font-family: 'Roboto', sans-serif;
   font-weight: 600;
   font-size: 16px;
-  line-height: 100%;
+  line-height: 19px;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: #64748B;
   white-space: nowrap;
-  padding: 10px 12px;
-  border-right: 1px solid #BFDBFE;
+  padding: 10px;
+  border-right: none;
   display: flex;
   align-items: center;
-  background: #01549A;
-  min-height: 39px;
+  background: transparent;
+  min-height: 45px;
 }
 
 .col-header:last-child {
   border-right: none;
 }
 
+.col-header.col-type {
+  border-radius: 0;
+}
+
+.col-header.col-actions {
+  border-radius: 0;
+}
+
+.col-drug-header-empty {
+  padding: 0;
+}
+
 .col-actions {
-  background: #FFFFFF;
+  background: transparent;
   justify-content: center;
+  padding: 10px;
 }
 
 /* + button: mint pill matching Figma */
 .med-table-header-add-btn {
+  position: relative;
   background: #DCFCE7;
-  border: none;
-  color: #16A34A;
-  width: 44px;
-  height: 32px;
-  border-radius: 20px;
+  border: 1px solid transparent;
+  color: #059669;
+  width: 36px;
+  min-width: 36px;
+  height: 20px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 400;
   padding: 0;
   line-height: 1;
-  transition: background 0.15s;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
 .med-table-header-add-btn:hover {
-  background: #BBF7D0;
-  color: #15803D;
+  background: #ECFDF5;
+  border-color: #86EFAC;
+  color: #047857;
+  transform: translateY(-1px);
+}
+
+.med-table-header-add-btn:hover::after {
+  content: "Add Column";
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  min-width: 86px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #ffffff;
+  font-family: 'Roboto', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 28px;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+}
+
+.med-table-header-add-btn:focus-visible {
+  outline: 2px solid rgba(5, 150, 105, 0.28);
+  outline-offset: 2px;
 }
 
 .emr-med-table {
-  width: 1219px;
+  width: 1211px;
+  max-width: 100%;
   min-height: 180px;
   opacity: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .med-table {
   display: flex;
   flex-direction: column;
   gap: 0;
+  border: none;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  background: #FFFFFF;
+  width: 100%;
+  min-width: 1243px;
 }
 
 .med-row {
   display: grid;
-  grid-template-columns: 35px 80px 1fr 226px 1fr 1fr 174px 80px;
-  grid-auto-rows: 45px;
+  grid-template-columns: 35px 96px minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
+  grid-auto-rows: 56px;
   gap: 0;
   align-items: stretch;
   padding: 0;
-  min-height: 45px;
+  min-height: 56px;
+  background: #FFFFFF;
+}
+
+.med-row:has(.cell-required) {
+  background: #ffffff;
 }
 
 .row-drag-placeholder {
@@ -149,22 +211,21 @@
   align-items: center;
   justify-content: center;
   width: 35px;
-  background: #FDFDFC;
-  border-right: 1px solid #BFDBFE;
-  border-bottom: 1px solid #BFDBFE;
+  background: #FFFFFF;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
 }
 
 .cell-type--placeholder {
-  background: #FDFDFC;
-  border-right: none;
-  border-bottom: 1px solid #BFDBFE;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
 }
 
 .cell-type--taper {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FDFDFC;
+  background: #FFFFFF;
   padding: 0 8px;
 }
 
@@ -172,37 +233,45 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #FDFDFC;
-  padding: 0 12px;
+  background: #FFFFFF;
+  padding: 0;
 }
 
 .med-drug-badge-wrap--taper {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 56px 56px;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  column-gap: 10px;
   height: 100%;
   width: 100%;
-  padding: 4px 0;
+  padding: 0 10px;
 }
 
 .med-drug-name--taper {
-  font-weight: 500;
-  font-size: 14px;
-  color: #111827;
-  text-align: center;
+  font-weight: 400;
+  font-size: 16px;
+  color: #0F172A;
+  text-align: left;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 19px;
+  letter-spacing: -0.02em;
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .med-drug-taper-actions {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 0;
+  width: auto;
+  justify-content: flex-end;
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .med-drug-edit-icon {
@@ -226,16 +295,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: #E7F2FF;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: transparent;
   cursor: pointer;
   transition: background 0.15s;
 }
 
 .med-taper-pencil:hover {
-  background: #DBEAFE;
+  background: #F3F8FF;
+}
+
+.med-drug-badge-wrap--taper .med-dose-badge {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
+  margin-top: 0;
 }
 
 .row-bullet {
@@ -244,13 +321,25 @@
   justify-content: center;
   width: 35px;
   background: #FDFDFC;
-  border-right: 1px solid #BFDBFE;
-  border-bottom: 1px solid #BFDBFE;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
   height: 100%;
+}
+
+.cell-drug--taper-row {
+  background: #FFFFFF;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px;
 }
 
 .row-drag-handle {
   cursor: grab;
+}
+
+.row-drag-handle svg {
+  width: 24px;
+  height: 24px;
 }
 
 .row-drag-handle:active {
@@ -274,22 +363,35 @@
   align-items: stretch;
   width: 100%;
   padding: 0;
-  border-right: 1px solid #BFDBFE;
-  border-bottom: 1px solid #BFDBFE;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
   height: 100%;
   position: relative;
   overflow: hidden;
   background: #FFFFFF;
 }
 
-/* Blue background when a value has been selected */
-.cell:has(.ant-select-has-value) {
-  background: #C9E1FF;
+.cell-required {
+  background: #ffffff;
 }
 
-/* Fallback for browsers without :has() support - use .has-value class via JS */
-.cell.has-value {
-  background: #C9E1FF;
+.cell-required::after {
+  content: "*";
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  z-index: 2;
+  color: #e11d48;
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cell-required .ant-select-selector {
+  box-shadow: none !important;
 }
 
 /* Select fills the whole cell */
@@ -310,7 +412,7 @@
   background: transparent !important;
   display: flex !important;
   align-items: center !important;
-  padding: 0 10px !important;
+  padding: 5px 10px !important;
   cursor: pointer !important;
 }
 
@@ -327,22 +429,30 @@
 .cell .ant-select-selection-placeholder {
   font-family: 'Roboto', sans-serif;
   font-weight: 400;
-  font-size: 14px;
-  color: #9CA3AF;
+  font-size: 16px;
+  color: #0F172A;
   display: flex;
   align-items: center;
   width: 100%;
+}
+
+.cell-required .ant-select-selector {
+  padding-left: 18px !important;
 }
 
 /* Selected value typography */
 .cell .ant-select-selection-item {
   font-family: 'Roboto', sans-serif;
   font-weight: 400;
-  font-size: 14px;
-  color: #111827;
+  font-size: 16px;
+  color: #0F172A;
   line-height: 1;
   display: flex;
   align-items: center;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 
@@ -352,7 +462,7 @@
 .cell .ant-select-selection-search {
   display: flex;
   align-items: center;
-  inset-inline-start: 10px !important;
+  inset-inline-start: 12px !important;
   inset-inline-end: 24px !important;
 }
 
@@ -369,7 +479,7 @@
   justify-content: center !important;
   top: 0 !important;
   bottom: 0 !important;
-  right: 6px !important;
+  right: 8px !important;
   height: 100% !important;
   margin-top: 0 !important;
   transform: none !important;
@@ -400,7 +510,7 @@
 }
 
 .col-type {
-  width: 80px;
+  width: 64px;
   height: 45px;
   gap: 10px;
   padding: 10px;
@@ -408,33 +518,18 @@
   opacity: 1;
 }
 
-/* ── All dropdown cells: white by default, blue when value selected ── */
-
-/* Cell turns blue when the select inside has a value */
-.cell-type:has(.ant-select-has-value),
-.cell-dosage:has(.ant-select-has-value),
-.cell-instruction:has(.ant-select-has-value),
-.cell-durationtype:has(.ant-select-has-value),
-.cell-duration:has(.ant-select-has-value) {
-  background: #C9E1FF !important;
+.cell-type .ant-select-selector {
+  padding: 5px 20px 5px 8px !important;
 }
 
-/* Fallback for browsers without :has() support */
-.cell-type.has-value,
-.cell-dosage.has-value,
-.cell-instruction.has-value,
-.cell-durationtype.has-value,
-.cell-duration.has-value {
-  background: #C9E1FF !important;
+.cell-type.cell-required .ant-select-selector {
+  padding-left: 18px !important;
 }
 
-/* Dropdown selected-option highlight */
-.cell-type .ant-select-dropdown .ant-select-item-option-selected,
-.cell-dosage .ant-select-dropdown .ant-select-item-option-selected,
-.cell-instruction .ant-select-dropdown .ant-select-item-option-selected,
-.cell-durationtype .ant-select-dropdown .ant-select-item-option-selected,
-.cell-duration .ant-select-dropdown .ant-select-item-option-selected {
-  background: #C9E1FF !important;
+.cell-type .ant-select-selection-item,
+.cell-type .ant-select-selection-placeholder {
+  max-width: calc(100% - 10px);
+  font-size: 14px;
 }
 
 /* Individual cell base backgrounds */
@@ -443,9 +538,9 @@
 }
 
 .cell-drug {
-  background: #FDFDFC;
-  padding: 0 12px;
-  overflow: hidden;
+  background: #FFFFFF;
+  padding: 10px 10px 24px;
+  overflow: visible;
 }
 
 .cell-dosage {
@@ -469,7 +564,8 @@
   border-right: none;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  padding: 10px;
 }
 
 .cell-drug .med-drug-composition {
@@ -492,11 +588,11 @@
 .med-drug-name {
   font-weight: 400;
   font-size: 16px;
-  color: #000000;
+  color: #0F172A;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 160px;
+  max-width: 100%;
   line-height: 19px;
   letter-spacing: -0.02em;
 }
@@ -510,56 +606,20 @@
   max-width: 160px;
 }
 
-.cell-dosage .ant-select-selection-item:empty {
-  background: #FFFFFF !important;
-}
-
-.cell-dosage .ant-select-has-value .ant-select-selector {
-  background: #C9E1FF !important;
-}
-
-.cell-instruction .ant-select-selection-item:empty {
-  background: #FFFFFF !important;
-}
-
-.cell-instruction .ant-select-has-value .ant-select-selector {
-  background: #C9E1FF !important;
-}
-
 .cell-durationtype {
-  background: #FDFDFC;
-}
-
-.cell-durationtype .ant-select-selection-item:empty {
-  background: #FFFFFF !important;
-}
-
-.cell-durationtype .ant-select-has-value .ant-select-selector {
-  background: #C9E1FF !important;
-}
-
-.cell-duration {
   background: #FFFFFF;
-}
-
-.cell-duration .ant-select-selection-item:empty {
-  background: #FFFFFF !important;
-}
-
-.cell-duration .ant-select-has-value .ant-select-selector {
-  background: #C9E1FF !important;
 }
 
 .med-delete-btn {
   padding: 0 !important;
   width: 36px !important;
-  height: 28px !important;
+  height: 20px !important;
   min-width: 36px !important;
   border: none !important;
-  background: #FEEBEF !important;
+  background: #FFF1F2 !important;
   box-shadow: none !important;
-  color: #FF0000 !important;
-  border-radius: 50% !important;
+  color: #E11D48 !important;
+  border-radius: 10px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -567,33 +627,54 @@
 
 .med-delete-btn .anticon {
   font-size: 16px;
+  color: #E11D48 !important;
 }
 
 .med-drug-badge-wrap {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
+  height: 100%;
+  position: relative;
 }
 
 .med-dose-badge {
+  position: absolute;
+  right: 0;
+  bottom: -18px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   background: #E7F8F2;
   color: #008A5C;
   border-radius: 10px;
-  padding: 2px 8px;
-  font-size: 11px;
+  padding: 0 8px;
+  min-width: 61px;
+  height: 20px;
+  font-size: 9px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 11px;
   white-space: nowrap;
   flex-shrink: 0;
+  justify-content: center;
 }
 
 .med-dose-badge .anticon {
   font-size: 12px;
   color: #008A5C;
+}
+
+.med-dose-badge--row {
+  margin-right: 0;
+}
+
+.cell-actions--taper {
+  background: #FFFFFF;
+  border-right: none;
+  border-bottom: 1px solid #E2E8F0;
+  padding: 0;
 }
 
 .med-add-btn {
@@ -612,6 +693,38 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+
+.medicine-list-open-chips {
+  padding: 12px 0 16px;
+}
+
+.medicine-list-open-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.medicine-list-open-chip {
+  padding: 0 14px !important;
+  height: 36px !important;
+  border-radius: 10px !important;
+  border: 1px solid #BFDBFE !important;
+  background: #FFFFFF !important;
+  color: #64748B !important;
+  font-family: "Roboto", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 19px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  box-shadow: none !important;
+}
+
+.medicine-list-open-chip.is-active {
+  background: #0B69C7 !important;
+  border-color: #0B69C7 !important;
+  color: #FFFFFF !important;
 }
 
 .med-chip {

@@ -10,6 +10,7 @@ import { calculateChildPugh } from "../../../utils/calculateChildPugh";
 import { calculateQuicki } from "../../../utils/calculateQuicki";
 import { calculateMeld } from "../../../utils/calculateMeld";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
+import VitalSignsLoadingSkeleton from "../../../components/LoadingStates/VitalSignsLoadingSkeleton";
 
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
@@ -701,11 +702,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
   ];
 
   if (loading) {
-    return (
-      <div className="vs-form-card" style={{ padding: 40, textAlign: "center" }}>
-        <Spin size="large"><span style={{ marginTop: 8, display: 'block' }}>Loading vital signs...</span></Spin>
-      </div>
-    );
+    return <VitalSignsLoadingSkeleton />;
   }
 
   if (error) {

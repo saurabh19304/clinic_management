@@ -152,35 +152,10 @@ export const generateUniqueIntId = () => {
 };
 
 
-export const followupOptions = [
-  {
-    value: 5,
-    label: "5 Days"
-  },
-  {
-    value: 7,
-    label: "1 Week"
-  },
-  {
-    value: 14,
-    label: "2 Weeks"
-  },
-  {
-    value: 30,
-    label: "1 Month"
-  },
-  {
-    value: 90,
-    label: "3 Months"
-  },
-  {
-    value: 180,
-    label: "6 Months"
-  }
-];
+// followupOptions are now loaded from backend via getFollowUpOptions API
+// Removed hardcoded options to support doctor-customizable follow-up periods
 
-
-export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null) => {
+export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null, options = []) => {
   if (selectedFollowUp === null || selectedFollowUp === undefined) {
     return "Not set";
   }
@@ -189,10 +164,13 @@ export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null) =>
     return selectedDate ? `${selectedDate.format('DD MMM YYYY (dddd)')}` : 'Select Date';
   }
 
-  const option = followupOptions.find(o => o.value === selectedFollowUp);
+  // Try to find option by days value first (backend format), then by value (legacy format)
+  const option = options.find(o => o.days === selectedFollowUp || o.value === selectedFollowUp);
   if (option) {
-    return `${option.label} - ${getDateWithDayName(selectedFollowUp)}`;
+    return `${option.label} - ${getDateWithDayName(option.days || selectedFollowUp)}`;
   }
+  
+  // Fallback for legacy format if no options provided
   return `After ${selectedFollowUp} days - ${getDateWithDayName(selectedFollowUp)}`;
 };
 

@@ -11,24 +11,8 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import "./EMRDiagnosisAccordion.css";
 
-// Default/common diagnosis to show initially (limited set for better UX)
-const DEFAULT_DIAGNOSIS = [
-  "Type 2 Diabetes",
-  "Hypertension",
-  "Anxiety Disorder",
-  "Bacterial Pneumonia",
-  "Viral Infection",
-  "Migraine",
-  "Asthma",
-  "GERD",
-  "Hypothyroidism",
-  "Osteoarthritis",
-  "Sinusitis",
-  "Bronchitis",
-  "Depression",
-  "Insomnia",
-  "Allergic Rhinitis",
-];
+// Default diagnoses are now loaded from backend via getDiagnosisDefaults()
+// Removed hardcoded DEFAULT_DIAGNOSIS as per backend requirements
 
 const EMRDiagnosisAccordion = forwardRef(({
   isOpen,
@@ -88,18 +72,16 @@ const EMRDiagnosisAccordion = forwardRef(({
       return { name: '', id: null };
     };
 
-    if (allOptions.length > 0) {
-      return allOptions
-        .filter(opt => {
-          const { name, id } = getOptionData(opt);
-          const lowerName = name.toLowerCase();
-          return !selectedNames.has(lowerName) && !selectedIds.has(id);
-        })
-        .slice(0, 10);
-    }
+    // Show available options that are NOT already selected
+    const availableOptions = allOptions
+      .filter(opt => {
+        const { name, id } = getOptionData(opt);
+        const lowerName = name.toLowerCase();
+        return !selectedNames.has(lowerName) && !selectedIds.has(id);
+      })
+      .slice(0, 15); // Limit to 15 for better UX
 
-    // Fallback to hardcoded defaults when options aren't loaded yet
-    return DEFAULT_DIAGNOSIS.filter(d => !selectedNames.has(d.toLowerCase()));
+    return availableOptions;
   }, [diagnosisOptions, selectedDiagnosis]);
 
   const headerActions = (

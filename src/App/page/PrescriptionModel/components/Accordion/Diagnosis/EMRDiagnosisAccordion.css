@@ -249,19 +249,22 @@
 }
 
 .diagnosis-chip:hover {
-  border-color: #93c5fd;
-  background: #f8fbff;
+  background: #ffffff;
+  border-color: #01549a;
+  color: #01549a;
+  box-shadow: 0 4px 8px rgba(1, 84, 231, 0.15);
 }
 
 .diagnosis-chip.is-selected {
-  background: #f5f3ff;
-  border: 1px solid #908BD2;
-  color: #908BD2;
+  background: #e7f2ff;
+  border: 1px solid #c3d4ea;
+  color: #01549a;
 }
 
 .diagnosis-chip.is-selected:hover {
-  background: #ede9fe;
-  border-color: #7c74c7;
+  background: #ffffff;
+  border-color: #c3d4ea;
+  color: #01549a;
 }
 
 /* Search Row */

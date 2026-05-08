@@ -260,15 +260,22 @@
 }
 
 .findings-chip:hover {
-  border-color: #01549A;
-  color: #01549A;
   background: #ffffff;
+  border-color: #01549a;
+  color: #01549a;
+  box-shadow: 0 4px 8px rgba(1, 84, 231, 0.15);
 }
 
 .findings-chip.is-selected {
-  border-color: #01549A;
-  background: #eff6ff;
-  color: #01549A;
+  background: #e7f2ff;
+  border: 1px solid #c3d4ea;
+  color: #01549a;
+}
+
+.findings-chip.is-selected:hover {
+  background: #ffffff;
+  border-color: #c3d4ea;
+  color: #01549a;
 }
 
 /* Selected Findings Section */

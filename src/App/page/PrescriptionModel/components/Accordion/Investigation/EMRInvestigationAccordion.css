@@ -7,6 +7,86 @@
   border-radius: 10px;
 }
 
+/* ── Default Investigations Section (Backend-Aligned) ─────────────────────────────────────── */
+
+.investigation-defaults-section {
+  margin: 12px 0;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.investigation-defaults-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.investigation-defaults-title {
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.investigation-defaults-loading {
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.investigation-defaults-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.investigation-default-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 80px;
+  text-align: center;
+}
+
+.investigation-default-chip:hover {
+  background: #ffffff;
+  border-color: #01549a;
+  color: #01549a;
+}
+
+.investigation-default-chip:hover .investigation-chip-name,
+.investigation-default-chip:hover .investigation-chip-category {
+  color: #ffffff;
+}
+
+.investigation-chip-name {
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: #1e293b;
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+.investigation-chip-category {
+  font-family: "Inter", sans-serif;
+  font-size: 10px;
+  color: #64748b;
+  line-height: 1;
+}
+
 .investigation-accordion .clinic-notes-accordion-header {
   min-height: 44px;
   padding: 10px;
@@ -154,45 +234,105 @@
   color: #94a3b8;
   font-size: 12px;
   font-family: "Roboto", sans-serif;
+  margin-left: auto;
+}
+
+.investigation-collapsed-more {
+  color: #64748b;
+  font-size: 13px;
+  font-style: italic;
+  padding: 4px 0;
+}
+
+/* ── Collapsed table (matching Figma design) ── */
+.investigation-collapsed-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  font-size: 12px;
+  font-family: "Roboto", sans-serif;
+}
+
+.investigation-collapsed-table-header {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.2fr 0.8fr;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #F1F5F9;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #64748B;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: -0.02em;
+  font-family: 'Roboto', sans-serif;
+  border: none;
+  min-height: 36px;
+  align-items: center;
+}
+
+.investigation-collapsed-table-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.2fr 0.8fr;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  align-items: center;
+  background: #ffffff;
+  min-height: 40px;
+}
+
+.investigation-collapsed-table-cell {
+  display: flex;
+  align-items: center;
+  color: #334155;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'Roboto', sans-serif;
+  padding: 0;
+}
+
+.investigation-collapsed-table-header .investigation-collapsed-table-cell {
+  color: #64748B;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0;
+}
+
+.investigation-collapsed-table-row:nth-child(even) {
+  background: #f8fafc;
+}
+
+.investigation-collapsed-more {
+  color: #64748b;
+  font-size: 12px;
+  font-style: italic;
+  padding: 8px;
+  text-align: center;
+  background: #f8fafc;
+  border-radius: 4px;
+  margin-top: 4px;
 }
 
 /* ── Collapsed summary pills (matching Medicines style) ── */
 .investigation-collapsed-summary {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 8px 10px;
-  border-top: 1px solid #bfdbfe;
+  padding: 8px 0;
+  border-top: 0;
 }
 
 .investigation-summary-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  height: 34px;
-  background: #f5f3ff;
-  border: 1px solid #c4b5fd;
-  border-radius: 10px;
-  color: #7c3aed;
-  font-family: "Roboto", sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: default;
+  color: inherit;
 }
 
 .investigation-summary-more {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 10px;
-  height: 34px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 13px;
 }
 
 /* ── Open panel ─────────────────────────────────────────────── */
@@ -201,6 +341,7 @@
   flex-direction: column;
   gap: 0;
   padding: 0;
+  overflow: visible;
 }
 
 /* Group Dropdown in header */
@@ -217,18 +358,28 @@
 /* ── Table Header ── */
 .investigation-table-header {
   display: grid;
-  grid-template-columns: 35px 1fr 120px 90px 130px 160px 52px;
-  background: #01549A;
-  border-bottom: 1px solid #BFDBFE;
+  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(160px, 1.1fr) minmax(120px, 0.8fr) minmax(170px, 1.1fr) minmax(180px, 1.15fr) 56px;
+  background: #F1F5F9;
+  border: none;
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 45px;
+  overflow: hidden;
+}
+
+.investigation-table-header--no-date {
+  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(160px, 1.1fr) minmax(120px, 0.8fr) minmax(170px, 1.1fr) 56px;
 }
 
 .investigation-th {
   font-family: 'Roboto', sans-serif;
   font-weight: 600;
-  font-size: 14px;
-  color: #ffffff;
-  padding: 10px 12px;
-  border-right: 1px solid rgba(191,219,254,0.4);
+  font-size: 16px;
+  line-height: 19px;
+  color: #64748B;
+  padding: 10px;
+  border-right: none;
   display: flex;
   align-items: center;
   min-height: 45px;
@@ -240,7 +391,7 @@
 .investigation-th:last-child {
   border-right: none;
   justify-content: center;
-  background: #ffffff;
+  background: transparent;
 }
 
 .investigation-th-drag {
@@ -263,21 +414,22 @@
 }
 
 .investigation-datepicker-custom .ant-picker-input > input {
-  color: #ffffff !important;
+  color: #64748B !important;
   font-family: "Roboto", sans-serif;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 19px;
   text-align: left;
   cursor: text !important;
   pointer-events: auto !important;
   user-select: text !important;
   -webkit-user-select: text !important;
-  caret-color: #ffffff !important;
+  caret-color: #0f172a !important;
 }
 
 .investigation-datepicker-custom .ant-picker-input > input:focus {
   outline: none !important;
-  background: rgba(255,255,255,0.1) !important;
+  background: transparent !important;
 }
 
 /* Force remove readonly attribute styling */
@@ -287,7 +439,7 @@
 }
 
 .investigation-datepicker-custom .ant-picker-input > input::placeholder {
-  color: rgba(255,255,255,0.7) !important;
+  color: #64748B !important;
 }
 
 /* Editable Date Input (replacing DatePicker for manual entry) */
@@ -318,7 +470,7 @@
 }
 
 .investigation-datepicker-custom .ant-picker-suffix {
-  color: #ffffff !important;
+  color: #64748B !important;
   margin-left: 6px;
 }
 
@@ -339,26 +491,28 @@
 
 /* Add (+) button in header - on white background */
 .investigation-header-add-btn {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
+  width: 36px;
+  height: 20px;
+  min-width: 36px;
   background: #DCFCE7;
-  border-radius: 50%;
+  border-radius: 10px;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: pointer;
+  line-height: 1;
   transition: background 0.15s ease;
   margin: auto;
 }
 
 /* Actions column in table body - white background */
 .investigation-cell.cell-actions {
-  justify-content: center;
+  justify-content: flex-end;
   border-right: none;
-  background: #ffffff;
+  background: #FDFDFC;
+  padding: 10px;
 }
 
 .investigation-header-add-btn:hover {
@@ -366,8 +520,8 @@
 }
 
 .investigation-header-add-btn .anticon {
-  color: #16A34A;
-  font-size: 14px;
+  color: #059669;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -375,20 +529,26 @@
 .investigation-table-body {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid #BFDBFE;
-  border-right: 1px solid #BFDBFE;
-  border-bottom: 1px solid #BFDBFE;
+  border: none;
+  min-width: 0;
+  width: 100%;
 }
 
 /* ── Table Row ── */
 .investigation-table-row {
   display: grid;
-  grid-template-columns: 35px 1fr 120px 90px 130px 160px 52px;
+  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(160px, 1.1fr) minmax(120px, 0.8fr) minmax(170px, 1.1fr) minmax(180px, 1.15fr) 56px;
   height: 45px;
   min-height: 45px;
-  border-bottom: 1px solid #BFDBFE;
+  border-bottom: 1px solid #E2E8F0;
   align-items: stretch;
   background: #ffffff;
+  min-width: 0;
+  width: 100%;
+}
+
+.investigation-table-row--no-date {
+  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(160px, 1.1fr) minmax(120px, 0.8fr) minmax(170px, 1.1fr) 56px;
 }
 
 .investigation-table-row:last-child {
@@ -410,7 +570,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #BFDBFE;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
   background: #FDFDFC;
   color: #9CA3AF;
   cursor: grab;
@@ -429,7 +590,8 @@
 .investigation-cell {
   display: flex;
   align-items: center;
-  border-right: 1px solid #BFDBFE;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
   padding: 0;
   background: #ffffff;
   position: relative;
@@ -451,9 +613,9 @@
   box-shadow: none !important;
   background: transparent !important;
   font-family: 'Roboto', sans-serif;
-  font-size: 14px;
-  color: #111827;
-  padding: 0 10px !important;
+  font-size: 16px;
+  color: #0F172A;
+  padding: 5px 10px !important;
   width: 100%;
 }
 
@@ -466,7 +628,7 @@
   background: transparent !important;
   display: flex !important;
   align-items: center !important;
-  padding: 0 10px !important;
+  padding: 5px 10px !important;
 }
 
 .investigation-cell .ant-select-selection-search-input {
@@ -475,43 +637,42 @@
 
 .investigation-cell .ant-select-selection-placeholder,
 .investigation-cell .ant-input::placeholder {
-  color: #9CA3AF;
-  font-size: 14px;
+  color: #94A3B8;
+  font-size: 16px;
 }
 
 .investigation-cell .ant-input:focus,
-.investigation-cell .ant-select-focused .ant-select-selector {
+.investigation-cell .ant-select-focused .ant-select-selector,
+.investigation-cell .ant-input-affix-wrapper-focused {
   box-shadow: none !important;
   border: none !important;
 }
 
-/* Filled cell tint — same as medicines blue */
 .investigation-cell.is-filled {
-  background: #C9E1FF;
+  background: #FFFFFF;
 }
 
 .investigation-cell.is-filled .ant-input,
 .investigation-cell.is-filled .ant-select-selector {
-  background: #C9E1FF !important;
+  background: transparent !important;
 }
 
 /* Past date column — read-only tint */
 .investigation-cell.cell-past {
-  background: #F8FAFC;
+  background: #FFFFFF;
 }
 
 .investigation-cell.cell-past .ant-input {
-  background: #F8FAFC !important;
-  color: #64748b;
-  cursor: default;
+  background: transparent !important;
+  color: #0F172A;
 }
 
 .investigation-delete-btn {
-  width: 30px;
-  height: 30px;
-  min-width: 30px;
-  background: #FEEBEF;
-  border-radius: 50%;
+  width: 36px;
+  height: 20px;
+  min-width: 36px;
+  background: #FFF1F2;
+  border-radius: 10px;
   border: none;
   display: flex;
   align-items: center;
@@ -522,13 +683,13 @@
 }
 
 .investigation-delete-btn:hover {
-  background: #fecaca;
+  background: #FFE4E6;
 }
 
 .investigation-delete-btn .anticon,
 .investigation-delete-btn i {
-  color: #ef4444;
-  font-size: 14px;
+  color: #E11D48;
+  font-size: 16px;
 }
 
 /* ── Search bar at bottom ── */
@@ -536,7 +697,9 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 12px 14px 14px;
+  padding: 12px 0 12px;
+  min-width: 0;
+  width: 100%;
 }
 
 /* Limit AutoComplete dropdown height */
@@ -569,9 +732,9 @@
 .investigation-search--bottom .ant-select-selector {
   height: 40px !important;
   border: 1px solid #bfdbfe !important;
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   box-shadow: none !important;
-  font-size: 14px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   width: 100% !important;

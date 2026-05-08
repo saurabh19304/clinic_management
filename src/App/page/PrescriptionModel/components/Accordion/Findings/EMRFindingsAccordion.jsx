@@ -12,17 +12,8 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import "./EMRFindingsAccordion.css";
 
-// Default/common findings to show initially (limited set for better UX)
-const DEFAULT_FINDINGS = [
-  "Abdominal aortic aneurysm",
-  "Background Headache",
-  "Cardiomyopathy",
-  "Cold intolerance",
-  "Dengue Fever",
-  "Joint pain",
-  "Prolonged fever",
-  "Stomach pain",
-];
+// Default findings are now loaded from backend via getFindingDefaults()
+// Removed hardcoded DEFAULT_FINDINGS as per backend requirements
 
 const EMRFindingsAccordion = forwardRef(({
   isOpen,
@@ -78,14 +69,12 @@ const EMRFindingsAccordion = forwardRef(({
       return '';
     };
 
-    if (allOptions.length > 0) {
-      return allOptions
-        .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
-        .slice(0, 10);
-    }
+    // Show available options that are NOT already selected
+    const availableOptions = allOptions
+      .filter(opt => !selectedSet.has(getOptionValue(opt).toLowerCase()))
+      .slice(0, 15); // Limit to 15 for better UX
 
-    // Fallback to hardcoded defaults when options aren't loaded yet
-    return DEFAULT_FINDINGS.filter(f => !selectedSet.has(f.toLowerCase()));
+    return availableOptions;
   }, [findingOptions, selectedFindings]);
 
   const headerActions = (

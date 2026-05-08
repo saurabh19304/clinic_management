@@ -436,12 +436,12 @@ import {
 import { Button, Form, Modal, Popconfirm, Segmented, Calendar } from "antd";
 import TextArea from "antd/es/input/TextArea";
 import React, { useEffect, useState } from "react";
-import { followupOptions } from "../../../utils/constants";
 import dayjs from "dayjs";
 import { now, subtract, diff } from "../../../utils/timeProvider";
 
 const SymptomSeverityModal = ({
   modalData,
+  followupOptions = [],
   onClose,
   setSymptomSeverityData,
   onDeleteSymptom = () => {},
@@ -455,7 +455,8 @@ const SymptomSeverityModal = ({
   
   useEffect(() => {
     if (severityData?.facing_since) {
-      const availableDates = followupOptions?.map((each) => each?.value);
+      // Handle both legacy format (value) and backend format (days)
+      const availableDates = followupOptions?.map((each) => each?.days || each?.value);
       if (!availableDates.includes(Number(severityData?.facing_since))) {
         setSelectedSufferingSince(-1);
 
@@ -633,7 +634,8 @@ const SymptomSeverityModal = ({
       return "Submit";
     } else {
 
-      const selectedOption = followupOptions.find(opt => opt.value === selectedSufferingSince);
+      // Handle both legacy format (value) and backend format (days)
+      const selectedOption = followupOptions.find(opt => (opt.days || opt.value) === selectedSufferingSince);
       if (selectedOption) {
         return `Submit (${selectedOption.label})`;
       }
@@ -691,28 +693,31 @@ const SymptomSeverityModal = ({
             }}
             className="date-filters d-flex flex-wrap align-items-between mb-1 "
           >
-            {followupOptions?.map(({ label, value }) => (
-              <div
-                className={
-                  selectedSufferingSince == value
-                    ? "date-filters__button-selected"
-                    : "date-filters__button bg-white"
-                }
-                key={value}
-              >
+            {followupOptions?.map(({ label, days, value }) => {
+              const optionValue = days || value;
+              return (
                 <div
-                  className="date-filters__button__content d-flex align-items-center"
-                  value={value}
+                  className={
+                    selectedSufferingSince == optionValue
+                      ? "date-filters__button-selected"
+                      : "date-filters__button bg-white"
+                  }
+                  key={optionValue}
                 >
-                  {value == -1
-                    ? selectedDates.length > 0
-                      ? getDateRangeText()
-                      : label
-                    : label}{" "}
-                  {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
+                  <div
+                    className="date-filters__button__content d-flex align-items-center"
+                    value={optionValue}
+                  >
+                    {value == -1
+                      ? selectedDates.length > 0
+                        ? getDateRangeText()
+                        : label
+                      : label}{" "}
+                    {value == -1 && <i className="mx-2 fas fa-calendar-week"></i>}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Form.Item>
         

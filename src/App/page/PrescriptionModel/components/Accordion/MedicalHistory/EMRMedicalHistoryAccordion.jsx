@@ -4,6 +4,7 @@ import { Button, Input, Spin } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
+import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
 import "./EMRMedicalHistoryAccordion.css";
 
 // Debounce utility
@@ -356,7 +357,11 @@ const EMRMedicalHistoryAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       {searchRow}
-      {children}
+      {_catalogLoading ? (
+        <MedicalHistoryLoadingSkeleton />
+      ) : (
+        children
+      )}
     </EMRAccordion>
   );
 });

@@ -27,13 +27,15 @@ const EMRInvestigationAccordion = forwardRef(({
   onPastInvestigations,
   onCreateGroup,
   createGroupButtonRef,
+  onSettingsClick,
   selectedGroup,
   onGroupChange,
   groupOptions,
   renderInvestigationRows,
-  onAddRow,
+  showDateRange,
+  pastDate,
+  onPastDateChange,
 }, ref) => {
-  const [selectedPastDate, setSelectedPastDate] = React.useState(dayjs().subtract(30, 'day'));
 
   // Parse relative date keywords (today, tomorrow, yesterday, etc.)
   const parseRelativeDate = (input) => {
@@ -71,6 +73,23 @@ const EMRInvestigationAccordion = forwardRef(({
     }
   };
 
+  // Convert date to relative text (today, tomorrow, after 5 days, etc.)
+  const getRelativeDateText = (date) => {
+    if (!date || !date.isValid()) return '';
+    
+    const today = dayjs().startOf('day');
+    const targetDate = date.startOf('day');
+    const diffDays = targetDate.diff(today, 'day');
+    
+    if (diffDays === 0) return 'today';
+    if (diffDays === 1) return 'tomorrow';
+    if (diffDays === -1) return 'yesterday';
+    if (diffDays > 0) return `after ${diffDays} days`;
+    if (diffDays < 0) return `before ${Math.abs(diffDays)} days`;
+    
+    return '';
+  };
+
   const headerActions = isOpen ? (
     <>
       <Button className="investigation-action-btn" onClick={(e) => { e.stopPropagation(); onPastInvestigations?.(); }}>
@@ -95,7 +114,25 @@ const EMRInvestigationAccordion = forwardRef(({
     </>
   ) : null;
 
-  const hasInvestigations = investigations?.some(inv => inv.parameter?.trim() || inv.result?.trim() || inv.unit?.trim());
+  const getPreviewLabel = (inv) => {
+    const parameter = inv?.parameter || inv?.name || inv?.label || inv?.value;
+    if (parameter?.trim?.()) return parameter.trim();
+
+    const resultParts = [inv?.result, inv?.unit].filter((part) => part?.trim?.());
+    if (resultParts.length) return resultParts.join(" ");
+
+    if (inv?.ref_range?.trim?.()) return `Ref. ${inv.ref_range.trim()}`;
+    if (inv?.past_result?.trim?.()) return inv.past_result.trim();
+    if (inv?.pastResult?.trim?.()) return inv.pastResult.trim();
+
+    return "";
+  };
+
+  const previewInvestigations = investigations
+    ?.map((inv) => ({ ...inv, previewLabel: getPreviewLabel(inv) }))
+    .filter((inv) => inv.previewLabel) || [];
+
+  const hasInvestigations = previewInvestigations.length > 0;
 
   const collapsedActions = hasInvestigations ? (
     <Button
@@ -110,19 +147,28 @@ const EMRInvestigationAccordion = forwardRef(({
     </Button>
   ) : null;
 
-  const filteredInvestigations = investigations?.filter(inv => inv.parameter?.trim()) || [];
-
-  const collapsedContent = filteredInvestigations.length > 0 ? (
-    <div className="investigation-collapsed-summary">
-      {filteredInvestigations.slice(0, 3).map((inv, i) => (
-        <span key={inv.id || i} className="investigation-summary-pill">
-          {inv.parameter}
-        </span>
+  const collapsedContent = previewInvestigations.length > 0 ? (
+    <div className="investigation-collapsed-table">
+      <div className="investigation-collapsed-table-header">
+        <div className="investigation-collapsed-table-cell">Test</div>
+        <div className="investigation-collapsed-table-cell">Result</div>
+        <div className="investigation-collapsed-table-cell">Unit</div>
+        <div className="investigation-collapsed-table-cell">Ref. Range</div>
+        <div className="investigation-collapsed-table-cell">Past</div>
+      </div>
+      {previewInvestigations.slice(0, 3).map((inv, i) => (
+        <div key={inv.id || i} className="investigation-collapsed-table-row">
+          <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
+          <div className="investigation-collapsed-table-cell">{inv.result || '-'}</div>
+          <div className="investigation-collapsed-table-cell">{inv.unit || '-'}</div>
+          <div className="investigation-collapsed-table-cell">{inv.ref_range || '-'}</div>
+          <div className="investigation-collapsed-table-cell">{inv.past_result || '-'}</div>
+        </div>
       ))}
-      {filteredInvestigations.length > 3 && (
-        <span className="investigation-summary-more">
-          +{filteredInvestigations.length - 3} more
-        </span>
+      {previewInvestigations.length > 3 && (
+        <div className="investigation-collapsed-more">
+          +{previewInvestigations.length - 3} more investigations
+        </div>
       )}
     </div>
   ) : null;
@@ -152,29 +198,36 @@ const EMRInvestigationAccordion = forwardRef(({
     >
       <div className="investigation-open-panel">
         {/* ── Table Header ── */}
-        <div className="investigation-table-header">
+        <div className={`investigation-table-header${showDateRange ? "" : " investigation-table-header--no-date"}`}>
           <div className="investigation-th investigation-th-drag" />
           <div className="investigation-th investigation-th-type">Type</div>
           <div className="investigation-th investigation-th-ref">Ref. Range</div>
           <div className="investigation-th investigation-th-unit">Unit</div>
           <div className="investigation-th investigation-th-result">Result Today</div>
-          <div className="investigation-th investigation-th-past">
-            <DatePicker
-              value={selectedPastDate}
-              onChange={(date) => setSelectedPastDate(date)}
-              format="DD MMM YYYY"
-              variant="borderless"
-              suffixIcon={<CalendarOutlined style={{ color: '#fff', fontSize: '15px' }} />}
-              allowClear={false}
-              className="investigation-datepicker-custom"
-              classNames={{ popup: { root: 'investigation-datepicker-popup' } }}
-            />
-          </div>
+          {showDateRange && (
+            <div className="investigation-th investigation-th-past">
+              <DatePicker
+                value={pastDate}
+                onChange={(date) => onPastDateChange?.(date)}
+                format={() => getRelativeDateText(pastDate) || 'DD MMM YYYY'}
+                suffixIcon={<CalendarOutlined style={{ color: '#64748B', fontSize: '15px' }} />}
+                allowClear={false}
+                className="investigation-datepicker-custom"
+                popupClassName="investigation-datepicker-popup"
+                placeholder="Select date"
+              />
+            </div>
+          )}
           <div className="investigation-th investigation-th-actions">
             <button
+              type="button"
               className="investigation-header-add-btn"
-              onClick={(e) => { e.stopPropagation(); onAddRow?.(); }}
-              title="Add row"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSettingsClick?.();
+              }}
+              aria-label="Open investigation settings"
+              title="Investigation settings"
             >
               <PlusOutlined />
             </button>
@@ -197,9 +250,12 @@ const EMRInvestigationAccordion = forwardRef(({
             onSelect={onSearchSelect}
             onChange={onSearchChange}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
-            placeholder="Search & add investigation to table..."
-            prefix={<SearchOutlined className="investigation-search-icon" />}
-          />
+          >
+            <Input
+              prefix={<SearchOutlined className="investigation-search-icon" />}
+              placeholder="Search & add investigation to table..."
+            />
+          </AutoComplete>
         </div>
       </div>
     </EMRAccordion>
@@ -220,11 +276,14 @@ EMRInvestigationAccordion.propTypes = {
   onPastInvestigations: PropTypes.func,
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
+  onSettingsClick: PropTypes.func,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   renderInvestigationRows: PropTypes.func,
-  onAddRow: PropTypes.func,
+  showDateRange: PropTypes.bool,
+  pastDate: PropTypes.object,
+  onPastDateChange: PropTypes.func,
 };
 
 EMRInvestigationAccordion.defaultProps = {
@@ -233,6 +292,7 @@ EMRInvestigationAccordion.defaultProps = {
   selectedGroup: null,
   groupOptions: [],
   investigations: [],
+  showDateRange: true,
 };
 
 EMRInvestigationAccordion.displayName = "EMRInvestigationAccordion";

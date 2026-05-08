@@ -925,7 +925,7 @@ export default function AppointmentForm({
         )?.date;
 
         axios
-          .post(`apiV1/appointment/`, payload)
+          .post(`/apiV1/appointment/`, payload)
           .then(async (res) => {
 
             setAppointmentData({
