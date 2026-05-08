@@ -4473,7 +4473,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       params["search"] = searchText;
     }
     axios
-      .get(`apiV1/medicine-catlog/`, { params: { ...params } })
+      .get(`/apiV1/medicine-catlog/`, { params: { ...params } })
       .then((res) => {
         const options = res?.data?.map((each) => {
           return {
@@ -4626,7 +4626,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     formData.append("status", true);
 
     try {
-      const res = await axios.post("apiV1/branch-medicine-catlog/", formData);
+      const res = await axios.post("/apiV1/branch-medicine-catlog/", formData);
 
       const newDrug = {
         id: res?.data?.id,
@@ -7895,7 +7895,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         params["search"] = searchTerm;
       }
 
-      const response = await axios.get(`apiV1/medicine-catlog/`, { params });
+      const response = await axios.get(`/apiV1/medicine-catlog/`, { params });
 
       if (response.data && Array.isArray(response.data)) {
         setMedicineSearchResults(response.data);

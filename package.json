@@ -53,6 +53,7 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "cross-env GENERATE_SOURCEMAP=false react-scripts build",
+    "build:clean": "rm -rf build && rm -rf node_modules/.cache",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
