@@ -52,11 +52,6 @@ graphify-out/
 API_TESTING_GUIDE.md
 BACKEND_COMMUNICATION_SUMMARY.md
 
-# Mock Services - Development Only (NEVER for production)
-src/App/services/mock/
-**/mock*
-*mock*.js
-mock*.js
 
 # Graphify MCP Server - Development tool only
 graphify-mcp-server/
