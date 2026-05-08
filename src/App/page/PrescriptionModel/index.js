@@ -189,7 +189,7 @@ import {
 } from "./components/Accordion";
 import { generateId } from "../../component/ReportReader";
 import medicalHistoryService from "../../services/medicalHistoryService";
-import mockPatientVitalsService from "../../services/mockPatientVitalsService";
+import patientVitalsService from "../../services/patientVitalsService";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -989,20 +989,25 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setMedicalHistoryConfigLoading(true);
     try {
-      // Use medical history service
-      const response = await medicalHistoryService.getConfig(selectedDoctor);
+      // Use optimized medical history service - get lightweight meta first
+      const response = await medicalHistoryService.getMeta(selectedDoctor);
       
-      if (response.success) {
-        setMedicalHistoryConfig(response.data);
+      if (response) {
+        setMedicalHistoryConfig(response);
 
-        if (response.data?.most_used) {
-          setSelectedMedicalHistoryMostUsed(response.data.most_used);
-          setSavedMedicalHistoryMostUsed(response.data.most_used);
-          prevMedicalHistoryMostUsedRef.current = [...response.data.most_used];
+        // Fetch most used items separately
+        const mostUsedResponse = await medicalHistoryService.getMostUsed(selectedDoctor);
+        if (mostUsedResponse?.most_used) {
+          setSelectedMedicalHistoryMostUsed(mostUsedResponse.most_used);
+          setSavedMedicalHistoryMostUsed(mostUsedResponse.most_used);
+          prevMedicalHistoryMostUsedRef.current = [...mostUsedResponse.most_used];
         }
-        if (response.data?.groups) {
-          setSelectedMedicalHistoryGroups(response.data.groups);
-          prevMedicalHistoryGroupsRef.current = [...response.data.groups];
+
+        // Fetch groups separately
+        const groupsResponse = await medicalHistoryService.getGroups(selectedDoctor);
+        if (groupsResponse?.selected_groups) {
+          setSelectedMedicalHistoryGroups(groupsResponse.selected_groups);
+          prevMedicalHistoryGroupsRef.current = [...groupsResponse.selected_groups];
         }
 
         return response.data;
@@ -1024,11 +1029,11 @@ function PrescriptionModel() {
     setCatalogLoading(true);
     setCatalogError(null);
     try {
-      // Use medical history service
-      const response = await medicalHistoryService.getAllItems(selectedDoctor);
+      // Use optimized medical history service - get categories only
+      const response = await medicalHistoryService.getCategories(selectedDoctor);
       
-      if (response.success) {
-        const data = response.data;
+      if (response) {
+        const data = response;
         setMedicalHistoryCatalog(data);
 
         // Transform categories for UI
@@ -1100,27 +1105,30 @@ function PrescriptionModel() {
 
     setIsSearching(true);
     try {
-      // Use medical history service for search
-      const response = await medicalHistoryService.searchItems(selectedDoctor, query, { limit: 15 });
+      // Use optimized medical history service for search
+      const response = await medicalHistoryService.searchItems(selectedDoctor, query, { limit_per_category: 15 });
       
-      if (response.success) {
+      if (response) {
         // Group results by category for compatibility with existing UI
         const resultsByCategory = {};
-        response.data.results.forEach(item => {
-          const category = allChips.find(chip => chip.id === item.id)?.category_label || 'other';
-          if (!resultsByCategory[category]) {
-            resultsByCategory[category] = {
-              count: 0,
-              results: []
-            };
-          }
-          resultsByCategory[category].count++;
-          resultsByCategory[category].results.push(item);
+        response.results_by_category && Object.entries(response.results_by_category).forEach(([category, data]) => {
+          resultsByCategory[category] = data;
+          data.results.forEach(item => {
+            const itemCategory = allChips.find(chip => chip.id === item.id)?.category_label || 'other';
+            if (!resultsByCategory[itemCategory]) {
+              resultsByCategory[itemCategory] = {
+                count: 0,
+                results: []
+              };
+            }
+            resultsByCategory[itemCategory].count++;
+            resultsByCategory[itemCategory].results.push(item);
+          });
         });
 
         const searchResults = {
           query: query,
-          total_found: response.data.total,
+          total_found: response.total_found || 0,
           results_by_category: resultsByCategory
         };
 
@@ -5588,7 +5596,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [patient?.id]);
 
   const _savePatientInvestigation = useCallback(async (investigation) => {
-    if (!patient?.id || !investigation?.parameter?.trim()) return;
+    if (!patient?.id || !investigation?.parameter?.trim()) {
+      throw new Error('Investigation parameter is required');
+    }
+
     try {
       const res = await axios.post(`/apiV1/patient/${patient.id}/investigations/`, {
         parameter: investigation.parameter,
@@ -6906,11 +6917,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setVitalsLoading(true);
     setVitalsError(null);
     try {
-      // Use patient-centric mock service instead of real API
-      const response = await mockPatientVitalsService.getPatientVitals(id);
+      // Use optimized patient vitals API - get last recorded vitals
+      const response = await patientVitalsService.getPatientVitals(id);
       
-      if (response.success && response.data) {
-        const patientData = response.data;
+      if (response) {
+        const patientData = response;
         const vitalsData = patientData.vitals || {};
         
         // Set vital signs with patient data
@@ -7099,17 +7110,17 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
       console.log('[Vitals Save] Payload:', JSON.stringify(vitalsToSave, null, 2));
 
-      // Use patient-centric mock service instead of real API
-      const response = await mockPatientVitalsService.savePatientVitals(
+      // Use optimized patient vitals service
+      const response = await patientVitalsService.savePatientVitals(
         patient.id, 
         vitalsToSave, 
         selectedDoctorDetails?.name || "Doctor"
       );
       
-      if (response.success) {
-        console.log('[Vitals Saved] Successfully saved vitals to patient record:', response.data);
+      if (response) {
+        console.log('[Vitals Saved] Successfully saved vitals to patient record:', response);
       } else {
-        throw new Error(response.error || 'Failed to save vitals');
+        throw new Error('Failed to save vitals');
       }
     } catch (error) {
       console.error('[Vitals Save Error]', error);

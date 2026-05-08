@@ -8,50 +8,90 @@ import axios from 'axios';
 const MEDICAL_HISTORY_BASE_URL = '/apiV1/medical-history';
 
 /**
- * Get medical history configuration for a doctor
+ * Get medical history meta information (lightweight)
  * @param {string} doctorId - Doctor ID
- * @returns {Promise<Object>} Medical history configuration
+ * @returns {Promise<Object>} Medical history meta info
  */
-export const getMedicalHistoryConfig = async (doctorId) => {
+export const getMedicalHistoryMeta = async (doctorId) => {
   try {
-    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}/config/`, {
-      params: { doctor_id: doctorId }
-    });
+    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}-config/${doctorId}/meta`);
     
-    return {
-      success: true,
-      data: response.data
-    };
+    return response.data;
   } catch (error) {
-    console.warn('Failed to fetch medical history config:', error?.response?.data || error?.message);
-    return {
-      success: false,
-      error: error?.response?.data?.message || 'Failed to fetch medical history configuration'
-    };
+    console.warn('Failed to fetch medical history meta:', error?.response?.data || error?.message);
+    return null;
   }
 };
 
 /**
- * Get all medical history categories and items
+ * Get medical history most used items
  * @param {string} doctorId - Doctor ID
- * @returns {Promise<Object>} Medical history categories and items
+ * @returns {Promise<Object>} Most used medical history items
  */
-export const getAllMedicalHistoryItems = async (doctorId) => {
+export const getMedicalHistoryMostUsed = async (doctorId) => {
   try {
-    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}/items/`, {
-      params: { doctor_id: doctorId }
-    });
+    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}-config/${doctorId}/most-used`);
     
-    return {
-      success: true,
-      data: response.data
-    };
+    return response.data;
   } catch (error) {
-    console.warn('Failed to fetch medical history items:', error?.response?.data || error?.message);
-    return {
-      success: false,
-      error: error?.response?.data?.message || 'Failed to fetch medical history items'
+    console.warn('Failed to fetch medical history most used:', error?.response?.data || error?.message);
+    return null;
+  }
+};
+
+/**
+ * Get medical history groups configuration
+ * @param {string} doctorId - Doctor ID
+ * @returns {Promise<Object>} Medical history groups
+ */
+export const getMedicalHistoryGroups = async (doctorId) => {
+  try {
+    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}-config/${doctorId}/groups`);
+    
+    return response.data;
+  } catch (error) {
+    console.warn('Failed to fetch medical history groups:', error?.response?.data || error?.message);
+    return null;
+  }
+};
+
+/**
+ * Get medical history categories only (lightweight)
+ * @param {string} doctorId - Doctor ID
+ * @returns {Promise<Object>} Medical history categories
+ */
+export const getMedicalHistoryCategories = async (doctorId) => {
+  try {
+    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}-catalog/${doctorId}/categories`);
+    
+    return response.data;
+  } catch (error) {
+    console.warn('Failed to fetch medical history categories:', error?.response?.data || error?.message);
+    return null;
+  }
+};
+
+/**
+ * Get chips for specific category (paginated)
+ * @param {string} doctorId - Doctor ID
+ * @param {string} categoryId - Category ID
+ * @param {Object} options - Additional options (limit, offset)
+ * @returns {Promise<Object>} Category chips
+ */
+export const getChipsForCategory = async (doctorId, categoryId, options = {}) => {
+  try {
+    const params = {
+      limit: 20,
+      offset: 0,
+      ...options
     };
+    
+    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}-catalog/${doctorId}/categories/${categoryId}/chips`, { params });
+    
+    return response.data;
+  } catch (error) {
+    console.warn('Failed to fetch category chips:', error?.response?.data || error?.message);
+    return null;
   }
 };
 
@@ -59,29 +99,24 @@ export const getAllMedicalHistoryItems = async (doctorId) => {
  * Search medical history items
  * @param {string} doctorId - Doctor ID
  * @param {string} query - Search query
- * @param {Object} options - Additional options (limit, offset, etc.)
+ * @param {Object} options - Additional options (limit_per_category, etc.)
  * @returns {Promise<Object>} Search results
  */
 export const searchMedicalHistoryItems = async (doctorId, query, options = {}) => {
   try {
     const params = {
       doctor_id: doctorId,
-      q: query,
+      query: query,
+      limit_per_category: 15,
       ...options
     };
     
-    const response = await axios.get(`${MEDICAL_HISTORY_BASE_URL}/search/`, { params });
+    const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/search/`, params);
     
-    return {
-      success: true,
-      data: response.data
-    };
+    return response.data;
   } catch (error) {
     console.warn('Failed to search medical history items:', error?.response?.data || error?.message);
-    return {
-      success: false,
-      error: error?.response?.data?.message || 'Failed to search medical history items'
-    };
+    return null;
   }
 };
 
@@ -183,8 +218,12 @@ export const deleteMedicalHistoryItem = async (itemId) => {
 
 // Default export for backward compatibility
 const medicalHistoryService = {
-  getConfig: getMedicalHistoryConfig,
-  getAllItems: getAllMedicalHistoryItems,
+  getConfig: getMedicalHistoryMeta, // Updated to use meta endpoint
+  getMeta: getMedicalHistoryMeta,
+  getMostUsed: getMedicalHistoryMostUsed,
+  getGroups: getMedicalHistoryGroups,
+  getCategories: getMedicalHistoryCategories,
+  getChipsForCategory: getChipsForCategory,
   searchItems: searchMedicalHistoryItems,
   createCategory: createMedicalHistoryCategory,
   createItem: createMedicalHistoryItem,
