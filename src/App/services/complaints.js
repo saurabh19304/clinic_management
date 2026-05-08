@@ -19,14 +19,60 @@ const FOLLOWUP_BASE = '/apiV1/followup/';
 const CLINIC_TIMINGS_BASE = '/apiV1/clinic/';
 
 /**
- * Fetch all complaints for a doctor
+ * Get doctor's default complaints (replaces hardcoded DEFAULT_COMPLAINTS)
+ * @param {string} doctor - Doctor ID
+ * @returns {Promise<Object>} Default complaints object
+ */
+export async function getComplaintDefaults(doctor) {
+  if (!doctor) return [];
+  try {
+    console.log(`[Complaints] Fetching defaults for doctor: ${doctor}`);
+    const { data } = await axios.get(`${COMPLAINTS_BASE}${doctor}/defaults`);
+    console.log(`[Complaints] Defaults response:`, data);
+    return data;
+  } catch (err) {
+    console.error('[Complaints] Error fetching complaint defaults:', err);
+    return [];
+  }
+}
+
+
+
+
+/**
+ * Track complaint usage analytics
+ * @param {string} doctorId - Doctor ID
+ * @param {string} complaintId - Complaint ID that was used
+ * @param {Object} usageData - Usage tracking data
+ * @returns {Promise<Object>} Usage tracking response
+ */
+export async function trackComplaintUsage(doctorId, complaintId, usageData) {
+  if (!doctorId || !complaintId) {
+    return { success: false, error: 'Doctor ID and Complaint ID are required' };
+  }
+
+  try {
+    const response = await axios.post(`${COMPLAINTS_BASE}${doctorId}/usage`, {
+      complaint_id: complaintId,
+      ...usageData
+    });
+    console.log(`[Complaints] Tracked usage for complaint ${complaintId}:`, response.data);
+    return response.data;
+  } catch (err) {
+    console.error('[Complaints] Error tracking complaint usage:', err);
+    throw err;
+  }
+}
+
+/**
+ * Fetch all complaints for a doctor (legacy - kept for compatibility)
  * @param {string} doctor - Doctor ID
  * @returns {Promise<Array>} Array of complaint objects
  */
 export async function getComplaints(doctor) {
   if (!doctor) return [];
   try {
-    console.log(`[Complaints] Fetching for doctor: ${doctor}`);
+    console.log(`[Complaints] Fetching all complaints for doctor: ${doctor}`);
     const { data } = await axios.get(COMPLAINTS_BASE, { params: { doctor } });
     console.log(`[Complaints] Raw response:`, data);
     const complaints = Array.isArray(data) ? data : (data?.complaints || []);
@@ -361,31 +407,13 @@ export async function deleteMedicineGroup(doctor, groupId) {
 // ─── Backend-Aligned Functions (Phase 1) ─────────────────────────────────────
 
 /**
- * Get doctor's default complaints
- * @param {string} doctor - Doctor ID
- * @returns {Promise<Object>} Default complaints object
- */
-export async function getComplaintDefaults(doctor) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
-  try {
-    // Try real API first, fall back to mock service
-    const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/defaults/`);
-    return response.data;
-  } catch (err) {
-    console.warn('[Complaints] Using mock service for defaults:', err.message);
-    return await mockComplaintsService.getComplaintDefaults(doctor);
-  }
-}
-
-/**
  * Get doctor's most used complaints
  * @param {string} doctor - Doctor ID
  * @returns {Promise<Object>} Most used complaints object
  */
 export async function getMostUsedComplaints(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/most-used/`);
@@ -403,7 +431,7 @@ export async function getMostUsedComplaints(doctor) {
  */
 export async function getComplaintCategories(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/categories/`);
@@ -423,7 +451,7 @@ export async function getComplaintCategories(doctor) {
  */
 export async function getComplaintsByCategory(doctor, categoryId, options = {}) {
   if (!doctor || !categoryId) return { success: false, error: 'Doctor ID and Category ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/categories/${categoryId}/complaints/`, {
@@ -447,7 +475,7 @@ export async function getComplaintsByCategory(doctor, categoryId, options = {}) 
  */
 export async function logComplaintUsage(doctor, patientId, complaintId, complaintLabel, severity = null) {
   if (!doctor || !complaintId) return { success: false, error: 'Doctor ID and Complaint ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post(`${COMPLAINTS_BASE}usage-log/`, {
@@ -473,7 +501,7 @@ export async function logComplaintUsage(doctor, patientId, complaintId, complain
  */
 export async function getFindingDefaults(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/defaults/`);
@@ -491,7 +519,7 @@ export async function getFindingDefaults(doctor) {
  */
 export async function getMostUsedFindings(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/most-used/`);
@@ -509,7 +537,7 @@ export async function getMostUsedFindings(doctor) {
  */
 export async function getFindingCategories(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/categories/`);
@@ -529,7 +557,7 @@ export async function getFindingCategories(doctor) {
  */
 export async function getFindingsByCategory(doctor, categoryId, options = {}) {
   if (!doctor || !categoryId) return { success: false, error: 'Doctor ID and Category ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/categories/${categoryId}/findings/`, {
@@ -550,7 +578,7 @@ export async function getFindingsByCategory(doctor, categoryId, options = {}) {
  */
 export async function searchFindings(doctor, query) {
   if (!doctor || !query) return { success: false, error: 'Doctor ID and query required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/search/`, {
@@ -574,7 +602,7 @@ export async function searchFindings(doctor, query) {
  */
 export async function logFindingUsage(doctor, patientId, findingId, findingLabel, severity = null) {
   if (!doctor || !findingId) return { success: false, error: 'Doctor ID and Finding ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/findings/usage-log/`, {
@@ -594,20 +622,19 @@ export async function logFindingUsage(doctor, patientId, findingId, findingLabel
 // ─── Backend-Aligned Diagnosis Functions (Phase 1) ─────────────────────────────────────
 
 /**
- * Get doctor's default diagnoses
+ * Get doctor's default diagnoses (replaces hardcoded DEFAULT_DIAGNOSIS)
  * @param {string} doctor - Doctor ID
  * @returns {Promise<Object>} Default diagnoses object
  */
 export async function getDiagnosisDefaults(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
-    // Try real API first, fall back to mock service
-    const response = await axios.get(`/apiV1/diagnosis/${doctor}/defaults/`);
+    const response = await axios.get(`/apiV1/diagnosis/${doctor}/defaults`);
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for defaults:', err.message);
-    return await mockDiagnosisService.getDiagnosisDefaults(doctor);
+    console.error('[Diagnosis] Error fetching diagnosis defaults:', err);
+    throw err;
   }
 }
 
@@ -618,7 +645,7 @@ export async function getDiagnosisDefaults(doctor) {
  */
 export async function getMostUsedDiagnoses(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/diagnosis/${doctor}/most-used/`);
@@ -636,7 +663,7 @@ export async function getMostUsedDiagnoses(doctor) {
  */
 export async function getDiagnosisCategories(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/diagnosis/${doctor}/categories/`);
@@ -656,16 +683,16 @@ export async function getDiagnosisCategories(doctor) {
  */
 export async function getDiagnosesByCategory(doctor, categoryId, options = {}) {
   if (!doctor || !categoryId) return { success: false, error: 'Doctor ID and Category ID required' };
-  
+
   try {
-    // Try real API first, fall back to mock service
-    const response = await axios.get(`/apiV1/diagnosis/${doctor}/categories/${categoryId}/diagnoses/`, {
-      params: options
+    const { limit = 20, offset = 0 } = options;
+    const response = await axios.get(`/apiV1/diagnosis/${doctor}/categories/${categoryId}/diagnoses`, {
+      params: { limit, offset }
     });
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for category diagnoses:', err.message);
-    return await mockDiagnosisService.getDiagnosesByCategory(doctor, categoryId, options);
+    console.error('[Diagnosis] Error fetching diagnoses by category:', err);
+    throw err;
   }
 }
 
@@ -677,7 +704,7 @@ export async function getDiagnosesByCategory(doctor, categoryId, options = {}) {
  */
 export async function searchDiagnoses(doctor, query) {
   if (!doctor || !query) return { success: false, error: 'Doctor ID and query required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/diagnosis/${doctor}/search/`, {
@@ -697,14 +724,13 @@ export async function searchDiagnoses(doctor, query) {
  */
 export async function getDiagnosisTagList(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
-    // Try real API first, fall back to mock service
-    const response = await axios.get(`/apiV1/diagnosis/${doctor}/tag-list/`);
+    const response = await axios.get(`/apiV1/diagnosis/${doctor}/tag-list`);
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for tag list:', err.message);
-    return await mockDiagnosisService.getDiagnosisTagList(doctor);
+    console.error('[Diagnosis] Error fetching diagnosis tag list:', err);
+    throw err;
   }
 }
 
@@ -716,16 +742,40 @@ export async function getDiagnosisTagList(doctor) {
  */
 export async function saveDiagnosisTagList(doctor, tagList) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/diagnosis/${doctor}/tag-list/`, {
       tag_list: tagList
     });
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for saving tag list:', err.message);
-    return await mockDiagnosisService.saveDiagnosisTagList(doctor, tagList);
+    console.error('[Diagnosis] Error saving diagnosis tag list:', err);
+    throw err;
+  }
+}
+
+/**
+ * Track diagnosis usage analytics
+ * @param {string} doctorId - Doctor ID
+ * @param {string} diagnosisId - Diagnosis ID that was used
+ * @param {Object} usageData - Usage tracking data
+ * @returns {Promise<Object>} Usage tracking response
+ */
+export async function trackDiagnosisUsage(doctorId, diagnosisId, usageData) {
+  if (!doctorId || !diagnosisId) {
+    return { success: false, error: 'Doctor ID and Diagnosis ID are required' };
+  }
+
+  try {
+    const response = await axios.post(`/apiV1/diagnosis/${doctorId}/usage`, {
+      diagnosis_id: diagnosisId,
+      ...usageData
+    });
+    console.log(`[Diagnosis] Tracked usage for diagnosis ${diagnosisId}:`, response.data);
+    return response.data;
+  } catch (err) {
+    console.error('[Diagnosis] Error tracking diagnosis usage:', err);
+    throw err;
   }
 }
 
@@ -740,7 +790,7 @@ export async function saveDiagnosisTagList(doctor, tagList) {
  */
 export async function logDiagnosisUsage(doctor, patientId, diagnosisId, diagnosisLabel, icd10Code = null) {
   if (!doctor || !diagnosisId) return { success: false, error: 'Doctor ID and Diagnosis ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/diagnosis/usage-log/`, {
@@ -796,7 +846,7 @@ export async function getDurationConfig() {
  */
 export async function getMedicineInstructions(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/medicines/instructions`, {
@@ -816,7 +866,7 @@ export async function getMedicineInstructions(doctor) {
  */
 export async function getMedicineColumnConfig(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/medicines/${doctor}/column-config`);
@@ -835,7 +885,7 @@ export async function getMedicineColumnConfig(doctor) {
  */
 export async function saveMedicineColumnConfig(doctor, columns) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.put(`/apiV1/medicines/${doctor}/column-config`, {
@@ -855,7 +905,7 @@ export async function saveMedicineColumnConfig(doctor, columns) {
  */
 export async function getDoctorMedicineSettings(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/doctor-medicine-setting/${doctor}/full-config`);
@@ -874,7 +924,7 @@ export async function getDoctorMedicineSettings(doctor) {
  */
 export async function predictMedicineUsage(doctor, context) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post('/apiV1/medicines/predict-usage', {
@@ -912,7 +962,7 @@ export async function getInvestigationMasterCatalog() {
  */
 export async function getInvestigationDefaults(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/defaults`);
@@ -930,7 +980,7 @@ export async function getInvestigationDefaults(doctor) {
  */
 export async function getMostUsedInvestigations(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/most-used`);
@@ -965,7 +1015,7 @@ export async function getInvestigationCategories() {
  */
 export async function getInvestigationsByCategory(doctor, categoryId, options = {}) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/category/${categoryId}`, {
@@ -987,7 +1037,7 @@ export async function getInvestigationsByCategory(doctor, categoryId, options = 
  */
 export async function searchInvestigations(doctor, query, options = {}) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/search`, {
@@ -1008,7 +1058,7 @@ export async function searchInvestigations(doctor, query, options = {}) {
  */
 export async function getPatientInvestigationHistory(patientId, options = {}) {
   if (!patientId) return { success: false, error: 'Patient ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/patient/${patientId}/history`, {
@@ -1031,7 +1081,7 @@ export async function getPatientInvestigationHistory(patientId, options = {}) {
  */
 export async function logInvestigationUsage(doctor, patientId, investigationId, investigationName) {
   if (!doctor || !investigationId) return { success: false, error: 'Doctor ID and Investigation ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post('/apiV1/investigations/usage-log/', {
@@ -1054,7 +1104,7 @@ export async function logInvestigationUsage(doctor, patientId, investigationId, 
  */
 export async function saveInvestigationResults(investigationData) {
   if (!investigationData.investigation_id) return { success: false, error: 'Investigation ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post('/apiV1/investigations/results/', investigationData);
@@ -1075,7 +1125,7 @@ export async function saveInvestigationResults(investigationData) {
  */
 export async function getFollowUpOptions(doctorId, specialty = 'general') {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`${FOLLOWUP_BASE}${doctorId}/options`);
@@ -1095,7 +1145,7 @@ export async function getFollowUpOptions(doctorId, specialty = 'general') {
  */
 export async function createFollowUpOption(doctorId, optionData) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     const response = await axios.post(`${FOLLOWUP_BASE}${doctorId}/options`, optionData);
     return response.data;
@@ -1114,7 +1164,7 @@ export async function createFollowUpOption(doctorId, optionData) {
  */
 export async function updateFollowUpOption(doctorId, optionId, optionData) {
   if (!doctorId || !optionId) return { success: false, error: 'Doctor ID and Option ID required' };
-  
+
   try {
     const response = await axios.put(`${FOLLOWUP_BASE}${doctorId}/options/${optionId}`, optionData);
     return response.data;
@@ -1132,7 +1182,7 @@ export async function updateFollowUpOption(doctorId, optionId, optionData) {
  */
 export async function deleteFollowUpOption(doctorId, optionId) {
   if (!doctorId || !optionId) return { success: false, error: 'Doctor ID and Option ID required' };
-  
+
   try {
     const response = await axios.delete(`${FOLLOWUP_BASE}${doctorId}/options/${optionId}`);
     return response.data;
@@ -1167,7 +1217,7 @@ export async function validateFollowUp(validationData) {
   if (!validationData.clinic_id || !validationData.doctor_id) {
     return { success: false, error: 'Clinic ID and Doctor ID required' };
   }
-  
+
   try {
     const response = await axios.post(`${FOLLOWUP_BASE}validate`, validationData);
     return response.data;
@@ -1186,7 +1236,7 @@ export async function validateFollowUp(validationData) {
  */
 export async function getPatientFollowUpHistory(patientId, limit = 10, offset = 0) {
   if (!patientId) return { success: false, error: 'Patient ID required' };
-  
+
   try {
     const response = await axios.get(`/apiV1/patient/${patientId}/followup-history`, {
       params: { limit, offset }
@@ -1206,7 +1256,7 @@ export async function getPatientFollowUpHistory(patientId, limit = 10, offset = 
  */
 export async function getSpecialtyDefaults(specialty) {
   if (!specialty) return { success: false, error: 'Specialty required' };
-  
+
   try {
     const response = await axios.get(`${FOLLOWUP_BASE}specialty/${specialty}/defaults`);
     return response.data;
@@ -1225,7 +1275,7 @@ export async function getSpecialtyDefaults(specialty) {
  */
 export async function getAdviceCategories(doctorId) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/advice-instructions/${doctorId}/categories`);
@@ -1244,7 +1294,7 @@ export async function getAdviceCategories(doctorId) {
  */
 export async function getAdviceInstructionsCatalog(doctorId) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/advice-instructions/${doctorId}/catalog`);
@@ -1265,7 +1315,7 @@ export async function getAdviceInstructionsCatalog(doctorId) {
  */
 export async function searchAdviceInstructions(doctorId, query = '', categoryId = null) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
@@ -1289,7 +1339,7 @@ export async function createCustomAdvice(doctorId, adviceData) {
   if (!doctorId || !adviceData?.text) {
     return { success: false, error: 'Doctor ID and advice text are required' };
   }
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/advice-instructions/${doctorId}/custom`, adviceData);
@@ -1312,7 +1362,7 @@ export async function updateCustomAdvice(doctorId, adviceId, adviceData) {
   if (!doctorId || !adviceId) {
     return { success: false, error: 'Doctor ID and Advice ID are required' };
   }
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.put(`/apiV1/advice-instructions/${doctorId}/custom/${adviceId}`, adviceData);
@@ -1334,7 +1384,7 @@ export async function deleteCustomAdvice(doctorId, adviceId) {
   if (!doctorId || !adviceId) {
     return { success: false, error: 'Doctor ID and Advice ID are required' };
   }
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.delete(`/apiV1/advice-instructions/${doctorId}/custom/${adviceId}`);
@@ -1397,7 +1447,7 @@ export async function updateAdviceGroup(doctorId, groupId, groupData) {
   if (!doctorId || !groupId) {
     return { success: false, error: 'Doctor ID and Group ID are required' };
   }
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.put(`/apiV1/advice-instructions/${doctorId}/groups/${groupId}`, groupData);
@@ -1418,7 +1468,7 @@ export async function updateAdviceGroup(doctorId, groupId, groupData) {
  */
 export async function getPatientAdviceHistory(patientId, limit = 10, offset = 0) {
   if (!patientId) return { success: false, error: 'Patient ID required' };
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/patient/${patientId}/advice-instructions-history`, {
@@ -1443,7 +1493,7 @@ export async function trackAdviceUsage(doctorId, adviceId, usageData) {
   if (!doctorId || !adviceId) {
     return { success: false, error: 'Doctor ID and Advice ID are required' };
   }
-  
+
   try {
     // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/advice-instructions/${doctorId}/usage`, {
@@ -1580,3 +1630,95 @@ export async function getPatientDiagnosticHistory(patientId, limit = 20, offset 
     return await mockDiagnosticTestsService.getPatientDiagnosticHistory(patientId, limit, offset);
   }
 }
+
+// ===== DEFAULT EXPORT =====
+const complaintsService = {
+  // Complaints
+  getComplaints,
+  getComplaintGroups,
+  createComplaintGroup,
+  updateComplaintGroup,
+  deleteComplaintGroup,
+  searchComplaints,
+  logComplaintUsage,
+
+  // Optimized Complaints APIs
+  getComplaintDefaults,
+  getMostUsedComplaints,
+  getComplaintCategories,
+  getComplaintsByCategory,
+  trackComplaintUsage,
+
+  // Findings
+  getFindingDefaults,
+  getMostUsedFindings,
+  getFindingCategories,
+  getFindingsByCategory,
+  searchFindings,
+  logFindingUsage,
+
+  // Diagnosis
+  getDiagnosisDefaults,
+  getMostUsedDiagnoses,
+  getDiagnosisCategories,
+  getDiagnosesByCategory,
+  searchDiagnoses,
+  getDiagnosisTagList,
+  saveDiagnosisTagList,
+  trackDiagnosisUsage,
+  logDiagnosisUsage,
+
+  // Medicines
+  getMedicineTypes,
+  getDurationConfig,
+  getMedicineInstructions,
+  getMedicineColumnConfig,
+  saveMedicineColumnConfig,
+  getDoctorMedicineSettings,
+  predictMedicineUsage,
+
+  // Investigations
+  getInvestigationMasterCatalog,
+  getInvestigationDefaults,
+  getMostUsedInvestigations,
+  getInvestigationCategories,
+  getInvestigationsByCategory,
+  searchInvestigations,
+  getPatientInvestigationHistory,
+  logInvestigationUsage,
+  saveInvestigationResults,
+
+  // Follow-up
+  getFollowUpOptions,
+  createFollowUpOption,
+  updateFollowUpOption,
+  deleteFollowUpOption,
+  getClinicTimings,
+  validateFollowUp,
+  getPatientFollowUpHistory,
+  getSpecialtyDefaults,
+
+  // Advice
+  getAdviceCategories,
+  getAdviceInstructionsCatalog,
+  searchAdviceInstructions,
+  createCustomAdvice,
+  updateCustomAdvice,
+  deleteCustomAdvice,
+  getAdviceGroups,
+  createAdviceGroupExtended,
+  updateAdviceGroup,
+  getPatientAdviceHistory,
+  trackAdviceUsage,
+
+  // Diagnostic Tests
+  getDiagnosticTestsCatalog,
+  searchDiagnosticTests,
+  createCustomDiagnosticTest,
+  getDiagnosticTestTypes,
+  getDiagnosticTestGroups,
+  trackDiagnosticTestUsage,
+  getPatientDiagnosticHistory
+};
+
+export default complaintsService;
