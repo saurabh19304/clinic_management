@@ -67,6 +67,7 @@ import "./components/Medicines.css";
 import "./components/Accordion/VitalSigns/VitalSignsAccordion.css";
 import { useEffect, useState, useRef, useCallback, Fragment } from "react";
 import dayjs from "dayjs";
+import { EMRFeedbackLogger } from "../../services/emrFeedbackService";
 import { add, format } from "../../utils/timeProvider";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
@@ -187,7 +188,7 @@ import {
   EMRCreateGroupModal
 } from "./components/Accordion";
 import { generateId } from "../../component/ReportReader";
-import mockMedicalHistoryService from "../../services/mockMedicalHistoryService";
+import medicalHistoryService from "../../services/medicalHistoryService";
 import mockPatientVitalsService from "../../services/mockPatientVitalsService";
 
 const capitalizeFirstLetter = (str) => {
@@ -522,6 +523,7 @@ function PrescriptionModel() {
   const [paymentModal, setPaymentModal] = useState(false);
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
+  const [patientHistoryContext, setPatientHistoryContext] = useState(null);
   const [activeSection, setActiveSection] = useState('clinic-notes');
   const [openSubSections, setOpenSubSections] = useState(new Set());
   const [_sidebarOpen, setSidebarOpen] = useState(false);
@@ -535,6 +537,22 @@ function PrescriptionModel() {
   // NOTE: historyModal is for the full visit history list ("View More" button)
   // visitHistoryModalOpen is for the VisitHistoryModal detail view
   const [historyModal, setHistoryModal] = useState(false);
+
+  // EMR Feedback Logger disabled - backend endpoints not available yet
+  // const feedbackLogger = useRef(null);
+  
+  // useEffect(() => {
+  //   if (selectedDoctor) {
+  //     feedbackLogger.current = new EMRFeedbackLogger(selectedDoctor);
+  //     
+  //     // Cleanup feedback logger on unmount and when doctor changes
+  //     return () => {
+  //       if (feedbackLogger.current) {
+  //         feedbackLogger.current.cleanup();
+  //       }
+  //     };
+  //   }
+  // }, [selectedDoctor]);
 
   // Fetch patient visit history when patient changes
   useEffect(() => {
@@ -971,8 +989,8 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setMedicalHistoryConfigLoading(true);
     try {
-      // Use mock service instead of hardcoded data
-      const response = await mockMedicalHistoryService.getConfig(selectedDoctor);
+      // Use medical history service
+      const response = await medicalHistoryService.getConfig(selectedDoctor);
       
       if (response.success) {
         setMedicalHistoryConfig(response.data);
@@ -1006,8 +1024,8 @@ function PrescriptionModel() {
     setCatalogLoading(true);
     setCatalogError(null);
     try {
-      // Use mock service instead of hardcoded data
-      const response = await mockMedicalHistoryService.getAllItems(selectedDoctor);
+      // Use medical history service
+      const response = await medicalHistoryService.getAllItems(selectedDoctor);
       
       if (response.success) {
         const data = response.data;
@@ -1082,8 +1100,8 @@ function PrescriptionModel() {
 
     setIsSearching(true);
     try {
-      // Use mock service for search
-      const response = await mockMedicalHistoryService.searchItems(selectedDoctor, query, { limit: 15 });
+      // Use medical history service for search
+      const response = await medicalHistoryService.searchItems(selectedDoctor, query, { limit: 15 });
       
       if (response.success) {
         // Group results by category for compatibility with existing UI
@@ -4571,6 +4589,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setValue("");
     setOptions([]);
 
+    // Feedback logging disabled - backend endpoints not available yet
+    // if (feedbackLogger.current && selectedDrug?.data) {
+    //   feedbackLogger.current.logBatch('medicines', selectedDrug.data, selectedValue, false);
+    // }
+
     setOpenSubSections(prev => new Set([...prev, 'investigations']));
 
     triggerCascadingPredictionRef.current?.('medicines');
@@ -4861,6 +4884,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setSymptomFieldValue("");
     setSymptomOptions([]);
 
+    // Feedback logging disabled - backend endpoints not available yet
+    // if (feedbackLogger.current && selectedObj?.data) {
+    //   feedbackLogger.current.logBatch('symptoms', selectedObj.data, selectedValue, false);
+    // }
+
     setOpenSubSections(prev => new Set([...prev, 'findings']));
 
     fetchPrefilledDiagnosis({
@@ -5070,50 +5098,85 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
       if (!skipFields?.has('symptoms') && data.symptoms && Array.isArray(data.symptoms)) {
         const symptomOptions = data.symptoms.map(s => ({
-          value: s.symptomes,
-          data: s
+          value: s.name || s.symptomes,
+          label: s.name || s.symptomes,
+          data: s,
+          confidence: s.confidence,
+          source: s.source,
+          reason: s.reason
         }));
         setMostUsedSymptoms(symptomOptions);
       }
 
       if (!skipFields?.has('diagnosis') && data.diagnosis && Array.isArray(data.diagnosis)) {
         const diagnosisOptions = data.diagnosis.map(d => ({
-          value: d.symptomes,
-          data: d
+          value: d.name || d.symptomes,
+          label: d.name || d.symptomes,
+          data: d,
+          confidence: d.confidence,
+          source: d.source,
+          reason: d.reason
         }));
         setPrefilledDiagnosis(diagnosisOptions);
       }
 
       if (!skipFields?.has('medicines') && data.medicines && Array.isArray(data.medicines)) {
         const medOptions = data.medicines.map(m => ({
-          value: m.product_name,
-          label: m.product_name,
-          data: m
+          value: m.name || m.product_name,
+          label: m.name || m.product_name,
+          data: m,
+          confidence: m.confidence,
+          source: m.source,
+          reason: m.reason
         }));
         setPreLoadedPresMedicineList(medOptions);
         setOptions(medOptions);
       }
 
       if (!skipFields?.has('advice') && data.advice && Array.isArray(data.advice)) {
-        const adviceData = data.advice.map(a => typeof a === 'string' ? { advice: a } : { ...a });
+        const adviceData = data.advice.map(a => ({
+          value: a.name || (typeof a === 'string' ? a : a.advice),
+          label: a.name || (typeof a === 'string' ? a : a.advice),
+          data: a,
+          confidence: a.confidence,
+          source: a.source,
+          reason: a.reason
+        }));
         setRecentAdvice(adviceData);
       }
 
       if (!skipFields?.has('instructions') && data.instructions && Array.isArray(data.instructions)) {
-        const instructionData = data.instructions.map(i => typeof i === 'string' ? { instruction: i } : { ...i });
+        const instructionData = data.instructions.map(i => ({
+          value: i.name || (typeof i === 'string' ? i : i.instruction),
+          label: i.name || (typeof i === 'string' ? i : i.instruction),
+          data: i,
+          confidence: i.confidence,
+          source: i.source,
+          reason: i.reason
+        }));
         setRecentInstructions(instructionData);
       }
 
       if (!skipFields?.has('lab_test') && data.lab_test && Array.isArray(data.lab_test)) {
         const labOptions = data.lab_test.map(l => ({
           value: l.name,
-          data: l
+          label: l.name,
+          data: l,
+          confidence: l.confidence,
+          source: l.source,
+          reason: l.reason
         }));
         setMostUsedLabTests(labOptions);
       }
 
+      // Handle patient history context from new backend
+      if (data.patient_history) {
+        setPatientHistoryContext(data.patient_history);
+      }
+
       if (process.env.NODE_ENV === "development") {
-        console.debug("EMR predictions loaded.");
+        console.debug("EMR predictions loaded with confidence scores.");
+        console.debug("Patient history context:", data.patient_history);
       }
 
     } catch (error) {
@@ -5249,6 +5312,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
     setDiagnosisField("");
     setDiagnosisOptions([]);
+
+    // Feedback logging disabled - backend endpoints not available yet
+    // if (feedbackLogger.current && selectedObj?.data) {
+    //   feedbackLogger.current.logBatch('diagnosis', selectedObj.data, selectedValue, false);
+    // }
 
     setOpenSubSections(prev => new Set([...prev, 'medicine-list']));
 
