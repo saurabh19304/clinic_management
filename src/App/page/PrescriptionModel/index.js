@@ -4906,12 +4906,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       return;
     }
 
-    // Replace mode: clear existing and set only the selected symptom
-    setSymptomFieldValue(selectedValue);
-    setSymptoms([selectedValue]);
-    setSelectedSymptoms([selectedObj?.data]);
+    // Add mode: append to existing symptoms
     setSymptomFieldValue("");
     setSymptomOptions([]);
+    setSymptoms(prev => [...prev, selectedValue]);
+    setSelectedSymptoms(prev => [...prev, selectedObj?.data]);
 
     // Feedback logging disabled - backend endpoints not available yet
     // if (feedbackLogger.current && selectedObj?.data) {
