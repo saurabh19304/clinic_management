@@ -184,9 +184,12 @@ export async function getFindingGroups(doctor) {
   try {
     const { data } = await axios.get(FINDING_GROUPS_BASE, { params: { doctor } });
     const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Findings] ⚠️ EMPTY: Backend returned 0 finding groups for doctor ${doctor}. Database table may be empty.`);
+    }
     return groups;
   } catch (err) {
-    console.error('Error fetching finding groups:', err);
+    console.error('[Findings] Error fetching finding groups:', err);
     return [];
   }
 }
@@ -201,9 +204,12 @@ export async function getDiagnosisGroups(doctor) {
   try {
     const { data } = await axios.get(DIAGNOSIS_GROUPS_BASE, { params: { doctor } });
     const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Diagnosis] ⚠️ EMPTY: Backend returned 0 diagnosis groups for doctor ${doctor}. Database table may be empty.`);
+    }
     return groups;
   } catch (err) {
-    console.error('Error fetching diagnosis groups:', err);
+    console.error('[Diagnosis] Error fetching diagnosis groups:', err);
     return [];
   }
 }
@@ -218,9 +224,12 @@ export async function getInvestigationGroups(doctor) {
   try {
     const { data } = await axios.get(INVESTIGATION_GROUPS_BASE, { params: { doctor } });
     const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Investigations] ⚠️ EMPTY: Backend returned 0 investigation groups for doctor ${doctor}. Database table may be empty.`);
+    }
     return groups;
   } catch (err) {
-    console.error('Error fetching investigation groups:', err);
+    console.error('[Investigations] Error fetching investigation groups:', err);
     return [];
   }
 }
@@ -373,9 +382,13 @@ export async function getMedicineGroups(doctor) {
   if (!doctor) return [];
   try {
     const { data } = await axios.get(`${MEDICINE_GROUPS_BASE}`, { params: { doctor } });
-    return Array.isArray(data) ? data : (data?.groups || []);
+    const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Medicines] ⚠️ EMPTY: Backend returned 0 medicine groups for doctor ${doctor}. Database table may be empty.`);
+    }
+    return groups;
   } catch (err) {
-    console.error('Error fetching medicine groups:', err);
+    console.error('[Medicines] Error fetching medicine groups:', err);
     return [];
   }
 }
