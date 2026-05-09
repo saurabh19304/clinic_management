@@ -14,6 +14,7 @@ import { Modal, Spin } from "antd";
 import DashboardLayout from "./component/Layout/DashboardLayout";
 import axios from "axios"; // Axios is still needed for other parts of the app
 import { BASE_URL } from "./utils/apiConfig";
+import "./utils/axiosInterceptor"; // Set up axios interceptors for authentication
 import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
 import { useAuth } from "../context/auth-context";
@@ -36,12 +37,6 @@ import OfflineWarning from "./component/UtilComponents/OfflineWarning";
 import { useSubscriptionData } from "../context/subscription-data-context";
 
 axios.defaults.baseURL = BASE_URL;
-const token = document.cookie.replace(
-  /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
-  "$1"
-);
-if (token)
-  axios.defaults.headers.common["Authorization"] = `JWT ${token}` ?? "";
 const routes = [
   {
     path: "/",
