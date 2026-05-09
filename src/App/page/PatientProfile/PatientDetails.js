@@ -320,6 +320,8 @@ function PatientDetails({
   const formatInvestigationsData = (prescriptions) => {
     const formattedData = {};
 
+    if (!Array.isArray(prescriptions)) return formattedData;
+
     prescriptions?.forEach(prescription => {
       const date = prescription.created_at || prescription.date;
       if (!date) return;
