@@ -14,8 +14,13 @@ const getCurrentToken = () => {
 axios.interceptors.request.use(
   (config) => {
     const token = getCurrentToken();
+    console.log('[Axios Interceptor] Request URL:', config.url);
+    console.log('[Axios Interceptor] Token available:', !!token);
     if (token) {
       config.headers.Authorization = `JWT ${token}`;
+      console.log('[Axios Interceptor] Token set in headers');
+    } else {
+      console.warn('[Axios Interceptor] No token found, request may fail with 403');
     }
     return config;
   },
