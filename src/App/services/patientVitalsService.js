@@ -16,14 +16,7 @@ export const getPatientVitals = async (patientId) => {
   try {
     // Confirmed working endpoint: GET /apiV1/patient/{id}/vitals/
     // Response is already flat: { success, patient_id, patient_name, age, gender, vitals: { weight, weight_unit, ... } }
-    console.log('[Vitals Service] Making request to:', `${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`);
-    console.log('[Vitals Service] Axios instance:', axios?.defaults?.baseURL);
-    console.log('[Vitals Service] Request headers before:', axios.defaults.headers.common);
-    
     const response = await axios.get(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`);
-    
-    console.log('[Vitals Service] Response status:', response.status);
-    console.log('[Vitals Service] Response data:', response.data);
     
     const patientData = response.data;
     
@@ -77,20 +70,11 @@ export const getPatientVitals = async (patientId) => {
 export const savePatientVitals = async (patientId, vitalsData, _doctorName) => {
   try {
     // Confirmed working endpoint: PUT /apiV1/patient/{id}/vitals/
-    console.log('[Vitals Service] Making PUT request to:', `${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`);
-    console.log('[Vitals Service] PUT data:', vitalsData);
-    console.log('[Vitals Service] PUT headers before:', axios.defaults.headers.common);
-    
     const response = await axios.put(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`, vitalsData);
-    
-    console.log('[Vitals Service] PUT response status:', response.status);
-    console.log('[Vitals Service] PUT response data:', response.data);
     
     return response.data;
   } catch (error) {
-    console.error('[Vitals Service] Failed to save patient vitals:', error?.response?.data || error?.message);
-    console.error('[Vitals Service] PUT error status:', error?.response?.status);
-    console.error('[Vitals Service] PUT error headers:', error?.response?.headers);
+    console.warn('Failed to save patient vitals:', error?.response?.data || error?.message);
     return null;
   }
 };
