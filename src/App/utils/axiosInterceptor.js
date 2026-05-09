@@ -16,9 +16,19 @@ axios.interceptors.request.use(
     const token = getCurrentToken();
     console.log('[Axios Interceptor] Request URL:', config.url);
     console.log('[Axios Interceptor] Token available:', !!token);
+    console.log('[Axios Interceptor] Raw token:', token ? token.substring(0, 20) + '...' : 'none');
+    
     if (token) {
-      config.headers.Authorization = `JWT ${token}`;
-      console.log('[Axios Interceptor] Token set in headers');
+      // Try Bearer format for vitals endpoints, JWT for others
+      if (config.url && config.url.includes('/vitals/')) {
+        config.headers.Authorization = `Bearer ${token}`;
+        console.log('[Axios Interceptor] Using Bearer token for vitals endpoint');
+      } else {
+        config.headers.Authorization = `JWT ${token}`;
+        console.log('[Axios Interceptor] Using JWT token for regular endpoint');
+      }
+      console.log('[Axios Interceptor] Final Authorization header:', config.headers.Authorization);
+      console.log('[Axios Interceptor] All headers being sent:', config.headers);
     } else {
       console.warn('[Axios Interceptor] No token found, request may fail with 403');
     }
