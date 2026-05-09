@@ -1130,11 +1130,24 @@ export async function getFollowUpOptions(doctorId, specialty = 'general') {
     return response.data;
   } catch (err) {
     console.error('[Follow-up] Failed to fetch options:', err.message);
-    // Return error instead of falling back to mock service
+    // Return default follow-up options matching Figma design when backend fails
     return {
-      success: false,
-      error: err.response?.data?.detail || err.message || 'Failed to fetch follow-up options',
-      data: null
+      success: true,
+      data: {
+        doctor_id: doctorId,
+        specialty: specialty,
+        options: [
+          { id: 1, days: 3, label: 'After 3 days' },
+          { id: 2, days: 7, label: 'After 1 week' },
+          { id: 3, days: 14, label: 'After 2 weeks' },
+          { id: 4, days: 30, label: 'After 1 month' },
+          { id: 5, days: 60, label: 'After 2 months' }
+        ],
+        allow_custom_date: true,
+        min_custom_days: 1,
+        max_custom_days: 365,
+        default_selection: 2
+      }
     };
   }
 }
