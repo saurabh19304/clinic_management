@@ -582,48 +582,62 @@ function PrescriptionModel() {
     setVisitHistoryError(null);
     try {
       // Use existing prescription API to fetch patient visit history
+      // Fetch more visits initially, but we'll only show 5 in the timeline
       const response = await axios.get('/apiV1/prescription/', {
         params: {
           patient: patientId,
+          limit: 50, // Fetch more to have data for "View More" functionality
+          ordering: '-created_at' // Order by newest first
         },
       });
       
       let prescriptions = [];
-      if (response.data && Array.isArray(response.data)) {
-        prescriptions = response.data;
-      } else if (response.data && response.data.results && Array.isArray(response.data.results)) {
+      let totalCount = 0;
+      
+      if (response.data && response.data.results && Array.isArray(response.data.results)) {
         prescriptions = response.data.results;
+        totalCount = response.data.count || prescriptions.length;
+      } else if (response.data && Array.isArray(response.data)) {
+        prescriptions = response.data;
+        totalCount = prescriptions.length;
       }
       
       // Transform prescription data to visit history format
       const visits = prescriptions.map((prescription) => ({
         id: prescription.id,
         date: prescription.created_at || prescription.date,
-        doctor_name: prescription.doctor?.first_name || prescription.doctor?.name || 'Unknown',
+        doctor_name: prescription.doctor?.name || `${prescription.doctor?.first_name || ''} ${prescription.doctor?.last_name || ''}`.trim() || 'Unknown Doctor',
         doctor: prescription.doctor,
-        diagnosis: prescription.diagnosis?.map(d => d.name || d) || [],
-        complaints: prescription.complaints || [],
+        diagnosis: Array.isArray(prescription.diagnosis) ? prescription.diagnosis.map(d => d.name || d) : [],
+        complaints: Array.isArray(prescription.complaints) ? prescription.complaints : [],
         vitals: prescription.vitals || {},
-        investigations: prescription.investigations || [],
-        advice: prescription.advice || [],
-        instructions: prescription.instructions || [],
-        tests_for_next_visit: prescription.tests_for_next_visit || [],
-        medicines: prescription.medicines || prescription.prescription_medicines || [],
-        notes: prescription.notes,
+        investigations: Array.isArray(prescription.investigations) ? prescription.investigations : [],
+        advice: Array.isArray(prescription.advice) ? prescription.advice : [],
+        instructions: prescription.notes || '',
+        tests_for_next_visit: Array.isArray(prescription.tests_for_next_visit) ? prescription.tests_for_next_visit : [],
+        medicines: Array.isArray(prescription.medicines) ? prescription.medicines : [],
+        notes: prescription.notes || '',
         follow_up_date: prescription.follow_up_date,
+        patient_name: prescription.patient_name,
+        patient_age: prescription.patient_age,
+        patient_gender: prescription.patient_gender,
       }));
       
-      // Sort by date descending (most recent first) - show ALL prescriptions
+      // Sort by date descending (most recent first) - already sorted by API but ensure
       const sortedVisits = visits.sort((a, b) =>
         dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
       );
       
-      // Use real API data instead of mock data
+      // Store all visits for "View More" functionality
       setPatientVisitHistory(sortedVisits);
+      
+      // Store total count for pagination info
+      setVisitHistoryTotalCount(totalCount);
     } catch (error) {
       console.error("Error fetching patient visit history:", error);
       setVisitHistoryError("Failed to load visit history");
       setPatientVisitHistory([]);
+      setVisitHistoryTotalCount(0);
     } finally {
       setVisitHistoryLoading(false);
     }
@@ -1746,6 +1760,7 @@ useEffect(() => {
   const [patientVisitHistory, setPatientVisitHistory] = useState([]);
   const [visitHistoryLoading, setVisitHistoryLoading] = useState(false);
   const [visitHistoryError, setVisitHistoryError] = useState(null);
+  const [visitHistoryTotalCount, setVisitHistoryTotalCount] = useState(0);
 
   const [_newDiagnosis, setNewDiagnosis] = useState();
   const [diagnosisField, setDiagnosisField] = useState("");
@@ -9748,7 +9763,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                     <div style={{ display: 'flex', gap: '16px' }}>
                       {/* Left Timeline Sidebar */}
                       <div style={{ width: '60px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        {patientVisitHistory.map((visit, index) => (
+                        {patientVisitHistory.slice(0, 5).map((visit, index) => (
                           <div key={`timeline-${visit.id || index}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
                             {/* Date Circle */}
                             <div style={{
@@ -9769,13 +9784,13 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               <span style={{ fontSize: '9px', textTransform: 'uppercase' }}>{visit.date ? dayjs(visit.date).format('MMM') : ''}</span>
                             </div>
                             {/* Connector Line (except for last item) */}
-                            {index < patientVisitHistory.length - 1 && (
+                            {index < Math.min(4, patientVisitHistory.length - 1) && (
                               <div style={{ width: '2px', flex: 1, background: '#BFDBFE', minHeight: '60px' }}></div>
                             )}
                           </div>
                         ))}
                         {/* View More indicator */}
-                        {patientVisitHistory.length > 6 && (
+                        {patientVisitHistory.length > 5 && (
                           <div style={{ marginTop: '8px', textAlign: 'center' }}>
                             <Typography.Text style={{ fontSize: '11px', color: '#3B82F6', cursor: 'pointer' }}>
                               View More
@@ -9786,7 +9801,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                       {/* Visit Cards Container */}
                       <div style={{ flex: 1 }}>
-                        {!visitHistoryLoading && patientVisitHistory.map((visit, index) => (
+                        {!visitHistoryLoading && patientVisitHistory.slice(0, 5).map((visit, index) => (
                           <div key={visit.id || `visit-${index}`} style={{ background: '#EFF6FF', borderRadius: '8px', marginBottom: '16px', border: '1px solid #BFDBFE' }}>
                         {/* Date on container */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '60px', padding: '10px 20px', background: 'transparent', borderTopLeftRadius: '10px', borderTopRightRadius: '10px' }}>
@@ -10109,7 +10124,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                     ))}
 
                     {/* View More Button */}
-                    {!visitHistoryLoading && patientVisitHistory.length > 6 && (
+                    {!visitHistoryLoading && patientVisitHistory.length > 5 && (
                       <div style={{ display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
                         <button className="emr-timeline-view-more" onClick={() => setHistoryModal(true)} style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'none', border: 'none', color: '#1E40AF', fontSize: '14px', cursor: 'pointer' }}>
                           View More <CaretDownOutlined style={{ fontSize: '10px' }} />
