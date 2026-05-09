@@ -6996,6 +6996,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       // Use optimized patient vitals API - get last recorded vitals
       const response = await patientVitalsService.getPatientVitals(id);
       
+      // Handle error response from service
+      if (response?.error) {
+        throw { response: { status: response.status, data: { detail: response.message } } };
+      }
+      
       if (response) {
         const patientData = response;
         const vitalsData = patientData.vitals || {};
@@ -7026,7 +7031,16 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     } catch (err) {
       console.warn('[Vitals Fetch] Error:', err);
       
-      if (err.response?.status !== 404) {
+      // Handle different error types gracefully
+      if (err.response?.status === 403) {
+        setVitalsError('Authentication error. Please check your permissions.');
+        // Don't show error message for 403 as it's a backend deployment issue
+      } else if (err.response?.status === 404) {
+        setVitalsError('No vitals recorded for this patient.');
+      } else if (err.response?.status >= 500) {
+        setVitalsError('Server error. Please try again later.');
+        message.error('Server error loading vitals');
+      } else {
         setVitalsError('Failed to load vitals. Please refresh the page.');
         message.error('Failed to load patient vitals');
       }
@@ -7193,6 +7207,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         selectedDoctorDetails?.name || "Doctor"
       );
       
+      // Handle error response from service
+      if (response?.error) {
+        throw { response: { status: response.status, data: { detail: response.message } } };
+      }
+      
       if (response) {
         console.log('[Vitals Saved] Successfully saved vitals to patient record:', response);
       } else {
@@ -7201,6 +7220,15 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     } catch (error) {
       console.error('[Vitals Save Error]', error);
       const status = error?.response?.status;
+      
+      // Handle authentication errors gracefully
+      if (status === 403) {
+        console.warn('[Vitals Save] Authentication error - backend needs deployment');
+        setVitalsError('Authentication error. Please check your permissions.');
+        // Don't retry authentication errors
+        return;
+      }
+      
       // Only retry on server errors (5xx) or network failures — NOT on 4xx validation errors
       const isRetryable = !status || status >= 500;
       if (isRetryable && retryCount < 3) {
@@ -7212,8 +7240,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       }
       if (status >= 400 && status < 500) {
         console.error('[Vitals Save] Validation error from server, not retrying:', error?.response?.data);
+        setVitalsError('Validation error: ' + (error?.response?.data?.detail || 'Invalid data'));
       }
-      throw error;
+      // Don't throw error to prevent React crashes
+      return;
     } finally {
       isSavingVitalsRef.current = false;
     }

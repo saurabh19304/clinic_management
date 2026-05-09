@@ -55,8 +55,26 @@ export const getPatientVitals = async (patientId) => {
     
     return patientData;
   } catch (error) {
-    console.warn('Failed to fetch patient vitals:', error?.response?.data || error?.message);
-    return null;
+    const errorData = error?.response?.data || error?.message;
+    const status = error?.response?.status;
+    
+    // Provide more detailed error information
+    if (status === 403) {
+      console.warn('Vitals API authentication error - backend may need deployment:', errorData);
+    } else if (status === 404) {
+      console.warn('Patient vitals not found:', errorData);
+    } else if (status >= 500) {
+      console.warn('Vitals API server error:', errorData);
+    } else {
+      console.warn('Failed to fetch patient vitals:', errorData);
+    }
+    
+    // Return error information for better handling
+    return {
+      error: true,
+      status: status,
+      message: errorData?.detail || errorData || 'Unknown error'
+    };
   }
 };
 
@@ -74,8 +92,26 @@ export const savePatientVitals = async (patientId, vitalsData, _doctorName) => {
     
     return response.data;
   } catch (error) {
-    console.warn('Failed to save patient vitals:', error?.response?.data || error?.message);
-    return null;
+    const errorData = error?.response?.data || error?.message;
+    const status = error?.response?.status;
+    
+    // Provide more detailed error information
+    if (status === 403) {
+      console.warn('Vitals API authentication error - backend may need deployment:', errorData);
+    } else if (status === 404) {
+      console.warn('Patient vitals not found:', errorData);
+    } else if (status >= 500) {
+      console.warn('Vitals API server error:', errorData);
+    } else {
+      console.warn('Failed to save patient vitals:', errorData);
+    }
+    
+    // Return error information for better handling
+    return {
+      error: true,
+      status: status,
+      message: errorData?.detail || errorData || 'Unknown error'
+    };
   }
 };
 
