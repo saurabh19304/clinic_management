@@ -603,25 +603,35 @@ function PrescriptionModel() {
       }
       
       // Transform prescription data to visit history format
-      const visits = prescriptions.map((prescription) => ({
-        id: prescription.id,
-        date: prescription.created_at || prescription.date,
-        doctor_name: prescription.doctor?.name || `${prescription.doctor?.first_name || ''} ${prescription.doctor?.last_name || ''}`.trim() || 'Unknown Doctor',
-        doctor: prescription.doctor,
-        diagnosis: Array.isArray(prescription.diagnosis) ? prescription.diagnosis.map(d => d.name || d) : [],
-        complaints: Array.isArray(prescription.complaints) ? prescription.complaints : [],
-        vitals: prescription.vitals || {},
-        investigations: Array.isArray(prescription.investigations) ? prescription.investigations : [],
-        advice: Array.isArray(prescription.advice) ? prescription.advice : [],
-        instructions: prescription.notes || '',
-        tests_for_next_visit: Array.isArray(prescription.tests_for_next_visit) ? prescription.tests_for_next_visit : [],
-        medicines: Array.isArray(prescription.medicines) ? prescription.medicines : [],
-        notes: prescription.notes || '',
-        follow_up_date: prescription.follow_up_date,
-        patient_name: prescription.patient_name,
-        patient_age: prescription.patient_age,
-        patient_gender: prescription.patient_gender,
-      }));
+      const visits = prescriptions.map((prescription) => {
+        console.log('[Timeline Debug] Processing prescription:', prescription.id, {
+          medicines: prescription.medicines?.length || 0,
+          investigations: prescription.investigations?.length || 0,
+          complaints: prescription.complaints?.length || 0,
+          diagnosis: prescription.diagnosis?.length || 0,
+          advice: prescription.advice?.length || 0
+        });
+        
+        return {
+          id: prescription.id,
+          date: prescription.created_at || prescription.date,
+          doctor_name: prescription.doctor?.name || `${prescription.doctor?.first_name || ''} ${prescription.doctor?.last_name || ''}`.trim() || 'Unknown Doctor',
+          doctor: prescription.doctor,
+          diagnosis: Array.isArray(prescription.diagnosis) ? prescription.diagnosis.map(d => d.name || d) : [],
+          complaints: Array.isArray(prescription.complaints) ? prescription.complaints : [],
+          vitals: prescription.vitals || {},
+          investigations: Array.isArray(prescription.investigations) ? prescription.investigations : [],
+          advice: Array.isArray(prescription.advice) ? prescription.advice : [],
+          instructions: prescription.notes || '',
+          tests_for_next_visit: Array.isArray(prescription.tests_for_next_visit) ? prescription.tests_for_next_visit : [],
+          medicines: Array.isArray(prescription.medicines) ? prescription.medicines : [],
+          notes: prescription.notes || '',
+          follow_up_date: prescription.follow_up_date,
+          patient_name: prescription.patient_name,
+          patient_age: prescription.patient_age,
+          patient_gender: prescription.patient_gender,
+        };
+      });
       
       // Sort by date descending (most recent first) - already sorted by API but ensure
       const sortedVisits = visits.sort((a, b) =>
@@ -10023,7 +10033,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Result</th>
                                   <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Unit</th>
                                   <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Ref Range</th>
-                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Date</th>
+                                  <th style={{ padding: '8px', textAlign: 'left', color: '#64748B', fontWeight: 500 }}>Past Result</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -10042,7 +10052,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                       {typeof investigation === 'string' ? '-' : (investigation.ref_range || investigation.reference_range || '-')}
                                     </td>
                                     <td style={{ padding: '8px', fontFamily: 'Roboto, sans-serif', fontWeight: 400, fontStyle: 'normal', fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em', color: '#01549A' }}>
-                                      {typeof investigation === 'string' ? '-' : (investigation.date || dayjs(visit.date).format('DD/MM/YYYY') || '-')}
+                                      {typeof investigation === 'string' ? '-' : (investigation.past_result || '-')}
                                     </td>
                                   </tr>
                                 ))}
