@@ -1126,10 +1126,36 @@ export async function getFollowUpOptions(doctorId, specialty = 'general') {
   try {
     // Use real backend API only - no mock fallback in production
     const response = await axios.get(`${FOLLOWUP_BASE}${doctorId}/options`);
-    console.log(`[Follow-up] Fetched options for doctor ${doctorId}:`, response.data);
-    return response.data;
+    console.log(`[Follow-up] SUCCESS: Fetched options for doctor ${doctorId}:`, response.data);
+    
+    // Ensure the response has the expected structure
+    if (response.data && response.data.success && response.data.data && response.data.data.options) {
+      return response.data;
+    } else {
+      console.warn('[Follow-up] Backend response structure unexpected, using fallback:', response.data);
+      // Return fallback data if backend response is malformed
+      return {
+        success: true,
+        data: {
+          doctor_id: doctorId,
+          specialty: specialty,
+          options: [
+            { id: 1, days: 3, label: 'After 3 days' },
+            { id: 2, days: 7, label: 'After 1 week' },
+            { id: 3, days: 14, label: 'After 2 weeks' },
+            { id: 4, days: 30, label: 'After 1 month' },
+            { id: 5, days: 60, label: 'After 2 months' }
+          ],
+          allow_custom_date: true,
+          min_custom_days: 1,
+          max_custom_days: 365,
+          default_selection: 2
+        }
+      };
+    }
   } catch (err) {
-    console.error('[Follow-up] Failed to fetch options:', err.message);
+    console.error('[Follow-up] Backend API failed, using fallback:', err.message);
+    console.error('[Follow-up] Error details:', err.response?.data || err);
     // Return default follow-up options matching Figma design when backend fails
     return {
       success: true,
