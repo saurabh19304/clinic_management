@@ -351,19 +351,18 @@
 
 /* ── Table area ──────────────────────────────────────────────── */
 .investigation-table-wrap {
-  overflow-x: auto;
+  overflow-x: hidden;
   margin-top: 14px;
 }
 
 /* ── Table Header ── */
 .investigation-table-header {
   display: grid;
-  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(170px, 1.1fr) minmax(120px, 0.8fr) minmax(160px, 1.1fr) minmax(180px, 1.15fr) 56px;
+  grid-template-columns: 35px 2fr 1.2fr 0.8fr 1fr 1.3fr 56px;
   background: #F1F5F9;
   border: none;
   border-radius: 10px;
   width: 100%;
-  min-width: 0;
   height: 45px;
   overflow: hidden;
 }
@@ -529,7 +528,7 @@
 .investigation-table-body {
   flex: 1;
   overflow-y: auto;
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 
 /* ── Responsive Design for iPad Pro ── */
@@ -637,13 +636,12 @@
 /* ── Table Row ── */
 .investigation-table-row {
   display: grid;
-  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(170px, 1.1fr) minmax(120px, 0.8fr) minmax(160px, 1.1fr) minmax(180px, 1.15fr) 56px;
+  grid-template-columns: 35px 2fr 1.2fr 0.8fr 1fr 1.3fr 56px;
   height: 45px;
   min-height: 45px;
   border-bottom: 1px solid #E2E8F0;
   align-items: stretch;
   background: #ffffff;
-  min-width: 0;
   width: 100%;
 }
 
