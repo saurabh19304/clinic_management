@@ -8251,7 +8251,56 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         isSearching={isSearching}
                         catalogLoading={catalogLoading}
                         onSearchSubmit={(chipData) => {
+                          // Handle category clicks to open appropriate modals
+                          if (typeof chipData === 'object' && chipData.category) {
+                            const categoryId = chipData.id;
+                            
+                            // Open appropriate modal based on category
+                            switch (categoryId) {
+                              case 'allergies':
+                                setAllergicInformationModalOpen(true);
+                                break;
+                              case 'medical_problems':
+                                // Open general medical problems modal or add question modal
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('medical_problems');
+                                break;
+                              case 'surgical_history':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('surgical_history');
+                                break;
+                              case 'family_history':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('family_history');
+                                break;
+                              case 'lifestyle':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('lifestyle');
+                                break;
+                              case 'risk_factors':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('risk_factors');
+                                break;
+                              case 'procedures':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('procedures');
+                                break;
+                              case 'other_history':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('other_history');
+                                break;
+                              case 'custom_questions':
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('custom_questions');
+                                break;
+                              default:
+                                // Fallback to original behavior
+                                break;
+                            }
+                            return;
+                          }
 
+                          // Original behavior for regular chips
                           const newChip = typeof chipData === 'object' && chipData !== null
                             ? {
                               id: chipData.id || `custom_${Date.now()}`,
