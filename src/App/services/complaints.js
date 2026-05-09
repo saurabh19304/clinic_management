@@ -879,10 +879,11 @@ export async function getMedicineColumnConfig(doctor) {
 
   try {
     // Try real API first, fall back to mock service
-    const response = await axios.get(`/apiV1/medicines/${doctor}/column-config`);
+    const response = await axios.get(`/apiV1/medicine-column-config/${doctor}/`);
+    console.log(`[Medicines] Column config response for doctor ${doctor}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for column config:', err.message);
+    console.warn('[Medicines] Backend column config failed, using mock service:', err.message);
     return await mockMedicinesService.getMedicineColumnConfig(doctor);
   }
 }
@@ -898,12 +899,13 @@ export async function saveMedicineColumnConfig(doctor, columns) {
 
   try {
     // Try real API first, fall back to mock service
-    const response = await axios.put(`/apiV1/medicines/${doctor}/column-config`, {
+    const response = await axios.post(`/apiV1/medicine-column-config/${doctor}/`, {
       columns
     });
+    console.log(`[Medicines] Column config saved for doctor ${doctor}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for saving column config:', err.message);
+    console.warn('[Medicines] Backend save failed, using mock service:', err.message);
     return await mockMedicinesService.saveMedicineColumnConfig(doctor, columns);
   }
 }
