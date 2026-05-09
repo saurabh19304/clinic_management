@@ -9546,11 +9546,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           <div
                             className="date-filters d-flex flex-wrap align-items-between "
                           >
-                            {followupOptions?.map(({ label, value }) => {
+                            {followupOptions?.map(({ label, days }) => {
                               let isDisabledOption = false;
                               let disabledReason = "";
 
-                              const futureDate = dayjs().add(value, 'day');
+                              const futureDate = dayjs().add(days, 'day');
                               const dayName = futureDate.format('dddd');
 
                               if (futureDate.day() === 0) {
@@ -9567,12 +9567,12 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               return (
                                 <div
                                   className={
-                                    selectedFollowUp === value
+                                    selectedFollowUp === days
                                       ? "date-filters__button-selected"
                                       : "date-filters__button bg-white"
                                   }
-                                  key={value}
-                                  onClick={() => !isDisabledOption && handleSelectFollowUp(value)}
+                                  key={days}
+                                  onClick={() => !isDisabledOption && handleSelectFollowUp(days)}
                                   style={{
                                     opacity: isDisabledOption ? 0.5 : 1,
                                     cursor: isDisabledOption ? 'not-allowed' : 'pointer',
@@ -9587,7 +9587,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                       cursor: isDisabledOption ? 'not-allowed' : 'pointer',
                                       textDecoration: isDisabledOption ? 'line-through' : 'none'
                                     }}
-                                    value={value}
+                                    value={days}
                                   >
                                     {label}
                                     {isDisabledOption && (
@@ -10081,45 +10081,6 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               {visit.advice.map((item, i) => (
                                 <Typography.Text key={i} style={{ fontFamily: 'Roboto, sans-serif', fontWeight: 400, fontStyle: 'normal', fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em', color: '#01549A' }}>{item}</Typography.Text>
                               ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Follow-up Date Card */}
-                        {visit.follow_up_date && (
-                          <div style={{
-                            minHeight: '109px',
-                            gap: '10px',
-                            borderRadius: '10px',
-                            border: '1px solid #BFDBFE',
-                            padding: '10px',
-                            background: '#FFFFFF',
-                            boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                            margin: '0 12px 8px',
-                            boxSizing: 'border-box',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'space-between',
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #BFDBFE' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                <Typography.Text style={{ fontFamily: 'Roboto, sans-serif', fontWeight: 600, fontStyle: 'normal', fontSize: '16px', lineHeight: '100%', letterSpacing: '0%', textAlign: 'center', color: '#0F172A' }}>Follow-up Date</Typography.Text>
-                              </div>
-                              <Button icon={<CopyOutlined />} style={{ width: '90px', height: '40px', padding: '5px 10px', gap: '10px', borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0F172A', fontFamily: 'Roboto, sans-serif', fontWeight: 500, fontStyle: 'normal', fontSize: '12px', lineHeight: '100%', letterSpacing: '0%' }} onClick={() => {
-                                // Set follow-up date in current form
-                                if (visit.follow_up_date) {
-                                  const followUpDate = dayjs(visit.follow_up_date);
-                                  setSelectedDate(followUpDate);
-                                  setSelectedFollowUp(-1);
-                                  message.success('Follow-up date copied');
-                                }
-                              }}>Copy</Button>
-                            </div>
-                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px' }}>
-                              <Typography.Text style={{ fontFamily: 'Roboto, sans-serif', fontWeight: 400, fontStyle: 'normal', fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em', color: '#01549A' }}>
-                                {visit.follow_up_date ? dayjs(visit.follow_up_date).format('DD MMM YYYY (dddd)') : 'No follow-up date'}
-                              </Typography.Text>
                             </div>
                           </div>
                         )}
