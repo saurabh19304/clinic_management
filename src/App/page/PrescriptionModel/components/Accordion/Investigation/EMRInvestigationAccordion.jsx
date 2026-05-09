@@ -201,10 +201,32 @@ const EMRInvestigationAccordion = forwardRef(({
         <div className="investigation-table-header">
           <div className="investigation-th investigation-th-drag" />
           <div className="investigation-th investigation-th-parameter">Parameter</div>
-          <div className="investigation-th investigation-th-result">Result</div>
-          <div className="investigation-th investigation-th-unit">Unit</div>
           <div className="investigation-th investigation-th-ref">Ref Range</div>
-          <div className="investigation-th investigation-th-past-result">Past Result</div>
+          <div className="investigation-th investigation-th-unit">Unit</div>
+          <div className="investigation-th investigation-th-result">Result</div>
+          <div className="investigation-th investigation-th-past-result">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>Past Result</span>
+              <DatePicker
+                value={pastDate}
+                onChange={(date) => onPastDateChange?.(date)}
+                format={() => getRelativeDateText(pastDate) || 'DD MMM YYYY'}
+                suffixIcon={<CalendarOutlined style={{ color: '#64748B', fontSize: '15px' }} />}
+                allowClear={false}
+                className="investigation-datepicker-custom"
+                popupClassName="investigation-datepicker-popup"
+                placeholder="Select date"
+                style={{ 
+                  background: 'transparent !important',
+                  border: 'none !important',
+                  color: '#64748B',
+                  fontSize: '14px',
+                  padding: '0',
+                  height: 'auto'
+                }}
+              />
+            </div>
+          </div>
           <div className="investigation-th investigation-th-actions">
             <button
               type="button"
