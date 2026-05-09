@@ -200,10 +200,11 @@ const EMRInvestigationAccordion = forwardRef(({
         {/* ── Table Header ── */}
         <div className={`investigation-table-header${showDateRange ? "" : " investigation-table-header--no-date"}`}>
           <div className="investigation-th investigation-th-drag" />
-          <div className="investigation-th investigation-th-type">Type</div>
-          <div className="investigation-th investigation-th-ref">Ref. Range</div>
+          <div className="investigation-th investigation-th-parameter">Parameter</div>
+          <div className="investigation-th investigation-th-result">Result</div>
           <div className="investigation-th investigation-th-unit">Unit</div>
-          <div className="investigation-th investigation-th-result">Result Today</div>
+          <div className="investigation-th investigation-th-ref">Ref Range</div>
+          <div className="investigation-th investigation-th-past-result">Past Result</div>
           {showDateRange && (
             <div className="investigation-th investigation-th-past">
               <DatePicker
