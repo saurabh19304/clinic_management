@@ -262,10 +262,12 @@ const EMRMedicalHistoryAccordion = forwardRef(({
 
   // Show hardcoded categories only when no backend data and not searching
   const categoriesRow = !searchValue?.trim() && (!searchSuggestions || searchSuggestions.length === 0) && (
-    <div className="medical-history-categories-row" style={{ padding: '12px 0' }}>
-      <div style={{ fontSize: '14px', fontWeight: '500', color: '#6b7280', marginBottom: '8px' }}>
-        Categories
-      </div>
+    <div className="medical-history-categories-row" style={{ 
+      padding: '16px 12px',
+      background: '#e6f3ff',
+      borderRadius: '8px',
+      marginTop: '12px'
+    }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {hardcodedCategories.map((category) => (
           <Button
@@ -274,19 +276,48 @@ const EMRMedicalHistoryAccordion = forwardRef(({
             type="text"
             className="medical-history-category-btn"
             style={{
-              border: '1px solid #d1d5db',
-              borderRadius: '6px',
-              padding: '4px 12px',
-              fontSize: '12px',
-              color: '#374151',
-              background: '#f9fafb',
-              cursor: 'pointer'
+              border: '1px solid #b3d9ff',
+              borderRadius: '20px',
+              padding: '6px 16px',
+              fontSize: '13px',
+              color: '#0066cc',
+              background: '#ffffff',
+              cursor: 'pointer',
+              fontWeight: '500',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.2s ease',
+              boxShadow: '0 1px 3px rgba(0, 102, 204, 0.1)'
             }}
             onClick={() => {
               // Trigger modal or action for this category
               onSearchSubmit?.(category);
             }}
+            onMouseEnter={(e) => {
+              e.target.style.background = '#f0f8ff';
+              e.target.style.borderColor = '#80bfff';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.background = '#ffffff';
+              e.target.style.borderColor = '#b3d9ff';
+            }}
           >
+            <span style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              width: '18px',
+              height: '18px',
+              borderRadius: '50%',
+              background: '#0066cc',
+              color: '#ffffff',
+              fontSize: '12px',
+              fontWeight: 'bold',
+              flexShrink: 0
+            }}>
+              +
+            </span>
             {category.label}
           </Button>
         ))}
