@@ -527,11 +527,73 @@
 
 /* ── Table Body ── */
 .investigation-table-body {
-  display: flex;
-  flex-direction: column;
-  border: none;
-  min-width: 0;
-  width: 100%;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+/* ── Responsive Design for iPad Pro ── */
+@media (max-width: 1024px) {
+  .investigation-table-header {
+    min-width: 800px;
+  }
+  
+  .investigation-table-body {
+    min-width: 800px;
+  }
+  
+  .investigation-th {
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+  
+  .investigation-th-parameter {
+    min-width: 150px;
+  }
+  
+  .investigation-th-result {
+    min-width: 100px;
+  }
+  
+  .investigation-th-unit {
+    min-width: 80px;
+  }
+  
+  .investigation-th-ref {
+    min-width: 120px;
+  }
+  
+  .investigation-th-past-result {
+    min-width: 120px;
+  }
+  
+  .investigation-th-actions {
+    min-width: 60px;
+  }
+}
+
+@media (max-width: 768px) {
+  .investigation-table-header {
+    min-width: 700px;
+  }
+  
+  .investigation-table-body {
+    min-width: 700px;
+  }
+  
+  .investigation-th {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+  
+  .investigation-header-add-btn {
+    width: 30px;
+    height: 18px;
+  }
+  
+  .investigation-header-add-btn .anticon {
+    font-size: 14px;
+  }
 }
 
 /* ── Table Row ── */
