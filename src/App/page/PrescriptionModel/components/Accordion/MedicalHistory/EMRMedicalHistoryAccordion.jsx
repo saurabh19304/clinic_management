@@ -10,17 +10,17 @@ import "./EMRMedicalHistoryAccordion.css";
 // Debounce utility
 const useDebounce = (value, delay) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
-  
+
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedValue(value);
     }, delay);
-    
+
     return () => {
       clearTimeout(handler);
     };
   }, [value, delay]);
-  
+
   return debouncedValue;
 };
 
@@ -64,10 +64,10 @@ const EMRMedicalHistoryAccordion = forwardRef(({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-  
+
   // Debounce search value
   const debouncedSearchValue = useDebounce(searchValue, 300);
-  
+
   // Trigger global search when debounced value changes
   useEffect(() => {
     if (debouncedSearchValue && debouncedSearchValue.length >= 1 && onGlobalSearch) {
@@ -100,27 +100,27 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   // Filter suggestions based on search value
   const filteredSuggestions = useMemo(() => {
     if (!searchValue?.trim()) return [];
-    
+
     // If we have API search results, use them
     if (searchResults.length > 0) {
       return searchResults;
     }
-    
+
     // Fallback to local filtering
     const query = searchValue.toLowerCase().trim();
-    
+
     // Check if search matches any category name
     const matchingCategories = searchSuggestions
       ?.map(s => s.category_name || s.category)
       ?.filter((cat, idx, arr) => arr.indexOf(cat) === idx)
       ?.filter(cat => cat?.toLowerCase().includes(query)) || [];
-    
+
     if (matchingCategories.length > 0) {
-      return searchSuggestions?.filter(s => 
+      return searchSuggestions?.filter(s =>
         matchingCategories.includes(s.category_name || s.category)
       ) || [];
     }
-    
+
     // Otherwise, search chip labels
     return searchSuggestions
       ?.filter(s => s.label?.toLowerCase().includes(query))
@@ -130,7 +130,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedSuggestionIndex(prev => 
+      setSelectedSuggestionIndex(prev =>
         prev < filteredSuggestions.length - 1 ? prev + 1 : prev
       );
     } else if (e.key === 'ArrowUp') {
@@ -201,7 +201,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   ];
 
   const searchRow = (
-    <div ref={searchRowRef} className="medical-history-search-row" style={{ position: 'relative' }}>
+    <div ref={searchRowRef} className="medical-history-search-row" style={{ position: 'relative', marginTop: '24px' }}>
       <Input
         className="medical-history-search-input"
         value={searchValue}
@@ -213,8 +213,8 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         onKeyDown={handleKeyDown}
         onFocus={() => setShowSuggestions(true)}
         onBlur={() => setTimeout(() => setShowSuggestions(false), 300)}
-        placeholder="Type to search chips, then click to add"
-        prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
+        placeholder="Enter Medical to save"
+        prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
       />
       {showSuggestions && (filteredSuggestions.length > 0 || isSearching) && (
         <div className="medical-history-search-suggestions">
@@ -223,105 +223,89 @@ const EMRMedicalHistoryAccordion = forwardRef(({
               <Spin size="small" style={{ marginRight: 8 }} /> Searching...
             </div>
           )}
-          
+
           {filteredSuggestions.map((suggestion, index) => {
-            const suggestionKey = typeof suggestion.id === 'string' ? suggestion.id : 
-                                 typeof suggestion.label === 'string' ? suggestion.label :
-                                 suggestion.id?.toString() || suggestion.label?.toString() || index;
+            const suggestionKey = typeof suggestion.id === 'string' ? suggestion.id :
+              typeof suggestion.label === 'string' ? suggestion.label :
+                suggestion.id?.toString() || suggestion.label?.toString() || index;
             return (
-            <div
-              key={`${suggestionKey}-${index}`}
-              className={`medical-history-suggestion-item ${
-                index === selectedSuggestionIndex ? 'selected' : ''
-              }`}
-              onMouseDown={(e) => {
-                e.preventDefault(); // Prevent blur from firing before click
-                handleSuggestionClick(suggestion);
-              }}
-              onMouseEnter={() => setSelectedSuggestionIndex(index)}
-            >
-              <span className="suggestion-label">{typeof suggestion.label === 'string' ? suggestion.label : suggestion.label?.label || suggestion.label?.name || suggestion.name || suggestion.id || 'Unknown'}</span>
-              <span className="suggestion-category">
-                {typeof suggestion.category_display === 'string' ? suggestion.category_display : 
-                 typeof suggestion.category_name === 'string' ? suggestion.category_name : 
-                 typeof suggestion.category === 'string' ? suggestion.category : 
-                 suggestion.category_label || 'Category'}
-              </span>
-              {suggestion.source && suggestion.source !== 'local' && (
-                <span className="suggestion-source" style={{ fontSize: '10px', color: '#999', marginLeft: '8px' }}>
-                  {suggestion.source}
+              <div
+                key={`${suggestionKey}-${index}`}
+                className={`medical-history-suggestion-item ${index === selectedSuggestionIndex ? 'selected' : ''
+                  }`}
+                onMouseDown={(e) => {
+                  e.preventDefault(); // Prevent blur from firing before click
+                  handleSuggestionClick(suggestion);
+                }}
+                onMouseEnter={() => setSelectedSuggestionIndex(index)}
+              >
+                <span className="suggestion-label">{typeof suggestion.label === 'string' ? suggestion.label : suggestion.label?.label || suggestion.label?.name || suggestion.name || suggestion.id || 'Unknown'}</span>
+                <span className="suggestion-category">
+                  {typeof suggestion.category_display === 'string' ? suggestion.category_display :
+                    typeof suggestion.category_name === 'string' ? suggestion.category_name :
+                      typeof suggestion.category === 'string' ? suggestion.category :
+                        suggestion.category_label || 'Category'}
                 </span>
-              )}
-            </div>
-          );
+                {suggestion.source && suggestion.source !== 'local' && (
+                  <span className="suggestion-source" style={{ fontSize: '10px', color: '#999', marginLeft: '8px' }}>
+                    {suggestion.source}
+                  </span>
+                )}
+              </div>
+            );
           })}
         </div>
       )}
     </div>
   );
 
-  // Show hardcoded categories only when no backend data and not searching
-  const categoriesRow = !searchValue?.trim() && (!searchSuggestions || searchSuggestions.length === 0) && (
-    <div className="medical-history-categories-row" style={{ 
-      padding: '16px 12px',
-      background: '#e6f3ff',
-      borderRadius: '8px',
-      marginTop: '12px'
+  // Show hardcoded categories
+  const categoriesRow = (
+    <div style={{ 
+      display: 'flex',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'flex-start',
+      alignContent: 'flex-start',
+      padding: '16px 20px',
+      margin: '24px -10px 0 -10px',
+      gap: '12px',
+      background: '#E7F2FF',
+      borderRadius: '0 0 10px 10px',
+      flex: 'none',
+      order: 2,
+      alignSelf: 'stretch',
+      flexGrow: 0,
+      borderTop: '1px solid #BFDBFE'
     }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-        {hardcodedCategories.map((category) => (
-          <Button
-            key={category.id}
-            size="small"
-            type="text"
-            className="medical-history-category-btn"
-            style={{
-              border: '1px solid #b3d9ff',
-              borderRadius: '20px',
-              padding: '6px 16px',
-              fontSize: '13px',
-              color: '#0066cc',
-              background: '#ffffff',
-              cursor: 'pointer',
-              fontWeight: '500',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease',
-              boxShadow: '0 1px 3px rgba(0, 102, 204, 0.1)'
-            }}
-            onClick={() => {
-              // Trigger modal or action for this category
-              onSearchSubmit?.(category);
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.background = '#f0f8ff';
-              e.target.style.borderColor = '#80bfff';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = '#ffffff';
-              e.target.style.borderColor = '#b3d9ff';
-            }}
-          >
-            <span style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              width: '18px',
-              height: '18px',
-              borderRadius: '50%',
-              background: '#0066cc',
-              color: '#ffffff',
-              fontSize: '12px',
-              fontWeight: 'bold',
-              flexShrink: 0
-            }}>
-              +
-            </span>
-            {category.label}
-          </Button>
-        ))}
-      </div>
+      {hardcodedCategories.map((category, index) => (
+        <div
+          key={category.id}
+          className="accordion-shared-chip"
+          onClick={() => onSearchSubmit?.({ id: category.id, label: category.label, category: true })}
+          style={{
+            borderColor: '#BFDBFE',
+            color: '#64748B',
+            borderRadius: '10px',
+            fontSize: '14px',
+            padding: '10px 14px',
+            height: '38px',
+            minHeight: '38px'
+          }}
+        >
+          <span>{category.label}</span>
+          <span style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginLeft: '4px'
+          }}>
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
+              <path d="M10 5V15M5 10H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      ))}
     </div>
   );
 
@@ -434,13 +418,13 @@ const EMRMedicalHistoryAccordion = forwardRef(({
       }
       collapsedContent={collapsedSummary}
     >
-      {searchRow}
-      {categoriesRow}
       {_catalogLoading ? (
         <MedicalHistoryLoadingSkeleton />
       ) : (
         children
       )}
+      {searchRow}
+      {categoriesRow}
     </EMRAccordion>
   );
 });

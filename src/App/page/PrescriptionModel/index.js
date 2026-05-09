@@ -759,6 +759,8 @@ function PrescriptionModel() {
   const [vitalsLoading, setVitalsLoading] = useState(false);
   const [vitalsError, setVitalsError] = useState(null);
   const isSavingVitalsRef = useRef(false); // Guard to prevent duplicate API calls
+  const vitalsFromApiRef = useRef(null); // Tracks vitals snapshot loaded from API — auto-save skips if unchanged
+  const navigationTimeoutRef = useRef(null); // Used for section auto-navigation after close
   const [_medicalHistoryCategories, _setMedicalHistoryCategories] = useState(null);
   const [_medicalHistoryCategoriesLoading, _setMedicalHistoryCategoriesLoading] = useState(false);
   const [, setEmrSettingsError] = useState(false);
@@ -2235,16 +2237,30 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [openSubSections]);
 
   const toggleComplaintGroupSelection = useCallback((group) => {
+    if (!group) {
+      setSelectedComplaintGroups([]);
+      setComplaintsGroupsMenuOpen(false);
+      return;
+    }
+
     // Search in both custom groups and backend groups
     const groupData = customComplaintGroups.find(g => g.name === group) ||
       complaintGroups.find(g => (g.name || g.label) === group);
 
     if (groupData && groupData.complaints?.length > 0) {
-      // Replace mode: clear existing and set group's complaints
-      setSelectedSymptoms(
-        groupData.complaints.map(c => ({ symptomes: c, label: c, name: c }))
-      );
-      message.success(`Replaced with ${groupData.complaints.length} complaints from ${group}`);
+      const items = groupData.complaints.map(c => typeof c === 'string' ? c : (c?.symptomes || c?.label || c?.name || ''));
+      setSelectedSymptoms(prev => {
+        const currentNames = new Set(prev.map(p => (p?.symptomes || p?.label || p?.name || '').toLowerCase()));
+        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        
+        if (newItems.length > 0) {
+          message.success(`Added ${newItems.length} complaints from ${group}`);
+        } else {
+          message.info(`All complaints from ${group} are already added`);
+        }
+        
+        return [...prev, ...newItems.map(c => ({ symptomes: c, label: c, name: c }))];
+      });
     } else {
       message.warning(`Group "${group}" has no complaints`);
     }
@@ -2256,12 +2272,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [customComplaintGroups, complaintGroups]);
 
   const toggleInvestigationGroupSelection = useCallback((group) => {
+    if (!group) {
+      setSelectedInvestigationGroups([]);
+      return;
+    }
     const groupData = investigationGroups.find(g => (g.name || g.label || g.value) === group) ||
       customInvestigationGroups.find(g => g.name === group);
+      
     if (groupData && groupData.investigations?.length > 0) {
       const items = groupData.investigations.map(i => typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || ''));
-      setInvestigations(items);
-      message.success(`Replaced with ${items.length} investigations from ${group}`);
+      setInvestigations(prev => {
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.investigation || p?.label || p?.name || '')).toLowerCase()));
+        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        
+        if (newItems.length > 0) {
+          message.success(`Added ${newItems.length} investigations from ${group}`);
+        } else {
+          message.info(`All investigations from ${group} are already added`);
+        }
+        
+        return [...prev, ...newItems];
+      });
     } else {
       message.warning(`Group "${group}" has no investigations`);
     }
@@ -2271,12 +2302,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [investigationGroups, customInvestigationGroups]);
 
   const toggleAdviceGroupSelection = useCallback((group) => {
+    if (!group) {
+      setSelectedAdviceGroups([]);
+      return;
+    }
     const groupData = adviceGroups.find(g => (g.name || g.label || g.value) === group) ||
       customAdviceGroups.find(g => g.name === group);
+      
     if (groupData && groupData.advice?.length > 0) {
       const items = groupData.advice.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
-      setAdvice(items);
-      message.success(`Replaced with ${items.length} advice items from ${group}`);
+      setAdvice(prev => {
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.advice || p?.label || p?.name || '')).toLowerCase()));
+        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        
+        if (newItems.length > 0) {
+          message.success(`Added ${newItems.length} advice items from ${group}`);
+        } else {
+          message.info(`All advice items from ${group} are already added`);
+        }
+        
+        return [...prev, ...newItems];
+      });
     } else {
       message.warning(`Group "${group}" has no advice items`);
     }
@@ -2347,12 +2393,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [diagnosticGroups, customDiagnosticGroups]);
 
   const toggleFindingGroupSelection = useCallback((group) => {
+    if (!group) {
+      setSelectedFindingGroups([]);
+      return;
+    }
     const groupData = findingGroups.find(g => (g.name || g.label || g.value) === group) ||
       customFindingGroups.find(g => g.name === group);
+      
     if (groupData && groupData.findings?.length > 0) {
       const items = groupData.findings.map(f => typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || ''));
-      setFindings(items);
-      message.success(`Replaced with ${items.length} findings from ${group}`);
+      setFindings(prev => {
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.finding || p?.label || p?.name || '')).toLowerCase()));
+        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        
+        if (newItems.length > 0) {
+          message.success(`Added ${newItems.length} findings from ${group}`);
+        } else {
+          message.info(`All findings from ${group} are already added`);
+        }
+        
+        return [...prev, ...newItems];
+      });
     } else {
       message.warning(`Group "${group}" has no findings`);
     }
@@ -2360,12 +2421,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [findingGroups, customFindingGroups]);
 
   const toggleDiagnosisGroupSelection = useCallback((group) => {
+    if (!group) {
+      setSelectedDiagnosisGroups([]);
+      return;
+    }
     const groupData = diagnosisGroups.find(g => (g.name || g.label || g.value) === group) ||
       customDiagnosisGroups.find(g => g.name === group);
+      
     if (groupData && groupData.diagnosis?.length > 0) {
       const items = groupData.diagnosis.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.label || d?.name || ''));
-      _setDiagnosis(items);
-      message.success(`Replaced with ${items.length} diagnosis from ${group}`);
+      _setDiagnosis(prev => {
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.diagnosis || p?.label || p?.name || '')).toLowerCase()));
+        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        
+        if (newItems.length > 0) {
+          message.success(`Added ${newItems.length} diagnoses from ${group}`);
+        } else {
+          message.info(`All diagnoses from ${group} are already added`);
+        }
+        
+        return [...prev, ...newItems];
+      });
     } else {
       message.warning(`Group "${group}" has no diagnosis`);
     }
@@ -6924,23 +7000,23 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         const patientData = response;
         const vitalsData = patientData.vitals || {};
         
-        // Set vital signs with patient data
-        setVitalSign(prev => ({
-          ...prev,
+        // Build the full vitals object that will be set in state
+        const loadedVitals = {
           ...vitalsData,
-          // Add patient context
           patient_id: patientData.patient_id,
           patient_name: patientData.patient_name,
           patient_age: patientData.age,
           patient_gender: patientData.gender,
-          // Reception capture info
           captured_by: patientData.captured_by,
           captured_by_name: patientData.captured_by_name,
           created_at: patientData.created_at,
           updated_at: patientData.updated_at,
           lmp: vitalsData.lmp || null,
           edo: vitalsData.edo || null,
-        }));
+        };
+        // Snapshot what came from the API so auto-save won't fire on initial load
+        vitalsFromApiRef.current = JSON.stringify(loadedVitals);
+        setVitalSign(prev => ({ ...prev, ...loadedVitals }));
         
         console.log(`[Vitals Fetch] Loaded vitals for patient ${id}:`, vitalsData);
       } else {
@@ -7124,47 +7200,41 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       }
     } catch (error) {
       console.error('[Vitals Save Error]', error);
-      console.error('[Vitals Save Error] Response:', error.response?.data);
-      console.error('[Vitals Save Error] Status:', error.response?.status);
-      console.error('[Vitals Save Error] Validation Errors:', JSON.stringify(error.response?.data?.errors, null, 2));
-
-      // Retry with exponential backoff (max 3 retries)
-      if (retryCount < 3) {
+      const status = error?.response?.status;
+      // Only retry on server errors (5xx) or network failures — NOT on 4xx validation errors
+      const isRetryable = !status || status >= 500;
+      if (isRetryable && retryCount < 3) {
         const delay = Math.pow(2, retryCount) * 1000; // 1s, 2s, 4s
-        console.log(`[Vitals Save] Retrying in ${delay}ms... (attempt ${retryCount + 1}/3)`);
+        console.log(`[Vitals Save] Server error ${status}, retrying in ${delay}ms... (attempt ${retryCount + 1}/3)`);
         await new Promise(resolve => setTimeout(resolve, delay));
         isSavingVitalsRef.current = false;
         return _savePatientVitals(retryCount + 1);
       }
-
+      if (status >= 400 && status < 500) {
+        console.error('[Vitals Save] Validation error from server, not retrying:', error?.response?.data);
+      }
       throw error;
     } finally {
       isSavingVitalsRef.current = false;
     }
   }, [patient?.id, vitalSign]);
 
-  // Auto-save vitals with debounce (100ms) - prevents data loss on refresh
+  // Auto-save vitals with 1500ms debounce after user edits
   const vitalSaveDebounceRef = useRef(null);
   const lastSavedVitalsRef = useRef(null);
-  const navigationTimeoutRef = useRef(null);
-
-  // Cleanup navigation timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (navigationTimeoutRef.current) {
-        clearTimeout(navigationTimeoutRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (!patient?.id) return;
 
-    // Check if vitals actually changed from last save
     const currentVitalsJson = JSON.stringify(vitalSign);
+
+    // Skip auto-save if these are exactly the vitals we just loaded from the API (no doctor edits)
+    if (vitalsFromApiRef.current && vitalsFromApiRef.current === currentVitalsJson) return;
+
+    // Skip if nothing changed since last successful save
     if (lastSavedVitalsRef.current === currentVitalsJson) return;
 
-    // Check if any vital has data worth saving
+    // Only save if there's meaningful data
     const hasVitalsToSave = vitalSign && (
       vitalSign.weight || vitalSign.height || vitalSign.temperature ||
       vitalSign.pulse || vitalSign.low_bp || vitalSign.high_bp ||
@@ -7172,80 +7242,56 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       vitalSign.head_circumference || vitalSign.waist || vitalSign.hip ||
       vitalSign.bmi || vitalSign.bsa || vitalSign.lmp || vitalSign.edo
     );
-
     if (!hasVitalsToSave) return;
 
-    if (vitalSaveDebounceRef.current) {
-      clearTimeout(vitalSaveDebounceRef.current);
-    }
+    if (vitalSaveDebounceRef.current) clearTimeout(vitalSaveDebounceRef.current);
 
+    // Capture snapshot now — avoids stale closure when .then() fires later
+    const snapshotJson = currentVitalsJson;
     vitalSaveDebounceRef.current = setTimeout(() => {
       _savePatientVitals().then(() => {
-        lastSavedVitalsRef.current = JSON.stringify(vitalSign);
+        lastSavedVitalsRef.current = snapshotJson;
+        // Once doctor has saved, stop treating API snapshot as pristine
+        vitalsFromApiRef.current = null;
       }).catch(() => {
-        // Silent fail - will retry on next change
+        // Error is logged inside _savePatientVitals; will retry on next user edit
       });
-    }, 100);
+    }, 1500); // 1.5s debounce — prevents hammering the API on every keystroke
 
     return () => {
-      if (vitalSaveDebounceRef.current) {
-        clearTimeout(vitalSaveDebounceRef.current);
-      }
-      if (navigationTimeoutRef.current) {
-        clearTimeout(navigationTimeoutRef.current);
-      }
+      if (vitalSaveDebounceRef.current) clearTimeout(vitalSaveDebounceRef.current);
     };
   }, [vitalSign, patient?.id, _savePatientVitals]);
 
-  // Handle beforeunload to save pending vitals
+  // Handle beforeunload: only warn+beacon if there are genuinely unsaved doctor edits
   useEffect(() => {
     const handleBeforeUnload = (e) => {
-      // Only prevent unload if there's actually unsaved data
-      const hasUnsavedVitals = vitalSign && (
-        vitalSign.weight || vitalSign.height || vitalSign.temperature ||
-        vitalSign.pulse || vitalSign.low_bp || vitalSign.high_bp
-      );
+      const currentJson = JSON.stringify(vitalSign);
+      // Nothing to save if data matches last save or is identical to API-loaded snapshot
+      const isAlreadySaved = lastSavedVitalsRef.current === currentJson;
+      const isApiSnapshot = vitalsFromApiRef.current === currentJson;
+      const hasMedicalHistoryChanges = hasUnsavedMedicalHistoryChangesRef.current;
 
-      if (!hasUnsavedVitals && !hasUnsavedMedicalHistoryChangesRef.current) {
-        return; // No unsaved data, allow unload without dialog
-      }
+      if ((isAlreadySaved || isApiSnapshot) && !hasMedicalHistoryChanges) return;
 
-      // Save pending vitals using Beacon API for reliability (firesync)
+      // Flush debounce and fire beacon for unsaved vitals
       if (vitalSaveDebounceRef.current) {
         clearTimeout(vitalSaveDebounceRef.current);
         vitalSaveDebounceRef.current = null;
       }
 
-      // Try to save using Beacon API if available (more reliable than async fetch)
-      if (navigator.sendBeacon && patient?.id) {
-        const vitalsPayload = {
-          weight: vitalSign.weight,
-          weight_unit: vitalSign.weight_unit,
-          high_bp: vitalSign.high_bp,
-          low_bp: vitalSign.low_bp,
-          temperature: vitalSign.temperature,
-          pulse: vitalSign.pulse,
-          timestamp: new Date().toISOString()
-        };
-        // Remove empty values
-        Object.keys(vitalsPayload).forEach(key => {
-          if (!vitalsPayload[key]) delete vitalsPayload[key];
-        });
-        const blob = new Blob([JSON.stringify(vitalsPayload)], { type: 'application/json' });
+      if (!isAlreadySaved && !isApiSnapshot && navigator.sendBeacon && patient?.id) {
+        const blob = new Blob([JSON.stringify(vitalSign)], { type: 'application/json' });
         navigator.sendBeacon(`/apiV1/patient/${patient.id}/vitals/`, blob);
-      } else {
-        // Fallback: fire async save (may not complete before tab closes)
-        _savePatientVitals().catch(() => { });
       }
 
-      // Show confirmation dialog only if we have unsaved changes
       e.preventDefault();
       e.returnValue = '';
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [_savePatientVitals, vitalSign, patient?.id]);
+  }, [vitalSign, patient?.id]);
 
   const _uploadEHRFile = useCallback(async (ehrId, file, metadata = {}) => {
     if (!ehrId || !file) return;
@@ -8084,7 +8130,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
           {/* Main Header Card Container */}
           <div style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box", borderTop: "1px solid #E2E8F0" }}>
             <div className="d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
+              <div className="emr-header-patient-info" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                   {/* Circular Avatar */}
                   <div style={{ width: "48px", height: "48px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: "10px", boxSizing: "border-box" }}>
@@ -8150,34 +8196,36 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                 </div>
               </div>
 
-              <Space size="middle" style={{ flexShrink: 0 }}>
-                <Popconfirm
-                  title="Save changes as draft before exiting?"
-                  okText="Yes, Save Draft"
-                  cancelText="No, Exit Without Saving"
-                  onConfirm={async () => {
-                    await saveDraft();
-                    handleExitWithoutSaving();
-                  }}
-                  onCancel={handleExitWithoutSaving}
-                >
-                  <Button className="prescription-toolbar-btn prescription-toolbar-btn--primary" size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#FFFFFF", border: "none", background: "#01549A", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", fontSize: "16px", opacity: 1 }}>
-                    Save Draft
+              <div className="emr-header-toolbar prescription-toolbar-scroll-container" style={{ flexShrink: 0, maxWidth: '100%', overflowX: 'auto', paddingBottom: '4px' }}>
+                <Space size="middle" style={{ display: 'flex', flexWrap: 'nowrap', width: 'max-content' }}>
+                  <Popconfirm
+                    title="Save changes as draft before exiting?"
+                    okText="Yes, Save Draft"
+                    cancelText="No, Exit Without Saving"
+                    onConfirm={async () => {
+                      await saveDraft();
+                      handleExitWithoutSaving();
+                    }}
+                    onCancel={handleExitWithoutSaving}
+                  >
+                    <Button className="prescription-toolbar-btn prescription-toolbar-btn--primary" size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#FFFFFF", border: "none", background: "#01549A", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", fontSize: "16px", opacity: 1 }}>
+                      Save Draft
+                    </Button>
+                  </Popconfirm>
+                  <Button className="prescription-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
+                    Anatomy
                   </Button>
-                </Popconfirm>
-                <Button className="prescription-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
-                  Anatomy
-                </Button>
-                <Button className="prescription-toolbar-btn" size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
-                  Use Template
-                </Button>
-                <Button className="emr-settings-btn prescription-toolbar-btn" size="large" icon={<SettingOutlined />} style={{ width: "170px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={openEmrSettingsDrawer}>
-                  EMR Settings
-                </Button>
-                <Button className="prescription-toolbar-btn prescription-toolbar-btn--primary" size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", backgroundImage: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
-                  Preview
-                </Button>
-              </Space>
+                  <Button className="prescription-toolbar-btn" size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
+                    Use Template
+                  </Button>
+                  <Button className="emr-settings-btn prescription-toolbar-btn" size="large" icon={<SettingOutlined />} style={{ width: "170px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={openEmrSettingsDrawer}>
+                    EMR Settings
+                  </Button>
+                  <Button className="prescription-toolbar-btn prescription-toolbar-btn--primary" size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", backgroundImage: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
+                    Preview
+                  </Button>
+                </Space>
+              </div>
             </div>
           </div>
 
@@ -8258,20 +8306,20 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             // Open appropriate modal based on category
                             switch (categoryId) {
                               case 'allergies':
-                                setAllergicInformationModalOpen(true);
+                                setShowAddQuestionModal(true);
+                                setAddQuestionInitialCategory('allergies');
                                 break;
                               case 'medical_problems':
-                                // Open general medical problems modal or add question modal
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('medical_problems');
+                                setAddQuestionInitialCategory('medicalProblems');
                                 break;
                               case 'surgical_history':
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('surgical_history');
+                                setAddQuestionInitialCategory('surgicalHistory');
                                 break;
                               case 'family_history':
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('family_history');
+                                setAddQuestionInitialCategory('familyHistory');
                                 break;
                               case 'lifestyle':
                                 setShowAddQuestionModal(true);
@@ -8279,19 +8327,19 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 break;
                               case 'risk_factors':
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('risk_factors');
+                                setAddQuestionInitialCategory('riskFactor');
                                 break;
                               case 'procedures':
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('procedures');
+                                setAddQuestionInitialCategory('procedure');
                                 break;
                               case 'other_history':
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('other_history');
+                                setAddQuestionInitialCategory('other');
                                 break;
                               case 'custom_questions':
                                 setShowAddQuestionModal(true);
-                                setAddQuestionInitialCategory('custom_questions');
+                                setAddQuestionInitialCategory('custom');
                                 break;
                               default:
                                 // Fallback to original behavior
@@ -8377,7 +8425,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         onPastHistory={() => {
                           autoSelectFromHistory('medical-history');
                         }}
-                        previewItems={savedMedicalHistoryMostUsed}
+                        previewItems={selectedMedicalHistoryMostUsed}
                         onRemoveChip={async (chip) => {
                           const chipLabel = typeof chip === 'object' && chip !== null ? chip.label : chip;
 
@@ -8453,9 +8501,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 return { id, label };
                               })}
                               selectedItems={selectedMedicalHistoryMostUsed}
-                              searchFilter={medicalHistorySearch}
-                              getKey={(item) => item.id}
-                              getLabel={(item) => item.label}
+                              getKey={(item) => typeof item === 'object' && item !== null ? (item.id || item.label || item.name) : item}
+                              getLabel={(item) => typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item}
                               loading={medicalHistoryConfigLoading}
                               onClick={async (item) => {
                                 const chipLabel = item.label || item;
@@ -8507,24 +8554,6 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   message.error("Failed to save changes. Please try again.");
                                 }
                               }}
-                            />
-                          </div>
-
-                          <div className="medical-history-quick-add-footer">
-                            <EMRAccordionChipGroup
-                              variant="quick-add"
-                              title="Categories"
-                              items={categories.length > 0 ? categories.map(cat => ({
-                                id: cat.key,
-                                label: cat.label,
-                                has_special_modal: cat.has_special_modal
-                              })) : []}
-                              selectedItems={selectedMedicalHistoryGroups}
-                              onToggle={(item) => handleMedicalHistoryGroupClick(item.label)}
-                              showHeader={false}
-                              getKey={(item) => item.id}
-                              getLabel={(item) => item.label}
-                              loading={catalogLoading || medicalHistoryConfigLoading}
                             />
                           </div>
 
@@ -8597,14 +8626,20 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                                     const newItemCategory = formattedItems[0].replace(/\s*\([^)]+\)$/, '');
 
-                                    updatedPrev = prev.filter(item => !item.startsWith(newItemCategory + '('));
+                                    updatedPrev = prev.filter(item => {
+                                      const str = typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item;
+                                      return !(typeof str === 'string' && str.startsWith(newItemCategory + '('));
+                                    });
                                   }
 
-
-                                  const newItems = formattedItems.filter(item => !updatedPrev.includes(item));
+                                  const updatedPrevStrings = updatedPrev.map(i => typeof i === 'object' && i !== null ? (i.label || i.name || i.id) : i);
+                                  const newItems = formattedItems.filter(item => !updatedPrevStrings.includes(item));
                                   console.log("Adding new formatted items to Most Used:", newItems);
                                   message.success(`${newItems.length > 0 ? 'Updated' : 'Added'} ${formattedItems[0]}`);
-                                  return [...updatedPrev, ...newItems];
+                                  
+                                  const finalItems = [...updatedPrev, ...newItems];
+                                  setSavedMedicalHistoryMostUsed(finalItems);
+                                  return finalItems;
                                 });
                               }
                               setShowAddQuestionModal(false);
@@ -8885,6 +8920,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           calculatorConfigs={calculatorConfigs}
                           loading={vitalsLoading}
                           error={vitalsError}
+                          onRetry={() => fetchPatientVitals()}
                         />
                       </EMRAccordion>
                     )}

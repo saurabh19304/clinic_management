@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import { Button } from "antd";
 import { CaretDownOutlined } from "@ant-design/icons";
@@ -16,10 +17,14 @@ const EMRGroupDropdown = ({
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 0 });
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      const clickedOutsideDropdown = dropdownRef.current && !dropdownRef.current.contains(event.target);
+      const clickedOutsideMenu = !menuRef.current || !menuRef.current.contains(event.target);
+      
+      if (clickedOutsideDropdown && clickedOutsideMenu) {
         setIsOpen(false);
       }
     };
@@ -31,10 +36,21 @@ const EMRGroupDropdown = ({
   useLayoutEffect(() => {
     if (isOpen && triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
+      // Menu has a min-width of 180px defined in CSS
+      const actualMenuWidth = Math.max(rect.width, 180);
+      
+      let calculatedLeft = rect.left;
+      
+      // Edge Case: If positioning from the left makes the menu overflow the right edge of the screen
+      if (calculatedLeft + actualMenuWidth > window.innerWidth - 10) {
+        // Align the right edge of the menu with the right edge of the button
+        calculatedLeft = rect.right - actualMenuWidth;
+      }
+
       setMenuPosition({
         top: rect.bottom + 6,
-        left: rect.left,
-        width: rect.width
+        left: calculatedLeft,
+        width: actualMenuWidth
       });
     }
   }, [isOpen, triggerRef]);
@@ -97,8 +113,9 @@ const EMRGroupDropdown = ({
         </Button>
       </div>
 
-      {isOpen && (
+      {isOpen && createPortal(
         <div 
+          ref={menuRef}
           className="emr-group-dropdown-menu" 
           role="listbox"
           style={{
@@ -136,7 +153,8 @@ const EMRGroupDropdown = ({
             );
           })
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

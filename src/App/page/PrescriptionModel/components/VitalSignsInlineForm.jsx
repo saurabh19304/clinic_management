@@ -511,7 +511,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   );
 }
 
-export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, calculatorConfigs = [], loading, error }) {
+export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, calculatorConfigs = [], loading, error, onRetry }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
   
 
@@ -713,7 +713,7 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
           <p style={{ marginTop: 8, color: '#dc2626' }}>{error}</p>
         </div>
         <button 
-          onClick={() => window.location.reload()}
+          onClick={() => onRetry ? onRetry() : window.location.reload()}
           style={{
             padding: '8px 16px',
             background: '#01549A',
@@ -723,7 +723,8 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
             cursor: 'pointer'
           }}
         >
-          Refresh Page
+          <span style={{ marginRight: 6 }}>↺</span>
+          Retry
         </button>
       </div>
     );

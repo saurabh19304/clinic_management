@@ -14,9 +14,46 @@ const PATIENT_VITALS_BASE_URL = '/apiV1/patient';
  */
 export const getPatientVitals = async (patientId) => {
   try {
-    const response = await axios.get(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/last`);
+    // Confirmed working endpoint: GET /apiV1/patient/{id}/vitals/
+    // Response is already flat: { success, patient_id, patient_name, age, gender, vitals: { weight, weight_unit, ... } }
+    const response = await axios.get(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`);
     
-    return response.data;
+    const patientData = response.data;
+    
+    // The real backend already returns flat vitals (no nested objects needed)
+    // But handle edge case if some fields are objects (e.g. mock or legacy data)
+    if (patientData && patientData.vitals) {
+      const vitals = patientData.vitals;
+      const safeVitals = {};
+      Object.entries(vitals).forEach(([key, value]) => {
+        if (value === null || value === undefined) {
+          safeVitals[key] = null;
+        } else if (typeof value === 'object' && !Array.isArray(value)) {
+          // Legacy nested format fallback
+          if (value.value_numeric !== undefined) {
+            safeVitals[key] = value.value_numeric;
+            safeVitals[`${key}_unit`] = value.unit;
+          } else if (value.value_text !== undefined) {
+            safeVitals[key] = value.value_text;
+          } else if (value.value_date !== undefined) {
+            safeVitals[key] = value.value_date;
+          } else if (key === 'bp') {
+            safeVitals.high_bp = value.systolic;
+            safeVitals.low_bp = value.diastolic;
+            safeVitals.bp_unit = value.unit;
+            safeVitals.bp_position = value.position;
+          } else {
+            safeVitals[key] = value;
+          }
+        } else {
+          // Already flat — pass through as-is
+          safeVitals[key] = value;
+        }
+      });
+      patientData.vitals = safeVitals;
+    }
+    
+    return patientData;
   } catch (error) {
     console.warn('Failed to fetch patient vitals:', error?.response?.data || error?.message);
     return null;
@@ -30,13 +67,10 @@ export const getPatientVitals = async (patientId) => {
  * @param {string} doctorName - Doctor name for record
  * @returns {Promise<Object>} Save response
  */
-export const savePatientVitals = async (patientId, vitalsData, doctorName) => {
+export const savePatientVitals = async (patientId, vitalsData, _doctorName) => {
   try {
-    const response = await axios.post(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`, {
-      ...vitalsData,
-      doctor_name: doctorName,
-      recorded_at: new Date().toISOString()
-    });
+    // Confirmed working endpoint: PUT /apiV1/patient/{id}/vitals/
+    const response = await axios.put(`${PATIENT_VITALS_BASE_URL}/${patientId}/vitals/`, vitalsData);
     
     return response.data;
   } catch (error) {
