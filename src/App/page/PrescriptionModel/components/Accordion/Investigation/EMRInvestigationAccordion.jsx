@@ -210,7 +210,7 @@ const EMRInvestigationAccordion = forwardRef(({
               <DatePicker
                 value={pastDate}
                 onChange={(date) => onPastDateChange?.(date)}
-                format={() => getRelativeDateText(pastDate) || 'DD MMM YYYY'}
+                format="DD MMM YYYY"
                 suffixIcon={<CalendarOutlined style={{ color: '#64748B', fontSize: '15px' }} />}
                 allowClear={false}
                 className="investigation-datepicker-custom"
