@@ -564,7 +564,44 @@
   }
   
   .investigation-th-past-result {
+    min-width: 180px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .investigation-th-past-result .ant-picker {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0;
     min-width: 120px;
+  }
+  
+  .investigation-th-past-result .ant-picker .ant-picker-input {
+    color: #64748B !important;
+    font-family: "Roboto", sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: left;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+  
+  .investigation-th-past-result .ant-picker .ant-picker-input > input {
+    color: #64748B !important;
+    font-family: "Roboto", sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+  
+  .investigation-th-past-result .ant-picker .ant-picker-suffix {
+    color: #64748B !important;
+    margin-left: 6px;
   }
   
   .investigation-th-actions {
