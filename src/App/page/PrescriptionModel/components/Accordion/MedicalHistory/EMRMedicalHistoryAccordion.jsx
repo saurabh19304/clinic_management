@@ -187,6 +187,19 @@ const EMRMedicalHistoryAccordion = forwardRef(({
     </>
   );
 
+  // Hardcoded categories to show even if backend doesn't provide them
+  const hardcodedCategories = [
+    { id: 'medical_problems', label: 'Medical Problems', category: 'Medical Problems' },
+    { id: 'surgical_history', label: 'Surgical History', category: 'Surgical History' },
+    { id: 'family_history', label: 'Family History', category: 'Family History' },
+    { id: 'lifestyle', label: 'Life Style', category: 'Life Style' },
+    { id: 'risk_factors', label: 'Risk Factors', category: 'Risk Factors' },
+    { id: 'allergies', label: 'Allergic Information', category: 'Allergic Information' },
+    { id: 'procedures', label: 'Procedure', category: 'Procedure' },
+    { id: 'other_history', label: 'Other Medical History', category: 'Other Medical History' },
+    { id: 'custom_questions', label: 'Custom Questions', category: 'Custom Questions' }
+  ];
+
   const searchRow = (
     <div ref={searchRowRef} className="medical-history-search-row" style={{ position: 'relative' }}>
       <Input
@@ -244,6 +257,40 @@ const EMRMedicalHistoryAccordion = forwardRef(({
           })}
         </div>
       )}
+    </div>
+  );
+
+  // Show hardcoded categories only when no backend data and not searching
+  const categoriesRow = !searchValue?.trim() && (!searchSuggestions || searchSuggestions.length === 0) && (
+    <div className="medical-history-categories-row" style={{ padding: '12px 0' }}>
+      <div style={{ fontSize: '14px', fontWeight: '500', color: '#6b7280', marginBottom: '8px' }}>
+        Categories
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        {hardcodedCategories.map((category) => (
+          <Button
+            key={category.id}
+            size="small"
+            type="text"
+            className="medical-history-category-btn"
+            style={{
+              border: '1px solid #d1d5db',
+              borderRadius: '6px',
+              padding: '4px 12px',
+              fontSize: '12px',
+              color: '#374151',
+              background: '#f9fafb',
+              cursor: 'pointer'
+            }}
+            onClick={() => {
+              // Trigger modal or action for this category
+              onSearchSubmit?.(category);
+            }}
+          >
+            {category.label}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 
@@ -357,6 +404,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       {searchRow}
+      {categoriesRow}
       {_catalogLoading ? (
         <MedicalHistoryLoadingSkeleton />
       ) : (
