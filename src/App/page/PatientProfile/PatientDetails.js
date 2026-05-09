@@ -811,7 +811,7 @@ function PatientDetails({
                 >
                   <span>
                     <i className="th-grey fas fa-weight mx-2"></i>
-                    {vitals?.weight}kg
+                    {typeof vitals?.weight === 'object' ? vitals?.weight?.value || vitals?.weight?.amount || JSON.stringify(vitals?.weight) : vitals?.weight}kg
                   </span>
                 </Tag>
               )}
@@ -925,7 +925,7 @@ function PatientDetails({
                       className="mx-2"
                       alt="periods"
                     />
-                    {vitals?.height}
+                    {typeof vitals?.height === 'object' ? vitals?.height?.value || vitals?.height?.amount || JSON.stringify(vitals?.height) : vitals?.height}
                     {vitals?.height_unit}
                   </span>
                 </Tag>
