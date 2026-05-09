@@ -4,7 +4,6 @@ import mockFindingsService from './mockFindingsService';
 import mockDiagnosisService from './mockDiagnosisService';
 import mockMedicinesService from './mockMedicinesService';
 import mockInvestigationsService from './mockInvestigationsService';
-import mockFollowUpService from './mockFollowUpService';
 import * as mockAdviceService from './mockAdviceService';
 import * as mockDiagnosticTestsService from './mockDiagnosticTestsService';
 
@@ -1125,13 +1124,18 @@ export async function getFollowUpOptions(doctorId, specialty = 'general') {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
+    // Use real backend API only - no mock fallback in production
     const response = await axios.get(`${FOLLOWUP_BASE}${doctorId}/options`);
     console.log(`[Follow-up] Fetched options for doctor ${doctorId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for options:', err.message);
-    return await mockFollowUpService.getFollowUpOptions(doctorId, specialty);
+    console.error('[Follow-up] Failed to fetch options:', err.message);
+    // Return error instead of falling back to mock service
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to fetch follow-up options',
+      data: null
+    };
   }
 }
 
@@ -1148,8 +1152,12 @@ export async function createFollowUpOption(doctorId, optionData) {
     const response = await axios.post(`${FOLLOWUP_BASE}${doctorId}/options`, optionData);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for creating option:', err.message);
-    return await mockFollowUpService.createFollowUpOption(doctorId, optionData);
+    console.error('[Follow-up] Failed to create option:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to create follow-up option',
+      data: null
+    };
   }
 }
 
@@ -1161,14 +1169,20 @@ export async function createFollowUpOption(doctorId, optionData) {
  * @returns {Promise<Object>} Updated option
  */
 export async function updateFollowUpOption(doctorId, optionId, optionData) {
-  if (!doctorId || !optionId) return { success: false, error: 'Doctor ID and Option ID required' };
+  if (!doctorId || !optionId) {
+    return { success: false, error: 'Doctor ID and Option ID are required' };
+  }
 
   try {
     const response = await axios.put(`${FOLLOWUP_BASE}${doctorId}/options/${optionId}`, optionData);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for updating option:', err.message);
-    return await mockFollowUpService.updateFollowUpOption(doctorId, optionId, optionData);
+    console.error('[Follow-up] Failed to update option:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to update follow-up option',
+      data: null
+    };
   }
 }
 
@@ -1185,8 +1199,12 @@ export async function deleteFollowUpOption(doctorId, optionId) {
     const response = await axios.delete(`${FOLLOWUP_BASE}${doctorId}/options/${optionId}`);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for deleting option:', err.message);
-    return await mockFollowUpService.deleteFollowUpOption(doctorId, optionId);
+    console.error('[Follow-up] Failed to delete option:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to delete follow-up option',
+      data: null
+    };
   }
 }
 
@@ -1201,8 +1219,12 @@ export async function getClinicTimings(clinicId = 1) {
     console.log(`[Follow-up] Fetched clinic timings for clinic ${clinicId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for clinic timings:', err.message);
-    return await mockFollowUpService.getClinicTimings(clinicId);
+    console.error('[Follow-up] Failed to fetch clinic timings:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to fetch clinic timings',
+      data: null
+    };
   }
 }
 
@@ -1220,8 +1242,12 @@ export async function validateFollowUp(validationData) {
     const response = await axios.post(`${FOLLOWUP_BASE}validate`, validationData);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for validation:', err.message);
-    return await mockFollowUpService.validateFollowUp(validationData);
+    console.error('[Follow-up] Failed to validate follow-up:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to validate follow-up',
+      data: null
+    };
   }
 }
 
@@ -1242,8 +1268,12 @@ export async function getPatientFollowUpHistory(patientId, limit = 10, offset = 
     console.log(`[Follow-up] Fetched history for patient ${patientId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for patient history:', err.message);
-    return await mockFollowUpService.getPatientFollowUpHistory(patientId, limit, offset);
+    console.error('[Follow-up] Failed to fetch patient history:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to fetch patient follow-up history',
+      data: null
+    };
   }
 }
 
@@ -1259,8 +1289,12 @@ export async function getSpecialtyDefaults(specialty) {
     const response = await axios.get(`${FOLLOWUP_BASE}specialty/${specialty}/defaults`);
     return response.data;
   } catch (err) {
-    console.warn('[Follow-up] Using mock service for specialty defaults:', err.message);
-    return await mockFollowUpService.getSpecialtyDefaults(specialty);
+    console.error('[Follow-up] Failed to fetch specialty defaults:', err.message);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to fetch specialty defaults',
+      data: null
+    };
   }
 }
 
