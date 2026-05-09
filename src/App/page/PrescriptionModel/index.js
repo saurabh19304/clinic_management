@@ -10085,6 +10085,45 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           </div>
                         )}
 
+                        {/* Follow-up Date Card */}
+                        {visit.follow_up_date && (
+                          <div style={{
+                            minHeight: '109px',
+                            gap: '10px',
+                            borderRadius: '10px',
+                            border: '1px solid #BFDBFE',
+                            padding: '10px',
+                            background: '#FFFFFF',
+                            boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                            margin: '0 12px 8px',
+                            boxSizing: 'border-box',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between',
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #BFDBFE' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                <Typography.Text style={{ fontFamily: 'Roboto, sans-serif', fontWeight: 600, fontStyle: 'normal', fontSize: '16px', lineHeight: '100%', letterSpacing: '0%', textAlign: 'center', color: '#0F172A' }}>Follow-up Date</Typography.Text>
+                              </div>
+                              <Button icon={<CopyOutlined />} style={{ width: '90px', height: '40px', padding: '5px 10px', gap: '10px', borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0F172A', fontFamily: 'Roboto, sans-serif', fontWeight: 500, fontStyle: 'normal', fontSize: '12px', lineHeight: '100%', letterSpacing: '0%' }} onClick={() => {
+                                // Set follow-up date in current form
+                                if (visit.follow_up_date) {
+                                  const followUpDate = dayjs(visit.follow_up_date);
+                                  setSelectedDate(followUpDate);
+                                  setSelectedFollowUp(-1);
+                                  message.success('Follow-up date copied');
+                                }
+                              }}>Copy</Button>
+                            </div>
+                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px' }}>
+                              <Typography.Text style={{ fontFamily: 'Roboto, sans-serif', fontWeight: 400, fontStyle: 'normal', fontSize: '16px', lineHeight: '100%', letterSpacing: '-0.02em', color: '#01549A' }}>
+                                {visit.follow_up_date ? dayjs(visit.follow_up_date).format('DD MMM YYYY (dddd)') : 'No follow-up date'}
+                              </Typography.Text>
+                            </div>
+                          </div>
+                        )}
+
                         {/* Diagnostic Tests Card */}
                         {visit.tests_for_next_visit && visit.tests_for_next_visit.length > 0 && (
                           <div style={{
