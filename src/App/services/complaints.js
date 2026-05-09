@@ -1566,8 +1566,37 @@ export async function getDiagnosticTestsCatalog(doctorId) {
     const response = await axios.get(`/apiV1/diagnostic-tests/${doctorId}/catalog`);
     return response.data;
   } catch (err) {
-    console.warn('[DiagnosticTests] Using mock catalog:', err.message);
-    return await mockDiagnosticTestsService.getDiagnosticTestsCatalog(doctorId);
+    console.warn('[DiagnosticTests] Backend catalog failed, using immediate fallback:', err.message);
+    // Return immediate fallback data without delay
+    return {
+      success: true,
+      data: {
+        categories: [
+          { id: 'routine', name: 'Routine Tests', icon: 'test-tube', display_order: 1, tests: [
+            { id: 'test_001', category_id: 'routine', name: 'Complete blood count (CBC)', is_active: true, display_order: 1 },
+            { id: 'test_002', category_id: 'routine', name: 'Urine routine', is_active: true, display_order: 2 },
+            { id: 'test_003', category_id: 'routine', name: 'Blood glucose', is_active: true, display_order: 3 },
+          ]},
+          { id: 'cardiac', name: 'Cardiac Tests', icon: 'heart', display_order: 2, tests: [
+            { id: 'test_005', category_id: 'cardiac', name: 'ECG', is_active: true, display_order: 1 },
+            { id: 'test_006', category_id: 'cardiac', name: 'Echocardiography', is_active: true, display_order: 2 },
+          ]},
+          { id: 'imaging', name: 'Imaging Studies', icon: 'x-ray', display_order: 3, tests: [
+            { id: 'test_009', category_id: 'imaging', name: 'X-ray - PA view of chest', is_active: true, display_order: 1 },
+            { id: 'test_010', category_id: 'imaging', name: 'CT scan', is_active: true, display_order: 2 },
+          ]},
+        ],
+        most_used: [
+          { id: 'test_001', category_id: 'routine', name: 'Complete blood count (CBC)', is_active: true, display_order: 1, usage_count: 5 },
+          { id: 'test_002', category_id: 'routine', name: 'Urine routine', is_active: true, display_order: 2, usage_count: 4 },
+          { id: 'test_003', category_id: 'routine', name: 'Blood glucose', is_active: true, display_order: 3, usage_count: 3 },
+        ],
+        recent: [
+          { id: 'test_001', category_id: 'routine', name: 'Complete blood count (CBC)', is_active: true, display_order: 1 },
+          { id: 'test_002', category_id: 'routine', name: 'Urine routine', is_active: true, display_order: 2 },
+        ]
+      }
+    };
   }
 }
 
@@ -1620,8 +1649,18 @@ export async function getDiagnosticTestTypes(doctorId) {
     const response = await axios.get(`/apiV1/diagnostic-tests/${doctorId}/test-types`);
     return response.data;
   } catch (err) {
-    console.warn('[DiagnosticTests] Using mock test-types:', err.message);
-    return await mockDiagnosticTestsService.getDiagnosticTestTypes(doctorId);
+    console.warn('[DiagnosticTests] Backend test-types failed, using immediate fallback:', err.message);
+    // Return immediate fallback data without delay
+    return {
+      success: true,
+      data: {
+        test_types: [
+          { id: 'requested', name: 'Tests Requested', description: 'Tests requested during current visit', is_default: true, display_order: 1 },
+          { id: 'next-visit', name: 'Test for next visit', description: 'Tests to be done in next follow-up', is_default: false, display_order: 2 },
+          { id: 'routine-screening', name: 'Routine Screening', description: 'Annual/routine screening tests', is_default: false, display_order: 3 },
+        ]
+      }
+    };
   }
 }
 
@@ -1636,8 +1675,18 @@ export async function getDiagnosticTestGroups(doctorId) {
     const response = await axios.get(`/apiV1/diagnostic-tests/${doctorId}/groups`);
     return response.data;
   } catch (err) {
-    console.warn('[DiagnosticTests] Using mock groups:', err.message);
-    return await mockDiagnosticTestsService.getDiagnosticTestGroups(doctorId);
+    console.warn('[DiagnosticTests] Backend groups failed, using immediate fallback:', err.message);
+    // Return immediate fallback data without delay
+    return {
+      success: true,
+      data: {
+        groups: [
+          { id: 'routine_group', name: 'Routine Tests', description: 'Common routine diagnostic tests', display_order: 1 },
+          { id: 'cardiac_group', name: 'Cardiac Tests', description: 'Heart-related diagnostic tests', display_order: 2 },
+          { id: 'imaging_group', name: 'Imaging Studies', description: 'Radiology and imaging tests', display_order: 3 },
+        ]
+      }
+    };
   }
 }
 
