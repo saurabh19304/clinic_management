@@ -205,8 +205,6 @@ const EMRInvestigationAccordion = forwardRef(({
           <div className="investigation-th investigation-th-unit">Unit</div>
           <div className="investigation-th investigation-th-result">Result</div>
           <div className="investigation-th investigation-th-past-result">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>Past Result</span>
               <DatePicker
                 value={pastDate}
                 onChange={(date) => onPastDateChange?.(date)}
@@ -222,10 +220,10 @@ const EMRInvestigationAccordion = forwardRef(({
                   color: '#64748B',
                   fontSize: '14px',
                   padding: '0',
-                  height: 'auto'
+                  height: 'auto',
+                  width: '100%'
                 }}
               />
-            </div>
           </div>
           <div className="investigation-th investigation-th-actions">
             <button

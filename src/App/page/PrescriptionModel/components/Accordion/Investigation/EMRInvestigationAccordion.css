@@ -341,7 +341,7 @@
   flex-direction: column;
   gap: 0;
   padding: 0;
-  overflow: visible;
+  overflow: hidden;
 }
 
 /* Group Dropdown in header */
@@ -527,8 +527,7 @@
 /* ── Table Body ── */
 .investigation-table-body {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 /* ── Responsive Design for iPad Pro ── */
