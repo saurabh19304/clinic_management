@@ -185,7 +185,6 @@ import {
   EMRDiagnosisAccordion,
   EMRInvestigationAccordion,
   EMRMedicalHistoryAccordion,
-  EMRMedicalHistoryAccordionNew,
   EMRVitalSignsAccordionNew,
   EMRCreateGroupModal
 } from "./components/Accordion";
@@ -8263,7 +8262,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                   {/* Accordions — full width, no connector line */}
                   <div id="clinic-notes" ref={clinicNotesRef} className="section-container" style={{ marginTop: 0 }}>
                     {getEmrSetting('history', 'show') && (
-                      <EMRMedicalHistoryAccordionNew
+                      <EMRMedicalHistoryAccordion
                         ref={medicalHistoryRef}
                         isOpen={openSubSections.has("medical-history")}
                         onToggle={() => toggleSubSection('medical-history')}
@@ -8498,7 +8497,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             onDelete={handleStomachPainModalDelete}
                           />
                         </div>
-                      </EMRMedicalHistoryAccordionNew>
+                      </EMRMedicalHistoryAccordion>
                     )}
 
                     {getEmrSetting('vitals', 'show') && (
