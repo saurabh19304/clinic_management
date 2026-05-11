@@ -387,7 +387,7 @@ function PatientDetails({
   setLoadingLastCase(true);
 
   try {
-    let lastPrescription = prescriptionHistory[0]?.prescription;
+    let lastPrescription = prescriptionHistory[0]?.prescription?.prescription || prescriptionHistory[0]?.prescription;
     
     if (!lastPrescription) {
       message.error('No prescription data found in last case');

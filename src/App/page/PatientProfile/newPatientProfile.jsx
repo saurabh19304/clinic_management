@@ -238,7 +238,7 @@ function PatientProfile() {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
-        setPrescriptionHistory(res?.data);
+        setPrescriptionHistory(res?.data || []);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");

@@ -156,7 +156,7 @@ function PrescriptionHistory({
   const { selectedDoctorDetails, selectedBranchDetails, settings } = storedData;
 
   useEffect(() => {
-    let prescriptionInitial = prescriptions[selectedIndex]?.prescription;
+    let prescriptionInitial = prescriptions[selectedIndex]?.prescription?.prescription || prescriptions[selectedIndex]?.prescription;
     if (prescriptionInitial && !prescriptions[selectedIndex]?.analog_prescription) {
       getPrescriptionDetails(prescriptionInitial);
     } else {
