@@ -6891,7 +6891,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         params: { patient: patient.id, ordering: '-created_at' },
       });
       const records = (res?.data || []).map((record) => {
-        const meds = record?.prescription?.prescription || record?.prescription ?? [];
+        const meds = (record?.prescription?.prescription || record?.prescription) ?? [];
         return {
           date: moment(record?.created_at).format('D MMMM YYYY'),
           rawDate: record?.created_at,
