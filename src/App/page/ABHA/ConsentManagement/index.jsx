@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import axios from 'axios';
-import { BASE_URL } from '../../../../utils/apiConfig';
 import './ConsentManagement.css';
 
 const HI_TYPES = [
