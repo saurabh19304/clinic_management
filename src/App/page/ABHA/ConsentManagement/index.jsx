@@ -64,7 +64,7 @@ function RequestConsentTab({ facilityId }) {
         try {
             const purpose = PURPOSE_OPTIONS.find(p => p.code === form.purposeCode);
             await axios.post(
-                `apiV1/abdm/consent/request/init/`,
+                `${BASE_URL}apiV1/abdm/consent/request/init/`,
                 {
                     patient: form.patient,
                     purpose: {
