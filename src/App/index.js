@@ -109,6 +109,13 @@ const routes = [
 
 
   {
+  path: "/abha/consent-management",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/ConsentManagement/ConsentManagement")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+  {
     path: "/equeue",
     exact: true,
     Component: lazy(() => import("./page/Equeue")),
