@@ -238,7 +238,13 @@ function PatientProfile() {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
-        setPrescriptionHistory(res?.data || []);
+        // Backend returns a plain array. Defensively handle paginated {results:[...]}
+        // in case the API shape ever changes back — PatientDetails and PrescriptionHistory
+        // both call .forEach() and [0] directly on this state.
+        const items = Array.isArray(res?.data)
+          ? res.data
+          : (res?.data?.results ?? []);
+        setPrescriptionHistory(items);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
