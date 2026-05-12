@@ -17,5 +17,6 @@ export { default as EMRMedicalHistoryAccordion } from "./MedicalHistory/EMRMedic
 export { default as EMRComplaintsAccordion } from "./Complaints/EMRComplaintsAccordion";
 export { default as EMRDiagnosisAccordion } from "./Diagnosis/EMRDiagnosisAccordion";
 export { default as EMRInvestigationAccordion } from "./Investigation/EMRInvestigationAccordion";
+export { default as EMRVitalSignsAccordion } from "./VitalSigns/EMRVitalSignsAccordion";
 
 export { default as EMRCreateGroupModal } from "./Complaints/Modal/EMRCreateGroupModal";
