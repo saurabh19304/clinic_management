@@ -8501,7 +8501,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                     )}
 
                     {getEmrSetting('vitals', 'show') && (
-                      <EMRVitalSignsAccordionNew
+                      <EMRVitalSignsAccordion
                         ref={vitalSignsRef}
                         isOpen={openSubSections.has("vital-signs")}
                         onToggle={() => toggleSubSection("vital-signs")}
@@ -8692,7 +8692,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           error={vitalsError}
                           onRetry={() => fetchPatientVitals()}
                         />
-                      </EMRVitalSignsAccordionNew>
+                      </EMRVitalSignsAccordion>
                     )}
 
                     {getEmrSetting('symptoms', 'show') && (
