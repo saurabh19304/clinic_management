@@ -185,7 +185,7 @@ import {
   EMRDiagnosisAccordion,
   EMRInvestigationAccordion,
   EMRMedicalHistoryAccordion,
-  EMRVitalSignsAccordionNew,
+  EMRVitalSignsAccordion,
   EMRCreateGroupModal
 } from "./components/Accordion";
 import { generateId } from "../../component/ReportReader";
