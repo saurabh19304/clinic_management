@@ -52,6 +52,30 @@ export interface MLFindingSuggestion {
   suggested_detail?: string;
 }
 
+export interface FindingContextualSuggestion {
+  id: string;
+  label: string;
+  category?: string;
+  confidence: number;
+  reason: string;
+  priority?: 'high' | 'medium' | 'low';
+  examination_technique?: string;
+  sub_category?: string;
+}
+
+export interface ExaminationGuidanceItem {
+  name: string;
+  technique?: string;
+  expected_findings?: string;
+  clinical_significance?: 'low' | 'moderate' | 'high' | string;
+}
+
+export interface ExaminationGuidanceSystem {
+  system: string;
+  priority?: 'low' | 'medium' | 'high' | 'urgent' | string;
+  examinations: ExaminationGuidanceItem[];
+}
+
 export interface ExaminationFocus {
   priority_systems: string[];
   suggested_focus_areas: string[];
@@ -90,8 +114,11 @@ export interface OnSectionOpenResponse {
   data: {
     body_systems: BodySystem[];
     ml_suggestions: MLFindingSuggestion[];
+    contextual_suggestions?: FindingContextualSuggestion[];
     examination_focus: ExaminationFocus;
     abnormal_summary: AbnormalFindingSummary[];
+    examination_focus_areas?: ExaminationGuidanceSystem[];
+    clinical_correlations?: string[];
     doctor_preferences: {
       frequently_examined_systems: string[];
       common_findings: string[];
@@ -104,4 +131,59 @@ export interface SaveSectionStateRequest {
   patient_id: string;
   findings_data: FindingsData;
   timestamp: string;
+}
+
+export interface FindingsContextualSuggestionsRequest {
+  complaints?: Array<Record<string, unknown>>;
+  medical_history?: Array<Record<string, unknown>>;
+  vital_signs?: Record<string, unknown>;
+  patient_context?: Record<string, unknown>;
+}
+
+export interface FindingsContextualSuggestionsResponse {
+  success: boolean;
+  data: {
+    suggested_findings?: FindingContextualSuggestion[];
+    examination_focus_areas?: ExaminationGuidanceSystem[];
+    clinical_correlations?: string[];
+  };
+}
+
+export interface FindingsIntelligentSearchRequest {
+  query: string;
+  context?: {
+    complaints?: string[];
+    medical_history?: string[];
+    examination_system?: string | null;
+    patient_age?: number | null;
+  };
+  limit?: number;
+}
+
+export interface FindingsIntelligentSearchResponse {
+  success: boolean;
+  data: {
+    results?: Array<Record<string, unknown>>;
+    examination_guidance?: string[];
+    search_duration_ms?: number;
+  };
+}
+
+export interface FindingsExaminationGuidanceRequest {
+  complaints?: string[];
+  medical_history?: string[];
+  vital_signs?: Record<string, unknown>;
+  patient_context?: Record<string, unknown>;
+}
+
+export interface FindingsExaminationGuidanceResponse {
+  success: boolean;
+  data: {
+    examination_plan?: ExaminationGuidanceSystem[];
+    red_flag_examinations?: Array<{
+      examination: string;
+      reason?: string;
+      urgency?: string;
+    }>;
+  };
 }

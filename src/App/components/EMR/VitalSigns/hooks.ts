@@ -4,6 +4,9 @@ import {
   fetchVitalSignsOnSectionOpen,
   saveVitalSignsSectionState,
   checkAbnormalities,
+  fetchVitalSignsContextualSuggestions,
+  fetchVitalSignsHistory,
+  validateVitalSigns,
   fetchVitalSignsConfig,
 } from './api';
 import {
@@ -15,6 +18,10 @@ import {
   HistoricalTrend,
   VitalSignsConfig,
   DoctorVitalPreferences,
+  VitalContextualSuggestion,
+  VitalClinicalAlert,
+  VitalSignsHistoryResponse,
+  ValidateVitalSignsResponse,
 } from './types';
 
 export const useVitalSignsSection = (
@@ -29,6 +36,10 @@ export const useVitalSignsSection = (
   const [mlRecommendations, setMlRecommendations] = useState<MLRecommendation[]>([]);
   const [alerts, setAlerts] = useState<AbnormalityAlert[]>([]);
   const [historicalTrends, setHistoricalTrends] = useState<HistoricalTrend[]>([]);
+  const [contextualSuggestions, setContextualSuggestions] = useState<VitalContextualSuggestion[]>([]);
+  const [clinicalAlerts, setClinicalAlerts] = useState<VitalClinicalAlert[]>([]);
+  const [validationResult, setValidationResult] = useState<ValidateVitalSignsResponse['data'] | null>(null);
+  const [historyData, setHistoryData] = useState<VitalSignsHistoryResponse['data'] | null>(null);
   const [config, setConfig] = useState<VitalSignsConfig | null>(null);
   const [doctorPreferences, setDoctorPreferences] = useState<DoctorVitalPreferences | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -62,6 +73,29 @@ export const useVitalSignsSection = (
           setDoctorPreferences(onOpenResponse.data.doctor_preferences);
           setConfig(onOpenResponse.data.config);
 
+          try {
+            const [contextualResponse, historyResponse] = await Promise.allSettled([
+              fetchVitalSignsContextualSuggestions(doctorId, {
+                medical_history: (previousSectionsData?.medicalHistory || []) as string[],
+                complaints: (previousSectionsData?.complaints || []) as string[],
+                patient_context: previousSectionsData?.patientContext,
+                current_vitals: {},
+              }),
+              fetchVitalSignsHistory(doctorId, patientId),
+            ]);
+
+            if (contextualResponse.status === 'fulfilled') {
+              setContextualSuggestions(contextualResponse.value.data.recommended_vitals || []);
+              setClinicalAlerts(contextualResponse.value.data.clinical_alerts || []);
+            }
+
+            if (historyResponse.status === 'fulfilled') {
+              setHistoryData(historyResponse.value.data);
+            }
+          } catch (contextError) {
+            console.warn('Vital signs context lookup failed:', contextError);
+          }
+
           // Initialize vitals from catalog
           const initialVitals = onOpenResponse.data.vital_signs_catalog.map(vital => ({
             vital_sign_id: vital.id,
@@ -72,6 +106,23 @@ export const useVitalSignsSection = (
             measured_at: new Date().toISOString(),
           }));
           setVitals(initialVitals);
+
+          try {
+            const validationResponse = await validateVitalSigns(doctorId, {
+              vital_signs: initialVitals.reduce((acc, item) => {
+                acc[item.vital_sign_id] = item.value;
+                return acc;
+              }, {} as Record<string, unknown>),
+              patient_context: {
+                age: Number(previousSectionsData?.patientContext?.age || 0),
+                medical_history: (previousSectionsData?.medicalHistory || []) as string[],
+              },
+            });
+
+            setValidationResult(validationResponse.data);
+          } catch (validationError) {
+            console.warn('Vital signs validation lookup failed:', validationError);
+          }
         } catch (err) {
           setError(err as Error);
           console.error('Error loading vital signs section:', err);
@@ -90,6 +141,10 @@ export const useVitalSignsSection = (
     mlRecommendations,
     alerts,
     historicalTrends,
+    contextualSuggestions,
+    clinicalAlerts,
+    validationResult,
+    historyData,
     config,
     doctorPreferences,
     isLoading,

@@ -11,8 +11,13 @@ import { calculateQuicki } from "../../../utils/calculateQuicki";
 import { calculateMeld } from "../../../utils/calculateMeld";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
 import VitalSignsLoadingSkeleton from "../../../components/LoadingStates/VitalSignsLoadingSkeleton";
-import { fetchVitalSignsOnSectionOpen } from "../../../components/EMR/VitalSigns/api";
-import { checkAbnormalities } from "../../../components/EMR/VitalSigns/api";
+import {
+  fetchVitalSignsOnSectionOpen,
+  checkAbnormalities,
+  fetchVitalSignsContextualSuggestions,
+  fetchVitalSignsHistory,
+  validateVitalSigns,
+} from "../../../components/EMR/VitalSigns/api";
 import { MLRecommendationsPanel } from "../../../components/EMR/VitalSigns/components/MLRecommendationsPanel";
 
 
@@ -525,6 +530,7 @@ export default function VitalSignsInlineForm({
   doctorId,
   patientId,
   appointmentId,
+  previousSectionsData,
   onMlRecommendationsChange,
 }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
@@ -535,6 +541,31 @@ export default function VitalSignsInlineForm({
   const [abnormalityAlerts, setAbnormalityAlerts] = useState([]);
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsError, setAlertsError] = useState(null);
+  const [contextualSuggestions, setContextualSuggestions] = useState([]);
+  const [clinicalAlerts, setClinicalAlerts] = useState([]);
+  const [validationSummary, setValidationSummary] = useState(null);
+  const [historySummary, setHistorySummary] = useState(null);
+
+  const buildVitalSignsPayload = useCallback(() => {
+    const vitalEntries = [
+      { vital_sign_id: 'weight', label: 'Weight', value: vitalSign?.weight, unit: vitalSign?.weight_unit || 'kg' },
+      { vital_sign_id: 'height', label: 'Height', value: vitalSign?.height, unit: vitalSign?.height_unit || 'cm' },
+      { vital_sign_id: 'temperature', label: 'Temperature', value: vitalSign?.temperature, unit: vitalSign?.temperature_unit || '°F' },
+      { vital_sign_id: 'pulse', label: 'Pulse', value: vitalSign?.pulse, unit: 'bpm' },
+      { vital_sign_id: 'respiratory_rate', label: 'Respiratory Rate', value: vitalSign?.respiratory_rate, unit: '/min' },
+      { vital_sign_id: 'spo2', label: 'SpO2', value: vitalSign?.spo2, unit: '%' },
+      { vital_sign_id: 'high_bp', label: 'Systolic BP', value: vitalSign?.high_bp, unit: 'mmHg' },
+      { vital_sign_id: 'low_bp', label: 'Diastolic BP', value: vitalSign?.low_bp, unit: 'mmHg' },
+      { vital_sign_id: 'glucose_level', label: 'Glucose', value: vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose, unit: vitalSign?.glucose_unit || 'mg/dL' },
+      { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
+      { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
+      { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
+      { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
+      { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+    ];
+
+    return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
+  }, [vitalSign]);
 
   useEffect(() => {
     let cancelled = false;
@@ -562,6 +593,53 @@ export default function VitalSignsInlineForm({
           const recs = response?.data?.ml_recommendations || [];
           setMlRecommendations(recs);
           if (typeof onMlRecommendationsChange === 'function') onMlRecommendationsChange(recs);
+
+          setContextualSuggestions(response?.data?.contextual_suggestions || []);
+          setClinicalAlerts(response?.data?.clinical_alerts || []);
+
+          const [contextResult, historyResult] = await Promise.allSettled([
+            fetchVitalSignsContextualSuggestions(doctorId, {
+              medical_history: Array.isArray(previousSectionsData?.medicalHistory)
+                ? previousSectionsData.medicalHistory
+                : [],
+              complaints: Array.isArray(previousSectionsData?.complaints)
+                ? previousSectionsData.complaints
+                : [],
+              patient_context: previousSectionsData?.patientContext || null,
+              current_vitals: vitalSign || {},
+            }),
+            fetchVitalSignsHistory(doctorId, patientId),
+          ]);
+
+          if (contextResult.status === 'fulfilled') {
+            setContextualSuggestions(contextResult.value?.data?.recommended_vitals || []);
+            setClinicalAlerts(contextResult.value?.data?.clinical_alerts || []);
+          }
+
+          if (historyResult.status === 'fulfilled') {
+            setHistorySummary(historyResult.value?.data || null);
+          }
+
+          try {
+            const validationResponse = await validateVitalSigns(doctorId, {
+              vital_signs: buildVitalSignsPayload().reduce((acc, entry) => {
+                acc[entry.vital_sign_id] = entry.value;
+                return acc;
+              }, {}),
+              patient_context: {
+                age: Number(vitalSign?.age || vitalSign?.patient_age || 0),
+                medical_history: Array.isArray(vitalSign?.medical_history)
+                  ? vitalSign.medical_history
+                  : typeof vitalSign?.medical_history === 'string'
+                    ? vitalSign.medical_history.split(',').map((item) => item.trim()).filter(Boolean)
+                    : [],
+              },
+            });
+
+            setValidationSummary(validationResponse?.data || null);
+          } catch (validationError) {
+            console.warn('Unable to validate vital signs', validationError);
+          }
         }
       } catch (fetchError) {
         if (!cancelled) {
@@ -581,32 +659,11 @@ export default function VitalSignsInlineForm({
     return () => {
       cancelled = true;
     };
-  }, [doctorId, patientId, appointmentId]);
+  }, [doctorId, patientId, appointmentId, vitalSign, previousSectionsData]);
 
   const handleAcceptMlRecommendation = useCallback((rec) => {
     patch({ [rec.vital_sign_id]: rec.recommended_value });
   }, []);
-
-  const buildVitalSignsPayload = useCallback(() => {
-    const vitalEntries = [
-      { vital_sign_id: 'weight', label: 'Weight', value: vitalSign?.weight, unit: vitalSign?.weight_unit || 'kg' },
-      { vital_sign_id: 'height', label: 'Height', value: vitalSign?.height, unit: vitalSign?.height_unit || 'cm' },
-      { vital_sign_id: 'temperature', label: 'Temperature', value: vitalSign?.temperature, unit: vitalSign?.temperature_unit || '°F' },
-      { vital_sign_id: 'pulse', label: 'Pulse', value: vitalSign?.pulse, unit: 'bpm' },
-      { vital_sign_id: 'respiratory_rate', label: 'Respiratory Rate', value: vitalSign?.respiratory_rate, unit: '/min' },
-      { vital_sign_id: 'spo2', label: 'SpO2', value: vitalSign?.spo2, unit: '%' },
-      { vital_sign_id: 'high_bp', label: 'Systolic BP', value: vitalSign?.high_bp, unit: 'mmHg' },
-      { vital_sign_id: 'low_bp', label: 'Diastolic BP', value: vitalSign?.low_bp, unit: 'mmHg' },
-      { vital_sign_id: 'glucose_level', label: 'Glucose', value: vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose, unit: vitalSign?.glucose_unit || 'mg/dL' },
-      { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
-      { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
-      { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
-      { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
-      { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
-    ];
-
-    return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
-  }, [vitalSign]);
 
   useEffect(() => {
     let cancelled = false;
@@ -661,7 +718,7 @@ export default function VitalSignsInlineForm({
       cancelled = true;
       clearTimeout(timeoutId);
     };
-  }, [doctorId, patientId, appointmentId, vitalSign, buildVitalSignsPayload]);
+  }, [doctorId, patientId, appointmentId, vitalSign]);
   
 
   const manualEditsRef = useRef(new Set());
@@ -899,6 +956,55 @@ export default function VitalSignsInlineForm({
               onAccept={handleAcceptMlRecommendation}
             />
           )}
+        </div>
+      )}
+
+      {(contextualSuggestions.length > 0 || clinicalAlerts.length > 0) && (
+        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #BFDBFE', background: '#EFF6FF' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <span style={{ fontSize: 14 }}>💡</span>
+            <strong style={{ color: '#1D4ED8' }}>Contextual Vital Suggestions</strong>
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {contextualSuggestions.map((suggestion, index) => (
+              <div key={`${suggestion.vital}-${index}`} style={{ padding: '8px 10px', borderRadius: 6, background: '#fff', border: '1px solid #DBEAFE' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#1E3A8A' }}>{suggestion.vital}</div>
+                <div style={{ fontSize: 12, color: '#1D4ED8', marginTop: 2 }}>{suggestion.reason}</div>
+              </div>
+            ))}
+            {clinicalAlerts.map((alert, index) => (
+              <div key={`${alert.type}-${index}`} style={{ padding: '8px 10px', borderRadius: 6, background: '#fff', border: '1px solid #DBEAFE' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#1E3A8A' }}>{alert.type.toUpperCase()}</div>
+                <div style={{ fontSize: 12, color: '#1D4ED8', marginTop: 2 }}>{alert.message}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {validationSummary && (
+        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #D1FAE5', background: '#ECFDF5' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <span style={{ fontSize: 14 }}>✅</span>
+            <strong style={{ color: '#065F46' }}>Vital Validation</strong>
+          </div>
+          {validationSummary.clinical_recommendations?.length > 0 && (
+            <div style={{ fontSize: 13, color: '#047857' }}>
+              {validationSummary.clinical_recommendations.join(' · ')}
+            </div>
+          )}
+        </div>
+      )}
+
+      {historySummary?.vital_signs && (
+        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #E5E7EB', background: '#FAFAFA' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <span style={{ fontSize: 14 }}>📈</span>
+            <strong style={{ color: '#374151' }}>Vital History</strong>
+          </div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>
+            Loaded {Object.keys(historySummary.vital_signs).length} history series for this patient.
+          </div>
         </div>
       )}
 

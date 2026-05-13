@@ -51,6 +51,20 @@ export interface VitalSignsConfig {
   };
 }
 
+export interface VitalSignsSettingsConfig {
+  auto_save?: boolean;
+  alert_thresholds?: VitalSignsConfig['alert_thresholds'];
+  measurement_frequency?: Record<string, string>;
+}
+
+export interface VitalSignsCatalogResponse {
+  success: boolean;
+  data: {
+    vital_signs: VitalSignsCatalogItem[];
+    doctor_preferences?: Record<string, unknown>;
+  };
+}
+
 export interface VitalSignsCatalogItem {
   id: string;
   label: string;
@@ -76,6 +90,33 @@ export interface MLRecommendation {
   reason: string;
   based_on: string[];
   clinical_guideline?: string;
+}
+
+export interface VitalContextualSuggestion {
+  vital: string;
+  reason: string;
+  priority: 'high' | 'medium' | 'low';
+  alert_threshold?: string;
+}
+
+export interface VitalClinicalAlert {
+  type: 'warning' | 'info' | 'critical';
+  message: string;
+  condition?: string;
+  value?: string;
+}
+
+export interface VitalHistoryReading {
+  date: string;
+  value: string | number;
+  status?: 'normal' | 'elevated' | 'critical' | string;
+}
+
+export interface VitalHistorySeries {
+  current?: string | number;
+  trend?: 'improving' | 'worsening' | 'stable' | 'fluctuating' | string;
+  average?: string | number;
+  readings?: VitalHistoryReading[];
 }
 
 export interface AbnormalityAlert {
@@ -148,6 +189,9 @@ export interface OnSectionOpenResponse {
     ml_recommendations: MLRecommendation[];
     abnormality_alerts: AbnormalityAlert[];
     historical_trends: HistoricalTrend[];
+    contextual_suggestions?: VitalContextualSuggestion[];
+    quick_suggestions?: Array<{ template: string; vitals: string[]; reason?: string }>;
+    clinical_alerts?: VitalClinicalAlert[];
     doctor_preferences: DoctorVitalPreferences;
     config: VitalSignsConfig;
   };
@@ -175,5 +219,56 @@ export interface CheckAbnormalityResponse {
     alerts: AbnormalityAlert[];
     severity_score: number;
     requires_attention: boolean;
+  };
+}
+
+export interface ContextualSuggestionsRequest {
+  medical_history?: string[];
+  complaints?: string[];
+  patient_context?: {
+    age?: number | null;
+    gender?: string | null;
+    bmi?: number | null;
+  };
+  current_vitals?: Record<string, unknown>;
+}
+
+export interface ContextualSuggestionsResponse {
+  success: boolean;
+  data: {
+    recommended_vitals?: VitalContextualSuggestion[];
+    clinical_alerts?: VitalClinicalAlert[];
+  };
+}
+
+export interface ValidateVitalSignsRequest {
+  vital_signs: Record<string, unknown>;
+  patient_context: {
+    age: number;
+    medical_history: string[];
+  };
+}
+
+export interface ValidateVitalSignsResponse {
+  success: boolean;
+  data: {
+    validation_results: Record<string, {
+      status: 'normal' | 'elevated' | 'critical' | string;
+      category?: string;
+      message?: string;
+    }>;
+    clinical_recommendations?: string[];
+    suggested_diagnosis?: string[];
+    suggested_investigations?: string[];
+  };
+}
+
+export interface VitalSignsHistoryResponse {
+  success: boolean;
+  data: {
+    patient_id: string | number;
+    history_period: string;
+    vital_signs: Record<string, VitalHistorySeries>;
+    clinical_insights?: string[];
   };
 }

@@ -65,7 +65,7 @@ import {
 import axios from "axios";
 import "./components/Medicines.css";
 import "./components/Accordion/VitalSigns/VitalSignsAccordion.css";
-import { useEffect, useState, useRef, useCallback, Fragment } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo, Fragment } from "react";
 import dayjs from "dayjs";
 import { EMRFeedbackLogger } from "../../services/emrFeedbackService";
 import { add, format } from "../../utils/timeProvider";
@@ -117,19 +117,14 @@ import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
-  getComplaintDefaults,
-  getComplaintGroups,
   getMostUsedComplaints,
   getComplaintsByCategory,
-  searchComplaints,
   logComplaintUsage,
   createComplaintGroup,
   deleteComplaintGroup,
   getFindingDefaults,
-  getFindingGroups,
   getMostUsedFindings,
   getFindingsByCategory,
-  searchFindings,
   logFindingUsage,
   createFindingGroup,
   deleteFindingGroup,
@@ -168,6 +163,27 @@ import {
   getDiagnosticTestGroups,
   trackDiagnosticTestUsage,
 } from "../../services/complaints";
+import {
+  getComplaintDefaults as getComplaintDefaultsApi,
+  fetchComplaintGroups as fetchComplaintGroupsApi,
+  fetchComplaintContextualSuggestions as fetchComplaintContextualSuggestionsApi,
+  fetchComplaintIntelligentSearch as fetchComplaintIntelligentSearchApi,
+  fetchComplaintPatternAnalysis as fetchComplaintPatternAnalysisApi,
+  searchComplaints as searchComplaintsApi,
+} from "../../components/EMR/Complaints/api";
+import {
+  fetchDiagnosisContextualSuggestions as fetchDiagnosisContextualSuggestionsApi,
+  fetchDiagnosisIntelligentSearch as fetchDiagnosisIntelligentSearchApi,
+  fetchDiagnosisOnSectionOpen as fetchDiagnosisOnSectionOpenApi,
+} from "../../components/EMR/Diagnosis/api";
+import {
+  getFindingDefaults as getFindingDefaultsApi,
+  fetchFindingGroups as fetchFindingGroupsApi,
+  fetchFindingsContextualSuggestions as fetchFindingsContextualSuggestionsApi,
+  fetchFindingsExaminationGuidance as fetchFindingsExaminationGuidanceApi,
+  fetchFindingsIntelligentSearch as fetchFindingsIntelligentSearchApi,
+  searchFindings as searchFindingsApi,
+} from "../../components/EMR/Findings/api";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
 import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHypertensionModal";
@@ -194,11 +210,14 @@ import {
 import { generateId } from "../../component/ReportReader";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
+import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 };
+
+const normalizeLower = (value) => String(value ?? '').toLowerCase();
 
 const getWeekOfMonth = (date) => {
   const startOfMonth = date.clone().startOf('month');
@@ -528,6 +547,7 @@ function PrescriptionModel() {
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [patientHistoryContext, setPatientHistoryContext] = useState(null);
+  const [symptomSeverityData, setSymptomSeverityData] = useState({});
   const [activeSection, setActiveSection] = useState('clinic-notes');
   const [openSubSections, setOpenSubSections] = useState(new Set());
   const [_sidebarOpen, setSidebarOpen] = useState(false);
@@ -706,6 +726,48 @@ function PrescriptionModel() {
   const [medicalHistoryConfigLoading, setMedicalHistoryConfigLoading] = useState(false);
   const [vitalsLoading, setVitalsLoading] = useState(false);
   const [vitalsError, setVitalsError] = useState(null);
+  const [vitalSign, setVitalSign] = useState({
+    weight: "",
+    weight_unit: "",
+    high_bp: "",
+    low_bp: "",
+    temperature: "",
+    temperature_unit: "",
+    pulse: "",
+    respiratory_rate: "",
+    height: "",
+    height_unit: "",
+    menstrual: "",
+    glucose_level: "",
+    blood_group: "",
+    referred_by: "",
+    medical_history: "",
+    allergy: "",
+    spo2: "",
+    bp_unit: "",
+    bp_position: "",
+    head_circumference: "",
+    waist: "",
+    hip: "",
+    head_circumference_unit: "",
+    waist_unit: "",
+    hip_unit: "",
+    bmi: "",
+    bsa: "",
+    waist_hip: "",
+    quicki: "",
+    child: "",
+    meld: "",
+    egfr: "",
+    lmp: null,
+    edo: null,
+    medical_history_hindi: "",
+    clinical_examination: "",
+    diet_preferences: "",
+    activity_level: "",
+    notes: "",
+  });
+  const [findings, setFindings] = useState([]);
   const isSavingVitalsRef = useRef(false); // Guard to prevent duplicate API calls
   const vitalsFromApiRef = useRef(null); // Tracks vitals snapshot loaded from API — auto-save skips if unchanged
   const navigationTimeoutRef = useRef(null); // Used for section auto-navigation after close
@@ -1153,8 +1215,8 @@ function PrescriptionModel() {
     try {
       // Use new backend-aligned approach
       const [defaultsData, groupsData] = await Promise.all([
-        getComplaintDefaults(selectedDoctor),
-        getComplaintGroups(selectedDoctor)
+        getComplaintDefaultsApi(selectedDoctor),
+        fetchComplaintGroupsApi(selectedDoctor)
       ]);
 
       if (defaultsData && defaultsData.success && defaultsData.data) {
@@ -1198,7 +1260,7 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setFindingsConfigLoading(true);
     try {
-      const defaultsData = await getFindingDefaults(selectedDoctor);
+      const defaultsData = await getFindingDefaultsApi(selectedDoctor);
       
       if (defaultsData && defaultsData.success && defaultsData.data) {
         const findingNames = defaultsData.data.default_findings.map(f => f.label || f.name || f.value || f);
@@ -1218,6 +1280,81 @@ function PrescriptionModel() {
       setFindingsConfigLoading(false);
     }
   }, [selectedDoctor]);
+
+  const buildFindingsContextPayload = useCallback(() => {
+    return {
+      complaints: (selectedSymptoms || []).map((item) => ({
+        id: item?.id,
+        label: item?.symptomes || item?.label || item?.name || '',
+        severity: symptomSeverityData?.[item?.id]?.severity,
+        duration: symptomSeverityData?.[item?.id]?.facing_since,
+      })).filter((item) => item.label),
+      medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => ({
+        id: item?.id || item,
+        label: typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || ''),
+        category: item?.category || 'medical_problems',
+      })).filter((item) => item.label),
+      vital_signs: {
+        blood_pressure: [vitalSign?.low_bp, vitalSign?.high_bp].filter(Boolean).join('/'),
+        heart_rate: vitalSign?.pulse || null,
+        temperature: vitalSign?.temperature || null,
+        oxygen_saturation: vitalSign?.spo2 || null,
+        bmi: vitalSign?.bmi || null,
+      },
+      patient_context: {
+        age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+        gender: patient?.gender || null,
+        bmi: vitalSign?.bmi || null,
+      },
+    };
+  }, [selectedMedicalHistoryMostUsed, selectedSymptoms, symptomSeverityData, vitalSign, patient]);
+
+  const fetchFindingsMlSuggestions = useCallback(async () => {
+    if (!selectedDoctor) return;
+
+    try {
+      const response = await fetchFindingsContextualSuggestionsApi(selectedDoctor, buildFindingsContextPayload());
+      const suggestions = Array.isArray(response?.data?.suggested_findings)
+        ? response.data.suggested_findings.map((item) => ({
+            ...item,
+            id: item?.id || item?.label,
+            label: item?.label || item?.name || '',
+          })).filter((item) => item.label)
+        : [];
+
+      setFindingsMlSuggestions(suggestions);
+    } catch (error) {
+      console.warn('Findings contextual suggestions unavailable:', error);
+      setFindingsMlSuggestions([]);
+    }
+  }, [buildFindingsContextPayload, selectedDoctor]);
+
+  const fetchFindingsGuidance = useCallback(async () => {
+    if (!selectedDoctor) return;
+
+    try {
+      const response = await fetchFindingsExaminationGuidanceApi(selectedDoctor, {
+        complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) =>
+          typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')
+        ).filter(Boolean),
+        vital_signs: {
+          blood_pressure: [vitalSign?.low_bp, vitalSign?.high_bp].filter(Boolean).join('/'),
+          heart_rate: vitalSign?.pulse || null,
+          oxygen_saturation: vitalSign?.spo2 || null,
+        },
+        patient_context: {
+          age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+          gender: patient?.gender || null,
+        },
+      });
+
+      setFindingsExaminationGuidance(response?.data || null);
+    } catch (error) {
+      console.warn('Findings examination guidance unavailable:', error);
+      setFindingsExaminationGuidance(null);
+    }
+  }, [selectedDoctor, selectedSymptoms, selectedMedicalHistoryMostUsed, vitalSign, patient]);
 
   // Fetch diagnosis defaults (backend-aligned approach)
   const fetchDiagnosisDefaults = useCallback(async () => {
@@ -1244,6 +1381,143 @@ function PrescriptionModel() {
       setDiagnosisConfigLoading(false);
     }
   }, [selectedDoctor]);
+
+  const buildComplaintContextPayload = useCallback(() => {
+    const medicalHistory = (selectedMedicalHistoryMostUsed || []).map((item) => ({
+      id: item?.id || item,
+      label: typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || ''),
+      category: item?.category || 'medical_problems',
+    })).filter((item) => item.label);
+
+    return {
+      medical_history: medicalHistory,
+      vital_signs: {
+        blood_pressure: [vitalSign?.low_bp, vitalSign?.high_bp].filter(Boolean).join('/'),
+        heart_rate: vitalSign?.pulse || null,
+        temperature: vitalSign?.temperature || null,
+        blood_glucose: vitalSign?.glucose_level || null,
+        bmi: vitalSign?.bmi || null,
+      },
+      patient_context: {
+        age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+        gender: patient?.gender || null,
+        bmi: vitalSign?.bmi || null,
+      },
+      current_complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+      previous_sections_data: {
+        complaints: selectedSymptoms,
+        medicalHistory: selectedMedicalHistoryMostUsed,
+        vitalSigns: vitalSign,
+      },
+    };
+  }, [selectedMedicalHistoryMostUsed, selectedSymptoms, vitalSign, patient]);
+
+  const fetchComplaintMlSuggestions = useCallback(async () => {
+    if (!selectedDoctor) return;
+
+    try {
+      const response = await fetchComplaintContextualSuggestionsApi(selectedDoctor, buildComplaintContextPayload());
+      const suggestions = Array.isArray(response?.data?.suggested_complaints)
+        ? response.data.suggested_complaints.map((item) => ({
+            ...item,
+            id: item?.id || item?.label,
+            label: item?.label || item?.name || '',
+          })).filter((item) => item.label)
+        : [];
+
+      setComplaintMlSuggestions(suggestions);
+    } catch (error) {
+      console.warn('Complaint contextual suggestions unavailable:', error);
+      setComplaintMlSuggestions([]);
+    }
+  }, [buildComplaintContextPayload, selectedDoctor]);
+
+  const fetchComplaintPatternAnalysis = useCallback(async () => {
+    if (!selectedDoctor) return;
+
+    try {
+      const response = await fetchComplaintPatternAnalysisApi(selectedDoctor, {
+        complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) =>
+          typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')
+        ).filter(Boolean),
+        patient_context: {
+          age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+          gender: patient?.gender || null,
+        },
+      });
+
+      setComplaintPatternAnalysis(response?.data || null);
+    } catch (error) {
+      console.warn('Complaint pattern analysis unavailable:', error);
+      setComplaintPatternAnalysis(null);
+    }
+  }, [selectedDoctor, selectedSymptoms, selectedMedicalHistoryMostUsed, patient]);
+
+  const fetchDiagnosisMlSuggestions = useCallback(async () => {
+    if (!selectedDoctor) return;
+
+    try {
+      const response = await fetchDiagnosisContextualSuggestionsApi(selectedDoctor, {
+        complaints: selectedSymptoms.map((item) => ({
+          id: item?.id,
+          label: item?.symptomes || item?.label || item?.name || '',
+          severity: symptomSeverityData?.[item?.id]?.severity,
+          duration: symptomSeverityData?.[item?.id]?.facing_since,
+        })).filter((item) => item.label),
+        findings: findings.map((item) => ({
+          id: item?.id || item,
+          label: typeof item === 'string' ? item : (item?.finding || item?.label || item?.name || item?.value || ''),
+          value: typeof item === 'string' ? item : (item?.value || ''),
+          clinical_significance: item?.is_abnormal ? 'moderate' : 'mild',
+        })).filter((item) => item.label),
+        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => ({
+          id: item?.id || item,
+          label: typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || ''),
+          category: item?.category || 'medical_problems',
+        })).filter((item) => item.label),
+        vital_signs: {
+          blood_pressure: [vitalSign?.low_bp, vitalSign?.high_bp].filter(Boolean).join('/'),
+          heart_rate: vitalSign?.pulse || null,
+          temperature: vitalSign?.temperature || null,
+        },
+        patient_context: {
+          age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+          gender: patient?.gender || null,
+          bmi: vitalSign?.bmi || null,
+        },
+        previous_sections_data: {
+          complaints: selectedSymptoms,
+          findings,
+          medicalHistory: selectedMedicalHistoryMostUsed,
+        },
+      });
+
+      const suggestions = response?.data?.suggested_diagnoses || [];
+      setDiagnosisMlSuggestions(suggestions.map((item) => ({
+        ...item,
+        label: item?.label || item?.name || '',
+        symptomes: item?.label || item?.name || '',
+      })).filter((item) => item.label));
+    } catch (error) {
+      console.warn('Diagnosis contextual suggestions not found, falling back:', error);
+      try {
+        const response = await fetchDiagnosisOnSectionOpenApi(selectedDoctor, {
+          patient_id: patient?.id,
+          appointment_id: patient?.appointment_id,
+          previous_sections_data: {
+            complaints: selectedSymptoms,
+            findings,
+            medicalHistory: selectedMedicalHistoryMostUsed,
+          },
+        });
+        setDiagnosisMlSuggestions(response?.data?.ml_suggestions || []);
+      } catch (fallbackError) {
+        console.warn('Diagnosis ML suggestions not found, using empty list:', fallbackError);
+        setDiagnosisMlSuggestions([]);
+      }
+    }
+  }, [selectedDoctor, patient?.id, patient?.appointment_id, selectedSymptoms, findings, selectedMedicalHistoryMostUsed, symptomSeverityData, vitalSign, patient]);
 
   // Fetch medicine types (backend-aligned approach)
   const fetchMedicineTypes = useCallback(async () => {
@@ -1351,7 +1625,7 @@ function PrescriptionModel() {
   const fetchFindingGroups = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
-      const groups = await getFindingGroups(selectedDoctor);
+      const groups = await fetchFindingGroupsApi(selectedDoctor);
       if (groups && groups.length > 0) {
         setFindingGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
@@ -1547,10 +1821,11 @@ function PrescriptionModel() {
   useEffect(() => {
     if (isComplaintsOpen && selectedDoctor && !loadedOnceRef.current['complaints']) {
       fetchComplaintsConfig().then(() => {
+        fetchComplaintMlSuggestions();
         loadedOnceRef.current['complaints'] = true;
       });
     }
-  }, [isComplaintsOpen, selectedDoctor]);
+  }, [isComplaintsOpen, selectedDoctor, fetchComplaintMlSuggestions]);
 
   const isFindingsOpen = openSubSections.has('findings');
   useEffect(() => {
@@ -1558,8 +1833,10 @@ function PrescriptionModel() {
       loadedOnceRef.current['findings'] = true;
       fetchFindingDefaults();
       fetchFindingGroups();
+      fetchFindingsMlSuggestions();
+      fetchFindingsGuidance();
     }
-  }, [isFindingsOpen, selectedDoctor]);
+  }, [isFindingsOpen, selectedDoctor, fetchFindingsMlSuggestions, fetchFindingsGuidance]);
 
   const isDiagnosisOpen = openSubSections.has('diagnosis');
   useEffect(() => {
@@ -1567,8 +1844,9 @@ function PrescriptionModel() {
       loadedOnceRef.current['diagnosis'] = true;
       fetchDiagnosisDefaults();
       fetchDiagnosisGroups();
+      fetchDiagnosisMlSuggestions();
     }
-  }, [isDiagnosisOpen, selectedDoctor]);
+  }, [isDiagnosisOpen, selectedDoctor, fetchDiagnosisDefaults, fetchDiagnosisGroups, fetchDiagnosisMlSuggestions]);
   const isInvestigationOpen = openSubSections.has('investigations');
 useEffect(() => {
   if (isInvestigationOpen && selectedDoctor && !loadedOnceRef.current['investigations']) {
@@ -1703,50 +1981,27 @@ useEffect(() => {
     };
   }, [patient]);
 
-  const [vitalSign, setVitalSign] = useState({
-
-    weight: "",
-    weight_unit: "",
-    high_bp: "",
-    low_bp: "",
-    temperature: "",
-    temperature_unit: "",
-    pulse: "",
-    respiratory_rate: "",
-    height: "",
-    height_unit: "",
-    menstrual: "",
-    glucose_level: "",
-    blood_group: "",
-    referred_by: "",
-    medical_history: "",
-    allergy: "",
-    spo2: "",
-    bp_unit: "",
-    bp_position: "",
-    head_circumference: "",
-    waist: "",
-    hip: "",
-    head_circumference_unit: "",
-    waist_unit: "",
-    hip_unit: "",
-    bmi: "",
-    bsa: "",
-    waist_hip: "",
-    quicki: "",
-    child: "",
-    meld: "",
-    egfr: "",
-    lmp: null,
-    edo: null,
-    medical_history_hindi: "",
-    clinical_examination: "",
-    diet_preferences: "",
-    activity_level: "",
-    notes: "",
-  });
-
   const [vitalSignsMlRecommendations, setVitalSignsMlRecommendations] = useState([]);
+
+  const vitalSignsPreviousSectionsData = useMemo(
+    () => ({
+      medicalHistory: selectedMedicalHistoryMostUsed,
+      complaints: selectedSymptoms,
+      patientContext: {
+        age: patient?.age,
+        gender: patient?.gender,
+      },
+    }),
+    [selectedMedicalHistoryMostUsed, selectedSymptoms, patient?.age, patient?.gender]
+  );
+
+  const handleVitalSignsMlRecommendationsChange = useCallback((recs) => {
+    setVitalSignsMlRecommendations((prev) => {
+      const next = Array.isArray(recs) ? recs : [];
+      if (prev.length === 0 && next.length === 0) return prev;
+      return next;
+    });
+  }, []);
 
   const [, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
@@ -1773,7 +2028,6 @@ useEffect(() => {
   }, [location?.state?.extracted_text]);
 
   const [findingsField, _setFindingsField] = useState("");
-  const [findings, setFindings] = useState([]);
   const [findingsTagList, setFindingsTagList] = useState([]);
   const [findingsFile, setFindingsFile] = useState([]);
   const [summaryText, setSummaryText] = useState("");
@@ -1869,7 +2123,6 @@ useEffect(() => {
   const [instructionSearchLoading, setInstructionSearchLoading] = useState(false);
   const [instructionSearchTimeout, setInstructionSearchTimeout] = useState(null);
 
-  const [symptomSeverityData, setSymptomSeverityData] = useState({});
   const [symptomSeverityModalData, setSymptomSeverityModalData] = useState({
     open: false,
     symptom: null,
@@ -2025,11 +2278,16 @@ useEffect(() => {
   const [_complaintsConfigLoading, setComplaintsConfigLoading] = useState(false);
   const [complaintOptions, setComplaintOptions] = useState([]);
   const [complaintGroups, setComplaintGroups] = useState([]);
+  const [complaintMlSuggestions, setComplaintMlSuggestions] = useState([]);
+  const [complaintPatternAnalysis, setComplaintPatternAnalysis] = useState(null);
   const [_findingsConfig, setFindingsConfig] = useState(null);
   const [_findingsConfigLoading, setFindingsConfigLoading] = useState(false);
   const [findingOptions, setFindingOptions] = useState([]);
+  const [findingsMlSuggestions, setFindingsMlSuggestions] = useState([]);
+  const [findingsExaminationGuidance, setFindingsExaminationGuidance] = useState(null);
   const [_diagnosisConfig, setDiagnosisConfig] = useState(null);
   const [_diagnosisConfigLoading, setDiagnosisConfigLoading] = useState(false);
+  const [diagnosisMlSuggestions, setDiagnosisMlSuggestions] = useState([]);
   const [medicineTypeOptions, setMedicineTypeOptions] = useState([]);
   const [durationTypes, setDurationTypes] = useState([]);
   const [defaultDuration, setDefaultDuration] = useState("days");
@@ -4125,6 +4383,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   const closeSubSection = async (e, sectionName) => {
     if (e) e.stopPropagation();
 
+    if (sectionName === 'complaints') {
+      await fetchComplaintPatternAnalysis();
+    }
+
 
     if (sectionName === 'medical-history') {
       const hasDataToSave = selectedMedicalHistoryMostUsed.length > 0 || selectedMedicalHistoryGroups.length > 0;
@@ -4588,7 +4850,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   useEffect(() => {
     if (options && options.length > 0 && value && value.length > 0) {
       const firstMatch = options.find(option =>
-        option.value.toLowerCase().startsWith(value.toLowerCase())
+        normalizeLower(option.value).startsWith(normalizeLower(value))
       );
       setFirstSuggestion(firstMatch || options[0]);
     } else {
@@ -4604,7 +4866,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       .then((res) => {
         const options = res?.data
           ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.sort((a, b) => a.symptomes.toLowerCase().localeCompare(b.symptomes.toLowerCase()))
+          ?.sort((a, b) => normalizeLower(a.symptomes).localeCompare(normalizeLower(b.symptomes)))
           ?.map((each) => {
             return {
               value: each?.symptomes,
@@ -4841,34 +5103,55 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
     setFindingsSearchLoading(true);
     try {
-      // Use new dedicated findings search endpoint
-      const response = await searchFindings(selectedDoctor, searchText);
+      const response = await fetchFindingsIntelligentSearchApi(selectedDoctor, {
+        query: searchText,
+        context: {
+          complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+          medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
+          examination_system: null,
+          patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+        },
+        limit: 15,
+      });
 
-      if (response.success && response.data) {
-        const options = response.data.findings?.map(each => ({
-          value: each.label,
-          label: each.label,
-          data: each,
-        })) || [];
+      const options = (response?.data?.results || []).map((each) => ({
+        value: each?.label || each?.name || each?.value || '',
+        label: each?.label || each?.name || each?.value || '',
+        data: each,
+      })).filter((each) => each.value);
 
-        setFindingsSearchOptions(options);
-      } else {
+      setFindingsSearchOptions(options);
+    } catch (err) {
+      console.error('[Findings Search] Intelligent search error:', err);
+      try {
+        const response = await searchFindingsApi(selectedDoctor, searchText);
+
+        if (response.success && response.data) {
+          const options = response.data.findings?.map(each => ({
+            value: each.label,
+            label: each.label,
+            data: each,
+          })) || [];
+
+          setFindingsSearchOptions(options);
+        } else {
+          setFindingsSearchOptions([]);
+        }
+      } catch (fallbackErr) {
+        console.error('[Findings Search] Fallback error:', fallbackErr);
         setFindingsSearchOptions([]);
       }
-    } catch (err) {
-      console.error('[Findings Search] Error:', err);
-      setFindingsSearchOptions([]);
     } finally {
       setFindingsSearchLoading(false);
     }
-  }, [selectedDoctor]);
+  }, [buildFindingsContextPayload, patient, selectedDoctor, selectedMedicalHistoryMostUsed, selectedSymptoms]);
 
   const saveNewFinding = useCallback(async () => {
     const findingText = findingsSearchField.trim();
     if (!findingText) return;
 
     const isDuplicate = findings.some(
-      existingFinding => existingFinding.trim().toLowerCase() === findingText.toLowerCase()
+      existingFinding => normalizeLower(existingFinding).trim() === normalizeLower(findingText).trim()
     );
 
     if (isDuplicate) {
@@ -4893,7 +5176,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   const _onFindingsSearchSelect = useCallback((selectedValue, selectedObj) => {
     const findingNameExists = findings.some(
-      finding => finding.trim().toLowerCase() === selectedValue.trim().toLowerCase()
+      finding => normalizeLower(finding).trim() === normalizeLower(selectedValue).trim()
     );
 
     if (findingNameExists) {
@@ -4909,7 +5192,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setFindingsSearchOptions([]);
   }, [findings]);
 
-  // Elasticsearch search for Complaints (Symptoms) - limit 10, alphabetical, single text search
+  // Complaint search - intelligent first, legacy fallback second
   const handleSymptomSearch = useCallback((searchText) => {
     if (!searchText || searchText.length < 1) {
       setSymptomOptions([]);
@@ -4917,37 +5200,84 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
 
     setSymptomLoading(true);
-    axios
-      .get(
-        `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}&limit=10&ordering=symptomes`
-      )
-      .then((res) => {
-        const apiSymptoms = res?.data
-          ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-          ?.map((each) => {
-            return {
-              value: each?.symptomes,
-              data: each,
-            };
-          });
+    fetchComplaintIntelligentSearchApi(selectedDoctor, {
+      query: searchText,
+      context: buildComplaintContextPayload(),
+      limit: 15,
+      include_specialty_specific: true,
+    })
+      .then((response) => {
+        const apiSymptoms = (response?.data?.results || [])
+          .map((each) => ({
+            value: each?.label || each?.symptomes || each?.name || each?.value || '',
+            data: each,
+          }))
+          .filter((each) => each.value);
 
-        const selectedSymptomIds = new Set(selectedSymptoms.map(s => s.id));
+        const selectedSymptomIds = new Set(selectedSymptoms.map((s) => s.id));
 
-        const options = apiSymptoms.map(symptom => ({
+        const options = apiSymptoms.map((symptom) => ({
           ...symptom,
           isSelected: selectedSymptomIds.has(symptom.data.id),
-          isExactMatch: symptom.value.toLowerCase() === searchText.toLowerCase()
+          isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
         }));
 
         setSymptomOptions(options);
       })
       .catch((err) => {
-        console.error('[Complaints Search] Error:', err);
+        console.error('[Complaints Search] Intelligent search error:', err);
+        return searchComplaintsApi(selectedDoctor, searchText)
+          .then((results) => {
+            const apiSymptoms = (results || [])
+              .filter((e) => !e.is_diagnosis && !e.is_observation)
+              .map((each) => ({
+                value: each?.symptomes || each?.label || each?.name || each?.value || '',
+                data: each,
+              }))
+              .filter((each) => each.value);
+
+            const selectedSymptomIds = new Set(selectedSymptoms.map((s) => s.id));
+
+            const options = apiSymptoms.map((symptom) => ({
+              ...symptom,
+              isSelected: selectedSymptomIds.has(symptom.data.id),
+              isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
+            }));
+
+            setSymptomOptions(options);
+          })
+          .catch((fallbackErr) => {
+            console.error('[Complaints Search] Fallback error:', fallbackErr);
+            return axios
+              .get(
+                `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}&limit=10&ordering=symptomes`
+              )
+              .then((res) => {
+                const apiSymptoms = res?.data
+                  ?.filter((e) => !e.is_diagnosis && !e.is_observation)
+                  ?.map((each) => {
+                    return {
+                      value: each?.symptomes,
+                      data: each,
+                    };
+                  });
+
+                const selectedSymptomIds = new Set(selectedSymptoms.map((s) => s.id));
+
+                const options = apiSymptoms.map((symptom) => ({
+                  ...symptom,
+                  isSelected: selectedSymptomIds.has(symptom.data.id),
+                  isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
+                }));
+
+                setSymptomOptions(options);
+              });
+          });
       })
       .finally(() => {
         setSymptomLoading(false);
       });
-  }, [dataValue?.dataState?.selectedBranch, selectedSymptoms]);
+  }, [buildComplaintContextPayload, dataValue?.dataState?.selectedBranch, selectedDoctor, selectedSymptoms]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
     if (selectedObj?.isSelected) {
@@ -4969,7 +5299,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
 
     const symptomNameExists = selectedSymptoms.some(
-      symptom => symptom.symptomes.toLowerCase() === selectedValue.toLowerCase()
+      symptom => normalizeLower(symptom.symptomes) === normalizeLower(selectedValue)
     );
 
     if (symptomNameExists) {
@@ -5372,23 +5702,45 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
     setDiagnosisLoading(true);
     try {
-      // Use new dedicated diagnosis search endpoint
-      const response = await searchDiagnoses(selectedDoctor, searchText);
+      const response = await fetchDiagnosisIntelligentSearchApi(selectedDoctor, {
+        query: searchText,
+        context: {
+          findings: findings.map((item) => typeof item === 'string' ? item : (item?.finding || item?.label || item?.name || item?.value || '')).filter(Boolean),
+          complaints: selectedSymptoms.map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+          medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || '')).filter(Boolean),
+          patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+          patient_gender: patient?.gender || null,
+          specialty: selectedDoctorDetails?.specialty || selectedDoctorDetails?.department || null,
+        },
+        limit: 15,
+        include_evidence: true,
+      });
 
-      if (response.success && response.data) {
-        const options = response.data.diagnoses?.map(each => ({
-          value: each.label,
-          label: each.label,
-          data: each,
-        })) || [];
+      const options = response?.data?.results?.map(each => ({
+        value: each.label,
+        label: each.label,
+        data: each,
+      })) || [];
 
-        setDiagnosisOptions(options);
-      } else {
-        setDiagnosisOptions([]);
-      }
+      setDiagnosisOptions(options);
     } catch (err) {
       console.error('[Diagnosis Search] Error:', err);
-      setDiagnosisOptions([]);
+      try {
+        const fallback = await searchDiagnoses(selectedDoctor, searchText);
+        if (fallback.success && fallback.data) {
+          const options = fallback.data.diagnoses?.map(each => ({
+            value: each.label,
+            label: each.label,
+            data: each,
+          })) || [];
+          setDiagnosisOptions(options);
+        } else {
+          setDiagnosisOptions([]);
+        }
+      } catch (fallbackErr) {
+        console.error('[Diagnosis Search] Fallback error:', fallbackErr);
+        setDiagnosisOptions([]);
+      }
     } finally {
       setDiagnosisLoading(false);
     }
@@ -5400,7 +5752,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     );
 
     const diagnosisExistsByName = selectedDiagnosis.some(
-      diagnosis => diagnosis.symptomes?.toLowerCase() === selectedValue.toLowerCase()
+      diagnosis => normalizeLower(diagnosis.symptomes) === normalizeLower(selectedValue)
     );
 
     if (diagnosisExistsById || diagnosisExistsByName) {
@@ -5461,7 +5813,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
     const labTestNameExists = labTest.some(
       test => test?.name && selectedOption.value &&
-        test.name.toLowerCase() === selectedOption.value.toLowerCase()
+        normalizeLower(test.name) === normalizeLower(selectedOption.value)
     );
 
     if (labTestExists || labTestNameExists) {
@@ -7231,6 +7583,33 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       
       if (response) {
         console.log('[Vitals Saved] Successfully saved vitals to patient record:', response);
+
+        try {
+          const sectionVitalsValues = Object.entries(vitalsToSave)
+            .filter(([key]) => !key.endsWith('_unit'))
+            .map(([key, value]) => ({
+              vital_sign_id: key,
+              label: key.replace(/_/g, ' '),
+              value,
+              unit: vitalsToSave[`${key}_unit`] || '',
+              is_abnormal: false,
+              measured_at: new Date().toISOString(),
+            }));
+
+          await saveVitalSignsSectionState(selectedDoctorDetails?.id || selectedDoctor || '', {
+            appointment_id: patient?.appointment_id,
+            patient_id: patient.id,
+            vital_signs_data: {
+              values: sectionVitalsValues,
+              measurement_method: 'manual',
+              measured_at: new Date().toISOString(),
+              notes: vitalsToSave.notes,
+            },
+            timestamp: new Date().toISOString(),
+          });
+        } catch (sectionSaveError) {
+          console.warn('[Vitals Save] Section-state sync failed:', sectionSaveError);
+        }
       } else {
         throw new Error('Failed to save vitals');
       }
@@ -8633,7 +9012,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           doctorId={selectedDoctor}
                           patientId={patient?.id}
                           appointmentId={patient?.appointment_id}
-                          onMlRecommendationsChange={setVitalSignsMlRecommendations}
+                          previousSectionsData={vitalSignsPreviousSectionsData}
+                          onMlRecommendationsChange={handleVitalSignsMlRecommendationsChange}
                         />
                       </EMRAccordion>
                     )}
@@ -8654,6 +9034,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         selectedGroup={selectedComplaintGroups[0] || null}
                         onGroupChange={(group) => toggleComplaintGroupSelection(group)}
                         groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
+                        mlSuggestions={complaintMlSuggestions}
+                        patternAnalysis={complaintPatternAnalysis?.pattern_analysis ? {
+                          ...complaintPatternAnalysis.pattern_analysis,
+                          recommendations: complaintPatternAnalysis?.recommendations || [],
+                        } : complaintPatternAnalysis}
                         complaintOptions={complaintOptions}
                         selectedComplaints={selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '')}
                         onComplaintToggle={(complaint) => {
@@ -8700,6 +9085,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         selectedGroup={selectedFindingGroups[0] || null}
                         onGroupChange={(group) => toggleFindingGroupSelection(group)}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                        mlSuggestions={findingsMlSuggestions}
+                        examinationGuidance={findingsExaminationGuidance}
                         selectedFindings={findings}
                         findingOptions={findingOptions}
                         onFindingToggle={(finding) => {
@@ -8770,6 +9157,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         selectedGroup={selectedDiagnosisGroups[0] || null}
                         onGroupChange={(group) => toggleDiagnosisGroupSelection(group)}
                         groupOptions={[...DIAGNOSIS_GROUP_OPTIONS, ...customDiagnosisGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                        mlSuggestions={diagnosisMlSuggestions}
                         diagnosisLoading={diagnosisLoading}
                         onEditItem={(index, newValue) => {
                           setSelectedDiagnosis(prev => prev.map((d, i) => {
@@ -8801,7 +9189,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             <span className="summary-accordion-title-accent" />
                             <div style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', flexShrink: 0 }}>
                               <DotLottieReact
-                                ref={summaryHeaderAnimationRef}
+                                dotLottieRefCallback={(instance) => {
+                                  summaryHeaderAnimationRef.current = instance;
+                                }}
                                 src="https://lottie.host/dc63f5f7-7709-4a67-bf8f-54eae78b8c51/OCgiVsrrGR.lottie"
                                 loop={false}
                                 autoplay={false}

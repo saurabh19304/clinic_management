@@ -80,6 +80,13 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
   onPastHistory, onDataChange, medicalHistorySaving,
 }, ref) => {
 
+  const doctorIdStr =
+    doctorId == null || doctorId === "" ? "" : String(doctorId);
+  const patientIdStr =
+    patientId == null || patientId === "" ? "" : String(patientId);
+  const appointmentIdStr =
+    appointmentId == null || appointmentId === "" ? "" : String(appointmentId);
+
   // Most-used items loaded from API
   const [mostUsedItems, setMostUsedItems]         = useState<any[]>([]);
   const [isLoadingMostUsed, setIsLoadingMostUsed] = useState(false);
@@ -105,14 +112,14 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
 
   // ── Load most-used + modal catalog options when section opens ────────────
   useEffect(() => {
-    if (!isOpen || !doctorId) return;
+    if (!isOpen || !doctorIdStr) return;
 
     const load = async () => {
       setIsLoadingMostUsed(true);
 
       // 1. Most-used chips (always from real API)
       try {
-        const res = await medicalHistoryService.getMostUsed(doctorId);
+        const res = await medicalHistoryService.getMostUsed(doctorIdStr);
         const items = res?.data?.items || res?.data?.most_used || res?.data || [];
         setMostUsedItems(Array.isArray(items) ? items : []);
       } catch (err) {
@@ -126,9 +133,9 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
       //    Try ML on-section-open API first (returns catalog_data with ML-ranked chips)
       //    Fallback → catalog API
       try {
-        const mlRes = await fetchMedicalHistoryOnSectionOpen(doctorId, {
-          patient_id:    patientId,
-          appointment_id: appointmentId || '',
+        const mlRes = await fetchMedicalHistoryOnSectionOpen(doctorIdStr, {
+          patient_id:    patientIdStr,
+          appointment_id: appointmentIdStr,
           session_context: {
             time_of_day:   new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening',
             day_of_week:   ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][new Date().getDay()],
@@ -146,7 +153,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
 
       // Fallback: load category list from catalog API
       try {
-        const catRes = await medicalHistoryService.getCategories(doctorId);
+        const catRes = await medicalHistoryService.getCategories(doctorIdStr);
         const cats = catRes?.data?.categories || catRes?.data || [];
         if (cats.length) {
           setModalCategories(transformToModalCategories(cats));
@@ -158,7 +165,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     };
 
     load();
-  }, [isOpen, doctorId, patientId, appointmentId]);
+  }, [isOpen, doctorIdStr, patientIdStr, appointmentIdStr]);
 
   // ── Close suggestions on outside click ────────────────────────────────────
   useEffect(() => {
@@ -172,16 +179,16 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
 
   // ── Trigger search ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (debouncedQuery.length >= 2 && doctorId) runSearch(debouncedQuery);
+    if (debouncedQuery.length >= 2 && doctorIdStr) runSearch(debouncedQuery);
     else setSearchResults([]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, doctorId]);
+  }, [debouncedQuery, doctorIdStr]);
 
   // ── Search API  POST /apiV1/medical-history/search/ ───────────────────────
   const runSearch = useCallback(async (query: string) => {
     try {
       setIsSearching(true);
-      const res = await medicalHistoryService.searchItems(doctorId, query);
+      const res = await medicalHistoryService.searchItems(doctorIdStr, query);
       const flat: any[] = [];
       if (res?.data?.results_by_category) {
         Object.entries(res.data.results_by_category).forEach(([cat, data]: [string, any]) => {
@@ -201,7 +208,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     } finally {
       setIsSearching(false);
     }
-  }, [doctorId]);
+  }, [doctorIdStr]);
 
   // ── Add item from search  POST /apiV1/medical-history/items/ ─────────────
   const handleSuggestionClick = useCallback(async (suggestion: any) => {
@@ -209,13 +216,13 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     setShowSuggestions(false);
     setActiveIndex(-1);
     try {
-      await medicalHistoryService.createItem(doctorId, { name: suggestion.label, category_id: suggestion.category_id || null });
+      await medicalHistoryService.createItem(doctorIdStr, { name: suggestion.label, category_id: suggestion.category_id || null });
       onSelectChip?.(suggestion);
       onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
     } catch (err) {
       console.error('Failed to add item:', err);
     }
-  }, [doctorId, onDataChange, onSelectChip]);
+  }, [doctorIdStr, onDataChange, onSelectChip]);
 
   // ── Remove chip  DELETE /apiV1/medical-history/items/{id}/ ───────────────
   const handleChipRemove = useCallback(async (item: any, source: 'mostUsed' | 'preview') => {
@@ -258,7 +265,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
         ? `${categoryLabelMap[categoryId] || data.label}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ''}`
         : (data.label || categoryLabelMap[categoryId] || 'Unknown'));
 
-      await medicalHistoryService.createItem(doctorId, {
+      await medicalHistoryService.createItem(doctorIdStr, {
         name:        displayLabel,
         category_id: categoryId,
         notes:       data.notes   || '',
@@ -273,7 +280,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     } finally {
       setModalCategory(null);
     }
-  }, [doctorId, onDataChange, onSelectChip]);
+  }, [doctorIdStr, onDataChange, onSelectChip]);
 
   // ── Keyboard nav ──────────────────────────────────────────────────────────
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -418,7 +425,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
         onSave={handleModalSave}
         onClose={() => setModalCategory(null)}
         onSearch={async (query: string) => {
-          const res = await medicalHistoryService.searchItems(doctorId, query);
+          const res = await medicalHistoryService.searchItems(doctorIdStr, query);
           return res?.data || {};
         }}
       />

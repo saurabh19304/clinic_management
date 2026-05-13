@@ -1,6 +1,6 @@
 // FindingsSection.tsx - Main Container Component
 import React, { useEffect, useCallback } from 'react';
-import { FindingsSectionProps, FindingsData, SelectedFinding, FindingItem } from './types';
+import { FindingsSectionProps, FindingsData, SelectedFinding, FindingItem, MLFindingSuggestion } from './types';
 import { useFindingsSection, useFindingsAutoSave } from './hooks';
 import { SystemCard } from './components/SystemCard';
 import { ExaminationFocus } from './components/ExaminationFocus';
@@ -69,6 +69,37 @@ export const FindingsSection: React.FC<FindingsSectionProps> = ({
     [setSelectedFindings]
   );
 
+  const handleMLSuggestionSelect = useCallback(
+    (suggestion: MLFindingSuggestion) => {
+      const suggestionLabel = suggestion.label.trim();
+      if (!suggestionLabel) return;
+
+      setSelectedFindings((prev) => {
+        const alreadySelected = prev.some(
+          (finding) => finding.label.trim().toLowerCase() === suggestionLabel.toLowerCase()
+        );
+
+        if (alreadySelected) {
+          return prev;
+        }
+
+        return [
+          ...prev,
+          {
+            id: suggestion.id,
+            label: suggestion.label,
+            system: suggestion.system || 'general',
+            is_abnormal: false,
+            severity: suggestion.confidence >= 0.8 ? 'moderate' : 'mild',
+            selected_at: new Date().toISOString(),
+            description: suggestion.reason,
+          },
+        ];
+      });
+    },
+    [setSelectedFindings]
+  );
+
   const handleDescriptionAdd = useCallback(
     (findingId: string, description: string) => {
       setSelectedFindings((prev) =>
@@ -125,6 +156,30 @@ export const FindingsSection: React.FC<FindingsSectionProps> = ({
           </div>
         ) : (
           <>
+            {/* ML Suggestions - Loaded on open */}
+            {mlSuggestions.length > 0 && (
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-semibold text-gray-700">AI Suggestions</h3>
+                  <span className="text-xs text-gray-500">Select a chip to add it to Findings</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {mlSuggestions.slice(0, 6).map((suggestion) => (
+                    <button
+                      key={suggestion.id}
+                      type="button"
+                      onClick={() => handleMLSuggestionSelect(suggestion)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-blue-200 bg-blue-50 text-sm text-blue-700 hover:bg-blue-100 hover:border-blue-300 transition-colors"
+                      title={suggestion.reason}
+                    >
+                      <span>{suggestion.label}</span>
+                      <span className="text-xs text-blue-500">{(suggestion.confidence * 100).toFixed(0)}%</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Examination Focus */}
             <ExaminationFocus focus={examinationFocus} />
 

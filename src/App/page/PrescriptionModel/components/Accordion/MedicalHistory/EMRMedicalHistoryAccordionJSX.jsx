@@ -201,13 +201,15 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   );
 });
 
+const idPropType = PropTypes.oneOfType([PropTypes.string, PropTypes.number]);
+
 EMRMedicalHistoryAccordionJSX.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
-  doctorId: PropTypes.string,
-  patientId: PropTypes.string,
-  appointmentId: PropTypes.string,
+  doctorId: idPropType,
+  patientId: idPropType,
+  appointmentId: idPropType,
   onSelectChip: PropTypes.func,
   onEditChip: PropTypes.func,
   onClearAll: PropTypes.func,

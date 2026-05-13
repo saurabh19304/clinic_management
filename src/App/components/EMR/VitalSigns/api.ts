@@ -6,7 +6,14 @@ import {
   SaveSectionStateRequest,
   CheckAbnormalityRequest,
   CheckAbnormalityResponse,
+  ContextualSuggestionsRequest,
+  ContextualSuggestionsResponse,
+  ValidateVitalSignsRequest,
+  ValidateVitalSignsResponse,
+  VitalSignsHistoryResponse,
+  VitalSignsCatalogResponse,
   VitalSignsConfig,
+  VitalSignsSettingsConfig,
 } from './types';
 
 const API_BASE_URL = '/apiV1';
@@ -77,6 +84,53 @@ export const checkAbnormalities = async (
   }
 };
 
+export const fetchVitalSignsContextualSuggestions = async (
+  doctorId: string,
+  data: ContextualSuggestionsRequest
+): Promise<ContextualSuggestionsResponse> => {
+  try {
+    const response = await api.post<ContextualSuggestionsResponse>(
+      `/vital-signs/${doctorId}/contextual-suggestions`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching vital signs contextual suggestions:', error);
+    throw error;
+  }
+};
+
+export const validateVitalSigns = async (
+  doctorId: string,
+  data: ValidateVitalSignsRequest
+): Promise<ValidateVitalSignsResponse> => {
+  try {
+    const response = await api.post<ValidateVitalSignsResponse>(
+      `/vital-signs/${doctorId}/validate`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error validating vital signs:', error);
+    throw error;
+  }
+};
+
+export const fetchVitalSignsHistory = async (
+  doctorId: string,
+  patientId: string | number
+): Promise<VitalSignsHistoryResponse> => {
+  try {
+    const response = await api.get<VitalSignsHistoryResponse>(
+      `/vital-signs/${doctorId}/history/${patientId}`
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching vital signs history:', error);
+    throw error;
+  }
+};
+
 export const fetchVitalSignsConfig = async (
   doctorId: string
 ): Promise<VitalSignsConfig> => {
@@ -91,10 +145,10 @@ export const fetchVitalSignsConfig = async (
 
 export const fetchVitalSignsCatalog = async (
   doctorId: string
-): Promise<any[]> => {
+): Promise<VitalSignsCatalogResponse> => {
   try {
-    const response = await api.get(`/vital-signs/${doctorId}/catalog`);
-    return response.data.data.vital_signs;
+    const response = await api.get<VitalSignsCatalogResponse>(`/vital-signs/${doctorId}/catalog`);
+    return response.data;
   } catch (error) {
     console.error('Error fetching vital signs catalog:', error);
     throw error;
@@ -103,7 +157,7 @@ export const fetchVitalSignsCatalog = async (
 
 export const saveVitalSignsConfig = async (
   doctorId: string,
-  config: Partial<VitalSignsConfig>
+  config: Partial<VitalSignsConfig> | VitalSignsSettingsConfig
 ): Promise<VitalSignsConfig> => {
   try {
     const response = await api.post(

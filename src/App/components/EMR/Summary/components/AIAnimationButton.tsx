@@ -27,7 +27,9 @@ export const AIAnimationButton: React.FC<AIAnimationButtonProps> = ({
     >
       <div style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px' }}>
         <DotLottieReact
-          ref={dotLottieRef}
+          dotLottieRefCallback={(instance) => {
+            dotLottieRef.current = instance;
+          }}
           src="https://lottie.host/dc63f5f7-7709-4a67-bf8f-54eae78b8c51/OCgiVsrrGR.lottie"
           loop={false}
           autoplay={false}

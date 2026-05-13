@@ -47,6 +47,25 @@ export interface MLDiagnosisSuggestion {
   suggested_tests: string[];
 }
 
+export interface ClinicalAlert {
+  type: 'warning' | 'info' | 'critical';
+  message: string;
+  urgency: 'low' | 'moderate' | 'high';
+}
+
+export interface ContextualDiagnosisSuggestion {
+  id: string;
+  label: string;
+  icd10_code?: string;
+  confidence: number;
+  evidence?: string[];
+  priority?: 'low' | 'medium' | 'high';
+  category?: string;
+  acuity?: 'acute' | 'chronic' | 'both';
+  reason?: string;
+  suggested_tests?: string[];
+}
+
 export interface DifferentialDiagnosis {
   rank: number;
   diagnosis: SelectedDiagnosis;
@@ -103,6 +122,112 @@ export interface OnSectionOpenResponse {
       commonly_used_diagnoses: string[];
       recent_diagnoses: string[];
     };
+  };
+}
+
+export interface DiagnosisContextualSuggestionsRequest {
+  findings?: any[];
+  complaints?: any[];
+  medical_history?: any[];
+  vital_signs?: Record<string, unknown>;
+  patient_context?: Record<string, unknown>;
+  previous_sections_data?: any;
+}
+
+export interface DiagnosisContextualSuggestionsResponse {
+  success: boolean;
+  data: {
+    suggested_diagnoses: ContextualDiagnosisSuggestion[];
+    differential_diagnoses?: Array<{
+      diagnosis: string;
+      probability?: string | number;
+      reason?: string;
+      recommended_tests?: string[];
+      supporting_evidence?: string[];
+      distinguishing_features?: string;
+      icd10_code?: string;
+      confidence?: number;
+    }>;
+    clinical_alerts?: ClinicalAlert[];
+  };
+}
+
+export interface DiagnosisIntelligentSearchRequest {
+  query: string;
+  context?: {
+    findings?: string[];
+    complaints?: string[];
+    medical_history?: string[];
+    patient_age?: number | null;
+    patient_gender?: string | null;
+    specialty?: string | null;
+  };
+  limit?: number;
+  include_evidence?: boolean;
+}
+
+export interface DiagnosisIntelligentSearchResponse {
+  success: boolean;
+  data: {
+    results: Array<{
+      id: string;
+      label: string;
+      icd10_code?: string;
+      category?: string;
+      relevance_score?: number;
+      context_boost?: number;
+      evidence_strength?: string;
+      matching_symptoms?: string[];
+      matching_findings?: string[];
+      epidemiology?: string;
+      red_flag?: boolean;
+    }>;
+    evidence_summary?: string[];
+    search_duration_ms?: number;
+  };
+}
+
+export interface DiagnosisDifferentialGeneratorRequest {
+  primary_complaints?: string[];
+  key_findings?: string[];
+  medical_history?: string[];
+  patient_context?: {
+    age?: number | null;
+    gender?: string | null;
+    risk_factors?: string[];
+  };
+}
+
+export interface DiagnosisDifferentialGeneratorResponse {
+  success: boolean;
+  data: {
+    primary_diagnosis?: {
+      diagnosis: string;
+      probability?: string;
+      confidence?: number;
+      supporting_evidence?: string[];
+      icd10_code?: string;
+    };
+    differential_diagnoses?: Array<{
+      diagnosis: string;
+      probability?: string;
+      confidence?: number;
+      supporting_evidence?: string[];
+      distinguishing_features?: string;
+      recommended_tests?: string[];
+      icd10_code?: string;
+    }>;
+    cannot_miss_diagnoses?: Array<{
+      diagnosis: string;
+      reason?: string;
+      key_differentiators?: string;
+      urgent_tests?: string[];
+    }>;
+    recommended_workup?: Array<{
+      test: string;
+      priority?: string;
+      purpose?: string;
+    }>;
   };
 }
 

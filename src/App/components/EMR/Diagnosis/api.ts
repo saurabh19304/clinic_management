@@ -1,6 +1,16 @@
 // Diagnosis API Integration
 import axios from 'axios';
-import { OnSectionOpenRequest, OnSectionOpenResponse, SaveSectionStateRequest } from './types';
+import {
+  DiagnosisContextualSuggestionsRequest,
+  DiagnosisContextualSuggestionsResponse,
+  DiagnosisDifferentialGeneratorRequest,
+  DiagnosisDifferentialGeneratorResponse,
+  DiagnosisIntelligentSearchRequest,
+  DiagnosisIntelligentSearchResponse,
+  OnSectionOpenRequest,
+  OnSectionOpenResponse,
+  SaveSectionStateRequest,
+} from './types';
 
 const API_BASE_URL = '/apiV1';
 
@@ -42,6 +52,54 @@ export const saveDiagnosisSectionState = async (
     return response.data;
   } catch (error) {
     console.error('Error saving diagnosis:', error);
+    throw error;
+  }
+};
+
+export const fetchDiagnosisContextualSuggestions = async (
+  doctorId: string,
+  data: DiagnosisContextualSuggestionsRequest
+): Promise<DiagnosisContextualSuggestionsResponse> => {
+  try {
+    const response = await api.post<DiagnosisContextualSuggestionsResponse>(
+      `/diagnosis/${doctorId}/contextual-suggestions`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching diagnosis contextual suggestions:', error);
+    throw error;
+  }
+};
+
+export const fetchDiagnosisIntelligentSearch = async (
+  doctorId: string,
+  data: DiagnosisIntelligentSearchRequest
+): Promise<DiagnosisIntelligentSearchResponse> => {
+  try {
+    const response = await api.post<DiagnosisIntelligentSearchResponse>(
+      `/diagnosis/${doctorId}/intelligent-search`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching diagnosis intelligent search:', error);
+    throw error;
+  }
+};
+
+export const fetchDiagnosisDifferentialGenerator = async (
+  doctorId: string,
+  data: DiagnosisDifferentialGeneratorRequest
+): Promise<DiagnosisDifferentialGeneratorResponse> => {
+  try {
+    const response = await api.post<DiagnosisDifferentialGeneratorResponse>(
+      `/diagnosis/${doctorId}/differential-generator`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching diagnosis differential generator:', error);
     throw error;
   }
 };

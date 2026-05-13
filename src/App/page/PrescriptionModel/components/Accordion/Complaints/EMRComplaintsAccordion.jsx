@@ -19,6 +19,8 @@ const EMRComplaintsAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
+  mlSuggestions,
+  patternAnalysis,
   searchValue,
   onSearchChange,
   onSearchSubmit,
@@ -186,6 +188,9 @@ const EMRComplaintsAccordion = forwardRef(({
     </div>
   ) : null;
 
+  const complaintSuggestions = Array.isArray(mlSuggestions) ? mlSuggestions : [];
+  const patternRecommendations = patternAnalysis?.recommendations || [];
+
   return (
     <EMRAccordion
       ref={ref}
@@ -211,6 +216,50 @@ const EMRComplaintsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="complaints-open-panel">
+        {complaintSuggestions.length > 0 && (
+          <div className="complaints-chips-container" style={{ marginBottom: 16 }}>
+            <div className="complaints-section-label">AI Suggestions</div>
+            <div className="complaints-chips-row">
+              {complaintSuggestions.slice(0, 8).map((suggestion, index) => (
+                <button
+                  key={suggestion.id || `${suggestion.label}-${index}`}
+                  className="complaints-chip"
+                  onClick={() => onComplaintToggle(suggestion.label)}
+                  type="button"
+                  title={suggestion.reason || ''}
+                >
+                  {suggestion.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {patternAnalysis && (
+          <div className="complaints-selected-section" style={{ marginBottom: 16 }}>
+            <div className="complaints-section-label">Pattern Analysis</div>
+            <div className="complaints-collapsed-content">
+              <div style={{ fontSize: 13, color: '#4b5563', marginBottom: 8 }}>
+                {patternAnalysis.primary_pattern || 'Clinical pattern detected'}
+                {typeof patternAnalysis.confidence === 'number' && (
+                  <span style={{ marginLeft: 8, color: '#2563eb' }}>
+                    {(patternAnalysis.confidence * 100).toFixed(0)}%
+                  </span>
+                )}
+              </div>
+              {patternRecommendations.length > 0 && (
+                <div className="complaints-chips-row">
+                  {patternRecommendations.slice(0, 4).map((item, index) => (
+                    <span key={`${item}-${index}`} className="complaints-collapsed-chip">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Selected Complaints Section */}
         {selectedComplaints?.length > 0 && (
           <div className="complaints-selected-section">
@@ -291,6 +340,8 @@ EMRComplaintsAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
+  mlSuggestions: PropTypes.array,
+  patternAnalysis: PropTypes.object,
   searchValue: PropTypes.string,
   selectedComplaints: PropTypes.array,
   onComplaintToggle: PropTypes.func,
@@ -314,8 +365,10 @@ EMRComplaintsAccordion.defaultProps = {
   selectedGroup: null,
   groupOptions: [],
   selectedComplaints: [],
+  mlSuggestions: [],
   complaintOptions: [], // Dynamic - loaded from backend
   searchOptions: [],
+  patternAnalysis: null,
 };
 
 export default EMRComplaintsAccordion;

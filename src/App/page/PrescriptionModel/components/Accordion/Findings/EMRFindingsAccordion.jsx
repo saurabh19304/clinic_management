@@ -19,6 +19,8 @@ const EMRFindingsAccordion = forwardRef(({
   isOpen,
   onToggle,
   onClose,
+  mlSuggestions,
+  examinationGuidance,
   searchValue,
   onSearchChange,
   onSearchSubmit,
@@ -187,6 +189,11 @@ const EMRFindingsAccordion = forwardRef(({
     </div>
   ) : null;
 
+  const findingSuggestions = Array.isArray(mlSuggestions) ? mlSuggestions : [];
+  const guidanceSystems = Array.isArray(examinationGuidance?.examination_plan)
+    ? examinationGuidance.examination_plan
+    : [];
+
   return (
     <EMRAccordion
       ref={ref}
@@ -212,6 +219,48 @@ const EMRFindingsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="findings-open-panel">
+        {findingSuggestions.length > 0 && (
+          <div className="findings-chips-container" style={{ marginBottom: 16 }}>
+            <div className="findings-section-label">AI Suggestions</div>
+            <div className="findings-chips-row">
+              {findingSuggestions.slice(0, 8).map((suggestion, index) => (
+                <button
+                  key={suggestion.id || `${suggestion.label}-${index}`}
+                  className="findings-chip"
+                  onClick={() => onFindingToggle(suggestion.label)}
+                  type="button"
+                  title={suggestion.reason || ''}
+                >
+                  {suggestion.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {guidanceSystems.length > 0 && (
+          <div className="findings-selected-section" style={{ marginBottom: 16 }}>
+            <div className="findings-section-label">Examination Guidance</div>
+            <div className="findings-chips-container">
+              {guidanceSystems.slice(0, 3).map((system, index) => (
+                <div key={`${system.system}-${index}`} style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#1f2937', marginBottom: 6 }}>
+                    {system.system}
+                    {system.priority ? <span style={{ marginLeft: 8, color: '#2563eb' }}>({system.priority})</span> : null}
+                  </div>
+                  <div className="findings-chips-row">
+                    {(system.examinations || []).slice(0, 4).map((exam, examIndex) => (
+                      <span key={`${exam.name}-${examIndex}`} className="findings-collapsed-chip" title={exam.technique || exam.expected_findings || ''}>
+                        {exam.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Selected Findings Section */}
         {selectedFindings?.length > 0 && (
           <div className="findings-selected-section">
@@ -294,6 +343,8 @@ EMRFindingsAccordion.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
+  mlSuggestions: PropTypes.array,
+  examinationGuidance: PropTypes.object,
   searchValue: PropTypes.string,
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
@@ -318,8 +369,10 @@ EMRFindingsAccordion.defaultProps = {
   selectedGroup: null,
   groupOptions: [],
   selectedFindings: [],
+  mlSuggestions: [],
   findingOptions: [],
   searchOptions: [],
+  examinationGuidance: null,
 };
 
 export default EMRFindingsAccordion;

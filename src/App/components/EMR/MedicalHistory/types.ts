@@ -90,9 +90,9 @@ export interface DoctorPreferences {
 
 // Component Props Interfaces
 export interface MedicalHistorySectionProps {
-  appointmentId: string;
-  patientId: string;
-  doctorId: string;
+  appointmentId: string | number;
+  patientId: string | number;
+  doctorId: string | number;
   isOpen: boolean;
   onClose: () => void;
   previousSectionsData?: {

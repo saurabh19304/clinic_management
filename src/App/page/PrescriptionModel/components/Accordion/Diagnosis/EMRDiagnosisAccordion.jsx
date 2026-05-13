@@ -33,6 +33,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   onGroupChange,
   groupOptions,
   diagnosisOptions,
+  mlSuggestions,
   onEditItem,
 }, ref) => {
   const searchRowRef = useRef(null);
@@ -119,6 +120,42 @@ const EMRDiagnosisAccordion = forwardRef(({
     >
       Clear all
     </Button>
+  ) : null;
+
+  const mlSuggestionChips = Array.isArray(mlSuggestions) && mlSuggestions.length > 0 ? (
+    <div className="diagnosis-ml-suggestions-container">
+      <div className="diagnosis-section-label">AI Suggestions</div>
+      <div className="diagnosis-chips-row">
+        {mlSuggestions.slice(0, 6).map((suggestion) => {
+          const label = suggestion?.label || suggestion?.name || suggestion?.symptomes || '';
+          if (!label) return null;
+
+          const normalizedSuggestion = typeof suggestion === 'string'
+            ? { symptomes: suggestion, name: suggestion, label: suggestion }
+            : {
+                ...suggestion,
+                symptomes: suggestion?.symptomes || suggestion?.name || suggestion?.label || label,
+                name: suggestion?.name || suggestion?.label || label,
+                label,
+              };
+
+          return (
+            <button
+              key={suggestion?.id || label}
+              className="diagnosis-chip diagnosis-chip--ml"
+              type="button"
+              title={suggestion?.reason || label}
+              onClick={() => onDiagnosisToggle?.(normalizedSuggestion)}
+            >
+              {label}
+              {suggestion?.confidence != null && (
+                <span className="ml-1 text-xs opacity-70">({Math.round(suggestion.confidence * 100)}%)</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   ) : null;
 
   const collapsedSummary = selectedDiagnosis?.length > 0 ? (
@@ -220,6 +257,8 @@ const EMRDiagnosisAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="diagnosis-open-panel">
+        {mlSuggestionChips}
+
         {/* Selected Diagnosis Section */}
         {selectedDiagnosis?.length > 0 && (
           <div className="diagnosis-selected-section">
@@ -322,6 +361,7 @@ EMRDiagnosisAccordion.propTypes = {
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   diagnosisOptions: PropTypes.array,
+  mlSuggestions: PropTypes.array,
   onEditItem: PropTypes.func,
 };
 
@@ -331,6 +371,7 @@ EMRDiagnosisAccordion.defaultProps = {
   groupOptions: [],
   selectedDiagnosis: [],
   diagnosisOptions: [],
+  mlSuggestions: [],
 };
 
 EMRDiagnosisAccordion.displayName = "EMRDiagnosisAccordion";
