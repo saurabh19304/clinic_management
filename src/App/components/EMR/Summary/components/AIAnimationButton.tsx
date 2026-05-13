@@ -1,42 +1,72 @@
-import React, { useRef } from 'react';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
+import React, { useEffect, useState } from 'react';
+import summaryFooterLogo from '../../../../assest/images/prescription/summary-footer-logo.svg';
 
 interface AIAnimationButtonProps {
   onClick?: () => void;
   className?: string;
+  /** Outlined circular chip matching Summary footer (Figma); default is simple bordered circle */
+  variant?: 'default' | 'prescriptionHeader';
 }
 
 export const AIAnimationButton: React.FC<AIAnimationButtonProps> = ({
   onClick,
   className = '',
+  variant = 'default',
 }) => {
-  const dotLottieRef = useRef<any>(null);
+  const useFooterStyleChip = variant === 'prescriptionHeader';
+  const [expanded, setExpanded] = useState(false);
+  const [dotPhase, setDotPhase] = useState(0);
+
+  useEffect(() => {
+    if (!expanded || !useFooterStyleChip) return;
+    const id = window.setInterval(() => {
+      setDotPhase((p) => (p + 1) % 4);
+    }, 450);
+    return () => window.clearInterval(id);
+  }, [expanded, useFooterStyleChip]);
 
   const handleClick = () => {
-    // Trigger Lottie animation when button is clicked
-    if (dotLottieRef.current) {
-      dotLottieRef.current.play();
+    if (useFooterStyleChip) {
+      setExpanded((prev) => !prev);
     }
     onClick?.();
   };
 
+  const collapsedHeader = useFooterStyleChip && !expanded;
+
   return (
     <button
+      type="button"
       onClick={handleClick}
-      className={`flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors ${className}`}
+      aria-expanded={useFooterStyleChip ? expanded : undefined}
+      aria-label={expanded ? 'AI Thinking' : 'Open AI thinking'}
+      className={`flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors ${className} ${
+        collapsedHeader ? 'summary-ai-thinking-btn--collapsed' : ''
+      }`}
     >
-      <div style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px' }}>
-        <DotLottieReact
-          dotLottieRefCallback={(instance) => {
-            dotLottieRef.current = instance;
-          }}
-          src="https://lottie.host/dc63f5f7-7709-4a67-bf8f-54eae78b8c51/OCgiVsrrGR.lottie"
-          loop={false}
-          autoplay={false}
-          style={{ width: "100%", height: "100%" }}
+      <span
+        className={
+          useFooterStyleChip
+            ? 'summary-ai-thinking-icon-chip'
+            : 'inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-white'
+        }
+        aria-hidden
+      >
+        <img
+          src={summaryFooterLogo}
+          alt=""
+          className={
+            useFooterStyleChip
+              ? 'summary-ai-thinking-icon-img'
+              : 'h-full w-full object-contain p-0.5'
+          }
         />
-      </div>
-      <span>AI Thinking</span>
+      </span>
+      {(!useFooterStyleChip || expanded) && (
+        <span className="summary-ai-thinking-label whitespace-nowrap">
+          AI Thinking{useFooterStyleChip && expanded ? '.'.repeat(dotPhase) : ''}
+        </span>
+      )}
     </button>
   );
 };

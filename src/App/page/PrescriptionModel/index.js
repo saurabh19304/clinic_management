@@ -74,7 +74,6 @@ import PrescriptionPreview from "./PrescriptionPreview/index";
 
 import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
 import ABHALogo from "../../assest/abhalogos/abha_logo.svg";
-import SummaryLogo from "../../assest/images/prescription/summary-logo.svg";
 import SummaryFooterLogo from "../../assest/images/prescription/summary-footer-logo.svg";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -101,7 +100,6 @@ import calculateAge from "../../utils/calculateAge";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import {
   fetchMedicineGroups as fetchMedicineGroupsApi,
   createMedicineGroup as createMedicineGroupApi,
@@ -793,7 +791,6 @@ function PrescriptionModel() {
   const findingsRef = useRef(null);
   const summaryRef = useRef(null);
   const summaryTextAreaRef = useRef(null);
-  const summaryHeaderAnimationRef = useRef(null);
 
   const medicineListRef = useRef(null);
   const medicineNotesRef = useRef(null);
@@ -9177,27 +9174,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                       onToggle={() => toggleSubSection('summary')}
                       header={
                         <div className="summary-accordion-header-shell w-100">
-                          <div 
+                          <div
                             className="summary-accordion-title-wrap"
-                            style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                            onClick={() => {
-                              if (summaryHeaderAnimationRef.current) {
-                                summaryHeaderAnimationRef.current.play();
-                              }
-                            }}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
                           >
                             <span className="summary-accordion-title-accent" />
-                            <div style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', flexShrink: 0 }}>
-                              <DotLottieReact
-                                dotLottieRefCallback={(instance) => {
-                                  summaryHeaderAnimationRef.current = instance;
-                                }}
-                                src="https://lottie.host/dc63f5f7-7709-4a67-bf8f-54eae78b8c51/OCgiVsrrGR.lottie"
-                                loop={false}
-                                autoplay={false}
-                                style={{ width: "100%", height: "100%" }}
-                              />
-                            </div>
                             <h5 className="summary-accordion-title">Summary</h5>
                           </div>
 
@@ -9208,7 +9189,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             {openSubSections.has("summary") ? (
                               <>
                                 <AIAnimationButton
-                                  className="summary-accordion-logo-btn"
+                                  variant="prescriptionHeader"
+                                  className="summary-accordion-ai-thinking-btn"
                                   onClick={() => {
                                     focusSummaryInput();
                                   }}
@@ -9257,7 +9239,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             className="summary-accordion-ai-hint"
                             onClick={focusSummaryInput}
                           >
-                            <span className="summary-accordion-ai-hint-text">Tap</span>
+                            <span className="summary-accordion-ai-hint-text">Tab</span>
                             <span className="summary-accordion-ai-hint-logo-wrap">
                               <img
                                 src={SummaryFooterLogo}
