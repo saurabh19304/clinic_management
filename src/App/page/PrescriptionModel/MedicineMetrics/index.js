@@ -57,6 +57,8 @@ function MedicineMetrics({
   durationTypes = [],
   defaultDuration = "days",
   instructionOptions = [],
+  visibleOptionalColumns = [],
+  tableMinWidth = 1243,
 }) {
   const dataValue = useData();
   const [routeText, setRouteText] = useState(false);
@@ -74,6 +76,9 @@ function MedicineMetrics({
   const durationRef = useRef(null);
   const durationTypeRef = useRef(null);
   const typeRef = useRef(null);
+  const medicineNameInputRef = useRef(null);
+
+  const [editingMedicineName, setEditingMedicineName] = useState(false);
 
   // Refs to track latest values for drug prediction useEffect
   const prescriptionRef = useRef(prescription);
@@ -226,6 +231,24 @@ function MedicineMetrics({
     }
     setPrescription(updatedPrescription);
   }, [prescription, setPrescription]);
+
+  const handleEditMedicineName = () => {
+    setEditingMedicineName(true);
+    setTimeout(() => {
+      if (medicineNameInputRef.current) {
+        medicineNameInputRef.current.focus();
+        medicineNameInputRef.current.select();
+      }
+    }, 100);
+  };
+
+  const handleMedicineNameChange = (value) => {
+    handlePropertyChange(index, 'drug_name', value);
+  };
+
+  const handleMedicineNameBlur = () => {
+    setEditingMedicineName(false);
+  };
 
   useEffect(() => {
     if (!medicine?.drug_name) return;
@@ -647,10 +670,59 @@ function MedicineMetrics({
   };
 
   const totalRows = 1 + (medicine.taperingSteps?.length || 0);
+  const gridTemplateColumns = [
+    "35px",
+    "112px",
+    "minmax(184px, 1.25fr)",
+    "minmax(220px, 1.5fr)",
+    "minmax(184px, 1.25fr)",
+    "minmax(184px, 1.25fr)",
+    "minmax(236px, 1.45fr)",
+    ...visibleOptionalColumns.map(() => "minmax(184px, 1.15fr)"),
+    "56px",
+  ].join(" ");
+
+  const renderOptionalCells = (record, isTaperStep = false) => {
+    return visibleOptionalColumns.map((col) => {
+      if (isTaperStep) {
+        return (
+          <div key={`${col.id}-placeholder-${record?.id || index}`} className="cell">
+            <span style={{ padding: "0 10px", color: "#94A3B8" }}>-</span>
+          </div>
+        );
+      }
+
+      if (col.id === "quantity") {
+        return (
+          <div key={col.id} className="cell">
+            <InputNumber
+              value={record?.quantity ?? null}
+              min={0}
+              variant="borderless"
+              style={{ width: "100%", padding: "0 10px" }}
+              onChange={(value) => handlePropertyChange(index, "quantity", value ?? "")}
+            />
+          </div>
+        );
+      }
+
+      return (
+        <div key={col.id} className="cell">
+          <Input
+            value={record?.[col.id] ?? ""}
+            variant="borderless"
+            style={{ width: "100%", padding: "0 10px" }}
+            onChange={(e) => handlePropertyChange(index, col.id, e.target.value)}
+          />
+        </div>
+      );
+    });
+  };
 
   return (
     <div
       className={`med-row${isDragOver ? ' med-row--drag-over' : ''}`}
+      style={{ gridTemplateColumns, minWidth: `${tableMinWidth}px` }}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
@@ -726,14 +798,31 @@ function MedicineMetrics({
         {medicine?.isTapering ? (
           <Tooltip title={medicine?.composition_name}>
             <div className="med-drug-badge-wrap med-drug-badge-wrap--taper">
-              <span className="med-drug-name med-drug-name--taper">{medicine?.drug_name}</span>
+              {editingMedicineName ? (
+                <Input
+                  ref={medicineNameInputRef}
+                  value={medicine?.drug_name || ''}
+                  onChange={(e) => handleMedicineNameChange(e.target.value)}
+                  onBlur={handleMedicineNameBlur}
+                  onPressEnter={handleMedicineNameBlur}
+                  style={{ 
+                    width: '200px', 
+                    height: '24px', 
+                    fontSize: '12px',
+                    padding: '0 4px',
+                    border: '1px solid #01549A',
+                    borderRadius: '2px'
+                  }}
+                />
+              ) : (
+                <span className="med-drug-name med-drug-name--taper">{medicine?.drug_name}</span>
+              )}
               <div className="med-drug-taper-actions">
                 <span
                   className="med-taper-pencil"
                   role="button"
                   tabIndex={0}
-                  onClick={focusOnMedicineSearch}
-                  title="Change drug"
+                  onClick={handleEditMedicineName}
                 >
                   <EditOutlined style={{ fontSize: 14, color: '#01549A' }} />
                 </span>
@@ -754,15 +843,32 @@ function MedicineMetrics({
             <div className="med-drug-badge-wrap">
               <span
                 className="med-drug-edit-icon"
-                onClick={focusOnMedicineSearch}
+                onClick={handleEditMedicineName}
                 role="button"
                 tabIndex={0}
-                title="Edit drug"
                 style={{ marginRight: '8px' }}
               >
                 <EditOutlined style={{ fontSize: 12, color: '#01549A' }} />
               </span>
-              <span className="med-drug-name">{medicine?.drug_name}</span>
+              {editingMedicineName ? (
+                <Input
+                  ref={medicineNameInputRef}
+                  value={medicine?.drug_name || ''}
+                  onChange={(e) => handleMedicineNameChange(e.target.value)}
+                  onBlur={handleMedicineNameBlur}
+                  onPressEnter={handleMedicineNameBlur}
+                  style={{ 
+                    width: '200px', 
+                    height: '24px', 
+                    fontSize: '12px',
+                    padding: '0 4px',
+                    border: '1px solid #01549A',
+                    borderRadius: '2px'
+                  }}
+                />
+              ) : (
+                <span className="med-drug-name">{medicine?.drug_name}</span>
+              )}
               <span
                 className="med-dose-badge"
                 onClick={() => handleToggleTapering(index)}
@@ -779,6 +885,7 @@ function MedicineMetrics({
       </div>
 
       {renderStepSelects(medicine, null)}
+      {renderOptionalCells(medicine)}
 
       <div className="cell cell-actions">
         <Button
@@ -795,6 +902,7 @@ function MedicineMetrics({
         <React.Fragment key={`taper-${index}-${stepIndex}`}>
           <span className="row-bullet row-drag-placeholder" />
           {renderStepSelects(step, stepIndex)}
+          {renderOptionalCells(step, true)}
           <div className="cell cell-actions">
             <Button
               type="text"

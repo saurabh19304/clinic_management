@@ -100,6 +100,19 @@ import { mapPatientPrefix, getFollowUpDisplayText } from "../../utils/constants"
 import calculateAge from "../../utils/calculateAge";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
+import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
+import {
+  fetchMedicineGroups as fetchMedicineGroupsApi,
+  createMedicineGroup as createMedicineGroupApi,
+  deleteMedicineGroup as deleteMedicineGroupApi,
+  getMedicineTypes as getMedicineTypesApi,
+  getDurationConfig as getDurationConfigApi,
+  getMedicineInstructions as getMedicineInstructionsApi,
+  getMedicineColumnConfig as getMedicineColumnConfigApi,
+  saveMedicineColumnConfig as saveMedicineColumnConfigApi,
+  searchMedicines as searchMedicinesApi,
+} from "../../components/EMR/Medicines/api";
 import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
@@ -128,13 +141,6 @@ import {
   logDiagnosisUsage,
   createDiagnosisGroup,
   deleteDiagnosisGroup,
-  getMedicineTypes,
-  getDurationConfig,
-  getMedicineInstructions,
-  getMedicineColumnConfig,
-  saveMedicineColumnConfig,
-  getDoctorMedicineSettings,
-  predictMedicineUsage,
   getInvestigationMasterCatalog,
   getInvestigationDefaults,
   getMostUsedInvestigations,
@@ -150,8 +156,6 @@ import {
   createAdviceGroup,
   deleteAdviceGroup,
   getMedicineGroups,
-  createMedicineGroup,
-  deleteMedicineGroup,
   searchDiagnoses,
   getFollowUpOptions,
   getClinicTimings,
@@ -184,9 +188,7 @@ import {
   EMRFindingsAccordion,
   EMRDiagnosisAccordion,
   EMRInvestigationAccordion,
-  EMRMedicalHistoryAccordion,
-  EMRMedicalHistoryAccordionNew,
-  EMRVitalSignsAccordionNew,
+  EMRMedicalHistoryAccordionJSX,
   EMRCreateGroupModal
 } from "./components/Accordion";
 import { generateId } from "../../component/ReportReader";
@@ -729,6 +731,7 @@ function PrescriptionModel() {
   const findingsRef = useRef(null);
   const summaryRef = useRef(null);
   const summaryTextAreaRef = useRef(null);
+  const summaryHeaderAnimationRef = useRef(null);
 
   const medicineListRef = useRef(null);
   const medicineNotesRef = useRef(null);
@@ -1245,7 +1248,7 @@ function PrescriptionModel() {
   // Fetch medicine types (backend-aligned approach)
   const fetchMedicineTypes = useCallback(async () => {
     try {
-      const typesData = await getMedicineTypes();
+      const typesData = await getMedicineTypesApi();
       
       if (typesData && typesData.success && typesData.data) {
         // Normalize to uppercase format for consistency with existing code
@@ -1263,7 +1266,7 @@ function PrescriptionModel() {
   // Fetch duration configuration (backend-aligned approach)
   const fetchDurationConfig = useCallback(async () => {
     try {
-      const durationData = await getDurationConfig();
+      const durationData = await getDurationConfigApi();
       
       if (durationData && durationData.success && durationData.data) {
         const durationTypes = durationData.data.duration_types.map(type => type.code || type.label || type.value || type);
@@ -1282,7 +1285,7 @@ function PrescriptionModel() {
   const fetchMedicineInstructions = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
-      const instructionsData = await getMedicineInstructions(selectedDoctor);
+      const instructionsData = await getMedicineInstructionsApi(selectedDoctor);
       
       if (instructionsData && instructionsData.success && instructionsData.data) {
         const masterInstructions = instructionsData.data.default_instructions || [];
@@ -1305,7 +1308,7 @@ function PrescriptionModel() {
   const fetchMedicineColumnConfig = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
-      const columnConfigData = await getMedicineColumnConfig(selectedDoctor);
+      const columnConfigData = await getMedicineColumnConfigApi(selectedDoctor);
       
       if (columnConfigData && columnConfigData.success && columnConfigData.data) {
         // Ensure required property is set for required columns
@@ -1333,11 +1336,11 @@ function PrescriptionModel() {
         { id: "duration", label: "Duration", visible: true, sequence: 5, required: true, editable: false },
         
         // Configurable columns (can be toggled in medicine column configuration)
-        { id: "route_of_administration", label: "Route of Administration", visible: false, sequence: 6, required: false, editable: true },
-        { id: "start_date", label: "Start Date", visible: false, sequence: 7, required: false, editable: true },
-        { id: "end_date", label: "End Date", visible: false, sequence: 8, required: false, editable: true },
-        { id: "quantity", label: "Quantity", visible: false, sequence: 9, required: false, editable: true },
-        { id: "refills", label: "Refills", visible: false, sequence: 10, required: false, editable: true }
+        { id: "date_range", label: "Date Range", visible: false, sequence: 6, required: false, editable: true },
+        { id: "unit", label: "Unit", visible: false, sequence: 7, required: false, editable: true },
+        { id: "quantity", label: "Quantity", visible: false, sequence: 8, required: false, editable: true },
+        { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9, required: false, editable: true },
+        { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10, required: false, editable: true }
       ];
       setMedicineColumns(defaultColumns);
       return defaultColumns;
@@ -1412,7 +1415,15 @@ function PrescriptionModel() {
   const fetchMedicineGroups = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
-      const groups = await getMedicineGroups(selectedDoctor);
+      let groups = [];
+
+      try {
+        groups = await fetchMedicineGroupsApi(selectedDoctor);
+      } catch (tsError) {
+        console.warn("TSX medicine groups API failed, falling back to legacy API:", tsError);
+        groups = await getMedicineGroups(selectedDoctor);
+      }
+
       if (groups && groups.length > 0) {
         setMedicineGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
@@ -1734,6 +1745,8 @@ useEffect(() => {
     activity_level: "",
     notes: "",
   });
+
+  const [vitalSignsMlRecommendations, setVitalSignsMlRecommendations] = useState([]);
 
   const [, setTemplateSelected] = useState(false);
   const [medicalHistoryInput, setMedicalHistoryInput] = useState("");
@@ -2076,6 +2089,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   const [medicineSettingsModalOpen, setMedicineSettingsModalOpen] = useState(false);
   const [medicineColumns, setMedicineColumns] = useState([]);
   const [medicineSettingsDraftColumns, setMedicineSettingsDraftColumns] = useState([]);
+  const visibleOptionalMedicineColumns = (medicineColumns || [])
+    .filter((col) => !col.required && col.visible)
+    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+  const medicineTableMinWidth = 1243 + (visibleOptionalMedicineColumns.length * 184);
   const [investigationSettingsDrawerOpen, setInvestigationSettingsDrawerOpen] = useState(false);
   const [investigationDateRangeVisible, setInvestigationDateRangeVisible] = useState(true);
   const [investigationSettingsDraft, setInvestigationSettingsDraft] = useState({
@@ -2476,9 +2493,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
 
     try {
-      await axios.post(`/apiV1/medicine-column-config/${selectedDoctor}/`, {
-        columns: colsWithSequence
-      });
+      await saveMedicineColumnConfigApi(selectedDoctor, colsWithSequence);
       message.success("Medicine column settings saved successfully");
     } catch (error) {
       console.warn("Failed to save medicine column settings:", error);
@@ -2618,7 +2633,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         } else if (section === "Advice") {
           return createAdviceGroup(selectedDoctor, newGroup);
         } else if (section === "Medicines") {
-          return createMedicineGroup(selectedDoctor, newGroup);
+          return createMedicineGroupApi(selectedDoctor, newGroup);
         } else if (section === "Diagnostic Tests") {
           return Promise.resolve();
         }
@@ -2691,7 +2706,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     } else if (section === "Medicines") {
       const groupToDelete = medicineGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customMedicineGroups.find(g => g.name === groupName);
-      deleteFromBackend(groupToDelete, deleteMedicineGroup);
+      deleteFromBackend(groupToDelete, deleteMedicineGroupApi);
       setCustomMedicineGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedMedicineGroup(prev => prev.filter(g => g !== groupName));
     }
@@ -4114,20 +4129,35 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     if (sectionName === 'medical-history') {
       const hasDataToSave = selectedMedicalHistoryMostUsed.length > 0 || selectedMedicalHistoryGroups.length > 0;
 
+      // Save to DB only when medical history has data.
       if (hasDataToSave) {
+        // Force immediate save on close (bypass debounce) so DB stays in sync.
+        if (debouncedSaveRef.current) {
+          clearTimeout(debouncedSaveRef.current);
+          debouncedSaveRef.current = null;
+        }
+
         try {
-          await saveMedicalHistory();
-
-          setTimeout(() => {
-            toggleSubSection('vital-signs');
-            vitalSignsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 100);
+          await saveMedicalHistory({ force: true, silent: true });
         } catch (error) {
-
-          return;
+          message.error("Could not save Medical History. Please try again.");
         }
       }
 
+      // Close Medical History and open Vital Signs explicitly.
+      setOpenSubSections((prev) => {
+        const next = new Set(prev);
+        next.delete('medical-history');
+        next.add('vital-signs');
+        return next;
+      });
+
+      if (navigationTimeoutRef.current) clearTimeout(navigationTimeoutRef.current);
+      navigationTimeoutRef.current = setTimeout(() => {
+        vitalSignsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+
+      return;
     }
 
 
@@ -4228,6 +4258,44 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setSelectedMedicalHistoryMostUsed((prev) =>
       prev.includes(item) ? prev.filter((v) => v !== item) : [...prev, item]
     );
+  };
+
+  const _addMedicalHistorySelected = (item) => {
+    setSelectedMedicalHistoryMostUsed((prev) => {
+      const label = typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item;
+      const exists = prev.some((v) => {
+        const vLabel = typeof v === 'object' && v !== null ? (v.label || v.name || v.id) : v;
+        return vLabel === label;
+      });
+      if (exists) return prev;
+      return [...prev, item];
+    });
+    setSavedMedicalHistoryMostUsed((prev) => {
+      const label = typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item;
+      const exists = prev.some((v) => {
+        const vLabel = typeof v === 'object' && v !== null ? (v.label || v.name || v.id) : v;
+        return vLabel === label;
+      });
+      if (exists) return prev;
+      return [...prev, item];
+    });
+  };
+
+  const _editMedicalHistorySelected = (index, newValue) => {
+    setSelectedMedicalHistoryMostUsed((prev) => {
+      const next = [...prev];
+      if (index >= 0 && index < next.length) {
+        next[index] = newValue;
+      }
+      return next;
+    });
+    setSavedMedicalHistoryMostUsed((prev) => {
+      const next = [...prev];
+      if (index >= 0 && index < next.length) {
+        next[index] = newValue;
+      }
+      return next;
+    });
   };
 
   const _toggleMedicalHistoryGroup = (item) => {
@@ -6891,7 +6959,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         params: { patient: patient.id, ordering: '-created_at' },
       });
       const records = (res?.data || []).map((record) => {
-        const meds = record?.prescription?.prescription || record?.prescription ?? [];
+        const meds = (record?.prescription?.prescription || record?.prescription) ?? [];
         return {
           date: moment(record?.created_at).format('D MMMM YYYY'),
           rawDate: record?.created_at,
@@ -7913,22 +7981,46 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         return;
       }
 
-      const params = {
-        doctor_id: doctorId,
-      };
-      if (searchTerm?.length) {
-        params["search"] = searchTerm;
+      let normalizedResults = [];
+
+      try {
+        const results = await searchMedicinesApi(doctorId, searchTerm);
+
+        if (results && Array.isArray(results)) {
+          normalizedResults = results.map((medicine) => ({
+            ...medicine,
+            product_name: medicine.product_name || medicine.label || "",
+            composition_name: medicine.composition_name || medicine.generic_name || "",
+            drug_form: medicine.drug_form || medicine.dosage_form || medicine.category || "",
+          }));
+        }
+      } catch (tsxError) {
+        console.warn("TSX medicine search API failed, falling back to legacy API:", tsxError);
       }
 
-      const response = await axios.get(`/apiV1/medicine-catlog/`, { params });
-
-      if (response.data && Array.isArray(response.data)) {
-        setMedicineSearchResults(response.data);
-        if (process.env.NODE_ENV === 'development') {
-          console.log('Medicine search results:', response.data);
+      if (normalizedResults.length === 0) {
+        const params = {
+          doctor_id: doctorId,
+        };
+        if (searchTerm?.length) {
+          params["search"] = searchTerm;
         }
-      } else {
-        setMedicineSearchResults([]);
+
+        const response = await axios.get(`/apiV1/medicine-catlog/`, { params });
+
+        if (response.data && Array.isArray(response.data)) {
+          normalizedResults = response.data.map((medicine) => ({
+            ...medicine,
+            product_name: medicine.product_name || medicine.label || "",
+            composition_name: medicine.composition_name || medicine.generic_name || "",
+            drug_form: medicine.drug_form || medicine.dosage_form || medicine.category || "",
+          }));
+        }
+      }
+
+      setMedicineSearchResults(normalizedResults);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Medicine search results:', normalizedResults);
       }
     } catch (error) {
       console.error("Error searching medicines:", error);
@@ -8261,9 +8353,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                     </div>
                   </div>
                   {/* Accordions — full width, no connector line */}
-                  <div id="clinic-notes" ref={clinicNotesRef} className="section-container" style={{ marginTop: 0 }}>
+                  <div id="clinic-notes" ref={clinicNotesRef} className="section-container" style={{ marginTop: 0, display: 'flex', flexDirection: 'column' }}>
                     {getEmrSetting('history', 'show') && (
-                      <EMRMedicalHistoryAccordionNew
+                      <EMRMedicalHistoryAccordionJSX
                         ref={medicalHistoryRef}
                         isOpen={openSubSections.has("medical-history")}
                         onToggle={() => toggleSubSection('medical-history')}
@@ -8274,6 +8366,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         patientId={patient?.id}
                         appointmentId={patient?.appointment_id}
                         previewItems={selectedMedicalHistoryMostUsed}
+                        onSelectChip={_addMedicalHistorySelected}
+                        onEditChip={_editMedicalHistorySelected}
                         onRemoveChip={async (chip) => {
                           const chipLabel = typeof chip === 'object' && chip !== null ? chip.label : chip;
                           const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
@@ -8288,273 +8382,98 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           setSavedMedicalHistoryMostUsed([]);
                           message.success("Medical History cleared");
                         }}
+                        onPastHistory={() => {
+                          // Auto-select from past medical history
+                          autoSelectFromHistory('medical-history');
+                        }}
                         medicalHistorySaving={medicalHistorySaving}
-                      >
-                        <div className="medical-history-open-panel">
-                          <div className="medical-history-open-panel-main">
-                            <EMRAccordionChipGroup
-                              title="Most used"
-                              variant="most-used"
-                              items={selectedMedicalHistoryMostUsed.map(item => {
-                                const isObject = typeof item === 'object' && item !== null;
-                                const id = isObject ? (item.id || item.name || JSON.stringify(item)) : item;
-                                const label = isObject ? (item.name || item.label || item.id || JSON.stringify(item)) : item;
-                                return { id, label };
-                              })}
-                              selectedItems={selectedMedicalHistoryMostUsed}
-                              getKey={(item) => typeof item === 'object' && item !== null ? (item.id || item.label || item.name) : item}
-                              getLabel={(item) => typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item}
-                              loading={medicalHistoryConfigLoading}
-                              onClick={async (item) => {
-                                const chipLabel = item.label || item;
-
-                                const newMostUsed = selectedMedicalHistoryMostUsed.filter(i => {
-                                  const iLabel = typeof i === 'object' ? i.label : i;
-                                  return iLabel !== chipLabel;
-                                });
-                                setSelectedMedicalHistoryMostUsed(newMostUsed);
-                                setSavedMedicalHistoryMostUsed(newMostUsed);
-
-
-                                try {
-                                  const formattedMostUsed = newMostUsed.map(item => {
-                                    if (typeof item === 'object' && item !== null) {
-                                      return {
-                                        id: item.id || `custom_${Date.now()}`,
-                                        label: item.label || 'Unknown',
-                                        category_id: item.category_id || null
-                                      };
-                                    }
-                                    return {
-                                      id: `custom_${Date.now()}`,
-                                      label: item,
-                                      category_id: null
-                                    };
-                                  });
-
-                                  const formattedGroups = selectedMedicalHistoryGroups.map(group => {
-                                    if (typeof group === 'object' && group !== null) {
-                                      return {
-                                        category_id: group.category_id || group.id || group,
-                                        is_active: group.is_active !== undefined ? group.is_active : true
-                                      };
-                                    }
-                                    return { category_id: group, is_active: true };
-                                  });
-
-                                  const payload = {
-                                    most_used: formattedMostUsed,
-                                    groups: formattedGroups,
-                                    timestamp: new Date().toISOString()
-                                  };
-                                  await axios.post(`/apiV1/medical-history-config/${selectedDoctor}/`, payload);
-                                  prevMedicalHistoryMostUsedRef.current = [...newMostUsed];
-                                  message.success(`Removed "${chipLabel}"`);
-                                } catch (error) {
-                                  console.error("Failed to save after chip removal:", error);
-                                  message.error("Failed to save changes. Please try again.");
-                                }
-                              }}
-                            />
-                          </div>
-
-                          <AddNewQuestionModal
-                            open={showAddQuestionModal}
-                            onClose={() => {
-                              setShowAddQuestionModal(false);
-                              setAddQuestionChipLabel("");
-                            }}
-                            categories={categories.length > 0 ? categories : []}
-                            loading={catalogLoading}
-                            onSearch={searchMedicalHistoryGlobal}
-                            onSubmit={(payload) => {
-                              console.log("Modal submitted with payload:", payload);
-                              console.log("addQuestionInitialCategory:", addQuestionInitialCategory);
-
-
-                              // - Most categories: { selectedItems: [...] }
-                              // - Surgical History: { surgicalAnswer: "Yes"/"No"/"Don't know" }
-                              let rawItems = payload?.selectedItems;
-
-
-                              if (!rawItems && payload?.surgicalAnswer) {
-                                rawItems = [payload.surgicalAnswer];
-                              }
-
-
-                              if (!rawItems) {
-                                rawItems = payload;
-                              }
-
-
-                              const categoryDisplayName = payload?.categoryLabel || addQuestionInitialCategory;
-
-
-                              const itemsArray = Array.isArray(rawItems) ? rawItems :
-                                rawItems ? [rawItems] : [];
-
-                              if (itemsArray.length > 0) {
-                                setSelectedMedicalHistoryMostUsed(prev => {
-
-                                  const formattedItems = itemsArray.map(item => {
-                                    const itemStr = typeof item === 'string' ? item :
-                                      item?.label || item?.name || String(item);
-
-                                    const normalizedStr = itemStr?.toLowerCase().replace(/[_']/g, '');
-                                    if (['yes', 'no', 'dontknow'].includes(normalizedStr)) {
-
-                                      const displayMap = {
-                                        'yes': 'Yes',
-                                        'no': 'No',
-                                        'dontknow': "Don't know"
-                                      };
-                                      const displayStr = displayMap[normalizedStr];
-                                      const formatted = `${categoryDisplayName}(${displayStr})`;
-                                      console.log("Formatted item:", formatted);
-                                      return formatted;
-                                    }
-                                    return itemStr;
-                                  });
-
-
-                                  const isCategoryWithAnswer = formattedItems.some(item => {
-                                    const match = item.match(/^(.+)\((Yes|No|Don't know)\)$/);
-                                    return match !== null;
-                                  });
-
-                                  let updatedPrev = prev;
-                                  if (isCategoryWithAnswer) {
-
-                                    const newItemCategory = formattedItems[0].replace(/\s*\([^)]+\)$/, '');
-
-                                    updatedPrev = prev.filter(item => {
-                                      const str = typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item;
-                                      return !(typeof str === 'string' && str.startsWith(newItemCategory + '('));
-                                    });
-                                  }
-
-                                  const updatedPrevStrings = updatedPrev.map(i => typeof i === 'object' && i !== null ? (i.label || i.name || i.id) : i);
-                                  const newItems = formattedItems.filter(item => !updatedPrevStrings.includes(item));
-                                  console.log("Adding new formatted items to Most Used:", newItems);
-                                  message.success(`${newItems.length > 0 ? 'Updated' : 'Added'} ${formattedItems[0]}`);
-                                  
-                                  const finalItems = [...updatedPrev, ...newItems];
-                                  setSavedMedicalHistoryMostUsed(finalItems);
-                                  return finalItems;
-                                });
-                              }
-                              setShowAddQuestionModal(false);
-                              setAddQuestionChipLabel("");
-                            }}
-                            initialCategory={addQuestionInitialCategory}
-                            chipLabel={addQuestionChipLabel}
-                          />
-
-                          <MedicalHistoryT2DMModal
-                            open={t2dmModalOpen}
-                            onClose={() => setT2dmModalOpen(false)}
-                            initialValues={medicalHistoryT2dmDetail}
-                            onSave={handleT2dmModalSave}
-                            onDelete={handleT2dmModalDelete}
-                          />
-
-                          <MedicalHistoryAllergicInformationModal
-                            open={allergicInformationModalOpen}
-                            onClose={() => setAllergicInformationModalOpen(false)}
-                            initialValues={medicalHistoryAllergicInformationDetail}
-                            onSave={handleAllergicInformationModalSave}
-                            onDelete={handleAllergicInformationModalDelete}
-                          />
-
-                          <MedicalHistoryHypertensionModal
-                            open={hypertensionModalOpen}
-                            onClose={() => setHypertensionModalOpen(false)}
-                            initialValues={medicalHistoryHypertensionDetail}
-                            onSave={handleHypertensionModalSave}
-                            onDelete={handleHypertensionModalDelete}
-                          />
-
-                          <MedicalHistoryDrinkingWaterModal
-                            open={drinkingWaterModalOpen}
-                            onClose={() => setDrinkingWaterModalOpen(false)}
-                            initialValues={medicalHistoryDrinkingWaterDetail}
-                            onSave={handleDrinkingWaterModalSave}
-                            onDelete={handleDrinkingWaterModalDelete}
-                          />
-
-                          <MedicalHistoryDiabetesMellitusModal
-                            open={diabetesMellitusModalOpen}
-                            onClose={() => setDiabetesMellitusModalOpen(false)}
-                            initialValues={medicalHistoryDiabetesMellitusDetail}
-                            onSave={handleDiabetesMellitusModalSave}
-                            onDelete={handleDiabetesMellitusModalDelete}
-                          />
-
-                          <MedicalHistoryStomachPainModal
-                            open={stomachPainModalOpen}
-                            onClose={() => setStomachPainModalOpen(false)}
-                            initialValues={medicalHistoryStomachPainDetail}
-                            onSave={handleStomachPainModalSave}
-                            onDelete={handleStomachPainModalDelete}
-                          />
-                        </div>
-                      </EMRMedicalHistoryAccordionNew>
+                      />
                     )}
 
                     {getEmrSetting('vitals', 'show') && (
-                      <EMRVitalSignsAccordionNew
+                      <EMRAccordion
                         ref={vitalSignsRef}
+                        sectionId="vital-signs"
+                        variant="vital-signs"
                         isOpen={openSubSections.has("vital-signs")}
                         onToggle={() => toggleSubSection("vital-signs")}
-                        onClose={(e) => {
-                          closeSubSection(e, 'vital-signs');
-                        }}
-                        onSettingsClick={openVitalSettingsModal}
-                        onClearAll={() => {
-                          setVitalSign({
-                            weight: "",
-                            weight_unit: "",
-                            high_bp: "",
-                            low_bp: "",
-                            temperature: "",
-                            temperature_unit: "",
-                            pulse: "",
-                            respiratory_rate: "",
-                            height: "",
-                            height_unit: "",
-                            menstrual: "",
-                            glucose_level: "",
-                            blood_group: "",
-                            referred_by: "",
-                            medical_history: "",
-                            allergy: "",
-                            spo2: "",
-                            bp_unit: "",
-                            bp_position: "",
-                            head_circumference: "",
-                            waist: "",
-                            hip: "",
-                            head_circumference_unit: "",
-                            waist_unit: "",
-                            hip_unit: "",
-                            bmi: "",
-                            bsa: "",
-                            waist_hip: "",
-                            quicki: "",
-                            child: "",
-                            meld: "",
-                            egfr: "",
-                            lmp: null,
-                            edo: null,
-                            medical_history_hindi: "",
-                            clinical_examination: "",
-                            diet_preferences: "",
-                            activity_level: "",
-                            notes: "",
-                          });
-                          vitalsForm?.resetFields();
-                        }}
-                        hasData={!!(vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position)}
+                        header={
+                          <EMRAccordionHeader
+                            title="Vitals Signs"
+                            icon={<i className="fas fa-heartbeat"></i>}
+                            isOpen={openSubSections.has("vital-signs")}
+                            onClose={(e) => {
+                              closeSubSection(e, 'vital-signs');
+                            }}
+                            actions={
+                              <Button
+                                type="default"
+                                className="vital-signs-settings-btn"
+                                shape="circle"
+                                icon={<SettingOutlined />}
+                                onClick={openVitalSettingsModal}
+                                aria-label="Vitals settings"
+                              />
+                            }
+                            collapsedActions={
+                              (vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position) ? (
+                                <Button
+                                  className="medical-history-action-btn"
+                                  icon={<i className="fas fa-eraser" />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setVitalSign({
+                                      weight: "",
+                                      weight_unit: "",
+                                      high_bp: "",
+                                      low_bp: "",
+                                      temperature: "",
+                                      temperature_unit: "",
+                                      pulse: "",
+                                      respiratory_rate: "",
+                                      height: "",
+                                      height_unit: "",
+                                      menstrual: "",
+                                      glucose_level: "",
+                                      blood_group: "",
+                                      referred_by: "",
+                                      medical_history: "",
+                                      allergy: "",
+                                      spo2: "",
+                                      bp_unit: "",
+                                      bp_position: "",
+                                      head_circumference: "",
+                                      waist: "",
+                                      hip: "",
+                                      head_circumference_unit: "",
+                                      waist_unit: "",
+                                      hip_unit: "",
+                                      bmi: "",
+                                      bsa: "",
+                                      waist_hip: "",
+                                      quicki: "",
+                                      child: "",
+                                      meld: "",
+                                      egfr: "",
+                                      lmp: null,
+                                      edo: null,
+                                      medical_history_hindi: "",
+                                      clinical_examination: "",
+                                      diet_preferences: "",
+                                      activity_level: "",
+                                      notes: "",
+                                    });
+                                    vitalsForm?.resetFields();
+                                  }}
+                                >
+                                  Clear all
+                                </Button>
+                              ) : null
+                            }
+                            ariaLabel="Close vitals section"
+                            isEmpty={!(vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position)}
+                          />
+                        }
                         collapsedContent={
                           (() => {
 
@@ -8679,6 +8598,25 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     </span>
                                   ))}
                                 </div>
+                                {vitalSignsMlRecommendations && vitalSignsMlRecommendations.length > 0 && (
+                                  <div className="vs-ml-suggestions" style={{ marginTop: 8 }}>
+                                    {vitalSignsMlRecommendations.slice(0, 3).map((rec, idx) => (
+                                      <button
+                                        key={idx}
+                                        type="button"
+                                        className="vs-chip vs-ml-chip"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setVitalSign(prev => ({ ...prev, [rec.vital_sign_id]: rec.recommended_value }));
+                                          message.success(`Applied suggestion: ${rec.vital_sign_label || rec.vital_sign_id}`);
+                                        }}
+                                      >
+                                        <span className="vs-chip-label">AI {rec.vital_sign_label || rec.vital_sign_id}</span>
+                                        <span className="vs-chip-value">{rec.recommended_value}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             );
                           })()
@@ -8692,8 +8630,12 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           loading={vitalsLoading}
                           error={vitalsError}
                           onRetry={() => fetchPatientVitals()}
+                          doctorId={selectedDoctor}
+                          patientId={patient?.id}
+                          appointmentId={patient?.appointment_id}
+                          onMlRecommendationsChange={setVitalSignsMlRecommendations}
                         />
-                      </EMRVitalSignsAccordionNew>
+                      </EMRAccordion>
                     )}
 
                     {getEmrSetting('symptoms', 'show') && (
@@ -8847,8 +8789,25 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                       onToggle={() => toggleSubSection('summary')}
                       header={
                         <div className="summary-accordion-header-shell w-100">
-                          <div className="summary-accordion-title-wrap">
+                          <div 
+                            className="summary-accordion-title-wrap"
+                            style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                            onClick={() => {
+                              if (summaryHeaderAnimationRef.current) {
+                                summaryHeaderAnimationRef.current.play();
+                              }
+                            }}
+                          >
                             <span className="summary-accordion-title-accent" />
+                            <div style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', flexShrink: 0 }}>
+                              <DotLottieReact
+                                ref={summaryHeaderAnimationRef}
+                                src="https://lottie.host/dc63f5f7-7709-4a67-bf8f-54eae78b8c51/OCgiVsrrGR.lottie"
+                                loop={false}
+                                autoplay={false}
+                                style={{ width: "100%", height: "100%" }}
+                              />
+                            </div>
                             <h5 className="summary-accordion-title">Summary</h5>
                           </div>
 
@@ -8858,18 +8817,12 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           >
                             {openSubSections.has("summary") ? (
                               <>
-                                <button
-                                  type="button"
+                                <AIAnimationButton
                                   className="summary-accordion-logo-btn"
-                                  aria-label="Focus summary input"
-                                  onClick={focusSummaryInput}
-                                >
-                                  <img
-                                    src={SummaryLogo}
-                                    alt="Summary logo"
-                                    className="summary-accordion-logo-icon"
-                                  />
-                                </button>
+                                  onClick={() => {
+                                    focusSummaryInput();
+                                  }}
+                                />
 
                                 <button
                                   type="button"
@@ -9114,8 +9067,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   setRefreshMedicineCounter
                                 }
                                 onAddMedicine={openMedicineSettingsModal}
+                                visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                tableMinWidth={medicineTableMinWidth}
                               />
-                              <div className="med-table">
+                              <div className="med-table" style={{ minWidth: `${medicineTableMinWidth}px` }}>
                                 {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
                                   <MedicineMetrics
                                     setPrescription={setPrescription}
@@ -9135,6 +9090,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     durationTypes={durationTypes}
                                     defaultDuration={defaultDuration}
                                     instructionOptions={instructionOptions}
+                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                    tableMinWidth={medicineTableMinWidth}
                                   />
                                 ))}
                               </div>

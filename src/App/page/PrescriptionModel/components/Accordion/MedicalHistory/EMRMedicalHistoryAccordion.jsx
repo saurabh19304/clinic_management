@@ -72,21 +72,34 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   useEffect(() => {
     if (debouncedSearchValue && debouncedSearchValue.length >= 1 && onGlobalSearch) {
       onGlobalSearch(debouncedSearchValue).then(results => {
+        console.log('Search Results Received:', results);
+        
         // Flatten results from all categories
         const flattened = [];
         if (results?.results_by_category) {
+          console.log('Processing results_by_category:', results.results_by_category);
           Object.entries(results.results_by_category).forEach(([category, data]) => {
-            if (data?.results && Array.isArray(data.results)) {
-              data.results.forEach(item => {
-                flattened.push({
+            console.log(`Processing category: ${category}`, data);
+            // Handle both direct arrays and nested results structure
+            const itemsArray = Array.isArray(data) ? data : (data?.results || []);
+            if (itemsArray.length > 0) {
+              itemsArray.forEach(item => {
+                const flattenedItem = {
                   ...item,
                   category_name: category,
-                  category_display: formatCategoryName(category)
-                });
+                  category_display: formatCategoryName(category),
+                  label: item.name || item.label || item.text || item.id,
+                  id: item.id || item._id || item.name
+                };
+                console.log('Flattened item:', flattenedItem);
+                console.log('Item has label:', !!flattenedItem.label);
+                console.log('Item label value:', flattenedItem.label);
+                flattened.push(flattenedItem);
               });
             }
           });
         }
+        console.log('Final flattened results:', flattened);
         setSearchResults(flattened.slice(0, 10));
       }).catch(err => {
         console.log('[Medical History] Global search API failed, using local fallback:', err.message);
@@ -99,10 +112,14 @@ const EMRMedicalHistoryAccordion = forwardRef(({
 
   // Filter suggestions based on search value
   const filteredSuggestions = useMemo(() => {
+    console.log('Filtered Suggestions - searchValue:', searchValue);
+    console.log('Filtered Suggestions - searchResults:', searchResults);
+    
     if (!searchValue?.trim()) return [];
 
     // If we have API search results, use them
     if (searchResults.length > 0) {
+      console.log('Using API search results:', searchResults);
       return searchResults;
     }
 

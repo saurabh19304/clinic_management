@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback, useState } from "react";
 import { InputNumber, Select, DatePicker, Spin, message } from "antd";
 import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -11,6 +11,9 @@ import { calculateQuicki } from "../../../utils/calculateQuicki";
 import { calculateMeld } from "../../../utils/calculateMeld";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
 import VitalSignsLoadingSkeleton from "../../../components/LoadingStates/VitalSignsLoadingSkeleton";
+import { fetchVitalSignsOnSectionOpen } from "../../../components/EMR/VitalSigns/api";
+import { checkAbnormalities } from "../../../components/EMR/VitalSigns/api";
+import { MLRecommendationsPanel } from "../../../components/EMR/VitalSigns/components/MLRecommendationsPanel";
 
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
@@ -511,8 +514,154 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   );
 }
 
-export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, calculatorConfigs = [], loading, error, onRetry }) {
+export default function VitalSignsInlineForm({
+  vitalSign,
+  setVitalSign,
+  vitalSettingRows,
+  calculatorConfigs = [],
+  loading,
+  error,
+  onRetry,
+  doctorId,
+  patientId,
+  appointmentId,
+  onMlRecommendationsChange,
+}) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
+
+  const [mlRecommendations, setMlRecommendations] = useState([]);
+  const [mlLoading, setMlLoading] = useState(false);
+  const [mlError, setMlError] = useState(null);
+  const [abnormalityAlerts, setAbnormalityAlerts] = useState([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
+  const [alertsError, setAlertsError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadMlSuggestions = async () => {
+      if (!doctorId || !patientId || !appointmentId) return;
+
+      setMlLoading(true);
+      setMlError(null);
+
+      try {
+        const response = await fetchVitalSignsOnSectionOpen(doctorId, {
+          patient_id: patientId,
+          appointment_id: appointmentId,
+          previous_sections_data: {
+            vital_signs: vitalSign,
+          },
+          session_context: {
+            time_of_day: new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening',
+            day_of_week: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date().getDay()],
+          },
+        });
+
+        if (!cancelled) {
+          const recs = response?.data?.ml_recommendations || [];
+          setMlRecommendations(recs);
+          if (typeof onMlRecommendationsChange === 'function') onMlRecommendationsChange(recs);
+        }
+      } catch (fetchError) {
+        if (!cancelled) {
+          setMlError('Unable to load ML suggestions');
+          setMlRecommendations([]);
+          if (typeof onMlRecommendationsChange === 'function') onMlRecommendationsChange([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setMlLoading(false);
+        }
+      }
+    };
+
+    loadMlSuggestions();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorId, patientId, appointmentId]);
+
+  const handleAcceptMlRecommendation = useCallback((rec) => {
+    patch({ [rec.vital_sign_id]: rec.recommended_value });
+  }, []);
+
+  const buildVitalSignsPayload = useCallback(() => {
+    const vitalEntries = [
+      { vital_sign_id: 'weight', label: 'Weight', value: vitalSign?.weight, unit: vitalSign?.weight_unit || 'kg' },
+      { vital_sign_id: 'height', label: 'Height', value: vitalSign?.height, unit: vitalSign?.height_unit || 'cm' },
+      { vital_sign_id: 'temperature', label: 'Temperature', value: vitalSign?.temperature, unit: vitalSign?.temperature_unit || '°F' },
+      { vital_sign_id: 'pulse', label: 'Pulse', value: vitalSign?.pulse, unit: 'bpm' },
+      { vital_sign_id: 'respiratory_rate', label: 'Respiratory Rate', value: vitalSign?.respiratory_rate, unit: '/min' },
+      { vital_sign_id: 'spo2', label: 'SpO2', value: vitalSign?.spo2, unit: '%' },
+      { vital_sign_id: 'high_bp', label: 'Systolic BP', value: vitalSign?.high_bp, unit: 'mmHg' },
+      { vital_sign_id: 'low_bp', label: 'Diastolic BP', value: vitalSign?.low_bp, unit: 'mmHg' },
+      { vital_sign_id: 'glucose_level', label: 'Glucose', value: vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose, unit: vitalSign?.glucose_unit || 'mg/dL' },
+      { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
+      { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
+      { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
+      { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
+      { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+    ];
+
+    return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
+  }, [vitalSign]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const runAbnormalityCheck = async () => {
+      if (!doctorId || !patientId || !appointmentId) return;
+
+      const patientAge = Number(vitalSign?.age || vitalSign?.patient_age);
+      const patientGender = vitalSign?.gender || vitalSign?.patient_gender || '';
+      const medicalHistory = Array.isArray(vitalSign?.medical_history)
+        ? vitalSign.medical_history
+        : typeof vitalSign?.medical_history === 'string'
+          ? vitalSign.medical_history.split(',').map((item) => item.trim()).filter(Boolean)
+          : [];
+
+      if (!patientAge || !patientGender || buildVitalSignsPayload().length === 0) {
+        setAbnormalityAlerts([]);
+        return;
+      }
+
+      setAlertsLoading(true);
+      setAlertsError(null);
+
+      try {
+        const response = await checkAbnormalities(doctorId, {
+          vital_signs: buildVitalSignsPayload(),
+          patient_context: {
+            age: patientAge,
+            gender: patientGender,
+            medical_history: medicalHistory,
+          },
+        });
+
+        if (!cancelled) {
+          setAbnormalityAlerts(response?.data?.alerts || []);
+        }
+      } catch (checkError) {
+        if (!cancelled) {
+          setAlertsError('Unable to load vital sign alerts');
+          setAbnormalityAlerts([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setAlertsLoading(false);
+        }
+      }
+    };
+
+    const timeoutId = setTimeout(runAbnormalityCheck, 500);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [doctorId, patientId, appointmentId, vitalSign, buildVitalSignsPayload]);
   
 
   const manualEditsRef = useRef(new Set());
@@ -732,6 +881,56 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
 
   return (
     <div className="vs-form-card">
+      {(mlLoading || mlError || mlRecommendations.length > 0) && (
+        <div style={{ marginBottom: 16 }}>
+          {mlLoading && (
+            <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
+              Loading AI recommendations...
+            </div>
+          )}
+          {mlError && (
+            <div style={{ fontSize: 13, color: '#b91c1c', padding: '8px 0' }}>
+              {mlError}
+            </div>
+          )}
+          {mlRecommendations.length > 0 && (
+            <MLRecommendationsPanel
+              recommendations={mlRecommendations}
+              onAccept={handleAcceptMlRecommendation}
+            />
+          )}
+        </div>
+      )}
+
+      {(alertsLoading || alertsError || abnormalityAlerts.length > 0) && (
+        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #FCD34D', background: '#FFFBEB' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <span style={{ fontSize: 14 }}>⚠️</span>
+            <strong style={{ color: '#92400E' }}>Abnormality Alerts</strong>
+          </div>
+          {alertsLoading && (
+            <div style={{ fontSize: 13, color: '#B45309' }}>Checking vital signs...</div>
+          )}
+          {alertsError && (
+            <div style={{ fontSize: 13, color: '#B91C1C' }}>{alertsError}</div>
+          )}
+          {abnormalityAlerts.length > 0 && (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {abnormalityAlerts.map((alert, index) => (
+                <div key={`${alert.vital_sign_id}-${index}`} style={{ padding: '8px 10px', borderRadius: 6, background: '#fff', border: '1px solid #FDE68A' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#78350F' }}>
+                    {alert.vital_sign_label} - {alert.severity.toUpperCase()}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#92400E', marginTop: 2 }}>
+                    {alert.message}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {}
       <div className="vs-form-grid vs-form-grid--r1">
         {manualRows.slice(0, 5).map(row => (

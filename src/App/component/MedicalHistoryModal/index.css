@@ -85,15 +85,53 @@
 }
 
 .mh-submit-btn {
-  background: #01549A !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
   border: none !important;
-  border-radius: 8px;
-  padding: 8px 24px;
-  height: 40px;
+  border-radius: 10px !important;
+  padding: 10px !important;
+  width: 98px !important;
+  height: 38px !important;
+  opacity: 1 !important;
+  gap: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.mh-submit-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #004783 !important;
+  opacity: 0;
+  transition: opacity 0.2s ease !important;
+  z-index: 0;
+  display: block !important;
+  border-radius: inherit !important;
+}
+
+.mh-submit-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mh-submit-btn:hover:not(:disabled)::before {
+  opacity: 1;
 }
 
 .mh-submit-btn:disabled {
-  background: #9ca3af !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+}
+
+.mh-submit-btn:disabled::before {
+  display: none !important;
 }
 
 .add-question-modal .ant-modal-body {
@@ -436,12 +474,17 @@
   margin-bottom: 12px;
 }
 
-.chip-search-input {
+/* Match the parent Medical History search bar styling */
+.medical-history-search-input,
+.chip-search-input,
+.mh-search-input {
+  width: 100%;
   margin-bottom: 16px;
 }
 
-.chip-search-input .ant-input {
-  border-color: #e5e7eb;
+.medical-history-search-input .ant-input,
+.chip-search-input .ant-input,
+.mh-search-input .ant-input {
   border-radius: 8px;
 }
 
@@ -476,11 +519,9 @@
 }
 
 .chip-container .illness-chip:hover {
-  background: #ffffff;
-  border-color: #c3d4ea;
-  color: #01549a;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(1, 73, 144, 0.15);
+  background: #f8fbff;
+  border-color: #01549a;
+  color: #013d6e;
 }
 
 .chip-container .illness-chip.selected {
@@ -520,9 +561,9 @@
 }
 
 .mh-chip:hover {
-  background: #ffffff;
-  border-color: #c3d4ea;
-  color: #01549a;
+  background: #f8fbff;
+  border-color: #01549a;
+  color: #013d6e;
 }
 
 .mh-chip.mh-selected {
@@ -540,15 +581,6 @@
   font-weight: 500;
   color: #374151;
   margin-bottom: 12px;
-}
-
-.mh-search-input {
-  margin-bottom: 16px;
-}
-
-.mh-search-input .ant-input {
-  border-color: #e5e7eb;
-  border-radius: 8px;
 }
 
 .preview-option-chip {
@@ -911,10 +943,4 @@
   right: 0;
   font-size: 12px;
   color: #5f6368;
-}
-
-/* Submit Button Enhancement */
-.mh-submit-btn {
-  min-width: 140px;
-  font-weight: 500;
 }

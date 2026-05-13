@@ -18,6 +18,7 @@ import {
   PlusOutlined,
   CloseOutlined,
 } from "@ant-design/icons";
+import { SearchOutlined } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import "./index.css";
 
@@ -38,26 +39,14 @@ const FALLBACK_CATEGORIES = [
 ];
 
 const FALLBACK_OPTIONS = {
-  medicalProblems: [
-    "T2DM", "Hypertension", "Hypothyroidism", "Hyperthyroidism",
-    "Asthma", "COPD", "Diabetes", "Depression"
-  ],
-  familyHistory: [
-    "Hypertension", "Diabetes Mellitus", "Heart Disease", "Stroke",
-    "Cancer", "Asthma", "Thyroid Disease", "Obesity"
-  ],
-  lifestyle: [
-    "Smoking", "Drinking", "Tobacco", "Exercise",
-    "Vegetarian", "Non-Vegetarian", "Sedentary Lifestyle", "Sleep Pattern"
-  ],
-  riskFactor: [
-    "Obesity", "Dyslipidemia", "Smoking", "Physical Inactivity",
-    "Stress", "Hypertension", "Diabetes", "Family History CAD"
-  ],
+  medicalProblems: [],
+  familyHistory: [],
+  lifestyle: [],
+  riskFactor: [],
   allergies: {
-    food: ["Peanuts", "Dairy", "Shellfish", "Egg", "Soy", "Wheat", "Gluten", "Tree Nuts"],
-    drug: ["Penicillin", "Sulfa drugs", "Aspirin", "NSAIDs", "Ibuprofen", "Codeine", "Contrast Dye", "Local Anesthetics"],
-    other: ["Dust Mites", "Pollen Allergy", "Latex Allergy", "Pet Allergy", "Insect Allergy", "Mold Allergy", "Nickel", "Bee Sting"]
+    food: [],
+    drug: [],
+    other: [],
   }
 };
 
@@ -310,8 +299,11 @@ const AddNewQuestionModal = ({
     } else if (selectedCategory === "surgicalHistory") {
       const config = getCategoryConfig("surgicalHistory");
       const fallback = FALLBACK_QUESTIONS.surgicalHistory;
+      const displayLabel = `${category?.label || "Surgical History"}${surgicalAnswer ? ` (${String(surgicalAnswer).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())})` : ""}`;
       payload = {
         ...payload,
+        label: displayLabel,
+        displayLabel,
         question:
           config?.question ||
           fallback?.question ||
@@ -321,8 +313,11 @@ const AddNewQuestionModal = ({
     } else if (selectedCategory === "procedure") {
       const config = getCategoryConfig("procedure");
       const fallback = FALLBACK_QUESTIONS.procedure;
+      const displayLabel = `${category?.label || "Procedure"}${surgicalAnswer ? ` (${String(surgicalAnswer).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())})` : ""}`;
       payload = {
         ...payload,
+        label: displayLabel,
+        displayLabel,
         question:
           config?.question ||
           fallback?.question ||
@@ -702,7 +697,8 @@ const AddNewQuestionModal = ({
               setSearchResults([]);
             }
           }}
-          className="mh-search-input"
+          className="medical-history-search-input mh-search-input"
+          prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
           suffix={isSearchingBackend ? <Spin size="small" /> : null}
         />
         <div className="mh-chip-container">
@@ -735,11 +731,7 @@ const AddNewQuestionModal = ({
 
   const renderAllergiesContent = () => {
     const config = getCategoryConfig("allergies");
-    const groups = config?.groups || [
-      { name: "Food Allergies", options: FALLBACK_OPTIONS.allergies.food },
-      { name: "Drug Allergies", options: FALLBACK_OPTIONS.allergies.drug },
-      { name: "Other", options: FALLBACK_OPTIONS.allergies.other },
-    ];
+    const groups = config?.groups || [];
 
     const getFilteredGroups = () => {
       if (!searchValue.trim()) return groups;
@@ -781,7 +773,8 @@ const AddNewQuestionModal = ({
               setSearchResults([]);
             }
           }}
-          className="chip-search-input"
+          className="medical-history-search-input chip-search-input"
+          prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
           suffix={isSearchingBackend ? <Spin size="small" /> : null}
         />
 
@@ -806,6 +799,9 @@ const AddNewQuestionModal = ({
         )}
         {isSearchingBackend && filteredGroups.length === 0 && (
           <div className="mh-no-results">Searching...</div>
+        )}
+        {!searchValue.trim() && filteredGroups.length === 0 && !isSearchingBackend && (
+          <div className="mh-no-results">No allergy suggestions available.</div>
         )}
       </div>
     );
@@ -841,10 +837,10 @@ const AddNewQuestionModal = ({
       riskFactor: "Any high risk factors",
     };
 
-    // Helper: use backend options only if non-empty, otherwise fallback
+    // Helper: use backend options only; no hardcoded fallback chip lists.
     const resolveOptions = (backendOpts, fallbackKey) => {
       if (backendOpts && backendOpts.length > 0) return backendOpts;
-      return FALLBACK_OPTIONS[fallbackKey] || [];
+      return [];
     };
 
     switch (selectedCategory) {
@@ -951,7 +947,6 @@ const AddNewQuestionModal = ({
         <Button
           type="primary"
           shape="round"
-          icon={<CheckOutlined />}
           onClick={handleSubmit}
           disabled={isSubmitDisabled() || isSubmitting}
           loading={isSubmitting}

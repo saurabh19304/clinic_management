@@ -4,6 +4,11 @@
   padding: 0 10px 6px;
 }
 
+/* Keep visual separation from the next section (Vitals) when expanded */
+.medical-history-accordion.clinic-notes-accordion.is-open {
+  margin-bottom: 10px;
+}
+
 #medical-history.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content,
 .medical-history-accordion.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
   display: flex !important;

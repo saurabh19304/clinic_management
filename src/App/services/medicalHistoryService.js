@@ -121,32 +121,6 @@ export const searchMedicalHistoryItems = async (doctorId, query, options = {}) =
 };
 
 /**
- * Create a new medical history category
- * @param {string} doctorId - Doctor ID
- * @param {Object} categoryData - Category data
- * @returns {Promise<Object>} Created category
- */
-export const createMedicalHistoryCategory = async (doctorId, categoryData) => {
-  try {
-    const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/categories/`, {
-      doctor_id: doctorId,
-      ...categoryData
-    });
-    
-    return {
-      success: true,
-      data: response.data
-    };
-  } catch (error) {
-    console.warn('Failed to create medical history category:', error?.response?.data || error?.message);
-    return {
-      success: false,
-      error: error?.response?.data?.message || 'Failed to create medical history category'
-    };
-  }
-};
-
-/**
  * Create a new medical history item
  * @param {string} doctorId - Doctor ID
  * @param {Object} itemData - Item data
@@ -225,7 +199,6 @@ const medicalHistoryService = {
   getCategories: getMedicalHistoryCategories,
   getChipsForCategory: getChipsForCategory,
   searchItems: searchMedicalHistoryItems,
-  createCategory: createMedicalHistoryCategory,
   createItem: createMedicalHistoryItem,
   updateItem: updateMedicalHistoryItem,
   deleteItem: deleteMedicalHistoryItem
