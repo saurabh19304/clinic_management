@@ -4,7 +4,6 @@ import React from "react";
 import "./index.css";
 import QRCode from "react-qr-code";
 import logo from "../../../assest/images/welldone.png";
-import calculateAge from "../../../utils/calculateAge";
 import { mapPatientPrefix } from "../../../utils/constants";
 import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
 
@@ -197,6 +196,130 @@ function PrescriptionPreview({
     return medicine?.frequency || medicine?.Intake || medicine?.durationNumber;
   };
 
+  const pickSecondaryDoctorForHeader = () => {
+    const c = clinicDetails;
+    if (!c) return null;
+    const raw =
+      c.prescription_secondary_doctor || c.secondary_doctor || c.co_doctor;
+    if (raw) {
+      const nm =
+        raw.full_name ||
+        raw.name ||
+        [raw.first_name, raw.middle_name, raw.last_name].filter(Boolean).join(" ");
+      if (nm) {
+        return {
+          displayName: /^dr\.?\s/i.test(String(nm).trim())
+            ? String(nm).trim()
+            : `Dr. ${String(nm).trim()}`,
+          qualification: raw.qualification,
+          registration_no: raw.registration_no,
+        };
+      }
+    }
+    const list = c.doctors || c.branch_doctors || c.associated_doctors;
+    if (Array.isArray(list) && doctor?.id != null) {
+      const other = list.find((x) => x.id !== doctor.id);
+      if (other) {
+        const n = [other.first_name, other.middle_name, other.last_name]
+          .filter(Boolean)
+          .join(" ");
+        if (n) {
+          return {
+            displayName: `Dr. ${n}`,
+            qualification: other.qualification,
+            registration_no: other.registration_no,
+          };
+        }
+      }
+    }
+    return null;
+  };
+
+  const secondaryDoctorHeader = pickSecondaryDoctorForHeader();
+
+  const ageGenderLine = () => {
+    const parts = [];
+    if (patient?.age != null && String(patient.age).trim() !== "") {
+      parts.push(`${patient.age} Years`);
+    }
+    if (patient?.gender) {
+      parts.push(patient.gender.toUpperCase());
+    }
+    return parts.join(" / ") || "—";
+  };
+
+  const uhidDisplay =
+    patient?.appointment__appointment_number ?? appointment_number ?? "";
+
+  const vitalsBar = (() => {
+    const rows = [];
+    const w = vitalSigns?.weight ?? patient?.weight;
+    if (w != null && String(w).trim() !== "") {
+      rows.push({
+        label: "Weight",
+        value: `${w} ${vitalSigns?.weight_unit || "kg"}`,
+      });
+    }
+    const h = vitalSigns?.height;
+    if (h != null && String(h).trim() !== "") {
+      rows.push({
+        label: "Height",
+        value: `${h} ${vitalSigns?.height_unit || "cm"}`,
+      });
+    }
+    if (vitalSigns?.temperature) {
+      rows.push({ label: "Temp", value: `${vitalSigns.temperature}°F` });
+    }
+    if (vitalSigns?.pulse) {
+      rows.push({ label: "Pulse", value: `${vitalSigns.pulse} bpm` });
+    }
+    if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
+      rows.push({
+        label: "BP",
+        value: `${vitalSigns.low_bp}/${vitalSigns.high_bp}`,
+      });
+    }
+    if (vitalSigns?.spo2) {
+      rows.push({ label: "SPO2", value: `${vitalSigns.spo2}%` });
+    }
+    if (vitalSigns?.blood_group) {
+      rows.push({
+        label: "Blood Group",
+        value: String(vitalSigns.blood_group).toUpperCase(),
+      });
+    }
+    const cw = vitalSigns?.weight || patient?.weight;
+    const ch = vitalSigns?.height;
+    const hu = vitalSigns?.height_unit || "cm";
+    if (cw && ch) {
+      const bmiValue = calculateBMI(cw, ch, hu);
+      if (bmiValue) {
+        rows.push({ label: "BMI", value: bmiValue });
+      }
+    }
+    return rows;
+  })();
+
+  const primaryDoctorLine = `Dr. ${[
+    doctor?.first_name || "",
+    doctor?.middle_name || "",
+    doctor?.last_name || "",
+  ]
+    .filter(Boolean)
+    .join(" ")}`;
+
+  const clinicLogoUrl =
+    clinicDetails?.page_logo ||
+    clinicDetails?.logo ||
+    clinicDetails?.establishment_logo;
+
+  const vitalsInlineClassic =
+    vitalsBar.length > 0
+      ? vitalsBar.map((v) => `${v.label}: ${v.value}`).join("    ")
+      : vitals?.length
+        ? vitals.join(", ")
+        : "";
+
   return (
     <div className="container bg-white" id="prescription">
       {showBackground && (
@@ -227,55 +350,313 @@ function PrescriptionPreview({
               }}
             />
           )
-        ) : (
-          <>
-            <table className="image-table">
-              <tbody>
-                <tr>
-                  <td style={{ textAlign: "start" }}>
-                    <div style={{ fontWeight: "600", fontSize: headingFont }}>
-                      Dr.{" "}
-                      {[
-                        doctor?.first_name || "",
-                        doctor?.middle_name || "",
-                        doctor?.last_name || "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")
+        ) : null}
+        {!customLayout && (
+          <div className="rx-pv-card-shell">
+            <div className="rx-pv-letterhead">
+              <div className="rx-pv-dr-col">
+                <div className="rx-pv-dr-name">{primaryDoctorLine}</div>
+                {doctor?.qualification && (
+                  <div className="rx-pv-dr-meta">{doctor.qualification}</div>
+                )}
+                {doctor?.registration_no && (
+                  <div className="rx-pv-dr-meta">
+                    <strong>Reg. No.</strong> {doctor.registration_no}
+                  </div>
+                )}
+              </div>
+              <div className="rx-pv-seal">
+                {clinicLogoUrl ? (
+                  <img
+                    src={clinicLogoUrl}
+                    alt=""
+                    className="rx-pv-seal-img"
+                  />
+                ) : (
+                  <div className="rx-pv-seal-fallback">
+                    <span className="rx-pv-seal-fallback-top">
+                      {(clinicDetails?.establishment_name || "Clinic")
+                        .slice(0, 42)
                         .toUpperCase()}
+                    </span>
+                    {doctor?.practice_specialty__specialty && (
+                      <span className="rx-pv-seal-fallback-sub">
+                        {String(
+                          doctor.practice_specialty__specialty
+                        ).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="rx-pv-dr-col rx-pv-dr-col--right">
+                {secondaryDoctorHeader ? (
+                  <>
+                    <div className="rx-pv-dr-name">
+                      {secondaryDoctorHeader.displayName}
                     </div>
+                    {secondaryDoctorHeader.qualification && (
+                      <div className="rx-pv-dr-meta">
+                        {secondaryDoctorHeader.qualification}
+                      </div>
+                    )}
+                    {secondaryDoctorHeader.registration_no && (
+                      <div className="rx-pv-dr-meta">
+                        <strong>Reg. No.</strong>{" "}
+                        {secondaryDoctorHeader.registration_no}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="rx-pv-dr-name">
+                      {clinicDetails?.establishment_name
+                        ? String(clinicDetails.establishment_name).toUpperCase()
+                        : "WELLDONE HEALTH"}
+                    </div>
+                    {clinicDetails?.owner_details_address?.public_contact && (
+                      <div className="rx-pv-dr-meta">
+                        {clinicDetails.owner_details_address.public_contact}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
 
-                    <div style={{ fontWeight: "500", fontSize: paraFont }}>
-                      {doctor?.practice_specialty__specialty?.toUpperCase()}
-                    </div>
-                    <div style={{ fontWeight: "500", fontSize: paraFont }}>
-                      REG NO : {doctor?.registration_no}
-                    </div>
-                    <div style={{ maxWidth: "400px", fontSize: paraFont }}>
-                      {doctor?.qualification?.toUpperCase()}
-                    </div>
-                  </td>
-                  <td></td>
-                  <td>
-                    {/* <img
-                      loading="eager"
-                      className="th-image-logo"
-                      src={logo}
-                      alt="First Image"
-                      style={{ height: pageSize == "A5" ? "60px" : "100px" }}
-                    /> */}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <div className="th-blue-line" style={{ marginTop: "0px" }}></div>
-            <div className="th-red-line"></div>
-            <div
-              className="th-blue-line"
-              style={{ marginBottom: "20px" }}
-            ></div>
-          </>
+            <div className="rx-pv-patient-panel">
+              <div className="rx-pv-patient-grid2">
+                <div className="rx-pv-pkv">
+                  <span className="rx-pv-pkv-k">Reg No.</span>
+                  <span className="rx-pv-pkv-v">{uhidDisplay || "—"}</span>
+                </div>
+                <div className="rx-pv-pkv">
+                  <span className="rx-pv-pkv-k">Date</span>
+                  <span className="rx-pv-pkv-v">{date || "—"}</span>
+                </div>
+                <div className="rx-pv-pkv">
+                  <span className="rx-pv-pkv-k">Patient name</span>
+                  <span className="rx-pv-pkv-v">
+                    {[
+                      patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
+                      patient?.first_name ?? "",
+                      patient?.middle_name ?? "",
+                      patient?.last_name ?? "",
+                    ]
+                      .join(" ")
+                      .trim()}
+                  </span>
+                </div>
+                <div className="rx-pv-pkv">
+                  <span className="rx-pv-pkv-k">Age / Gender</span>
+                  <span className="rx-pv-pkv-v">{ageGenderLine()}</span>
+                </div>
+              </div>
+              {vitalSigns?.referred_by && (
+                <div className="rx-pv-vitals-line" style={{ marginTop: 8 }}>
+                  <strong>Referred by:</strong> {vitalSigns.referred_by}
+                </div>
+              )}
+              {vitalsInlineClassic ? (
+                <div className="rx-pv-vitals-line">
+                  <strong>Vitals —</strong> {vitalsInlineClassic}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="rx-pv-clinical" style={{ margin: "10px 10px 0" }}>
+              <div className="rx-pv-clinical-col">
+                <div className="rx-pv-clinical-title">Symptoms</div>
+                <div className="rx-pv-clinical-body">
+                  {symptoms?.length ? symptoms.join(", ") : "—"}
+                </div>
+              </div>
+              <div className="rx-pv-clinical-col">
+                <div className="rx-pv-clinical-title">Diagnosis</div>
+                <div className="rx-pv-clinical-body">
+                  {diagnosis?.length ? diagnosis.join(", ") : "—"}
+                </div>
+              </div>
+              <div className="rx-pv-clinical-col">
+                <div className="rx-pv-clinical-title">Summary</div>
+                <div className="rx-pv-clinical-body">
+                  {summary?.length
+                    ? Array.isArray(summary)
+                      ? summary.join(", ")
+                      : summary
+                    : "—"}
+                </div>
+              </div>
+            </div>
+            {medicalHistory?.length > 0 && (
+              <div className="rx-pv-extra-block" style={{ margin: "0 10px" }}>
+                <strong>MEDICAL HISTORY:</strong> {medicalHistory.join(", ")}
+              </div>
+            )}
+            {findings?.length > 0 && (
+              <div className="rx-pv-extra-block" style={{ margin: "0 10px" }}>
+                <strong>FINDINGS:</strong> {findings.join(", ")}
+              </div>
+            )}
+            {Array.isArray(observations) && observations.length > 0 && (
+              <div className="rx-pv-extra-block" style={{ margin: "0 10px" }}>
+                <strong>OBSERVATIONS:</strong>{" "}
+                {observations
+                  .map((obs) =>
+                    typeof obs === "string"
+                      ? obs
+                      : obs.text || obs.name || JSON.stringify(obs)
+                  )
+                  .join(", ")}
+              </div>
+            )}
+            <div className="rx-pv-med-block">
+              <div className="rx-pv-med-head">
+                <span>No.</span>
+                <span>Drug name</span>
+                <span>Instruction</span>
+                <span>Days</span>
+              </div>
+                {(() => {
+                  let rowNumber = 0;
+                  const rows = [];
+                  prescription?.forEach((each, index) => {
+                    const isTapering = each.isTapering || each.is_tapering;
+                    const steps = isTapering
+                      ? each.taperingSteps || each.taper_schedule
+                      : null;
+                    rows.push({
+                      type: "medicine",
+                      data: each,
+                      originalIndex: index,
+                      rowNumber: ++rowNumber,
+                      isTapering,
+                      steps,
+                      hasBaseData: medicineHasBaseData(each),
+                    });
+                    if (
+                      isTapering &&
+                      steps &&
+                      steps.length > 0 &&
+                      medicineHasBaseData(each)
+                    ) {
+                      steps.forEach((step, stepIndex) => {
+                        rows.push({
+                          type: "taper-step",
+                          data: step,
+                          parentIndex: index,
+                          stepIndex,
+                          totalSteps: steps.length,
+                          rowNumber,
+                          isLastStep: stepIndex === steps.length - 1,
+                        });
+                      });
+                    }
+                  });
+                  return rows.map((row) => {
+                    if (row.type === "medicine") {
+                      return (
+                        <div
+                          className="rx-pv-med-row"
+                          key={`medicine-${row.originalIndex}`}
+                        >
+                          <div>{row.rowNumber}</div>
+                          <div>
+                            <div className="rx-pv-drug-brand">
+                              {row.data.type && row.data.drug_name
+                                ? `${row.data.type.toUpperCase()}.${row.data.drug_name
+                                    .toUpperCase()
+                                    .replace(row.data.type.toUpperCase(), "")}`
+                                : row.data.drug_name?.toUpperCase()}
+                            </div>
+                            {row.data?.composition_name &&
+                              row.data.composition_name.length <= 40 && (
+                                <div className="rx-pv-drug-generic">
+                                  {row.data.composition_name.toUpperCase()}
+                                </div>
+                              )}
+                          </div>
+                          <div>
+                            {row.data?.frequency_obj?.title ||
+                            row.data?.Intake_obj?.title ? (
+                              <div>
+                                {row.data?.frequency_obj?.title && (
+                                  <span style={{ fontWeight: 600 }}>
+                                    (
+                                    {String(row.data.frequency_obj.title)
+                                      .toUpperCase()
+                                      .replace(/-/g, "—")}
+                                    ){" "}
+                                  </span>
+                                )}
+                                {row.data?.Intake_obj?.title?.toUpperCase()}
+                              </div>
+                            ) : (
+                              "—"
+                            )}
+                          </div>
+                          <div>
+                            {row.data?.durationNumber} {row.data?.duration}
+                          </div>
+                        </div>
+                      );
+                    }
+                    if (row.type === "taper-step") {
+                      return (
+                        <div
+                          className="rx-pv-med-row"
+                          key={`taper-${row.parentIndex}-${row.stepIndex}`}
+                          style={{ color: "#666" }}
+                        >
+                          <div style={{ fontStyle: "italic" }}>↳</div>
+                          <div>
+                            <span
+                              style={{
+                                backgroundColor: "#fff2f0",
+                                border: "1px solid #ffccc7",
+                                color: "#ff4d4f",
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                fontSize: "10px",
+                                fontWeight: "600",
+                              }}
+                            >
+                              Step {row.stepIndex + 1}
+                            </span>
+                          </div>
+                          <div>
+                            {row.data?.frequency_obj?.title ||
+                            row.data?.frequency ? (
+                              <div>
+                                <span style={{ fontWeight: 600 }}>
+                                  (
+                                  {String(
+                                    row.data?.frequency_obj?.title ||
+                                      row.data?.frequency ||
+                                      ""
+                                  ).replace(/-/g, "—")}
+                                  ){" "}
+                                </span>
+                                {row.data?.Intake_obj?.title || row.data?.Intake}
+                              </div>
+                            ) : (
+                              "—"
+                            )}
+                          </div>
+                          <div>
+                            {row.data?.durationNumber} {row.data?.duration}
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  });
+                })()}
+            </div>
+          </div>
         )}
+        {customLayout && (
+        <>
         <div
           className=""
           style={{
@@ -821,6 +1202,23 @@ function PrescriptionPreview({
             })()}
           </tbody>
         </table>
+        </>
+        )}
+        <div
+          className={!customLayout ? "rx-pv-post" : undefined}
+          style={customLayout ? { display: "contents" } : undefined}
+        >
+        {!customLayout && (
+          <div className="rx-pv-reminder">
+            <span className="rx-pv-reminder-star" aria-hidden>
+              ★
+            </span>
+            <span>
+              {clinicDetails?.prescription_bring_paper_mr ||
+                "परत येताना हा कागद सोबत आणावा."}
+            </span>
+          </div>
+        )}
         {medicinalNote && (
           <>
             <div style={blackLineStyle}></div>
@@ -1044,6 +1442,7 @@ function PrescriptionPreview({
             </tr>
           </tbody>
         </table>
+        </div>
         {customLayout ? (
           footerImage ? (
             <img

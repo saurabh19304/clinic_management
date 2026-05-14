@@ -2,12 +2,10 @@ import React, { useEffect, useState, useCallback, useRef } from "react";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
-import { Avatar, Button, Form, Input, Modal, Select, Space, Spin, Tag, Tooltip } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip } from "antd";
 import {
-  HeatMapOutlined,
+  GlobalOutlined,
   LeftOutlined,
-  PhoneOutlined,
-  PlusOutlined,
   PrinterOutlined,
   SaveOutlined,
   TranslationOutlined,
@@ -15,7 +13,6 @@ import {
   MobileOutlined,
   DesktopOutlined,
 } from "@ant-design/icons";
-import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import { useForm } from "antd/es/form/Form";
 import DoctorReferral from "../DoctorReferral";
 import {
@@ -61,20 +58,20 @@ function PrescriptionViewStep({
   const { settings: config } = dataValue?.dataState;
   const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
   const [isTranslating, setIsTranslating] = useState(false);
-  
+
   // Cache localStorage preference check to avoid reading on every resize
   const hasViewPreferenceRef = useRef(
     typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
   );
-  
+
   // Canvas view state - auto-enable on mobile/tablet (< 1024px)
-  const [useCanvasView, setUseCanvasView] = useState(() => 
+  const [useCanvasView, setUseCanvasView] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 1024
   );
-  const [isMobile, setIsMobile] = useState(() => 
+  const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
   );
-  const [isTablet, setIsTablet] = useState(() => 
+  const [isTablet, setIsTablet] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
   );
 
@@ -86,7 +83,7 @@ function PrescriptionViewStep({
       const tablet = width >= 768 && width < 1024;
       setIsMobile(mobile);
       setIsTablet(tablet);
-      
+
       // Auto-switch to canvas on mobile/tablet, keep HTML on desktop
       // Only auto-switch if user hasn't manually toggled
       if (!hasViewPreferenceRef.current) {
@@ -241,139 +238,167 @@ function PrescriptionViewStep({
     // Update ref so resize handler respects the new preference
     hasViewPreferenceRef.current = true;
   };
-  return (
-    <>
-      <div className="d-flex justify-content-between align-items-center px-2 py-1">
-        <Space className="">
-          <Button onClick={editAgain} icon={<LeftOutlined />}>
-            Edit Again
-          </Button>
-          {!templateAdded && (
-            <Button
-              onClick={() => {
-                setNameModal(true);
-              }}
-              icon={<SaveOutlined />}
-            >
-              Save as Template
-            </Button>
-          )}
-        </Space>
-        <Space align="center">
-          <TranslationOutlined style={{ fontSize: 16, color: '#1890ff' }} />
-          <span style={{ fontSize: 13, color: '#555', whiteSpace: 'nowrap' }}>Translate:</span>
-          <Select
-            value={previewLanguage}
-            onChange={handleLanguageChange}
-            options={LANGUAGE_OPTIONS}
-            size="small"
-            style={{ minWidth: 140 }}
-            popupMatchSelectWidth={false}
-          />
-          {isTranslating && <Spin size="small" />}
-          
-          {/* View toggle for mobile/tablet */}
-          {(isMobile || isTablet) && (
-            <Tooltip title={useCanvasView ? 'Switch to HTML view' : 'Switch to Canvas view (optimized for mobile)'}>
-              <Button
-                size="small"
-                icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
-                onClick={toggleCanvasView}
-                type={useCanvasView ? 'primary' : 'default'}
-              >
-                {useCanvasView ? 'HTML' : 'Canvas'}
-              </Button>
-            </Tooltip>
-          )}
-        </Space>
 
-        <Space className="">
-          <Button
-            className="prescription-primary-btn"
-            loading={submitLoading}
-            icon={<PrinterOutlined />}
-            type="primary"
-            onClick={() => {
-              onSubmit(false);
-            }}
-          >
-            Submit
-          </Button>
-          <Button
-            className="prescription-primary-btn"
-            icon={<PrinterOutlined />}
-            onClick={handlePrintAndSave}
-            type="primary"
-            loading={submitLoading}
-          >
-            Print &amp; Submit
-          </Button>
-        </Space>
+  return (
+    <div className="prescription-preview-step">
+      <div className="prescription-preview-page-toolbar-wrap prescription-preview-step__toolbar">
+        <div className="prescription-preview-page-toolbar-figma">
+          <div className="prescription-preview-page-toolbar">
+            <div className="prescription-preview-page-toolbar__left-cluster">
+              <Space size={10} wrap>
+                <Button
+                  className="prescription-figma-toolbar-btn"
+                  onClick={editAgain}
+                  icon={
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: "inline-flex", alignItems: "center" }}>
+                      <path d="M5 4L2 7L5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M2 7H11C12.6569 7 14 8.34315 14 10C14 11.6569 12.6569 13 11 13H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  }
+                >
+                  Edit again
+                </Button>
+                {!templateAdded && (
+                  <Button
+                    className="prescription-figma-toolbar-btn"
+                    onClick={() => {
+                      setNameModal(true);
+                    }}
+                    icon={<SaveOutlined />}
+                  >
+                    Save as template
+                  </Button>
+                )}
+              </Space>
+              <Space align="center" size={10} wrap>
+                <div className="prescription-preview-page-toolbar__lang-field">
+                  <GlobalOutlined
+                    className="prescription-preview-page-toolbar__lang-icon"
+                    aria-hidden
+                  />
+                  <Select
+                    value={previewLanguage}
+                    onChange={handleLanguageChange}
+                    options={LANGUAGE_OPTIONS}
+                    size="middle"
+                    variant="borderless"
+                    className="prescription-preview-page-toolbar__lang-select"
+                    popupMatchSelectWidth={false}
+                    suffixIcon={<TranslationOutlined className="prescription-figma-lang-chevron" />}
+                  />
+                </div>
+                {isTranslating && <Spin size="small" />}
+                {(isMobile || isTablet) && (
+                  <Tooltip
+                    title={
+                      useCanvasView
+                        ? "Switch to HTML view"
+                        : "Switch to Canvas view (optimized for mobile)"
+                    }
+                  >
+                    <Button
+                      size="small"
+                      icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
+                      onClick={toggleCanvasView}
+                      type={useCanvasView ? "primary" : "default"}
+                    >
+                      {useCanvasView ? "HTML" : "Canvas"}
+                    </Button>
+                  </Tooltip>
+                )}
+              </Space>
+            </div>
+
+            <Space size={10} wrap className="prescription-preview-page-toolbar__right">
+              <Button
+                className="prescription-figma-submit-print"
+                icon={<PrinterOutlined />}
+                type="primary"
+                loading={submitLoading}
+                onClick={handlePrintAndSave}
+              >
+                Submit &amp; Print
+              </Button>
+            </Space>
+          </div>
+        </div>
       </div>
-      <div className="row px-3">
-        <div className="col-md-8 p-2">
+
+      <div className="prescription-preview-step__main">
+        <div className="prescription-preview-step__pdf-column">
           {useCanvasView ? (
-            // Canvas view for mobile/tablet
-            <PrescriptionCanvasView
-              doctor={doctor}
-              patient={patient}
-              appointment_number={appointment_number}
-              date={date}
-              vitalSigns={vitalSigns}
-              symptoms={translatedData.symptoms}
-              findings={translatedData.findings}
-              observations={translatedData.observations}
-              diagnosis={translatedData.diagnosis}
-              summary={translatedData.summary}
-              prescription={translatedData.prescription}
-              advice={translatedData.advice?.filter((each) => each?.length > 0)}
-              instruction={translatedData.instruction?.filter(
-                (each) => each?.length > 0
-              )}
-              revisit={revisit}
-              tests={tests}
-              investigations={investigations}
-              followupNote={followupNote}
-              clinicDetails={clinicDetails}
-              medicinalNote={medicinalNote}
-              onClose={editAgain}
-            />
-          ) : (
-            // Standard HTML view
-            <div
-              className="th-br-8 card th-hidden-scrollbar shadow-sm"
-              style={{ maxHeight: "77vh", overflowY: "scroll" }}
-            >
-              <PrescriptionPreview
-                appointment_number={appointment_number}
-                patient={patient}
+            <div className="prescription-preview-step__canvas-wrap">
+              <PrescriptionCanvasView
                 doctor={doctor}
+                patient={patient}
+                appointment_number={appointment_number}
+                date={date}
                 vitalSigns={vitalSigns}
+                symptoms={translatedData.symptoms}
+                findings={translatedData.findings}
+                observations={translatedData.observations}
                 diagnosis={translatedData.diagnosis}
                 summary={translatedData.summary}
                 prescription={translatedData.prescription}
-                medicinalNote={medicinalNote}
-                clinicDetails={clinicDetails}
+                advice={translatedData.advice?.filter((each) => each?.length > 0)}
                 instruction={translatedData.instruction?.filter(
                   (each) => each?.length > 0
                 )}
+                revisit={revisit}
                 tests={tests}
                 investigations={investigations}
-                findings={translatedData.findings}
-                observations={translatedData.observations}
-                symptoms={translatedData.symptoms}
-                revisit={revisit}
-                advice={translatedData.advice?.filter((each) => each?.length > 0)}
-                date={date}
-                {...settings}
                 followupNote={followupNote}
+                clinicDetails={clinicDetails}
+                medicinalNote={medicinalNote}
+                onClose={editAgain}
               />
+            </div>
+          ) : (
+            <div className="prescription-preview-step__pdf-shell">
+              <div className="prescription-preview-step__pdf-heading">
+                <span className="prescription-preview-step__pdf-title">Preview</span>
+                <Button
+                  type="default"
+                  icon={<PrinterOutlined />}
+                  aria-label="Print preview"
+                  onClick={() => window.print()}
+                  className="prescription-preview-step__pdf-print"
+                />
+              </div>
+              <div className="prescription-preview-step__pdf-scroll">
+                <div className="prescription-preview-step__pdf-inner">
+                  <PrescriptionPreview
+                    appointment_number={appointment_number}
+                    patient={patient}
+                    doctor={doctor}
+                    vitalSigns={vitalSigns}
+                    diagnosis={translatedData.diagnosis}
+                    summary={translatedData.summary}
+                    prescription={translatedData.prescription}
+                    medicinalNote={medicinalNote}
+                    clinicDetails={clinicDetails}
+                    instruction={translatedData.instruction?.filter(
+                      (each) => each?.length > 0
+                    )}
+                    tests={tests}
+                    investigations={investigations}
+                    findings={translatedData.findings}
+                    observations={translatedData.observations}
+                    symptoms={translatedData.symptoms}
+                    revisit={revisit}
+                    advice={translatedData.advice?.filter((each) => each?.length > 0)}
+                    date={date}
+                    {...settings}
+                    followupNote={followupNote}
+                  />
+                </div>
+              </div>
             </div>
           )}
         </div>
-        {/* Hide DoctorReferral on mobile when using Canvas view */}
+
         {!(useCanvasView && isMobile) && (
-          <div className="p-2 col-md-4">
+          <aside className="prescription-preview-step__referral-column">
             <DoctorReferral
               doctorName={`Dr. ${[
                 doctor?.first_name || "",
@@ -390,9 +415,10 @@ function PrescriptionViewStep({
               selectedCard={referredDoctor}
               setSelectedCard={setReferredDoctor}
             />
-          </div>
+          </aside>
         )}
       </div>
+
       <Modal
         open={nameModal}
         onCancel={() => {
@@ -437,15 +463,15 @@ function PrescriptionViewStep({
             label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
           >
-            <Input 
-              placeholder="Name of the Complaint, Symptoms, Disease, Disorder" 
+            <Input
+              placeholder="Name of the Complaint, Symptoms, Disease, Disorder"
               className="w-100"
               disabled={templateLoading}
             />
           </Form.Item>
         </Form>
       </Modal>
-    </>
+    </div>
   );
 }
 

@@ -1,28 +1,20 @@
 import {
-  HeatMapOutlined,
-  LoadingOutlined,
   PhoneOutlined,
   PlusOutlined,
   SearchOutlined,
   UserOutlined,
-  EnvironmentOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
   Button,
-  Col,
   Empty,
   Input,
-  Row,
   Skeleton,
-  Space,
   Tag,
   message,
   Pagination,
-  Tooltip,
 } from "antd";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import axios from "axios";
 import { useForm } from "antd/es/form/Form";
 import CreateDoctorCard from "./CreateDoctorCard";
@@ -166,82 +158,42 @@ const DoctorReferral = ({
   };
 
   return (
-    <div 
-      className="card p-3 th-br-8 shadow-sm"
-      style={{ 
-        height: "100%", 
-        display: "flex", 
-        flexDirection: "column",
-        overflow: "hidden",
-        width: "100%",
-        boxSizing: "border-box"
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          padding: "0 5px",
-          flexShrink: 0,
-        }}
-        className="d-flex justify-content-between align-items-center flex-wrap mt-2"
-      >
-        <h5>Doctor Referral Card</h5>
-        <Button
-          icon={<PlusOutlined />}
-          onClick={() => {
-            setCreateModal(true);
-          }}
-        >
-          Create
-        </Button>
-      </div>
-      
-      <div className="mt-3" style={{ flexShrink: 0, padding: "0 5px" }}>
-        <div className="d-flex gap-2">
+    <div className="prescription-referral-card">
+      <div className="prescription-referral-card__header">
+        <div className="prescription-referral-card__header-row">
+          <h5 className="prescription-referral-card__title mb-0">Reference Doctor</h5>
+          <Button
+            type="default"
+            icon={<PlusOutlined />}
+            className="prescription-referral-card__create-btn"
+            onClick={() => {
+              setCreateModal(true);
+            }}
+          >
+            Create New
+          </Button>
+        </div>
+        <div className="prescription-referral-card__search">
           <Input
             size="large"
-            placeholder="Search and add Doctor"
-            className="w-100"
+            placeholder="Search name or speciality......"
+            className="w-100 prescription-referral-card__search-input"
             value={searchText}
             onChange={handleSearchChange}
-            suffix={<SearchOutlined />}
+            prefix={<SearchOutlined className="text-secondary" />}
           />
         </div>
       </div>
-      
-      <div 
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          marginTop: "16px",
-          position: "relative",
-          padding: "0 5px",
-        }}
-      >
+
+      <div className="prescription-referral-card__body th-hidden-scrollbar">
         {loading ? (
-          <div 
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: "12px",
-              padding: "0 5px",
-              overflow: "hidden",
-              height: "100%",
-            }}
-          >
+          <div className="prescription-referral-card__grid prescription-referral-card__grid--skeleton">
             {[1, 2]?.map((each) => (
               <div
                 key={each}
-                className="th-pointer details_card th-br-8 doctor_card"
-                style={{
-                  width: "100%",
-                  minWidth: 0,
-                }}
+                className="prescription-referral-card__row"
               >
-                <div className="p-2">
+                <div className="p-0">
                   <div className="th-16 th-fw-500">
                     <Skeleton.Input size="small" />
                   </div>
@@ -249,218 +201,187 @@ const DoctorReferral = ({
                     <Skeleton.Input className="w-100" />
                   </div>
                 </div>
-                <>
-                  <hr className="m-0" />
-                  <div className="mt-1 px-2 pb-2 th-16 th-fw-400">
-                    <Skeleton.Input size="small" />
-                  </div>
-                </>
+                <div className="mt-2 th-16 th-fw-400">
+                  <Skeleton.Input size="small" />
+                </div>
               </div>
             ))}
           </div>
         ) : doctorList?.length > 0 ? (
-          <>
-            <div 
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: "12px",
-                padding: "0 5px",
-                overflowY: "auto",
-                height: "calc(100% - 60px)",
-                minHeight: 0,
-              }}
-            >
-              {doctorList?.map((each) => {
-                let selected = selectedCard && selectedCard?.id == each?.id;
-                return (
+          <div className="prescription-referral-card__grid">
+            {doctorList?.map((each) => {
+              let selected = selectedCard && selectedCard?.id == each?.id;
+              return (
+                <div
+                  key={each?.id}
+                  onClick={() => {
+                    setSelectedCard(each);
+                  }}
+                  className={`th-pointer prescription-referral-card__row${
+                    selected ? " prescription-referral-card__row--selected" : ""
+                  }`}
+                >
                   <div
-                    key={each?.id}
-                    onClick={() => {
-                      setSelectedCard(each);
-                    }}
-                    className="th-pointer details_card th-br-8"
-                    style={{
-                      border: `2px solid ${selected ? "#0858D9" : "#F5F5F5"}`,
-                      width: "100%",
-                      minWidth: 0,
-                      boxSizing: "border-box",
-                      overflow: "hidden",
-                    }}
+                    style={{ height: "86px", display: "flex", flexDirection: "row", alignItems: "center", gap: "10px", paddingRight: "20px" }}
                   >
-                    <div className="p-2" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginBottom: "8px" }}>
-                        {each?.profile_image ? (
-                          <Avatar 
-                            src={each?.profile_image} 
-                            size={50} 
-                            style={{ flexShrink: 0 }}
-                          />
-                        ) : (
-                          <Avatar 
-                            icon={<UserOutlined />} 
-                            size={50}
-                            style={{ flexShrink: 0 }}
-                          />
+                    {/* Avatar */}
+                    <div style={{ flexShrink: 0 }}>
+                      {each?.profile_image ? (
+                        <Avatar 
+                          src={each?.profile_image} 
+                          shape="square"
+                          style={{ width: "52px", height: "54px", borderRadius: "10px", border: "1px solid #BFDBFE", boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.06)" }}
+                        />
+                      ) : (
+                        <Avatar 
+                          icon={<UserOutlined />} 
+                          shape="square"
+                          style={{ width: "52px", height: "54px", borderRadius: "10px", border: "1px solid #BFDBFE", boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.06)", background: "#f1f5f9", color: "#64748b", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        />
+                      )}
+                    </div>
+                    
+                    {/* Info Column */}
+                    <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "5px", height: "86px", justifyContent: "center" }}>
+                      
+                      {/* Name */}
+                      <div 
+                        style={{ 
+                          color: "#0F172A",
+                          fontFamily: '"Roboto", system-ui, sans-serif',
+                          fontSize: "16px",
+                          fontWeight: 500,
+                          lineHeight: "19px",
+                          letterSpacing: "-0.02em",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis"
+                        }}
+                      >
+                        {each?.name}
+                      </div>
+                      
+                      {/* Tags */}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "5px" }}>
+                        {each?.qualification && each?.qualification !== "Not specified" && 
+                          each?.qualification?.split(",").slice(0, 2).map((qual, idx) => (
+                          <Tag 
+                            key={`qual-${idx}`} 
+                            style={{ 
+                              margin: 0,
+                              fontFamily: '"Roboto", system-ui, sans-serif',
+                              fontSize: "10px",
+                              fontWeight: 500,
+                              padding: "5px 10px",
+                              lineHeight: "12px",
+                              height: "22px",
+                              border: "1px solid #10B981",
+                              background: "#C7FFEC",
+                              color: "#10B981",
+                              borderRadius: "50px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              letterSpacing: "-0.02em"
+                            }}
+                          >
+                            {qual.trim()}
+                          </Tag>
+                        ))}
+                      </div>
+                      
+                      {/* Distance and Phone */}
+                      <div style={{ 
+                        display: "flex", 
+                        alignItems: "center", 
+                        gap: "10px",
+                        height: "16px",
+                        width: "100%"
+                      }}>
+                        {each?.distance_km !== undefined && (
+                          <span style={{ 
+                            fontFamily: '"Roboto", system-ui, sans-serif',
+                            fontWeight: 400,
+                            fontSize: "12px",
+                            lineHeight: "14px",
+                            letterSpacing: "-0.02em",
+                            color: "#0F172A",
+                            whiteSpace: "nowrap",
+                            width: "100px",
+                            flexShrink: 0
+                          }}>
+                            {each?.distance_km?.toFixed(2)} km away
+                          </span>
                         )}
-                        <div style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
-                          <div 
-                            className="th-16 th-fw-500" 
-                            style={{ 
-                              wordBreak: "break-word",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              display: "-webkit-box",
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: "vertical",
-                              lineHeight: "1.2",
-                              maxHeight: "2.4em"
-                            }}
-                          >
-                            {each?.name}
-                          </div>
-                        </div>
+                        {each?.contact && (
+                          <span style={{ 
+                            display: "flex", 
+                            alignItems: "center", 
+                            gap: "5px"
+                          }}>
+                            <PhoneOutlined rotate={90} style={{ color: "#64748B", fontSize: "14px" }} />
+                            <span style={{
+                              fontFamily: '"Roboto", system-ui, sans-serif',
+                              fontWeight: 400,
+                              fontSize: "14px",
+                              lineHeight: "16px",
+                              letterSpacing: "-0.02em",
+                              color: "#64748B",
+                              whiteSpace: "nowrap"
+                            }}>
+                              {each?.contact}
+                            </span>
+                          </span>
+                        )}
                       </div>
                       
-                      <div style={{ marginBottom: "8px", minHeight: "40px" }}>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                          {each?.qualification && each?.qualification !== "Not specified" && 
-                            each?.qualification?.split(",").slice(0, 2).map((qual, idx) => (
-                            <Tag 
-                              key={`qual-${idx}`} 
-                              color={getRandomColor(1)} 
-                              style={{ 
-                                margin: 0,
-                                fontSize: "10px",
-                                padding: "1px 4px",
-                                lineHeight: "1.2",
-                                height: "auto"
-                              }}
-                            >
-                              {qual.trim()}
-                            </Tag>
-                          ))}
-                          {each?.specialty && each?.specialty !== "Not specified" && 
-                            each?.specialty?.split(",").slice(0, 1).map((spec, idx) => (
-                            <Tag
-                              key={`spec-${idx}`}
-                              color={getRandomColor(idx + 2)}
-                              style={{ 
-                                margin: 0,
-                                fontSize: "10px",
-                                padding: "1px 4px",
-                                lineHeight: "1.2",
-                                height: "auto"
-                              }}
-                            >
-                              {spec.trim()}
-                            </Tag>
-                          ))}
-                        </div>
+                      {/* Clinic Address */}
+                      <div style={{ 
+                        fontFamily: '"Roboto", system-ui, sans-serif',
+                        fontWeight: 400,
+                        color: "#64748B", 
+                        fontSize: "12px",
+                        lineHeight: "14px",
+                        letterSpacing: "-0.02em",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        height: "14px",
+                        marginTop: "1px"
+                      }}>
+                        {each?.clinic_name !== "Not specified" ? each?.clinic_name : ""}
+                        {each?.clinic_name !== "Not specified" && each?.clinic_address !== "Not specified" && each?.clinic_address ? " - " : ""}
+                        {each?.clinic_address !== "Not specified" ? each?.clinic_address : ""}
                       </div>
                       
-                      {each?.clinic_name && each?.clinic_name !== "Not specified" && (
-                        <div 
-                          className="pt-1 th-12" 
-                          style={{ 
-                            wordBreak: "break-word",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            marginBottom: "4px"
-                          }}
-                        >
-                          <i className="fas fa-hospital th-secondary pr-1"></i>
-                          {each?.clinic_name}
-                        </div>
-                      )}
-                      
-                      {each?.clinic_address && each?.clinic_address !== "Not specified" && (
-                        <div 
-                          className="pt-1 th-12" 
-                          style={{ 
-                            wordBreak: "break-word",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            display: "-webkit-box",
-                            WebkitLineClamp: 1,
-                            WebkitBoxOrient: "vertical",
-                            marginBottom: "4px"
-                          }}
-                        >
-                          <i className="fas fa-map-marker text-danger pr-1"></i>
-                          {each?.clinic_address}
-                        </div>
-                      )}
-                      
-                      {/* Show distance if available */}
-                      {each?.distance_km && (
-                        <div 
-                          className="pt-1 th-12" 
-                          style={{ 
-                            wordBreak: "break-word",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                            marginBottom: "4px"
-                          }}
-                        >
-                          <i className="fas fa-route text-info pr-1"></i>
-                          {each?.distance_km?.toFixed(2)} km away
-                        </div>
-                      )}
-                      
-                      <div style={{ marginTop: "auto" }}>
-                        <hr className="m-0" />
-                        <div className="d-flex justify-content-between p-2">
-                          <div 
-                            style={{ 
-                              wordBreak: "break-word",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              maxWidth: "100%"
-                            }}
-                          >
-                            <PhoneOutlined rotate={90} className="pr-1" />{" "}
-                            {each?.contact}
-                          </div>
-                        </div>
-                      </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-            
-            <div 
-              className="d-flex justify-content-center align-items-center"
-              style={{
-                height: "60px",
-                flexShrink: 0,
-                borderTop: "1px solid #f0f0f0",
-                padding: "10px",
-              }}
-            >
-              <Pagination
-                current={currentPage}
-                pageSize={pageSize}
-                total={allDoctors.length}
-                onChange={handlePageChange}
-                showSizeChanger={false}
-                showQuickJumper
-                showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} doctors`}
-                size="small"
-              />
-            </div>
-          </>
+                </div>
+              );
+            })}
+          </div>
         ) : (
-          <div className=" d-flex align-items-center justify-content-center" style={{ height: "100%" }}>
+          <div className="prescription-referral-card__empty">
             <Empty description="Search / Add a doctor." />
           </div>
         )}
       </div>
-      
+
+      {doctorList?.length > 0 && !loading && (
+        <div className="prescription-referral-card__footer">
+          <Pagination
+            current={currentPage}
+            pageSize={pageSize}
+            total={allDoctors.length}
+            onChange={handlePageChange}
+            showSizeChanger={false}
+            showQuickJumper
+            showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} doctors`}
+            size="small"
+          />
+        </div>
+      )}
+
       {createModal && (
         <CreateDoctorCard
           loading={createLoading}

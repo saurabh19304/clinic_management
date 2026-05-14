@@ -64,6 +64,38 @@ const PrescriptionCanvasView = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Touch handlers for pinch zoom
+  const getDistance = useCallback((touch1, touch2) => {
+    const dx = touch1.clientX - touch2.clientX;
+    const dy = touch1.clientY - touch2.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }, []);
+
+  const handleTouchStart = useCallback((e) => {
+    if (e.touches.length === 2) {
+      const distance = getDistance(e.touches[0], e.touches[1]);
+      setPinchDistance(distance);
+    }
+  }, [getDistance]);
+
+  const handleTouchMove = useCallback((e) => {
+    if (e.touches.length === 2 && pinchDistance !== null) {
+      e.preventDefault();
+      const newDistance = getDistance(e.touches[0], e.touches[1]);
+      const scaleFactor = newDistance / pinchDistance;
+      // Use functional update to avoid stale closure
+      setScale(prevScale => {
+        const newScale = Math.max(0.5, Math.min(3, prevScale * scaleFactor));
+        return newScale;
+      });
+      setPinchDistance(newDistance);
+    }
+  }, [pinchDistance, getDistance, setScale]);
+
+  const handleTouchEnd = useCallback(() => {
+    setPinchDistance(null);
+  }, []);
+
   // Attach touch events with passive: false for proper pinch zoom
   useEffect(() => {
     const container = touchContainerRef.current;
@@ -135,37 +167,7 @@ const PrescriptionCanvasView = ({
     renderPrescription(prescriptionData);
   }, [prescriptionData, renderPrescription]);
 
-  // Touch handlers for pinch zoom
-  const getDistance = useCallback((touch1, touch2) => {
-    const dx = touch1.clientX - touch2.clientX;
-    const dy = touch1.clientY - touch2.clientY;
-    return Math.sqrt(dx * dx + dy * dy);
-  }, []);
 
-  const handleTouchStart = useCallback((e) => {
-    if (e.touches.length === 2) {
-      const distance = getDistance(e.touches[0], e.touches[1]);
-      setPinchDistance(distance);
-    }
-  }, [getDistance]);
-
-  const handleTouchMove = useCallback((e) => {
-    if (e.touches.length === 2 && pinchDistance !== null) {
-      e.preventDefault();
-      const newDistance = getDistance(e.touches[0], e.touches[1]);
-      const scaleFactor = newDistance / pinchDistance;
-      // Use functional update to avoid stale closure
-      setScale(prevScale => {
-        const newScale = Math.max(0.5, Math.min(3, prevScale * scaleFactor));
-        return newScale;
-      });
-      setPinchDistance(newDistance);
-    }
-  }, [pinchDistance, getDistance, setScale]);
-
-  const handleTouchEnd = useCallback(() => {
-    setPinchDistance(null);
-  }, []);
 
   const handleZoomIn = () => {
     setScale(prev => Math.min(3, prev + 0.25));

@@ -28,14 +28,19 @@ const initialData = {
     JSON.parse(localStorage.getItem("appointmentCounter")) ?? 0,
   equeueLastFetched:
     JSON.parse(localStorage.getItem("equeueLastFetched")) ?? null,
+  /** Full-width / no-sidebar chrome while prescription preview step is open (not persisted). */
+  prescriptionPreviewActive: false,
 };
 
 const dataReducer = (state, action) => {
   switch (action.type) {
-    case "SET_STATE":
-      let { payload } = action;
-      localStorage.setItem(payload.key, JSON.stringify(payload.value));
+    case "SET_STATE": {
+      const { payload } = action;
+      if (!payload.skipPersist) {
+        localStorage.setItem(payload.key, JSON.stringify(payload.value));
+      }
       return { ...state, [payload.key]: payload.value };
+    }
     default:
       return {};
   }

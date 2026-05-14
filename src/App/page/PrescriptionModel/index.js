@@ -598,6 +598,32 @@ function PrescriptionModel() {
     }
   }, [patient]);
 
+  useEffect(() => {
+    if (!dataValue?.dispatch) return;
+    dataValue.dispatch({
+      type: "SET_STATE",
+      payload: {
+        key: "prescriptionPreviewActive",
+        value: previewModal,
+        skipPersist: true,
+      },
+    });
+  }, [previewModal, dataValue]);
+
+  useEffect(() => {
+    return () => {
+      dataValue?.dispatch({
+        type: "SET_STATE",
+        payload: {
+          key: "prescriptionPreviewActive",
+          value: false,
+          skipPersist: true,
+        },
+      });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- layout flag only on unmount
+  }, []);
+
   
   const fetchPatientVisitHistory = async (patientId) => {
     setVisitHistoryLoading(true);
@@ -8495,7 +8521,13 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     .filter((inv) => inv?.parameter && inv.parameter.trim() !== '');
 
   return (
-    <div className="">
+    <div
+      className={
+        previewModal
+          ? "th-prescription-route-root th-prescription-route-root--preview"
+          : ""
+      }
+    >
       {previewModal ? (
 
         <PrescriptionViewStep
@@ -8655,20 +8687,20 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                     }}
                     onCancel={handleExitWithoutSaving}
                   >
-                    <Button className="prescription-toolbar-btn prescription-toolbar-btn--primary" size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#FFFFFF", border: "none", background: "#01549A", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", fontSize: "16px", opacity: 1 }}>
+                    <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<SaveOutlined />} style={{ width: "142px", height: "39px", gap: "10px", borderRadius: "10px", color: "#0F172A", border: "1px solid #BFDBFE", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }}>
                       Save Draft
                     </Button>
                   </Popconfirm>
-                  <Button className="prescription-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
+                  <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
                     Anatomy
                   </Button>
-                  <Button className="prescription-toolbar-btn" size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
+                  <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
                     Use Template
                   </Button>
                   <Button className="emr-settings-btn prescription-toolbar-btn" size="large" icon={<SettingOutlined />} style={{ width: "170px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={openEmrSettingsDrawer}>
                     EMR Settings
                   </Button>
-                  <Button className="prescription-toolbar-btn prescription-toolbar-btn--primary" size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", backgroundImage: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
+                  <Button type="primary" className="prescription-toolbar-btn prescription-toolbar-btn--primary prescription-figma-submit-print" size="large" icon={<PrinterOutlined style={{ fontSize: "18px" }} />} style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }} onClick={handleSubmit} disabled={areAllEmrSettingsDisabled()}>
                     Preview
                   </Button>
                 </Space>
