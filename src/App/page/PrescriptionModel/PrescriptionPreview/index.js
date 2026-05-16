@@ -430,7 +430,7 @@ function PrescriptionPreview({
                 }} 
                 alt="Header" 
               />
-            ) : useHeaderHeight && resolvedHeaderHeightCm > 0 ? (
+            ) : useHeaderHeight ? (
               <div style={{ height: `${resolvedHeaderHeightCm}cm`, width: '100%' }}></div>
             ) : (
               <div style={{ 
@@ -750,7 +750,7 @@ function PrescriptionPreview({
                 }} 
                 alt="Footer" 
               />
-            ) : useFooterHeight && resolvedFooterHeightCm > 0 ? (
+            ) : useFooterHeight ? (
               <div style={{ height: `${resolvedFooterHeightCm}cm`, width: '100%' }}></div>
             ) : (
               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
