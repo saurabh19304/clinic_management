@@ -691,12 +691,7 @@ function Prescription() {
                     pageSize={settings?.pageSize}
                     fontSize={settings?.fontSize}
                     showBackground={settings?.showBackground}
-                    watermarkIntensity={settings?.watermarkIntensity}
                     useCustomWatermark={settings?.useCustomWatermark}
-                    headerHeight={settings?.headerHeight}
-                    useHeaderHeight={settings?.useHeaderHeight}
-                    footerHeight={settings?.footerHeight}
-                    useFooterHeight={settings?.useFooterHeight}
                     signature={
                       settings?.signature
                         ? typeof settings?.signature === "object"

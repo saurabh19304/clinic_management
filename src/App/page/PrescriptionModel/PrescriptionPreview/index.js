@@ -54,6 +54,10 @@ function PrescriptionPreview({
   useCustomWatermark = true,
 }) {
 
+  const isModern = format === 'modern';
+  const headerBg = isModern ? '#134E4A' : '#0F172A';
+  const accentColor = isModern ? '#10B981' : '#E11D48';
+
   const capitalizeFirstLetter = (str) => {
     if (!str) return str;
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
@@ -368,7 +372,6 @@ function PrescriptionPreview({
     return val;
   };
 
-  if (format === 'modern') return <div style={{ padding: '40px', textAlign: 'center', fontSize: '18px' }}>Modern Template Coming Soon...</div>;
   if (format === 'clinical') return <div style={{ padding: '40px', textAlign: 'center', fontSize: '18px' }}>Clinical Template Coming Soon...</div>;
   if (format === 'premium') return <div style={{ padding: '40px', textAlign: 'center', fontSize: '18px' }}>Premium Template Coming Soon...</div>;
   if (format === 'minimal') return <div style={{ padding: '40px', textAlign: 'center', fontSize: '18px' }}>Minimal Template Coming Soon...</div>;
@@ -444,7 +447,7 @@ function PrescriptionPreview({
                 display: 'flex',
                 justifyContent: 'space-between',
                 padding: '15px 30px',
-                background: '#0F172A',
+                background: headerBg,
                 color: '#fff'
               }}>
                 {/* Left Doctor Info */}
@@ -457,12 +460,12 @@ function PrescriptionPreview({
                   {(doctor?.designation || doctor?.specialty) && (
                     <div style={{
                       marginTop: 4,
-                      background: '#E11D48',
+                      background: accentColor,
                       color: '#fff',
                       padding: '2px 8px',
                       fontSize: 8,
                       fontWeight: 700,
-                      borderRadius: 2,
+                      borderRadius: isModern ? 12 : 2,
                       width: 'fit-content',
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em'
@@ -488,125 +491,177 @@ function PrescriptionPreview({
         )}
 
         {/* Patient Info Section */}
-        <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'center', alignItems: 'flex-start', gap: 20, display: 'flex', position: 'relative', zIndex: 1 }}>
-          <div style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'flex', flex: '0 0 181px' }}>
-            <div className="info-value" style={{ fontSize: 12, fontWeight: 500 }}>Date - {date || "—"}</div>
-            <div style={{ alignSelf: 'stretch', minHeight: 70, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
-              {barcodeValue ? (
-                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
-                  <svg ref={barcodeSvgRef} style={{ width: '100%', height: 60 }} />
-                  <div style={{ 
-                    alignSelf: 'stretch', 
-                    color: '#000000', 
-                    fontSize: 11, 
-                    fontFamily: "'Fragment Mono', monospace", 
-                    fontWeight: 400, 
-                    lineHeight: '100%', 
-                    letterSpacing: '-0.02em' 
-                  }}>
-                    ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
-                  </div>
-                </div>
-              ) : (
-                <div style={{ alignSelf: 'stretch', color: 'black', fontSize: 9, fontFamily: 'monospace', fontWeight: 400 }}>ABHA/UHID - —</div>
-              )}
-            </div>
-          </div>
-          <div style={{ flex: '1 1 0', justifyContent: 'flex-start', alignItems: 'center', display: 'flex' }}>
-            <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
-              <div style={{ alignSelf: 'stretch', padding: 10, border: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
-                <div className="info-label">PATIENT NAME</div>
-                <div className="info-value">
+        {isModern ? (
+          <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'space-between', alignItems: 'center', display: 'flex', position: 'relative', zIndex: 1, height: '68px' }}>
+            {/* Left Column: Patient Details */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
+              <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
+                <span style={{ color: '#6B7280', fontWeight: 500 }}>Patient Name : </span>
+                <span style={{ fontWeight: 500, color: '#111827' }}>
                   {[
                     patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
                     patient?.first_name ?? "",
                     patient?.middle_name ?? "",
                     patient?.last_name ?? "",
                   ].join(" ").trim() || "—"}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
+                <span style={{ color: '#6B7280', fontWeight: 500 }}>Age / Gender : </span>
+                <span style={{ fontWeight: 500, color: '#111827' }}>{ageGenderLine()}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
+                <span style={{ color: '#6B7280', fontWeight: 500 }}>Address :</span>
+                <span style={{ fontWeight: 500, color: '#111827' }}> {patient?.address || "—"}</span>
+              </div>
+            </div>
+
+            {/* Right Column: Date and Barcode */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
+              <div style={{ fontSize: 12 * fontScale, fontWeight: 500, color: '#111827', fontFamily: 'Roboto, sans-serif' }}>Date - {date || "—"}</div>
+              {barcodeValue && (
+                <div style={{ display: 'flex', flexDirection: 'column', width: 181, alignItems: 'flex-start', gap: 3 }}>
+                  <svg ref={barcodeSvgRef} style={{ width: '100%', height: 26 }} />
+                  <div style={{ 
+                    color: '#000000', 
+                    fontSize: 9 * fontScale, 
+                    fontFamily: "'Fragment Mono', monospace", 
+                    fontWeight: 400, 
+                    letterSpacing: '-0.18px' 
+                  }}>
+                    ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'center', alignItems: 'flex-start', gap: 20, display: 'flex', position: 'relative', zIndex: 1 }}>
+            <div style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'flex', flex: '0 0 181px' }}>
+              <div className="info-value" style={{ fontSize: 12, fontWeight: 500 }}>Date - {date || "—"}</div>
+              <div style={{ alignSelf: 'stretch', minHeight: 70, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
+                {barcodeValue ? (
+                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+                    <svg ref={barcodeSvgRef} style={{ width: '100%', height: 60 }} />
+                    <div style={{ 
+                      alignSelf: 'stretch', 
+                      color: '#000000', 
+                      fontSize: 11, 
+                      fontFamily: "'Fragment Mono', monospace", 
+                      fontWeight: 400, 
+                      lineHeight: '100%', 
+                      letterSpacing: '-0.02em' 
+                    }}>
+                      ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ alignSelf: 'stretch', color: 'black', fontSize: 9, fontFamily: 'monospace', fontWeight: 400 }}>ABHA/UHID - —</div>
+                )}
+              </div>
+            </div>
+            <div style={{ flex: '1 1 0', justifyContent: 'flex-start', alignItems: 'center', display: 'flex' }}>
+              <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
+                <div style={{ alignSelf: 'stretch', padding: 10, border: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
+                  <div className="info-label">PATIENT NAME</div>
+                  <div className="info-value">
+                    {[
+                      patient?.prefix ? mapPatientPrefix[patient?.prefix] : "",
+                      patient?.first_name ?? "",
+                      patient?.middle_name ?? "",
+                      patient?.last_name ?? "",
+                    ].join(" ").trim() || "—"}
+                  </div>
+                </div>
+                <div style={{ alignSelf: 'stretch', padding: 10, borderLeft: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
+                  <div className="info-label">ADDRESS</div>
+                  <div className="info-value">{patient?.address || "—"}</div>
                 </div>
               </div>
-              <div style={{ alignSelf: 'stretch', padding: 10, borderLeft: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
-                <div className="info-label">ADDRESS</div>
-                <div className="info-value">{patient?.address || "—"}</div>
-              </div>
-            </div>
-            <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
-              <div style={{ alignSelf: 'stretch', padding: 10, borderTop: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
-                <div className="info-label">AGE / GENDER</div>
-                <div className="info-value">{ageGenderLine()}</div>
-              </div>
-              <div style={{ alignSelf: 'stretch', padding: 10, borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
-                <div className="info-label">REFERRED BY</div>
-                <div className="info-value">{vitalSigns?.referred_by || "—"}</div>
+              <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
+                <div style={{ alignSelf: 'stretch', padding: 10, borderTop: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
+                  <div className="info-label">AGE / GENDER</div>
+                  <div className="info-value">{ageGenderLine()}</div>
+                </div>
+                <div style={{ alignSelf: 'stretch', padding: 10, borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
+                  <div className="info-label">REFERRED BY</div>
+                  <div className="info-value">{vitalSigns?.referred_by || "—"}</div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Vitals Bar */}
-        <div className="vitals-bar" style={{ alignSelf: 'stretch', marginTop: '25px', background: 'rgba(241, 245, 249, 0.7)', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0', display: 'flex', padding: '8px 0', justifyContent: 'space-around' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>WEIGHT</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.weight ? `${vitalSigns.weight} kg` : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>HEIGHT</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.height ? `${vitalSigns.height} ft` : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>Temp</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>Pulse</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>BP</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.low_bp}/${vitalSigns.high_bp}` : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>SPO2</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>BLOOD GRP</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.blood_group ? vitalSigns.blood_group.toUpperCase() : "—"}</div>
-          </div>
-          <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>BMI</div>
-            <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>
-              {(() => {
+        <div className="vitals-bar" style={{ 
+          alignSelf: 'stretch', 
+          marginTop: isModern ? '15px' : '25px', 
+          background: isModern ? 'transparent' : 'rgba(241, 245, 249, 0.7)', 
+          borderTop: '1px solid #E2E8F0', 
+          borderBottom: '1px solid #E2E8F0', 
+          display: 'flex', 
+          padding: '8px 0', 
+          justifyContent: isModern ? 'flex-start' : 'space-around',
+          flexWrap: 'wrap',
+          gap: isModern ? '15px' : '0',
+          paddingLeft: isModern ? '20px' : '0',
+          paddingRight: isModern ? '20px' : '0'
+        }}>
+          {[
+            { label: 'Temp', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : "—" },
+            { label: 'Pulse', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : "—" },
+            { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.low_bp}/${vitalSigns.high_bp}` : "—" },
+            { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : "—" },
+            { label: 'Glucose', value: vitalSigns?.glucose ? `${vitalSigns.glucose} mg/dl` : null },
+            { label: 'Blood Grp', value: vitalSigns?.blood_group ? vitalSigns.blood_group.toUpperCase() : "—" },
+            { label: 'Weight', value: vitalSigns?.weight ? `${vitalSigns.weight} kg` : "—" },
+            { label: 'Height', value: vitalSigns?.height ? `${vitalSigns.height} ft` : "—" },
+            { 
+              label: 'BMI', 
+              value: (() => {
                 const cw = vitalSigns?.weight || patient?.weight;
                 const ch = vitalSigns?.height;
-                const hu = vitalSigns?.height_unit || "feet";
+                const hu = vitalSigns?.height_unit || (isModern ? "feet" : "feet");
                 return cw && ch ? calculateBMI(cw, ch, hu) : "—";
-              })()}
-            </div>
-          </div>
+              })()
+            },
+          ].filter(v => v.value !== null).map((v, i, arr) => (
+            <React.Fragment key={v.label}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ color: '#6B7280', fontSize: 10 * fontScale, fontWeight: 500, fontFamily: 'Roboto, sans-serif' }}>{v.label}</span>
+                <span style={{ color: '#111827', fontSize: 11 * fontScale, fontWeight: 500, fontFamily: 'Roboto, sans-serif' }}>{v.value}</span>
+              </div>
+              {!isModern && i < arr.length - 1 && (
+                <div style={{ width: 1, height: 24, background: '#CBD5E1', alignSelf: 'center' }}></div>
+              )}
+            </React.Fragment>
+          ))}
         </div>
 
         {/* Clinical Info Bar */}
-        <div style={{ alignSelf: 'stretch', minHeight: '51px', padding: '0 20px', borderBottom: '1px solid var(--medicine-boder)', display: 'flex', gap: 10, alignItems: 'center', position: 'relative', zIndex: 1, marginTop: '15px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div className="info-label">SYMPTOMS</div>
-            <div className="info-value">{symptoms?.length ? symptoms.join(", ") : "—"}</div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div className="info-label">DIAGNOSIS</div>
-            <div className="info-value">{diagnosis?.length ? diagnosis.join(", ") : "—"}</div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div className="info-label">SUMMARY</div>
-            <div className="info-value">{summary?.length ? (Array.isArray(summary) ? summary.join(", ") : summary) : "—"}</div>
-          </div>
+        <div style={{ 
+          alignSelf: 'stretch', 
+          minHeight: isModern ? 'auto' : '51px', 
+          padding: isModern ? '8px 20px' : '0 20px', 
+          borderBottom: isModern ? 'none' : '1px solid var(--medicine-boder)', 
+          display: 'flex', 
+          gap: isModern ? 20 : 10, 
+          flexWrap: 'wrap',
+          alignItems: 'center', 
+          position: 'relative', 
+          zIndex: 1, 
+          marginTop: isModern ? '0' : '15px' 
+        }}>
+          {[
+            { label: 'SYMPTOMS', value: symptoms?.length ? symptoms.join(", ") : "—" },
+            { label: 'DIAGNOSIS', value: diagnosis?.length ? diagnosis.join(", ") : "—" },
+            { label: 'SUMMARY', value: summary?.length ? (Array.isArray(summary) ? summary.join(", ") : summary) : "—" },
+          ].map((v) => (
+            <div key={v.label} style={{ display: 'flex', flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <div className="info-label" style={{ fontSize: 10 * fontScale, color: '#6B7280', fontWeight: 500, fontFamily: 'Roboto, sans-serif' }}>{v.label}</div>
+              <div className="info-value" style={{ fontWeight: 500, color: '#111827', fontSize: 11 * fontScale, fontFamily: 'Roboto, sans-serif' }}>{v.value}</div>
+            </div>
+          ))}
         </div>
 
         {/* Additional Clinical Info */}
@@ -660,27 +715,42 @@ function PrescriptionPreview({
         <div style={{ flex: 1, padding: '0 20px', position: 'relative', zIndex: 1, overflow: 'hidden' }}>
           <table className="prescription-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ background: 'rgba(238, 243, 250, 0.7)' }}>
-                <th style={{ width: 36, padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-label">NO.</th>
-                <th style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-label">Drug name</th>
-                <th style={{ width: 183, padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-label">Instructions / Dosage</th>
-                <th style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)', textAlign: 'right' }} className="info-label">Duraction</th>
+              <tr style={{ background: isModern ? '#F1F5F9' : 'rgba(238, 243, 250, 0.7)' }}>
+                <th style={{ width: 40, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'center' }} className="info-label">No.</th>
+                <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Drug Name</th>
+                <th style={{ width: 220, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Dosage</th>
+                <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right' }} className="info-label">Freq - Duration</th>
               </tr>
             </thead>
             <tbody>
               {prescription?.map((each, index) => (
-                <tr key={index} style={{ height: 51 }}>
-                  <td style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-value">{index + 1}</td>
-                  <td style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)' }}>
-                    <div className="med-name">{each.type ? `${each.type.toUpperCase()}. ` : ""}{each.drug_name?.toUpperCase()}</div>
-                    {each.composition_name && <div className="med-composition">{each.composition_name.toUpperCase()}</div>}
+                <tr key={index} style={{ minHeight: 51 }}>
+                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', verticalAlign: 'top', textAlign: 'center' }} className="info-value">{index + 1}</td>
+                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
+                    <div className="med-name" style={{ fontSize: (isModern ? 11 : 12) * fontScale, fontWeight: isModern ? 700 : 600, color: '#111827' }}>
+                      {each.type ? `${each.type.toUpperCase()}. ` : ""}{each.drug_name?.toUpperCase()}
+                    </div>
+                    {each.composition_name && (
+                      <div className="med-composition" style={{ fontSize: 9 * fontScale, color: '#6B7280', marginTop: 2 }}>
+                        {each.composition_name.toUpperCase()}
+                      </div>
+                    )}
                   </td>
-                  <td style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)' }}>
-                    <div className="med-instructions">({each.frequency_obj?.title || each.frequency || "—"}) {each.Intake_obj?.title || each.Intake || ""}</div>
-                    {each.instructions && <div className="med-timing">Timing - {each.instructions}</div>}
+                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
+                    <div className="med-instructions" style={{ fontSize: 11 * fontScale, color: '#111827', fontWeight: 500 }}>
+                      ({each.frequency_obj?.title || each.frequency || "—"}) {each.Intake_obj?.title || each.Intake || ""}
+                    </div>
+                    {each.instructions && (
+                      <div className="med-timing" style={{ fontSize: 10 * fontScale, marginTop: 6 }}>
+                        <span style={{ fontWeight: 700, color: '#111827' }}>Timing</span>
+                        <span style={{ color: '#6B7280' }}> - {each.instructions}</span>
+                      </div>
+                    )}
                   </td>
-                  <td style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)', textAlign: 'right' }}>
-                    <div className="med-name" style={{ fontWeight: 600 }}>{each.durationNumber} {each.duration}</div>
+                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right', verticalAlign: 'top' }}>
+                    <div className="med-name" style={{ fontWeight: 700, fontSize: 11 * fontScale, color: '#111827' }}>
+                      {each.durationNumber} {each.duration}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -724,7 +794,7 @@ function PrescriptionPreview({
 
             <div style={{ display: 'flex', gap: 15, alignItems: 'center' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 4 }}>
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#E11D48' }}>
+                <div style={{ fontSize: 15, fontWeight: 800, color: isModern ? '#000000' : '#E11D48' }}>
                   DR. {`${doctor?.first_name || ""} ${doctor?.last_name || ""}`.trim().toUpperCase()}
                 </div>
                 <div style={{ fontSize: 10, color: '#64748B', fontWeight: 500 }}>(Reg No : {doctor?.registration_no || "—"})</div>
@@ -827,6 +897,21 @@ function PrescriptionPreview({
             />
           </div>
         )}
+
+        {/* Centered Marathi Note and Clinic Footer */}
+        <div style={{ marginTop: 'auto', padding: '10px 0', borderTop: '1px solid #E2E8F0', background: isModern ? '#F8FAFC' : 'transparent' }}>
+          <div style={{ textAlign: 'center', color: '#1D4ED8', fontSize: 13 * fontScale, fontWeight: 700, marginBottom: 8, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
+            <span>★ परत येताना हा कागद सोबत आणावा. ★</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: 12 * fontScale, color: '#475569', fontWeight: 600 }}>
+            <span>{clinicDetails?.address || "Ashok Nagar, Dhule - 424001"}</span>
+            <div style={{ width: 1, height: 14, background: '#CBD5E1' }}></div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>{clinicDetails?.phone || "(02562) 235007"}</span>
+            </div>
+          </div>
+        </div>
       </div>
     </>
   );
