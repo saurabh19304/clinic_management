@@ -9,7 +9,7 @@ import logo from "../../../assest/images/welldone.png";
 import defaultWatermark from "../../../assest/images/default_watermark.svg";
 import { mapPatientPrefix } from "../../../utils/constants";
 import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
-import { pageSizeMarginPresets } from "../../Config/PrescriptionNew";
+import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 
 function PrescriptionPreview({
   patient,

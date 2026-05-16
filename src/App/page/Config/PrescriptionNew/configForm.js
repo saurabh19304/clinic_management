@@ -11,7 +11,7 @@ import {
 } from "antd";
 import React from "react";
 import UploadImage from "../../../component/UploadImage";
-import { pageSizeMarginPresets } from "./index";
+import { pageSizeMarginPresets } from "./constants";
 
 const languages = [
   { label: "English", value: "en" },
