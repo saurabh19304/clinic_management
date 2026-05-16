@@ -11,6 +11,7 @@ import {
 } from "antd";
 import React from "react";
 import UploadImage from "../../../component/UploadImage";
+import { pageSizeMarginPresets } from "./index";
 
 const languages = [
   { label: "English", value: "en" },
@@ -254,7 +255,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                   style={{ width: '100%', borderRadius: '10px' }}
                   value={leftMargin}
                   onChange={(v) => handleChangeSettings("leftMargin", v)}
-                  placeholder="e.g. 1.5"
+                  placeholder={`e.g. ${pageSizeMarginPresets[pageSize || "A4"]?.leftMargin ?? 1.5}`}
                   step={0.1}
                 />
               </Form.Item>
@@ -266,7 +267,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                   style={{ width: '100%', borderRadius: '10px' }}
                   value={rightMargin}
                   onChange={(v) => handleChangeSettings("rightMargin", v)}
-                  placeholder="e.g. 1.5"
+                  placeholder={`e.g. ${pageSizeMarginPresets[pageSize || "A4"]?.rightMargin ?? 1.5}`}
                   step={0.1}
                 />
               </Form.Item>
@@ -280,7 +281,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                   style={{ width: '100%', borderRadius: '10px' }}
                   value={topMargin}
                   onChange={(v) => handleChangeSettings("topMargin", v)}
-                  placeholder="e.g. 2.8"
+                  placeholder={`e.g. ${pageSizeMarginPresets[pageSize || "A4"]?.topMargin ?? 0}`}
                   step={0.1}
                 />
               </Form.Item>
@@ -292,7 +293,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
                   style={{ width: '100%', borderRadius: '10px' }}
                   value={bottomMargin}
                   onChange={(v) => handleChangeSettings("bottomMargin", v)}
-                  placeholder="e.g. 3.5"
+                  placeholder={`e.g. ${pageSizeMarginPresets[pageSize || "A4"]?.bottomMargin ?? 0}`}
                   step={0.1}
                 />
               </Form.Item>

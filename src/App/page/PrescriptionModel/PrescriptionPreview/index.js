@@ -9,6 +9,7 @@ import logo from "../../../assest/images/welldone.png";
 import defaultWatermark from "../../../assest/images/default_watermark.svg";
 import { mapPatientPrefix } from "../../../utils/constants";
 import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
+import { pageSizeMarginPresets } from "../../Config/PrescriptionNew";
 
 function PrescriptionPreview({
   patient,
@@ -408,10 +409,10 @@ function PrescriptionPreview({
           backgroundColor: "#FFFFFF",
           marginLeft: "auto",
           marginRight: "auto",
-          paddingTop: `${topMargin || 0}cm`,
-          paddingBottom: `${bottomMargin || 0}cm`,
-          paddingLeft: `${leftMargin || 0}cm`,
-          paddingRight: `${rightMargin || 0}cm`,
+          paddingTop: `${topMargin ?? (pageSizeMarginPresets[pageSize || "A4"]?.topMargin ?? 0)}cm`,
+          paddingBottom: `${bottomMargin ?? (pageSizeMarginPresets[pageSize || "A4"]?.bottomMargin ?? 0)}cm`,
+          paddingLeft: `${leftMargin ?? (pageSizeMarginPresets[pageSize || "A4"]?.leftMargin ?? 1.5)}cm`,
+          paddingRight: `${rightMargin ?? (pageSizeMarginPresets[pageSize || "A4"]?.rightMargin ?? 1.5)}cm`,
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
