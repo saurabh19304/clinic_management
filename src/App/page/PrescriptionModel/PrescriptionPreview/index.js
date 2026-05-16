@@ -345,8 +345,8 @@ function PrescriptionPreview({
         JsBarcode(barcodeSvgRef.current, String(barcodeValue), {
           format: 'CODE128',
           displayValue: false,
-          width: 1.5,
-          height: 30,
+          width: 2.0,
+          height: 60,
           margin: 0,
           lineColor: '#000'
         });
@@ -379,9 +379,9 @@ function PrescriptionPreview({
   const hasUploadedHeader = Boolean(headerImage);
   const hasUploadedFooter = Boolean(footerImage);
   const hasUploadedWatermark = Boolean(backgroundGraphics && useCustomWatermark);
-  
+
   // We always render a header/footer container now, choosing between Uploaded, Empty (for letterhead), or Default.
-  const shouldRenderHeader = true; 
+  const shouldRenderHeader = true;
   const shouldRenderFooter = true;
 
   // Resolve watermark source and opacity.
@@ -393,15 +393,16 @@ function PrescriptionPreview({
   return (
     <>
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap');
         @media print {
           @page { size: ${isA5 ? 'A5' : 'A4'} portrait; margin: 0; }
           .prescription-container { margin: 0 !important; border: none !important; box-shadow: none !important; }
         }
       `}</style>
-      <div 
-        className="prescription-container" 
+      <div
+        className="prescription-container"
         id="prescription"
-        style={{ 
+        style={{
           "--rx-font-scale": fontScale,
           width: isA5 ? "148mm" : "210mm",
           minHeight: isA5 ? "210mm" : "297mm",
@@ -425,23 +426,23 @@ function PrescriptionPreview({
         {shouldRenderHeader && (
           <div style={{ width: '100%', position: 'relative', zIndex: 1 }}>
             {hasUploadedHeader ? (
-              <img 
-                src={headerImage} 
-                style={{ 
-                  width: '100%', 
-                  height: useHeaderHeight && resolvedHeaderHeightCm > 0 ? `${resolvedHeaderHeightCm}cm` : '99.72px', 
-                  objectFit: 'fill', 
-                  display: 'block' 
-                }} 
-                alt="Header" 
+              <img
+                src={headerImage}
+                style={{
+                  width: '100%',
+                  height: useHeaderHeight && resolvedHeaderHeightCm > 0 ? `${resolvedHeaderHeightCm}cm` : '99.72px',
+                  objectFit: 'fill',
+                  display: 'block'
+                }}
+                alt="Header"
               />
             ) : useHeaderHeight ? (
               <div style={{ height: `${resolvedHeaderHeightCm}cm`, width: '100%' }}></div>
             ) : (
-              <div style={{ 
-                height: '110px', 
-                display: 'flex', 
-                justifyContent: 'space-between', 
+              <div style={{
+                height: '110px',
+                display: 'flex',
+                justifyContent: 'space-between',
                 padding: '15px 30px',
                 background: '#0F172A',
                 color: '#fff'
@@ -450,18 +451,18 @@ function PrescriptionPreview({
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 4 }}>
                   <div style={{ fontSize: 16, fontWeight: 700 }}>{primaryDoctorLine}</div>
                   <div style={{ color: '#94A3B8', fontSize: 10, lineHeight: 1.4 }}>
-                    {doctor?.qualification && <>{doctor.qualification}<br/></>}
+                    {doctor?.qualification && <>{doctor.qualification}<br /></>}
                     {doctor?.registration_no && `Reg. No. ${doctor.registration_no}`}
                   </div>
                   {(doctor?.designation || doctor?.specialty) && (
-                    <div style={{ 
+                    <div style={{
                       marginTop: 4,
-                      background: '#E11D48', 
-                      color: '#fff', 
-                      padding: '2px 8px', 
-                      fontSize: 8, 
-                      fontWeight: 700, 
-                      borderRadius: 2, 
+                      background: '#E11D48',
+                      color: '#fff',
+                      padding: '2px 8px',
+                      fontSize: 8,
+                      fontWeight: 700,
+                      borderRadius: 2,
                       width: 'fit-content',
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em'
@@ -476,7 +477,7 @@ function PrescriptionPreview({
                   <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', textAlign: 'right', gap: 4 }}>
                     <div style={{ fontSize: 16, fontWeight: 700 }}>{secondaryDoctorHeader.displayName}</div>
                     <div style={{ color: '#94A3B8', fontSize: 10, lineHeight: 1.4 }}>
-                      {secondaryDoctorHeader.qualification && <>{secondaryDoctorHeader.qualification}<br/></>}
+                      {secondaryDoctorHeader.qualification && <>{secondaryDoctorHeader.qualification}<br /></>}
                       {secondaryDoctorHeader.registration_no && `Reg. No. ${secondaryDoctorHeader.registration_no}`}
                     </div>
                   </div>
@@ -487,17 +488,27 @@ function PrescriptionPreview({
         )}
 
         {/* Patient Info Section */}
-        <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'center', alignItems: 'center', gap: 20, display: 'flex', position: 'relative', zIndex: 1 }}>
-          <div style={{ flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 36, display: 'flex', flex: '0 0 181px' }}>
+        <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'center', alignItems: 'flex-start', gap: 20, display: 'flex', position: 'relative', zIndex: 1 }}>
+          <div style={{ flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', gap: 10, display: 'flex', flex: '0 0 181px' }}>
             <div className="info-value" style={{ fontSize: 12, fontWeight: 500 }}>Date - {date || "—"}</div>
-            <div style={{ alignSelf: 'stretch', minHeight: 40, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
+            <div style={{ alignSelf: 'stretch', minHeight: 70, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
               {barcodeValue ? (
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
-                  <svg ref={barcodeSvgRef} style={{ width: '100%', height: 26 }} />
-                  <div style={{ alignSelf: 'stretch', color: 'black', fontSize: 9, fontFamily: 'monospace', fontWeight: 400 }}>ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}</div>
+                  <svg ref={barcodeSvgRef} style={{ width: '100%', height: 60 }} />
+                  <div style={{ 
+                    alignSelf: 'stretch', 
+                    color: '#000000', 
+                    fontSize: 11, 
+                    fontFamily: "'Fragment Mono', monospace", 
+                    fontWeight: 400, 
+                    lineHeight: '100%', 
+                    letterSpacing: '-0.02em' 
+                  }}>
+                    ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
+                  </div>
                 </div>
               ) : (
-                 <div style={{ alignSelf: 'stretch', color: 'black', fontSize: 9, fontFamily: 'monospace', fontWeight: 400 }}>ABHA/UHID - —</div>
+                <div style={{ alignSelf: 'stretch', color: 'black', fontSize: 9, fontFamily: 'monospace', fontWeight: 400 }}>ABHA/UHID - —</div>
               )}
             </div>
           </div>
@@ -533,7 +544,7 @@ function PrescriptionPreview({
         </div>
 
         {/* Vitals Bar */}
-        <div className="vitals-bar" style={{ alignSelf: 'stretch', marginTop: '10px', background: 'rgba(241, 245, 249, 0.7)', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0', display: 'flex', padding: '8px 0', justifyContent: 'space-around' }}>
+        <div className="vitals-bar" style={{ alignSelf: 'stretch', marginTop: '25px', background: 'rgba(241, 245, 249, 0.7)', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0', display: 'flex', padding: '8px 0', justifyContent: 'space-around' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
             <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>WEIGHT</div>
             <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.weight ? `${vitalSigns.weight} kg` : "—"}</div>
@@ -575,7 +586,7 @@ function PrescriptionPreview({
               {(() => {
                 const cw = vitalSigns?.weight || patient?.weight;
                 const ch = vitalSigns?.height;
-                const hu = vitalSigns?.height_unit || "cm";
+                const hu = vitalSigns?.height_unit || "feet";
                 return cw && ch ? calculateBMI(cw, ch, hu) : "—";
               })()}
             </div>
@@ -583,7 +594,7 @@ function PrescriptionPreview({
         </div>
 
         {/* Clinical Info Bar */}
-        <div style={{ alignSelf: 'stretch', height: '51px', padding: '0 20px', borderBottom: '1px solid var(--medicine-boder)', display: 'flex', gap: 10, alignItems: 'center', position: 'relative', zIndex: 1 }}>
+        <div style={{ alignSelf: 'stretch', minHeight: '51px', padding: '0 20px', borderBottom: '1px solid var(--medicine-boder)', display: 'flex', gap: 10, alignItems: 'center', position: 'relative', zIndex: 1, marginTop: '15px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div className="info-label">SYMPTOMS</div>
             <div className="info-value">{symptoms?.length ? symptoms.join(", ") : "—"}</div>
@@ -710,7 +721,7 @@ function PrescriptionPreview({
                 </div>
               )}
             </div>
-            
+
             <div style={{ display: 'flex', gap: 15, alignItems: 'center' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 4 }}>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#E11D48' }}>
@@ -718,7 +729,7 @@ function PrescriptionPreview({
                 </div>
                 <div style={{ fontSize: 10, color: '#64748B', fontWeight: 500 }}>(Reg No : {doctor?.registration_no || "—"})</div>
               </div>
-              
+
               {/* Signature */}
               {signature && (
                 <img src={signature} style={{ width: 72, height: 72, objectFit: 'contain' }} alt="Signature" />
@@ -727,9 +738,9 @@ function PrescriptionPreview({
               {/* QR Code */}
               {qrValue && (
                 <div style={{ padding: 4, background: '#fff', border: '1px solid #E2E8F0', borderRadius: 4 }}>
-                  <QRCodeSVG 
-                    value={String(qrValue)} 
-                    size={64} 
+                  <QRCodeSVG
+                    value={String(qrValue)}
+                    size={64}
                     level="L"
                     includeMargin={false}
                   />
@@ -745,15 +756,15 @@ function PrescriptionPreview({
         {shouldRenderFooter && (
           <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 0' }}>
             {hasUploadedFooter ? (
-              <img 
-                src={footerImage} 
-                style={{ 
-                  width: '540px', 
-                  height: useFooterHeight && resolvedFooterHeightCm > 0 ? `${resolvedFooterHeightCm}cm` : '86px', 
-                  objectFit: 'fill', 
-                  display: 'block' 
-                }} 
-                alt="Footer" 
+              <img
+                src={footerImage}
+                style={{
+                  width: '540px',
+                  height: useFooterHeight && resolvedFooterHeightCm > 0 ? `${resolvedFooterHeightCm}cm` : '86px',
+                  objectFit: 'fill',
+                  display: 'block'
+                }}
+                alt="Footer"
               />
             ) : useFooterHeight ? (
               <div style={{ height: `${resolvedFooterHeightCm}cm`, width: '100%' }}></div>
@@ -765,13 +776,13 @@ function PrescriptionPreview({
                   <span>परत येताना हा कागद सोबत आणावा.</span>
                   <span>★</span>
                 </div>
-                
+
                 {/* Address Bar */}
-                <div style={{ 
-                  width: '100%', 
+                <div style={{
+                  width: '100%',
                   padding: '10px 20px',
-                  display: 'flex', 
-                  justifyContent: 'center', 
+                  display: 'flex',
+                  justifyContent: 'center',
                   alignItems: 'center',
                   gap: 30,
                   color: '#000',
@@ -788,7 +799,7 @@ function PrescriptionPreview({
             )}
           </div>
         )}
-        
+
         {/* Watermark Overlay - Placed at end with high z-index to avoid clipping */}
         {showBackground && (
           <div style={{
@@ -805,14 +816,14 @@ function PrescriptionPreview({
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            <img 
-              src={watermarkSrc} 
-              style={{ 
-                width: '100%', 
+            <img
+              src={watermarkSrc}
+              style={{
+                width: '100%',
                 height: 'auto',
                 display: 'block'
-              }} 
-              alt="Watermark" 
+              }}
+              alt="Watermark"
             />
           </div>
         )}
