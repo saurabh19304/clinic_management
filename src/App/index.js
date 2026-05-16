@@ -547,7 +547,7 @@ function App() {
             pageSize: data?.page_size_type,
             topMargin: data?.top_margin,
             bottomMargin: data?.bottom_margin,
-            format: data?.prescription_formate,
+            format: data?.prescription_format || data?.prescription_formate,
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,

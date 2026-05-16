@@ -117,7 +117,7 @@ function Prescription() {
     formData.append("bottom_margin", bottomMargin);
     formData.append("left_margin", leftMargin);
     formData.append("right_margin", rightMargin);
-    formData.append("prescription_formate", format);
+    formData.append("prescription_format", format);
     formData.append("communication_language", communicationLanguage);
     formData.append("show_background", showBackground);
     formData.append("prescription_type", prescription_type);
@@ -216,7 +216,7 @@ function Prescription() {
             bottomMargin: data?.bottom_margin,
             leftMargin: data?.left_margin ?? 1.5,
             rightMargin: data?.right_margin ?? 1.5,
-            format: ["classic", "modern", "clinical", "premium", "minimal"].includes(data?.prescription_formate) ? data?.prescription_formate : "classic",
+            format: data?.prescription_format || (["specialist", "general"].includes(data?.prescription_formate) ? data?.prescription_formate : "classic"),
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,
