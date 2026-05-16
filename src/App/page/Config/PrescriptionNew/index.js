@@ -62,7 +62,8 @@ function Prescription() {
     });
   };
 
-  const handleSave = () => {
+  const handleSave = (options = { skipPrint: false }) => {
+    const skipPrint = options?.skipPrint === true;
     setSubmitLoading(true);
     const formData = new FormData();
     const {
@@ -150,7 +151,7 @@ function Prescription() {
           if (response?.status == 200) {
             message?.success("Settings updated successfully!");
             fetchMasterSetting({ doctor: selectedDoctor });
-            triggerTestPrint();
+            if (!skipPrint) triggerTestPrint();
           }
         })
         .catch((error) =>
@@ -167,7 +168,7 @@ function Prescription() {
         .then((response) => {
           message?.success("Added successfully");
           fetchMasterSetting({ doctor: selectedDoctor });
-          triggerTestPrint();
+          if (!skipPrint) triggerTestPrint();
         })
         .catch((error) =>
           message.error(
@@ -531,7 +532,7 @@ function Prescription() {
               <div className="px-0 pb-0">
                 <Button
                   loading={submitLoading}
-                  onClick={handleSave}
+                  onClick={() => handleSave({ skipPrint: false })}
                   type="primary"
                   className="custom-gradient-btn"
                   style={{
@@ -624,7 +625,7 @@ function Prescription() {
                   </Button>
                   <Button
                     loading={submitLoading}
-                    onClick={handleSave}
+                    onClick={() => handleSave({ skipPrint: true })}
                     type="primary"
                     className="custom-gradient-btn"
                     style={{
