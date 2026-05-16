@@ -80,6 +80,27 @@ function Prescription() {
     setDummyPrescriptionData(dummyData);
   };
 
+  const triggerTestPrint = () => {
+    printPrescription({
+      appointment_number: dummyPrescriptionData?.patient?.appointment_number,
+      patient: dummyPrescriptionData?.patient,
+      prescriptionDetails: {
+        ...dummyPrescriptionData,
+        prescription: dummyPrescriptionData?.prescription,
+        advice: dummyPrescriptionData?.advice,
+        instruction: dummyPrescriptionData?.instruction,
+      },
+      date: new Date().toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+      selectedDoctorDetails: selectedDoctorDetails,
+      selectedBranchDetails: selectedBranchDetails,
+      settings: settings,
+    });
+  };
+
   const handleSave = () => {
     setSubmitLoading(true);
     const formData = new FormData();
@@ -168,6 +189,7 @@ function Prescription() {
           if (response?.status == 200) {
             message?.success("Settings updated successfully!");
             fetchMasterSetting({ doctor: selectedDoctor });
+            triggerTestPrint();
           }
         })
         .catch((error) =>
@@ -184,6 +206,7 @@ function Prescription() {
         .then((response) => {
           message?.success("Added successfully");
           fetchMasterSetting({ doctor: selectedDoctor });
+          triggerTestPrint();
         })
         .catch((error) =>
           message.error(
