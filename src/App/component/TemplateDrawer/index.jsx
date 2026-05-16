@@ -77,15 +77,8 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
             <Button
               icon={<CloseOutlined style={{ fontSize: '14px', color: '#3B82F6', strokeWidth: '2.25px' }} />}
               onClick={onClose}
+              className="prescription-figma-drawer-close"
               style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50px',
-                border: '1px solid #BFDBFE',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '10px',
                 marginRight: '15px',
                 backgroundColor: '#FFFFFF',
                 transform: 'rotate(-90deg)',
@@ -191,7 +184,18 @@ function TemplateDrawer({ open, onClose, handleSelectTemplate }) {
               setTempSearch(e.target.value);
               debouncedSearch(e.target.value);
             }}
-            prefix={<SearchOutlined />}
+            prefix={<SearchOutlined style={{ color: '#64748B' }} />}
+            style={{
+              width: '530px',
+              height: '48px',
+              padding: '5px 10px',
+              gap: '10px',
+              opacity: 1,
+              borderRadius: '10px',
+              border: '1px solid #BFDBFE',
+              boxShadow: 'none',
+              fontFamily: 'Roboto, sans-serif'
+            }}
           />
         </div>
 

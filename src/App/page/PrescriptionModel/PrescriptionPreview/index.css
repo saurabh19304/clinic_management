@@ -1,9 +1,16 @@
+:root {
+  --rx-name-heading: #111827;
+  --rx-sub-heading: #6B7280;
+  --medicine-boder: #E2E8F0;
+  --vitals-bg: #EEF3FA;
+  --rx-symbol-color: #111827;
+}
+
 .container{
   position: relative;
-        width: 100%;
-
-font-family: 'Inter', sans-serif;
-      }
+  width: 100%;
+  font-family: 'Roboto', 'Inter', sans-serif;
+}
       .image-table {
     border-collapse: collapse;
     width: 100%;
@@ -378,12 +385,420 @@ font-family: 'Inter', sans-serif;
     padding: 0;
     margin: 0;
   }
+  .prescription-container {
+    box-shadow: none !important;
+    border: none !important;
+  }
 }
 
-.th-black-line{
-  margin-top: 15px;
-  margin-bottom: 15px;
-  background-color: #ABABAB;
-  height: 2px;
+/* Figma Design Overrides */
+.prescription-container {
+  width: 100%;
+  font-family: 'Roboto', 'Inter', sans-serif;
+  background: white;
+  padding: 0;
+  color: #000;
+  border-radius: 0 !important;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0px 4px 20px 0px #0000000F;
+  --rx-font-scale: 1;
 }
+
+/* Base font-size scaling for prescription body content only.
+   Header/footer/QR/barcode are intentionally excluded. */
+.patient-info-section .info-label,
+.clinical-info-grid .info-label,
+.rx-section .info-label {
+  font-size: calc(10px * var(--rx-font-scale));
+}
+
+.patient-info-section .info-value,
+.clinical-info-grid .info-value,
+.rx-section .info-value,
+.footer-label-row .info-value {
+  font-size: calc(10px * var(--rx-font-scale));
+}
+
+.vital-label {
+  font-size: calc(10px * var(--rx-font-scale));
+}
+
+.vital-value {
+  font-size: calc(13px * var(--rx-font-scale));
+}
+
+.prescription-table th {
+  font-size: calc(11px * var(--rx-font-scale));
+}
+
+.prescription-table td {
+  font-size: calc(12px * var(--rx-font-scale));
+}
+
+.rx-symbol {
+  font-size: calc(24px * var(--rx-font-scale));
+}
+
+.med-name {
+  font-size: calc(13px * var(--rx-font-scale));
+}
+
+.med-composition,
+.med-timing {
+  font-size: calc(11px * var(--rx-font-scale));
+}
+
+.med-instructions {
+  font-size: calc(12px * var(--rx-font-scale));
+}
+
+.abha-id {
+  font-size: calc(11px * var(--rx-font-scale));
+}
+
+.prescription-container .new-rx-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 25px 30px;
+  border-bottom: 3px solid #1a1a6e;
+  background: linear-gradient(to bottom, #fff, #fcfcfc);
+}
+
+.prescription-container .header-dr-name {
+  font-family: 'Roboto', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #1a1a6e;
+  line-height: 1.2;
+  margin-bottom: 5px;
+}
+
+.prescription-container .header-dr-meta {
+  font-size: 11px;
+  color: #666;
+  line-height: 1.5;
+}
+
+.prescription-container .red-tag {
+  display: inline-block;
+  background: #e8380d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-top: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.prescription-container .patient-info-section {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+  min-height: 94px;
+}
+
+.prescription-container .info-left {
+  flex: 0 0 220px;
+  padding: 15px 20px;
+  border-right: 1px solid #ddd;
+  background: #fafafa;
+}
+
+.prescription-container .info-right {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.prescription-container .info-item {
+  padding: 12px 15px;
+  border-right: 1px solid #ddd;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Figma grid borders */
+.info-right > .info-item:nth-child(1) {
+  border-left: 1px solid #E2E8F0;
+  border-right: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
+}
+.info-right > .info-item:nth-child(2) {
+  border-bottom: 1px solid #E2E8F0;
+}
+.info-right > .info-item:nth-child(3) {
+  border-left: 1px solid #E2E8F0;
+  border-right: 1px solid #E2E8F0;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.info-label {
+  font-family: 'Roboto', sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 100%;
+  letter-spacing: 0.05em;
+  color: #6B7280;
+  text-transform: uppercase;
+}
+
+.info-value {
+  font-family: 'Roboto', sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 100%;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+
+.vitals-bar {
+  background: #EEF3FA;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  border-top: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.vital-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.vital-label {
+  font-family: 'Roboto', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: #6B7280;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  letter-spacing: 0.05em;
+}
+
+.vital-value {
+  font-family: 'Roboto', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: #111827;
+  letter-spacing: -0.02em;
+}
+
+.clinical-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 15px 20px;
+  gap: 20px;
+}
+
+.rx-section {
+  padding: 0 20px;
+  position: relative;
+}
+
+.rx-symbol {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 40px;
+  font-weight: 700;
+  color: #000;
+  margin-top: 15px;
+  margin-bottom: 5px;
+  display: block;
+  line-height: 1;
+}
+
+.prescription-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.prescription-table th {
+  background: #EEF3FA;
+  text-align: left;
+  padding: 10px 15px;
+  font-family: 'Roboto', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  color: #6B7280;
+  border-bottom: 1px solid #E2E8F0;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.prescription-table td {
+  padding: 12px 15px;
+  border-bottom: 1px solid #F1F5F9;
+  vertical-align: top;
+}
+
+.med-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.med-composition {
+  font-size: 11px;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+.med-instructions {
+  font-size: 12px;
+  color: #0F172A;
+  line-height: 1.5;
+}
+
+.med-timing {
+  font-size: 11px;
+  color: #64748B;
+  margin-top: 4px;
+}
+
+.new-footer {
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.footer-left {
+  flex: 1;
+}
+
+.footer-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.footer-label-row {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.footer-label {
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  margin-right: 8px;
+  font-size: 11px;
+}
+
+.blue-separator-bar {
+  background: #E0F2FE;
+  color: #0369A1;
+  padding: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin: 10px 0;
+}
+
+.clinic-bottom-address {
+  text-align: center;
+  padding: 15px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F172A;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+}
+
+.barcode-placeholder {
+  width: 100%;
+  height: 60px;
+  background: #F8FAFC;
+  border: 1px dashed #CBD5E1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #94A3B8;
+  margin: 10px 0 5px;
+}
+
+.barcode-placeholder svg {
+  width: 100%;
+  height: 40px;
+}
+
+.barcode-text {
+  text-align: center;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.abha-id {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+}
+
+/* Final dynamic font scaling overrides for full prescription content.
+   Keeps QR/barcode sizing untouched while scaling the rest of the document text. */
+.prescription-container .info-label {
+  font-size: calc(11px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .info-value {
+  font-size: calc(14px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .vital-label {
+  font-size: calc(11px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .vital-value {
+  font-size: calc(14px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .prescription-table th {
+  font-size: calc(12px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .prescription-table td {
+  font-size: calc(14px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .med-name {
+  font-size: calc(14px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .med-composition,
+.prescription-container .med-timing {
+  font-size: calc(12px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .med-instructions {
+  font-size: calc(13px * var(--rx-font-scale)) !important;
+}
+
+.prescription-container .rx-symbol {
+  font-size: calc(40px * var(--rx-font-scale)) !important;
+}
+
 

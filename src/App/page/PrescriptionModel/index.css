@@ -181,6 +181,16 @@
   height: 19px;
 }
 
+/* Buttons in the visit header actions: change background on hover */
+.visit-action-btn {
+  transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.visit-action-btn:hover {
+  background: linear-gradient(90deg, #E6F0FF 0%, #DCEBFF 100%);
+  color: #0B3A78;
+  border-color: transparent;
+}
+
 .emr-patient-strip-main {
   flex: 1;
   min-width: 0;
@@ -1696,6 +1706,69 @@
 }
 
 /* Icon-only: gradient circle with centered W chip (matches Figma default) */
+/* Timeline Styles */
+.emr-timeline-circle {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  z-index: 2 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  border: 1px solid #F1F5F9 !important;
+  transition: all 0.3s ease !important;
+  flex-shrink: 0 !important;
+}
+
+.emr-timeline-circle.active,
+.emr-timeline-circle:hover {
+  background: linear-gradient(135.29deg, #75A5F4 15.39%, #135CD4 86.09%) !important;
+  box-shadow: 0 4px 12px rgba(19, 92, 212, 0.3) !important;
+  border: none !important;
+}
+
+.emr-timeline-date-content {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: 'Roboto', sans-serif !important;
+  font-weight: 500 !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+  gap: 0 !important;
+}
+
+.emr-timeline-date-content span {
+  color: #64748B !important;
+  transition: color 0.3s ease !important;
+  font-family: 'Roboto', sans-serif !important;
+}
+
+.emr-timeline-date-content span:first-child {
+  color: #0F172A !important;
+  font-size: 16px !important;
+  font-family: 'Roboto', sans-serif !important;
+}
+
+.emr-timeline-circle.active .emr-timeline-date-content span,
+.emr-timeline-circle:hover .emr-timeline-date-content span {
+  color: #FFFFFF !important;
+}
+
+/* Visit Card Styles */
+.emr-visit-card-container {
+  font-family: 'Roboto', sans-serif !important;
+}
+
+.emr-visit-card-container * {
+  font-family: 'Roboto', sans-serif !important;
+}
+
 .summary-accordion-ai-thinking-btn.summary-ai-thinking-btn--collapsed {
   width: 32px !important;
   min-width: 32px !important;
@@ -3098,10 +3171,40 @@
 .vital-signs-accordion .clinic-notes-accordion-header .px-2::before {
   width: 3px;
   height: 24px;
-  border-radius: 1.5px;
+  border-radius: 50px;
   background: #10b981;
-  flex: 0 0 3px;
+  flex: none;
+  order: 0;
+  flex-grow: 0;
   align-self: center;
+}
+
+/* EMR Timeline Styles */
+.emr-timeline-circle:hover {
+  background: linear-gradient(135.29deg, #75A5F4 15.39%, #135CD4 86.09%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(19, 92, 212, 0.3) !important;
+  border: none !important;
+}
+
+.emr-visit-card-content {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #BFDBFE transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.emr-visit-card-content::-webkit-scrollbar {
+  height: 6px;
+}
+
+.emr-visit-card-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emr-visit-card-content::-webkit-scrollbar-thumb {
+  background-color: #BFDBFE;
+  border-radius: 10px;
 }
 
 .vital-signs-accordion .clinic-notes-accordion-header:hover .px-2::before {
@@ -8543,8 +8646,8 @@
   border-color: #01549A;
 }
 
-.prescription-toolbar-btn.ant-btn:hover,
-.prescription-toolbar-btn.ant-btn:focus {
+.prescription-toolbar-btn.ant-btn:not(.prescription-toolbar-btn--primary):hover,
+.prescription-toolbar-btn.ant-btn:not(.prescription-toolbar-btn--primary):focus {
   border-color: #01549A !important;
   color: #01549A !important;
   background: #f0f7ff !important;
@@ -8571,7 +8674,7 @@
 .medicine-config-drawer__save-btn.ant-btn:focus,
 .emr-settings-drawer__save-btn.ant-btn:hover,
 .emr-settings-drawer__save-btn.ant-btn:focus {
-  background: #014176 !important;
+  background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
   color: #ffffff !important;
 }
 
@@ -9458,7 +9561,6 @@
 
 .prescription-figma-drawer-close:hover {
   background: #eff6ff !important;
-  border-color: transparent !important;
 }
 
 .prescription-figma-drawer-input {
@@ -9652,3 +9754,4 @@ textarea.prescription-figma-drawer-input {
     padding: 0;
   }
 }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }

@@ -1,4 +1,4 @@
-import { Button, Col, Row, Space, Spin, message } from "antd";
+import { Button, Space, Spin, message, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../../context/data-context";
@@ -16,7 +16,9 @@ const initialSetting = {
   pageSize: "A4",
   topMargin: 0,
   bottomMargin: 0,
-  format: "specialist",
+  leftMargin: 1.5,
+  rightMargin: 1.5,
+  format: "classic",
   communicationLanguage: "en",
   showBackground: false,
   headerImage: null,
@@ -26,6 +28,27 @@ const initialSetting = {
   prescription_type: "digital", // New field
   analogImage: null, // New field
   analogDetails: { height: "", width: "" }, // New field
+  headerHeight: 0, // New field
+  useHeaderHeight: false, // New field
+  footerHeight: 0, // New field
+  useFooterHeight: false, // New field
+  watermarkIntensity: 50, // New field
+  useCustomWatermark: true, // New field
+};
+
+const pageSizeMarginPresets = {
+  A4: {
+    topMargin: 0,
+    bottomMargin: 0,
+    leftMargin: 1.5,
+    rightMargin: 1.5,
+  },
+  A5: {
+    topMargin: 3.1,
+    bottomMargin: 3.5,
+    leftMargin: 1.5,
+    rightMargin: 1.5,
+  },
 };
 
 function Prescription() {
@@ -66,6 +89,8 @@ function Prescription() {
       pageSize,
       topMargin,
       bottomMargin,
+      leftMargin,
+      rightMargin,
       format,
       communicationLanguage,
       showBackground,
@@ -76,6 +101,12 @@ function Prescription() {
       prescription_type,
       analogImage,
       analogDetails,
+      headerHeight,
+      useHeaderHeight,
+      footerHeight,
+      useFooterHeight,
+      watermarkIntensity,
+      useCustomWatermark,
     } = settings;
 
     formData.append("doctor", selectedDoctor);
@@ -84,10 +115,18 @@ function Prescription() {
     formData.append("page_size_type", pageSize);
     formData.append("top_margin", topMargin);
     formData.append("bottom_margin", bottomMargin);
+    formData.append("left_margin", leftMargin);
+    formData.append("right_margin", rightMargin);
     formData.append("prescription_formate", format);
     formData.append("communication_language", communicationLanguage);
     formData.append("show_background", showBackground);
     formData.append("prescription_type", prescription_type);
+    formData.append("header_height", headerHeight ?? 0);
+    formData.append("use_header_height", useHeaderHeight ?? false);
+    formData.append("footer_height", footerHeight ?? 0);
+    formData.append("use_footer_height", useFooterHeight ?? false);
+    formData.append("watermark_intensity", watermarkIntensity ?? 50);
+    formData.append("use_custom_watermark", useCustomWatermark ?? true);
 
     if (analogImage && typeof analogImage === "object") {
       formData.append("analog_image", analogImage, analogImage?.name);
@@ -164,14 +203,20 @@ function Prescription() {
       .then((res) => {
         if (res?.data?.length > 0) {
           const data = res?.data[0];
+          const boundedFontSize = Math.min(
+            18,
+            Math.max(8, Number(data?.font_size) || 14)
+          );
           const settingsObj = {
             id: data?.id,
-            fontSize: data?.font_size,
+            fontSize: boundedFontSize,
             customLayout: data?.custom_layout,
             pageSize: data?.page_size_type,
             topMargin: data?.top_margin,
             bottomMargin: data?.bottom_margin,
-            format: data?.prescription_formate,
+            leftMargin: data?.left_margin ?? 1.5,
+            rightMargin: data?.right_margin ?? 1.5,
+            format: ["classic", "modern", "clinical", "premium", "minimal"].includes(data?.prescription_formate) ? data?.prescription_formate : "classic",
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,
@@ -185,6 +230,12 @@ function Prescription() {
               height: 2000,
               width: 1414,
             },
+            headerHeight: parseFloat(data?.header_height) || 0,
+            useHeaderHeight: data?.use_header_height ?? false,
+            footerHeight: parseFloat(data?.footer_height) || 0,
+            useFooterHeight: data?.use_footer_height ?? false,
+            watermarkIntensity: data?.watermark_intensity ?? 50,
+            useCustomWatermark: data?.use_custom_watermark ?? true,
           };
           if (data?.communication_language !== "en") {
             translate(data?.communication_language, "en");
@@ -213,6 +264,18 @@ function Prescription() {
   const handleChangeSettings = (name, value) => {
     if (name === "communicationLanguage") {
       translate(value, settings?.communicationLanguage);
+    } else if (name === "fontSize") {
+      const boundedFontSize = Math.min(18, Math.max(8, Number(value) || 14));
+      setSettings((prev) => ({
+        ...prev,
+        [name]: boundedFontSize,
+      }));
+    } else if (name === "pageSize") {
+      setSettings((prev) => ({
+        ...prev,
+        pageSize: value,
+        ...(pageSizeMarginPresets[value] || {}),
+      }));
     } else {
       setSettings((prev) => ({
         ...prev,
@@ -292,9 +355,9 @@ function Prescription() {
         instruction: dummyPrescriptionData?.instruction?.join("*"),
         advice: dummyPrescriptionData?.advice?.join("*"),
       };
-      
+
       let translationData = null;
-      
+
       try {
         const translationRes = await translateHandler(
           values,
@@ -365,90 +428,254 @@ function Prescription() {
   };
 
   return (
-    <Spin spinning={loading} indicator={<LoadingOutlined />} size="large">
-      <Row gutter={24}>
-        <Col md={10}>
-          <div className="th-br-8 card th-hidden-scrollbar shadow-sm">
-            <div className="px-3 pt-2">
-              <h5 className="m-0 th-fw-500">Settings</h5>
-            </div>
-            <hr className="mt-2 m-0" />
+    <div
+      style={{
+        background: "#F2F4F9",
+        padding: "20px",
+        minHeight: "100vh",
+        width: "100%",
+        boxSizing: "border-box",
+        overflow: "hidden",
+      }}
+    >
+      <style>{`
+        .slim-vertical-scroll {
+          overflow-x: hidden !important;
+          scrollbar-width: thin;
+          scrollbar-color: #cbd5e1 transparent;
+        }
+        .slim-vertical-scroll::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .slim-vertical-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .slim-vertical-scroll::-webkit-scrollbar-thumb {
+          background-color: #cbd5e1;
+          border-radius: 999px;
+        }
+        .slim-vertical-scroll::-webkit-scrollbar-thumb:hover {
+          background-color: #94a3b8;
+        }
+        .custom-gradient-btn {
+          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+          border: none !important;
+          transition: all 0.2s ease !important;
+          color: #FFFFFF !important;
+        }
+        .custom-gradient-btn:hover {
+          background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+          color: #FFFFFF !important;
+        }
+        .custom-gradient-btn:active {
+          opacity: 0.8 !important;
+        }
+        .discard-changes-btn {
+          background: #FFFFFF !important;
+          border: 1px solid #BFDBFE !important;
+          color: #0F172A !important;
+        }
+        .discard-changes-btn:hover {
+          filter: brightness(0.98) !important;
+        }
+        /* Ensure Preview button hover matches Topbar Add Appointment gradient */
+        .prescription-toolbar-btn--primary.ant-btn:hover,
+        .prescription-toolbar-btn--primary.ant-btn:focus {
+          background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+          color: #FFFFFF !important;
+        }
+      `}</style>
+      <Spin spinning={loading} indicator={<LoadingOutlined />} size="large">
+        <div
+          style={{
+            display: "flex",
+            gap: 20,
+            width: "100%",
+            alignItems: "flex-start",
+          }}
+        >
+          <div style={{ flex: "0 0 390px" }}>
             <div
-              className="py-2 px-3 th-hidden-scrollbar"
+              className="slim-vertical-scroll"
               style={{
-                maxHeight: "calc(100vh - 207px)",
-                overflowY: "scroll",
+                width: 390,
+                height: 777,
+                display: "flex",
+                flexDirection: "column",
+                gap: 20,
+                borderRadius: 10,
+                padding: "20px 15px",
+                background: "#FFFFFF",
+                boxShadow: "0px 4px 20px 0px #0000000F",
+                overflow: "hidden",
               }}
             >
-              <ConfigForm
-                settings={settings}
-                handleChangeSettings={handleChangeSettings}
-              />
-            </div>
-            <hr className="mt-2 m-0" />
-            <div className="px-3 py-2">
-              <Button
-                loading={submitLoading}
-                onClick={print}
-                className="w-100"
-                type="primary"
+              <div className="px-0 pt-0">
+                <h5
+                  className="m-0"
+                  style={{
+                    width: 151,
+                    height: 19,
+                    fontFamily: "Roboto",
+                    fontWeight: 600,
+                    fontSize: 16,
+                    lineHeight: "100%",
+                    letterSpacing: "-0.02em",
+                    textAlign: "center",
+                    color: "#0F172A",
+                  }}
+                >
+                  Configure Rx Settings
+                </h5>
+              </div>
+              <hr className="m-0" />
+              <div
+                className="slim-vertical-scroll"
+                style={{
+                  flex: 1,
+                  minHeight: 0,
+                  overflowY: "auto",
+                  overflowX: "hidden",
+                }}
               >
-                Save Changes & Test Print
-              </Button>
+                <ConfigForm
+                  settings={settings}
+                  handleChangeSettings={handleChangeSettings}
+                />
+              </div>
+              <div className="px-0 pb-0">
+                <Button
+                  loading={submitLoading}
+                  onClick={handleSave}
+                  type="primary"
+                  className="custom-gradient-btn"
+                  style={{
+                    width: '100%',
+                    height: 40,
+                    borderRadius: 10,
+                    fontFamily: 'Roboto',
+                    fontWeight: 500,
+                    fontSize: 16,
+                    lineHeight: '100%',
+                    letterSpacing: '-0.02em',
+                    color: '#FFFFFF',
+                    padding: '8px 20px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginTop: '12px'
+                  }}
+                >
+                  Save & Test Print
+                </Button>
+              </div>
             </div>
           </div>
-        </Col>
-        <Col md={14}>
-          <div 
-            style={{
-              width: "100%"
-            }}
-            className="th-br-8 card th-hidden-scrollbar shadow-sm">
-            <div 
+          <div style={{ flex: "1 1 0", minWidth: 0 }}>
+            <div
               style={{
-                width: "100%"
+                width: "100%",
+                height: 777,
+                display: "flex",
+                flexDirection: "column",
+                gap: 20,
+                borderRadius: 10,
+                padding: "20px 20px",
+                background: "#FFFFFF",
+                boxShadow: "0px 4px 20px 0px #0000000F",
+                border: "none",
+                overflow: "hidden",
               }}
-              className="th-br-8 card th-hidden-scrollbar shadow-sm">
-              <div 
+              className="slim-vertical-scroll"
+            >
+              <div
                 style={{
-                  width: "100%"
+                  width: "100%",
+                  flex: "0 0 auto",
                 }}
-                className="px-3 pt-2 d-flex justify-content-between align-items-center">
-                <h5 
-                  style={{
-                    width: "100%"
-                  }}
-                  className="m-0 th-fw-500">Preview</h5>
-                <Space>
+                className="d-flex justify-content-between align-items-start"
+              >
+                <div style={{ width: 352, height: 57, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', paddingTop: 4, }}>
+                  <h5
+                    className="m-0"
+                    style={{
+                      fontFamily: "Roboto",
+                      fontWeight: 600,
+                      fontSize: 24,
+                      lineHeight: "100%",
+                      letterSpacing: "0%",
+                      textAlign: "left",
+                      color: "#01549A",
+                    }}
+                  >
+                    Live Preview ({settings.pageSize})
+                  </h5>
+                  <p className="m-0" style={{ fontSize: '16px', color: '#64748B', marginTop: '12px', }}>Use high resolution images for better print results</p>
+                </div>
+                <Space size={10}>
                   <Button
-                    size="small"
                     disabled={!hasChanges || submitLoading}
                     onClick={discardChanges}
+                    className="discard-changes-btn"
+                    style={{
+                      width: 157,
+                      height: 40,
+                      borderRadius: 10,
+                      padding: '8px 20px',
+                      background: '#FFFFFF',
+                      border: '1px solid #BFDBFE',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontFamily: 'Roboto',
+                      fontWeight: 400,
+                      fontSize: 16,
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      color: '#0F172A',
+                    }}
                   >
                     Discard Changes
                   </Button>
                   <Button
                     loading={submitLoading}
                     onClick={handleSave}
-                    size="small"
                     type="primary"
+                    className="custom-gradient-btn"
+                    style={{
+                      width: 123,
+                      height: 40,
+                      borderRadius: 10,
+                      padding: '8px 20px',
+                      fontFamily: 'Roboto',
+                      fontWeight: 500,
+                      fontSize: 16,
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em',
+                      color: '#FFFFFF',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
-                    Save Changes
+                    Save Profile
                   </Button>
                 </Space>
               </div>
-              <hr className="mt-2 m-0" />
-              <div className="py-2 px-3">
+              <hr className="m-0" />
+              <div style={{ flex: 1, minHeight: 0, paddingTop: 0, overflow: "hidden" }}>
                 <div
-                  className=""
+                  className="slim-vertical-scroll"
                   style={{
-                    maxHeight: "calc(100vh - 170px)",
-                    overflowY: "scroll",
+                    height: "100%",
+                    overflowY: "auto",
+                    overflowX: "hidden",
                   }}
                   ref={printRef}
                 >
                   <PrescriptionPreview
-                    key={settings}
+                    key={JSON.stringify(settings)}
                     appointment_number={"WELL1410504-1"}
                     patient={dummyPrescriptionData?.patient}
                     doctor={selectedDoctorDetails}
@@ -463,6 +690,8 @@ function Prescription() {
                     customLayout={settings?.customLayout}
                     topMargin={settings?.topMargin}
                     bottomMargin={settings?.bottomMargin}
+                    leftMargin={settings?.leftMargin}
+                    rightMargin={settings?.rightMargin}
                     observation={dummyPrescriptionData?.observation}
                     symptoms={dummyPrescriptionData?.symptoms}
                     revisit={dummyPrescriptionData?.revisit}
@@ -507,14 +736,20 @@ function Prescription() {
                           : settings?.analog_image
                         : null
                     }
+                    headerHeight={settings?.headerHeight}
+                    useHeaderHeight={settings?.useHeaderHeight}
+                    footerHeight={settings?.footerHeight}
+                    useFooterHeight={settings?.useFooterHeight}
+                    watermarkIntensity={settings?.watermarkIntensity}
+                    useCustomWatermark={settings?.useCustomWatermark}
                   />
                 </div>
               </div>
             </div>
           </div>
-        </Col>
-      </Row>
-    </Spin>
+        </div>
+      </Spin>
+    </div>
   );
 }
 

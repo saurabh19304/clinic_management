@@ -7,6 +7,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   CalendarOutlined,
+  HolderOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -148,28 +149,27 @@ const EMRInvestigationAccordion = forwardRef(({
   ) : null;
 
   const collapsedContent = previewInvestigations.length > 0 ? (
-    <div className="investigation-collapsed-table">
-      <div className="investigation-collapsed-table-header">
-        <div className="investigation-collapsed-table-cell">Test</div>
-        <div className="investigation-collapsed-table-cell">Result</div>
-        <div className="investigation-collapsed-table-cell">Unit</div>
-        <div className="investigation-collapsed-table-cell">Ref. Range</div>
-        <div className="investigation-collapsed-table-cell">Past</div>
+    <div className="investigation-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px' }} onClick={(e) => { e.stopPropagation(); onToggle(); }}>
+      <div className="investigation-collapsed-table">
+        <div className="investigation-collapsed-table-header">
+          <div className="investigation-collapsed-table-cell"><HolderOutlined style={{ color: 'transparent' }} /></div>
+          <div className="investigation-collapsed-table-cell">Test</div>
+          <div className="investigation-collapsed-table-cell">Result</div>
+          <div className="investigation-collapsed-table-cell">Unit</div>
+          <div className="investigation-collapsed-table-cell">Ref. Range</div>
+          <div className="investigation-collapsed-table-cell">Past</div>
+        </div>
+        {previewInvestigations.slice(0, 3).map((inv, i) => (
+          <div key={inv.id || i} className="investigation-collapsed-table-row">
+            <div className="investigation-collapsed-table-cell"><HolderOutlined style={{ color: '#9CA3AF' }} /></div>
+            <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
+            <div className="investigation-collapsed-table-cell">{inv.result || '-'}</div>
+            <div className="investigation-collapsed-table-cell">{inv.unit || '-'}</div>
+            <div className="investigation-collapsed-table-cell">{inv.ref_range || '-'}</div>
+            <div className="investigation-collapsed-table-cell">{inv.past_result || '-'}</div>
+          </div>
+        ))}
       </div>
-      {previewInvestigations.slice(0, 3).map((inv, i) => (
-        <div key={inv.id || i} className="investigation-collapsed-table-row">
-          <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
-          <div className="investigation-collapsed-table-cell">{inv.result || '-'}</div>
-          <div className="investigation-collapsed-table-cell">{inv.unit || '-'}</div>
-          <div className="investigation-collapsed-table-cell">{inv.ref_range || '-'}</div>
-          <div className="investigation-collapsed-table-cell">{inv.past_result || '-'}</div>
-        </div>
-      ))}
-      {previewInvestigations.length > 3 && (
-        <div className="investigation-collapsed-more">
-          +{previewInvestigations.length - 3} more investigations
-        </div>
-      )}
     </div>
   ) : null;
 
