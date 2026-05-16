@@ -387,7 +387,7 @@ function PrescriptionPreview({
   const watermarkSrc = hasUploadedWatermark
     ? (typeof backgroundGraphics === 'object' ? URL.createObjectURL(backgroundGraphics) : backgroundGraphics)
     : defaultWatermark;
-  const watermarkOpacity = hasUploadedWatermark ? ((watermarkIntensity ?? 50) / 100) : 0.2;
+  const watermarkOpacity = (watermarkIntensity ?? 50) / 100;
   // Render Code128 barcode using JsBarcode (svg via ref  // Default Template (Redesigned based on Figma)
   return (
     <>
@@ -415,31 +415,6 @@ function PrescriptionPreview({
         }}
       >
         {/* Watermark Support - Positioned exactly as in Figma */}
-        {showBackground && (
-          <div style={{
-            position: 'absolute',
-            top: '189px',
-            left: '138px',
-            width: '319px',
-            height: '319px',
-            zIndex: 0,
-            pointerEvents: 'none',
-            opacity: watermarkOpacity,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
-            <img 
-              src={watermarkSrc} 
-              style={{ 
-                width: '100%', 
-                height: 'auto',
-                display: 'block'
-              }} 
-              alt="Watermark" 
-            />
-          </div>
-        )}
 
         {/* Header Section */}
         {shouldRenderHeader && (
@@ -553,7 +528,7 @@ function PrescriptionPreview({
         </div>
 
         {/* Vitals Bar */}
-        <div className="vitals-bar" style={{ alignSelf: 'stretch', marginTop: '10px', background: '#F1F5F9', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0', display: 'flex', padding: '8px 0', justifyContent: 'space-around' }}>
+        <div className="vitals-bar" style={{ alignSelf: 'stretch', marginTop: '10px', background: 'rgba(241, 245, 249, 0.7)', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0', display: 'flex', padding: '8px 0', justifyContent: 'space-around' }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
             <div className="vital-label" style={{ color: '#64748B', fontSize: 10, fontWeight: 700, textTransform: 'uppercase' }}>WEIGHT</div>
             <div className="vital-value" style={{ color: '#0F172A', fontSize: 13, fontWeight: 700 }}>{vitalSigns?.weight ? `${vitalSigns.weight} kg` : "—"}</div>
@@ -669,7 +644,7 @@ function PrescriptionPreview({
         <div style={{ flex: 1, padding: '0 20px', position: 'relative', zIndex: 1, overflow: 'hidden' }}>
           <table className="prescription-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ background: 'var(--vitals-bg)' }}>
+              <tr style={{ background: 'rgba(238, 243, 250, 0.7)' }}>
                 <th style={{ width: 36, padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-label">NO.</th>
                 <th style={{ padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-label">Drug name</th>
                 <th style={{ width: 183, padding: 10, borderBottom: '1px solid var(--medicine-boder)' }} className="info-label">Instructions / Dosage</th>
@@ -806,6 +781,34 @@ function PrescriptionPreview({
                 </div>
               </div>
             )}
+          </div>
+        )}
+        
+        {/* Watermark Overlay - Placed at end with high z-index to avoid clipping */}
+        {showBackground && (
+          <div style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: isA5 ? '350px' : '450px',
+            height: isA5 ? '350px' : '450px',
+            zIndex: 10,
+            pointerEvents: 'none',
+            opacity: watermarkOpacity,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+            <img 
+              src={watermarkSrc} 
+              style={{ 
+                width: '100%', 
+                height: 'auto',
+                display: 'block'
+              }} 
+              alt="Watermark" 
+            />
           </div>
         )}
       </div>
