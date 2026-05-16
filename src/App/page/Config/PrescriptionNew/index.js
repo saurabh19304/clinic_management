@@ -201,7 +201,7 @@ function Prescription() {
             bottomMargin: data?.bottom_margin,
             leftMargin: data?.left_margin,
             rightMargin: data?.right_margin,
-            format: data?.prescription_format || (["specialist", "general"].includes(data?.prescription_formate) ? data?.prescription_formate : "classic"),
+            format: data?.prescription_format || "classic",
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,
