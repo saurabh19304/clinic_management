@@ -470,6 +470,11 @@ function Prescription() {
           background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
           color: #FFFFFF !important;
         }
+        @media (max-width: 1280px) {
+          .responsive-preview-scroll {
+            overflow-x: auto !important;
+          }
+        }
       `}</style>
       <Spin spinning={loading} indicator={<LoadingOutlined />} size="large">
         <div
@@ -651,7 +656,7 @@ function Prescription() {
               <hr className="m-0" />
               <div style={{ flex: 1, minHeight: 0, paddingTop: 0, overflow: "hidden" }}>
                 <div
-                  className="slim-vertical-scroll"
+                  className="slim-vertical-scroll responsive-preview-scroll"
                   style={{
                     height: "100%",
                     overflowY: "auto",
