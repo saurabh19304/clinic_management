@@ -1680,48 +1680,56 @@ function PrescriptionModel() {
   // Fetch medicine column configuration (backend-aligned approach)
   const fetchMedicineColumnConfig = useCallback(async () => {
     if (!selectedDoctor) return;
+    const defaultColumns = [
+      // Default non-configurable columns (always visible)
+      { id: "type", label: "Type", visible: true, sequence: 0, required: true, editable: false },
+      { id: "drug", label: "Drug", visible: true, sequence: 1, required: true, editable: false },
+      { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2, required: true, editable: false },
+      { id: "instructions", label: "Instructions", visible: true, sequence: 3, required: true, editable: false },
+      { id: "duration_type", label: "Duration Type", visible: true, sequence: 4, required: true, editable: false },
+      { id: "duration", label: "Duration", visible: true, sequence: 5, required: true, editable: false },
+      
+      // Configurable columns (can be toggled in medicine column configuration)
+      { id: "date_range", label: "Date Range", visible: false, sequence: 6, required: false, editable: true },
+      { id: "unit", label: "Unit", visible: false, sequence: 7, required: false, editable: true },
+      { id: "quantity", label: "Quantity", visible: false, sequence: 8, required: false, editable: true },
+      { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9, required: false, editable: true },
+      { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10, required: false, editable: true },
+      { id: "route", label: "Route of Administration", visible: false, sequence: 11, required: false, editable: true }
+    ];
+
     try {
       const columnConfigData = await getMedicineColumnConfigApi(selectedDoctor);
       
       if (columnConfigData) {
         const rawColumns = columnConfigData.columns || columnConfigData.data?.columns || [];
         if (rawColumns && rawColumns.length > 0) {
-          // Ensure required property is set for required columns
-          const columnsWithRequired = rawColumns
-            .filter(col => col.id !== 'tapering')
-            .map(col => {
-              const requiredColumnIds = ['type', 'drug', 'dosage_frequency', 'duration', 'duration_number'];
+          const rawColMap = new Map(rawColumns.filter(c => c && c.id).map(col => [col.id, col]));
+          
+          // Merge rawColumns into defaultColumns to be resilient to missing columns
+          const mergedColumns = defaultColumns.map(defCol => {
+            const rawCol = rawColMap.get(defCol.id);
+            if (rawCol) {
               return {
-                ...col,
-                required: requiredColumnIds.includes(col.id) ? true : (col.required || false)
+                ...defCol,
+                visible: rawCol.visible !== undefined ? rawCol.visible : defCol.visible,
+                sequence: rawCol.sequence !== undefined ? rawCol.sequence : defCol.sequence
               };
-            });
-          setMedicineColumns(columnsWithRequired);
-          return rawColumns;
+            }
+            return defCol;
+          });
+          
+          // Sort based on sequence
+          mergedColumns.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+          
+          setMedicineColumns(mergedColumns);
+          return mergedColumns;
         }
       }
 
       throw new Error("Empty or invalid columns configuration returned by API");
     } catch (error) {
       console.warn("Medicine column config not found, using fallback:", error);
-      // Set default columns as fallback
-      const defaultColumns = [
-        // Default non-configurable columns (always visible)
-        { id: "type", label: "Type", visible: true, sequence: 0, required: true, editable: false },
-        { id: "drug", label: "Drug", visible: true, sequence: 1, required: true, editable: false },
-        { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2, required: true, editable: false },
-        { id: "instructions", label: "Instructions", visible: true, sequence: 3, required: true, editable: false },
-        { id: "duration_type", label: "Duration Type", visible: true, sequence: 4, required: true, editable: false },
-        { id: "duration", label: "Duration", visible: true, sequence: 5, required: true, editable: false },
-        
-        // Configurable columns (can be toggled in medicine column configuration)
-        { id: "date_range", label: "Date Range", visible: false, sequence: 6, required: false, editable: true },
-        { id: "unit", label: "Unit", visible: false, sequence: 7, required: false, editable: true },
-        { id: "quantity", label: "Quantity", visible: false, sequence: 8, required: false, editable: true },
-        { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9, required: false, editable: true },
-        { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10, required: false, editable: true },
-        { id: "route", label: "Route of Administration", visible: false, sequence: 11, required: false, editable: true }
-      ];
       setMedicineColumns(defaultColumns);
       return defaultColumns;
     }
@@ -2860,16 +2868,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, []);
 
   const saveMedicineSettingsDraft = useCallback(async () => {
-    // Add sequence based on current array order after drag-and-drop reordering
-    const colsWithSequence = (medicineSettingsDraftColumns.length ? medicineSettingsDraftColumns : medicineColumns)
-      .map((col, index) => ({ ...col, sequence: index }));
+    // 1. Get all required columns from the current medicineColumns
+    const requiredCols = medicineColumns.filter(col => col.required);
+    
+    // Sort required columns by their existing sequence just to be safe
+    requiredCols.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+    
+    // 2. Map sequence onto the updated draft columns (optional columns)
+    // Optional columns follow the required columns in sequence
+    const updatedOptionalCols = medicineSettingsDraftColumns.map((col, index) => ({
+      ...col,
+      sequence: requiredCols.length + index
+    }));
+    
+    // 3. Combine them into the complete list of columns
+    const fullColumns = [...requiredCols, ...updatedOptionalCols];
 
-    if (medicineSettingsDraftColumns.length) {
-      setMedicineColumns(colsWithSequence);
-    }
+    // 4. Update the state with the combined columns list
+    setMedicineColumns(fullColumns);
 
     try {
-      await saveMedicineColumnConfigApi(selectedDoctor, colsWithSequence);
+      await saveMedicineColumnConfigApi(selectedDoctor, fullColumns);
       message.success("Medicine column settings saved successfully");
     } catch (error) {
       console.warn("Failed to save medicine column settings:", error);
