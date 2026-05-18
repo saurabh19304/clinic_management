@@ -540,14 +540,20 @@ function App() {
       .then((res) => {
         if (res?.data?.length > 0) {
           const data = res?.data[0];
+          const boundedFontSize = Math.min(
+            18,
+            Math.max(8, Number(data?.font_size) || 14)
+          );
           const settingsObj = {
             id: data?.id,
-            fontSize: data?.font_size,
+            fontSize: boundedFontSize,
             customLayout: data?.custom_layout,
             pageSize: data?.page_size_type,
             topMargin: data?.top_margin,
             bottomMargin: data?.bottom_margin,
-            format: data?.prescription_format || data?.prescription_formate,
+            leftMargin: data?.left_margin,
+            rightMargin: data?.right_margin,
+            format: data?.prescription_format || data?.prescription_formate || "classic",
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,
@@ -557,7 +563,16 @@ function App() {
             communicationLanguage: data?.communication_language,
             prescription_type: data?.prescription_type,
             analogImage: data?.analog_image,
-            analogDetails: data?.analog_details,
+            analogDetails: data?.analog_details ?? {
+              height: 2000,
+              width: 1414,
+            },
+            headerHeight: data?.header_height,
+            useHeaderHeight: data?.use_header_height ?? false,
+            footerHeight: data?.footer_height,
+            useFooterHeight: data?.use_footer_height ?? false,
+            watermarkIntensity: data?.watermark_intensity ?? 50,
+            useCustomWatermark: data?.use_custom_watermark ?? true,
           };
           dataValue.dispatch({
             type: "SET_STATE",
