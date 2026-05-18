@@ -151,7 +151,19 @@ const SoftwareLinkageCard = ({
   const getDetailsColumns = useMemo(
     () => [
       { title: "Bridge ID", dataIndex: "bridge_id", key: "bridge_id", width: 120 },
-      { title: "Bridge Name", dataIndex: "bridge_name", key: "bridge_name", width: 130 },
+      { 
+        title: "Bridge Name", 
+        dataIndex: "bridge_name", 
+        key: "bridge_name", 
+        width: 130,
+        render: (text, record) => {
+          if (text && String(text).trim()) return text;
+          const bid = String(record?.bridge_id || '').toUpperCase();
+          if (bid.includes("SBX")) return "ABDM Sandbox";
+          if (bid) return `Bridge (${bid})`;
+          return <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>N/A</span>;
+        }
+      },
       { title: "Vendor", dataIndex: "software_vendor", key: "software_vendor", width: 130 },
       { title: "Environment", dataIndex: "environment", key: "environment", width: 120 },
       {
@@ -168,7 +180,19 @@ const SoftwareLinkageCard = ({
   const linkedBridgeColumns = useMemo(
     () => [
       { title: "Bridge ID", dataIndex: "bridge_id", key: "bridge_id", width: 130 },
-      { title: "Bridge Name", dataIndex: "bridge_name", key: "bridge_name", width: 150 },
+      { 
+        title: "Bridge Name", 
+        dataIndex: "bridge_name", 
+        key: "bridge_name", 
+        width: 150,
+        render: (text, record) => {
+          if (text && String(text).trim()) return text;
+          const bid = String(record?.bridge_id || '').toUpperCase();
+          if (bid.includes("SBX")) return "ABDM Sandbox";
+          if (bid) return `Bridge (${bid})`;
+          return <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>N/A</span>;
+        }
+      },
       { title: "HIP Name", dataIndex: "hip_name", key: "hip_name", width: 150 },
       {
         title: "Status",
