@@ -66,6 +66,7 @@ const SoftwareLinkageCard = ({
   const [viewMode, setViewMode] = useState(startWithQrOpen ? "all_qr" : "linkage");
   const [counterName, setCounterName] = useState("");
   const [qrCategory, setQrCategory] = useState(undefined);
+  const [customHipId, setCustomHipId] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -269,8 +270,28 @@ const SoftwareLinkageCard = ({
         key: "hip_id",
         width: 140,
         render: (_, record) => {
-          const activeLinked = linkedBridges.find(b => b.id === selectedBridgeLinkageId || b.bridge_linkage_id === selectedBridgeLinkageId) || linkedBridges.find(b => (b.status || "").toLowerCase() === "linked") || linkedBridges[0];
-          return <span style={{ fontWeight: 500, color: '#475569' }}>{activeLinked?.facility_id || activeLinked?.bridge_id || 'SBXID_009033'}</span>;
+          let qrHip = "";
+          if (record.qr_data) {
+            try {
+              if (record.qr_data.startsWith("http")) {
+                const url = new URL(record.qr_data);
+                qrHip = url.searchParams.get("hip-id");
+              } else if (record.qr_data.includes("hip-id=")) {
+                const match = record.qr_data.match(/hip-id=([^&]+)/);
+                if (match) qrHip = match[1];
+              }
+            } catch (e) {
+              if (record.qr_data.includes("hip-id=")) {
+                const match = record.qr_data.match(/hip-id=([^&]+)/);
+                if (match) qrHip = match[1];
+              }
+            }
+          }
+          if (!qrHip) {
+            const activeLinked = linkedBridges.find(b => b.id === selectedBridgeLinkageId || b.bridge_linkage_id === selectedBridgeLinkageId) || linkedBridges.find(b => (b.status || "").toLowerCase() === "linked") || linkedBridges[0];
+            qrHip = activeLinked?.facility_id || activeLinked?.bridge_id || 'SBXID_009033';
+          }
+          return <span style={{ fontWeight: 500, color: '#475569' }}>{qrHip}</span>;
         }
       },
       {
@@ -510,10 +531,17 @@ const SoftwareLinkageCard = ({
 
   const handleOpenQrModal = (bridgeLinkageId, targetMode = "all_qr") => {
     const activeLinked = linkedBridges.find(
+      (b) => b.id === bridgeLinkageId || b.bridge_linkage_id === bridgeLinkageId
+    ) || linkedBridges.find(
       (b) => (b.status || "").toLowerCase() === "linked"
     ) || linkedBridges[0];
     const linkageId = bridgeLinkageId || activeLinked?.id || activeLinked?.bridge_linkage_id;
     setSelectedBridgeLinkageId(linkageId);
+    
+    // Set custom HIP ID from active bridge
+    const defaultHip = activeLinked?.facility_id || activeLinked?.bridge_id || 'SBXID_009033';
+    setCustomHipId(defaultHip);
+
     setViewMode(targetMode);
     fetchQrCodes(linkageId);
   };
@@ -543,6 +571,7 @@ const SoftwareLinkageCard = ({
             bridge_linkage_id: selectedBridgeLinkageId,
             counter: normalizedCounter,
             category: qrCategory,
+            hip_id: customHipId ? customHipId.trim() : undefined,
           });
 
           await fetchQrCodes(selectedBridgeLinkageId);
@@ -1195,15 +1224,12 @@ const SoftwareLinkageCard = ({
                 <div>
                   <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', display: 'block', marginBottom: '4px' }}>HIP ID</span>
                   <Input
-                    value={(() => {
-                      const activeLinked = linkedBridges.find(b => b.id === selectedBridgeLinkageId || b.bridge_linkage_id === selectedBridgeLinkageId) || linkedBridges.find(b => (b.status || "").toLowerCase() === "linked") || linkedBridges[0];
-                      return activeLinked?.facility_id || activeLinked?.bridge_id || 'SBXID_009033';
-                    })()}
-                    disabled
+                    placeholder="HIP ID"
+                    value={customHipId}
+                    onChange={(e) => setCustomHipId(e.target.value)}
                     style={{
                       borderRadius: '8px',
                       height: '40px',
-                      background: '#EEF2F6',
                       border: '1px solid #D1D5DB',
                       color: '#1E293B',
                       fontWeight: 600
