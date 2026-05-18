@@ -28,7 +28,7 @@ import Profile from "./page/ABHA/Profile";
 import Login from "./page/ABHA/Login";
 import ScanRedirect from "./page/ManageDevices/ScanRedirect";
 import DoctorProfile from "./page/Profile";
-import { DoctorPublicProfile, ClinicPublicProfile } from "./page/PublicProfile";
+import { DoctorPublicProfile, ClinicPublicProfile, PatientPublicProfile } from "./page/PublicProfile";
 import "./page/PublicProfile/PublicProfile.css";
 
 import { LoginProvider } from "../context/LoginContext";
@@ -620,6 +620,11 @@ function App() {
               exact
               path="clinic/:slug"
               element={<ClinicPublicProfile />}
+            />
+            <Route
+              exact
+              path="patient/:patientId"
+              element={<PatientPublicProfile />}
             />
             {/* Booking routes referenced in schema ReserveAction */}
             <Route

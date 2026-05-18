@@ -814,6 +814,15 @@ function PrescriptionModel() {
   const [pastMedsLoading, setPastMedsLoading] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState();
+
+  useEffect(() => {
+    if (referredDoctor?.name) {
+      setVitalSign(prev => ({
+        ...prev,
+        referred_by: referredDoctor.name
+      }));
+    }
+  }, [referredDoctor]);
   const [medicinalNote, setMedicinalNote] = useState({
     note: "",
     show: false,
@@ -3737,6 +3746,66 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
   }, [doctorId, patientId]);
 
+  // Warn before accidental page reload/unload if there is unsaved data
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      const hasUnsavedData =
+        (prescription && prescription.length > 0) ||
+        (selectedSymptoms && selectedSymptoms.length > 0) ||
+        (selectedDiagnosis && selectedDiagnosis.length > 0) ||
+        (advice && advice.length > 0) ||
+        (instruction && instruction.length > 0) ||
+        (summaryText && summaryText.trim() !== "");
+
+      if (hasUnsavedData) {
+        e.preventDefault();
+        e.returnValue = "You have unsaved prescription changes. Are you sure you want to reload?";
+        return e.returnValue;
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [prescription, selectedSymptoms, selectedDiagnosis, advice, instruction, summaryText]);
+
+  // Debounced auto-save of draft to localStorage on change
+  useEffect(() => {
+    if (!doctorId || !patientId || !draftStorageKey) return;
+
+    const hasData =
+      (prescription && prescription.length > 0) ||
+      (selectedSymptoms && selectedSymptoms.length > 0) ||
+      (selectedDiagnosis && selectedDiagnosis.length > 0) ||
+      (advice && advice.length > 0) ||
+      (instruction && instruction.length > 0) ||
+      (summaryText && summaryText.trim() !== "");
+
+    if (!hasData) return;
+
+    const timer = setTimeout(() => {
+      try {
+        const payload = buildDraftPayload();
+        localStorage.setItem(draftStorageKey, JSON.stringify(payload));
+        console.info('[Draft] Debounced auto-save saved draft to localStorage:', payload);
+      } catch (e) {
+        console.warn('Failed to auto-save local draft:', e);
+      }
+    }, 1000); // 1-second debounce
+
+    return () => clearTimeout(timer);
+  }, [
+    doctorId,
+    patientId,
+    draftStorageKey,
+    prescription,
+    selectedSymptoms,
+    selectedDiagnosis,
+    advice,
+    instruction,
+    summaryText,
+    buildDraftPayload
+  ]);
+
   const saveDraft = useCallback(async () => {
     const payload = buildDraftPayload();
     if (!payload?.doctor || !payload?.patient) {
@@ -4516,6 +4585,23 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       setPatientModal(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (patient?.id) {
+      axios.get(`/apiV1/patient/${patient.id}/`)
+        .then((res) => {
+          if (res.data) {
+            setPatient(prev => ({
+              ...prev,
+              ...res.data
+            }));
+          }
+        })
+        .catch((err) => {
+          console.warn("Failed to fetch full patient details on load:", err);
+        });
+    }
+  }, [patient?.id]);
 
   const closeSubSection = async (e, sectionName) => {
     if (e) e.stopPropagation();

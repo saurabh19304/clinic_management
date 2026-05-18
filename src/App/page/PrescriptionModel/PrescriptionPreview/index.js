@@ -11,6 +11,15 @@ import { mapPatientPrefix } from "../../../utils/constants";
 import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
 import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 
+const formatFrequency = (freq) => {
+  if (!freq) return "";
+  const str = String(freq).trim();
+  if (str.startsWith("(") && str.endsWith(")")) {
+    return str;
+  }
+  return `(${str})`;
+};
+
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -338,8 +347,8 @@ function PrescriptionPreview({
 
   // QR value to encode in the prescription (fallback order)
   const qrValue = patient?.abha || patient?.public_url || (patient?.id ? `https://welldonehealth.in/patient/${patient?.id}` : null);
-  // Barcode value (prefer ABHA/UHID or appointment number)
-  const barcodeValue = patient?.abha || uhidDisplay || patient?.id || null;
+  // Barcode value (prefer real ABHA or UHID; do not fall back to appointment number)
+  const barcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || null;
 
   const barcodeSvgRef = useRef(null);
 
@@ -358,7 +367,7 @@ function PrescriptionPreview({
         console.error('JsBarcode error', e);
       }
     }
-  }, [barcodeValue]);
+  }, [barcodeValue, isModern, pageSize, fontScale]);
 
   const formatAbhaForDisplay = (val) => {
     if (!val) return val;
@@ -492,7 +501,7 @@ function PrescriptionPreview({
 
         {/* Patient Info Section */}
         {isModern ? (
-          <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'space-between', alignItems: 'center', display: 'flex', position: 'relative', zIndex: 1, height: '68px' }}>
+          <div style={{ alignSelf: 'stretch', padding: '0 20px', marginTop: '15px', justifyContent: 'space-between', alignItems: 'center', display: 'flex', position: 'relative', zIndex: 1, minHeight: '68px', height: 'auto', paddingBottom: '5px' }}>
             {/* Left Column: Patient Details */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
               <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
@@ -514,25 +523,44 @@ function PrescriptionPreview({
                 <span style={{ color: '#6B7280', fontWeight: 500 }}>Address :</span>
                 <span style={{ fontWeight: 500, color: '#111827' }}> {patient?.address || "—"}</span>
               </div>
+              {vitalSigns?.referred_by && (
+                <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
+                  <span style={{ color: '#6B7280', fontWeight: 500 }}>Referred By :</span>
+                  <span style={{ fontWeight: 500, color: '#111827' }}> {vitalSigns.referred_by}</span>
+                </div>
+              )}
             </div>
 
             {/* Right Column: Date and Barcode */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
               <div style={{ fontSize: 12 * fontScale, fontWeight: 500, color: '#111827', fontFamily: 'Roboto, sans-serif' }}>Date - {date || "—"}</div>
-              {barcodeValue && (
-                <div style={{ display: 'flex', flexDirection: 'column', width: 181, alignItems: 'flex-start', gap: 3 }}>
-                  <svg ref={barcodeSvgRef} style={{ width: '100%', height: 26 }} />
-                  <div style={{ 
-                    color: '#000000', 
-                    fontSize: 9 * fontScale, 
-                    fontFamily: "'Fragment Mono', monospace", 
-                    fontWeight: 400, 
-                    letterSpacing: '-0.18px' 
+              <div style={{ display: 'flex', flexDirection: 'column', width: 181, alignItems: 'flex-start', gap: 3 }}>
+                {barcodeValue ? (
+                  <>
+                    <svg ref={barcodeSvgRef} style={{ width: '100%', height: 26 }} />
+                    <div style={{
+                      color: '#000000',
+                      fontSize: 9 * fontScale,
+                      fontFamily: "'Fragment Mono', monospace",
+                      fontWeight: 400,
+                      letterSpacing: '-0.18px'
+                    }}>
+                      ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
+                    </div>
+                  </>
+                ) : (
+                  <div style={{
+                    color: '#6B7280',
+                    fontSize: 9 * fontScale,
+                    fontFamily: "'Fragment Mono', monospace",
+                    fontWeight: 400,
+                    letterSpacing: '-0.18px',
+                    marginTop: 4
                   }}>
-                    ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
+                    ABHA/UHID - —
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         ) : (
@@ -543,14 +571,14 @@ function PrescriptionPreview({
                 {barcodeValue ? (
                   <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
                     <svg ref={barcodeSvgRef} style={{ width: '100%', height: 60 }} />
-                    <div style={{ 
-                      alignSelf: 'stretch', 
-                      color: '#000000', 
-                      fontSize: 11, 
-                      fontFamily: "'Fragment Mono', monospace", 
-                      fontWeight: 400, 
-                      lineHeight: '100%', 
-                      letterSpacing: '-0.02em' 
+                    <div style={{
+                      alignSelf: 'stretch',
+                      color: '#000000',
+                      fontSize: 11,
+                      fontFamily: "'Fragment Mono', monospace",
+                      fontWeight: 400,
+                      lineHeight: '100%',
+                      letterSpacing: '-0.02em'
                     }}>
                       ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
                     </div>
@@ -593,14 +621,14 @@ function PrescriptionPreview({
         )}
 
         {/* Vitals Bar */}
-        <div className="vitals-bar" style={{ 
-          alignSelf: 'stretch', 
-          marginTop: isModern ? '15px' : '25px', 
-          background: isModern ? 'transparent' : 'rgba(241, 245, 249, 0.7)', 
-          borderTop: '1px solid #E2E8F0', 
-          borderBottom: '1px solid #E2E8F0', 
-          display: 'flex', 
-          padding: '8px 0', 
+        <div className="vitals-bar" style={{
+          alignSelf: 'stretch',
+          marginTop: isModern ? '15px' : '25px',
+          background: isModern ? 'transparent' : 'rgba(241, 245, 249, 0.7)',
+          borderTop: '1px solid #E2E8F0',
+          borderBottom: '1px solid #E2E8F0',
+          display: 'flex',
+          padding: '8px 0',
           justifyContent: isModern ? 'flex-start' : 'space-around',
           flexWrap: 'wrap',
           gap: isModern ? '15px' : '0',
@@ -616,8 +644,8 @@ function PrescriptionPreview({
             { label: 'Blood Grp', value: vitalSigns?.blood_group ? vitalSigns.blood_group.toUpperCase() : "—" },
             { label: 'Weight', value: vitalSigns?.weight ? `${vitalSigns.weight} kg` : "—" },
             { label: 'Height', value: vitalSigns?.height ? `${vitalSigns.height} ft` : "—" },
-            { 
-              label: 'BMI', 
+            {
+              label: 'BMI',
               value: (() => {
                 const cw = vitalSigns?.weight || patient?.weight;
                 const ch = vitalSigns?.height;
@@ -639,18 +667,18 @@ function PrescriptionPreview({
         </div>
 
         {/* Clinical Info Bar */}
-        <div style={{ 
-          alignSelf: 'stretch', 
-          minHeight: isModern ? 'auto' : '51px', 
-          padding: isModern ? '8px 20px' : '0 20px', 
-          borderBottom: isModern ? 'none' : '1px solid var(--medicine-boder)', 
-          display: 'flex', 
-          gap: isModern ? 20 : 10, 
+        <div style={{
+          alignSelf: 'stretch',
+          minHeight: isModern ? 'auto' : '51px',
+          padding: isModern ? '8px 20px' : '0 20px',
+          borderBottom: isModern ? 'none' : '1px solid var(--medicine-boder)',
+          display: 'flex',
+          gap: isModern ? 20 : 10,
           flexWrap: 'wrap',
-          alignItems: 'center', 
-          position: 'relative', 
-          zIndex: 1, 
-          marginTop: isModern ? '0' : '15px' 
+          alignItems: 'center',
+          position: 'relative',
+          zIndex: 1,
+          marginTop: isModern ? '0' : '15px'
         }}>
           {[
             { label: 'SYMPTOMS', value: symptoms?.length ? symptoms.join(", ") : "—" },
@@ -719,7 +747,7 @@ function PrescriptionPreview({
                 <th style={{ width: 40, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'center' }} className="info-label">No.</th>
                 <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Drug Name</th>
                 <th style={{ width: 220, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Dosage</th>
-                <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right' }} className="info-label">Freq - Duration</th>
+                <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right' }} className="info-label">Duration</th>
               </tr>
             </thead>
             <tbody>
@@ -761,19 +789,27 @@ function PrescriptionPreview({
                     )}
                   </td>
                   <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
-                    <div className="med-instructions" style={{ fontSize: 11 * fontScale, color: '#111827', fontWeight: 500 }}>
-                      ({each.frequency_obj?.title || each.frequency || "—"}) {each.Intake_obj?.title || each.Intake || ""}
+                    <div className="med-instructions" style={{ fontSize: 11 * fontScale, color: '#111827', fontWeight: 600 }}>
+                      {each.frequency_obj?.title || each.frequency || "—"}
                     </div>
-                    {each.instructions && (
+                    {(each.Intake_obj?.title || each.Intake || each.instructions) && (
                       <div className="med-timing" style={{ fontSize: 10 * fontScale, marginTop: 6 }}>
                         <span style={{ fontWeight: 700, color: '#111827' }}>Timing</span>
-                        <span style={{ color: '#6B7280' }}> - {each.instructions}</span>
+                        <span style={{ color: '#6B7280' }}>
+                          {" - "}
+                          {[
+                            each.Intake_obj?.title || each.Intake || "",
+                            each.instructions && each.instructions !== (each.Intake_obj?.title || each.Intake) ? each.instructions : ""
+                          ].filter(Boolean).join(" (") + (each.instructions && each.instructions !== (each.Intake_obj?.title || each.Intake) ? ")" : "")}
+                        </span>
                       </div>
                     )}
                   </td>
                   <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right', verticalAlign: 'top' }}>
                     <div className="med-name" style={{ fontWeight: 700, fontSize: 11 * fontScale, color: '#111827' }}>
-                      {each.durationNumber} {each.duration}
+                      {String(each.duration || '').trim().startsWith(String(each.durationNumber || ''))
+                        ? each.duration
+                        : `${each.durationNumber || ''} ${each.duration || ''}`.trim() || '—'}
                     </div>
                   </td>
                 </tr>
