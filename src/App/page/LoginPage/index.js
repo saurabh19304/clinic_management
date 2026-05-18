@@ -942,6 +942,8 @@ const LoginPage = () => {
                 values.contact?.toString()?.replace(/\D/g, '').slice(0, 10),
               );
               localStorage.setItem('token', token);
+              localStorage.setItem('authToken', token);
+              localStorage.setItem('jwt_token', token);
               otpHandler(token);
 
               handleLoginSuccess(userData, token);

@@ -123,6 +123,7 @@ const AuthProvider = ({ children }) => {
       if (loginResponse?.data?.access && currUserResponse) {
         setCrossPlatformCookie('token', loginResponse?.data?.access);
         localStorage.setItem('authToken', loginResponse?.data?.access);
+        localStorage.setItem('jwt_token', loginResponse?.data?.access);
 
 
         const expiryTime = getNext1AMTimestamp();
@@ -188,6 +189,7 @@ const AuthProvider = ({ children }) => {
       if (accessToken) {
         setCrossPlatformCookie('token', accessToken);
         localStorage.setItem('authToken', accessToken);
+        localStorage.setItem('jwt_token', accessToken);
       }
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
@@ -268,6 +270,7 @@ const AuthProvider = ({ children }) => {
       }
       setCrossPlatformCookie('token', value);
       localStorage.setItem('authToken', value);
+      localStorage.setItem('jwt_token', value);
 
 
       const expiryTime = getNext1AMTimestamp();

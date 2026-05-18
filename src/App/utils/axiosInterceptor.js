@@ -7,7 +7,15 @@ const getCurrentToken = () => {
     "$1"
   );
   const localStorageToken = localStorage.getItem('authToken') || localStorage.getItem('jwt_token');
-  return cookieToken || localStorageToken;
+  const token = cookieToken || localStorageToken;
+  if (token && !localStorage.getItem('jwt_token')) {
+    try {
+      localStorage.setItem('jwt_token', token);
+    } catch (e) {
+      console.warn('Failed to set jwt_token in localStorage:', e);
+    }
+  }
+  return token;
 };
 
 // Set up request interceptor
