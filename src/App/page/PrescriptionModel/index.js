@@ -1683,21 +1683,25 @@ function PrescriptionModel() {
     try {
       const columnConfigData = await getMedicineColumnConfigApi(selectedDoctor);
       
-      if (columnConfigData && columnConfigData.success && columnConfigData.data) {
-        // Ensure required property is set for required columns
-        const columnsWithRequired = (columnConfigData.data.columns || [])
-          .filter(col => col.id !== 'tapering')
-          .map(col => {
-            const requiredColumnIds = ['type', 'drug', 'dosage_frequency', 'duration', 'duration_number'];
-            return {
-              ...col,
-              required: requiredColumnIds.includes(col.id) ? true : (col.required || false)
-            };
-          });
-        setMedicineColumns(columnsWithRequired);
+      if (columnConfigData) {
+        const rawColumns = columnConfigData.columns || columnConfigData.data?.columns || [];
+        if (rawColumns && rawColumns.length > 0) {
+          // Ensure required property is set for required columns
+          const columnsWithRequired = rawColumns
+            .filter(col => col.id !== 'tapering')
+            .map(col => {
+              const requiredColumnIds = ['type', 'drug', 'dosage_frequency', 'duration', 'duration_number'];
+              return {
+                ...col,
+                required: requiredColumnIds.includes(col.id) ? true : (col.required || false)
+              };
+            });
+          setMedicineColumns(columnsWithRequired);
+          return rawColumns;
+        }
       }
 
-      return columnConfigData?.data?.columns || [];
+      throw new Error("Empty or invalid columns configuration returned by API");
     } catch (error) {
       console.warn("Medicine column config not found, using fallback:", error);
       // Set default columns as fallback

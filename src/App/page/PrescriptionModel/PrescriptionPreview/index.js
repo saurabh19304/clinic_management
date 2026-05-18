@@ -735,6 +735,30 @@ function PrescriptionPreview({
                         {each.composition_name.toUpperCase()}
                       </div>
                     )}
+                    {(each.unit || each.route_of_administration || each.quantity || each.date_range) && (
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: 4 }}>
+                        {each.unit && (
+                          <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
+                            STRENGTH: {each.unit.toUpperCase()}
+                          </div>
+                        )}
+                        {each.route_of_administration && (
+                          <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
+                            ROUTE: {each.route_of_administration.toUpperCase()}
+                          </div>
+                        )}
+                        {each.quantity && (
+                          <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
+                            QTY: {String(each.quantity).toUpperCase()}
+                          </div>
+                        )}
+                        {each.date_range && (
+                          <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
+                            DATES: {each.date_range.toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
                     <div className="med-instructions" style={{ fontSize: 11 * fontScale, color: '#111827', fontWeight: 500 }}>
