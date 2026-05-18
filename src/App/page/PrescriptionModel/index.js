@@ -4476,7 +4476,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
       if (storedPatient?.template) {
         let template = storedPatient?.template;
-        handleSelectTemplate(template);
+        handleSelectTemplate(template, false);
       }
 
       if (storedPatient?.id) {
@@ -4804,7 +4804,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setSelectedMedicalHistoryGroups((prev) => prev.filter((v) => v !== "Stomach pain" && v !== "Stomach Pain"));
   };
 
-  function handleSelectTemplate(template) {
+  function handleSelectTemplate(template, showInfoToast = true) {
     setTemplateSelected(true);
     setTemplateDrawer(false);
     let symptomValues = template?.symptoms_data?.map((each) => {
@@ -4883,7 +4883,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     const existingIds = new Set((prescription || []).map((m) => m?.id));
     const newValues = (medicineValues || []).filter((m) => !existingIds.has(m?.id));
     if (newValues.length === 0) {
-      message.info('All medicines from template already added');
+      if (showInfoToast) {
+        message.info('All medicines from template already added');
+      }
     } else {
       setPrescription([...(prescription || []), ...newValues]);
       const nextIds = new Set([...(prescriptionIds || []), ...newValues.map((e) => e.id)]);
@@ -4893,7 +4895,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
   }
 
-  function handleSelectMedicineTemplate(template) {
+  function handleSelectMedicineTemplate(template, showInfoToast = true) {
     let medicineValues = template?.medicine_data?.map((each) => {
       return {
         id: each?.id,
@@ -4919,7 +4921,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     const existingIds = new Set((prescription || []).map((m) => m?.id));
     const newValues = (medicineValues || []).filter((m) => !existingIds.has(m?.id));
     if (newValues.length === 0) {
-      message.info('All medicines from template already added');
+      if (showInfoToast) {
+        message.info('All medicines from template already added');
+      }
     } else {
       setPrescription([...(prescription || []), ...newValues]);
       const nextIds = new Set([...(prescriptionIds || []), ...newValues.map((e) => e.id)]);
