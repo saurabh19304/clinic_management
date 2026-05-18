@@ -712,6 +712,67 @@ function PrescriptionModel() {
     setVisitHistoryModalOpen(true);
   };
 
+  const mapVisitMedicinesToPrescription = (medicinesList) => {
+    if (!Array.isArray(medicinesList)) return [];
+    return medicinesList.map((med) => {
+      const drug_name = med?.drug_name || med?.name || (typeof med === 'string' ? med : '');
+      const type = med?.type || med?.drug_form || '';
+      
+      let frequency = med?.frequency ?? med?.dosage_frequency ?? '';
+      let frequency_obj = med?.frequency_obj ?? med?.additional?.frequency_obj ?? null;
+      if (frequency_obj && frequency_obj.title) {
+        frequency = frequency_obj.title;
+      }
+
+      let Intake = med?.Intake ?? med?.instructions ?? '';
+      let Intake_obj = med?.Intake_obj ?? med?.additional?.Intake_obj ?? null;
+      if (Intake_obj && Intake_obj.title) {
+        Intake = Intake_obj.title;
+      }
+
+      let durationNumber = med?.durationNumber ? parseInt(med.durationNumber, 10) : '';
+      let duration = med?.duration ?? 'Days';
+      let durationType = med?.durationType ?? 'days';
+
+      if (!durationNumber && typeof duration === 'string' && duration.trim()) {
+        const trimmed = duration.trim();
+        const match = trimmed.match(/^(\d+)\s*(.*)$/);
+        if (match) {
+          durationNumber = parseInt(match[1], 10);
+          const unit = (match[2] || 'Days').trim();
+          duration = unit;
+          durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
+        }
+      } else if (duration) {
+        durationType = duration.toLowerCase().includes('week') ? 'weeks' : duration.toLowerCase().includes('month') ? 'months' : 'days';
+      }
+
+      return {
+        id: med?.id ?? `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        drug_name,
+        type,
+        composition_name: med?.composition_name ?? '',
+        number_of_tablets: med?.number_of_tablets ?? null,
+        frequency,
+        frequency_obj,
+        Intake,
+        Intake_obj,
+        durationNumber,
+        duration,
+        durationType,
+        new_dosage: med?.new_dosage ?? '',
+        new_route: med?.new_route ?? '',
+        new_route_type: med?.new_route_type ?? '',
+        new_route_sub_type: med?.new_route_sub_type ?? '',
+        new_instruction: med?.new_instruction ?? '',
+        route_of_administration: med?.route_of_administration ?? '',
+        route_obj: med?.route_obj ?? '',
+        isTapering: med?.isTapering ?? false,
+        taperingSteps: med?.taperingSteps ?? [],
+      };
+    });
+  };
+
   const handleUseAsTemplate = (visitData) => {
     // Copy visit data to current form
     if (visitData.vitals) {
@@ -724,7 +785,7 @@ function PrescriptionModel() {
       setSelectedDiagnosis(visitData.diagnosis.map(d => ({ symptomes: d, label: d, name: d })));
     }
     if (visitData.medicines) {
-      setPrescription(visitData.medicines);
+      setPrescription(mapVisitMedicinesToPrescription(visitData.medicines));
     }
     if (visitData.findings) {
       setFindingsTagList(visitData.findings);
@@ -10248,7 +10309,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                         <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
                                         <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Medicine</Typography.Text>
                                       </div>
-                                      <Button icon={<CopyOutlined />} onClick={() => { setPrescription([...prescription, ...(visit.medicines || [])]); message.success('Medicines copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      <Button icon={<CopyOutlined />} onClick={() => { setPrescription([...prescription, ...mapVisitMedicinesToPrescription(visit.medicines || [])]); message.success('Medicines copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                     </div>
                                     <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px' }}>
                                       <table style={{ width: '100%', minWidth: '700px', fontSize: '13px', borderCollapse: 'collapse' }}>
@@ -10637,7 +10698,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               message.info('All medicines from this visit are already added.');
                               return;
                             }
-                            setPrescription(prev => [...prev, ...medsToAdd]);
+                            setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription(medsToAdd)]);
                             message.success(`Copied ${medsToAdd.length} medicine(s)`);
                           }}
                         >
