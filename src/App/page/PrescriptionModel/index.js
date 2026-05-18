@@ -6396,6 +6396,69 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
 
     const prescriptionDetails = getMinimisedPrescription();
+    
+    // Ensure all prescription medicines and their tapering steps have valid frequency_obj and Intake_obj instances to satisfy backend validation
+    if (prescriptionDetails && Array.isArray(prescriptionDetails.prescription)) {
+      prescriptionDetails.prescription = prescriptionDetails.prescription.map((med) => {
+        const sanitizedMed = { ...med };
+        
+        // Ensure main frequency_obj exists
+        if (sanitizedMed.frequency && (!sanitizedMed.frequency_obj || !sanitizedMed.frequency_obj.title)) {
+          sanitizedMed.frequency_obj = {
+            id: sanitizedMed.frequency_obj?.id || null,
+            title: sanitizedMed.frequency,
+            hindi_title: sanitizedMed.frequency_obj?.hindi_title || sanitizedMed.frequency,
+            gujarati_title: sanitizedMed.frequency_obj?.gujarati_title || sanitizedMed.frequency,
+            marathi_title: sanitizedMed.frequency_obj?.marathi_title || sanitizedMed.frequency
+          };
+        }
+
+        // Ensure main Intake_obj exists
+        if (sanitizedMed.Intake && (!sanitizedMed.Intake_obj || !sanitizedMed.Intake_obj.title)) {
+          sanitizedMed.Intake_obj = {
+            id: sanitizedMed.Intake_obj?.id || null,
+            title: sanitizedMed.Intake,
+            hindi_title: sanitizedMed.Intake_obj?.hindi_title || sanitizedMed.Intake,
+            gujarati_title: sanitizedMed.Intake_obj?.gujarati_title || sanitizedMed.Intake,
+            marathi_title: sanitizedMed.Intake_obj?.marathi_title || sanitizedMed.Intake
+          };
+        }
+
+        // Sanitize tapering steps if present
+        if (Array.isArray(sanitizedMed.taperingSteps)) {
+          sanitizedMed.taperingSteps = sanitizedMed.taperingSteps.map((step) => {
+            const sanitizedStep = { ...step };
+            
+            // Generate fallback frequency_obj if missing or empty
+            if (sanitizedStep.frequency && (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title)) {
+              sanitizedStep.frequency_obj = {
+                id: sanitizedStep.frequency_obj?.id || null,
+                title: sanitizedStep.frequency,
+                hindi_title: sanitizedStep.frequency_obj?.hindi_title || sanitizedStep.frequency,
+                gujarati_title: sanitizedStep.frequency_obj?.gujarati_title || sanitizedStep.frequency,
+                marathi_title: sanitizedStep.frequency_obj?.marathi_title || sanitizedStep.frequency
+              };
+            }
+
+            // Generate fallback Intake_obj if missing or empty
+            if (sanitizedStep.Intake && (!sanitizedStep.Intake_obj || !sanitizedStep.Intake_obj.title)) {
+              sanitizedStep.Intake_obj = {
+                id: sanitizedStep.Intake_obj?.id || null,
+                title: sanitizedStep.Intake,
+                hindi_title: sanitizedStep.Intake_obj?.hindi_title || sanitizedStep.Intake,
+                gujarati_title: sanitizedStep.Intake_obj?.gujarati_title || sanitizedStep.Intake,
+                marathi_title: sanitizedStep.Intake_obj?.marathi_title || sanitizedStep.Intake
+              };
+            }
+
+            return sanitizedStep;
+          });
+        }
+
+        return sanitizedMed;
+      });
+    }
+
     setSubmitLoading(true);
     let translatedPrescription = prescriptionDetails.prescription;
     let translatedAdvice = prescriptionDetails.advice;

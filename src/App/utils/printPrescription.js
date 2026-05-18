@@ -12,139 +12,102 @@ function printPrescription({
   callbackFunction,
 }) {
   const newWindow = window.open("", "_blank");
+  
+  // Extract the barcode value
+  const barcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || "";
+
+  // Extract all stylesheets and links from the parent head dynamically
+  const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
+    .map(el => el.outerHTML)
+    .join("\n");
+
   newWindow.document.write(`
+<!DOCTYPE html>
 <html>
   <head>
-    <title>Print Window</title>
-    <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
+    <meta charset="utf-8">
+    <title>Print Prescription</title>
+    <base href="${window.location.origin}/">
+    ${headElements}
     <style>
       /* Apply print-specific styles here */
       @page {
-        size: ${settings?.pageSize};
+        size: ${settings?.pageSize || "A4"};
+        margin: 0;
       }                      
       @media print {
         body {
           background-color: white;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
-        .container{
-          /* border: 1px solid black; */
-              width: 100%;
-              /* height: 100vh; */
-      
-      font-family: 'Inter', sans-serif;
-            }
-            .image-table {
-          border-collapse: collapse;
+        .prescription-container {
+          width: 100% !important;
+          height: 100vh !important;
+          min-height: 100vh !important;
+          margin: 0 !important;
+          border: none !important;
+          box-shadow: none !important;
+        }
+        .container {
           width: 100%;
-          padding: 5%;
+          font-family: 'Inter', sans-serif;
         }
-      
-        .image-table tr td {
-          padding: 10px;
-          text-align: -webkit-right;
-          vertical-align: bottom;
-        }
-      
-        .image-table tr td img {
-          display: block;
-          height: 100px;
-          src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-        }
-      
-        .image-table tr td h1{
-            padding: 0;
-            margin: 0;
-        }
-
-        .bill-to-table{
-            width: 100%;
-            border: 1;
-        }
-      
-        .all-border{
-          border: 1px solid black;
-        }
-      
-        .no-border{
-          border: none;
-        }
-      
-        .left-border{
-          border-left: 1px solid black;
-        }
-      
-        .right-border{
-          border-right: 1px solid black;
-        }
-      
-        .bottom-border{
-          border-bottom: 1px solid black;
-        }
-      
-        .top-border{
-          border-top: 1px solid black;
-        }
-      
-        .no-left-border{
-          border-left: none;
-        }
-      
-        .no-right-border{
-          border-right: none;
-        }
-      
-        .no-top-border{
-          border-top: none;
-        }
-      
-        .no-bottom-border{
-          border-bottom: none;
-        }
-      
-        p{
+        p {
           margin-top: 0.5rem !important;
           margin: 0px;
           font-size: 14px !important;
         }
-      
-        .p-1{
+        .p-1 {
           padding: 0.3rem !important;
           padding-right: 1.5rem !important;
         }
-      
-        .bg-color{
-          background: #f4f4f4;
+        .bg-color {
+          background: white !important;
         }
-      
-        @media print {
-          .bg-color{
-          background: white;
+        .th-red-line {
+          background-color: #FE0000 !important;
+          height: 1.5px;
         }
-      
+        .th-blue-line {
+          background-color: #01549A !important;
+          height: 3px;
         }
-      
-        .th-red-line{
-        /* margin-top: 20px; */
-        background-color: #FE0000;
-        height: 1.5px;
-      }
-      .th-blue-line{
-        /* margin-bottom: 20px; */
-        background-color: #01549A;
-        height: 3px;
-      }
-      
-      .th-black-line{
-        margin-top: 15px;
-        margin-bottom: 15px;
-        background-color: #ABABAB;
-        height: 2px;
-      }
+        .th-black-line {
+          margin-top: 15px;
+          margin-bottom: 15px;
+          background-color: #ABABAB !important;
+          height: 2px;
+        }
       }
     </style>
+    <!-- JsBarcode library for generating the barcode dynamically in the print window -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+    <script>
+      window.onload = function() {
+        const barcodeVal = "${barcodeValue}";
+        if (barcodeVal && barcodeVal !== "undefined" && barcodeVal !== "null" && barcodeVal.trim() !== "") {
+          const svgs = document.querySelectorAll(".barcode-svg");
+          svgs.forEach(function(svg) {
+            try {
+              JsBarcode(svg, barcodeVal, {
+                format: "CODE128",
+                displayValue: false,
+                width: 1.2,
+                height: 35,
+                margin: 0,
+                background: "transparent",
+                lineColor: "#000000"
+              });
+            } catch (e) {
+              console.error("Barcode generation failed in print window:", e);
+            }
+          });
+        }
+      };
+    </script>
   </head>
   <body>
-    <!-- Add the content you want to print here -->
     ${ReactDOMServer.renderToString(
       <PrescriptionPreview
         appointment_number={appointment_number}
@@ -175,14 +138,17 @@ function printPrescription({
   </body>
 </html>
 `);
+
   newWindow.document.close();
+  
+  // Wait a short time for scripts and styles to completely parse, compile, and execute
   setTimeout(() => {
     newWindow.print();
     newWindow.close();
     if (callbackFunction) {
       callbackFunction();
     }
-  }, 200);
+  }, 350);
 }
 
 export default printPrescription;

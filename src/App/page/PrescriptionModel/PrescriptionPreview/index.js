@@ -408,7 +408,14 @@ function PrescriptionPreview({
         @import url('https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap');
         @media print {
           @page { size: ${isA5 ? 'A5' : 'A4'} portrait; margin: 0; }
-          .prescription-container { margin: 0 !important; border: none !important; box-shadow: none !important; }
+          .prescription-container { 
+            width: 100% !important; 
+            height: 100vh !important; 
+            min-height: 100vh !important; 
+            margin: 0 !important; 
+            border: none !important; 
+            box-shadow: none !important; 
+          }
         }
       `}</style>
       <div
@@ -537,7 +544,7 @@ function PrescriptionPreview({
               <div style={{ display: 'flex', flexDirection: 'column', width: 181, alignItems: 'flex-start', gap: 3 }}>
                 {barcodeValue ? (
                   <>
-                    <svg ref={barcodeSvgRef} style={{ width: '100%', height: 26 }} />
+                    <svg ref={barcodeSvgRef} className="barcode-svg" style={{ width: '100%', height: 26 }} />
                     <div style={{
                       color: '#000000',
                       fontSize: 9 * fontScale,
@@ -570,7 +577,7 @@ function PrescriptionPreview({
               <div style={{ alignSelf: 'stretch', minHeight: 70, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                 {barcodeValue ? (
                   <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
-                    <svg ref={barcodeSvgRef} style={{ width: '100%', height: 60 }} />
+                    <svg ref={barcodeSvgRef} className="barcode-svg" style={{ width: '100%', height: 60 }} />
                     <div style={{
                       alignSelf: 'stretch',
                       color: '#000000',
