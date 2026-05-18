@@ -246,7 +246,7 @@ const SoftwareLinkageCard = ({
         width: 140,
         render: (_, record) => {
           const activeLinked = linkedBridges.find(b => b.id === selectedBridgeLinkageId || b.bridge_linkage_id === selectedBridgeLinkageId) || linkedBridges.find(b => (b.status || "").toLowerCase() === "linked") || linkedBridges[0];
-          return <span style={{ fontWeight: 500, color: '#475569' }}>{activeLinked?.bridge_id || 'SBXID_009033'}</span>;
+          return <span style={{ fontWeight: 500, color: '#475569' }}>{activeLinked?.facility_id || activeLinked?.bridge_id || 'SBXID_009033'}</span>;
         }
       },
       {
@@ -1169,7 +1169,7 @@ const SoftwareLinkageCard = ({
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr 1fr auto', gap: '12px', alignItems: 'center' }}>
                 <div>
-                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', display: 'block', marginBottom: '4px' }}>HIP ID</span>
+                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B', display: 'block', marginBottom: '4px' }}>Bridge ID</span>
                   <Input
                     value={(() => {
                       const activeLinked = linkedBridges.find(b => b.id === selectedBridgeLinkageId || b.bridge_linkage_id === selectedBridgeLinkageId) || linkedBridges.find(b => (b.status || "").toLowerCase() === "linked") || linkedBridges[0];
