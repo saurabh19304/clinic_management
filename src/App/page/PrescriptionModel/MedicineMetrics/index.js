@@ -756,7 +756,7 @@ function MedicineMetrics({
   return (
     <div
       className={`med-row${isDragOver ? ' med-row--drag-over' : ''}`}
-      style={{ gridTemplateColumns, minWidth: `${tableMinWidth}px` }}
+      style={{ gridTemplateColumns, width: `${tableMinWidth}px`, minWidth: `${tableMinWidth}px` }}
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';

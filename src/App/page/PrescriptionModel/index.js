@@ -2007,6 +2007,14 @@ useEffect(() => {
     }
   }, [openSubSections, selectedDoctor, fetchMedicineGroups, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
 
+  // Load medicine columns config unconditionally on mount/doctor change
+  // so the collapsed section preview always accurately renders configured columns on page refresh.
+  useEffect(() => {
+    if (selectedDoctor) {
+      fetchMedicineColumnConfig();
+    }
+  }, [selectedDoctor, fetchMedicineColumnConfig]);
+
   // Diagnostic Tests: lazy-load catalog + test-types when accordion opens
   const fetchDiagnosticTestsCatalog = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -9610,95 +9618,179 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                         {!openSubSections.has('medicine-list') ? (
                           <>
-                            {prescription && prescription.length > 0 ? (
-                              <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
-                                <div className="med-preview-grid">
-                                  {/* Header */}
-                                  <div className="med-preview-header" style={{ justifyContent: 'center' }}></div>
-                                  <div className="med-preview-header">Type</div>
-                                  <div className="med-preview-header" style={{ justifyContent: 'center' }}>Drug</div>
-                                  <div className="med-preview-header" style={{ justifyContent: 'center' }}>Dosage Frequency</div>
-                                  <div className="med-preview-header" style={{ justifyContent: 'center' }}>Instructions</div>
-                                  <div className="med-preview-header" style={{ justifyContent: 'center' }}>Duration Type</div>
-                                  <div className="med-preview-header" style={{ justifyContent: 'center' }}>Duration</div>
+                            {prescription && prescription.length > 0 ? (() => {
+                              const getActivePreviewColumns = () => {
+                                const defaultCols = [
+                                  { id: "type", label: "Type", visible: true, sequence: 0 },
+                                  { id: "drug", label: "Drug", visible: true, sequence: 1 },
+                                  { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2 },
+                                  { id: "instructions", label: "Instructions", visible: true, sequence: 3 },
+                                  { id: "duration_type", label: "Duration Type", visible: true, sequence: 4 },
+                                  { id: "duration", label: "Duration", visible: true, sequence: 5 },
+                                  { id: "date_range", label: "Date Range", visible: false, sequence: 6 },
+                                  { id: "unit", label: "Unit", visible: false, sequence: 7 },
+                                  { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
+                                  { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
+                                  { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10 },
+                                  { id: "route", label: "Route of Administration", visible: false, sequence: 11 }
+                                ];
+                                
+                                const cols = medicineColumns && medicineColumns.length > 0 ? medicineColumns : defaultCols;
+                                return cols.filter(c => c.visible).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+                              };
 
-                                  {/* Rows */}
-                                  {prescription.map((med, index) => {
-                                    // Helper to sanitize duration and unit
-                                    const getSanitizedDuration = (rawDuration, rawNum) => {
-                                      let num = rawNum || '';
-                                      let unit = rawDuration || 'Days';
-                                      if (typeof unit === 'string' && unit.trim()) {
-                                        const match = unit.trim().match(/^(\d+)\s*(.*)$/);
-                                        if (match) {
-                                          if (!num) num = match[1];
-                                          unit = (match[2] || 'Days').trim();
-                                        }
-                                      }
-                                      return { num, unit };
-                                    };
+                              const activePreviewCols = getActivePreviewColumns();
+                              const colIndexMap = {};
+                              activePreviewCols.forEach((col, idx) => {
+                                colIndexMap[col.id] = idx + 2;
+                              });
 
-                                    const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
+                              const gridTemplateColumns = [
+                                "35px",
+                                ...activePreviewCols.map(col => {
+                                  if (col.id === "drug") return "minmax(184px, 1.25fr)";
+                                  if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
+                                  if (col.id === "type") return "80px";
+                                  if (col.id === "duration_type") return "minmax(120px, 1fr)";
+                                  if (col.id === "duration") return "minmax(120px, 1fr)";
+                                  if (col.id === "quantity") return "minmax(100px, 0.8fr)";
+                                  return "minmax(150px, 1.2fr)";
+                                })
+                              ].join(" ");
 
-                                    // Build steps array: base medicine first, then tapering steps
-                                    const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
-                                    const steps = [
-                                      { 
-                                        frequency: med.frequency, 
-                                        Intake: med.Intake, 
-                                        duration: baseDur.unit, 
-                                        durationNumber: baseDur.num 
-                                      },
-                                      ...taperSteps.map(s => {
-                                        const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
-                                        return {
-                                          ...s,
-                                          duration: stepDur.unit,
-                                          durationNumber: stepDur.num
-                                        };
-                                      })
-                                    ];
-                                    const isLastMed = index === prescription.length - 1;
-
-                                    return steps.map((step, stepIndex) => {
-                                      const isLastStep = stepIndex === steps.length - 1;
-                                      const bottomBorder = (isLastMed && isLastStep) ? 'none' : '1px solid #BFDBFE';
-
+                              return (
+                                <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'auto' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
+                                  <div className="med-preview-grid" style={{ gridTemplateColumns, minWidth: 'max-content', width: '100%' }}>
+                                    {/* Header */}
+                                    <div className="med-preview-header" style={{ justifyContent: 'center', borderRight: '1px solid #BFDBFE' }}></div>
+                                    {activePreviewCols.map((col, colIndex) => {
+                                      const isLast = colIndex === activePreviewCols.length - 1;
                                       return (
-                                        <Fragment key={`${index}-${stepIndex}`}>
-                                          {stepIndex === 0 ? (
-                                            <>
-                                              <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: '1px solid #BFDBFE' }}>
+                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
+                                          {col.label}
+                                        </div>
+                                      );
+                                    })}
+
+                                    {/* Rows */}
+                                    {prescription.map((med, index) => {
+                                      const getSanitizedDuration = (rawDuration, rawNum) => {
+                                        let num = rawNum || '';
+                                        let unit = rawDuration || 'Days';
+                                        if (typeof unit === 'string' && unit.trim()) {
+                                          const match = unit.trim().match(/^(\d+)\s*(.*)$/);
+                                          if (match) {
+                                            if (!num) num = match[1];
+                                            unit = (match[2] || 'Days').trim();
+                                          }
+                                        }
+                                        return { num, unit };
+                                      };
+
+                                      const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
+                                      const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
+                                      const steps = [
+                                        { 
+                                          frequency: med.frequency, 
+                                          Intake: med.Intake, 
+                                          duration: baseDur.unit, 
+                                          durationNumber: baseDur.num 
+                                        },
+                                        ...taperSteps.map(s => {
+                                          const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
+                                          return {
+                                            ...s,
+                                            duration: stepDur.unit,
+                                            durationNumber: stepDur.num
+                                          };
+                                        })
+                                      ];
+                                      const isLastMed = index === prescription.length - 1;
+
+                                      return steps.map((step, stepIndex) => {
+                                        const isLastStep = stepIndex === steps.length - 1;
+                                        const bottomBorder = (isLastMed && isLastStep) ? 'none' : '1px solid #BFDBFE';
+                                        const rightBorder = '1px solid #BFDBFE';
+
+                                        return (
+                                          <Fragment key={`${index}-${stepIndex}`}>
+                                            {stepIndex === 0 && (
+                                              <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: rightBorder }}>
                                                 <HolderOutlined style={{ color: '#9CA3AF' }} />
                                               </div>
-                                              <div style={{ gridRow: `span ${steps.length}`, gridColumn: 2, borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: '1px solid #BFDBFE' }}>
-                                                {med.type || 'Tab'} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
-                                              </div>
-                                              <div style={{ gridRow: `span ${steps.length}`, gridColumn: 3, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: '1px solid #BFDBFE' }}>
-                                                {med.drug_name || '-'}
-                                              </div>
-                                            </>
-                                          ) : null}
+                                            )}
+                                            
+                                            {activePreviewCols.map(col => {
+                                              const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
+                                              
+                                              if (!isStepLevel) {
+                                                if (stepIndex !== 0) return null;
 
-                                          <div style={{ gridColumn: 4, justifyContent: 'center', borderBottom: bottomBorder, borderRight: '1px solid #BFDBFE' }}>
-                                            {step.frequency || '-'}
-                                          </div>
-                                          <div style={{ gridColumn: 5, justifyContent: 'center', borderBottom: bottomBorder, borderRight: '1px solid #BFDBFE' }}>
-                                            {step.Intake || '-'}
-                                          </div>
-                                          <div style={{ gridColumn: 6, justifyContent: 'center', borderBottom: bottomBorder, borderRight: '1px solid #BFDBFE' }}>
-                                            {step.duration || '-'}
-                                          </div>
-                                          <div style={{ gridColumn: 7, justifyContent: 'center', borderBottom: bottomBorder }}>
-                                            {step.durationNumber ? `${step.durationNumber} ${step.duration?.replace('(s)', '') || 'Days'}` : '-'}
-                                          </div>
-                                        </Fragment>
-                                      );
-                                    });
-                                  })}
+                                                let content = '-';
+                                                if (col.id === "type") content = med.type || 'Tab';
+                                                else if (col.id === "drug") content = med.drug_name || '-';
+                                                else if (col.id === "route") content = med.route_of_administration || '-';
+                                                else if (col.id === "quantity") content = med.quantity || '-';
+                                                else if (col.id === "unit") content = med.unit || '-';
+                                                else if (col.id === "date_range") content = med.date_range || '-';
+                                                else if (col.id === "internal_notes") content = med.internal_notes || '-';
+                                                else if (col.id === "dose_unit_mapping") content = med.dose_unit_mapping || '-';
+
+                                                const colIndex = colIndexMap[col.id];
+                                                const isLastCol = colIndex === activePreviewCols.length + 1;
+
+                                                return (
+                                                  <div 
+                                                    key={col.id} 
+                                                    style={{ 
+                                                      gridRow: `span ${steps.length}`, 
+                                                      gridColumn: colIndex, 
+                                                      borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', 
+                                                      borderRight: isLastCol ? 'none' : rightBorder 
+                                                    }}
+                                                  >
+                                                    {col.id === "type" && med.type ? (
+                                                      <>
+                                                        {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
+                                                      </>
+                                                    ) : content}
+                                                  </div>
+                                                );
+                                              } else {
+                                                let content = '-';
+                                                if (col.id === "dosage_frequency") content = step.frequency || '-';
+                                                else if (col.id === "instructions") content = step.Intake || '-';
+                                                else if (col.id === "duration_type") content = step.duration || '-';
+                                                else if (col.id === "duration") {
+                                                  content = step.durationNumber ? `${step.durationNumber} ${step.duration?.replace('(s)', '') || 'Days'}` : '-';
+                                                }
+
+                                                const colIndex = colIndexMap[col.id];
+                                                const isLastCol = colIndex === activePreviewCols.length + 1;
+
+                                                return (
+                                                  <div 
+                                                    key={col.id} 
+                                                    style={{ 
+                                                      gridColumn: colIndex, 
+                                                      justifyContent: 'center', 
+                                                      borderBottom: bottomBorder, 
+                                                      borderRight: isLastCol ? 'none' : rightBorder 
+                                                    }}
+                                                  >
+                                                    {content}
+                                                  </div>
+                                                );
+                                              }
+                                            })}
+                                          </Fragment>
+                                        );
+                                      });
+                                    })}
+                                  </div>
                                 </div>
-                              </div>
-                            ) : null}
+                              );
+                            })() : null}
                           </>
                         ) : null}
 
@@ -9734,7 +9826,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 visibleOptionalColumns={visibleOptionalMedicineColumns}
                                 tableMinWidth={medicineTableMinWidth}
                               />
-                              <div className="med-table" style={{ minWidth: `${medicineTableMinWidth}px` }}>
+                              <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
                                 {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
                                   <MedicineMetrics
                                     setPrescription={setPrescription}

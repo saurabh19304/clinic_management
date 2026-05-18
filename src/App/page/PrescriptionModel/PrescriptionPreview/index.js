@@ -763,7 +763,7 @@ function PrescriptionPreview({
                         {each.composition_name.toUpperCase()}
                       </div>
                     )}
-                    {(each.unit || each.route_of_administration || each.quantity || each.date_range) && (
+                    {(each.unit || each.route_of_administration || each.quantity || each.date_range || each.internal_notes || each.dose_unit_mapping) && (
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: 4 }}>
                         {each.unit && (
                           <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
@@ -783,6 +783,16 @@ function PrescriptionPreview({
                         {each.date_range && (
                           <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
                             DATES: {each.date_range.toUpperCase()}
+                          </div>
+                        )}
+                        {each.dose_unit_mapping && (
+                          <div style={{ fontSize: 8 * fontScale, background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: 3, color: '#475569', fontWeight: 600 }}>
+                            DOSE MAPPING: {each.dose_unit_mapping.toUpperCase()}
+                          </div>
+                        )}
+                        {each.internal_notes && (
+                          <div style={{ fontSize: 8 * fontScale, background: '#FDF2F8', border: '1px solid #FBCFE8', padding: '1px 5px', borderRadius: 3, color: '#DB2777', fontWeight: 600 }}>
+                            NOTE: {each.internal_notes.toUpperCase()}
                           </div>
                         )}
                       </div>

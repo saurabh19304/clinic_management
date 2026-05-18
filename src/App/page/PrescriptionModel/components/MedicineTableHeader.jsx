@@ -17,7 +17,7 @@ const MedicineTableHeader = ({ onAddMedicine, visibleOptionalColumns = [], table
   ].join(" ");
 
   return (
-    <div className="med-table-header" style={{ gridTemplateColumns, minWidth: `${tableMinWidth}px` }}>
+    <div className="med-table-header" style={{ gridTemplateColumns, width: `${tableMinWidth}px`, minWidth: `${tableMinWidth}px` }}>
       <span className="drag-placeholder" />
       <span className="col-header col-type">Type</span>
       <span className="col-header col-drug col-drug-header-empty" aria-hidden="true" />

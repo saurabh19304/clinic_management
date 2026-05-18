@@ -841,9 +841,11 @@
   border-bottom: 1px solid #BFDBFE;
 }
 
-/* Remove right border for the last column in every row */
+/* Remove right border dynamically handled inline now */
+/*
 .med-preview-grid>div:nth-child(7n) {
   border-right: none;
 }
+*/
 
 /* We handle bottom borders individually for cells that span multiple rows */
