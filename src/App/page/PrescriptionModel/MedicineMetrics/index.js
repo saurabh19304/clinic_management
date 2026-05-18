@@ -706,6 +706,40 @@ function MedicineMetrics({
         );
       }
 
+      if (col.id === "route") {
+        return (
+          <div key={col.id} className="cell">
+            <Select
+              showSearch
+              variant="borderless"
+              suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
+              placeholder="Route"
+              onSearch={(val) => setRouteText(val)}
+              filterOption={(input, option) => {
+                const rt = routeChoices.find(r => r.id === option.value);
+                if (!rt) return false;
+                return rt.title.toLowerCase().includes(input.toLowerCase());
+              }}
+              value={record?.route_of_administration || undefined}
+              onChange={(value, obj) => {
+                handlePropertyChange(index, "route_of_administration", value, obj);
+              }}
+              style={{ width: "100%", height: "100%" }}
+              listHeight={200}
+              popupMatchSelectWidth={false}
+            >
+              {routeChoices?.map((rt) => (
+                <Option obj={rt} value={rt?.title} key={rt?.id}>
+                  {rt?.title}
+                </Option>
+              ))}
+            </Select>
+          </div>
+        );
+      }
+
+
+
       return (
         <div key={col.id} className="cell">
           <Input

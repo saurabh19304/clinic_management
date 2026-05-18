@@ -773,6 +773,11 @@ function PrescriptionModel() {
         route_obj: med?.route_obj ?? '',
         isTapering: med?.isTapering ?? false,
         taperingSteps: med?.taperingSteps ?? [],
+        quantity: med?.quantity ?? null,
+        unit: med?.unit ?? '',
+        date_range: med?.date_range ?? '',
+        internal_notes: med?.internal_notes ?? '',
+        dose_unit_mapping: med?.dose_unit_mapping ?? '',
       };
     });
   };
@@ -1680,13 +1685,15 @@ function PrescriptionModel() {
       
       if (columnConfigData && columnConfigData.success && columnConfigData.data) {
         // Ensure required property is set for required columns
-        const columnsWithRequired = (columnConfigData.data.columns || []).map(col => {
-          const requiredColumnIds = ['type', 'drug', 'dosage_frequency', 'duration', 'duration_number'];
-          return {
-            ...col,
-            required: requiredColumnIds.includes(col.id) ? true : (col.required || false)
-          };
-        });
+        const columnsWithRequired = (columnConfigData.data.columns || [])
+          .filter(col => col.id !== 'tapering')
+          .map(col => {
+            const requiredColumnIds = ['type', 'drug', 'dosage_frequency', 'duration', 'duration_number'];
+            return {
+              ...col,
+              required: requiredColumnIds.includes(col.id) ? true : (col.required || false)
+            };
+          });
         setMedicineColumns(columnsWithRequired);
       }
 
@@ -1708,7 +1715,8 @@ function PrescriptionModel() {
         { id: "unit", label: "Unit", visible: false, sequence: 7, required: false, editable: true },
         { id: "quantity", label: "Quantity", visible: false, sequence: 8, required: false, editable: true },
         { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9, required: false, editable: true },
-        { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10, required: false, editable: true }
+        { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10, required: false, editable: true },
+        { id: "route", label: "Route of Administration", visible: false, sequence: 11, required: false, editable: true }
       ];
       setMedicineColumns(defaultColumns);
       return defaultColumns;
