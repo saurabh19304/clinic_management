@@ -6,7 +6,7 @@ const getCurrentToken = () => {
     /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
     "$1"
   );
-  const localStorageToken = localStorage.getItem('authToken');
+  const localStorageToken = localStorage.getItem('authToken') || localStorage.getItem('jwt_token');
   return cookieToken || localStorageToken;
 };
 
