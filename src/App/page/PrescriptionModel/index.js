@@ -9512,11 +9512,39 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                                   {/* Rows */}
                                   {prescription.map((med, index) => {
+                                    // Helper to sanitize duration and unit
+                                    const getSanitizedDuration = (rawDuration, rawNum) => {
+                                      let num = rawNum || '';
+                                      let unit = rawDuration || 'Days';
+                                      if (typeof unit === 'string' && unit.trim()) {
+                                        const match = unit.trim().match(/^(\d+)\s*(.*)$/);
+                                        if (match) {
+                                          if (!num) num = match[1];
+                                          unit = (match[2] || 'Days').trim();
+                                        }
+                                      }
+                                      return { num, unit };
+                                    };
+
+                                    const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
+
                                     // Build steps array: base medicine first, then tapering steps
                                     const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
                                     const steps = [
-                                      { frequency: med.frequency, Intake: med.Intake, duration: med.duration, durationNumber: med.durationNumber },
-                                      ...taperSteps
+                                      { 
+                                        frequency: med.frequency, 
+                                        Intake: med.Intake, 
+                                        duration: baseDur.unit, 
+                                        durationNumber: baseDur.num 
+                                      },
+                                      ...taperSteps.map(s => {
+                                        const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
+                                        return {
+                                          ...s,
+                                          duration: stepDur.unit,
+                                          durationNumber: stepDur.num
+                                        };
+                                      })
                                     ];
                                     const isLastMed = index === prescription.length - 1;
 
@@ -10340,16 +10368,32 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                           </tr>
                                         </thead>
                                         <tbody>
-                                          {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => (
-                                            <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                              <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
-                                              <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
-                                              <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center', cursor: 'pointer' }}>{med.dosage_frequency || med.frequency || '-'}</td>
-                                              <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
-                                              <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || 'Daily'}</td>
-                                              <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration || '-'}</td>
-                                            </tr>
-                                          ))}
+                                          {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => {
+                                             const getSanitized = (rawDuration, rawNum) => {
+                                               let num = rawNum || '';
+                                               let unit = rawDuration || '-';
+                                               if (typeof unit === 'string' && unit.trim()) {
+                                                 const match = unit.trim().match(/^(\d+)\s*(.*)$/);
+                                                 if (match) {
+                                                   if (!num) num = match[1];
+                                                   unit = (match[2] || 'Days').trim();
+                                                 }
+                                               }
+                                               return { num, unit };
+                                             };
+                                             const clean = getSanitized(med.duration, med.durationNumber);
+
+                                             return (
+                                               <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
+                                                 <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
+                                                 <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center', cursor: 'pointer' }}>{med.dosage_frequency || med.frequency || '-'}</td>
+                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
+                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || 'Daily'}</td>
+                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{clean.num ? `${clean.num} ${clean.unit.replace('(s)', '')}` : clean.unit}</td>
+                                               </tr>
+                                             );
+                                           })}
                                         </tbody>
                                       </table>
                                     </div>
