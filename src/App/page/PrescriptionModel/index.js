@@ -722,12 +722,16 @@ function PrescriptionModel() {
       let frequency_obj = med?.frequency_obj ?? med?.additional?.frequency_obj ?? null;
       if (frequency_obj && frequency_obj.title) {
         frequency = frequency_obj.title;
+      } else if (typeof frequency === 'string' && /^\d+$/.test(frequency.trim())) {
+        frequency = parseInt(frequency.trim(), 10);
       }
 
       let Intake = med?.Intake ?? med?.instructions ?? '';
       let Intake_obj = med?.Intake_obj ?? med?.additional?.Intake_obj ?? null;
       if (Intake_obj && Intake_obj.title) {
         Intake = Intake_obj.title;
+      } else if (typeof Intake === 'string' && /^\d+$/.test(Intake.trim())) {
+        Intake = parseInt(Intake.trim(), 10);
       }
 
       let durationNumber = med?.durationNumber ? parseInt(med.durationNumber, 10) : '';
