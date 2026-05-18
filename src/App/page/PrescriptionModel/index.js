@@ -9494,6 +9494,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     Clear all
                                   </Button>
                                 )}
+                                {(!prescription || prescription.length === 0) && (
+                                  <span className="clinic-notes-empty-label">Empty</span>
+                                )}
                                 {renderAccordionToggle("medicine-list", "Close medicines section")}
                               </div>
                             )}
