@@ -10484,39 +10484,6 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   </div>
                                 )}
 
-                                {/* Instructions Card */}
-                                {visit.instructions && (
-                                  <div style={{
-                                    borderRadius: '10px',
-                                    border: '1px solid #BFDBFE',
-                                    padding: '10px',
-                                    background: '#FFFFFF',
-                                    marginBottom: '10px',
-                                    boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                                    minHeight: '80px',
-                                  }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                        <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Instructions</Typography.Text>
-                                      </div>
-                                      <Button icon={<CopyOutlined />} onClick={() => { setInstruction(visit.instructions); message.success('Instructions copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
-                                    </div>
-                                    <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                      {Array.isArray(visit.instructions) && visit.instructions.length > 0 ? visit.instructions.map((item, i) => (
-                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
-                                          <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
-                                          <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
-                                        </div>
-                                      )) : visit.instructions ? (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
-                                          <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
-                                          <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{visit.instructions}</Typography.Text>
-                                        </div>
-                                      ) : null}
-                                    </div>
-                                  </div>
-                                )}
 
                                 {/* Diagnostic Tests Card */}
                                 {visit.tests_for_next_visit && (
