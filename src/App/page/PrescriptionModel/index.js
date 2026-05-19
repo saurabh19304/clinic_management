@@ -9607,10 +9607,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   icon={<FileTextOutlined />}
                                   onClick={() => {
                                     setPastMedsModal(true);
-                                    fetchPrescriptionHistory({
-                                      patient: patient?.id,
-                                      doctor: dataValue?.dataState?.selectedDoctor,
-                                    });
+                                    _fetchPastMedicines();
                                   }}
                                 >
                                   Past RX
