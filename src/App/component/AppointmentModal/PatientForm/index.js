@@ -1046,7 +1046,7 @@ export default function PatientForm({
                 <Input
                   style={{ width: '100%' }}
                   size='middle'
-                  placeholder='UHID (e.g., 212-20481)'
+                  placeholder='UHID (e.g., 0212-030-196)'
                   prefix={<IdcardOutlined />}
                   value={searchUhid}
                   onChange={(e) => {
