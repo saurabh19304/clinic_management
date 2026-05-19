@@ -401,7 +401,37 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
             <div
               key={cat.id}
               className="medical-history-category-chip"
-              onClick={() => {
+              onClick={async () => {
+                const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
+                const existingCat = modalCategories.find(c => c.key === modalKey);
+                
+                // If ML didn't return any chips for this category, fetch default chips as fallback
+                if (!existingCat || !existingCat.options || existingCat.options.length === 0) {
+                  try {
+                    const res = await medicalHistoryService.getChipsForCategory(doctorIdStr, cat.id, { limit: 20 });
+                    if (res?.chips?.length) {
+                      const newOptions = res.chips.map((c: any) => c.label);
+                      setModalCategories(prev => {
+                        const next = [...prev];
+                        const idx = next.findIndex(c => c.key === modalKey);
+                        if (idx >= 0) {
+                          next[idx] = { ...next[idx], options: newOptions };
+                        } else {
+                          next.push({
+                            key: modalKey,
+                            label: cat.label,
+                            type: 'chip_selection',
+                            options: newOptions
+                          });
+                        }
+                        return next;
+                      });
+                    }
+                  } catch (err) {
+                    console.warn('Failed to fetch fallback chips', err);
+                  }
+                }
+
                 setModalCategory(cat);
                 onCategoryClick?.({ id: cat.id, name: cat.label });
               }}
@@ -427,6 +457,36 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
         onSearch={async (query: string) => {
           const res = await medicalHistoryService.searchItems(doctorIdStr, query);
           return res?.data || {};
+        }}
+        onCategorySelect={async (modalKey: string) => {
+          const actualCatId = Object.keys(MODAL_KEY_MAP).find(k => MODAL_KEY_MAP[k] === modalKey) || modalKey;
+          const existingCat = modalCategories.find(c => c.key === modalKey);
+          
+          if (!existingCat || !existingCat.options || existingCat.options.length === 0) {
+            try {
+              const res = await medicalHistoryService.getChipsForCategory(doctorIdStr, actualCatId, { limit: 20 });
+              if (res?.chips?.length) {
+                const newOptions = res.chips.map((c: any) => c.label);
+                setModalCategories(prev => {
+                  const next = [...prev];
+                  const idx = next.findIndex(c => c.key === modalKey);
+                  if (idx >= 0) {
+                    next[idx] = { ...next[idx], options: newOptions };
+                  } else {
+                    next.push({
+                      key: modalKey,
+                      label: CATEGORIES.find(c => c.id === actualCatId || MODAL_KEY_MAP[c.id] === modalKey)?.label || actualCatId,
+                      type: 'chip_selection',
+                      options: newOptions
+                    });
+                  }
+                  return next;
+                });
+              }
+            } catch (err) {
+              console.warn('Failed to fetch fallback chips for sidebar selection', err);
+            }
+          }
         }}
       />
     </div>

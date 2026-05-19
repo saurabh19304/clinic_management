@@ -84,6 +84,7 @@ const AddNewQuestionModal = ({
   onClose,
   onSubmit,
   onSearch,
+  onCategorySelect,
   initialCategory = "custom",
   chipLabel = "",
   categories = null,
@@ -173,26 +174,31 @@ const AddNewQuestionModal = ({
       try {
         const results = await onSearch(query.trim(), category);
 
+        // Helper: extract a display string from a single result item
+        const extractLabel = (r) => {
+          if (typeof r === 'string') return r;
+          if (typeof r?.label === 'string') return r.label;
+          if (typeof r?.name === 'string') return r.name;
+          if (typeof r?.value === 'string') return r.value;
+          return '';
+        };
+
         if (results?.results_by_category) {
+          // Shape: { results_by_category: { cat: { results: [...] } } }
           const allResults = Object.values(results.results_by_category)
-            .flatMap(cat => (cat.results || []).map(r => {
-              const label = r?.label;
-              const name = r?.name;
-              if (typeof label === 'string') return label;
-              if (typeof name === 'string') return name;
-              if (typeof r === 'string') return r;
-              return '';
-            }));
+            .flatMap(cat => (cat.results || cat || []).map(extractLabel));
           setSearchResults([...new Set(allResults.filter(Boolean))]);
         } else if (Array.isArray(results)) {
-          setSearchResults(results.map(r => {
-            if (typeof r === 'string') return r;
-            const label = r?.label;
-            const name = r?.name;
-            if (typeof label === 'string') return label;
-            if (typeof name === 'string') return name;
-            return '';
-          }).filter(Boolean));
+          // Shape: plain array
+          setSearchResults(results.map(extractLabel).filter(Boolean));
+        } else if (results && typeof results === 'object') {
+          // Shape: { medical_problems: [{name:...}], family-history: [], ... }
+          // (actual backend response shape)
+          const allResults = Object.values(results)
+            .flatMap(arr => Array.isArray(arr) ? arr.map(extractLabel) : []);
+          const flat = [...new Set(allResults.filter(Boolean))];
+          console.log('[Medical History] Parsed search results:', flat);
+          setSearchResults(flat);
         } else {
           setSearchResults([]);
         }
@@ -662,68 +668,132 @@ const AddNewQuestionModal = ({
 
   const renderChipSelectionContent = (title, defaultOptions) => {
 
-    const normalizedDefaults = defaultOptions.map((opt) => {
+    const rawDefaults = defaultOptions.map((opt) => {
       if (typeof opt === "string") return opt;
       if (typeof opt?.label === "string") return opt.label;
       if (typeof opt?.name === "string") return opt.name;
       if (typeof opt?.value === "string") return opt.value;
       return '';
-    }).filter((opt) => typeof opt === "string");
+    }).filter((opt) => typeof opt === "string" && opt.trim() !== '');
 
-    const allOptions = searchValue.trim() && searchResults.length > 0
-      ? [...new Set([...searchResults, ...normalizedDefaults])]
-      : normalizedDefaults;
+    const normalizedDefaults = [...new Set(rawDefaults)];
 
-    const filteredOptions = searchValue.trim()
-      ? allOptions.filter((opt) =>
-          opt.toLowerCase().includes(searchValue.toLowerCase()),
-        )
-      : allOptions;
+    // When user is typing: show results from backend search OR filter the defaults
+    // Cap at 10 results max
+    const dropdownOptions = (() => {
+      if (!searchValue.trim()) return [];
+      const pool = searchResults.length > 0
+        ? [...new Set([...searchResults, ...normalizedDefaults])]
+        : normalizedDefaults;
+      return pool
+        .filter((opt) => opt.toLowerCase().includes(searchValue.toLowerCase()))
+        .slice(0, 10);
+    })();
+
+    const showDropdown = searchValue.trim().length > 0;
 
     return (
       <div className="mh-chip-content">
         <div className="mh-section-title">{title}</div>
-        <Input
-          placeholder="Search or type to add new"
-          value={searchValue}
-          onChange={(e) => {
-            setSearchValue(e.target.value);
-            debouncedSearch(e.target.value, selectedCategory);
-          }}
-          onPressEnter={() => {
-            if (searchValue.trim() && !allOptions.includes(searchValue.trim())) {
-              handleChipToggle(searchValue.trim());
-              setSearchValue("");
-              setSearchResults([]);
-            }
-          }}
-          className="medical-history-search-input mh-search-input"
-          prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
-          suffix={isSearchingBackend ? <Spin size="small" /> : null}
-        />
-        <div className="mh-chip-container">
-          {filteredOptions.map((item) => (
-            <div
-              key={item}
-              className={`mh-chip ${selectedItems.includes(item) ? "mh-selected" : ""}`}
-              onClick={() => handleChipToggle(item)}
-            >
-              {item}
-            </div>
-          ))}
-          {filteredOptions.length === 0 && searchValue.trim() && !isSearchingBackend && (
-            <div className="mh-no-results">
-              No matching options found. Press Enter to add "{searchValue}"
+
+        {/* Search box with results dropdown */}
+        <div className="mh-search-wrapper">
+          <Input
+            placeholder="Search or type to add new"
+            value={searchValue}
+            autoComplete="off"
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+              debouncedSearch(e.target.value, selectedCategory);
+            }}
+            onPressEnter={() => {
+              if (searchValue.trim()) {
+                if (dropdownOptions.length > 0) {
+                  // Select the top result on Enter
+                  handleChipToggle(dropdownOptions[0]);
+                } else {
+                  // Add custom item if not already in list
+                  handleChipToggle(searchValue.trim());
+                }
+                setSearchValue("");
+                setSearchResults([]);
+              }
+            }}
+            className="medical-history-search-input mh-search-input"
+            prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
+            suffix={isSearchingBackend ? <Spin size="small" /> : null}
+          />
+
+          {/* Dropdown results (max 10) */}
+          {showDropdown && (
+            <div className="mh-search-dropdown">
+              {isSearchingBackend && dropdownOptions.length === 0 && (
+                <div className="mh-dropdown-searching">Searching…</div>
+              )}
+              {!isSearchingBackend && dropdownOptions.length === 0 && (
+                <div className="mh-dropdown-empty">
+                  No matches — press Enter to add <strong>"{searchValue}"</strong>
+                </div>
+              )}
+              {dropdownOptions.map((item) => (
+                <div
+                  key={item}
+                  className={`mh-dropdown-item ${selectedItems.includes(item) ? "mh-dropdown-item--selected" : ""}`}
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // keep focus on input
+                    handleChipToggle(item);
+                    setSearchValue("");
+                    setSearchResults([]);
+                  }}
+                >
+                  <span className="mh-dropdown-item-label">{item}</span>
+                  {selectedItems.includes(item) && (
+                    <span className="mh-dropdown-item-check">✓</span>
+                  )}
+                </div>
+              ))}
             </div>
           )}
-          {isSearchingBackend && filteredOptions.length === 0 && (
-            <div className="mh-no-results">Searching...</div>
-          )}
-          {filteredOptions.length === 0 && !searchValue.trim() && (
-            <div className="mh-no-results">
-              No options available. Type above to search.
-            </div>
-          )}
+        </div>
+
+        {/* Selected items as dismissable tags */}
+        {selectedItems.length > 0 && (
+          <div className="mh-selected-tags">
+            {selectedItems.map((item) => (
+              <span key={item} className="mh-selected-tag">
+                {item}
+                <span
+                  className="mh-selected-tag-remove"
+                  onClick={() => handleChipToggle(item)}
+                >×</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Suggestions / Fallback Zone */}
+        <div className="mh-suggestions-zone">
+          <div className="mh-suggestions-zone-header">
+            <span className="mh-suggestions-zone-label">Common Suggestions</span>
+          </div>
+          <div className="mh-suggestions-chips">
+            {normalizedDefaults.length > 0 ? (
+              normalizedDefaults.map((item) => (
+                <div
+                  key={item}
+                  className={`mh-suggestion-chip ${selectedItems.includes(item) ? "mh-suggestion-chip--selected" : ""}`}
+                  onClick={() => handleChipToggle(item)}
+                >
+                  {item}
+                  {selectedItems.includes(item) && <span className="mh-suggestion-chip-check">✓</span>}
+                </div>
+              ))
+            ) : (
+              <div className="mh-ml-zone-empty-text">
+                No suggestions available. Search above to add new items.
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -932,7 +1002,10 @@ const AddNewQuestionModal = ({
               <div
                 key={cat.key}
                 className={`mh-sidebar-item ${selectedCategory === cat.key ? "mh-active" : ""}`}
-                onClick={() => setSelectedCategory(cat.key)}
+                onClick={() => {
+                  setSelectedCategory(cat.key);
+                  if (onCategorySelect) onCategorySelect(cat.key);
+                }}
               >
                 {cat.label}
               </div>

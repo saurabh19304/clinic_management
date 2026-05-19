@@ -41,6 +41,7 @@ interface CategoryModalProps {
   categories?: any[];
   /** Optional: search handler for AddNewQuestionModal */
   onSearch?: (query: string, category: string) => Promise<any>;
+  onCategorySelect?: (categoryKey: string) => void;
 }
 
 /** Chip-level detail modals (opened when editing an existing chip, not from category button) */
@@ -76,7 +77,7 @@ export const ChipDetailModal: React.FC<ChipDetailModalProps> = ({
 
 /** Category-level modal: opened when clicking a category button (+) */
 export const CategoryModal: React.FC<CategoryModalProps> = ({
-  category, onSave, onClose, categories, onSearch,
+  category, onSave, onClose, categories, onSearch, onCategorySelect
 }) => {
   if (!category) return null;
 
@@ -99,6 +100,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       onClose={onClose}
       onSubmit={handleSubmit}
       onSearch={onSearch}
+      onCategorySelect={onCategorySelect}
       initialCategory={initialCategory}
       chipLabel=""
       categories={categories ?? null}
