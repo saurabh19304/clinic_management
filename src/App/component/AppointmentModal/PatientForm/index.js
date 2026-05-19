@@ -250,11 +250,27 @@ export default function PatientForm({
         // handleNext();
       })
       .catch((err) => {
+        let errorMsg = 'Something went wrong!';
+        if (err?.response?.data) {
+          if (err.response.data.message) {
+            errorMsg = err.response.data.message;
+          } else if (typeof err.response.data === 'object') {
+            const errors = [];
+            for (const key in err.response.data) {
+              if (Array.isArray(err.response.data[key])) {
+                errors.push(`${key}: ${err.response.data[key].join(', ')}`);
+              } else {
+                errors.push(`${key}: ${err.response.data[key]}`);
+              }
+            }
+            if (errors.length > 0) errorMsg = errors.join(' | ');
+          }
+        }
         message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
+          content: errorMsg,
           key: 'patient-data-err',
         });
-        console.log(err, 'err');
+        console.log(err, 'err response data:', err?.response?.data);
       })
       .finally(() => {
         setLoading(false);

@@ -755,7 +755,7 @@ function PrescriptionPreview({
               <tr style={{ background: isModern ? '#F1F5F9' : 'rgba(238, 243, 250, 0.7)' }}>
                 <th style={{ width: 40, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'center' }} className="info-label">No.</th>
                 <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Drug Name</th>
-                <th style={{ width: 220, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Dosage</th>
+                <th style={{ width: 220, padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left' }} className="info-label">Instructions</th>
                 <th style={{ padding: '10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right' }} className="info-label">Duration</th>
               </tr>
             </thead>
@@ -826,9 +826,25 @@ function PrescriptionPreview({
                   </td>
                   <td style={{ padding: '12px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'right', verticalAlign: 'top' }}>
                     <div className="med-name" style={{ fontWeight: 700, fontSize: 11 * fontScale, color: '#111827' }}>
-                      {String(each.duration || '').trim().startsWith(String(each.durationNumber || ''))
-                        ? each.duration
-                        : `${each.durationNumber || ''} ${each.duration || ''}`.trim() || '—'}
+                      {(() => {
+                        const num = String(each.durationNumber || '').trim();
+                        const dur = String(each.duration || '').trim();
+                        if (!num && !dur) return '—';
+                        if (!num) return dur;
+                        if (!dur) return num;
+                        
+                        // If dur already contains num at the start (e.g., dur = "5 Days", num = "5")
+                        if (dur === num || dur.startsWith(num + ' ') || dur.startsWith(num)) {
+                          return dur;
+                        }
+                        
+                        // If num somehow contains dur
+                        if (num.endsWith(' ' + dur) || num === dur) {
+                          return num;
+                        }
+                        
+                        return `${num} ${dur}`;
+                      })()}
                     </div>
                   </td>
                 </tr>

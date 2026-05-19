@@ -532,6 +532,7 @@ function PrescriptionModel() {
   // Medicine types are now loaded from backend via medicineTypeOptions state
 // Removed hardcoded medicineTypeOptions as per backend requirements
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
+  const [prescriptionId, setPrescriptionId] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
   const dataValue = useData();
@@ -6372,7 +6373,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
   }, [isPrescriptionValid]);
 
-  const onSubmit = useCallback(async (print = false, addTranslation = false) => {
+  const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en') => {
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       message.info(`Some investigations are incomplete`, 4);
@@ -6470,13 +6471,13 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       medicine?.durationNumber?.toString().trim()
     );
 
-    if (addTranslation) {
+    if (addTranslation || (lang && lang !== 'en')) {
       try {
         const translated = await getAllTranslated(
           prescriptionDetails.prescription,
           prescriptionDetails?.instruction,
           prescriptionDetails?.advice,
-          settings?.language ?? "en"
+          lang
         );
 
         if (translated && typeof translated === 'object') {
@@ -6499,7 +6500,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
           errorCode: err.code,
           isNetworkError,
           isCorsError,
-          language: settings?.language,
+          language: lang,
           hasOriginalPrescription: !!prescriptionDetails.prescription,
           hasOriginalAdvice: !!prescriptionDetails.advice,
           hasOriginalInstruction: !!prescriptionDetails.instruction
@@ -6540,6 +6541,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       appointment: patient?.appointment_id,
       appointment_number: patient?.appointment_number,
       prescription_source_code: body,
+      language: lang || 'en',
     };
     let prescriptionData = {
       symptoms: selectedSymptoms?.map((each) => each?.symptomes),
@@ -6648,6 +6650,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     try {
       const _res = await axios.post(`/apiV1/prescription/`, formValue);
 
+      if (_res.data && _res.data.id) {
+        setPrescriptionId(_res.data.id);
+      }
+
       clearLocalDraft();
 
       try {
@@ -6657,11 +6663,45 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         });
 
         if (print) {
-          handlePrint(prescriptionDetails, {
-            translatedPrescription,
-            translatedAdvice,
-            translatedInstruction,
-          });
+          if (lang && lang !== 'en') {
+            // Generate the translated HTML source code
+            const translatedHtml = getPrescriptionBody({
+              appointment_number: patient?.appointment_number,
+              patient: patient,
+              prescriptionDetails: {
+                ...prescriptionDetails,
+                prescription: translatedPrescription,
+                advice: translatedAdvice,
+                instruction: translatedInstruction,
+              },
+              date: format("D MMMM, YYYY"),
+              selectedDoctorDetails: selectedDoctorDetails,
+              selectedBranchDetails: selectedBranchDetails,
+              setting: settings,
+            });
+
+            // Call POST /apiV1/prescription/<id>/translate-for-print/
+            try {
+              await axios.post(`/apiV1/prescription/${_res.data.id}/translate-for-print/`, {
+                language: lang,
+                prescription_source_code: translatedHtml,
+              });
+            } catch (err) {
+              console.error("Error posting translate-for-print:", err);
+            }
+
+            handlePrint(prescriptionDetails, {
+              translatedPrescription,
+              translatedAdvice,
+              translatedInstruction,
+            });
+          } else {
+            handlePrint(prescriptionDetails, {
+              translatedPrescription: prescriptionDetails.prescription,
+              translatedAdvice: prescriptionDetails.advice,
+              translatedInstruction: translatedInstruction,
+            });
+          }
         }
         if (referredDoctor) {
           referDoctor();
@@ -8879,6 +8919,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
           }}
           onSubmit={onSubmit}
           handlePrintAndSave={handlePrintAndSave}
+          prescriptionId={prescriptionId}
           saveAsTemplate={saveAsTemplate}
           nameModal={nameModal}
           setNameModal={setNameModal}
@@ -9738,15 +9779,18 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     {/* Rows */}
                                     {prescription.map((med, index) => {
                                       const getSanitizedDuration = (rawDuration, rawNum) => {
-                                        let num = rawNum || '';
-                                        let unit = rawDuration || 'Days';
-                                        if (typeof unit === 'string' && unit.trim()) {
-                                          const match = unit.trim().match(/^(\d+)\s*(.*)$/);
-                                          if (match) {
-                                            if (!num) num = match[1];
-                                            unit = (match[2] || 'Days').trim();
-                                          }
+                                        let num = String(rawNum || '').trim();
+                                        let unit = String(rawDuration || 'Days').trim();
+                                        
+                                        const match = unit.match(/^(\d+)\s*(.*)$/);
+                                        if (match) {
+                                          if (!num) num = match[1];
+                                          unit = (match[2] || 'Days').trim();
                                         }
+                                        
+                                        // Strip any leftover leading numbers to ensure a clean unit type (e.g. Month(s) instead of 4 Month(s))
+                                        unit = unit.replace(/^\d+\s*/, '');
+                                        
                                         return { num, unit };
                                       };
 
@@ -9825,7 +9869,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                                 else if (col.id === "instructions") content = step.Intake || '-';
                                                 else if (col.id === "duration_type") content = step.duration || '-';
                                                 else if (col.id === "duration") {
-                                                  content = step.durationNumber ? `${step.durationNumber} ${step.duration?.replace('(s)', '') || 'Days'}` : '-';
+                                                  const cleanNum = String(step.durationNumber || '').trim();
+                                                  let cleanUnit = String(step.duration || 'Days').trim().replace('(s)', '').replace(/^\d+\s*/, '');
+                                                  content = cleanNum ? `${cleanNum} ${cleanUnit}` : '-';
                                                 }
 
                                                 const colIndex = colIndexMap[col.id];

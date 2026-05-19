@@ -52,6 +52,7 @@ function PrescriptionViewStep({
   setReferredDoctor,
   medicinalNote,
   investigations = [],
+  prescriptionId,
 }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -187,7 +188,8 @@ function PrescriptionViewStep({
             observations: Array.isArray(observations) ? observations : [],
             summary: typeof summary === 'string' ? [summary] : Array.isArray(summary) ? summary : [],
           },
-          targetLang
+          targetLang,
+          prescriptionId
         );
 
         setTranslatedData({
@@ -258,6 +260,39 @@ function PrescriptionViewStep({
                 >
                   Edit again
                 </Button>
+                {!templateAdded && (
+                  <Button
+                    className="prescription-figma-toolbar-btn"
+                    onClick={() => {
+                      setNameModal(true);
+                    }}
+                    icon={<SaveOutlined />}
+                    style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    Save as template
+                  </Button>
+                )}
+                <Dropdown
+                  menu={{
+                    items: LANGUAGE_OPTIONS.map(opt => ({
+                      key: opt.value,
+                      label: opt.label,
+                      onClick: () => handleLanguageChange(opt.value)
+                    })),
+                    selectedKeys: [previewLanguage]
+                  }}
+                  trigger={['click']}
+                >
+                  <Button
+                    className="prescription-figma-toolbar-btn"
+                    style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    icon={<GlobalOutlined />}
+                  >
+                    {LANGUAGE_OPTIONS.find(opt => opt.value === previewLanguage)?.label || 'Language'}
+                    <TranslationOutlined className="prescription-figma-lang-chevron" style={{ fontSize: '12px', marginLeft: '4px' }} />
+                  </Button>
+                </Dropdown>
+                {isTranslating && <Spin size="small" />}
               </Space>
               {(isMobile || isTablet) && (
                 <Space align="center" size={10} wrap style={{ marginLeft: 10 }}>
@@ -283,11 +318,19 @@ function PrescriptionViewStep({
 
             <Space size={10} wrap className="prescription-preview-page-toolbar__right">
               <Button
+                className="prescription-figma-toolbar-btn"
+                loading={submitLoading}
+                onClick={() => onSubmit(false, false, previewLanguage)}
+                style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+              >
+                Submit
+              </Button>
+              <Button
                 className="prescription-figma-submit-print"
                 icon={<PrinterOutlined />}
                 type="primary"
                 loading={submitLoading}
-                onClick={handlePrintAndSave}
+                onClick={() => handlePrintAndSave(previewLanguage)}
               >
                 Submit &amp; Print
               </Button>
@@ -327,50 +370,8 @@ function PrescriptionViewStep({
             </div>
           ) : (
             <div className="prescription-preview-step__pdf-shell">
-              <div className="prescription-preview-step__pdf-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="prescription-preview-step__pdf-heading">
                 <span className="prescription-preview-step__pdf-title">Preview</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  {!templateAdded && (
-                    <Button
-                      className="prescription-figma-toolbar-btn"
-                      onClick={() => {
-                        setNameModal(true);
-                      }}
-                      icon={<SaveOutlined />}
-                      style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                    >
-                      Save as template
-                    </Button>
-                  )}
-                  <Dropdown
-                    menu={{
-                      items: LANGUAGE_OPTIONS.map(opt => ({
-                        key: opt.value,
-                        label: opt.label,
-                        onClick: () => handleLanguageChange(opt.value)
-                      })),
-                      selectedKeys: [previewLanguage]
-                    }}
-                    trigger={['click']}
-                  >
-                    <Button
-                      className="prescription-figma-toolbar-btn"
-                      style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                      icon={<GlobalOutlined />}
-                    >
-                      {LANGUAGE_OPTIONS.find(opt => opt.value === previewLanguage)?.label || 'Language'}
-                      <TranslationOutlined className="prescription-figma-lang-chevron" style={{ fontSize: '12px', marginLeft: '4px' }} />
-                    </Button>
-                  </Dropdown>
-                  {isTranslating && <Spin size="small" />}
-                  <Button
-                    type="default"
-                    icon={<PrinterOutlined />}
-                    aria-label="Print preview"
-                    className="prescription-preview-step__pdf-print"
-                    style={{ pointerEvents: 'none', cursor: 'default', opacity: 0.8 }}
-                  />
-                </div>
               </div>
               <div className="prescription-preview-step__pdf-scroll">
                 <div className="prescription-preview-step__pdf-inner">
