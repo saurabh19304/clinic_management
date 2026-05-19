@@ -345,8 +345,10 @@ function PrescriptionPreview({
   };
 
 
-  // QR value to encode in the prescription (fallback order)
-  const qrValue = patient?.abha || patient?.public_url || (patient?.id ? `https://welldonehealth.in/patient/${patient?.id}` : null);
+  // QR value to encode in the prescription (must be a valid URL starting with http/https)
+  const qrValue = (patient?.public_url && String(patient.public_url).startsWith("http"))
+    ? patient.public_url
+    : (patient?.id ? `https://welldonehealth.in/patient/${patient?.id}` : null);
   // Barcode value (prefer real ABHA or UHID; do not fall back to appointment number)
   const barcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || null;
 
