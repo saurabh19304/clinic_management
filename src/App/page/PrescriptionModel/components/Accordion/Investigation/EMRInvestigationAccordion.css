@@ -367,18 +367,19 @@
 
 /* ── Table Header ── */
 .investigation-table-header {
-  display: grid;
-  grid-template-columns: 35px 2fr 1.2fr 0.8fr 1fr 1.3fr 56px;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
   background: #F1F5F9;
   border: none;
   border-radius: 10px;
   width: 100%;
-  height: 45px;
-  overflow: hidden;
+  min-height: 45px;
+  overflow: visible;
 }
 
 .investigation-table-header--no-date {
-  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(160px, 1.1fr) minmax(120px, 0.8fr) minmax(170px, 1.1fr) 56px;
+  /* no-date variant: same flex, past column hidden via JS */
 }
 
 .investigation-th {
@@ -403,10 +404,14 @@
   background: transparent;
 }
 
-.investigation-th-drag {
-  justify-content: center;
-  padding: 0;
-}
+/* Fixed-width column helpers for flex layout */
+.investigation-th-drag    { flex: 0 0 35px; padding: 0; justify-content: center; }
+.investigation-th-parameter { flex: 2 1 180px; }
+.investigation-th-ref     { flex: 1.2 1 120px; }
+.investigation-th-unit    { flex: 0.8 1 80px; }
+.investigation-th-result  { flex: 1 1 100px; }
+.investigation-th-past-result { flex: 0 0 160px; position: relative; }
+.investigation-th-actions { flex: 0 0 56px; justify-content: center; background: transparent; }
 
 /* DatePicker inside blue header */
 .investigation-datepicker-custom {
@@ -644,18 +649,17 @@
 
 /* ── Table Row ── */
 .investigation-table-row {
-  display: grid;
-  grid-template-columns: 35px 2fr 1.2fr 0.8fr 1fr 1.3fr 56px;
-  height: 45px;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
   min-height: 45px;
   border-bottom: 1px solid #E2E8F0;
-  align-items: stretch;
   background: #ffffff;
   width: 100%;
 }
 
 .investigation-table-row--no-date {
-  grid-template-columns: 35px minmax(240px, 1.8fr) minmax(160px, 1.1fr) minmax(120px, 0.8fr) minmax(170px, 1.1fr) 56px;
+  /* no-date: JS hides past columns */
 }
 
 .investigation-table-row:last-child {
@@ -674,6 +678,7 @@
 
 /* ── Drag handle cell ── */
 .investigation-drag-handle {
+  flex: 0 0 35px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -696,6 +701,7 @@
 /* ── Data cells — borderless like Medicines ── */
 .investigation-cell {
   display: flex;
+  flex: 1 1 100px; /* default; overridden per column below */
   align-items: center;
   border-right: 1px solid #E2E8F0;
   border-bottom: 1px solid #E2E8F0;
@@ -703,6 +709,15 @@
   background: #ffffff;
   position: relative;
 }
+
+/* Per-column flex sizing to match header */
+.investigation-cell:nth-child(2) { flex: 2 1 180px; }   /* parameter */
+.investigation-cell:nth-child(3) { flex: 1.2 1 120px; } /* ref range */
+.investigation-cell:nth-child(4) { flex: 0.8 1 80px; }  /* unit */
+.investigation-cell:nth-child(5) { flex: 1 1 100px; }   /* result */
+/* nth-child 6+ = past result columns: each flex: 0 0 160px */
+.investigation-cell.cell-past    { flex: 0 0 160px; }
+.investigation-cell.cell-actions { flex: 0 0 56px; }
 
 .investigation-cell:last-child {
   border-right: none;

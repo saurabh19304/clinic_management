@@ -375,10 +375,15 @@ function PrescriptionPreview({
     if (!val) return val;
     // If already contains dashes, leave as-is
     if (val.includes("-")) return val;
-    // If purely 14 digits, format as 2-4-4-4 (example: 20267746464428 -> 20-2677-4646-4428)
+    
     const digits = val.replace(/\D/g, "");
+    // If purely 14 digits (ABHA), format as 2-4-4-4
     if (digits.length === 14) {
       return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}-${digits.slice(10, 14)}`;
+    }
+    // If purely 10 digits (Standardized UHID), format as 4-3-3 (e.g. 0212030196 -> 0212-030-196)
+    if (digits.length === 10) {
+      return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7, 10)}`;
     }
     return val;
   };
@@ -532,12 +537,12 @@ function PrescriptionPreview({
                 <span style={{ color: '#6B7280', fontWeight: 500 }}>Address :</span>
                 <span style={{ fontWeight: 500, color: '#111827' }}> {patient?.address || "—"}</span>
               </div>
-              {vitalSigns?.referred_by && (
-                <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
-                  <span style={{ color: '#6B7280', fontWeight: 500 }}>Referred By :</span>
-                  <span style={{ fontWeight: 500, color: '#111827' }}> {vitalSigns.referred_by}</span>
-                </div>
-              )}
+              <div style={{ display: 'flex', gap: 4, fontSize: 10 * fontScale, fontFamily: 'Roboto, sans-serif' }}>
+                <span style={{ color: '#6B7280', fontWeight: 500 }}>Referred By :</span>
+                <span style={{ fontWeight: 500, color: vitalSigns?.referred_by ? '#111827' : '#94A3B8' }}>
+                  {vitalSigns?.referred_by || '—'}
+                </span>
+              </div>
             </div>
 
             {/* Right Column: Date and Barcode */}
@@ -557,7 +562,16 @@ function PrescriptionPreview({
                       ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
                     </div>
                   </>
-                ) : null}
+                ) : (
+                  <div style={{
+                    width: '100%', height: 30,
+                    border: '1.5px dashed #CBD5E1',
+                    borderRadius: 4,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#94A3B8', fontSize: 8 * fontScale,
+                    fontFamily: 'Roboto, sans-serif', letterSpacing: '0.05em'
+                  }}>ABHA / UHID not linked</div>
+                )}
               </div>
             </div>
           </div>
@@ -581,10 +595,20 @@ function PrescriptionPreview({
                       ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
                     </div>
                   </div>
-                ) : null}
+                ) : (
+                  <div style={{
+                    width: '100%', height: 64,
+                    border: '1.5px dashed #CBD5E1',
+                    borderRadius: 4,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#94A3B8', fontSize: 9,
+                    fontFamily: 'Roboto, sans-serif', letterSpacing: '0.04em'
+                  }}>ABHA / UHID not linked</div>
+                )}
               </div>
             </div>
             <div style={{ flex: '1 1 0', justifyContent: 'flex-start', alignItems: 'center', display: 'flex' }}>
+              {/* Left sub-column: Patient Name + Address */}
               <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
                 <div style={{ alignSelf: 'stretch', padding: 10, border: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">PATIENT NAME</div>
@@ -597,24 +621,21 @@ function PrescriptionPreview({
                     ].join(" ").trim() || "—"}
                   </div>
                 </div>
-{patient?.address && (
                 <div style={{ alignSelf: 'stretch', padding: 10, borderLeft: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">ADDRESS</div>
-                  <div className="info-value">{patient.address}</div>
+                  <div className="info-value" style={{ color: patient?.address ? undefined : '#94A3B8' }}>{patient?.address || '—'}</div>
                 </div>
-                )}
               </div>
+              {/* Right sub-column: Age/Gender + Referred By */}
               <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
                 <div style={{ alignSelf: 'stretch', padding: 10, borderTop: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">AGE / GENDER</div>
                   <div className="info-value">{ageGenderLine()}</div>
                 </div>
-{vitalSigns?.referred_by && (
                 <div style={{ alignSelf: 'stretch', padding: 10, borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">REFERRED BY</div>
-                  <div className="info-value">{vitalSigns.referred_by}</div>
+                  <div className="info-value" style={{ color: vitalSigns?.referred_by ? undefined : '#94A3B8' }}>{vitalSigns?.referred_by || '—'}</div>
                 </div>
-                )}
               </div>
             </div>
           </div>

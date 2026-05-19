@@ -6664,27 +6664,31 @@
 
 .past-meds-modal__table-wrap {
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: visible;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .past-meds-modal__table {
   width: 100%;
+  min-width: 620px;
   border-collapse: collapse;
   background: #fff;
 }
 
 .past-meds-modal__table thead tr {
-  background: #01549A;
+  background: #C9E1FF;
 }
 
 .past-meds-modal__table thead th {
   padding: 12px 14px;
-  color: #fff;
+  color: #01549A;
   font-size: 13px;
   font-weight: 600;
   text-align: left;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  border-bottom: 1px solid #BFDBFE;
 }
 
 .past-meds-modal__table tbody tr {
@@ -6701,10 +6705,11 @@
 }
 
 .past-meds-modal__table tbody td {
-  padding: 14px 14px;
+  padding: 12px 14px;
   font-size: 13.5px;
   color: #475569;
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .past-meds-modal__drug-name {

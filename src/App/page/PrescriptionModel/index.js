@@ -813,6 +813,8 @@ function PrescriptionModel() {
   const [pastMedsModal, setPastMedsModal] = useState(false);
   const [pastMedsHistory, setPastMedsHistory] = useState([]);
   const [pastMedsLoading, setPastMedsLoading] = useState(false);
+  // Generic past-section modal (complaints / diagnosis / advice / investigations)
+  const [pastSectionModal, setPastSectionModal] = useState({ open: false, section: null, title: '', data: [], loading: false });
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState();
 
@@ -2289,7 +2291,8 @@ useEffect(() => {
   const [followupError, setFollowupError] = useState(null);
 
 
-  const [selectedPastDate, setSelectedPastDate] = useState(dayjs());
+  // Multi-column past results: each entry = { id: string, date: dayjs }
+  const [pastDateColumns, setPastDateColumns] = useState([{ id: 'col_0', date: dayjs().subtract(1, 'day') }]);
 
   const [investigations, setInvestigations] = useState([]);
 
@@ -7100,18 +7103,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     message.success(`Loaded template: ${templateData.parameter}`);
   }, []);
 
-  const handlePastDateChange = useCallback((date) => {
-    setSelectedPastDate(date);
-    const formatted = date?.isValid?.() ? date.format('DD MMM YYYY') : null;
-    if (formatted) {
-      setInvestigations(prev => prev.map(inv => ({ ...inv, past_result: formatted })));
-    }
+  const handlePastDateChange = useCallback((colId, date) => {
+    if (!date) return;
+    setPastDateColumns(prev => prev.map(c => c.id === colId ? { ...c, date } : c));
+  }, []);
+
+  const handleAddPastColumn = useCallback(() => {
+    const newId = `col_${Date.now()}`;
+    setPastDateColumns(prev => [...prev, { id: newId, date: dayjs().subtract(1, 'day') }]);
+  }, []);
+
+  const handleRemovePastColumn = useCallback((colId) => {
+    setPastDateColumns(prev => {
+      if (prev.length <= 1) return prev; // keep at least 1
+      return prev.filter(c => c.id !== colId);
+    });
   }, []);
 
   // Handler for header search - adds new investigation from template
   const handleHeaderInvestigationSelect = useCallback((value, option) => {
     const templateData = option.data;
-    const pastDateFormatted = selectedPastDate?.isValid?.() ? selectedPastDate.format('DD MMM YYYY') : '';
+    const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
     const newInvestigation = {
       id: generateId(),
       parameter: capitalizeFirstLetter(templateData.parameter),
@@ -7134,7 +7146,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     });
     setInvestigationSearchInput('');
     message.success(`Added investigation: ${templateData.parameter}`);
-  }, [selectedPastDate]);
+  }, [pastDateColumns]);
 
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
@@ -7254,37 +7266,17 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
             />
           </div>
 
-          {investigationDateRangeVisible && (
-            <div className={`investigation-cell cell-past${isFilled(investigation.past_result || investigation.pastResult) ? ' is-filled' : ''}`}>
+          {/* Past Result Columns - one per pastDateColumns entry */}
+          {investigationDateRangeVisible && pastDateColumns.map((col) => (
+            <div key={col.id} className={`investigation-cell cell-past${investigation[`past_result_${col.id}`] ? ' is-filled' : ''}`}>
               <Input
-                value={investigation.past_result || investigation.pastResult || ''}
-                onChange={(e) => updateInvestigation(investigation.id, 'past_result', e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return;
-                  const input = e.target.value.toLowerCase().trim();
-                  const today = dayjs();
-                  let parsedDate = null;
-
-                  switch (input) {
-                    case 'today': case 't': parsedDate = today; break;
-                    case 'tomorrow': case 'tom': case 'tmrw': parsedDate = today.add(1, 'day'); break;
-                    case 'yesterday': case 'yes': case 'yday': parsedDate = today.subtract(1, 'day'); break;
-                    case 'next week': case 'nw': parsedDate = today.add(1, 'week'); break;
-                    case 'last week': case 'lw': parsedDate = today.subtract(1, 'week'); break;
-                    default:
-                      const tryParse = dayjs(input, ['DD MMM YYYY', 'DD-MM-YYYY', 'DD/MM/YYYY'], true);
-                      if (tryParse.isValid()) parsedDate = tryParse;
-                  }
-
-                  if (parsedDate) {
-                    updateInvestigation(investigation.id, 'past_result', parsedDate.format('DD MMM YYYY'));
-                  }
-                  handleInvestigationEnterKey(investigation.id);
-                }}
-                placeholder="DD MMM YYYY"
+                value={investigation[`past_result_${col.id}`] || ''}
+                onChange={(e) => updateInvestigation(investigation.id, `past_result_${col.id}`, e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
+                placeholder="Past Result"
               />
             </div>
-          )}
+          ))}
 
           {/* Delete */}
           <div className="investigation-cell cell-actions">
@@ -7311,7 +7303,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         </div>
       );
     });
-  }, [investigations, investigationOptions, investigationDragOver, investigationDateRangeVisible, updateInvestigation, searchInvestigationTemplates, handleInvestigationSelect, handleInvestigationEnterKey, removeInvestigation]);
+  }, [investigations, investigationOptions, investigationDragOver, investigationDateRangeVisible, pastDateColumns, updateInvestigation, searchInvestigationTemplates, handleInvestigationSelect, handleInvestigationEnterKey, removeInvestigation]);
 
   const handleSearchPatient = useCallback((params = {}) => {
     setPatientLoading(true);
@@ -8176,11 +8168,23 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       prescription: prescription,
       instruction: instruction,
       lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        result: inv.result,
-        unit: inv.unit,
-      })),
+      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => {
+        // Collect all past result columns into an array: [{date, value}]
+        const past_results = pastDateColumns
+          .map(col => ({
+            date: col.date?.isValid?.() ? col.date.format('DD MMM YYYY') : '',
+            value: inv[`past_result_${col.id}`] || '',
+          }))
+          .filter(pr => pr.value || pr.date);
+        return {
+          parameter: capitalizeFirstLetter(inv.parameter),
+          result: inv.result || '',
+          unit: inv.unit || '',
+          ref_range: inv.ref_range || '',
+          past_result: past_results[0]?.value || inv.past_result || '', // backward compat
+          past_results,  // new: array of {date, value} for all columns
+        };
+      }),
       next_follow_up: days
         ? `After ${days} days`
         : `On ${selectedDate?.format("DD MMM YYYY")}`,
@@ -9082,8 +9086,24 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           message.success("Medical History cleared");
                         }}
                         onPastHistory={() => {
-                          // Auto-select from past medical history
-                          autoSelectFromHistory('medical-history');
+                          setPastSectionModal({ open: true, section: 'medical-history', title: 'Medical History', data: [], loading: true });
+                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                            .then(res => {
+                              const data = (res?.data || []).map(r => {
+                                const pBlob = r?.prescription || {};
+                                const mhRaw = pBlob?.medical_history || [];
+                                const items = Array.isArray(mhRaw)
+                                  ? mhRaw.map(m => (typeof m === 'string' ? m : (m?.label || m?.name || JSON.stringify(m))))
+                                  : [];
+                                return {
+                                  date: moment(r.created_at).format('D MMMM YYYY'),
+                                  doctor: r.doctor?.name || null,
+                                  items,
+                                };
+                              }).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         medicalHistorySaving={medicalHistorySaving}
                       />
@@ -9370,7 +9390,17 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           }
                         }}
                         onPastComplaints={() => {
-                          autoSelectFromHistory('complaints');
+                          setPastSectionModal({ open: true, section: 'complaints', title: 'Complaints', data: [], loading: true });
+                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                            .then(res => {
+                              const data = (res?.data || []).map(r => ({
+                                date: moment(r.created_at).format('D MMMM YYYY'),
+                                doctor: r.doctor?.name || null,
+                                items: Array.isArray(r.complaints) ? r.complaints : [],
+                              })).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Complaints", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs.Complaints}
@@ -9470,7 +9500,17 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         searchLoading={diagnosisLoading}
                         onSearchSelect={onDiagnosisSelect}
                         onPastDiagnosis={() => {
-                          autoSelectFromHistory('diagnosis');
+                          setPastSectionModal({ open: true, section: 'diagnosis', title: 'Diagnosis', data: [], loading: true });
+                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                            .then(res => {
+                              const data = (res?.data || []).map(r => ({
+                                date: moment(r.created_at).format('D MMMM YYYY'),
+                                doctor: r.doctor?.name || null,
+                                items: Array.isArray(r.diagnosis) ? r.diagnosis : [],
+                              })).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnosis", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs.Diagnosis}
@@ -10013,13 +10053,33 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         searchOptions={investigationOptions}
                         onSearchSelect={handleHeaderInvestigationSelect}
                         onSearchSubmit={() => {}}
-                        onPastInvestigations={() => { }}
+                        onPastInvestigations={() => {
+                          setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
+                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                            .then(res => {
+                              const data = (res?.data || []).map(r => ({
+                                date: moment(r.created_at).format('D MMMM YYYY'),
+                                doctor: r.doctor?.name || null,
+                                // keep full objects for table display
+                                rawItems: Array.isArray(r.investigations)
+                                  ? r.investigations.filter(inv => typeof inv === 'object' ? inv?.parameter : inv)
+                                  : [],
+                                items: Array.isArray(r.investigations)
+                                  ? r.investigations.map(inv => typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || ''))
+                                  : [],
+                              })).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+                        }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Investigation", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs.Investigation}
                         onSettingsClick={openInvestigationSettingsDrawer}
                         showDateRange={investigationDateRangeVisible}
-                        pastDate={selectedPastDate}
+                        pastDateColumns={pastDateColumns}
                         onPastDateChange={handlePastDateChange}
+                        onAddPastColumn={handleAddPastColumn}
+                        onRemovePastColumn={handleRemovePastColumn}
                         selectedGroup={selectedInvestigationGroups[0] || null}
                         onGroupChange={toggleInvestigationGroupSelection}
                         groupOptions={[...INVESTIGATION_GROUP_OPTIONS, ...customInvestigationGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -10239,7 +10299,17 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           ]))}
                           onClearAll={() => setAdvice([])}
                           onPastInvestigation={() => {
-                            autoSelectFromHistory('advice');
+                            setPastSectionModal({ open: true, section: 'advice', title: 'Advice', data: [], loading: true });
+                            axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                              .then(res => {
+                                const data = (res?.data || []).map(r => ({
+                                  date: moment(r.created_at).format('D MMMM YYYY'),
+                                  doctor: r.doctor?.name || null,
+                                  items: Array.isArray(r.advice) ? r.advice : [],
+                                })).filter(r => r.items.length > 0);
+                                setPastSectionModal(s => ({ ...s, data, loading: false }));
+                              })
+                              .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                           }}
                         />
                       )}
@@ -10307,7 +10377,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         }}
                         selectedTests={labTest}
                         onPastHistory={() => {
-                          autoSelectFromHistory('diagnostics');
+                          setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
+                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                            .then(res => {
+                              const data = (res?.data || []).map(r => {
+                                const pBlob = r?.prescription || {};
+                                const fromLabTest = Array.isArray(pBlob?.lab_test)
+                                  ? pBlob.lab_test.map(t => (typeof t === 'string' ? t : (t?.name || JSON.stringify(t))))
+                                  : [];
+                                const fromNext = Array.isArray(r?.tests_for_next_visit)
+                                  ? r.tests_for_next_visit.map(t => (typeof t === 'string' ? t : (t?.name || t?.label || JSON.stringify(t))))
+                                  : [];
+                                const items = [...new Set([...fromLabTest, ...fromNext])];
+                                return {
+                                  date: moment(r.created_at).format('D MMMM YYYY'),
+                                  doctor: r.doctor?.name || null,
+                                  items,
+                                };
+                              }).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
@@ -10517,8 +10607,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                               {/* EMR Content Sections (Vitals, Complaints, etc.) */}
                               <div style={{ padding: '0' }}>
-                                {/* Vitals Card */}
-                                {visit.vitals && (
+                                {/* Vitals Card - only show if at least one vital has a value */}
+                                {visit.vitals && Object.values(visit.vitals).some(v => v !== null && v !== undefined && v !== '') && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10545,7 +10635,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 )}
 
                                 {/* Complaints Card */}
-                                {visit.complaints && (
+                                {Array.isArray(visit.complaints) && visit.complaints.length > 0 && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10571,7 +10661,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 )}
 
                                 {/* Diagnosis Card */}
-                                {visit.diagnosis && (
+                                {Array.isArray(visit.diagnosis) && visit.diagnosis.length > 0 && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10597,7 +10687,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 )}
 
                                 {/* Medicine Card */}
-                                {visit.medicines && (
+                                {Array.isArray(visit.medicines) && visit.medicines.length > 0 && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10614,16 +10704,16 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                       </div>
                                       <Button icon={<CopyOutlined />} onClick={() => { setPrescription([...prescription, ...mapVisitMedicinesToPrescription(visit.medicines || [])]); message.success('Medicines copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                     </div>
-                                    <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px' }}>
-                                      <table style={{ width: '100%', minWidth: '700px', fontSize: '13px', borderCollapse: 'collapse' }}>
+                                    <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px', overflowX: 'auto' }}>
+                                      <table style={{ width: '100%', minWidth: '750px', fontSize: '13px', borderCollapse: 'collapse' }}>
                                         <thead>
-                                          <tr style={{ background: '#EFF6FF' }}>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Type</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Drug</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'center', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Dosage Frequency</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Instructions</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Duration Type</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Duration</th>
+                                          <tr style={{ background: '#C9E1FF' }}>
+                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Type</th>
+                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Drug</th>
+                                            <th style={{ padding: '10px 8px', textAlign: 'center', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Dosage Frequency</th>
+                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Instructions</th>
+                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Duration Type</th>
+                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Duration</th>
                                           </tr>
                                         </thead>
                                         <tbody>
@@ -10646,7 +10736,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                                <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
                                                  <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
-                                                 <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center', cursor: 'pointer' }}>{med.dosage_frequency || med.frequency || '-'}</td>
+                                                 <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || 'Daily'}</td>
                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{clean.num ? `${clean.num} ${clean.unit.replace('(s)', '')}` : clean.unit}</td>
@@ -10660,7 +10750,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 )}
 
                                 {/* Investigation Card */}
-                                {visit.investigations && (
+                                {Array.isArray(visit.investigations) && visit.investigations.length > 0 && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10677,45 +10767,72 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                       </div>
                                       <Button icon={<CopyOutlined />} onClick={() => { setInvestigations(visit.investigations || []); message.success('Investigations copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                     </div>
-                                    <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px' }}>
-                                      <table style={{ width: '100%', minWidth: '700px', fontSize: '13px', borderCollapse: 'collapse' }}>
-                                        <thead>
-                                          <tr style={{ background: '#EFF6FF' }}>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Type</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Ref. Range</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Unit</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>Resulty</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE' }}>{visit.date ? dayjs(visit.date).format('DD MMM YYYY') : 'Today'}</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody>
-                                          {Array.isArray(visit.investigations) && visit.investigations.map((investigation, i) => (
-                                            <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                              <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>
-                                                {typeof investigation === 'string' ? investigation : investigation.parameter || investigation.name || '-'}
-                                              </td>
-                                              <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
-                                                {typeof investigation === 'string' ? '-' : (investigation.ref_range || investigation.reference_range || '-')}
-                                              </td>
-                                              <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
-                                                {typeof investigation === 'string' ? '-' : (investigation.unit || '-')}
-                                              </td>
-                                              <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
-                                                {typeof investigation === 'string' ? '-' : (investigation.result || '-')}
-                                              </td>
-                                              <td style={{ padding: '10px 8px', color: '#111827' }}>
-                                                {typeof investigation === 'string' ? '-' : (investigation.past_result || '-')}
-                                              </td>
-                                            </tr>
-                                          ))}
-                                        </tbody>
-                                      </table>
+                                    <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px', overflowX: 'auto' }}>
+                                      {(() => {
+                                        // Collect all unique past_result date columns across all investigations
+                                        const allPastCols = [];
+                                        visit.investigations.forEach(inv => {
+                                          if (typeof inv === 'object' && Array.isArray(inv.past_results) && inv.past_results.length > 0) {
+                                            inv.past_results.forEach((pr, idx) => {
+                                              if (!allPastCols.find(c => c.date === pr.date)) {
+                                                allPastCols.push({ date: pr.date || `Past ${idx + 1}`, idx });
+                                              }
+                                            });
+                                          }
+                                        });
+                                        // Fallback: use single past_result if no past_results array
+                                        const hasPastResults = allPastCols.length > 0;
+                                        if (!hasPastResults) {
+                                          allPastCols.push({ date: visit.date ? dayjs(visit.date).format('DD MMM YYYY') : 'Past', idx: 0 });
+                                        }
+                                        return (
+                                          <table style={{ width: '100%', minWidth: `${500 + allPastCols.length * 120}px`, fontSize: '13px', borderCollapse: 'collapse' }}>
+                                            <thead>
+                                              <tr style={{ background: '#C9E1FF' }}>
+                                                <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Parameter</th>
+                                                <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Ref. Range</th>
+                                                <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Unit</th>
+                                                <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Result</th>
+                                                {allPastCols.map((col, ci) => (
+                                                  <th key={ci} style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>{col.date}</th>
+                                                ))}
+                                              </tr>
+                                            </thead>
+                                            <tbody>
+                                              {visit.investigations.map((investigation, i) => (
+                                                <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                                  <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>
+                                                    {typeof investigation === 'string' ? investigation : investigation.parameter || investigation.name || '-'}
+                                                  </td>
+                                                  <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
+                                                    {typeof investigation === 'string' ? '-' : (investigation.ref_range || investigation.reference_range || '-')}
+                                                  </td>
+                                                  <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
+                                                    {typeof investigation === 'string' ? '-' : (investigation.unit || '-')}
+                                                  </td>
+                                                  <td style={{ padding: '10px 8px', color: '#3B82F6' }}>
+                                                    {typeof investigation === 'string' ? '-' : (investigation.result || '-')}
+                                                  </td>
+                                                  {allPastCols.map((col, ci) => {
+                                                    const prArray = typeof investigation === 'object' ? (investigation.past_results || []) : [];
+                                                    const prEntry = prArray.find(pr => pr.date === col.date) || prArray[col.idx];
+                                                    const val = prEntry?.value || (ci === 0 && typeof investigation === 'object' ? investigation.past_result : '') || '-';
+                                                    return (
+                                                      <td key={ci} style={{ padding: '10px 8px', color: '#111827' }}>{val}</td>
+                                                    );
+                                                  })}
+                                                </tr>
+                                              ))}
+                                            </tbody>
+                                          </table>
+                                        );
+                                      })()}
                                     </div>
                                   </div>
                                 )}
 
                                 {/* Advice Card */}
-                                {visit.advice && (
+                                {Array.isArray(visit.advice) && visit.advice.length > 0 && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10745,7 +10862,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
 
                                 {/* Diagnostic Tests Card */}
-                                {visit.tests_for_next_visit && (
+                                {Array.isArray(visit.tests_for_next_visit) && visit.tests_for_next_visit.length > 0 && (
                                   <div style={{
                                     borderRadius: '10px',
                                     border: '1px solid #BFDBFE',
@@ -10875,7 +10992,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         onCancel={() => setPastMedsModal(false)}
         title={null}
         footer={null}
-        width={720}
+        width={820}
         closable={false}
         className="past-meds-modal"
       >
@@ -10908,124 +11025,417 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
           ) : (
             pastMedsHistory.map((record, rIdx) => (
               <div key={rIdx} className="past-meds-modal__record">
-                { }
-                { }
                 <div className="past-meds-modal__date-row">
-                  <span className="past-meds-modal__date">
-                    Date : {record.date}
-                  </span>
-                  <span className="past-meds-modal__doctor">
-                    Doctor : {record.doctor || '—'}
-                  </span>
+                  <span className="past-meds-modal__date">Date : {record.date}</span>
+                  <span className="past-meds-modal__doctor">Doctor : {record.doctor || '—'}</span>
                 </div>
-
-                { }
-                <div className="prescription-preview-content">
-                  { }
-                  {record.complaints?.length > 0 && (
-                    <div className="preview-section">
-                      <h4 className="preview-section-title">Complaints</h4>
-                      <div className="preview-tags">
-                        {record.complaints.map((c, i) => (
-                          <span key={i} className="preview-tag">{c}</span>
-                        ))}
-                      </div>
+                {record.medicines?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Medicines</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined className="past-meds-modal__copy-icon" />}
+                        onClick={() => {
+                          const medsToAdd = record.medicines.filter(
+                            (med) => !prescription.some(
+                              (p) => p.drug_name === (med.drug_name || med.product_name)
+                            )
+                          );
+                          if (medsToAdd.length === 0) {
+                            message.info('All medicines from this visit are already added.');
+                            return;
+                          }
+                          setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription(medsToAdd)]);
+                          message.success(`Copied ${medsToAdd.length} medicine(s)`);
+                        }}
+                      >
+                        Copy All
+                      </Button>
                     </div>
-                  )}
-
-                  { }
-                  {record.diagnosis?.length > 0 && (
-                    <div className="preview-section">
-                      <h4 className="preview-section-title">Diagnosis</h4>
-                      <div className="preview-tags">
-                        {record.diagnosis.map((d, i) => (
-                          <span key={i} className="preview-tag diagnosis">{d}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  { }
-                  {record.vitals && Object.keys(record.vitals).length > 0 && (
-                    <div className="preview-section">
-                      <h4 className="preview-section-title">Vitals</h4>
-                      <div className="preview-vitals">
-                        {record.vitals.pulse && <span>Pulse: {record.vitals.pulse}</span>}
-                        {record.vitals.bp && <span>BP: {record.vitals.bp}</span>}
-                        {record.vitals.temp && <span>Temp: {record.vitals.temp}°F</span>}
-                        {record.vitals.weight && <span>Weight: {record.vitals.weight} kg</span>}
-                      </div>
-                    </div>
-                  )}
-
-                  { }
-                  {record.notes && (
-                    <div className="preview-section">
-                      <h4 className="preview-section-title">Notes</h4>
-                      <p className="preview-notes">{record.notes}</p>
-                    </div>
-                  )}
-
-                  { }
-                  {record.medicines?.length > 0 && (
-                    <div className="preview-section">
-                      <div className="preview-meds-header">
-                        <h4 className="preview-section-title">Medicines</h4>
-                        <Button
-                          className="past-meds-modal__copy-btn"
-                          icon={<CopyOutlined className="past-meds-modal__copy-icon" />}
-                          onClick={() => {
-                            const medsToAdd = record.medicines.filter(
-                              (med) => !prescription.some(
-                                (p) => p.drug_name === (med.drug_name || med.product_name)
-                              )
-                            );
-                            if (medsToAdd.length === 0) {
-                              message.info('All medicines from this visit are already added.');
-                              return;
-                            }
-                            setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription(medsToAdd)]);
-                            message.success(`Copied ${medsToAdd.length} medicine(s)`);
-                          }}
-                        >
-                          Copy All
-                        </Button>
-                      </div>
-                      <div className="past-meds-modal__table-wrap">
-                        <table className="past-meds-modal__table">
-                          <thead>
-                            <tr>
-                              <th>Type</th>
-                              <th>Drug &amp; Composition</th>
-                              <th>Dosage</th>
-                              <th>Instruction</th>
-                              <th>Duration</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {record.medicines.map((med, mIdx) => (
-                              <tr key={mIdx}>
+                    <div className="past-meds-modal__table-wrap">
+                      <table className="past-meds-modal__table">
+                        <thead>
+                          <tr>
+                            <th>Type</th>
+                            <th>Drug &amp; Composition</th>
+                            <th>Dosage</th>
+                            <th>Instruction</th>
+                            <th>Duration</th>
+                            <th style={{ width: 80 }} />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {record.medicines.map((med, mIdx) => {
+                            const alreadyAdded = prescription.some(p => (p.drug_name || p.product_name) === (med.drug_name || med.product_name));
+                            return (
+                              <tr key={mIdx} style={{ background: alreadyAdded ? '#F0FDF4' : undefined }}>
                                 <td>{med.type || '—'}</td>
                                 <td className="past-meds-modal__drug-name">
                                   {med.drug_name || med.product_name || '—'}
                                 </td>
-                                <td>{med.frequency || '—'}</td>
-                                <td>{med.Intake || med.instruction || '—'}</td>
+                                <td>{med.dosage_frequency || med.frequency || '—'}</td>
+                                <td>{med.instructions || med.Intake || med.instruction || '—'}</td>
                                 <td>{med.duration || (med.durationNumber ? `${med.durationNumber} ${med.duration_type || ''}`.trim() : '—')}</td>
+                                <td style={{ textAlign: 'center' }}>
+                                  {alreadyAdded
+                                    ? <span style={{ color: '#10B981', fontSize: 11, fontWeight: 600 }}>✓ Added</span>
+                                    : <button
+                                        type="button"
+                                        onClick={() => {
+                                          setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription([med])]);
+                                          message.success(`Added: ${med.drug_name || med.product_name}`);
+                                        }}
+                                        style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
+                                      >+ Add</button>
+                                  }
+                                </td>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             ))
           )}
         </div>
       </Modal>
-      { }
+
+      {/* ── Generic Past Section Modal (Complaints / Diagnosis / Advice / Investigations) ── */}
+      <Modal
+        open={pastSectionModal.open}
+        onCancel={() => setPastSectionModal(s => ({ ...s, open: false }))}
+        title={null}
+        footer={null}
+        width={pastSectionModal.section === 'investigations' ? 860 : 680}
+        closable={false}
+        className="past-meds-modal"
+      >
+        <div className="past-meds-modal__header">
+          <div className="past-meds-modal__title-row">
+            <span className="past-meds-modal__accent" />
+            <h3 className="past-meds-modal__title">Past {pastSectionModal.title}</h3>
+          </div>
+          <div className="past-meds-modal__header-actions">
+            <Button
+              shape="circle"
+              type="primary"
+              danger
+              className="past-meds-modal__close-btn"
+              icon={<CloseOutlined />}
+              onClick={() => setPastSectionModal(s => ({ ...s, open: false }))}
+            />
+          </div>
+        </div>
+
+        <div className="past-meds-modal__body">
+          {pastSectionModal.loading ? (
+            <div className="past-meds-modal__loading"><Spin size="large" /></div>
+          ) : pastSectionModal.data.length === 0 ? (
+            <Empty description={`No past ${pastSectionModal.title?.toLowerCase()} records found`} />
+          ) : (
+            pastSectionModal.data.map((record, rIdx) => (
+              <div key={rIdx} className="past-meds-modal__record">
+                <div className="past-meds-modal__date-row">
+                  <span className="past-meds-modal__date">Date : {record.date}</span>
+                  <span className="past-meds-modal__doctor">Doctor : {record.doctor || '—'}</span>
+                </div>
+
+                {/* COMPLAINTS section modal */}
+                {pastSectionModal.section === 'complaints' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Complaints</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const toAdd = record.items.filter(c => !selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === c));
+                          if (!toAdd.length) { message.info('All complaints already added'); return; }
+                          setSelectedSymptoms(prev => [...prev, ...toAdd.map(c => ({ symptomes: c, label: c, name: c }))]);
+                          message.success(`Copied ${toAdd.length} complaint(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((c, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            if (!selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === c)) {
+                              setSelectedSymptoms(prev => [...prev, { symptomes: c, label: c, name: c }]);
+                              message.success(`Added: ${c}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{c}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* DIAGNOSIS section modal */}
+                {pastSectionModal.section === 'diagnosis' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Diagnosis</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const toAdd = record.items.filter(d => !selectedDiagnosis.some(s => (s?.symptomes || s?.label || s?.name) === d));
+                          if (!toAdd.length) { message.info('All diagnosis already added'); return; }
+                          setSelectedDiagnosis(prev => [...prev, ...toAdd.map(d => ({ symptomes: d, label: d, name: d }))]);
+                          message.success(`Copied ${toAdd.length} diagnosis item(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((d, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag diagnosis"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            if (!selectedDiagnosis.some(s => (s?.symptomes || s?.label || s?.name) === d)) {
+                              setSelectedDiagnosis(prev => [...prev, { symptomes: d, label: d, name: d }]);
+                              message.success(`Added: ${d}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{d}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* ADVICE section modal */}
+                {pastSectionModal.section === 'advice' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Advice</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const toAdd = record.items.filter(a => !advice.includes(a));
+                          if (!toAdd.length) { message.info('All advice already added'); return; }
+                          setAdvice(prev => [...prev, ...toAdd]);
+                          message.success(`Copied ${toAdd.length} advice item(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((a, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            if (!advice.includes(a)) {
+                              setAdvice(prev => [...prev, a]);
+                              message.success(`Added: ${a}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{a}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* INVESTIGATIONS section modal — full table with past_results columns */}
+                {pastSectionModal.section === 'investigations' && (record.rawItems?.length > 0 || record.items?.length > 0) && (() => {
+                  const invList = record.rawItems?.length > 0 ? record.rawItems : record.items.map(name => ({ parameter: name }));
+                  // Collect all unique past_result date columns
+                  const pastCols = [];
+                  invList.forEach(inv => {
+                    if (typeof inv === 'object' && Array.isArray(inv.past_results)) {
+                      inv.past_results.forEach(pr => {
+                        if (pr.date && !pastCols.includes(pr.date)) pastCols.push(pr.date);
+                      });
+                    } else if (typeof inv === 'object' && inv.past_result) {
+                      if (!pastCols.includes('Past')) pastCols.push('Past');
+                    }
+                  });
+                  return (
+                    <div className="preview-section">
+                      <div className="preview-meds-header">
+                        <h4 className="preview-section-title">Investigations</h4>
+                        <Button
+                          className="past-meds-modal__copy-btn"
+                          icon={<CopyOutlined />}
+                          onClick={() => {
+                            const existingParams = new Set(investigations.map(i => i?.parameter?.toLowerCase()));
+                            const toAdd = invList.filter(inv => {
+                              const p = (typeof inv === 'string' ? inv : inv?.parameter || '');
+                              return p && !existingParams.has(p.toLowerCase());
+                            });
+                            if (!toAdd.length) { message.info('All investigations already added'); return; }
+                            setInvestigations(prev => [...prev, ...toAdd.map(inv => ({
+                              id: generateId(),
+                              parameter: typeof inv === 'string' ? inv : inv.parameter || '',
+                              result: '',
+                              unit: typeof inv === 'object' ? (inv.unit || '') : '',
+                              ref_range: typeof inv === 'object' ? (inv.ref_range || '') : '',
+                              isNewParameter: false,
+                            }))]);
+                            message.success(`Copied ${toAdd.length} investigation(s)`);
+                          }}
+                        >Copy All</Button>
+                      </div>
+                      {/* Table view */}
+                      <div style={{ overflowX: 'auto', marginTop: 8 }}>
+                        <table style={{ width: '100%', fontSize: '13px', borderCollapse: 'collapse', minWidth: `${350 + pastCols.length * 120}px` }}>
+                          <thead>
+                            <tr style={{ background: '#EFF6FF' }}>
+                              <th style={{ padding: '8px 10px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>Parameter</th>
+                              <th style={{ padding: '8px 10px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>Ref Range</th>
+                              <th style={{ padding: '8px 10px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>Unit</th>
+                              <th style={{ padding: '8px 10px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>Result</th>
+                              {pastCols.map((col, ci) => (
+                                <th key={ci} style={{ padding: '8px 10px', textAlign: 'left', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>{col}</th>
+                              ))}
+                              <th style={{ padding: '8px 10px', color: '#64748B', fontWeight: 500, borderBottom: '1px solid #BFDBFE', width: 60 }} />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {invList.map((inv, i) => {
+                              const param = typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || '-');
+                              const alreadyAdded = investigations.some(ex => ex?.parameter?.toLowerCase() === param.toLowerCase());
+                              return (
+                                <tr key={i} style={{ borderBottom: '1px solid #F1F5F9', background: alreadyAdded ? '#F0FDF4' : 'transparent' }}>
+                                  <td style={{ padding: '8px 10px', fontWeight: 600, color: '#111827' }}>{param}</td>
+                                  <td style={{ padding: '8px 10px', color: '#64748B' }}>{typeof inv === 'object' ? (inv.ref_range || '-') : '-'}</td>
+                                  <td style={{ padding: '8px 10px', color: '#64748B' }}>{typeof inv === 'object' ? (inv.unit || '-') : '-'}</td>
+                                  <td style={{ padding: '8px 10px', color: '#3B82F6' }}>{typeof inv === 'object' ? (inv.result || '-') : '-'}</td>
+                                  {pastCols.map((col, ci) => {
+                                    const prArr = typeof inv === 'object' ? (inv.past_results || []) : [];
+                                    const prVal = prArr.find(pr => pr.date === col)?.value || (col === 'Past' && typeof inv === 'object' ? inv.past_result : '') || '-';
+                                    return <td key={ci} style={{ padding: '8px 10px', color: '#111827' }}>{prVal}</td>;
+                                  })}
+                                  <td style={{ padding: '8px 10px', textAlign: 'center' }}>
+                                    {alreadyAdded
+                                      ? <span style={{ color: '#10B981', fontSize: 11 }}>✓ Added</span>
+                                      : <button
+                                          type="button"
+                                          onClick={() => {
+                                            setInvestigations(prev => [...prev, {
+                                              id: generateId(),
+                                              parameter: param,
+                                              result: '',
+                                              unit: typeof inv === 'object' ? (inv.unit || '') : '',
+                                              ref_range: typeof inv === 'object' ? (inv.ref_range || '') : '',
+                                              isNewParameter: false,
+                                            }]);
+                                            message.success(`Added: ${param}`);
+                                          }}
+                                          style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
+                                        >+ Add</button>
+                                    }
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* MEDICAL HISTORY section modal */}
+                {pastSectionModal.section === 'medical-history' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Medical History</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.label || m?.name || m));
+                          const toAdd = record.items.filter(item => !existing.has(item));
+                          if (!toAdd.length) { message.info('All items already added'); return; }
+                          const mapped = toAdd.map((item, idx) => ({ id: `past_${Date.now()}_${idx}`, label: item, name: item }));
+                          setSelectedMedicalHistoryMostUsed(prev => [...prev, ...mapped]);
+                          setSavedMedicalHistoryMostUsed(prev => [...prev, ...mapped]);
+                          message.success(`Copied ${toAdd.length} item(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((item, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.label || m?.name || m));
+                            if (!existing.has(item)) {
+                              const newItem = { id: `past_${Date.now()}_${i}`, label: item, name: item };
+                              setSelectedMedicalHistoryMostUsed(prev => [...prev, newItem]);
+                              setSavedMedicalHistoryMostUsed(prev => [...prev, newItem]);
+                              message.success(`Added: ${item}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{item}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* DIAGNOSTIC TESTS section modal */}
+                {pastSectionModal.section === 'diagnostic-tests' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Diagnostic Tests</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const existing = new Set(labTest.map(t => t?.name || t));
+                          const toAdd = record.items.filter(t => !existing.has(t));
+                          if (!toAdd.length) { message.info('All tests already added'); return; }
+                          setLabTest(prev => [...prev, ...toAdd.map(t => ({ name: t }))]);
+                          message.success(`Copied ${toAdd.length} test(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((test, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            const existing = new Set(labTest.map(t => t?.name || t));
+                            if (!existing.has(test)) {
+                              setLabTest(prev => [...prev, { name: test }]);
+                              message.success(`Added: ${test}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{test}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
 
       <Drawer
         title={"Add Drug"}
@@ -12451,25 +12861,30 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
           </div>
         </div>
         <div style={{ padding: '24px', background: '#F8FAFC', maxHeight: '80vh', overflowY: 'auto' }}>
-          <div id="visit-prescription-preview" style={{ background: '#fff', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', borderRadius: '0' }}>
+          <div id="visit-prescription-preview">
             {selectedVisitForPreview && (
               <PrescriptionPreview
+                {...settings}
                 doctor={selectedDoctorDetails}
                 patient={patient}
-                date={dayjs(selectedVisitForPreview.date).format('DD/MM/YYYY')}
-                vitalSigns={selectedVisitForPreview.vitals}
-                symptoms={selectedVisitForPreview.complaints}
-                diagnosis={selectedVisitForPreview.diagnosis}
-                summary={selectedVisitForPreview.summary}
-                prescription={selectedVisitForPreview.medicines}
-                investigations={selectedVisitForPreview.investigations}
-                advice={selectedVisitForPreview.advice}
-                instruction={selectedVisitForPreview.instructions}
-                revisit={selectedVisitForPreview.next_follow_up_date}
-                tests={selectedVisitForPreview.tests_for_next_visit}
                 signature={selectedDoctorDetails?.signature}
                 clinicDetails={selectedBranchDetails}
                 appointment_number={patient?.appointment_number}
+                date={dayjs(selectedVisitForPreview.date).format('DD/MM/YYYY')}
+                vitalSigns={selectedVisitForPreview.vitals}
+                symptoms={selectedVisitForPreview.complaints}
+                findings={selectedVisitForPreview.findings || []}
+                observations={selectedVisitForPreview.observations || []}
+                diagnosis={selectedVisitForPreview.diagnosis}
+                summary={selectedVisitForPreview.summary}
+                prescription={selectedVisitForPreview.medicines || []}
+                investigations={selectedVisitForPreview.investigations || []}
+                advice={selectedVisitForPreview.advice || []}
+                instruction={selectedVisitForPreview.instructions || []}
+                revisit={selectedVisitForPreview.next_follow_up_date}
+                tests={selectedVisitForPreview.tests_for_next_visit || []}
+                followupNote={selectedVisitForPreview.followup_note || ''}
+                medicinalNote={selectedVisitForPreview.medicinal_note || ''}
               />
             )}
           </div>

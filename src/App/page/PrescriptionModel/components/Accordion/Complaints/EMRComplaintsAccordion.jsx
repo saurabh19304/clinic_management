@@ -80,7 +80,7 @@ const EMRComplaintsAccordion = forwardRef(({
 
   const headerActions = (
     <>
-      <Button className="complaints-action-btn" onClick={onPastComplaints}>
+      <Button className="complaints-action-btn" onClick={(e) => { e.stopPropagation(); onPastComplaints?.(); }}>
         <HistoryOutlined />
         <span>Past History</span>
       </Button>
