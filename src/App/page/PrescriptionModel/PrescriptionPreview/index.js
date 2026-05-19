@@ -557,18 +557,7 @@ function PrescriptionPreview({
                       ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
                     </div>
                   </>
-                ) : (
-                  <div style={{
-                    color: '#6B7280',
-                    fontSize: 9 * fontScale,
-                    fontFamily: "'Fragment Mono', monospace",
-                    fontWeight: 400,
-                    letterSpacing: '-0.18px',
-                    marginTop: 4
-                  }}>
-                    ABHA/UHID - —
-                  </div>
-                )}
+                ) : null}
               </div>
             </div>
           </div>
@@ -592,9 +581,7 @@ function PrescriptionPreview({
                       ABHA/UHID - {formatAbhaForDisplay(String(barcodeValue))}
                     </div>
                   </div>
-                ) : (
-                  <div style={{ alignSelf: 'stretch', color: 'black', fontSize: 9, fontFamily: 'monospace', fontWeight: 400 }}>ABHA/UHID - —</div>
-                )}
+                ) : null}
               </div>
             </div>
             <div style={{ flex: '1 1 0', justifyContent: 'flex-start', alignItems: 'center', display: 'flex' }}>
@@ -610,20 +597,24 @@ function PrescriptionPreview({
                     ].join(" ").trim() || "—"}
                   </div>
                 </div>
+{patient?.address && (
                 <div style={{ alignSelf: 'stretch', padding: 10, borderLeft: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">ADDRESS</div>
-                  <div className="info-value">{patient?.address || "—"}</div>
+                  <div className="info-value">{patient.address}</div>
                 </div>
+                )}
               </div>
               <div style={{ flex: '1 1 0', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', display: 'flex' }}>
                 <div style={{ alignSelf: 'stretch', padding: 10, borderTop: '1px solid var(--medicine-boder)', borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">AGE / GENDER</div>
                   <div className="info-value">{ageGenderLine()}</div>
                 </div>
+{vitalSigns?.referred_by && (
                 <div style={{ alignSelf: 'stretch', padding: 10, borderRight: '1px solid var(--medicine-boder)', borderBottom: '1px solid var(--medicine-boder)', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: 3, display: 'flex' }}>
                   <div className="info-label">REFERRED BY</div>
-                  <div className="info-value">{vitalSigns?.referred_by || "—"}</div>
+                  <div className="info-value">{vitalSigns.referred_by}</div>
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -645,21 +636,21 @@ function PrescriptionPreview({
           paddingRight: isModern ? '20px' : '0'
         }}>
           {[
-            { label: 'Temp', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : "—" },
-            { label: 'Pulse', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : "—" },
-            { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.low_bp}/${vitalSigns.high_bp}` : "—" },
-            { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : "—" },
+            { label: 'Temp', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
+            { label: 'Pulse', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
+            { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.low_bp}/${vitalSigns.high_bp}` : null },
+            { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
             { label: 'Glucose', value: vitalSigns?.glucose ? `${vitalSigns.glucose} mg/dl` : null },
-            { label: 'Blood Grp', value: vitalSigns?.blood_group ? vitalSigns.blood_group.toUpperCase() : "—" },
-            { label: 'Weight', value: vitalSigns?.weight ? `${vitalSigns.weight} kg` : "—" },
-            { label: 'Height', value: vitalSigns?.height ? `${vitalSigns.height} ft` : "—" },
+            { label: 'Blood Grp', value: vitalSigns?.blood_group ? vitalSigns.blood_group.toUpperCase() : null },
+            { label: 'Weight', value: vitalSigns?.weight ? `${vitalSigns.weight} kg` : null },
+            { label: 'Height', value: vitalSigns?.height ? `${vitalSigns.height} ft` : null },
             {
               label: 'BMI',
               value: (() => {
                 const cw = vitalSigns?.weight || patient?.weight;
                 const ch = vitalSigns?.height;
                 const hu = vitalSigns?.height_unit || (isModern ? "feet" : "feet");
-                return cw && ch ? calculateBMI(cw, ch, hu) : "—";
+                return cw && ch ? calculateBMI(cw, ch, hu) : null;
               })()
             },
           ].filter(v => v.value !== null).map((v, i, arr) => (
@@ -690,10 +681,10 @@ function PrescriptionPreview({
           marginTop: isModern ? '0' : '15px'
         }}>
           {[
-            { label: 'SYMPTOMS', value: symptoms?.length ? symptoms.join(", ") : "—" },
-            { label: 'DIAGNOSIS', value: diagnosis?.length ? diagnosis.join(", ") : "—" },
-            { label: 'SUMMARY', value: summary?.length ? (Array.isArray(summary) ? summary.join(", ") : summary) : "—" },
-          ].map((v) => (
+            { label: 'SYMPTOMS', value: symptoms?.length ? symptoms.join(", ") : null },
+            { label: 'DIAGNOSIS', value: diagnosis?.length ? diagnosis.join(", ") : null },
+            { label: 'SUMMARY', value: summary?.length ? (Array.isArray(summary) ? summary.join(", ") : summary) : null },
+          ].filter(v => v.value !== null).map((v) => (
             <div key={v.label} style={{ display: 'flex', flexDirection: 'row', gap: 6, alignItems: 'center' }}>
               <div className="info-label" style={{ fontSize: 10 * fontScale, color: '#6B7280', fontWeight: 500, fontFamily: 'Roboto, sans-serif' }}>{v.label}</div>
               <div className="info-value" style={{ fontWeight: 500, color: '#111827', fontSize: 11 * fontScale, fontFamily: 'Roboto, sans-serif' }}>{v.value}</div>

@@ -6322,72 +6322,14 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
   }, [patient?.id]);
 
-  const isPrescriptionValid = useCallback(() => {
-    let res = true;
-
-    const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
-    if (incompleteInvestigations.length > 0) {
-      message.info(
-        `Some investigations are incomplete`,
-        4
-      );
-    }
-
-    const medicinesWithData = prescription.filter((med) => {
-      return med?.drug_name?.toString().trim() ||
-        med?.frequency?.toString().trim() ||
-        med?.Intake?.toString().trim() ||
-        med?.durationNumber?.toString().trim();
-    });
-
-    if (medicinesWithData.length === 0) {
-      message.error(<><i className="fas fa-pills"></i>{" "}You have not added any medicine to the prescription.</>, 10);
-      res = false;
-    }
-    else {
-      const incompleteMedicines = medicinesWithData.filter(med => {
-        return !med.drug_name || !med.frequency || !med.Intake ||
-          !med.durationNumber || !med.duration;
-      });
-
-      if (incompleteMedicines.length > 0) {
-        message.error(
-          <><i className="fas fa-pills"></i>{" "}
-            Some medicines are missing required information (name, frequency, intake, or duration).
-          </>,
-          10
-        );
-        res = false;
-      } else {
-        res = true;
-      }
-    }
-    return res;
-  }, [investigations, isInvestigationRowIncomplete, prescription]);
-
   const handleSubmit = useCallback(() => {
-    if (!isPrescriptionValid()) {
-      message.error("Cannot Preview prescription. Please check all fields.");
-    } else {
-      setPreviewModal(true)
-    }
-  }, [isPrescriptionValid]);
+    setPreviewModal(true);
+  }, []);
 
   const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en') => {
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
     if (incompleteInvestigations.length > 0) {
       message.info(`Some investigations are incomplete`, 4);
-    }
-
-    const incompleteMedicines = prescription.filter(med => {
-      return !med.drug_name || !med.frequency || !med.Intake ||
-        !med.durationNumber || !med.duration;
-    });
-
-    if (incompleteMedicines.length > 0) {
-      message.error("Cannot submit prescription. Please complete all medicine fields.");
-      setSubmitLoading(false);
-      return;
     }
 
     try {

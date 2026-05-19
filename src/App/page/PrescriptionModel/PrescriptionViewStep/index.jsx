@@ -155,15 +155,19 @@ function PrescriptionViewStep({
 
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
-  // Comprehensive translation effect using new API
+  // Comprehensive translation effect — only fires when language changes, not on every render.
+  // Debounced 600ms to prevent rapid successive API calls when config updates propagate.
   useEffect(() => {
-    const fetchTranslations = async () => {
-      const targetLang = config?.language ?? "en";
+    const targetLang = config?.language ?? 'en';
+    let cancelled = false;
+
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
 
       // Skip translation for English
-      if (targetLang === "en") {
+      if (targetLang === 'en') {
         setTranslatedData({
-          prescription: transformedPrescription,
+          prescription: transformPrescriptionForPreview(prescription),
           instruction,
           advice,
           symptoms,
@@ -179,7 +183,7 @@ function PrescriptionViewStep({
       try {
         const result = await translatePrescriptionForPreview(
           {
-            prescription: transformedPrescription,
+            prescription: transformPrescriptionForPreview(prescription),
             instruction: Array.isArray(instruction) ? instruction : [],
             advice: Array.isArray(advice) ? advice : [],
             symptoms: Array.isArray(symptoms) ? symptoms : [],
@@ -192,8 +196,10 @@ function PrescriptionViewStep({
           prescriptionId
         );
 
+        if (cancelled) return;
+
         setTranslatedData({
-          prescription: result?.prescription || transformedPrescription,
+          prescription: result?.prescription || transformPrescriptionForPreview(prescription),
           instruction: result?.instruction || instruction,
           advice: result?.advice || advice,
           symptoms: result?.symptoms || symptoms,
@@ -203,10 +209,10 @@ function PrescriptionViewStep({
           summary: result?.summary || summary,
         });
       } catch (err) {
-        console.error("Translation failed, using original data:", err);
-        // Fallback to original data
+        if (cancelled) return;
+        console.error('Translation failed, using original data:', err);
         setTranslatedData({
-          prescription: transformedPrescription,
+          prescription: transformPrescriptionForPreview(prescription),
           instruction,
           advice,
           symptoms,
@@ -216,12 +222,17 @@ function PrescriptionViewStep({
           summary,
         });
       } finally {
-        setIsTranslating(false);
+        if (!cancelled) setIsTranslating(false);
       }
-    };
+    }, 600);
 
-    fetchTranslations();
-  }, [config?.language, transformedPrescription, prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  // Only re-run when language or prescriptionId changes — NOT on every prop re-render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config?.language, prescriptionId]);
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
