@@ -11011,7 +11011,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 </td>
                                 <td>{med.frequency || '—'}</td>
                                 <td>{med.Intake || med.instruction || '—'}</td>
-                                <td>{med.durationNumber || med.duration_number || '—'} {med.duration || ''}</td>
+                                <td>{med.duration || (med.durationNumber ? `${med.durationNumber} ${med.duration_type || ''}`.trim() : '—')}</td>
                               </tr>
                             ))}
                           </tbody>
