@@ -291,7 +291,17 @@ export default function PatientForm({
       axios
         .get(`/apiV1/patient-basic-info/`, { params: searchParams })
         .then((res) => {
-          setPatientList(res?.data?.result);
+          const results = res?.data?.result || [];
+          setPatientList(results);
+
+          // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
+          if (searchParams.uhid && results.length === 1) {
+            const singlePatient = results[0];
+            setPatientDetails({
+              id: singlePatient.id,
+              last_appointment: singlePatient.last_appointment,
+            });
+          }
         })
         .catch((err) => {
           message.error({
@@ -973,8 +983,15 @@ export default function PatientForm({
                   maxLength={10}
                   value={searchContact}
                   onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, '');
-                    setSearchContact(value);
+                    const val = e.target.value;
+                    if (val.includes('-') || val.length > 10) {
+                      setSearchMode('uhid');
+                      setSearchUhid(val);
+                      setSearchContact('');
+                    } else {
+                      const value = val.replace(/\D/g, '');
+                      setSearchContact(value);
+                    }
                   }}
                   type='tel'
                   inputMode='numeric'
@@ -992,7 +1009,14 @@ export default function PatientForm({
                   prefix={<UserOutlined />}
                   value={searchName}
                   onChange={(e) => {
-                    setSearchName(e.target.value);
+                    const val = e.target.value;
+                    if (val.includes('-') || (val.length > 10 && /^\d+$/.test(val))) {
+                      setSearchMode('uhid');
+                      setSearchUhid(val);
+                      setSearchName('');
+                    } else {
+                      setSearchName(val);
+                    }
                   }}
                   lang='auto'
                   dir='auto'
