@@ -85,6 +85,7 @@ import calculateAge from "../../utils/calculateAge";
 import { mapPatientPrefix } from "../../utils/constants";
 import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
 import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
+import { formatUhidForDisplay } from "../../utils/stringFunctions";
 
 const { Dragger } = Upload;
 const { Text } = Typography;
@@ -1453,7 +1454,7 @@ function PauseEqueue() {
               {data?.patient__last_name ?? ""}
               {data?.patient__uhid && (
                 <span style={{ fontSize: isMobile ? '10px' : '12px', color: '#666', marginLeft: '4px' }}>
-                  ({data?.patient__uhid})
+                  ({formatUhidForDisplay(data?.patient__uhid)})
                 </span>
               )}
               {data?.appointment_type === "SLOT" && (
@@ -1845,7 +1846,7 @@ function PauseEqueue() {
                 {data?.patient__first_name} {data?.patient__last_name}
                 {data?.patient__uhid && (
                   <span style={{ fontSize: isMobile ? '10px' : '12px', color: '#666', marginLeft: '4px' }}>
-                    ({data?.patient__uhid})
+                    ({formatUhidForDisplay(data?.patient__uhid)})
                   </span>
                 )}
                 {isSlotAppointment && (

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './PublicProfile.css';
+import { formatUhidForDisplay } from '../../utils/stringFunctions';
 
 const LoadingSpinner = () => (
   <div className="public-profile-loading">
@@ -167,7 +168,7 @@ const PatientPublicProfile = () => {
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 11, opacity: 0.8 }}>UHID / ID</div>
-            <div style={{ fontWeight: 700, fontSize: 18, fontFamily: 'monospace' }}>{patient.uhid}</div>
+            <div style={{ fontWeight: 700, fontSize: 18, fontFamily: 'monospace' }}>{formatUhidForDisplay(patient.uhid)}</div>
             {patient.abha_number && (
               <div style={{ fontSize: 11, background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: 4, marginTop: 4, display: 'inline-block' }}>
                 ABHA: {patient.abha_number}

@@ -38,6 +38,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { patientPrefixes } from '../../../utils/constants';
 import { set } from 'lodash';
+import { formatUhidForDisplay } from '../../../utils/stringFunctions';
 
 export default function PatientForm({
   setPatientDetails,
@@ -1096,7 +1097,7 @@ export default function PatientForm({
                           {each?.uhid && (
                             <div className='patient-uhid'>
                               <IdcardOutlined className='me-1' />
-                              UHID: {each?.uhid}
+                              UHID: {formatUhidForDisplay(each?.uhid)}
                             </div>
                           )}
 
