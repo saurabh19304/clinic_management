@@ -70,11 +70,12 @@ export const getPatientVitals = async (patientId) => {
     }
     
     // Return error information for better handling
-    return {
-      error: true,
-      status: status,
-      message: errorData?.detail || errorData || 'Unknown error'
-    };
+    const errMsg = typeof errorData === 'string'
+      ? errorData
+      : errorData?.detail
+        ? (typeof errorData.detail === 'string' ? errorData.detail : JSON.stringify(errorData.detail))
+        : errorData?.message || 'Unknown error';
+    return { error: true, status, message: errMsg };
   }
 };
 
@@ -107,11 +108,12 @@ export const savePatientVitals = async (patientId, vitalsData, _doctorName) => {
     }
     
     // Return error information for better handling
-    return {
-      error: true,
-      status: status,
-      message: errorData?.detail || errorData || 'Unknown error'
-    };
+    const errMsg = typeof errorData === 'string'
+      ? errorData
+      : errorData?.detail
+        ? (typeof errorData.detail === 'string' ? errorData.detail : JSON.stringify(errorData.detail))
+        : errorData?.message || (errorData && typeof errorData === 'object' ? JSON.stringify(errorData) : 'Unknown error');
+    return { error: true, status, message: errMsg };
   }
 };
 

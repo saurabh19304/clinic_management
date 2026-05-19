@@ -7925,7 +7925,26 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       }
       if (status >= 400 && status < 500) {
         console.error('[Vitals Save] Validation error from server, not retrying:', error?.response?.data);
-        setVitalsError('Validation error: ' + (error?.response?.data?.detail || 'Invalid data'));
+        // Extract a human-readable message from any backend error shape
+        const errData = error?.response?.data;
+        let errMsg = 'Invalid vitals data';
+        if (typeof errData === 'string') {
+          errMsg = errData;
+        } else if (errData?.detail) {
+          errMsg = typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail);
+        } else if (errData?.message) {
+          errMsg = errData.message;
+        } else if (errData && typeof errData === 'object') {
+          // Field-level errors: { weight: ["value too large"], pulse: ["required"] }
+          const fieldErrors = Object.entries(errData)
+            .map(([field, msgs]) => {
+              const msgStr = Array.isArray(msgs) ? msgs.join(', ') : String(msgs);
+              return `${field}: ${msgStr}`;
+            })
+            .join(' | ');
+          if (fieldErrors) errMsg = fieldErrors;
+        }
+        setVitalsError('Validation error: ' + errMsg);
       }
       // Don't throw error to prevent React crashes
       return;
