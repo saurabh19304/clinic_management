@@ -596,7 +596,7 @@ function App() {
   let dashboardLinks = routes
     ?.filter(
       (each) =>
-        !each?.path.includes(["/tv"]) &&
+        !each?.path.includes("/tv") &&
         !each.path.includes("/select-office") &&
         !each.path.includes("/anatomy")
     )
@@ -644,7 +644,7 @@ function App() {
             <Route
               element={
                 <DashboardLayout
-                  visible={dashboardLinks?.includes(window.location.pathname)}
+                  visible={dashboardLinks?.includes(location.pathname)}
                 ></DashboardLayout>
               }
             >
