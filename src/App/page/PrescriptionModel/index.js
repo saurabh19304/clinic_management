@@ -7600,16 +7600,23 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       const res = await axios.get('/apiV1/prescription/', {
         params: { patient: patient.id, ordering: '-created_at' },
       });
-      const records = (res?.data || []).map((record) => {
-        const meds = (record?.prescription?.prescription || record?.prescription) ?? [];
-        return {
-          date: moment(record?.created_at).format('D MMMM YYYY'),
-          rawDate: record?.created_at,
-          medicines: meds,
-          prescriptionId: record?.id,
-          prescriptionData: record?.prescription?.prescription || record?.prescription,
-        };
-      }).filter(r => r.medicines.length > 0);
+      const records = (res?.data || [])
+        .map((record) => {
+          // The API already extracts these fields at the top level
+          const medicines = Array.isArray(record?.medicines) ? record.medicines : [];
+          return {
+            date: moment(record?.created_at).format('D MMMM YYYY'),
+            rawDate: record?.created_at,
+            prescriptionId: record?.id,
+            doctor: record?.doctor?.name || null,
+            medicines,
+            complaints: Array.isArray(record?.complaints) ? record.complaints : [],
+            diagnosis: Array.isArray(record?.diagnosis) ? record.diagnosis : [],
+            vitals: record?.vitals || {},
+            advice: Array.isArray(record?.advice) ? record.advice : [],
+          };
+        })
+        .filter((r) => r.medicines.length > 0);
       setPastMedsHistory(records);
     } catch (err) {
       message.error('Could not load past medicines');
