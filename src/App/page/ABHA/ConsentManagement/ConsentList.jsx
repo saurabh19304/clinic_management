@@ -42,7 +42,15 @@ export default function ConsentList({ facilityId }) {
 
   useEffect(() => { fetchConsents(); }, [fetchConsents]);
 
-  // WebSocket for real-time updates
+  // Poll every 10 seconds to catch status updates (WebSockets don't work on Amplify static hosting)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchConsents();
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [fetchConsents]);
+
+  // WebSocket for real-time updates (works when backend is on same host)
   const userId = localStorage.getItem('user_id') || 'global';
   const handleWsUpdate = useCallback((data) => {
     // Refresh list when any consent changes
