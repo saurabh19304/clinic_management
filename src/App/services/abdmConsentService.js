@@ -1,8 +1,7 @@
 import axios from 'axios';
 
-// Consent management endpoints only exist on local backend for now.
-// Using 127.0.0.1 specifically to avoid IPv6 localhost resolution issues that cause ERR_CONNECTION_REFUSED.
-const CONSENT_BASE = 'http://127.0.0.1:8000/';
+// Pointing to production API domain for deployed application
+const CONSENT_BASE = 'https://apidemo.welldonehealth.in/';
 
 function getAuthHeader() {
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');

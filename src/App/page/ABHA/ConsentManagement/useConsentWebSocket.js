@@ -17,7 +17,8 @@ export default function useConsentWebSocket(userId, onUpdate, onHealthData) {
     if (!userId) return;
 
     const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const host = window.location.host;
+    // Using production backend API host for WebSockets instead of frontend amplify host
+    const host = 'apidemo.welldonehealth.in';
     const token = localStorage.getItem('access_token') || localStorage.getItem('token');
     const url = `${protocol}://${host}/ws/consent-status/${userId}/?token=${token}`;
 
