@@ -129,6 +129,13 @@ export const menu = [
     route: "/patient-list",
   },
   {
+    icon: <FileOutlined />,
+    label: "Consent Management",
+    route: "/abha/consent-management",
+    roles: [4, 6, 7, 8],
+    key: 10.5,
+  },
+  {
     icon: <WalletFilled />,
     label: "Wallet ",
     roles: [4, 7],
