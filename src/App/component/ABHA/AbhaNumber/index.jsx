@@ -55,7 +55,8 @@ export default function AbhaNumber() {
             setResendEnabled(false);
             setTimer(30);
         } catch (error) {
-            alert("Invalid ABHA Number");
+            const serverMsg = error?.response?.data?.message || error?.response?.data?.error || "Invalid ABHA Number";
+            alert(serverMsg);
             console.error(error);
         } finally {
             setSendingOtp(false);
