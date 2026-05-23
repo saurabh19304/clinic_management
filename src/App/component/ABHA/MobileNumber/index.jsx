@@ -11,7 +11,7 @@ const MobileNumber = () => {
     const [otp, setOtp] = useState(Array(6).fill(''));
     const [timer, setTimer] = useState(90);
     const [resendEnabled, setResendEnabled] = useState(false);
-    const [sendingOtp, setSendingOtp] = useState(false); // New state for OTP sending
+    const [sendingOtp, setSendingOtp] = useState(false);
     const [verifying, setVerifying] = useState(false);
     const inputsRef = useRef([]);
     const navigate = useNavigate();
@@ -99,16 +99,46 @@ const MobileNumber = () => {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
-            setTxnId(res.data.txnId);
+
+            const updatedTxnId = res.data.txnId;
+            setTxnId(updatedTxnId);
 
             if (res.data.authResult === 'success') {
+                // ✅ Null check on accounts
+                const accounts = res.data.accounts;
+
+                if (!accounts || accounts.length === 0) {
+                    alert('No ABHA account found linked to this mobile number.');
+                    return;
+                }
+
+                const abhaNumber = accounts[0]?.ABHANumber;
+
+                if (!abhaNumber) {
+                    alert('Could not retrieve ABHA number. Please try again.');
+                    return;
+                }
+
                 try {
                     const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
-                        txnId: txnId,
-                        abhaNumber: res.data.accounts[0].ABHANumber,
+                        txnId: updatedTxnId,
+                        abhaNumber: abhaNumber,
                         Ttoken: res.data.token
                     });
-                    localStorage.setItem('token', newResponse.data.token);
+
+                    // ✅ Backend returns abhaToken not token
+                    const abhaToken = newResponse.data.abhaToken || newResponse.data.token;
+                    if (!abhaToken) {
+                        alert('Could not retrieve ABHA token. Please try again.');
+                        return;
+                    }
+                    localStorage.setItem('token', abhaToken);
+
+                    // ✅ Save profile data if available
+                    if (newResponse.data.profile) {
+                        localStorage.setItem('abha_profile', JSON.stringify(newResponse.data.profile));
+                    }
+
                     notifyABHAVerificationUpdate();
                     navigate('/abha/profile');
                 } catch (error) {
@@ -116,7 +146,7 @@ const MobileNumber = () => {
                     alert('Error in user verification. Please try again later.');
                 }
             } else {
-                alert(res.data.message);
+                alert(res.data.message || 'OTP verification failed. Please try again.');
             }
         } catch (err) {
             console.error('Error in OTP verification:', err);
