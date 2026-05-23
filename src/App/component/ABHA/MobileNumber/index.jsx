@@ -104,29 +104,17 @@ const MobileNumber = () => {
             setTxnId(updatedTxnId);
 
             if (res.data.authResult === 'success') {
-                // ✅ Null check on accounts
-                const accounts = res.data.accounts;
-
-                if (!accounts || accounts.length === 0) {
-                    alert('No ABHA account found linked to this mobile number.');
-                    return;
-                }
-
-                const abhaNumber = accounts[0]?.ABHANumber;
-
-                if (!abhaNumber) {
-                    alert('Could not retrieve ABHA number. Please try again.');
-                    return;
-                }
+                // ✅ ABDM may not return accounts for mobile login
+                // Use token directly — abhaNumber is optional
+                const abhaNumber = res.data.accounts?.[0]?.ABHANumber || '';
 
                 try {
                     const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
                         txnId: updatedTxnId,
-                        abhaNumber: abhaNumber,
-                        Ttoken: res.data.token
+                        abhaNumber: abhaNumber,   // optional, may be empty
+                        Ttoken: res.data.token    // ← main token from ABDM
                     });
 
-                    // ✅ Backend returns abhaToken not token
                     const abhaToken = newResponse.data.abhaToken || newResponse.data.token;
                     if (!abhaToken) {
                         alert('Could not retrieve ABHA token. Please try again.');
@@ -134,7 +122,6 @@ const MobileNumber = () => {
                     }
                     localStorage.setItem('token', abhaToken);
 
-                    // ✅ Save profile data if available
                     if (newResponse.data.profile) {
                         localStorage.setItem('abha_profile', JSON.stringify(newResponse.data.profile));
                     }
