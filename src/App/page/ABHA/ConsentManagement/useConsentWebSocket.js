@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
+import { WEB_SOCKET_URL } from '../../../utils/apiConfig';
 
 /**
  * Hook for real-time consent status updates via WebSocket.
@@ -16,11 +17,12 @@ export default function useConsentWebSocket(userId, onUpdate, onHealthData) {
   const connect = useCallback(() => {
     if (!userId) return;
 
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    // Using production backend API host for WebSockets instead of frontend amplify host
-    const host = 'apidemo.welldonehealth.in';
-    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-    const url = `${protocol}://${host}/ws/consent-status/${userId}/?token=${token}`;
+    const token =
+      localStorage.getItem('access_token') ||
+      localStorage.getItem('token') ||
+      localStorage.getItem('jwt_token') ||
+      localStorage.getItem('authToken');
+    const url = `${WEB_SOCKET_URL}/consent-status/${userId}/?token=${token}`;
 
     const ws = new WebSocket(url);
     wsRef.current = ws;

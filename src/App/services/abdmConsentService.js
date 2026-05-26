@@ -1,15 +1,17 @@
 import axios from 'axios';
-
-// Pointing to production API domain for deployed application
-const CONSENT_BASE = 'https://apidemo.welldonehealth.in/';
+import { BASE_URL } from '../utils/apiConfig';
 
 function getAuthHeader() {
-  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  const token =
+    localStorage.getItem('access_token') ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('jwt_token') ||
+    localStorage.getItem('authToken');
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 const consentAxios = axios.create({
-  baseURL: CONSENT_BASE,
+  baseURL: BASE_URL,
 });
 
 const abdmApi = {
