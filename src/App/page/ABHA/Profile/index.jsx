@@ -41,8 +41,7 @@ function Profile() {
   const buildAbhaLinkPayload = (abhaProfile) => ({
     abha_number: abhaProfile.ABHANumber,
     abha_address: abhaProfile.preferredAbhaAddress,
-    abha_linked: true,
-    abha_verified: true,
+    is_abha_verified: true,
   });
 
   const updateEntity = async (url, payload) => {
@@ -133,8 +132,8 @@ function Profile() {
     try {
       const payload = buildAbhaLinkPayload(abhaProfile);
 
-      // await updateEntity(`/apiV1/patient/${context.patientId}/`, payload);
-      console.log('✅ ABHA login success, waiting for backend linking API...');
+      await updateEntity(`/apiV1/patient/${context.patientId}/`, payload);
+      console.log('✅ Patient record updated with ABHA data');
 
       try {
         const clinicPatientId = await findClinicPatientId(context);
@@ -154,6 +153,8 @@ function Profile() {
       alert('ABHA linked with patient successfully.');
       if (context?.returnTo) {
         navigate(context.returnTo);
+      } else {
+        navigate(-1); // go back to previous page
       }
     } catch (error) {
       console.error('Error linking ABHA with patient:', error);
