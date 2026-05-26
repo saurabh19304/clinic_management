@@ -18,10 +18,10 @@ export default function useConsentWebSocket(userId, onUpdate, onHealthData) {
     if (!userId) return;
 
     const token =
-      localStorage.getItem('access_token') ||
-      localStorage.getItem('token') ||
+      localStorage.getItem('authToken') ||
       localStorage.getItem('jwt_token') ||
-      localStorage.getItem('authToken');
+      localStorage.getItem('access_token') ||
+      localStorage.getItem('token');
     const url = `${WEB_SOCKET_URL}/consent-status/${userId}/?token=${token}`;
 
     const ws = new WebSocket(url);

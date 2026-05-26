@@ -3,10 +3,10 @@ import { BASE_URL } from '../utils/apiConfig';
 
 function getAuthHeader() {
   const token =
-    localStorage.getItem('access_token') ||
-    localStorage.getItem('token') ||
+    localStorage.getItem('authToken') ||
     localStorage.getItem('jwt_token') ||
-    localStorage.getItem('authToken');
+    localStorage.getItem('access_token') ||
+    localStorage.getItem('token');
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
