@@ -330,9 +330,10 @@ function AadhaarAuthentication() {
             const responseData = result.data;
 
 
-            if (responseData.tokens?.token) {
-                setToken(responseData.tokens.token);
-                localStorage.setItem('token', responseData.tokens.token);
+            const finalToken = responseData.tokens?.token || responseData.token || responseData.abhaToken;
+            if (finalToken) {
+                setToken(finalToken);
+                localStorage.setItem('token', finalToken);
             }
 
 
@@ -396,7 +397,12 @@ function AadhaarAuthentication() {
             const result = await verifyMobileOTP(otpValue, mobileNumber, txnId);
 
             if (result.success) {
-
+                const responseData = result.data;
+                const finalToken = responseData.tokens?.token || responseData.token || responseData.abhaToken;
+                if (finalToken) {
+                    setToken(finalToken);
+                    localStorage.setItem('token', finalToken);
+                }
                 setShowDifferentMobileModal(false);
                 setCurrentStep(3);
             }
