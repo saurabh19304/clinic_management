@@ -4,7 +4,7 @@ const DataContext = createContext();
 
 const initialData = {
   globalLoading: JSON.parse(localStorage.getItem("globalLoading")) ?? false,
-  openEqueueModal: JSON.parse(localStorage.getItem("openEqueueModal")) ?? true,
+  openEqueueModal: false,
   todaysEqueueCreated:
     JSON.parse(localStorage.getItem("todaysEqueueCreated")) ?? false,
   openAppointmentModal: localStorage.getItem("openAppointmentModal")
@@ -37,7 +37,9 @@ const dataReducer = (state, action) => {
     case "SET_STATE": {
       const { payload } = action;
       if (!payload.skipPersist) {
-        localStorage.setItem(payload.key, JSON.stringify(payload.value));
+        if (payload.key !== "openEqueueModal") {
+          localStorage.setItem(payload.key, JSON.stringify(payload.value));
+        }
       }
       return { ...state, [payload.key]: payload.value };
     }
