@@ -4,6 +4,9 @@ const DataContext = createContext();
 
 const initialData = {
   globalLoading: JSON.parse(localStorage.getItem("globalLoading")) ?? false,
+
+    // auto popup fixed here  
+
   openEqueueModal: false,
   todaysEqueueCreated:
     JSON.parse(localStorage.getItem("todaysEqueueCreated")) ?? false,
