@@ -396,239 +396,243 @@ function PatientProfile() {
   return (
     <div
       className="d-flex w-100 overflow-hidden "
-      style={{ overflowY: "hidden" }}
+      style={{ overflowY: "hidden", height: "calc(100vh - 64px)" }}
     >
-      <div className="" style={{ width: collapsed ? "90px" : "450px" }}>
-        <div
-          className="th-br-8"
-          style={{
-            background: "#F5F5F5",
-            border: "1px solid #e5e2e2",
-          }}
-        >
-
+      {!selectedPatient && (
+        <div className="" style={{ width: collapsed ? "90px" : "450px", flexShrink: 0, height: "100%", overflowY: "auto" }}>
           <div
-            className="px-3 py-2 th-bg-primary text-center th-pointer"
-            style={{ borderRadius: "8px 8px 0px 0px" }}
-            onClick={() => {
-              setCollapsed((prev) => !prev);
+            className="th-br-8"
+            style={{
+              background: "#F5F5F5",
+              border: "1px solid #e5e2e2",
             }}
           >
-            <Button
-              type="text"
-              icon={
-                collapsed ? (
-                  <MenuUnfoldOutlined className="text-white th-20" />
-                ) : (
-                  <MenuFoldOutlined className="text-white th-20" />
-                )
-              }
-              className="p-0"
-            />
-          </div>
 
-          {collapsed ? (
-            <div className="text-center p-2 ">
-              <CalendarOutlined className=" th-20" />
-              <p className="m-0 th-10">{selectedDate.format("DD MMM YYYY")}</p>
-            </div>
-          ) : (
-            <Space className="w-100 justify-content-between p-2">
-              <Button
-                shape="circle"
-                type="primary"
-                size="small"
-                icon={<LeftOutlined />}
-                disabled={!selectedDate}
-                onClick={() => {
-                  setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
-                  setSelectedPatient(null);
-                }}
-              />
-              <DatePicker
-                value={selectedDate}
-                onChange={(e) => {
-                  setSelectedDate(e);
-                  setSelectedPatient(null);
-                }}
-                style={{ minWidth: "170px" }}
-                format={"DD MMMM YYYY"}
-                size="large"
-                className="text-center"
-                variant="borderless"
-                suffixIcon={null}
-              />
-              <Button
-                shape="circle"
-                type="primary"
-                size="small"
-                disabled={!selectedDate}
-                icon={<RightOutlined />}
-                onClick={() => {
-                  setSelectedDate(dayjs(selectedDate).add(1, "days"));
-                  setSelectedPatient(null);
-                }}
-              />
-            </Space>
-          )}
-        </div>
-        <div
-          className="mt-3 th-br-8 d-flex flex-column position-relative"
-          style={{
-            border: "1px solid #e5e2e2",
-          }}
-        >
-          {!collapsed && (
-            <Button
-              className="position-absolute"
-              shape="circle"
-              type="primary"
-              size="small"
-              icon={<ReloadOutlined spin={queueLoading} />}
+            <div
+              className="px-3 py-2 th-bg-primary text-center th-pointer"
+              style={{ borderRadius: "8px 8px 0px 0px" }}
               onClick={() => {
-                fetchQueue({
-                  date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                  date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                  doctor: selectedDoctor,
-                });
+                setCollapsed((prev) => !prev);
               }}
-              style={{ top: 15, right: 15, zIndex: 2 }}
-            />
-          )}
-          {collapsed ? (
-            <Segmented
-              options={[
-                {
-                  label:
-                    selectedTab == "Queue" ? (
-                      <Badge
-                        size="small"
-                        offset={[-3, -2]}
-                        count={getFilteredPatientList?.length}
-                      >
-                        <span className="th-16">{selectedTab}</span>
-                      </Badge>
-                    ) : (
-                      selectedTab
-                    ),
-                  value: selectedTab,
-                },
-              ]}
-              className="w-100 px-2 py-2  "
-              value={selectedTab}
-              size="large"
-            />
-          ) : (
-            <Segmented
-              options={[
-                {
-                  label: (
-                    <Badge size="small" count={selectedTab === "Queue" ? getFilteredPatientList?.length : inQueue?.length}>
-                      <span className="th-16">Queue</span>
-                    </Badge>
-                  ),
-                  value: `Queue`,
-                },
-                "Recent",
-                "Delay",
-              ]}
-              className="w-100 px-2 py-2  "
-              onChange={(value) => {
-                setSelectedTab(value);
-                setSelectedPatient(null);
-                setSearchQuery(""); 
-                const searchParams = new URLSearchParams(location.search);
-                searchParams.delete("patientId");
-                searchParams.set("selectedTab", value);
-                navigate(`${location.pathname}?${searchParams.toString()}`, {
-                  replace: true,
-                });
-              }}
-              value={selectedTab}
-              size="large"
-            />
-          )}
-          {!collapsed && (
-            <div className="px-2 pt-2">
-              <Input
-                placeholder="Search by name, appointment, or contact"
-                prefix={<SearchOutlined />}
-                allowClear
-                value={searchQuery}
-                size="middle"
-                onPressEnter={(e) => handleSearch(e.target.value)}
-                onChange={(e) => {
-                  handleSearchChange(e);
-                  if (!e.target.value) handleClearSearch();
-                }}
-                style={{
-                  marginBottom: 8
-                }}
-              />
-              {searchQuery.trim() && (
-                <div className="px-1 pb-2">
-                  <small className="text-muted">
-                    {getFilteredPatientList.length} result{getFilteredPatientList.length !== 1 ? 's' : ''} found
-                  </small>
-                </div>
-              )}
-            </div>
-          )}
-          <div className="px-2 pb-2 " style={{ height: "calc(100vh - 280px)" }}>
-            {queueLoading ? (
-              <>
-                {Array.from({ length: 4 }, (_, index) => index + 1)?.map(
-                  (each, ind) => {
-                    return <PatientSkeleton key={ind} />;
-                  }
-                )}
-              </>
-            ) : getFilteredPatientList.length === 0 && searchQuery.trim() ? (
-              <div className="mt-4 text-center">
-                <div className="th-16 text-muted">
-                  No patients found matching "{searchQuery}"
-                </div>
-                <Button 
-                  type="link" 
-                  onClick={handleClearSearch}
-                  className="mt-2"
-                >
-                  Clear search
-                </Button>
-              </div>
-            ) : queueData?.accepted_count == 0 &&
-              queueData?.delayed_count == 0 &&
-              queueData?.equeue_count == 0 ? (
-              <div className="mt-4  text-center d-flex flex-column justify-content-between">
-                {!collapsed &&
-                  <div className=" th-16">
-                    Call the patient into the cabin for consultation and treatment.
-                  </div>
+            >
+              <Button
+                type="text"
+                icon={
+                  collapsed ? (
+                    <MenuUnfoldOutlined className="text-white th-20" />
+                  ) : (
+                    <MenuFoldOutlined className="text-white th-20" />
+                  )
                 }
-                <img
-                  src={ClickBell}
-                  height={100}
-                  alt="clickBell"
-                  className=""
-                />
-                <div className=" th-16">Ring the bell at reception.</div>
+                className="p-0"
+              />
+            </div>
+
+            {collapsed ? (
+              <div className="text-center p-2 ">
+                <CalendarOutlined className=" th-20" />
+                <p className="m-0 th-10">{selectedDate.format("DD MMM YYYY")}</p>
               </div>
             ) : (
-              <PatientList
-                list={getFilteredPatientList}
-                selectedTab={selectedTab}
-                selectedPatient={selectedPatient}
-                setSelectedPatient={handleSelectPatient}
-                collapsed={collapsed}
-                setCollapsed={setCollapsed}
-              />
+              <Space className="w-100 justify-content-between p-2">
+                <Button
+                  shape="circle"
+                  type="primary"
+                  size="small"
+                  icon={<LeftOutlined />}
+                  disabled={!selectedDate}
+                  onClick={() => {
+                    setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
+                    setSelectedPatient(null);
+                  }}
+                />
+                <DatePicker
+                  value={selectedDate}
+                  onChange={(e) => {
+                    setSelectedDate(e);
+                    setSelectedPatient(null);
+                  }}
+                  style={{ minWidth: "170px" }}
+                  format={"DD MMMM YYYY"}
+                  size="large"
+                  className="text-center"
+                  variant="borderless"
+                  suffixIcon={null}
+                />
+                <Button
+                  shape="circle"
+                  type="primary"
+                  size="small"
+                  disabled={!selectedDate}
+                  icon={<RightOutlined />}
+                  onClick={() => {
+                    setSelectedDate(dayjs(selectedDate).add(1, "days"));
+                    setSelectedPatient(null);
+                  }}
+                />
+              </Space>
             )}
           </div>
+          <div
+            className="mt-3 th-br-8 d-flex flex-column position-relative"
+            style={{
+              border: "1px solid #e5e2e2",
+            }}
+          >
+            {!collapsed && (
+              <Button
+                className="position-absolute"
+                shape="circle"
+                type="primary"
+                size="small"
+                icon={<ReloadOutlined spin={queueLoading} />}
+                onClick={() => {
+                  fetchQueue({
+                    date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                    date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                    doctor: selectedDoctor,
+                  });
+                }}
+                style={{ top: 15, right: 15, zIndex: 2 }}
+              />
+            )}
+            {collapsed ? (
+              <Segmented
+                options={[
+                  {
+                    label:
+                      selectedTab == "Queue" ? (
+                        <Badge
+                          size="small"
+                          offset={[-3, -2]}
+                          count={getFilteredPatientList?.length}
+                        >
+                          <span className="th-16">{selectedTab}</span>
+                        </Badge>
+                      ) : (
+                        selectedTab
+                      ),
+                    value: selectedTab,
+                  },
+                ]}
+                className="w-100 px-2 py-2  "
+                value={selectedTab}
+                size="large"
+              />
+            ) : (
+              <Segmented
+                options={[
+                  {
+                    label: (
+                      <Badge size="small" count={selectedTab === "Queue" ? getFilteredPatientList?.length : inQueue?.length}>
+                        <span className="th-16">Queue</span>
+                      </Badge>
+                    ),
+                    value: `Queue`,
+                  },
+                  "Recent",
+                  "Delay",
+                ]}
+                className="w-100 px-2 py-2  "
+                onChange={(value) => {
+                  setSelectedTab(value);
+                  setSelectedPatient(null);
+                  setSearchQuery(""); 
+                  const searchParams = new URLSearchParams(location.search);
+                  searchParams.delete("patientId");
+                  searchParams.set("selectedTab", value);
+                  navigate(`${location.pathname}?${searchParams.toString()}`, {
+                    replace: true,
+                  });
+                }}
+                value={selectedTab}
+                size="large"
+              />
+            )}
+            {!collapsed && (
+              <div className="px-2 pt-2">
+                <Input
+                  placeholder="Search by name, appointment, or contact"
+                  prefix={<SearchOutlined />}
+                  allowClear
+                  value={searchQuery}
+                  size="middle"
+                  onPressEnter={(e) => handleSearch(e.target.value)}
+                  onChange={(e) => {
+                    handleSearchChange(e);
+                    if (!e.target.value) handleClearSearch();
+                  }}
+                  style={{
+                    marginBottom: 8
+                  }}
+                />
+                {searchQuery.trim() && (
+                  <div className="px-1 pb-2">
+                    <small className="text-muted">
+                      {getFilteredPatientList.length} result{getFilteredPatientList.length !== 1 ? 's' : ''} found
+                    </small>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="px-2 pb-2 " style={{ height: "calc(100vh - 280px)" }}>
+              {queueLoading ? (
+                <>
+                  {Array.from({ length: 4 }, (_, index) => index + 1)?.map(
+                    (each, ind) => {
+                      return <PatientSkeleton key={ind} />;
+                    }
+                  )}
+                </>
+              ) : getFilteredPatientList.length === 0 && searchQuery.trim() ? (
+                <div className="mt-4 text-center">
+                  <div className="th-16 text-muted">
+                    No patients found matching "{searchQuery}"
+                  </div>
+                  <Button 
+                    type="link" 
+                    onClick={handleClearSearch}
+                    className="mt-2"
+                  >
+                    Clear search
+                  </Button>
+                </div>
+              ) : queueData?.accepted_count == 0 &&
+                queueData?.delayed_count == 0 &&
+                queueData?.equeue_count == 0 ? (
+                <div className="mt-4  text-center d-flex flex-column justify-content-between">
+                  {!collapsed &&
+                    <div className=" th-16">
+                      Call the patient into the cabin for consultation and treatment.
+                    </div>
+                  }
+                  <img
+                    src={ClickBell}
+                    height={100}
+                    alt="clickBell"
+                    className=""
+                  />
+                  <div className=" th-16">Ring the bell at reception.</div>
+                </div>
+              ) : (
+                <PatientList
+                  list={getFilteredPatientList}
+                  selectedTab={selectedTab}
+                  selectedPatient={selectedPatient}
+                  setSelectedPatient={handleSelectPatient}
+                  collapsed={collapsed}
+                  setCollapsed={setCollapsed}
+                />
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="h-100 ml-3"
+      )}
+      <div className={`h-100 ${selectedPatient ? "" : "ml-3"}`}
         style={{
-          width: "calc(100% - 106px)",
+          width: selectedPatient ? "100%" : (collapsed ? "calc(100% - 90px)" : "calc(100% - 450px)"),
+          flexGrow: 1,
+          overflowY: "auto"
         }}
       >
         {selectedPatient ? (

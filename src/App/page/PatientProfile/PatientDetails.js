@@ -12,6 +12,10 @@ import {
   RightOutlined,
   UploadOutlined,
   YoutubeFilled,
+  AppstoreOutlined,
+  LeftOutlined,
+  ScanOutlined,
+  PlusOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -30,6 +34,9 @@ import {
   notification,
 } from "antd";
 import React, { useEffect, useState, useCallback } from "react";
+import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
+import Highcharts from "highcharts";
+import HighchartsReact from "highcharts-react-official";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 
@@ -106,6 +113,7 @@ function PatientDetails({
   fetchExtraFiles,
   handleCanvas,
 }) {
+  const dynamicAbha = useDynamicAbha(details?.patient, details?.patient__abha_number);
   let delayed = false;
   let delayedBy = 0;
   if (prescriptionHistory?.length > 0) {
@@ -684,633 +692,411 @@ function PatientDetails({
     <div className=""
       style={{
         width: "100%",
+        padding: "20px",
+        height: "100%",
+        backgroundColor: "#F4F7FE",
+        overflowY: "auto",
       }}
     >
-      <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative"
-        style={{ width: "100%" }}
+      {/* HEADER SECTION */}
+      <div className="th-br-8 py-3 px-4 mb-4"
+        style={{ 
+          width: "100%", 
+          backgroundColor: "#fff", 
+          borderRadius: "12px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.05)"
+        }}
       >
-        <div className="position-absolute details_card__edit">
+        <div className="d-flex align-items-center">
           <Button
             shape="circle"
-            type="primary"
-            size="large"
-            icon={<EditOutlined />}
-            onClick={() => setVitalModal(true)}
+            icon={<LeftOutlined style={{ color: "#0ea5e9" }} />}
+            style={{ 
+              marginRight: "20px", 
+              border: "1px solid #0ea5e9",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center"
+            }}
+            onClick={() => {
+              window.history.back();
+            }}
           />
+          <Space size={16}>
+            {vitals?.avatar ? (
+              <Avatar size={50} src={vitals?.avatar} />
+            ) : (
+              <Avatar size={50} className="text-capitalize" style={{ backgroundColor: "#3b82f6", fontWeight: "bold" }}>
+                {[
+                  vitals?.first_name?.substring(0, 1) ?? "",
+                  vitals?.last_name?.substring(0, 1) ?? "",
+                ]?.join("")}
+              </Avatar>
+            )}
+            <div>
+              <h5 className="m-0 text-capitalize d-flex align-items-center" style={{ color: "#0f172a", fontWeight: "700", fontSize: "18px" }}>
+                {[
+                  vitals?.prefix
+                    ? mapPatientPrefix[vitals?.prefix?.toString()]
+                    : "",
+                  vitals?.first_name ?? "",
+                  vitals?.last_name ?? "",
+                ]?.join(" ")}
+                <EditOutlined
+                  className="ml-2 th-pointer"
+                  style={{ color: "#f59e0b", fontSize: "16px" }}
+                  onClick={() => setEditPatientModal(true)}
+                />
+              </h5>
+              <div className="d-flex align-items-center" style={{ gap: "12px", color: "#64748b", fontSize: "14px", marginTop: "4px" }}>
+                <span>
+                  {vitals?.gender} | {(() => {
+                    const age = vitals?.dob ? calculateAge(vitals?.dob) : null;
+                    if (age && age.years !== undefined && age.months !== undefined) {
+                      return formatAgeDisplay(age);
+                    }
+                    return vitals?.age || 'N/A';
+                  })()}
+                </span>
+                <span>
+                  abha address: {dynamicAbha || "not linked"}
+                </span>
+              </div>
+            </div>
+          </Space>
         </div>
-        <div className="d-flex align-items-start">
-          <div className="">
-            <div style={{ width: "max-content" }}>
-              {vitalLoading ? (
-                <Space>
-                  <SkeletonAvatar size={"large"} />
-                  <div>
-                    <h5 className="mt-1 text-capitalize">
-                      <SkeletonInput />
-                    </h5>
-                    <div className="d-flex flex-column mt-1  alilgn-items-center ">
-                      <div className="m-0 pb-1 th-12">
-                        <SkeletonInput size="small" />
-                      </div>
-                    </div>
-                  </div>
-                </Space>
-              ) : (
-                <Space>
-                  {vitals?.avatar ? (
-                    <Avatar size={60} src={vitals?.avatar} />
-                  ) : (
-                    <Avatar size={40} className="text-capitalize">
-                      {[
-                        vitals?.first_name?.substring(0, 1) ?? "",
-                        vitals?.last_name?.substring(0, 1) ?? "",
-                      ]?.join("")}
-                    </Avatar>
-                  )}
-                  <div>
-                    <h5 className="mt-1 text-capitalize">
-                      {[
-                        vitals?.prefix
-                          ? mapPatientPrefix[vitals?.prefix?.toString()]
-                          : "",
-                        vitals?.first_name ?? "",
-                        vitals?.last_name ?? "",
-                      ]?.join(" ")}
-                      <EditOutlined
-                        className="pl-2 th-pointer"
-                        onClick={() => {
-                          setEditPatientModal(true);
-                        }}
-                      />
-                    </h5>
-                    <div className="d-flex flex-column  alilgn-items-center ">
-                      <p className="m-0  th-12">
-                        Age :{" "}
-                        {(() => {
-                          const age = vitals?.dob ? calculateAge(vitals?.dob) : null;
-                          if (age && age.years !== undefined && age.months !== undefined) {
-                            return formatAgeDisplay(age);
-                          }
-                          return vitals?.age || 'N/A';
-                        })()}{" "}
-                        | Sex : {vitals?.gender}
-                      </p>
-                    </div>
-                    <div className="">
-                      {details?.patient__contact && (
-                        <p className="m-0 pb-1 th-12">
-                          Contact : {details?.patient__contact}
-                        </p>
-                      )}
-                    </div>
-                    {details?.paid_amount && (
-                      <div
-                        className="d-flex "
-                        onClick={() => {
-                          setPaymentModal(true);
-                        }}
-                      >
-                        <div
-                          className="bg-white border th-br-5 px-2 th-pointer d-flex align-items-center"
-                          style={{ gap: "5px" }}
-                        >
-                          <div className="th-12">
-                            ₹ {details?.paid_amount} Paid
-                          </div>
-                          <div className="">|</div>
-                          <div className="th-primary th-12">
-                            {" "}
-                            View Details <RightOutlined />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </Space>
-              )}
-            </div>
-            <div className="my-1">
-              {delayed && (
-                <Tag
-                  className="th-14 py-1 th-br-5 th-pointer"
-                  color="red"
-                  icon={<InfoCircleOutlined />}
-                >{`Follow up date missed by ${delayedBy} days.`}</Tag>
-              )}
-              <div>Last Visited : {lastVisitedText}</div>
-            </div>
-          </div>
-
-          <MyDesktop>
-            <Space className="w-100 mx-3 mr-4" wrap>
-              {vitals?.weight && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1 "
+        <div className="d-flex align-items-center">
+          <Space className="mr-4" size={12}>
+            {details?.paid_amount && (
+              <div
+                className="th-pointer d-flex align-items-center justify-content-center"
+                style={{ 
+                  backgroundColor: "#a7f3d0", 
+                  color: "#065f46", 
+                  padding: "4px 12px", 
+                  borderRadius: "20px",
+                  fontWeight: "600",
+                  fontSize: "13px"
+                }}
+                onClick={() => setPaymentModal(true)}
+              >
+                Paid <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
+              </div>
+            )}
+            {dynamicAbha && (
+              <div
+                className="d-flex flex-column align-items-center"
+                style={{ position: "relative" }}
+              >
+                <div style={{ position: "absolute", top: "-18px", fontSize: "10px", color: "#059669", fontWeight: "600", backgroundColor: "#a7f3d0", padding: "2px 6px", borderRadius: "8px 8px 0 0", zIndex: 0 }}>
+                  ABHA Linked
+                </div>
+                <div
+                  className="th-pointer d-flex align-items-center justify-content-center"
+                  style={{ 
+                    background: "linear-gradient(90deg, #34d399 0%, #fbbf24 100%)", 
+                    color: "#064e3b", 
+                    padding: "4px 12px", 
+                    borderRadius: "20px",
+                    fontWeight: "700",
+                    fontSize: "13px",
+                    position: "relative",
+                    zIndex: 1
+                  }}
                 >
-                  <span>
-                    <i className="th-grey fas fa-weight mx-2"></i>
-                    {typeof vitals?.weight === 'object' ? vitals?.weight?.value || vitals?.weight?.amount || JSON.stringify(vitals?.weight) : vitals?.weight}kg
-                  </span>
-                </Tag>
-              )}
-              {vitals?.temperature && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <i className="th-grey fas fa-temperature-high mx-2"></i>
-                    {vitals?.temperature}° F
-                  </span>
-                </Tag>
-              )}
-              {vitals?.menstrual && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.menstrual}M/c
-                  </span>
-                </Tag>
-              )}
-              {vitals?.low_bp && vitals?.high_bp && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/811/811932.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.low_bp}/{vitals?.high_bp} mm/hg
-                  </span>
-                </Tag>
-              )}
-              {vitals?.respiratory_rate && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/2833/2833035.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.respiratory_rate}/min
-                  </span>
-                </Tag>
-              )}
-              {vitals?.glucose_level && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.glucose_level} mg/DL
-                  </span>
-                </Tag>
-              )}
-              {vitals?.pulse && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.pulse}/min
-                  </span>
-                </Tag>
-              )}
-              {vitals?.height && vitals?.height_unit && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/2330/2330995.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {typeof vitals?.height === 'object' ? vitals?.height?.value || vitals?.height?.amount || JSON.stringify(vitals?.height) : vitals?.height}
-                    {vitals?.height_unit}
-                  </span>
-                </Tag>
-              )}
-              {vitals?.blood_group && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span style={{ textTransform: "uppercase" }}>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.blood_group}
-                  </span>
-                </Tag>
-              )}
-              {vitals?.referred_by && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>Referred By : {vitals?.referred_by}</span>
-                </Tag>
-              )}
-              {vitals?.medical_history?.length > 0 &&
-                vitals?.medical_history?.split(",")?.map((item) => (
-                  <Tooltip title="Medical History">
-                    <Tag
-                      color="white"
-                      style={{ color: "#747474" }}
-                      className="mt-1 py-1"
-                    >
-                      <HistoryOutlined className="" />
-                      <span>{item}</span>
-                    </Tag>
-                  </Tooltip>
-                ))}
-              {vitals?.allergy && (
-                <Tooltip title="Allergy">
-                  <Tag
-                    color="white"
-                    style={{ color: "red" }}
-                    className="mt-1 py-1 blinking-border"
-                  >
-                    {vitals?.allergy}
-                  </Tag>
-                </Tooltip>
-              )}
-            </Space>
-          </MyDesktop>
+                  <img src="https://cdn-icons-png.flaticon.com/128/6124/6124997.png" height={16} className="mr-1" alt="star"/>
+                  1 Count <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
+                </div>
+              </div>
+            )}
+          </Space>
+          <Button 
+            icon={<AppstoreOutlined />} 
+            style={{ 
+              borderRadius: "8px", 
+              backgroundColor: "#f1f5f9", 
+              border: "1px solid #cbd5e1",
+              color: "#475569",
+              fontWeight: "600"
+            }}
+          >
+            Adjust View
+          </Button>
         </div>
       </div>
 
-      <Space className="mt-1" wrap>
-        {isToday && (
-          <>
-            {}
-            {hasDraft && (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="success"
-                icon={<PlusCircleOutlined />}
-                onClick={handleCaseStudyAction}
-              >
-                Open Draft
-              </Tag>
-            )}
-            
-            {}
-            {!hasDraft && (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="blue-inverse"
-                icon={<PlusCircleOutlined />}
-                onClick={handleCaseStudyAction}
-              >
-                New Case Study
-              </Tag>
-            )}
-            
-            {prescriptionHistory?.length > 0 &&
-              settings?.prescription_type !== "analog" && (
-                <Tag
-                  className="th-14 py-1 th-br-5 th-pointer"
-                  color="geekblue"
-                  onClick={() => {
-                    handleRepeatLastCase();
-                  }}
-                  icon={loadingLastCase ? <LoadingOutlined /> : <ReloadOutlined />}
-                >
-                  {loadingLastCase ? 'Loading Last Case...' : 'Last Case Follow-up/Repeat'}
-                </Tag>
-              )}
-            {settings?.prescription_type !== "analog" && (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="volcano"
-                icon={<FilePdfOutlined />}
-                onClick={() => {
-                  setTemplateDrawer(true);
-                }}
-              >
-                Use Template
-              </Tag>
-            )}
-          </>
-        )}
-        <Tag
-          className="th-14 py-1 th-br-5 th-pointer"
-          icon={<DollarCircleOutlined />}
-          onClick={() => {
-            setPaymentModal(true);
-          }}
-        >
-          Payment
-        </Tag>
-        <Tag
-          className="th-14 py-1 th-br-5 th-pointer"
-          color="purple"
-          icon={<i className="fas fa-skull-crossbones pr-2"></i>}
-          onClick={() => {
-            setShowAnatomyDrawer(true);
-          }}
-        >
-          Anatomy
-        </Tag>
-        <Popconfirm
-          title="Are you sure to shift this patient to IPD?"
-          onConfirm={() => {
-            if (!shiftLoading) {
-              handleCloseAppointment();
-            }
-          }}
-        >
-          <Tag
-            className="th-14 py-1 th-br-5 th-pointer"
-            color="magenta"
-            icon={
-              shiftLoading ? (
-                <LoadingOutlined />
-              ) : (
-                <i className="fas fa-angle-double-right pr-2"></i>
-              )
-            }
+      {/* MAIN 3-COLUMN GRID */}
+      <div className="row m-0" style={{ gap: "20px", flexWrap: "nowrap" }}>
+        
+        {/* COLUMN 1 */}
+        <div className="d-flex flex-column" style={{ flex: 1, minWidth: "300px" }}>
+          <Button 
+            type="primary" 
+            block 
+            size="large"
+            style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", backgroundColor: "#0ea5e9", borderColor: "#0ea5e9", marginBottom: "12px" }}
+            onClick={handleCaseStudyAction}
           >
-            IPD
-          </Tag>
-        </Popconfirm>
-      </Space>
-
-      <AbhaHealthRecordsPanel
-        patientId={details?.patient}
-        patientDetails={{
-          ...details,
-          ...vitals,
-        }}
-      />
-
-      <div className="mt-3 row"
-        style={{
-          width: "100%",
-        }}
-      >
-        <div className="col-md-4">
-          <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
-            <div
-              className="d-flex justify-content-between align-items-center  p-2"
-              style={{
-                position: "absolute",
-                width: "-webkit-fill-available",
-                marginRight: "20px",
-                zIndex: "200",
-                background: "#F5F5F5",
-              }}
-            >
-              <p className="m-0 th-fw-500 th-14">Electronic Health Record (EHR)</p>
-              <Tooltip title="Upload Old Rx, Reports, files">
-                <Button
-                  onClick={() => {
-                    setFileUploadModal(true);
-                  }}
-                  size="small"
-                  icon={<UploadOutlined />}
-                />
-              </Tooltip>
-            </div>
-            <hr className="m-0 " style={{ marginTop: "40px !important" }} />
-            <div className="mt-5">
-              {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
-                <>
-                  {[...fileHistory, ...extraFileList]?.map((each, index) => {
-                    const fileIdentifier = getFileIdentifier(each, index);
-                    const isViewed = isFileViewed(fileIdentifier);
-                    
-
-                    const fileUrl = extractFileUrl(each);
-                    
-
-                    const getFileName = () => {
-
-                      if (each.file_name) return each.file_name;
-                      
-
-                      if (each.file && each.file.file_name) return each.file.file_name;
-                      
-
-                      if (fileUrl && typeof fileUrl === 'string') {
-                        const urlParts = fileUrl.split('/');
-                        const fileName = urlParts[urlParts.length - 1];
-                        return fileName || 'No file name';
-                      }
-                      
-                      return 'No file name';
-                    };
-                    
-                    return (
-                      <React.Fragment key={fileIdentifier}>
-                        <div 
-                          className={`p-2 d-flex justify-content-between align-items-center ${each.highlight ? 'highlighted-file' : ''}`}
-                          style={{
-                            backgroundColor: each.highlight ? '#e6f7ff' : 'transparent',
-                            borderLeft: each.highlight ? '3px solid #1890ff' : 'none',
-                            transition: 'all 0.3s ease'
-                          }}
-                        >
-                          <div>
-                            <Typography.Paragraph
-                              style={{ 
-                                width: 120,
-                                fontWeight: isViewed || each.is_opened ? 'normal' : 'bold',
-                                color: isViewed || each.is_opened ? '#666' : '#000'
-                              }}
-                              ellipsis={{
-                                tooltip: getFileName(),
-                              }}
-                              className="m-0 th-fw-400 th-12 "
-                            >
-                              {getFileName()}
-                            </Typography.Paragraph>
-                          </div>
-                          <Space className=" " align="center">
-                            <p className="th-12 m-0 mx-2">{each?.date}</p>
-                            <>
-                              <Tag
-                                onClick={async () => {
-                                  if (fileUrl) {
-                                    markFileAsViewed(fileIdentifier);
-                                    
-
-                                    await handleMarkFileAsOpened(index, fileIdentifier);
-                                    
-                                    if (isPdfLink(fileUrl)) {
-                                      let link = document.createElement("a");
-                                      link.href = fileUrl;
-                                      link.target = "_blank";
-                                      link.click();
-                                      link.remove();
-                                    } else {
-                                      setImage(fileUrl);
-                                      setVisible(true);
-                                    }
-                                  } else {
-                                    console.warn('No valid file URL found:', each);
-                                    message.error('Unable to view file: Invalid file URL');
-                                  }
-                                }}
-                                color="blue"
-                                icon={<EyeOutlined />}
-                                className="th-12 th-pointer m-0"
-                              >
-                                View
-                              </Tag>
-                              <Image
-                                style={{
-                                  display: "none",
-                                }}
-                                src={image}
-                                preview={{
-                                  visible,
-                                  scaleStep,
-                                  src: image,
-                                  onVisibleChange: (value) => {
-                                    setVisible(value);
-                                    if (!value) {
-                                      setImage(null);
-                                    }
-                                  },
-                                }}
-                              />
-                            </>
-                          </Space>
-                        </div>
-                        <hr className="m-0 " />
-                      </React.Fragment>
-                    );
-                  })}
-                </>
-              ) : (
-                <Empty className="mt-2" description="No files" />
-              )}
-            </div>
+            New case study
+          </Button>
+          <Button 
+            block 
+            size="large"
+            style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", color: "#0ea5e9", borderColor: "#0ea5e9", marginBottom: "20px" }}
+          >
+            Vaccination Chart
+          </Button>
+          
+          {/* CHECK LAST RECORD WIDGET */}
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+            <h6 style={{ color: "#334155", fontWeight: "700", marginBottom: "16px" }}>Check last record<br/><span style={{fontSize:"12px", color:"#94a3b8", fontWeight:"400"}}>{prescriptionHistory?.length > 0 ? dayjs(prescriptionHistory[0]?.created_at).format("DD/M/YYYY") : ""}</span></h6>
             
-            {/* Report Reader for Lab Report Extraction */}
-            {details?.patient && (
-              <div className="report-reader-section" style={{ padding: '10px', borderTop: '1px solid #e8e8e8' }}>
-                <ReportReader
-                  patientId={details?.patient}
-                  onSaveToInvestigations={(extractedData) => {
-                    // Store extracted data in localStorage for use in prescription model
-                    localStorage.setItem('pendingInvestigations', JSON.stringify({
-                      patientId: details?.patient,
-                      data: extractedData,
-                      timestamp: Date.now()
-                    }));
-                    message.success(`${extractedData.length} investigations extracted and ready for prescription`);
-                  }}
-                />
+            {prescriptionHistory?.length > 0 ? (
+              <div 
+                style={{ 
+                  width: "100%", 
+                  height: "220px",
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                  overflow: "hidden",
+                  cursor: "pointer",
+                  position: "relative",
+                  boxShadow: "0 4px 6px rgba(0,0,0,0.05)"
+                }}
+                onClick={handleRepeatLastCase}
+              >
+                <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, display: "flex", flexDirection: "column" }}>
+                  {/* Prescription Header Mock */}
+                  <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px" }}>
+                    <div style={{ fontWeight: "700", fontSize: "14px", color: "#0f172a" }}>Dr. {prescriptionHistory[0]?.prescription?.doctor_name || "ABC"}</div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>REG NO : {prescriptionHistory[0]?.prescription?.doctor_reg_no || "ABC123"}</div>
+                  </div>
+                  <div style={{ padding: "12px", flex: 1, backgroundColor: "#f8fafc", fontSize: "11px" }}>
+                    <table style={{ width: "100%" }}>
+                      <tbody>
+                        <tr><td style={{ width: "70px", color: "#64748b" }}>Reg No.</td><td>: {prescriptionHistory[0]?.appointment_number || "WELL1950420-2"}</td></tr>
+                        <tr><td style={{ color: "#64748b" }}>Name</td><td style={{ fontWeight: "700" }}>: {[vitals?.first_name, vitals?.last_name].join(" ")}</td></tr>
+                        <tr><td style={{ color: "#64748b" }}>Age / Gender</td><td>: {vitals?.age} / {vitals?.gender?.toUpperCase()}</td></tr>
+                      </tbody>
+                    </table>
+                    <div style={{ marginTop: "8px", borderTop: "1px solid #e2e8f0", paddingTop: "8px" }}>
+                      <span style={{ fontWeight: "700" }}>VITALS :</span> Weight Unit : Kg
+                    </div>
+                  </div>
+                </div>
+                {loadingLastCase && (
+                  <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <LoadingOutlined style={{ fontSize: 24, color: "#0ea5e9" }} />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ width: "100%", height: "200px", backgroundColor: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#64748b" }}>
+                <span>No previous records</span>
               </div>
             )}
           </div>
-          <div className="w-100 details_card  th-br-8 mt-3 ">
-            <div className="d-flex justify-content-between align-items-center  p-2">
-              <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
-            </div>
-            <hr className="m-0 " />
-            <VitalTrendsTable vitalTrends={vitalTrends} />
+        </div>
+
+        {/* COLUMN 2 */}
+        <div className="d-flex flex-column" style={{ flex: 1.5, minWidth: "400px" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", overflow: "hidden", marginBottom: "20px" }}>
+            <AbhaHealthRecordsPanel
+              patientId={details?.patient}
+              patientDetails={{
+                ...details,
+                ...vitals,
+              }}
+            />
           </div>
-          <div className="w-100 details_card  th-br-8 mt-3 ">
-            <div className="d-flex justify-content-between align-items-center  p-2">
-              <p className="m-0 th-fw-500 th-14">Past Investigation Trends</p>
+          
+          {/* CARE CONTEXT WIDGET */}
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <h6 style={{ color: "#334155", fontWeight: "700", margin: 0 }}>CARE CONTEXT (VISITS)</h6>
+              <div style={{ color: "#0ea5e9", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>View <RightOutlined style={{ fontSize: "10px" }} /></div>
             </div>
-            <hr className="m-0 " />
-            <InvestigationsTable investigationsData={investigationsTrends} />
+            {prescriptionHistory?.length > 0 ? (
+              <div className="d-flex align-items-center justify-content-between p-3" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", backgroundColor: "#f8fafc" }}>
+                <div>
+                  <div style={{ color: "#64748b", fontSize: "12px", fontWeight: "600", marginBottom: "4px" }}>
+                    OPD Visit - {dayjs(prescriptionHistory[0]?.created_at).format("DD MMM YYYY")}
+                  </div>
+                  <div style={{ color: "#0f172a", fontSize: "14px", fontWeight: "600" }}>
+                    {prescriptionHistory[0]?.prescription?.diagnosis?.length > 0 ? prescriptionHistory[0].prescription.diagnosis.join(", ") : "General Consultation"}
+                  </div>
+                </div>
+                {dynamicAbha && (
+                  <div style={{ backgroundColor: "#e0f2fe", color: "#0369a1", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "600" }}>
+                    Linked
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center p-3" style={{ color: "#94a3b8" }}>No visits recorded yet</div>
+            )}
           </div>
         </div>
-        <div className="col-md-8"
-          style={{
-            width: "100%",
-            padding: "0px 0px",
-          }}
-        >
-          <PrescriptionHistory
-            history={prescriptionHistory}
-            patient={{
-              appointment_id: details?.id,
-              id: details?.patient,
-              first_name: details?.patient__first_name,
-              middle_name: details?.patient__middle_name,
-              last_name: details?.patient__last_name,
-              gender: details?.patient__gender,
-              age: (() => {
-                const age = details?.patient__dob ? calculateAge(details?.patient__dob) : null;
-                if (age && age.years !== undefined && age.months !== undefined) {
-                  return formatAgeDisplay(age);
-                }
-                return details?.patient__age || 'N/A';
-              })(),
-              dob: details?.patient__dob,
-              blood_group: details?.patient__blood_group,
-              weight: details?.patient__weight,
-              glucose_level: details?.patient__glucose_level,
-              height: details?.patient__height,
-              height_unit: details?.patient__height_unit,
-              high_bp: details?.patient__high_bp,
-              low_bp: details?.patient__low_bp,
-              menstrual: details?.patient__menstrual,
-              pulse: details?.patient__pulse,
-              respiratory_rate: details?.patient__respiratory_rate,
-              temperature: details?.patient__temperature,
-              contact: details?.patient__contact,
-              prefix: details?.patient__prefix,
-            }}
-            templateModal={templateModal}
-            setTemplateModal={setTemplateModal}
-            setTemplateDetails={setTemplateDetails}
-            formatSymptomDisplay={formatSymptomDisplay} // Pass the formatting function
-          />
+
+        {/* COLUMN 3 */}
+        <div className="d-flex flex-column" style={{ flex: 1.5, minWidth: "400px" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", height: "100%" }}>
+            <div className="d-flex justify-content-between align-items-center mb-4">
+              <h6 style={{ color: "#334155", fontWeight: "700", margin: 0 }}>EHR Document</h6>
+              <div className="d-flex align-items-center" style={{ gap: "12px" }}>
+                <span style={{ color: "#64748b", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}><ScanOutlined className="mr-1" /> Scan Document</span>
+                <span style={{ color: "#0ea5e9", fontSize: "14px", fontWeight: "600", cursor: "pointer" }} onClick={() => setFileUploadModal(true)}><UploadOutlined className="mr-1" /> Upload Files</span>
+              </div>
+            </div>
+            
+            <div className="d-flex mb-3" style={{ gap: "20px", borderBottom: "1px solid #e2e8f0", paddingBottom: "8px" }}>
+              <span style={{ color: "#0ea5e9", fontWeight: "600", fontSize: "14px", borderBottom: "2px solid #0ea5e9", paddingBottom: "8px", marginBottom: "-9px", cursor: "pointer" }}>Upload Files</span>
+              <span style={{ color: "#94a3b8", fontWeight: "600", fontSize: "14px", cursor: "pointer" }}>Generated Text</span>
+            </div>
+
+            {/* Drag and Drop Area */}
+            <div 
+              className="d-flex flex-column align-items-center justify-content-center"
+              style={{ 
+                height: "120px", 
+                backgroundColor: "#f8fafc", 
+                border: "2px dashed #cbd5e1", 
+                borderRadius: "8px",
+                marginBottom: "20px",
+                cursor: "pointer"
+              }}
+              onClick={() => setFileUploadModal(true)}
+            >
+              <UploadOutlined style={{ fontSize: "24px", color: "#94a3b8", marginBottom: "8px" }} />
+              <div style={{ color: "#64748b", fontSize: "14px" }}>Drop files here or click to upload</div>
+            </div>
+
+            <h6 style={{ color: "#64748b", fontSize: "12px", fontWeight: "700", marginBottom: "12px", textTransform: "uppercase" }}>Last 3 Records</h6>
+            
+            <div className="d-flex flex-column" style={{ gap: "12px" }}>
+              {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 3).map((each, index) => {
+                const getFileName = () => {
+                  if (each.file_name) return each.file_name;
+                  if (each.file && each.file.file_name) return each.file.file_name;
+                  const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null);
+                  if (fileUrl && typeof fileUrl === 'string') {
+                    const urlParts = fileUrl.split('/');
+                    const fileName = urlParts[urlParts.length - 1];
+                    return fileName || 'Document';
+                  }
+                  return 'Document';
+                };
+                
+                const isPdf = getFileName().toLowerCase().endsWith('.pdf');
+                
+                return (
+                  <div key={index} className="d-flex align-items-center justify-content-between p-3" style={{ border: "1px solid #e2e8f0", borderRadius: "8px" }}>
+                    <div className="d-flex align-items-center">
+                      <div style={{ width: "40px", height: "40px", borderRadius: "8px", backgroundColor: isPdf ? "#fee2e2" : "#e0f2fe", color: isPdf ? "#ef4444" : "#0ea5e9", display: "flex", alignItems: "center", justifyContent: "center", marginRight: "12px", fontSize: "18px" }}>
+                        {isPdf ? <FilePdfOutlined /> : <i className="fas fa-image"></i>}
+                      </div>
+                      <div>
+                        <div style={{ color: "#0f172a", fontSize: "14px", fontWeight: "600", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "160px" }}>{getFileName()}</div>
+                        <div style={{ color: "#94a3b8", fontSize: "12px" }}>{each.date || dayjs().format("DD/MM/YYYY")} • {isPdf ? 'Lab Report' : 'RX'}</div>
+                      </div>
+                    </div>
+                    <Button 
+                      size="small"
+                      onClick={() => {
+                        const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+                        if(url) window.open(url, "_blank");
+                      }}
+                      style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "11px" }}
+                    >
+                      EXPORT
+                    </Button>
+                  </div>
+                );
+              })}
+              {([...(fileHistory || []), ...(extraFileList || [])]?.length === 0) && (
+                 <div className="text-center" style={{ color: "#94a3b8", padding: "10px" }}>No files uploaded</div>
+              )}
+            </div>
+</div>
         </div>
       </div>
+
+      {/* PATIENT HEALTH TRENDS CHART SECTION */}
+      <div className="mt-4" style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", margin: "0 2px 20px 2px" }}>
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h6 style={{ color: "#334155", fontWeight: "700", margin: 0 }}>Patient Health Trends</h6>
+          <div className="d-flex align-items-center" style={{ gap: "12px" }}>
+            <div style={{ color: "#0ea5e9", fontSize: "14px", fontWeight: "600", cursor: "pointer", display: "flex", alignItems: "center" }}>
+              <EyeOutlined className="mr-1" /> View more
+            </div>
+            <Button shape="circle" icon={<PlusOutlined />} style={{ color: "#0ea5e9", borderColor: "#bae6fd" }} />
+          </div>
+        </div>
+        
+        <div className="d-flex align-items-center justify-content-between mb-4">
+          <div className="d-flex" style={{ padding: "4px" }}>
+            <div style={{ padding: "6px 16px", backgroundColor: "#0ea5e9", borderRadius: "20px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", marginRight: "8px" }}>Vitals (BP & Pulse)</div>
+            <div style={{ padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", color: "#64748b", cursor: "pointer", border: "1px solid #e2e8f0", marginRight: "8px" }}>Investigations (CBC)</div>
+            <div style={{ padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", color: "#64748b", cursor: "pointer", border: "1px solid #e2e8f0" }}>Blood Sugar</div>
+          </div>
+          
+          <div style={{ display: "flex", gap: "16px" }}>
+            <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Systolic</span></div>
+            <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#06b6d4", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Diastolic</span></div>
+            <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#fca5a5", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Pulse</span></div>
+          </div>
+        </div>
+        
+        <div style={{ width: "100%", height: "250px" }}>
+          {(() => {
+            const chartData = (prescriptionHistory || []).slice(0, 10).reverse();
+            if (chartData.length === 0) return <div className="w-100 h-100 d-flex align-items-center justify-content-center text-muted">No vitals data available to trend</div>;
+
+            const categories = chartData.map(record => dayjs(record.created_at).format("DD MMM"));
+            const sysData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.high_bp || 0));
+            const diaData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.low_bp || 0));
+            const pulseData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.pulse || 0));
+
+            const options = {
+              chart: { type: 'spline', height: 250, style: { fontFamily: 'inherit' } },
+              title: { text: '' },
+              xAxis: { 
+                categories, 
+                gridLineWidth: 1, 
+                gridLineColor: '#f1f5f9',
+                lineColor: '#e2e8f0',
+                tickColor: '#e2e8f0',
+                labels: { style: { color: '#64748b' } }
+              },
+              yAxis: { 
+                title: { text: '' }, 
+                min: 0, 
+                max: 140, 
+                tickInterval: 20,
+                gridLineColor: '#f1f5f9',
+                labels: { style: { color: '#94a3b8' } }
+              },
+              legend: { enabled: false },
+              credits: { enabled: false },
+              tooltip: { shared: true, crosshairs: true },
+              plotOptions: {
+                spline: { marker: { radius: 5, symbol: 'circle' } }
+              },
+              series: [
+                { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
+                { name: 'Diastolic', data: diaData, color: '#06b6d4', lineWidth: 2, marker: { fillColor: '#06b6d4', lineWidth: 2, lineColor: '#fff' } },
+                { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } }
+              ]
+            };
+
+            return <HighchartsReact highcharts={Highcharts} options={options} />;
+          })()}
+        </div>
+      </div>
+      
       <VitalModal
         open={vitalModal}
         onClose={() => {
