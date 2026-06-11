@@ -19,6 +19,7 @@ import {
 } from "@ant-design/icons";
 import {
   Avatar,
+  Popover,
   Button,
   Empty,
   Form,
@@ -46,6 +47,8 @@ import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
+import CreateConsentModal from "./CreateConsentModal";
+import ConsentHistoryDrawer from "./ConsentHistoryDrawer";
 import { useForm } from "antd/es/form/Form";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import VitalModal from "../../component/VitalModal";
@@ -100,6 +103,107 @@ const formatAgeDisplay = (age) => {
   return parts.length > 0 ? parts.join(', ') : "0 months";
 };
 
+
+const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onClose, onCreateConsent, onViewHistory }) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (patientId) {
+      setLoading(true);
+      axios.get('/apiV1/consent/patient/' + patientId + '/summary/')
+        .then(res => {
+          setData(res.data);
+        })
+        .catch(err => {
+          console.error(err);
+        })
+        .finally(() => {
+          setLoading(false);
+        });
+    }
+  }, [patientId]);
+
+  return (
+    <div style={{ width: "320px", padding: "4px" }}>
+      {/* HEADER */}
+      <div className="d-flex align-items-start justify-content-between mb-3">
+        <div className="d-flex align-items-center">
+          <img src="https://cdn-icons-png.flaticon.com/128/6124/6124997.png" height={32} className="mr-3" alt="icon"/>
+          <div>
+            <div style={{ fontWeight: "600", color: "#1e293b", fontSize: "14px" }}>
+              {vitals?.first_name} {vitals?.last_name} | {vitals?.gender?.[0]?.toUpperCase()} | {vitals?.age}
+            </div>
+            <div style={{ color: "#64748b", fontSize: "12px" }}>
+              {abhaAddress || "No ABHA"}
+            </div>
+          </div>
+        </div>
+        <Button type="text" icon={<span style={{ fontSize: '12px' }}>❌</span>} onClick={onClose} size="small" style={{ color: "#94a3b8" }} />
+      </div>
+      
+      {/* VIEW COUNT */}
+      <div className="d-flex justify-content-between align-items-center mb-3" style={{ backgroundColor: "#e0f2fe", padding: "12px 16px", borderRadius: "12px" }}>
+        <span style={{ color: "#0369a1", fontWeight: "600", fontSize: "13px" }}>View Count</span>
+        <span style={{ color: "#0369a1", fontWeight: "700", fontSize: "16px" }}>
+          {loading ? <LoadingOutlined /> : (data?.count || 0)}
+        </span>
+      </div>
+
+      <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "8px" }}>Records you can link :</div>
+
+      {/* ACTION LIST */}
+      <div className="d-flex flex-column" style={{ gap: "8px" }}>
+        <div className="d-flex align-items-center p-2 th-br-8" style={{ backgroundColor: "#e2e8f0", color: "#94a3b8", borderRadius: "8px" }}>
+          <i className="fas fa-check-circle mr-2" style={{ color: "#94a3b8" }}></i> Patient Visit / RX
+        </div>
+        
+        <div 
+          className="d-flex align-items-center justify-content-between p-2 th-br-8 th-pointer" 
+          style={{ border: "1px solid #cbd5e1", borderRadius: "8px" }}
+          onClick={() => {
+            onAddMedicalRecords();
+            onClose();
+          }}
+        >
+          <div className="d-flex align-items-center" style={{ color: "#475569", fontWeight: "500", fontSize: "13px" }}>
+            <UploadOutlined className="mr-2" style={{ color: "#64748b" }} /> Add medical records
+          </div>
+          <RightOutlined style={{ color: "#94a3b8", fontSize: "12px" }} />
+        </div>
+        
+        <div 
+          className="d-flex align-items-center justify-content-between p-2 th-br-8 th-pointer" 
+          style={{ border: "1px solid #cbd5e1", borderRadius: "8px" }}
+          onClick={() => {
+            onCreateConsent();
+            onClose();
+          }}
+        >
+          <div className="d-flex align-items-center" style={{ color: "#475569", fontWeight: "500", fontSize: "13px" }}>
+            <AppstoreOutlined className="mr-2" style={{ color: "#64748b" }} /> Create Consent Form
+          </div>
+          <RightOutlined style={{ color: "#94a3b8", fontSize: "12px" }} />
+        </div>
+        
+        <div 
+          className="d-flex align-items-center justify-content-between p-2 th-br-8 th-pointer mt-2" 
+          style={{ border: "1px solid #cbd5e1", borderRadius: "8px" }}
+          onClick={() => {
+            onViewHistory();
+            onClose();
+          }}
+        >
+          <div className="d-flex align-items-center" style={{ color: "#475569", fontWeight: "500", fontSize: "13px" }}>
+            <HistoryOutlined className="mr-2" style={{ color: "#64748b" }} /> View Consent History
+          </div>
+          <RightOutlined style={{ color: "#94a3b8", fontSize: "12px" }} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function PatientDetails({
   details,
   fetchQueue,
@@ -130,11 +234,17 @@ function PatientDetails({
   const [visible, setVisible] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [templateModal, setTemplateModal] = useState(false);
+  const [showPrescriptionHistory, setShowPrescriptionHistory] = useState(false);
   const [templateDetails, setTemplateDetails] = useState();
   const [templateLoading, setTemplateLoading] = useState(false);
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
+  const [abhaPopoverVisible, setAbhaPopoverVisible] = useState(false);
+  const [consentModalVisible, setConsentModalVisible] = useState(false);
+  const [historyDrawerVisible, setHistoryDrawerVisible] = useState(false);
+  const [activeTrendTab, setActiveTrendTab] = useState("vitals");
+  const [consentSummary, setConsentSummary] = useState(0); // To drive the outer count button
   const [paymentModal, setPaymentModal] = useState(false);
   const [editPatientModal, setEditPatientModal] = useState(false);
   const [skipOption, setSkipOption] = useState({
@@ -770,8 +880,7 @@ function PatientDetails({
         </div>
         <div className="d-flex align-items-center">
           <Space className="mr-4" size={12}>
-            {details?.paid_amount && (
-              <div
+            <div
                 className="th-pointer d-flex align-items-center justify-content-center"
                 style={{ 
                   backgroundColor: "#a7f3d0", 
@@ -785,33 +894,51 @@ function PatientDetails({
               >
                 Paid <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
               </div>
-            )}
-            {dynamicAbha && (
-              <div
-                className="d-flex flex-column align-items-center"
-                style={{ position: "relative" }}
+            <Popover
+                content={
+                  <AbhaCountPopoverContent 
+                    patientId={details?.patient} 
+                    vitals={vitals} 
+                    abhaAddress={dynamicAbha} 
+                    onAddMedicalRecords={() => setFileUploadModal(true)}
+                    onClose={() => setAbhaPopoverVisible(false)}
+                  />
+                }
+                title={null}
+                trigger="click"
+                open={abhaPopoverVisible}
+                onOpenChange={setAbhaPopoverVisible}
+                placement="bottomRight"
               >
-                <div style={{ position: "absolute", top: "-18px", fontSize: "10px", color: "#059669", fontWeight: "600", backgroundColor: "#a7f3d0", padding: "2px 6px", borderRadius: "8px 8px 0 0", zIndex: 0 }}>
-                  ABHA Linked
-                </div>
                 <div
-                  className="th-pointer d-flex align-items-center justify-content-center"
-                  style={{ 
-                    background: "linear-gradient(90deg, #34d399 0%, #fbbf24 100%)", 
-                    color: "#064e3b", 
-                    padding: "4px 12px", 
-                    borderRadius: "20px",
-                    fontWeight: "700",
-                    fontSize: "13px",
-                    position: "relative",
-                    zIndex: 1
-                  }}
+                  className="d-flex flex-column align-items-center"
+                  style={{ position: "relative", cursor: "pointer" }}
+                  onClick={() => setAbhaPopoverVisible(true)}
                 >
-                  <img src="https://cdn-icons-png.flaticon.com/128/6124/6124997.png" height={16} className="mr-1" alt="star"/>
-                  1 Count <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
+                  {dynamicAbha && (
+                    <div style={{ position: "absolute", top: "-18px", fontSize: "10px", color: "#059669", fontWeight: "600", backgroundColor: "#a7f3d0", padding: "2px 6px", borderRadius: "8px 8px 0 0", zIndex: 0, whiteSpace: "nowrap" }}>
+                      ABHA Linked
+                    </div>
+                  )}
+                  <div
+                    className="th-pointer d-flex align-items-center justify-content-center"
+                    style={{ 
+                      background: "linear-gradient(90deg, #34d399 0%, #fbbf24 100%)", 
+                      color: "#064e3b", 
+                      padding: "4px 12px", 
+                      borderRadius: "20px",
+                      fontWeight: "700",
+                      fontSize: "13px",
+                      position: "relative",
+                      zIndex: 1,
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    <img src="https://cdn-icons-png.flaticon.com/128/6124/6124997.png" height={16} className="mr-1" alt="star"/>
+                    1 Count <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
+                  </div>
                 </div>
-              </div>
-            )}
+              </Popover>
           </Space>
           <Button 
             icon={<AppstoreOutlined />} 
@@ -851,14 +978,14 @@ function PatientDetails({
           </Button>
           
           {/* CHECK LAST RECORD WIDGET */}
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", flex: 1, display: "flex", flexDirection: "column" }}>
             <h6 style={{ color: "#334155", fontWeight: "700", marginBottom: "16px" }}>Check last record<br/><span style={{fontSize:"12px", color:"#94a3b8", fontWeight:"400"}}>{prescriptionHistory?.length > 0 ? dayjs(prescriptionHistory[0]?.created_at).format("DD/M/YYYY") : ""}</span></h6>
             
             {prescriptionHistory?.length > 0 ? (
               <div 
                 style={{ 
                   width: "100%", 
-                  height: "220px",
+                  flex: 1,
                   borderRadius: "8px",
                   border: "1px solid #e2e8f0",
                   overflow: "hidden",
@@ -866,7 +993,7 @@ function PatientDetails({
                   position: "relative",
                   boxShadow: "0 4px 6px rgba(0,0,0,0.05)"
                 }}
-                onClick={handleRepeatLastCase}
+                onClick={() => setShowPrescriptionHistory(true)}
               >
                 <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, display: "flex", flexDirection: "column" }}>
                   {/* Prescription Header Mock */}
@@ -894,7 +1021,7 @@ function PatientDetails({
                 )}
               </div>
             ) : (
-              <div style={{ width: "100%", height: "200px", backgroundColor: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#64748b" }}>
+              <div style={{ width: "100%", flex: 1, backgroundColor: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#64748b" }}>
                 <span>No previous records</span>
               </div>
             )}
@@ -914,7 +1041,7 @@ function PatientDetails({
           </div>
           
           {/* CARE CONTEXT WIDGET */}
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 8px rgba(0,0,0,0.05)", flex: 1 }}>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h6 style={{ color: "#334155", fontWeight: "700", margin: 0 }}>CARE CONTEXT (VISITS)</h6>
               <div style={{ color: "#0ea5e9", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>View <RightOutlined style={{ fontSize: "10px" }} /></div>
@@ -1038,27 +1165,139 @@ function PatientDetails({
         
         <div className="d-flex align-items-center justify-content-between mb-4">
           <div className="d-flex" style={{ padding: "4px" }}>
-            <div style={{ padding: "6px 16px", backgroundColor: "#0ea5e9", borderRadius: "20px", fontSize: "13px", fontWeight: "600", color: "#fff", cursor: "pointer", marginRight: "8px" }}>Vitals (BP & Pulse)</div>
-            <div style={{ padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", color: "#64748b", cursor: "pointer", border: "1px solid #e2e8f0", marginRight: "8px" }}>Investigations (CBC)</div>
-            <div style={{ padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", color: "#64748b", cursor: "pointer", border: "1px solid #e2e8f0" }}>Blood Sugar</div>
+            <div 
+              onClick={() => setActiveTrendTab("vitals")}
+              style={{ 
+                padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                backgroundColor: activeTrendTab === "vitals" ? "#0ea5e9" : "transparent",
+                color: activeTrendTab === "vitals" ? "#fff" : "#64748b",
+                border: activeTrendTab === "vitals" ? "1px solid #0ea5e9" : "1px solid #e2e8f0"
+              }}
+            >
+              Vitals (BP & Pulse)
+            </div>
+            <div 
+              onClick={() => setActiveTrendTab("cbc")}
+              style={{ 
+                padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                backgroundColor: activeTrendTab === "cbc" ? "#0b5cba" : "transparent",
+                color: activeTrendTab === "cbc" ? "#fff" : "#64748b",
+                border: activeTrendTab === "cbc" ? "1px solid #0b5cba" : "1px solid #e2e8f0"
+              }}
+            >
+              Investigations (CBC)
+            </div>
+            <div 
+              onClick={() => setActiveTrendTab("sugar")}
+              style={{ 
+                padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
+                backgroundColor: activeTrendTab === "sugar" ? "#0b5cba" : "transparent",
+                color: activeTrendTab === "sugar" ? "#fff" : "#64748b",
+                border: activeTrendTab === "sugar" ? "1px solid #0b5cba" : "1px solid #e2e8f0"
+              }}
+            >
+              Blood Sugar
+            </div>
           </div>
           
           <div style={{ display: "flex", gap: "16px" }}>
-            <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Systolic</span></div>
-            <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#06b6d4", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Diastolic</span></div>
-            <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#fca5a5", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Pulse</span></div>
+            {activeTrendTab === "vitals" && (
+              <>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Systolic</span></div>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#06b6d4", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Diastolic</span></div>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#fca5a5", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Pulse</span></div>
+              </>
+            )}
+            {activeTrendTab === "cbc" && (
+              <>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#8b5cf6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Hemoglobin (g/dl)</span></div>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#f59e0b", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>WBC (X10^9/l)</span></div>
+              </>
+            )}
+            {activeTrendTab === "sugar" && (
+              <>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#10b981", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Fasting</span></div>
+                <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "transparent", border: "2px dashed #10b981", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Postprandial</span></div>
+              </>
+            )}
           </div>
         </div>
         
         <div style={{ width: "100%", height: "250px" }}>
           {(() => {
             const chartData = (prescriptionHistory || []).slice(0, 10).reverse();
-            if (chartData.length === 0) return <div className="w-100 h-100 d-flex align-items-center justify-content-center text-muted">No vitals data available to trend</div>;
+            if (chartData.length === 0) return <div className="w-100 h-100 d-flex align-items-center justify-content-center text-muted">No data available to trend</div>;
 
-            const categories = chartData.map(record => dayjs(record.created_at).format("DD MMM"));
-            const sysData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.high_bp || 0));
-            const diaData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.low_bp || 0));
-            const pulseData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.pulse || 0));
+            const categories = chartData.map(record => dayjs(record.created_at || record.date).format("DD MMM"));
+            let series = [];
+            let yAxisMax = 140;
+
+            if (activeTrendTab === "vitals") {
+              const sysData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.high_bp || 0));
+              const diaData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.low_bp || 0));
+              const pulseData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.pulse || 0));
+              yAxisMax = 140;
+              series = [
+                { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
+                { name: 'Diastolic', data: diaData, color: '#06b6d4', lineWidth: 2, marker: { fillColor: '#06b6d4', lineWidth: 2, lineColor: '#fff' } },
+                { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } }
+              ];
+            } 
+            else if (activeTrendTab === "cbc") {
+              const hbData = chartData.map(record => {
+                const invs = record?.prescription?.investigations || [];
+                const found = invs.find(i => /hemoglobin|hb/i.test(i.parameter));
+                return found ? parseFloat(found.result) : null;
+              });
+              const wbcData = chartData.map(record => {
+                const invs = record?.prescription?.investigations || [];
+                const found = invs.find(i => /wbc|white blood/i.test(i.parameter));
+                return found ? parseFloat(found.result) : null;
+              });
+              yAxisMax = 140;
+              series = [
+                { name: 'Hemoglobin (g/dl)', data: hbData, color: '#8b5cf6', lineWidth: 2, marker: { fillColor: '#8b5cf6', lineWidth: 2, lineColor: '#fff' } },
+                { name: 'WBC (X10^9/l)', data: wbcData, color: '#f59e0b', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#f59e0b', lineWidth: 2, lineColor: '#fff' } }
+              ];
+            }
+            else if (activeTrendTab === "sugar") {
+              const fastingData = chartData.map(record => {
+                const invs = record?.prescription?.investigations || [];
+                const found = invs.find(i => /fasting|fbs/i.test(i.parameter));
+                return found ? parseFloat(found.result) : null;
+              });
+              const ppData = chartData.map(record => {
+                const invs = record?.prescription?.investigations || [];
+                const found = invs.find(i => /postprandial|pp/i.test(i.parameter));
+                return found ? parseFloat(found.result) : null;
+              });
+              yAxisMax = 200; // Sugar can be higher
+              series = [
+                { 
+                  name: 'Fasting', 
+                  data: fastingData, 
+                  color: '#10b981', 
+                  type: 'areaspline',
+                  fillColor: {
+                    linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
+                    stops: [
+                        [0, 'rgba(16, 185, 129, 0.3)'],
+                        [1, 'rgba(16, 185, 129, 0)']
+                    ]
+                  },
+                  lineWidth: 2, 
+                  marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' } 
+                },
+                { 
+                  name: 'Postprandial', 
+                  data: ppData, 
+                  color: '#10b981', 
+                  lineWidth: 2, 
+                  dashStyle: 'ShortDash', 
+                  marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' } 
+                }
+              ];
+            }
 
             const options = {
               chart: { type: 'spline', height: 250, style: { fontFamily: 'inherit' } },
@@ -1074,7 +1313,7 @@ function PatientDetails({
               yAxis: { 
                 title: { text: '' }, 
                 min: 0, 
-                max: 140, 
+                max: yAxisMax, 
                 tickInterval: 20,
                 gridLineColor: '#f1f5f9',
                 labels: { style: { color: '#94a3b8' } }
@@ -1083,13 +1322,10 @@ function PatientDetails({
               credits: { enabled: false },
               tooltip: { shared: true, crosshairs: true },
               plotOptions: {
-                spline: { marker: { radius: 5, symbol: 'circle' } }
+                spline: { marker: { radius: 5, symbol: 'circle' }, connectNulls: true },
+                areaspline: { marker: { radius: 5, symbol: 'circle' }, connectNulls: true }
               },
-              series: [
-                { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
-                { name: 'Diastolic', data: diaData, color: '#06b6d4', lineWidth: 2, marker: { fillColor: '#06b6d4', lineWidth: 2, lineColor: '#fff' } },
-                { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } }
-              ]
+              series: series
             };
 
             return <HighchartsReact highcharts={Highcharts} options={options} />;
@@ -1224,13 +1460,40 @@ function PatientDetails({
           isClinicBooking={details?.is_clinic_booking}
         />
       )}
+      {consentModalVisible && (
+        <CreateConsentModal
+          open={consentModalVisible}
+          onClose={() => setConsentModalVisible(false)}
+          patientId={details?.patient}
+        />
+      )}
+      {historyDrawerVisible && (
+        <ConsentHistoryDrawer
+          open={historyDrawerVisible}
+          onClose={() => setHistoryDrawerVisible(false)}
+          patientId={details?.patient}
+        />
+      )}
+
+      <Modal
+        open={showPrescriptionHistory}
+        onCancel={() => setShowPrescriptionHistory(false)}
+        footer={null}
+        width={900}
+        closable={false}
+        bodyStyle={{ padding: 0, borderRadius: "12px", overflow: "hidden" }}
+        destroyOnClose
+      >
+        <PrescriptionHistory
+          history={prescriptionHistory}
+          patient={details}
+          setTemplateModal={setTemplateModal}
+          setTemplateDetails={setTemplateDetails}
+          onClose={() => setShowPrescriptionHistory(false)}
+        />
+      </Modal>
     </div>
   );
 }
 
 export default PatientDetails;
-
-
-
-
-

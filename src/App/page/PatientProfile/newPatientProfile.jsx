@@ -25,6 +25,12 @@ import { useAuth } from "../../../context/auth-context";
 import DoctorOnly from "../DoctorOnly";
 
 function PatientProfile() {
+  
+  console.log("DEBUG PatientProfile components:", {
+    Badge, Button, DatePicker, Segmented, Space, Input,
+    PatientSkeleton, PatientList, PatientDetails, DoctorOnly
+  });
+
   const authData = useAuth();
   const currUserData = authData?.currUser;
 
