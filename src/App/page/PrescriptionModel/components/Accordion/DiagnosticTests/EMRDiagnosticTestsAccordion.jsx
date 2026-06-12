@@ -66,6 +66,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   selectedGroups,
   onGroupsChange,
   groupOptions,
+  onSearchFocus,
   testType,
   onTestTypeChange,
   testTypeOptions,
@@ -339,13 +340,16 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               if (onSearchChange) onSearchChange(e.target.value);
               setShowSuggestions(true);
             }}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search for test"
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && (
             <div className="diagnostic-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -410,6 +414,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   onClearAll: PropTypes.func,
   onRemoveTest: PropTypes.func,
   emrSuggestions: PropTypes.array,
+  onSearchFocus: PropTypes.func,
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {

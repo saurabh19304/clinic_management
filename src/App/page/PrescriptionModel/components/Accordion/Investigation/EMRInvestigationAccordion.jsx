@@ -40,6 +40,7 @@ const EMRInvestigationAccordion = forwardRef(({
   onAddPastColumn,
   onRemovePastColumn,
   emrSuggestions,
+  onSearchFocus,
 }, ref) => {
 
   const headerActions = isOpen ? (
@@ -268,6 +269,7 @@ const EMRInvestigationAccordion = forwardRef(({
             defaultOpen={false}
             onSelect={onSearchSelect}
             onChange={onSearchChange}
+            onFocus={onSearchFocus}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
           >
             <Input
@@ -310,6 +312,7 @@ EMRInvestigationAccordion.propTypes = {
   onAddPastColumn: PropTypes.func,    // () => void
   onRemovePastColumn: PropTypes.func, // (colId) => void
   emrSuggestions: PropTypes.array,
+  onSearchFocus: PropTypes.func,
 };
 
 EMRInvestigationAccordion.defaultProps = {

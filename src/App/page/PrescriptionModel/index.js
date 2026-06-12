@@ -1,4 +1,4 @@
-import {
+﻿import {
   CloseCircleFilled,
   CloseOutlined,
   DeleteOutlined,
@@ -2315,6 +2315,14 @@ useEffect(() => {
   const [instructionSearchLoading, setInstructionSearchLoading] = useState(false);
   const [instructionSearchTimeout, setInstructionSearchTimeout] = useState(null);
 
+  // Focus-triggered defaults loading state (show on focus UX)
+  const [complaintsDefaultsLoaded, setComplaintsDefaultsLoaded] = useState(false);
+  const [findingsDefaultsLoaded, setFindingsDefaultsLoaded] = useState(false);
+  const [diagnosisDefaultsLoaded, setDiagnosisDefaultsLoaded] = useState(false);
+  const [diagnosticTestsDefaultsLoaded, setDiagnosticTestsDefaultsLoaded] = useState(false);
+  const [adviceDefaultsLoaded, setAdviceDefaultsLoaded] = useState(false);
+  const [instructionDefaultsLoaded, setInstructionDefaultsLoaded] = useState(false);
+
   const [symptomSeverityModalData, setSymptomSeverityModalData] = useState({
     open: false,
     symptom: null,
@@ -4112,7 +4120,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [diagnosticSearchField, labTest, saveDiagnosticToBackend]);
 
   const handleDiagnosticSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.trim().length < 2) {
+    if (!searchText || searchText.trim().length < 1) {
       setDiagnosticSearchOptions([]);
       return;
     }
@@ -4156,10 +4164,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     if (diagnosticSearchTimeout) {
       clearTimeout(diagnosticSearchTimeout);
     }
-    if (value && value.trim().length >= 2) {
+    if (value && value.trim().length >= 1) {
       const newTimeout = setTimeout(() => {
         handleDiagnosticSearch(value);
-      }, 500);
+      }, 150);
 
       setDiagnosticSearchTimeout(newTimeout);
     } else {
@@ -4219,8 +4227,123 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     fetchRecentInstructions();
   }, [dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedBranch]);
 
+  // ─────────────────────────────────────────────────────────────────────────────
+  // FOCUS-TRIGGERED DEFAULTS — load pre-ranked suggestions on field focus
+  // Each handler is called onFocus; results are cached after the first load.
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  const loadComplaintsOnFocus = useCallback(async () => {
+    if (complaintsDefaultsLoaded || symptomFieldValue) return;
+    try {
+      const res = await axios.get(`/apiV1/complaints/${selectedDoctor}/defaults`);
+      const items = res?.data?.defaults || [];
+      const opts = items.map(item => ({
+        value: item.label,
+        label: item.label,
+        data: item,
+      }));
+      setSymptomOptions(opts);
+      setComplaintsDefaultsLoaded(true);
+    } catch (_) {}
+  }, [selectedDoctor, complaintsDefaultsLoaded, symptomFieldValue]);
+
+  const loadFindingsOnFocus = useCallback(async () => {
+    if (findingsDefaultsLoaded || findingsSearchField) return;
+    try {
+      const res = await axios.get(`/apiV1/findings/${selectedDoctor}/defaults`);
+      const items = res?.data?.defaults || [];
+      const opts = items.map(item => ({
+        value: item.label,
+        label: item.label,
+        data: item,
+      }));
+      setFindingsSearchOptions(opts);
+      setFindingsDefaultsLoaded(true);
+    } catch (_) {}
+  }, [selectedDoctor, findingsDefaultsLoaded, findingsSearchField]);
+
+  const loadDiagnosisOnFocus = useCallback(async () => {
+    if (diagnosisDefaultsLoaded || diagnosisField) return;
+    try {
+      const res = await axios.get(`/apiV1/diagnosis/${selectedDoctor}/defaults`);
+      const items = res?.data?.data?.default_diagnoses || [];
+      const opts = items.map(item => ({
+        value: item.label,
+        label: item.label,
+        data: item,
+      }));
+      setDiagnosisOptions(opts);
+      setDiagnosisDefaultsLoaded(true);
+    } catch (_) {}
+  }, [selectedDoctor, diagnosisDefaultsLoaded, diagnosisField]);
+
+  const loadDiagnosticTestsOnFocus = useCallback(async () => {
+    if (diagnosticTestsDefaultsLoaded || diagnosticSearchField) return;
+    try {
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      const res = await axios.get(`/apiV1/diagnostic-tests/${selectedDoctor}/catalog/`, {
+        params: { branch: branchId, limit: 20 },
+      });
+      const items = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+      const existingNames = new Set((labTest || []).map(t => t?.name?.toLowerCase()));
+      const opts = items
+        .filter(t => t && !existingNames.has(t.name?.toLowerCase()))
+        .map(t => ({ value: t.name, label: t.name, data: t }));
+      setDiagnosticSearchOptions(opts);
+      setDiagnosticTestsDefaultsLoaded(true);
+    } catch (_) {}
+  }, [selectedDoctor, diagnosticTestsDefaultsLoaded, diagnosticSearchField, labTest, dataValue?.dataState?.selectedBranch]);
+
+  const loadAdviceOnFocus = useCallback(async () => {
+    if (adviceDefaultsLoaded || adviceSearchField) return;
+    try {
+      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
+        params: { type: 'advice' },
+      });
+      const items = res?.data?.results || [];
+      const existingAdvice = new Set((advice || []).map(a => a.toLowerCase()));
+      const opts = items
+        .filter(item => item.text && !existingAdvice.has(item.text.toLowerCase()))
+        .map(item => ({ value: item.text, label: item.text, data: item }));
+      setAdviceSearchOptions(opts);
+      setAdviceDefaultsLoaded(true);
+    } catch (_) {}
+  }, [selectedDoctor, adviceDefaultsLoaded, adviceSearchField, advice, dataValue?.dataState?.selectedDoctor]);
+
+  const loadInstructionOnFocus = useCallback(async () => {
+    if (instructionDefaultsLoaded || instructionSearchField) return;
+    try {
+      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
+        params: { type: 'instruction' },
+      });
+      const items = res?.data?.results || [];
+      const existingInstructions = new Set((instruction || []).map(i => i.toLowerCase()));
+      const opts = items
+        .filter(item => item.text && !existingInstructions.has(item.text.toLowerCase()))
+        .map(item => ({ value: item.text, label: item.text, data: item }));
+      setInstructionSearchOptions(opts);
+      setInstructionDefaultsLoaded(true);
+    } catch (_) {}
+  }, [selectedDoctor, instructionDefaultsLoaded, instructionSearchField, instruction, dataValue?.dataState?.selectedDoctor]);
+
+  const loadInvestigationsOnFocus = useCallback(async () => {
+    if (investigationSearchInput) return;
+    try {
+      const res = await axios.get(`/apiV1/investigations/${selectedDoctor}/most-used/`);
+      const items = res?.data?.most_used || [];
+      const opts = items.map(item => ({
+        value: item.label || item.name,
+        label: item.label || item.name,
+        data: item,
+      }));
+      setInvestigationOptions(opts);
+    } catch (_) {}
+  }, [selectedDoctor, investigationSearchInput]);
+
   const handleAdviceSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.trim().length < 2) {
+    if (!searchText || searchText.trim().length < 1) {
       setAdviceSearchOptions([]);
       return;
     }
@@ -4266,7 +4389,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [advice, dataValue?.dataState?.selectedBranch]);
 
   const handleInstructionSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.trim().length < 2) {
+    if (!searchText || searchText.trim().length < 1) {
       setInstructionSearchOptions([]);
       return;
     }
@@ -4389,10 +4512,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       clearTimeout(adviceSearchTimeout);
     }
 
-    if (value && value.trim().length >= 2) {
+    if (value && value.trim().length >= 1) {
       const newTimeout = setTimeout(() => {
         handleAdviceSearch(value);
-      }, 500);
+      }, 150);
 
       setAdviceSearchTimeout(newTimeout);
     } else {
@@ -4407,10 +4530,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       clearTimeout(instructionSearchTimeout);
     }
 
-    if (value && value.trim().length >= 2) {
+    if (value && value.trim().length >= 1) {
       const newTimeout = setTimeout(() => {
         handleInstructionSearch(value);
-      }, 500);
+      }, 150);
 
       setInstructionSearchTimeout(newTimeout);
     } else {
@@ -5395,7 +5518,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   // Dedicated findings search - limit 10, alphabetical, single text search
   const handleFindingsSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.length < 2) {
+    if (!searchText || searchText.length < 1) {
       setFindingsSearchOptions([]);
       return;
     }
@@ -5493,7 +5616,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   // Complaint search - intelligent first, legacy fallback second
   const handleSymptomSearch = useCallback((searchText) => {
-    if (!searchText || searchText.length < 2) {
+    if (!searchText || searchText.length < 1) {
       setSymptomOptions([]);
       return;
     }
@@ -5994,7 +6117,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   // Dedicated diagnosis search - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback(async (params = {}) => {
     const searchText = params.search || diagnosisField;
-    if (!searchText || searchText.length < 2) {
+    if (!searchText || searchText.length < 1) {
       setDiagnosisOptions([]);
       return;
     }
@@ -9447,6 +9570,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         }}
                         searchValue={symptomFieldValue}
                         onSearchChange={setSymptomFieldValue}
+                        onSearchFocus={loadComplaintsOnFocus}
                         onSearchSubmit={(value) => handleAddSymptom("Symptom", value)}
                         searchOptions={_symptomOptions}
                         onSearchSelect={onSymptomSelect}
@@ -9508,6 +9632,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         }}
                         searchValue={findingsSearchField}
                         onSearchChange={setFindingsSearchField}
+                        onSearchFocus={loadFindingsOnFocus}
                         onSearchSubmit={saveNewFinding}
                         searchOptions={_findingsSearchOptions}
                         searchLoading={_findingsSearchLoading}
@@ -9576,6 +9701,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         }}
                         searchValue={diagnosisField}
                         onSearchChange={setDiagnosisField}
+                        onSearchFocus={loadDiagnosisOnFocus}
                         onSearchSubmit={(value) => handleAddSymptom("Diagnosis", value)}
                         searchOptions={diagnosisOptions}
                         searchLoading={diagnosisLoading}
@@ -10520,6 +10646,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
                         searchValue={diagnosticSearchField}
                         onSearchChange={handleDiagnosticSearchChange}
+                        onSearchFocus={loadDiagnosticTestsOnFocus}
                         searchOptions={diagnosticSearchOptions}
                         onSearchSelect={(value, option) => {
                           const isDuplicate = labTest.some(

@@ -29,6 +29,7 @@ const EMRFindingsAccordion = forwardRef(({
   searchOptions,
   searchLoading = false,
   selectedGroup,
+  onSearchFocus,
   onGroupChange,
   groupOptions,
   selectedFindings,
@@ -322,14 +323,17 @@ const EMRFindingsAccordion = forwardRef(({
               onSearchChange(e.target.value);
               setShowSuggestions(true);
             }}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search Findings or enter new one"
             prefix={searchLoading ? <LoadingOutlined style={{ color: '#01549A' }} spin /> : <SearchOutlined style={{ color: '#9ca3af' }} />}
             disabled={searchLoading}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && (
             <div className="findings-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -375,6 +379,7 @@ EMRFindingsAccordion.propTypes = {
   onClearAll: PropTypes.func,
   onEditItem: PropTypes.func,
   emrSuggestions: PropTypes.array,
+  onSearchFocus: PropTypes.func,
 };
 
 EMRFindingsAccordion.defaultProps = {

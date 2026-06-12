@@ -39,6 +39,7 @@ const EMRComplaintsAccordion = forwardRef(({
   onClearAll,
   onEditItem,
   emrSuggestions,
+  onSearchFocus,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -320,13 +321,16 @@ const EMRComplaintsAccordion = forwardRef(({
               onSearchChange(e.target.value);
               setShowSuggestions(true);
             }}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search Complaints or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && (
             <div className="complaints-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -371,6 +375,7 @@ EMRComplaintsAccordion.propTypes = {
   onClearAll: PropTypes.func,
   onEditItem: PropTypes.func,
   emrSuggestions: PropTypes.array,
+  onSearchFocus: PropTypes.func,
 };
 
 EMRComplaintsAccordion.defaultProps = {

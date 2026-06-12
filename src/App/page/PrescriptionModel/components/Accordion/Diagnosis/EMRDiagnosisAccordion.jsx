@@ -29,6 +29,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   onSearchSelect,
   onPastDiagnosis,
   onCreateGroup,
+  onSearchFocus,
   createGroupButtonRef,
   selectedGroup,
   onGroupChange,
@@ -340,13 +341,16 @@ const EMRDiagnosisAccordion = forwardRef(({
               onSearchChange(e.target.value);
               setShowSuggestions(true);
             }}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search Diagnosis or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && (
             <div className="diagnosis-search-suggestions">
               {searchOptions.map((option, index) => (
                 <div
@@ -382,6 +386,7 @@ EMRDiagnosisAccordion.propTypes = {
   onSearchSelect: PropTypes.func,
   onPastDiagnosis: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  onSearchFocus: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
