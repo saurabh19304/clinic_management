@@ -26,8 +26,8 @@ export type EMRSection =
   | 'followup'
   | 'summary';
 
-// Section metadata
-const SECTIONS: { id: EMRSection; label: string; order: number }[] = [
+// Section metadata — single source of truth for all section ordering
+export const SECTIONS: { id: EMRSection; label: string; order: number }[] = [
   { id: 'medicalHistory', label: 'Medical History', order: 1 },
   { id: 'vitalSigns', label: 'Vital Signs', order: 2 },
   { id: 'complaints', label: 'Complaints', order: 3 },
@@ -40,6 +40,9 @@ const SECTIONS: { id: EMRSection; label: string; order: number }[] = [
   { id: 'followup', label: 'Follow-up', order: 10 },
   { id: 'summary', label: 'Summary', order: 11 },
 ];
+
+/** Ordered array of section IDs — derived from SECTIONS, imported by hooks.ts to avoid duplication. */
+export const SECTION_ORDER: EMRSection[] = SECTIONS.map((s) => s.id);
 
 export interface EMRContainerProps {
   appointmentId: string;
@@ -81,11 +84,13 @@ export const EMRContainer: React.FC<EMRContainerProps> = ({
     }
   }, []);
 
-  // Handle section close (user clicked X)
-  const handleSectionClose = useCallback((section: EMRSection) => {
-    // Mark as completed and move to next
-    handleSectionComplete(section);
-  }, [handleSectionComplete]);
+  // Handle section close (user clicked X) — collapse only, do NOT mark as completed
+  const handleSectionClose = useCallback((_section: EMRSection) => {
+    // Clicking X on a section should just deactivate it, not mark it complete.
+    // Setting activeSection to a non-existent value would hide all; instead we
+    // navigate to the first section so the user stays in context.
+    setActiveSection('medicalHistory');
+  }, []);
 
   // Navigate to specific section
   const navigateToSection = useCallback((section: EMRSection) => {

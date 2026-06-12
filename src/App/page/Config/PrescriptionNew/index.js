@@ -740,7 +740,6 @@ function Prescription() {
                     footerHeight={settings?.footerHeight}
                     useFooterHeight={settings?.useFooterHeight}
                     watermarkIntensity={settings?.watermarkIntensity}
-                    useCustomWatermark={settings?.useCustomWatermark}
                   />
                 </div>
               </div>

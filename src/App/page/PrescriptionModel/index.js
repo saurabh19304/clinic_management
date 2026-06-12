@@ -101,6 +101,7 @@ import calculateAge from "../../utils/calculateAge";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
+import EMRSuggestionChips from "./components/Accordion/EMRSuggestionChips";
 import {
   fetchMedicineGroups as fetchMedicineGroupsApi,
   createMedicineGroup as createMedicineGroupApi,
@@ -210,6 +211,7 @@ import { generateId } from "../../component/ReportReader";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
 import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
+import fetchEMRSuggestions from "../../services/emrSuggestionsService";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -1474,16 +1476,18 @@ function PrescriptionModel() {
     try {
       const defaultsData = await getDiagnosisDefaults(selectedDoctor);
       
-      if (defaultsData && defaultsData.success && defaultsData.data) {
-        const diagnosisNames = defaultsData.data.default_diagnoses.map(d => d.label || d.name || d.value || d);
-        setDiagnosisOptions(diagnosisNames);
+      const fetchedData = defaultsData?.data?.default_diagnoses || defaultsData?.defaults || [];
+
+      if (fetchedData && fetchedData.length > 0) {
+        // We now pass the objects directly so the UI can use the 'category' field for grouping.
+        setDiagnosisOptions(fetchedData);
       }
 
       setDiagnosisConfig({
-        defaults: defaultsData?.data
+        defaults: fetchedData
       });
 
-      return defaultsData?.data;
+      return fetchedData;
     } catch (error) {
       console.warn("Diagnosis defaults not found, using fallback:", error);
       setDiagnosisConfig(null);
@@ -1948,6 +1952,7 @@ function PrescriptionModel() {
     if (isComplaintsOpen && selectedDoctor && !loadedOnceRef.current['complaints']) {
       fetchComplaintsConfig().then(() => {
         fetchComplaintMlSuggestions();
+        fetchSectionSuggestions('complaints');
         loadedOnceRef.current['complaints'] = true;
       });
     }
@@ -1961,6 +1966,7 @@ function PrescriptionModel() {
       fetchFindingGroups();
       fetchFindingsMlSuggestions();
       fetchFindingsGuidance();
+      fetchSectionSuggestions('findings');
     }
   }, [isFindingsOpen, selectedDoctor, fetchFindingsMlSuggestions, fetchFindingsGuidance]);
 
@@ -1971,6 +1977,7 @@ function PrescriptionModel() {
       fetchDiagnosisDefaults();
       fetchDiagnosisGroups();
       fetchDiagnosisMlSuggestions();
+      fetchSectionSuggestions('diagnosis');
     }
   }, [isDiagnosisOpen, selectedDoctor, fetchDiagnosisDefaults, fetchDiagnosisGroups, fetchDiagnosisMlSuggestions]);
   const isInvestigationOpen = openSubSections.has('investigations');
@@ -1979,6 +1986,7 @@ useEffect(() => {
     loadedOnceRef.current['investigations'] = true;
     fetchInvestigationsConfiguration();
     fetchInvestigationGroups();
+    fetchSectionSuggestions('investigations');
   }
 }, [isInvestigationOpen, selectedDoctor]);
 
@@ -1987,6 +1995,7 @@ useEffect(() => {
   if (isAdviceOpen && selectedDoctor && !loadedOnceRef.current['advice']) {
     loadedOnceRef.current['advice'] = true;
     fetchAdviceGroups();
+    fetchSectionSuggestions('advice');
   }
 }, [isAdviceOpen, selectedDoctor]);
 
@@ -1995,6 +2004,7 @@ useEffect(() => {
     if (isFollowUpOpen && selectedDoctor && !loadedOnceRef.current['followup']) {
       loadedOnceRef.current['followup'] = true;
       fetchFollowUpConfiguration();
+      fetchSectionSuggestions('followup');
     }
   }, [isFollowUpOpen, selectedDoctor, fetchFollowUpConfiguration]);
 
@@ -2007,6 +2017,7 @@ useEffect(() => {
       fetchMedicineInstructions();
       fetchMedicineColumnConfig();
       fetchMedicineGroups();
+      fetchSectionSuggestions('medicines');
     }
   }, [openSubSections, selectedDoctor, fetchMedicineGroups, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
 
@@ -2067,6 +2078,7 @@ useEffect(() => {
     if (isDiagnosticTestsOpen && selectedDoctor && !loadedOnceRef.current['diagnostic-tests']) {
       loadedOnceRef.current['diagnostic-tests'] = true;
       fetchDiagnosticTestsCatalog();
+      fetchSectionSuggestions('diagnostic-tests');
     }
   }, [openSubSections, selectedDoctor, fetchDiagnosticTestsCatalog]);
 
@@ -2435,6 +2447,20 @@ useEffect(() => {
   const [_diagnosisConfig, setDiagnosisConfig] = useState(null);
   const [_diagnosisConfigLoading, setDiagnosisConfigLoading] = useState(false);
   const [diagnosisMlSuggestions, setDiagnosisMlSuggestions] = useState([]);
+
+  // EMR Suggestions API — cached per-section suggestions
+  const [emrSuggestions, setEmrSuggestions] = useState({});
+  const fetchSectionSuggestions = useCallback(async (section) => {
+    if (!selectedDoctor) return;
+    if (emrSuggestions[section]) return; // already cached this session
+    try {
+      const data = await fetchEMRSuggestions(section, selectedDoctor);
+      setEmrSuggestions(prev => ({ ...prev, [section]: data }));
+    } catch (err) {
+      console.warn('[EMR Suggestions] fetch failed for', section, err);
+    }
+  }, [selectedDoctor, emrSuggestions]);
+
   const [medicineTypeOptions, setMedicineTypeOptions] = useState([]);
   const [durationTypes, setDurationTypes] = useState([]);
   const [defaultDuration, setDefaultDuration] = useState("days");
@@ -9435,6 +9461,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             return { ...s, symptomes: newValue, label: newValue, name: newValue };
                           }));
                         }}
+                        emrSuggestions={emrSuggestions['complaints'] || []}
                       />
                     )}
                     {getEmrSetting('findings', 'show') && (
@@ -9478,6 +9505,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           updatedFindings[index] = newValue;
                           setFindings(updatedFindings);
                         }}
+                        emrSuggestions={emrSuggestions['findings'] || []}
                       />
                     )}
                     {getEmrSetting('diagnosis', 'show') && (
@@ -9544,6 +9572,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             return { ...d, diagnosis: newValue, label: newValue, name: newValue };
                           }));
                         }}
+                        emrSuggestions={emrSuggestions['diagnosis'] || []}
                       />
                     )}
 
@@ -9969,6 +9998,26 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           )}
                           {openSubSections.has('medicine-list') && (
                             <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
+                              {/* EMR API Suggestions */}
+                              {emrSuggestions['medicines']?.length > 0 && (
+                                <EMRSuggestionChips
+                                  suggestions={emrSuggestions['medicines']}
+                                  onSelect={(suggestion) => {
+                                    const mockDrug = { 
+                                      data: { 
+                                        id: suggestion.id, 
+                                        name: suggestion.label, 
+                                        brand_name: suggestion.label,
+                                        drug_form: suggestion.metadata?.drug_form || "",
+                                        composition_name: suggestion.metadata?.composition_name || ""
+                                      } 
+                                    };
+                                    onMedicineSelect(suggestion.label, mockDrug);
+                                  }}
+                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
+                                  sectionLabel="Suggestions"
+                                />
+                              )}
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
                                 <AutoComplete
                                   ref={medicineSearchRef}
@@ -10105,6 +10154,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         renderInvestigationRows={renderInvestigationRows}
                         removeInvestigation={removeInvestigation}
                         onOpenGroupModal={() => { }}
+                        emrSuggestions={emrSuggestions['investigations'] || []}
                       />
                     </div>
 
@@ -10270,6 +10320,93 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               </div>
                             </div>
                           </div>
+
+                          {/* EMR Suggestions for Follow-up */}
+                          {emrSuggestions['followup']?.length > 0 && (
+                            <div className="mt-4">
+                              <p className="follow-up-options-label mb-2">
+                                <InfoCircleOutlined /> Suggested Follow Up
+                              </p>
+                              <div className="date-filters d-flex flex-wrap align-items-between">
+                                {emrSuggestions['followup'].map((suggestion) => {
+                                  const days = suggestion.metadata?.days;
+                                  let isDisabledOption = false;
+                                  let disabledReason = "";
+
+                                  if (days !== undefined && days !== null) {
+                                    const futureDate = dayjs().add(days, 'day');
+                                    const dayName = futureDate.format('dddd');
+
+                                    if (futureDate.day() === 0) {
+                                      isDisabledOption = true;
+                                      disabledReason = "Clinic is closed on Sundays";
+                                    } else {
+                                      const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                      if (dayTiming && dayTiming.is_open === false) {
+                                        isDisabledOption = true;
+                                        disabledReason = `Clinic is closed on ${dayName}s`;
+                                      }
+                                    }
+                                  }
+
+                                  const isSelected = days !== undefined && days !== null 
+                                    ? selectedFollowUp === days 
+                                    : followupNote === suggestion.label;
+
+                                  return (
+                                    <div
+                                      className={
+                                        isSelected
+                                          ? "date-filters__button-selected"
+                                          : "date-filters__button bg-white"
+                                      }
+                                      key={suggestion.id}
+                                      onClick={() => {
+                                        if (!isDisabledOption) {
+                                          if (days !== undefined && days !== null) {
+                                            handleSelectFollowUp(days);
+                                          } else {
+                                            // For SOS or other string-based suggestions
+                                            setSelectedFollowUp(null);
+                                            setFollowupNote(suggestion.label);
+                                          }
+                                        }
+                                      }}
+                                      style={{
+                                        opacity: isDisabledOption ? 0.5 : 1,
+                                        cursor: isDisabledOption ? 'not-allowed' : 'pointer',
+                                        pointerEvents: isDisabledOption ? 'none' : 'auto',
+                                        position: 'relative'
+                                      }}
+                                      title={isDisabledOption ? disabledReason : ""}
+                                    >
+                                      <div
+                                        className="date-filters__button__content d-flex align-items-center"
+                                        style={{
+                                          cursor: isDisabledOption ? 'not-allowed' : 'pointer',
+                                          textDecoration: isDisabledOption ? 'line-through' : 'none'
+                                        }}
+                                      >
+                                        <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                                          {suggestion.label}
+                                          {suggestion.sublabel && (
+                                            <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
+                                              {suggestion.sublabel}
+                                            </span>
+                                          )}
+                                        </span>
+                                        {isDisabledOption && (
+                                          <Tooltip title={disabledReason}>
+                                            <i className="ml-2 fas fa-ban" style={{ color: '#ff4d4f' }}></i>
+                                          </Tooltip>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                           <div className="mt-2">
                             <TextArea
                               onChange={(e) => {
@@ -10330,6 +10467,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               })
                               .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                           }}
+                          emrSuggestions={emrSuggestions['advice'] || []}
                         />
                       )}
                     </div>
@@ -10426,6 +10564,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
                           ));
                         }}
+                        emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
                       />
                     </div>
 

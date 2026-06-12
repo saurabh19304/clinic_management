@@ -1,5 +1,6 @@
 // Findings Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import complaintsService from '../../../services/complaints';
 import {
   fetchFindingsContextualSuggestions,
@@ -218,7 +219,7 @@ export const useFindingsAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(async (dataToSave: FindingsData) => {
+  const debouncedSave = useDebouncedCallback(async (dataToSave: FindingsData) => {
     if (!doctorId || !appointmentId) return;
     setIsSaving(true);
     setSaveError(null);
@@ -244,13 +245,3 @@ export const useFindingsAutoSave = (
   return { lastSaved, isSaving, saveError };
 };
 
-function useDebounce<T extends (...args: any[]) => any>(callback: T, delay: number) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  return useCallback(
-    (...args: Parameters<T>) => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => callback(...args), delay);
-    },
-    [callback, delay]
-  );
-}

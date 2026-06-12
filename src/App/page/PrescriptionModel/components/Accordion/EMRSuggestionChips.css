@@ -1,0 +1,134 @@
+/* ===================================================================
+ * EMR Suggestion Chips — Shared Styles
+ * Used across all EMR accordion sections to render API suggestions
+ * =================================================================== */
+
+/* Container for an entire suggestion group */
+.emr-suggestions-group {
+  margin-bottom: 12px;
+}
+
+/* Category header label (e.g. "⭐ Most Used", "All Options") */
+.emr-suggestions-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+
+/* Row of chips within a group */
+.emr-suggestions-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Individual suggestion chip button */
+.emr-suggestion-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  gap: 6px;
+  height: 38px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.emr-suggestion-chip:hover {
+  border-color: #01549A;
+  color: #01549A;
+  background: #ffffff;
+}
+
+.emr-suggestion-chip:active {
+  transform: scale(0.97);
+}
+
+/* Already-selected suggestion chip */
+.emr-suggestion-chip.is-selected {
+  background: #e7f2ff;
+  border: 1px solid #c3d4ea;
+  color: #01549a;
+}
+
+.emr-suggestion-chip.is-selected:hover {
+  border-color: #01549A;
+}
+
+/* Sublabel (secondary text: ICD-10 codes, composition, units, etc.) */
+.emr-suggestion-sublabel {
+  font-size: 11px;
+  color: #9ca3af;
+  font-weight: 400;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+.emr-suggestion-chip:hover .emr-suggestion-sublabel {
+  color: #6b7280;
+}
+
+/* Container for the full suggestions section */
+.emr-suggestions-container {
+  margin-bottom: 16px;
+  padding: 0;
+}
+
+/* Section label above suggestions */
+.emr-suggestions-section-label {
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Loading state */
+.emr-suggestions-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.emr-suggestions-loading .dot-pulse {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9ca3af;
+  animation: dotPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1.1); }
+}

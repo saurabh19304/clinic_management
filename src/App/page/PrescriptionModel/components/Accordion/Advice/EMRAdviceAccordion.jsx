@@ -11,6 +11,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 import "./EMRAdviceAccordion.css";
 
 const EMRAdviceAccordion = forwardRef(({
@@ -30,6 +31,7 @@ const EMRAdviceAccordion = forwardRef(({
   onGroupChange,
   groupOptions,
   onClearAll,
+  emrSuggestions,
 }, ref) => {
   const headerActions = (
     <>
@@ -120,6 +122,15 @@ const EMRAdviceAccordion = forwardRef(({
         </div>
 
         <div className="advice-options-list">
+          {/* EMR API Suggestions */}
+          {emrSuggestions?.length > 0 && (
+            <EMRSuggestionChips
+              suggestions={emrSuggestions}
+              onSelect={(suggestion) => onAdviceSelect(suggestion.label)}
+              selectedItems={selectedAdvice}
+              sectionLabel="Suggestions"
+            />
+          )}
           {adviceOptions?.map((option, index) => {
             const isSelected = selectedAdvice?.includes(option);
             return (
@@ -170,6 +181,7 @@ EMRAdviceAccordion.propTypes = {
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onClearAll: PropTypes.func,
+  emrSuggestions: PropTypes.array,
 };
 
 EMRAdviceAccordion.defaultProps = {
@@ -182,6 +194,7 @@ EMRAdviceAccordion.defaultProps = {
     "Have only homemade food",
     "Avoid heavy, oily and spicy food",
   ],
+  emrSuggestions: [],
 };
 
 export default EMRAdviceAccordion;

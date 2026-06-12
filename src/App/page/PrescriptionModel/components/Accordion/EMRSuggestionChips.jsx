@@ -1,0 +1,106 @@
+import React, { useMemo } from "react";
+import PropTypes from "prop-types";
+import {
+  SUGGESTION_CATEGORY_LABELS,
+  groupSuggestionsByCategory,
+} from "../../../../services/emrSuggestionsService";
+import "./EMRSuggestionChips.css";
+
+/**
+ * Reusable component that renders EMR suggestion chips grouped by category.
+ *
+ * @param {Array}    suggestions       - Array of suggestion objects from the API
+ * @param {Function} onSelect          - Called with (suggestion) when a chip is clicked
+ * @param {Array}    selectedItems     - Array of currently selected item labels/ids to mark as selected
+ * @param {string}   [sectionLabel]    - Optional label for the section (e.g. "Suggestions")
+ * @param {number}   [maxPerGroup=15]  - Max chips to show per category group
+ */
+const EMRSuggestionChips = ({
+  suggestions,
+  onSelect,
+  selectedItems,
+  sectionLabel,
+  maxPerGroup,
+}) => {
+  // Removed grouping logic, using flat array as returned by API
+  const items = suggestions || [];
+
+  // Build a set of selected identifiers for fast lookup
+  const selectedSet = useMemo(() => {
+    if (!selectedItems || selectedItems.length === 0) return new Set();
+    return new Set(
+      selectedItems.map((item) => {
+        if (typeof item === "string") return item.toLowerCase();
+        const label =
+          item?.symptomes || item?.label || item?.name || item?.value || "";
+        return label.toLowerCase();
+      })
+    );
+  }, [selectedItems]);
+
+  if (!items || items.length === 0) return null;
+
+  return (
+    <div className="emr-suggestions-container">
+      {sectionLabel && (
+        <div className="emr-suggestions-section-label">
+          {sectionLabel}
+        </div>
+      )}
+      <div className="emr-suggestions-group">
+        <div className="emr-suggestions-chips-row">
+          {items.slice(0, 30).map((suggestion) => {
+            const isSelected = selectedSet.has(
+              (suggestion.label || "").toLowerCase()
+            );
+            return (
+              <button
+                key={suggestion.id || suggestion.label}
+                className={`emr-suggestion-chip${
+                  isSelected ? " is-selected" : ""
+                }`}
+                onClick={() => onSelect(suggestion)}
+                type="button"
+                title={suggestion.sublabel || ""}
+              >
+                <span>{suggestion.label}</span>
+                {suggestion.sublabel && (
+                  <span className="emr-suggestion-sublabel">
+                    {suggestion.sublabel}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+EMRSuggestionChips.propTypes = {
+  suggestions: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string,
+      label: PropTypes.string.isRequired,
+      sublabel: PropTypes.string,
+      category: PropTypes.string,
+      source: PropTypes.string,
+      confidence: PropTypes.number,
+      metadata: PropTypes.object,
+    })
+  ),
+  onSelect: PropTypes.func.isRequired,
+  selectedItems: PropTypes.array,
+  sectionLabel: PropTypes.string,
+  maxPerGroup: PropTypes.number,
+};
+
+EMRSuggestionChips.defaultProps = {
+  suggestions: [],
+  selectedItems: [],
+  sectionLabel: "Suggestions",
+  maxPerGroup: 15,
+};
+
+export default EMRSuggestionChips;

@@ -1,5 +1,6 @@
 // Diagnosis Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import {
   fetchDiagnosisContextualSuggestions,
   fetchDiagnosisDifferentialGenerator,
@@ -195,7 +196,7 @@ export const useDiagnosisAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(async (dataToSave: DiagnosisData) => {
+  const debouncedSave = useDebouncedCallback(async (dataToSave: DiagnosisData) => {
     if (!doctorId || !appointmentId) return;
     setIsSaving(true);
     setSaveError(null);
@@ -221,13 +222,3 @@ export const useDiagnosisAutoSave = (
   return { lastSaved, isSaving, saveError };
 };
 
-function useDebounce<T extends (...args: any[]) => any>(callback: T, delay: number) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  return useCallback(
-    (...args: Parameters<T>) => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => callback(...args), delay);
-    },
-    [callback, delay]
-  );
-}

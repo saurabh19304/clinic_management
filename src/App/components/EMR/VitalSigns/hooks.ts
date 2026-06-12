@@ -1,5 +1,6 @@
 // Vital Signs Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import {
   fetchVitalSignsOnSectionOpen,
   saveVitalSignsSectionState,
@@ -165,7 +166,7 @@ export const useVitalSignsAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(
+  const debouncedSave = useDebouncedCallback(
     async (dataToSave: VitalSignsData) => {
       if (!doctorId || !appointmentId) return;
 

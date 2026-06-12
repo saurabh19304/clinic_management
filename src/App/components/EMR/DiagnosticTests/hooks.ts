@@ -1,5 +1,6 @@
 // Diagnostic Tests Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import { fetchDiagnosticTestsOnSectionOpen, saveDiagnosticTestsSectionState } from './api';
 import { DiagnosticTestsData, SelectedDiagnosticTest, DiagnosticTest, PreparationRequirements } from './types';
 
@@ -62,7 +63,7 @@ export const useDiagnosticTestsAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(async (dataToSave: DiagnosticTestsData) => {
+  const debouncedSave = useDebouncedCallback(async (dataToSave: DiagnosticTestsData) => {
     if (!doctorId || !appointmentId) return;
     setIsSaving(true);
     setSaveError(null);
@@ -88,13 +89,3 @@ export const useDiagnosticTestsAutoSave = (
   return { lastSaved, isSaving, saveError };
 };
 
-function useDebounce<T extends (...args: any[]) => any>(callback: T, delay: number) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  return useCallback(
-    (...args: Parameters<T>) => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => callback(...args), delay);
-    },
-    [callback, delay]
-  );
-}

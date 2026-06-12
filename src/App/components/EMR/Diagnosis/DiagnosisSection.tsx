@@ -1,5 +1,5 @@
 // DiagnosisSection.tsx - Main Container Component
-import React, { useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { DiagnosisSectionProps, DiagnosisData, SelectedDiagnosis, MLDiagnosisSuggestion } from './types';
 import { useDiagnosisSection, useDiagnosisAutoSave } from './hooks';
 import { MLDiagnosisSuggestions } from './components/MLDiagnosisSuggestions';
@@ -7,7 +7,7 @@ import { DifferentialDiagnosisPanel } from './components/DifferentialDiagnosisPa
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 
-export const DiagnosisSection: React.FC<DiagnosisSectionProps> = ({
+const DiagnosisSectionContent: React.FC<DiagnosisSectionProps> = ({
   appointmentId,
   patientId,
   doctorId,
@@ -88,7 +88,6 @@ export const DiagnosisSection: React.FC<DiagnosisSectionProps> = ({
   if (!isOpen) return null;
 
   return (
-    <ErrorBoundary fallback={<ErrorFallback onRetry={() => window.location.reload()} />}>
       <div className="diagnosis-section bg-white rounded-lg border border-gray-200 p-5">
         {/* Header - Matches Figma */}
         <div className="flex items-center justify-between mb-4">
@@ -225,15 +224,36 @@ export const DiagnosisSection: React.FC<DiagnosisSectionProps> = ({
           </>
         )}
       </div>
+    
+  );
+};
+
+
+export const DiagnosisSection: React.FC<DiagnosisSectionProps> = (props) => {
+  const [resetKey, setResetKey] = React.useState(0);
+  return (
+    <ErrorBoundary
+      fallbackRender={({ resetErrorBoundary }) => (
+        <div className="p-6 bg-red-50 rounded-lg">
+          <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
+          <p className="text-red-600 mb-4">Failed to load the Diagnosis section.</p>
+          <button
+            onClick={() => {
+              setResetKey(k => k + 1);
+              resetErrorBoundary();
+            }}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    >
+      <DiagnosisSectionContent key={resetKey} {...props} />
     </ErrorBoundary>
   );
 };
 
-const ErrorFallback: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <div className="p-6 bg-red-50 rounded-lg">
-    <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
-    <button onClick={onRetry} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Retry</button>
-  </div>
-);
-
 export default DiagnosisSection;
+
+

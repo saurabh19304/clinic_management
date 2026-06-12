@@ -1,5 +1,6 @@
 // Medical History Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import {
   fetchMedicalHistoryOnSectionOpen,
   saveMedicalHistorySectionState,
@@ -143,7 +144,7 @@ export const useMedicalHistoryAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(
+  const debouncedSave = useDebouncedCallback(
     async (dataToSave: MedicalHistoryData) => {
       if (!doctorId || !appointmentId) return;
 

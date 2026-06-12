@@ -1,5 +1,5 @@
 // Medicines API Integration
-import axios from 'axios';
+import { createEMRAxiosInstance } from '../shared/emrApiClient';
 import {
   ContextualSuggestionsRequest,
   ContextualSuggestionsResponse,
@@ -8,20 +8,7 @@ import {
   DrugInteractionCheckResponse,
 } from './types';
 
-const API_BASE_URL = '/apiV1';
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: { 'Content-Type': 'application/json' },
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('jwt_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+const api = createEMRAxiosInstance();
 
 export const fetchMedicineSuggestions = async (
   doctorId: string,

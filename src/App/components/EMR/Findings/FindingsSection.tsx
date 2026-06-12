@@ -1,5 +1,5 @@
 // FindingsSection.tsx - Main Container Component
-import React, { useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FindingsSectionProps, FindingsData, SelectedFinding, FindingItem, MLFindingSuggestion } from './types';
 import { useFindingsSection, useFindingsAutoSave } from './hooks';
 import { SystemCard } from './components/SystemCard';
@@ -7,7 +7,7 @@ import { ExaminationFocus } from './components/ExaminationFocus';
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 
-export const FindingsSection: React.FC<FindingsSectionProps> = ({
+const FindingsSectionContent: React.FC<FindingsSectionProps> = ({
   appointmentId,
   patientId,
   doctorId,
@@ -116,7 +116,6 @@ export const FindingsSection: React.FC<FindingsSectionProps> = ({
   if (!isOpen) return null;
 
   return (
-    <ErrorBoundary fallback={<ErrorFallback onRetry={() => window.location.reload()} />}>
       <div className="findings-section bg-white rounded-lg border border-gray-200 p-5">
         {/* Header - Matches Figma */}
         <div className="flex items-center justify-between mb-4">
@@ -263,15 +262,36 @@ export const FindingsSection: React.FC<FindingsSectionProps> = ({
           </>
         )}
       </div>
+    
+  );
+};
+
+
+export const FindingsSection: React.FC<FindingsSectionProps> = (props) => {
+  const [resetKey, setResetKey] = React.useState(0);
+  return (
+    <ErrorBoundary
+      fallbackRender={({ resetErrorBoundary }) => (
+        <div className="p-6 bg-red-50 rounded-lg">
+          <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
+          <p className="text-red-600 mb-4">Failed to load the Findings section.</p>
+          <button
+            onClick={() => {
+              setResetKey(k => k + 1);
+              resetErrorBoundary();
+            }}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    >
+      <FindingsSectionContent key={resetKey} {...props} />
     </ErrorBoundary>
   );
 };
 
-const ErrorFallback: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <div className="p-6 bg-red-50 rounded-lg">
-    <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
-    <button onClick={onRetry} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Retry</button>
-  </div>
-);
-
 export default FindingsSection;
+
+

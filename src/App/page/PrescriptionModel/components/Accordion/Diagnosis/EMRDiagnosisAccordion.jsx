@@ -9,6 +9,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 import "./EMRDiagnosisAccordion.css";
 
 // Default diagnoses are now loaded from backend via getDiagnosisDefaults()
@@ -35,6 +36,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   diagnosisOptions,
   mlSuggestions,
   onEditItem,
+  emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -286,23 +288,47 @@ const EMRDiagnosisAccordion = forwardRef(({
 
         {/* Default/Common Diagnosis */}
         {displayedDiagnosis?.length > 0 && (
-          <div className="diagnosis-chips-container">
-            <div className="diagnosis-chips-row">
-              {displayedDiagnosis?.map((each, index) => {
-                const label = typeof each === 'string' ? each : (each?.symptomes || each?.name || each?.label || '');
-                return (
-                  <button
-                    key={index}
-                    className="diagnosis-chip"
-                    onClick={() => onDiagnosisToggle?.(each)}
-                    type="button"
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="diagnosis-chips-container" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {Object.entries(
+              displayedDiagnosis.reduce((acc, each) => {
+                const category = each?.category || 'System Defaults';
+                if (!acc[category]) acc[category] = [];
+                acc[category].push(each);
+                return acc;
+              }, {})
+            ).map(([category, items]) => (
+              <div key={category}>
+                <div className="diagnosis-section-label" style={{ marginBottom: '8px', fontSize: '12px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {category}
+                </div>
+                <div className="diagnosis-chips-row">
+                  {items.map((each, index) => {
+                    const label = typeof each === 'string' ? each : (each?.symptomes || each?.name || each?.label || '');
+                    return (
+                      <button
+                        key={index}
+                        className="diagnosis-chip"
+                        onClick={() => onDiagnosisToggle?.(each)}
+                        type="button"
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
+        )}
+
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
+            selectedItems={selectedDiagnosis}
+            sectionLabel="Suggestions"
+          />
         )}
 
         {/* Search at bottom - full width */}
@@ -363,6 +389,7 @@ EMRDiagnosisAccordion.propTypes = {
   diagnosisOptions: PropTypes.array,
   mlSuggestions: PropTypes.array,
   onEditItem: PropTypes.func,
+  emrSuggestions: PropTypes.array,
 };
 
 EMRDiagnosisAccordion.defaultProps = {
@@ -372,6 +399,7 @@ EMRDiagnosisAccordion.defaultProps = {
   selectedDiagnosis: [],
   diagnosisOptions: [],
   mlSuggestions: [],
+  emrSuggestions: [],
 };
 
 EMRDiagnosisAccordion.displayName = "EMRDiagnosisAccordion";

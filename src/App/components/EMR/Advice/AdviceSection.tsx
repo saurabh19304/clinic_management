@@ -1,11 +1,11 @@
 // AdviceSection.tsx - Main Container Component
-import React, { useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AdviceSectionProps, AdviceData, SelectedAdvice, PersonalizedSuggestion } from './types';
 import { useAdviceSection, useAdviceAutoSave } from './hooks';
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 
-export const AdviceSection: React.FC<AdviceSectionProps> = ({
+const AdviceSectionContent: React.FC<AdviceSectionProps> = ({
   appointmentId,
   patientId,
   doctorId,
@@ -81,7 +81,6 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
   if (!isOpen) return null;
 
   return (
-    <ErrorBoundary fallback={<ErrorFallback onRetry={() => window.location.reload()} />}>
       <div className="advice-section bg-white rounded-lg border border-gray-200 p-5">
         {/* Header - Matches Figma */}
         <div className="flex items-center justify-between mb-4">
@@ -222,15 +221,36 @@ export const AdviceSection: React.FC<AdviceSectionProps> = ({
           </>
         )}
       </div>
+    
+  );
+};
+
+
+export const AdviceSection: React.FC<AdviceSectionProps> = (props) => {
+  const [resetKey, setResetKey] = React.useState(0);
+  return (
+    <ErrorBoundary
+      fallbackRender={({ resetErrorBoundary }) => (
+        <div className="p-6 bg-red-50 rounded-lg">
+          <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
+          <p className="text-red-600 mb-4">Failed to load the Advice section.</p>
+          <button
+            onClick={() => {
+              setResetKey(k => k + 1);
+              resetErrorBoundary();
+            }}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    >
+      <AdviceSectionContent key={resetKey} {...props} />
     </ErrorBoundary>
   );
 };
 
-const ErrorFallback: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <div className="p-6 bg-red-50 rounded-lg">
-    <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
-    <button onClick={onRetry} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Retry</button>
-  </div>
-);
-
 export default AdviceSection;
+
+

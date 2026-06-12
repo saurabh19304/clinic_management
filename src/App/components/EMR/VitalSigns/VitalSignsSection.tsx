@@ -1,5 +1,5 @@
 // VitalSignsSection.tsx - Main Container Component
-import React, { useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { VitalSignsSectionProps, VitalSignsData, VitalSignValue, MLRecommendation, AbnormalityAlert } from './types';
 import { useVitalSignsSection, useVitalSignsAutoSave, useAbnormalityChecker } from './hooks';
 import { VitalSignCard } from './components/VitalSignCard';
@@ -8,7 +8,7 @@ import { MLRecommendationsPanel } from './components/MLRecommendationsPanel';
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 
-export const VitalSignsSection: React.FC<VitalSignsSectionProps> = ({
+const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
   appointmentId,
   patientId,
   doctorId,
@@ -53,12 +53,12 @@ export const VitalSignsSection: React.FC<VitalSignsSectionProps> = ({
     return [...liveAlerts, ...dedupedSectionOpen];
   }, [liveAlerts, sectionOpenAlerts]);
 
-  const vitalSignsData: VitalSignsData = {
+  const vitalSignsData: VitalSignsData = useMemo(() => ({
     values: vitals.filter((v) => v.value !== ''),
     measurement_method: 'manual',
     measured_at: new Date().toISOString(),
     notes,
-  };
+  }), [vitals, notes]);
 
   const { lastSaved, isSaving, saveError } = useVitalSignsAutoSave(
     doctorId,
@@ -69,7 +69,7 @@ export const VitalSignsSection: React.FC<VitalSignsSectionProps> = ({
 
   useEffect(() => {
     onDataChange?.(vitalSignsData);
-  }, [vitals, notes, onDataChange]);
+  }, [vitalSignsData, onDataChange]);
 
   const handleVitalChange = useCallback(
     (vitalId: string, value: string | number) => {
@@ -117,8 +117,7 @@ export const VitalSignsSection: React.FC<VitalSignsSectionProps> = ({
   if (!isOpen) return null;
 
   return (
-    <ErrorBoundary fallback={<ErrorFallback onRetry={() => window.location.reload()} />}>
-      <div className="vital-signs-section bg-white rounded-lg shadow-md p-6">
+      <div className="vital-signs-section bg-white rounded-lg border border-gray-200 p-5">
         {/* Header */}
         <div className="flex justify-between items-center mb-6 pb-4 border-b">
           <div>
@@ -223,21 +222,35 @@ export const VitalSignsSection: React.FC<VitalSignsSectionProps> = ({
           </>
         )}
       </div>
+    
+  );
+};
+
+export const VitalSignsSection: React.FC<VitalSignsSectionProps> = (props) => {
+  const [resetKey, setResetKey] = React.useState(0);
+  return (
+    <ErrorBoundary
+      fallbackRender={({ resetErrorBoundary }) => (
+        <div className="p-6 bg-red-50 rounded-lg">
+          <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
+          <p className="text-red-600 mb-4">Failed to load the Vital Signs section.</p>
+          <button
+            onClick={() => {
+              setResetKey(k => k + 1);
+              resetErrorBoundary();
+            }}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    >
+      <VitalSignsSectionContent key={resetKey} {...props} />
     </ErrorBoundary>
   );
 };
 
-const ErrorFallback: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <div className="p-6 bg-red-50 rounded-lg">
-    <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
-    <p className="text-red-600 mb-4">Failed to load the Vital Signs section.</p>
-    <button
-      onClick={onRetry}
-      className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
-    >
-      Retry
-    </button>
-  </div>
-);
-
 export default VitalSignsSection;
+
+

@@ -24,6 +24,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 
 // Fallback list used only when the backend catalog has not yet loaded
 const FALLBACK_DIAGNOSTIC_TESTS = [
@@ -80,6 +81,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onSearchSubmit,
   onClearAll,
   onRemoveTest,
+  emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -251,6 +253,18 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           })}
         </div>
 
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => {
+              if (onSearchSelect) onSearchSelect(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, category_name: suggestion.category } });
+            }}
+            selectedItems={selectedTests?.map(t => t?.name || '') || []}
+            sectionLabel="Suggestions"
+          />
+        )}
+
         {/* Category Filter Bar — shown only when catalog has loaded */}
         {catalogCategories?.length > 0 && (
           <div className="diagnostic-category-filter">
@@ -406,6 +420,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   onSearchSubmit: PropTypes.func,
   onClearAll: PropTypes.func,
   onRemoveTest: PropTypes.func,
+  emrSuggestions: PropTypes.array,
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {
@@ -419,6 +434,7 @@ EMRDiagnosticTestsAccordion.defaultProps = {
   catalogLoading: false,
   suggestedTests: [],
   selectedTests: [],
+  emrSuggestions: [],
 };
 
 export default EMRDiagnosticTestsAccordion;

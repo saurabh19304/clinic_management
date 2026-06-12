@@ -1,5 +1,5 @@
 // MedicinesSection.tsx - Main Container Component
-import React, { useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { MedicinesSectionProps, MedicinesData, SelectedMedicine, MedicineSuggestion } from './types';
 import { useMedicinesSection, useMedicinesAutoSave } from './hooks';
 import { SafetyAlertsBanner } from './components/SafetyAlertsBanner';
@@ -10,7 +10,7 @@ import { DrugInteractionsPanel } from './components/DrugInteractionsPanel';
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 
-export const MedicinesSection: React.FC<MedicinesSectionProps> = ({
+const MedicinesSectionContent: React.FC<MedicinesSectionProps> = ({
   appointmentId,
   patientId,
   doctorId,
@@ -101,8 +101,7 @@ export const MedicinesSection: React.FC<MedicinesSectionProps> = ({
   if (!isOpen) return null;
 
   return (
-    <ErrorBoundary fallback={<ErrorFallback onRetry={() => window.location.reload()} />}>
-      <div className="medicines-section bg-white rounded-lg shadow-md p-6">
+      <div className="medicines-section bg-white rounded-lg border border-gray-200 p-5">
         {/* Header */}
         <div className="flex justify-between items-center mb-6 pb-4 border-b">
           <div>
@@ -172,15 +171,36 @@ export const MedicinesSection: React.FC<MedicinesSectionProps> = ({
           </>
         )}
       </div>
+    
+  );
+};
+
+
+export const MedicinesSection: React.FC<MedicinesSectionProps> = (props) => {
+  const [resetKey, setResetKey] = React.useState(0);
+  return (
+    <ErrorBoundary
+      fallbackRender={({ resetErrorBoundary }) => (
+        <div className="p-6 bg-red-50 rounded-lg">
+          <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
+          <p className="text-red-600 mb-4">Failed to load the Medicines section.</p>
+          <button
+            onClick={() => {
+              setResetKey(k => k + 1);
+              resetErrorBoundary();
+            }}
+            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    >
+      <MedicinesSectionContent key={resetKey} {...props} />
     </ErrorBoundary>
   );
 };
 
-const ErrorFallback: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <div className="p-6 bg-red-50 rounded-lg">
-    <h3 className="text-red-800 font-semibold mb-2">Something went wrong</h3>
-    <button onClick={onRetry} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Retry</button>
-  </div>
-);
-
 export default MedicinesSection;
+
+

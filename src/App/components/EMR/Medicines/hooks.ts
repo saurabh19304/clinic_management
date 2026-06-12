@@ -1,5 +1,6 @@
 // Medicines Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import {
   fetchMedicineSuggestions,
   saveMedicinesSectionState,
@@ -42,10 +43,10 @@ export const useMedicinesSection = (
             diagnosis: previousSectionsData.diagnosis?.final_diagnoses || [],
             findings: previousSectionsData.findings?.selected_findings || [],
             patient_context: {
-              age: 45, // Should come from patient data
-              gender: 'male',
-              allergies: previousSectionsData.medicalHistory?.allergies || [],
-              current_medications: [],
+              age: Number(previousSectionsData?.patientAge || previousSectionsData?.age || 0),
+              gender: String(previousSectionsData?.patientGender || previousSectionsData?.gender || 'unknown'),
+              allergies: previousSectionsData?.medicalHistory?.allergies || previousSectionsData?.patientContext?.allergies || previousSectionsData?.patient_context?.allergies || [],
+              current_medications: previousSectionsData?.medicalHistory?.current_medications || previousSectionsData?.patientContext?.current_medications || previousSectionsData?.patient_context?.current_medications || [],
             },
             vital_signs: previousSectionsData.vitalSigns?.values || {},
           });
@@ -70,8 +71,8 @@ export const useMedicinesSection = (
           const response = await checkDrugInteractions(doctorId, {
             medicines: selectedMedicines.map((m) => ({ id: m.id, label: m.label })),
             patient_context: {
-              age: 45,
-              allergies: [],
+              age: Number(previousSectionsData?.patientAge || previousSectionsData?.age || 0),
+              allergies: previousSectionsData?.medicalHistory?.allergies || previousSectionsData?.patientContext?.allergies || previousSectionsData?.patient_context?.allergies || [],
             },
           });
           setDrugInteractions(response.data.interactions);
@@ -81,7 +82,7 @@ export const useMedicinesSection = (
       };
       checkInteractions();
     }
-  }, [selectedMedicines, doctorId]);
+  }, [selectedMedicines, doctorId, previousSectionsData]);
 
   return {
     suggestedMedicines,
@@ -107,7 +108,7 @@ export const useMedicinesAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(async (dataToSave: MedicinesData) => {
+  const debouncedSave = useDebouncedCallback(async (dataToSave: MedicinesData) => {
     if (!doctorId || !appointmentId) return;
     setIsSaving(true);
     setSaveError(null);
@@ -133,13 +134,3 @@ export const useMedicinesAutoSave = (
   return { lastSaved, isSaving, saveError };
 };
 
-function useDebounce<T extends (...args: any[]) => any>(callback: T, delay: number) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  return useCallback(
-    (...args: Parameters<T>) => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => callback(...args), delay);
-    },
-    [callback, delay]
-  );
-}

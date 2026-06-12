@@ -4,11 +4,10 @@ import { Input, Spin } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { MedicalHistorySectionProps } from './types';
 import { CategoryModal } from './components/CategoryModal';
-// @ts-ignore
 import medicalHistoryService from '../../../services/medicalHistoryService';
 import { fetchMedicalHistoryOnSectionOpen } from './api';
-// @ts-ignore
 import './MedicalHistorySectionJSX.css';
+import { useDebouncedValue } from '../shared/useDebounce';
 
 // ── Maps backend category IDs → AddNewQuestionModal keys ─────────────────────
 const MODAL_KEY_MAP: Record<string, string> = {
@@ -50,15 +49,7 @@ const transformToModalCategories = (data: any): any[] => {
   return [];
 };
 
-// ── Debounce ──────────────────────────────────────────────────────────────────
-const useDebounce = (value: string, delay: number) => {
-  const [dv, setDv] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDv(value), delay);
-    return () => clearTimeout(t);
-  }, [value, delay]);
-  return dv;
-};
+
 
 // ── Hardcoded categories ──────────────────────────────────────────────────────
 const CATEGORIES = [
@@ -108,7 +99,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
   const [hoveredChip, setHoveredChip]             = useState<number | null>(null);
 
   const searchRowRef   = useRef<HTMLDivElement>(null);
-  const debouncedQuery = useDebounce(searchValue, 300);
+  const debouncedQuery = useDebouncedValue(searchValue, 300);
 
   // ── Load most-used + modal catalog options when section opens ────────────
   useEffect(() => {

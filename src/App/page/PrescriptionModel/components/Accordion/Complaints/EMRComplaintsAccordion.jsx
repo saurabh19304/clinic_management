@@ -10,6 +10,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 import "./EMRComplaintsAccordion.css";
 
 // Default complaints are now loaded from backend via getComplaintDefaults()
@@ -37,6 +38,7 @@ const EMRComplaintsAccordion = forwardRef(({
   createGroupButtonRef,
   onClearAll,
   onEditItem,
+  emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -300,6 +302,16 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
+            selectedItems={selectedComplaints}
+            sectionLabel="Suggestions"
+          />
+        )}
+
         <div ref={searchRowRef} className="complaints-search-row" style={{ position: 'relative' }}>
           <Input
             className="complaints-search-input"
@@ -358,6 +370,7 @@ EMRComplaintsAccordion.propTypes = {
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
   onEditItem: PropTypes.func,
+  emrSuggestions: PropTypes.array,
 };
 
 EMRComplaintsAccordion.defaultProps = {
@@ -369,6 +382,7 @@ EMRComplaintsAccordion.defaultProps = {
   complaintOptions: [], // Dynamic - loaded from backend
   searchOptions: [],
   patternAnalysis: null,
+  emrSuggestions: [],
 };
 
 export default EMRComplaintsAccordion;

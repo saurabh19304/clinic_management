@@ -10,6 +10,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 import "./EMRFindingsAccordion.css";
 
 // Default findings are now loaded from backend via getFindingDefaults()
@@ -38,6 +39,7 @@ const EMRFindingsAccordion = forwardRef(({
   createGroupButtonRef,
   onClearAll,
   onEditItem,
+  emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -301,6 +303,16 @@ const EMRFindingsAccordion = forwardRef(({
           </div>
         )}
 
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => onFindingToggle(suggestion.label)}
+            selectedItems={selectedFindings}
+            sectionLabel="Suggestions"
+          />
+        )}
+
         {/* Search Row */}
         <div ref={searchRowRef} className="findings-search-row" style={{ position: 'relative' }}>
           <Input
@@ -362,6 +374,7 @@ EMRFindingsAccordion.propTypes = {
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
   onEditItem: PropTypes.func,
+  emrSuggestions: PropTypes.array,
 };
 
 EMRFindingsAccordion.defaultProps = {
@@ -373,6 +386,7 @@ EMRFindingsAccordion.defaultProps = {
   findingOptions: [],
   searchOptions: [],
   examinationGuidance: null,
+  emrSuggestions: [],
 };
 
 export default EMRFindingsAccordion;

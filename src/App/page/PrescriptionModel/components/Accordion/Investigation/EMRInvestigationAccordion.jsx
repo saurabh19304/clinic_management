@@ -13,6 +13,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 import "./EMRInvestigationAccordion.css";
 
 const EMRInvestigationAccordion = forwardRef(({
@@ -38,6 +39,7 @@ const EMRInvestigationAccordion = forwardRef(({
   onPastDateChange,
   onAddPastColumn,
   onRemovePastColumn,
+  emrSuggestions,
 }, ref) => {
 
   const headerActions = isOpen ? (
@@ -244,6 +246,18 @@ const EMRInvestigationAccordion = forwardRef(({
 
         </div>
 
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => {
+              onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label } });
+            }}
+            selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
+            sectionLabel="Suggestions"
+          />
+        )}
+
         {/* ── Search bar at bottom ── */}
         <div className="investigation-search-row">
           <AutoComplete
@@ -295,6 +309,7 @@ EMRInvestigationAccordion.propTypes = {
   onPastDateChange: PropTypes.func,   // (colId, date) => void
   onAddPastColumn: PropTypes.func,    // () => void
   onRemovePastColumn: PropTypes.func, // (colId) => void
+  emrSuggestions: PropTypes.array,
 };
 
 EMRInvestigationAccordion.defaultProps = {
@@ -305,6 +320,7 @@ EMRInvestigationAccordion.defaultProps = {
   investigations: [],
   showDateRange: true,
   pastDateColumns: [{ id: 'col_0', date: dayjs().subtract(1, 'day') }],
+  emrSuggestions: [],
 };
 
 EMRInvestigationAccordion.displayName = "EMRInvestigationAccordion";

@@ -1,5 +1,6 @@
 // Follow-up Custom Hooks
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useDebouncedCallback } from '../shared/useDebounce';
 import { fetchFollowUpOnSectionOpen, saveFollowUpSectionState } from './api';
 import { FollowUpData, SelectedFollowUp, ClinicTiming, MLFollowUpSuggestion } from './types';
 
@@ -65,7 +66,7 @@ export const useFollowUpAutoSave = (
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
 
-  const debouncedSave = useDebounce(async (dataToSave: FollowUpData) => {
+  const debouncedSave = useDebouncedCallback(async (dataToSave: FollowUpData) => {
     if (!doctorId || !appointmentId) return;
     setIsSaving(true);
     setSaveError(null);
@@ -91,13 +92,3 @@ export const useFollowUpAutoSave = (
   return { lastSaved, isSaving, saveError };
 };
 
-function useDebounce<T extends (...args: any[]) => any>(callback: T, delay: number) {
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  return useCallback(
-    (...args: Parameters<T>) => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => callback(...args), delay);
-    },
-    [callback, delay]
-  );
-}
