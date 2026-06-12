@@ -233,6 +233,18 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       collapsedContent={collapsedContent}
     >
       <div className="diagnostic-open-panel">
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => {
+              if (onSearchSelect) onSearchSelect(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, category_name: suggestion.category } });
+            }}
+            selectedItems={selectedTests?.map(t => t?.name || '') || []}
+            sectionLabel="Suggestions"
+          />
+        )}
+
         {/* Test Type Options — from backend or fallback */}
         <div className="diagnostic-options-list">
           {resolvedTestTypes.map((option) => {

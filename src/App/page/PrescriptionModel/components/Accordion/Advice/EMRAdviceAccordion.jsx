@@ -121,7 +121,6 @@ const EMRAdviceAccordion = forwardRef(({
           Select one from the below option
         </div>
 
-        <div className="advice-options-list">
           {/* EMR API Suggestions */}
           {emrSuggestions?.length > 0 && (
             <EMRSuggestionChips
@@ -131,6 +130,8 @@ const EMRAdviceAccordion = forwardRef(({
               sectionLabel="Suggestions"
             />
           )}
+
+        <div className="advice-options-list">
           {adviceOptions?.map((option, index) => {
             const isSelected = selectedAdvice?.includes(option);
             return (
