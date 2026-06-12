@@ -10003,16 +10003,21 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 <EMRSuggestionChips
                                   suggestions={emrSuggestions['medicines']}
                                   onSelect={(suggestion) => {
-                                    const mockDrug = { 
-                                      data: { 
-                                        id: suggestion.id, 
-                                        name: suggestion.label, 
-                                        brand_name: suggestion.label,
-                                        drug_form: suggestion.metadata?.drug_form || "",
-                                        composition_name: suggestion.metadata?.composition_name || ""
-                                      } 
-                                    };
-                                    onMedicineSelect(suggestion.label, mockDrug);
+                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
+                                    if (existingIndex !== -1) {
+                                      handleRemovePrescrip(existingIndex);
+                                    } else {
+                                      const mockDrug = { 
+                                        data: { 
+                                          id: suggestion.id, 
+                                          name: suggestion.label, 
+                                          brand_name: suggestion.label,
+                                          drug_form: suggestion.metadata?.drug_form || "",
+                                          composition_name: suggestion.metadata?.composition_name || ""
+                                        } 
+                                      };
+                                      onMedicineSelect(suggestion.label, mockDrug);
+                                    }
                                   }}
                                   selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                                   sectionLabel="Suggestions"
