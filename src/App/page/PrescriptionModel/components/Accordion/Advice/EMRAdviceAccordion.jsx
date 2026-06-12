@@ -117,9 +117,7 @@ const EMRAdviceAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="advice-open-panel">
-        <div className="advice-section-label">
-          Select one from the below option
-        </div>
+
 
           {/* EMR API Suggestions */}
           {emrSuggestions?.length > 0 && (
