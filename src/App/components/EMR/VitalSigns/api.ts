@@ -91,7 +91,7 @@ export const validateVitalSigns = async (
 ): Promise<ValidateVitalSignsResponse> => {
   try {
     const response = await api.post<ValidateVitalSignsResponse>(
-      `/vital-signs/${doctorId}/validate`,
+      `/vital-signs/validate`,
       data
     );
     return response.data;
@@ -107,7 +107,7 @@ export const fetchVitalSignsHistory = async (
 ): Promise<VitalSignsHistoryResponse> => {
   try {
     const response = await api.get<VitalSignsHistoryResponse>(
-      `/vital-signs/${doctorId}/history/${patientId}`
+      `/vital-signs/patient/${patientId}/history`
     );
     return response.data;
   } catch (error) {

@@ -277,29 +277,6 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           />
         )}
 
-        {/* Category Filter Bar — shown only when catalog has loaded */}
-        {catalogCategories?.length > 0 && (
-          <div className="diagnostic-category-filter">
-            <button
-              className={`diagnostic-category-btn ${selectedCategory === 'all' ? 'is-active' : ''}`}
-              onClick={() => setSelectedCategory('all')}
-              type="button"
-            >
-              All
-            </button>
-            {catalogCategories.map(cat => (
-              <button
-                key={cat.id}
-                className={`diagnostic-category-btn ${selectedCategory === cat.id ? 'is-active' : ''}`}
-                onClick={() => setSelectedCategory(cat.id)}
-                type="button"
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Selected Tests */}
         {selectedTests?.length > 0 && (
           <div className="diagnostic-selected-section">

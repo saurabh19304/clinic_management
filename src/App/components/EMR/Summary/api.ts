@@ -7,6 +7,10 @@ import {
   GenerateBillingCodesRequest,
   GenerateBillingCodesResponse,
   CollectMLFeedbackRequest,
+  GenerateDualSummaryRequest,
+  GenerateDualSummaryResponse,
+  QuickSuggestionsRequest,
+  QuickSuggestionsResponse,
 } from './types';
 
 const api = createEMRAxiosInstance();
@@ -83,6 +87,38 @@ export const finalizeAppointment = async (
     return response.data;
   } catch (error) {
     console.error('Error finalizing appointment:', error);
+    throw error;
+  }
+};
+
+export const generateDualSummary = async (
+  doctorId: string,
+  data: GenerateDualSummaryRequest
+): Promise<GenerateDualSummaryResponse> => {
+  try {
+    const response = await api.post<GenerateDualSummaryResponse>(
+      `/summary/${doctorId}/generate-dual-summary`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error generating dual summary:', error);
+    throw error;
+  }
+};
+
+export const fetchQuickSuggestions = async (
+  doctorId: string,
+  params: QuickSuggestionsRequest
+): Promise<QuickSuggestionsResponse> => {
+  try {
+    const response = await api.get<QuickSuggestionsResponse>(
+      `/summary/${doctorId}/quick-suggestions`,
+      { params }
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching quick suggestions:', error);
     throw error;
   }
 };

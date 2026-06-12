@@ -212,6 +212,7 @@ import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
 import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
 import fetchEMRSuggestions from "../../services/emrSuggestionsService";
+import { generateDualSummary, fetchQuickSuggestions } from "../../components/EMR/Summary/api";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -2177,9 +2178,42 @@ useEffect(() => {
   const [findingsTagList, setFindingsTagList] = useState([]);
   const [findingsFile, setFindingsFile] = useState([]);
   const [summaryText, setSummaryText] = useState("");
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [quickSuggestions, setQuickSuggestions] = useState([]);
 
   const focusSummaryInput = () => {
     summaryTextAreaRef.current?.focus?.();
+  };
+
+  const handleGenerateDualSummary = async () => {
+    setIsGeneratingSummary(true);
+    try {
+      const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
+      const appId = patient?.appointment_id || "";
+      
+      if (!docId) {
+        message.error("Doctor ID not found");
+        setIsGeneratingSummary(false);
+        return;
+      }
+
+      const res = await generateDualSummary(docId, {
+        patient_id: patId,
+        appointment_id: appId
+      });
+
+      if (res && res.data) {
+        const generatedText = res.data.doctor_summary || res.data.patient_summary || "";
+        setSummaryText(generatedText);
+        message.success("Summary generated successfully");
+      }
+    } catch (err) {
+      console.error(err);
+      message.error("Failed to generate summary");
+    } finally {
+      setIsGeneratingSummary(false);
+    }
   };
 
   // Visit History Modal state
@@ -5361,7 +5395,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   // Dedicated findings search - limit 10, alphabetical, single text search
   const handleFindingsSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.length < 1) {
+    if (!searchText || searchText.length < 2) {
       setFindingsSearchOptions([]);
       return;
     }
@@ -5459,7 +5493,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   // Complaint search - intelligent first, legacy fallback second
   const handleSymptomSearch = useCallback((searchText) => {
-    if (!searchText || searchText.length < 1) {
+    if (!searchText || searchText.length < 2) {
       setSymptomOptions([]);
       return;
     }
@@ -5960,7 +5994,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   // Dedicated diagnosis search - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback(async (params = {}) => {
     const searchText = params.search || diagnosisField;
-    if (!searchText || searchText.length < 1) {
+    if (!searchText || searchText.length < 2) {
       setDiagnosisOptions([]);
       return;
     }
@@ -9602,9 +9636,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                 <AIAnimationButton
                                   variant="prescriptionHeader"
                                   className="summary-accordion-ai-thinking-btn"
-                                  onClick={() => {
-                                    focusSummaryInput();
-                                  }}
+                                  onClick={handleGenerateDualSummary}
+                                  loading={isGeneratingSummary}
                                 />
 
                                 <button
@@ -9648,7 +9681,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           <button
                             type="button"
                             className="summary-accordion-ai-hint"
-                            onClick={focusSummaryInput}
+                            onClick={handleGenerateDualSummary}
+                            disabled={isGeneratingSummary}
                           >
                             <span className="summary-accordion-ai-hint-text">Tab</span>
                             <span className="summary-accordion-ai-hint-logo-wrap">
@@ -10173,7 +10207,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         className="mb-4 w-100"
                         header={
                           <EMRAccordionHeader
-                            title="Follow UP"
+                            title="Follow Up"
                             icon={<span style={{ display: 'block', width: '3px', height: '20px', background: '#01549A', borderRadius: '2px', marginRight: '10px' }} />}
                             isOpen={openSubSections.has("followup-date")}
                             onClose={(e) => closeSubSection(e, 'followup-date')}
@@ -12959,7 +12993,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         centered
         closable={false}
         className="prescription-preview-modal"
-        bodyStyle={{ padding: 0 }}
+        styles={{ body: { padding: 0 } }}
       >
         <div className="preview-modal-header" style={{
           display: 'flex',

@@ -16,11 +16,11 @@ import "./EMRSuggestionChips.css";
  * @param {number}   [maxPerGroup=15]  - Max chips to show per category group
  */
 const EMRSuggestionChips = ({
-  suggestions,
+  suggestions = [],
   onSelect,
-  selectedItems,
-  sectionLabel,
-  maxPerGroup,
+  selectedItems = [],
+  sectionLabel = "Suggestions",
+  maxPerGroup = 15,
 }) => {
   // Removed grouping logic, using flat array as returned by API
   const items = suggestions || [];
@@ -96,11 +96,6 @@ EMRSuggestionChips.propTypes = {
   maxPerGroup: PropTypes.number,
 };
 
-EMRSuggestionChips.defaultProps = {
-  suggestions: [],
-  selectedItems: [],
-  sectionLabel: "Suggestions",
-  maxPerGroup: 15,
-};
+
 
 export default EMRSuggestionChips;

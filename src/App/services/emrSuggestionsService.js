@@ -59,8 +59,10 @@ const fetchEMRSuggestions = async (section, doctorId, limit = 20) => {
     );
 
     if (res.data && res.data.success) {
+      console.log(`[EMR Suggestions] Fetched for '${section}':`, res.data.suggestions || []);
       return res.data.suggestions || [];
     }
+    console.log(`[EMR Suggestions] Failed/Empty for '${section}'`);
     return [];
   } catch (error) {
     // Never crash — silently return empty on failure

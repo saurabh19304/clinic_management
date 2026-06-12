@@ -50,7 +50,7 @@ export const fetchFindingsContextualSuggestions = async (
 ): Promise<FindingsContextualSuggestionsResponse> => {
   try {
     const response = await api.post<FindingsContextualSuggestionsResponse>(
-      `/findings/${doctorId}/contextual-suggestions`,
+      `/findings/${doctorId}/contextual-suggestions/`,
       data
     );
     return response.data;
@@ -82,7 +82,7 @@ export const fetchFindingsExaminationGuidance = async (
 ): Promise<FindingsExaminationGuidanceResponse> => {
   try {
     const response = await api.post<FindingsExaminationGuidanceResponse>(
-      `/findings/${doctorId}/examination-guidance`,
+      `/findings/${doctorId}/examination-guidance/`,
       data
     );
     return response.data;
@@ -94,7 +94,7 @@ export const fetchFindingsExaminationGuidance = async (
 
 export const fetchFindingGroups = async (doctorId: string): Promise<any[]> => {
   try {
-    const response = await api.get(`/finding-groups/${doctorId}/`);
+    const response = await api.get(`/finding-groups/`, { params: { doctor: doctorId } });
     return response.data.data || [];
   } catch (error) {
     console.error('Error fetching finding groups:', error);

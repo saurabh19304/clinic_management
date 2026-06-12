@@ -136,3 +136,32 @@ export interface CollectMLFeedbackRequest {
     accuracy_ratings: number[];
   };
 }
+
+export interface GenerateDualSummaryRequest {
+  patient_id: string;
+  appointment_id: string;
+  selected_sections?: string[];
+}
+
+export interface GenerateDualSummaryResponse {
+  success: boolean;
+  data: {
+    summary_id: string;
+    patient_summary: string;
+    doctor_summary: string;
+    quality_score: number;
+  };
+}
+
+export interface QuickSuggestionsRequest {
+  patient_id?: string;
+  appointment_id?: string;
+}
+
+export interface QuickSuggestionsResponse {
+  success: boolean;
+  data: {
+    suggestions: string[];
+    context_used: string[];
+  };
+}

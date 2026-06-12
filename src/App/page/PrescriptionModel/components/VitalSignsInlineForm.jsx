@@ -538,9 +538,6 @@ export default function VitalSignsInlineForm({
   const [mlRecommendations, setMlRecommendations] = useState([]);
   const [mlLoading, setMlLoading] = useState(false);
   const [mlError, setMlError] = useState(null);
-  const [abnormalityAlerts, setAbnormalityAlerts] = useState([]);
-  const [alertsLoading, setAlertsLoading] = useState(false);
-  const [alertsError, setAlertsError] = useState(null);
   const [contextualSuggestions, setContextualSuggestions] = useState([]);
   const [clinicalAlerts, setClinicalAlerts] = useState([]);
   const [validationSummary, setValidationSummary] = useState(null);
@@ -664,62 +661,6 @@ export default function VitalSignsInlineForm({
   const handleAcceptMlRecommendation = useCallback((rec) => {
     patch({ [rec.vital_sign_id]: rec.recommended_value });
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const runAbnormalityCheck = async () => {
-      if (!doctorId || !patientId || !appointmentId) return;
-
-      const patientAge = Number(vitalSign?.age || vitalSign?.patient_age);
-      const patientGender = vitalSign?.gender || vitalSign?.patient_gender || '';
-      const medicalHistory = Array.isArray(vitalSign?.medical_history)
-        ? vitalSign.medical_history
-        : typeof vitalSign?.medical_history === 'string'
-          ? vitalSign.medical_history.split(',').map((item) => item.trim()).filter(Boolean)
-          : [];
-
-      if (!patientAge || !patientGender || buildVitalSignsPayload().length === 0) {
-        setAbnormalityAlerts([]);
-        return;
-      }
-
-      setAlertsLoading(true);
-      setAlertsError(null);
-
-      try {
-        const response = await checkAbnormalities(doctorId, {
-          vital_signs: buildVitalSignsPayload(),
-          patient_context: {
-            age: patientAge,
-            gender: patientGender,
-            medical_history: medicalHistory,
-          },
-        });
-
-        if (!cancelled) {
-          setAbnormalityAlerts(response?.data?.alerts || []);
-        }
-      } catch (checkError) {
-        if (!cancelled) {
-          setAlertsError('Unable to load vital sign alerts');
-          setAbnormalityAlerts([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setAlertsLoading(false);
-        }
-      }
-    };
-
-    const timeoutId = setTimeout(runAbnormalityCheck, 500);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
-    };
-  }, [doctorId, patientId, appointmentId, vitalSign]);
-  
 
   const manualEditsRef = useRef(new Set());
   
@@ -960,22 +901,21 @@ export default function VitalSignsInlineForm({
       )}
 
       {(contextualSuggestions.length > 0 || clinicalAlerts.length > 0) && (
-        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #BFDBFE', background: '#EFF6FF' }}>
+        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #E5E7EB', background: '#FAFAFA' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 14 }}>💡</span>
-            <strong style={{ color: '#1D4ED8' }}>Contextual Vital Suggestions</strong>
+            <strong style={{ color: '#374151', fontSize: 14, fontWeight: 600 }}>Suggestions</strong>
           </div>
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {contextualSuggestions.map((suggestion, index) => (
-              <div key={`${suggestion.vital}-${index}`} style={{ padding: '8px 10px', borderRadius: 6, background: '#fff', border: '1px solid #DBEAFE' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#1E3A8A' }}>{suggestion.vital}</div>
-                <div style={{ fontSize: 12, color: '#1D4ED8', marginTop: 2 }}>{suggestion.reason}</div>
+              <div key={`${suggestion.vital}-${index}`} style={{ padding: '4px 10px', borderRadius: 16, background: '#fff', border: '1px solid #BFDBFE', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <strong style={{ fontSize: 12, color: '#1E3A8A' }}>{suggestion.vital}:</strong>
+                <span style={{ fontSize: 12, color: '#1D4ED8' }}>{suggestion.reason}</span>
               </div>
             ))}
             {clinicalAlerts.map((alert, index) => (
-              <div key={`${alert.type}-${index}`} style={{ padding: '8px 10px', borderRadius: 6, background: '#fff', border: '1px solid #DBEAFE' }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#1E3A8A' }}>{alert.type.toUpperCase()}</div>
-                <div style={{ fontSize: 12, color: '#1D4ED8', marginTop: 2 }}>{alert.message}</div>
+              <div key={`${alert.type}-${index}`} style={{ padding: '4px 10px', borderRadius: 16, background: '#FEE2E2', border: '1px solid #FECACA', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <strong style={{ fontSize: 12, color: '#991B1B' }}>{alert.type.toUpperCase()}:</strong>
+                <span style={{ fontSize: 12, color: '#B91C1C' }}>{alert.message}</span>
               </div>
             ))}
           </div>
@@ -991,47 +931,6 @@ export default function VitalSignsInlineForm({
           {validationSummary.clinical_recommendations?.length > 0 && (
             <div style={{ fontSize: 13, color: '#047857' }}>
               {validationSummary.clinical_recommendations.join(' · ')}
-            </div>
-          )}
-        </div>
-      )}
-
-      {historySummary?.vital_signs && (
-        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #E5E7EB', background: '#FAFAFA' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 14 }}>📈</span>
-            <strong style={{ color: '#374151' }}>Vital History</strong>
-          </div>
-          <div style={{ fontSize: 12, color: '#6B7280' }}>
-            Loaded {Object.keys(historySummary.vital_signs).length} history series for this patient.
-          </div>
-        </div>
-      )}
-
-      {(alertsLoading || alertsError || abnormalityAlerts.length > 0) && (
-        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #FCD34D', background: '#FFFBEB' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 14 }}>⚠️</span>
-            <strong style={{ color: '#92400E' }}>Abnormality Alerts</strong>
-          </div>
-          {alertsLoading && (
-            <div style={{ fontSize: 13, color: '#B45309' }}>Checking vital signs...</div>
-          )}
-          {alertsError && (
-            <div style={{ fontSize: 13, color: '#B91C1C' }}>{alertsError}</div>
-          )}
-          {abnormalityAlerts.length > 0 && (
-            <div style={{ display: 'grid', gap: 8 }}>
-              {abnormalityAlerts.map((alert, index) => (
-                <div key={`${alert.vital_sign_id}-${index}`} style={{ padding: '8px 10px', borderRadius: 6, background: '#fff', border: '1px solid #FDE68A' }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#78350F' }}>
-                    {alert.vital_sign_label} - {alert.severity.toUpperCase()}
-                  </div>
-                  <div style={{ fontSize: 12, color: '#92400E', marginTop: 2 }}>
-                    {alert.message}
-                  </div>
-                </div>
-              ))}
             </div>
           )}
         </div>

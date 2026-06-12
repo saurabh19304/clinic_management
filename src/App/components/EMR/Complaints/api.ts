@@ -94,7 +94,7 @@ export const fetchComplaintPatternAnalysis = async (
 
 export const fetchComplaintGroups = async (doctorId: string): Promise<any[]> => {
   try {
-    const response = await api.get(`/complaint-groups/${doctorId}/`);
+    const response = await api.get(`/complaint-groups/`, { params: { doctor: doctorId } });
     return response.data.data || [];
   } catch (error) {
     console.error('Error fetching complaint groups:', error);
@@ -107,7 +107,7 @@ export const createComplaintGroup = async (
   groupData: { name: string; label?: string; complaints: string[] }
 ): Promise<any> => {
   try {
-    const response = await api.post(`/complaint-groups/${doctorId}/create/`, groupData);
+    const response = await api.post(`/complaint-groups/create/`, { ...groupData, doctor: doctorId });
     return response.data;
   } catch (error) {
     console.error('Error creating complaint group:', error);

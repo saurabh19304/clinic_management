@@ -184,24 +184,27 @@
 .advice-options-list::-webkit-scrollbar {
   width: 6px;
 }
+
 .advice-options-list::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .advice-options-list::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 10px;
 }
+
 .advice-options-list::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
 .advice-option-row {
   box-sizing: border-box;
-  width: 100%;
+  width: 45%;
   height: 44px;
   padding: 0 16px;
   border: none;
-  border-radius: 20px;
+  border-radius: 10px;
   background: #ffffff;
   display: flex;
   align-items: center;
@@ -271,14 +274,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 8px 16px;
   background: #d1fae5;
-  border-radius: 20px;
+  border-radius: 10px;
   font-family: "Inter", sans-serif;
   font-style: normal;
   font-weight: 500;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   color: #064e3b;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -296,7 +299,7 @@
 }
 
 /* Override global CSS that hides collapsed content */
-#advice.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+#advice.clinic-notes-accordion:not(.is-open)>.accordion-collapsed-content {
   display: flex !important;
 }
 
