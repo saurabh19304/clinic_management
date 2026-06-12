@@ -8,15 +8,8 @@ import MyMobile from '../../component/UtilComponents/MyMobile';
 import { useSubscriptionData } from '../../../context/subscription-data-context';
 
 const SubscriptionCard = ({ subscriptionData, data }) => {
-  const [loading, setLoading] = useState(true);
   const [subscriptionModal, setSubscriptionModal] = useState(false);
-  const { isSubscriptionActive } = useSubscriptionData();
-
-  useEffect(() => {
-    if (Array.isArray(subscriptionData)) {
-      setLoading(false);
-    }
-  }, [subscriptionData]);
+  const { isSubscriptionActive, loading } = useSubscriptionData();
 
   const openSubscriptionModal = () => {
     setSubscriptionModal(true);

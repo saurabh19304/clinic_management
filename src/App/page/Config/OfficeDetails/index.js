@@ -7,6 +7,9 @@ import {
   FormOutlined,
   TeamOutlined,
   LaptopOutlined,
+
+  // removed that footer from here  
+
   PartitionOutlined,
   SafetyCertificateOutlined,
   IdcardOutlined,

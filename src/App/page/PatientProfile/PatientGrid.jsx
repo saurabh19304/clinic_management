@@ -1,0 +1,745 @@
+import React, { useEffect, useState, useMemo } from "react";
+import { Badge, Input, Select, Spin, Dropdown, Menu, Table, Modal, Form, DatePicker, Button, message } from "antd";
+import { SearchOutlined, AppstoreOutlined, DownOutlined, UnorderedListOutlined, CloseOutlined } from "@ant-design/icons";
+import dayjs from "dayjs";
+import axios from "axios";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/auth-context";
+import { useData } from "../../../context/data-context";
+import DoctorOnly from "../DoctorOnly";
+import { now } from "../../utils/timeProvider";
+import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
+
+const DynamicAbhaTableText = ({ patientId, initialAbha }) => {
+  const dynamicAbha = useDynamicAbha(patientId, initialAbha);
+  return (
+    <span style={{ color: "#374151" }}>
+      {dynamicAbha || "N/A"}
+    </span>
+  );
+};
+
+const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
+  const dynamicAbha = useDynamicAbha(patientId, initialAbha);
+  const isLinked = Boolean(dynamicAbha);
+  return (
+    <div style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      background: isLinked ? "#d1fae5" : "#fee2e2",
+      color: isLinked ? "#059669" : "#DC2626",
+      padding: "4px 10px",
+      borderRadius: "20px",
+      fontSize: "12px",
+      fontWeight: 600
+    }}>
+      <div style={{
+        width: "6px",
+        height: "6px",
+        borderRadius: "50%",
+        backgroundColor: isLinked ? "#059669" : "#DC2626"
+      }} />
+      {isLinked ? "Linked" : "Not Linked"}
+    </div>
+  );
+};
+
+const PatientCard = ({ patient, onClick, index }) => {
+  // Extract data with fallbacks
+  const initials = [
+    patient?.patient__first_name?.charAt(0) || "",
+    patient?.patient__last_name?.charAt(0) || ""
+  ].join("").toUpperCase() || "UN";
+
+  const fullName = [
+    patient?.patient__first_name,
+    patient?.patient__middle_name,
+    patient?.patient__last_name
+  ].filter(Boolean).join(" ");
+
+  const dynamicAbha = useDynamicAbha(patient?.patient, patient?.patient__abha_number);
+  const abhaNumber = dynamicAbha || "Not Available";
+  const isAbhaLinked = Boolean(dynamicAbha);
+  const token = patient?.waiting_no || (index + 1);
+  const visitType = patient?.is_first_visit === false ? "FOLLOW UP" : "GENERAL CONSULTATION";
+
+  const age = patient?.patient__age || "";
+  const gender = patient?.patient__gender || "";
+  const ageGenderStr = [age, gender].filter(Boolean).join(", ");
+
+  let timeDisplay = "";
+  if (patient?.doctor_expected_visiting_time) {
+    timeDisplay = dayjs(`2000-01-01T${patient.doctor_expected_visiting_time}`).format("hh:mm A");
+    if (timeDisplay === "Invalid Date") timeDisplay = patient.doctor_expected_visiting_time;
+  }
+
+  // Determine colors based on initials
+  const colorHash = fullName.length % 4;
+  const colors = ["#F472B6", "#FBBF24", "#A78BFA", "#60A5FA"];
+  const bgColor = colors[colorHash];
+
+  return (
+    <div
+      onClick={() => onClick(patient)}
+      style={{
+        background: "#ffffff",
+        borderRadius: "12px 0 12px 12px", // Sharp top-right corner to align with the tab
+        border: "1px solid #E5E7EB",
+        padding: "20px",
+        marginTop: "30px", // Space for the top tab
+        cursor: "pointer",
+        position: "relative",
+        minHeight: "140px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+        transition: "box-shadow 0.2s ease, transform 0.2s ease",
+        overflow: "visible",
+        boxSizing: "border-box"
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.boxShadow = "0 8px 16px rgba(0,0,0,0.08)";
+        e.currentTarget.style.transform = "translateY(-2px)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.boxShadow = "0 2px 4px rgba(0,0,0,0.02)";
+        e.currentTarget.style.transform = "none";
+      }}
+    >
+      {/* Top right ABHA Tag (Upper Folder tab style attached to right) */}
+      <div
+        style={{
+          position: "absolute",
+          top: "-30px", // Align to sit exactly on top of the card's top edge
+          right: "-1px", // Overlap the card's right border seamlessly
+          height: "30px",
+          background: isAbhaLinked ? "linear-gradient(to bottom, #d1fae5, #ffffff)" : "linear-gradient(to bottom, #fee2e2, #ffffff)",
+          color: isAbhaLinked ? "#059669" : "#DC2626",
+          padding: "0 16px",
+          borderTopLeftRadius: "12px",
+          borderTopRightRadius: "12px",
+          border: "1px solid #E5E7EB",
+          borderBottom: "none", // Let the background mask the card's top border smoothly
+          fontSize: "12px",
+          fontWeight: 700,
+          display: "flex",
+          alignItems: "center",
+          gap: "6px",
+          zIndex: 2,
+          boxSizing: "border-box"
+        }}
+      >
+        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+          {/* Simple ABHA-like icon placeholder */}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill={isAbhaLinked ? "#059669" : "#DC2626"}>
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </span>
+        {isAbhaLinked ? "ABHA Linked" : "Not Linked"}
+      </div>
+
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
+          <div style={{ color: "#3B82F6", fontWeight: 700, fontSize: "11px", textTransform: "uppercase" }}>
+            TOKEN #{token}
+          </div>
+          {timeDisplay && (
+            <div style={{ fontSize: "11px", color: "#6B7280", fontWeight: 600 }}>
+              {timeDisplay}
+            </div>
+          )}
+        </div>
+        
+        <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
+          {/* Avatar Circle */}
+          <div
+            style={{
+              width: "48px",
+              height: "48px",
+              borderRadius: "50%",
+              backgroundColor: bgColor,
+              color: "#ffffff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "16px",
+              fontWeight: 600,
+              flexShrink: 0
+            }}
+          >
+            {initials}
+          </div>
+
+          {/* Details */}
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: "15px", fontWeight: 600, color: "#1F2937", marginBottom: "2px" }}>
+              {fullName}
+            </div>
+            {ageGenderStr && (
+              <div style={{ fontSize: "13px", color: "#4B5563", marginBottom: "8px" }}>
+                {ageGenderStr}
+              </div>
+            )}
+            <div style={{ fontSize: "12px", color: "#6B7280", marginBottom: "12px", lineHeight: "1.4" }}>
+              Abha number : <br/>
+              {abhaNumber}
+            </div>
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "#10B981", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              {visitType}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+const PatientGrid = () => {
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const { selectedDoctor, selectedDoctorDetails, appointmentCounter } = storedData;
+
+  const [selectedDate] = useState(now());
+  const [selectedTab, setSelectedTab] = useState("Queue");
+  const [viewMode, setViewMode] = useState("tiles");
+  const [queueData, setQueueData] = useState([]);
+  const [inQueue, setInQueue] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [delay, setDelay] = useState([]);
+  const [queueLoading, setQueueLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const fetchQueue = (params = {}) => {
+    setQueueLoading(true);
+    axios
+      .get(`/apiV1/appointment-received/`, {
+        params: { ...params },
+      })
+      .then((res) => {
+        setQueueData(res.data);
+        
+        let in_queue = [
+          ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
+          ...(res.data?.equeue || []),
+        ];
+        setInQueue([...in_queue]);
+
+        const recentList = (res.data?.accepted || [])?.filter((e) => e.is_prescription_generated);
+        setRecent(recentList);
+        setDelay([...(res.data?.delayed || [])]);
+      })
+      .catch((error) => {
+        console.log(error, error?.response?.data?.message);
+      })
+      .finally(() => setQueueLoading(false));
+  };
+
+  useEffect(() => {
+    if (selectedDate) {
+      fetchQueue({
+        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        doctor: selectedDoctor,
+      });
+    }
+  }, [selectedDate, appointmentCounter, selectedDoctor]);
+
+  const getFilteredPatientList = useMemo(() => {
+    const currentList = selectedTab === "Queue" ? inQueue : selectedTab === "Recent" ? recent : delay;
+    if (!searchQuery.trim()) return currentList;
+
+    const query = searchQuery.toLowerCase().trim();
+    return currentList.filter((patient) => {
+      const fullName = [
+        patient?.patient__first_name || "",
+        patient?.patient__middle_name || "",
+        patient?.patient__last_name || ""
+      ].join(" ").toLowerCase();
+      const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
+      const contactNumber = (patient?.patient__contact || "").toString().toLowerCase();
+
+      return (
+        fullName.includes(query) ||
+        appointmentNumber.includes(query) ||
+        contactNumber.includes(query)
+      );
+    });
+  }, [inQueue, recent, delay, selectedTab, searchQuery]);
+
+  const [authModalVisible, setAuthModalVisible] = useState(false);
+  const [selectedPatientForAuth, setSelectedPatientForAuth] = useState(null);
+  const [authForm] = Form.useForm();
+
+  // Click handler to open patient details
+  const handleSelectPatient = (details) => {
+    const isAbhaLinked = Boolean(details?.patient__abha_number);
+    
+    if (isAbhaLinked) {
+      // Show Demographic Auth modal only if ABHA is linked
+      setSelectedPatientForAuth(details);
+      const fullName = [
+        details?.patient__first_name,
+        details?.patient__middle_name,
+        details?.patient__last_name
+      ].filter(Boolean).join(" ");
+      
+      authForm.setFieldsValue({
+        name: fullName || "Navin waghmare",
+        abhaAddress: details?.patient__abha_number || "abc@abdm",
+        gender: details?.patient__gender || "Male",
+        dob: details?.patient__dob ? dayjs(details?.patient__dob) : dayjs("2002-05-22", "YYYY-MM-DD")
+      });
+      setAuthModalVisible(true);
+    } else {
+      // If not linked, navigate directly to details
+      const searchParams = new URLSearchParams();
+      searchParams.set("patientId", details.patient);
+      searchParams.set("selectedTab", selectedTab);
+      navigate(`/patient-profile/details?${searchParams.toString()}`);
+    }
+  };
+
+  const handleAuthSubmit = () => {
+    setAuthModalVisible(false);
+    
+    // Show the custom styled success message globally
+    message.open({
+      content: (
+        <span style={{ color: "#0284c7", fontWeight: 500 }}>
+          Linking Token Generated
+        </span>
+      ),
+      icon: (
+        <span style={{ display: 'flex', alignItems: 'center', marginRight: '8px' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2C11.5 2 11 2.2 10.6 2.5L8.2 4.4L5.2 4.7C4.6 4.8 4.2 5.2 4.1 5.8L3.6 8.8L1.5 11C1.1 11.4 1.1 12.1 1.5 12.5L3.6 14.7L4.1 17.7C4.2 18.3 4.6 18.7 5.2 18.8L8.2 19.1L10.6 21C11 21.3 11.5 21.5 12 21.5C12.5 21.5 13 21.3 13.4 21L15.8 19.1L18.8 18.8C19.4 18.7 19.8 18.3 19.9 17.7L20.4 14.7L22.5 12.5C22.9 12.1 22.9 11.4 22.5 11L20.4 8.8L19.9 5.8C19.8 5.2 19.4 4.8 18.8 4.7L15.8 4.4L13.4 2.5C13 2.2 12.5 2 12 2ZM10.5 15.5L7.5 12.5L8.9 11.1L10.5 12.7L15.1 8.1L16.5 9.5L10.5 15.5Z" fill="#0ea5e9"/>
+          </svg>
+        </span>
+      ),
+      style: {
+        marginTop: "10vh",
+      },
+      duration: 3,
+    });
+
+    if (selectedPatientForAuth) {
+      const searchParams = new URLSearchParams();
+      searchParams.set("patientId", selectedPatientForAuth.patient);
+      searchParams.set("selectedTab", selectedTab);
+      navigate(`/patient-profile/details?${searchParams.toString()}`);
+    }
+  };
+
+  const handleAuthCancel = () => {
+    setAuthModalVisible(false);
+  };
+
+  if (currUserData?.roles?.id == 8) {
+    return <DoctorOnly />;
+  }
+
+  const doctorName = [
+    selectedDoctorDetails?.first_name ?? currUserData?.first_name ?? "",
+    selectedDoctorDetails?.middle_name ?? currUserData?.middle_name ?? "",
+    selectedDoctorDetails?.last_name ?? currUserData?.last_name ?? "",
+  ].filter(Boolean).join(" ");
+
+  // Custom Segmented Control Item
+  const SegmentItem = ({ label, count, value, isActive, activeColor, inactiveColor }) => {
+    return (
+      <div
+        onClick={() => setSelectedTab(value)}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          padding: "8px 24px",
+          borderRadius: "30px",
+          cursor: "pointer",
+          backgroundColor: isActive ? "#ffffff" : "transparent",
+          boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+          transition: "all 0.2s ease"
+        }}
+      >
+        <span style={{ 
+          fontSize: "14px", 
+          fontWeight: isActive ? 600 : 500,
+          color: isActive ? "#1E3A8A" : "#6B7280"
+        }}>
+          {label}
+        </span>
+        <div style={{
+          backgroundColor: isActive ? activeColor : inactiveColor,
+          color: "#ffffff",
+          fontSize: "11px",
+          fontWeight: 700,
+          width: "20px",
+          height: "20px",
+          borderRadius: "50%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center"
+        }}>
+          {count || 0}
+        </div>
+      </div>
+    );
+  };
+
+  const viewMenu = (
+    <Menu
+      style={{
+        padding: "8px",
+        borderRadius: "8px",
+        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+        minWidth: "120px"
+      }}
+      onClick={(e) => {
+        if (e.key === "1") setViewMode("details");
+        if (e.key === "2") setViewMode("tiles");
+      }}
+    >
+      <Menu.Item 
+        key="1" 
+        icon={<UnorderedListOutlined style={{ fontSize: "16px", color: viewMode === "details" ? "#3B82F6" : "#6B7280" }} />}
+        style={{ fontSize: "14px", color: viewMode === "details" ? "#3B82F6" : "#4B5563", padding: "8px 12px", borderRadius: "6px", backgroundColor: viewMode === "details" ? "#EFF6FF" : "transparent" }}
+      >
+        Details
+      </Menu.Item>
+      <Menu.Item 
+        key="2" 
+        icon={<AppstoreOutlined style={{ fontSize: "16px", color: viewMode === "tiles" ? "#3B82F6" : "#6B7280" }} />}
+        style={{ fontSize: "14px", color: viewMode === "tiles" ? "#3B82F6" : "#4B5563", padding: "8px 12px", borderRadius: "6px", backgroundColor: viewMode === "tiles" ? "#EFF6FF" : "transparent" }}
+      >
+        Tiles
+      </Menu.Item>
+    </Menu>
+  );
+
+  const tableColumns = [
+    {
+      title: 'Token NO',
+      key: 'token',
+      render: (_, record, index) => (
+        <span style={{ color: "#3B82F6", fontWeight: 700 }}>
+          {record.waiting_no || (index + 1)}
+        </span>
+      ),
+      width: '10%'
+    },
+    {
+      title: 'Patient Name',
+      key: 'name',
+      render: (_, record) => {
+        const fullName = [
+          record.patient__first_name,
+          record.patient__middle_name,
+          record.patient__last_name
+        ].filter(Boolean).join(" ");
+        const age = record.patient__age ? `${record.patient__age} Yrs` : "";
+        return (
+          <div>
+            <span style={{ color: "#0284c7", fontWeight: 600 }}>{fullName}</span>
+            {age && <span style={{ color: "#9CA3AF", fontSize: "12px", marginLeft: "8px" }}>{age}</span>}
+          </div>
+        );
+      },
+      width: '20%'
+    },
+    {
+      title: 'Visit Type',
+      key: 'visitType',
+      render: (_, record) => (
+        <span style={{ color: "#374151" }}>
+          {record.is_first_visit === false ? "Follow Up" : "General Consultation"}
+        </span>
+      ),
+      width: '15%'
+    },
+    {
+      title: 'Contact number',
+      key: 'contact',
+      render: (_, record) => (
+        <span style={{ color: "#374151" }}>
+          {record.patient__contact || "N/A"}
+        </span>
+      ),
+      width: '15%'
+    },
+    {
+      title: 'ABHA ID',
+      key: 'abhaId',
+      render: (_, record) => <DynamicAbhaTableText patientId={record.patient} initialAbha={record.patient__abha_number} />,
+      width: '15%'
+    },
+    {
+      title: 'ABHA Status',
+      key: 'abhaStatus',
+      render: (_, record) => <DynamicAbhaTableBadge patientId={record.patient} initialAbha={record.patient__abha_number} />,
+      width: '15%'
+    },
+    {
+      title: 'Payment Status',
+      key: 'paymentStatus',
+      render: (_, record) => {
+        const isPaid = record.payment_status?.toLowerCase() === 'paid' || record.payment_status === 1 || record.payment_status === true;
+        const status = isPaid ? 'Paid' : 'Unpaid';
+        return (
+          <div style={{
+            display: "inline-flex",
+            alignItems: "center",
+            padding: "4px 12px",
+            borderRadius: "4px",
+            backgroundColor: isPaid ? "#d1fae5" : "#fee2e2",
+            color: isPaid ? "#059669" : "#DC2626",
+            fontSize: "12px",
+            fontWeight: 600
+          }}>
+            {status} <span style={{ marginLeft: "4px" }}>{isPaid ? "✓" : "×"}</span>
+          </div>
+        );
+      },
+      width: '10%'
+    }
+  ];
+
+  return (
+    <div style={{ backgroundColor: "#F3F4F6", minHeight: "calc(100vh - 64px)", padding: "24px" }}>
+      {/* Top Header Card */}
+      <div 
+        style={{
+          backgroundColor: "#ffffff",
+          borderRadius: "12px",
+          padding: "16px 24px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+          marginBottom: "24px",
+          flexWrap: "wrap",
+          gap: "16px"
+        }}
+      >
+        <div style={{ minWidth: "200px" }}>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "#111827", marginBottom: "4px" }}>
+            Dr. {doctorName}
+          </div>
+          <div style={{ fontSize: "12px", color: "#6B7280" }}>
+            {selectedDate.format("DD MMMM YYYY")} ({selectedTab})
+          </div>
+        </div>
+
+        {/* Custom Pill Segmented Control */}
+        <div style={{ 
+          flex: 1, 
+          display: "flex", 
+          justifyContent: "center",
+          minWidth: "300px"
+        }}>
+          <div style={{
+            display: "inline-flex",
+            backgroundColor: "#F3F4F6",
+            padding: "4px",
+            borderRadius: "40px",
+            border: "1px solid #E5E7EB"
+          }}>
+            <SegmentItem 
+              label="Queue" 
+              value="Queue" 
+              count={inQueue?.length} 
+              isActive={selectedTab === "Queue"} 
+              activeColor="#1E40AF" 
+              inactiveColor="#9CA3AF"
+            />
+            <SegmentItem 
+              label="Recent" 
+              value="Recent" 
+              count={recent?.length} 
+              isActive={selectedTab === "Recent"} 
+              activeColor="#1E40AF" 
+              inactiveColor="#9CA3AF"
+            />
+            <SegmentItem 
+              label="Delay" 
+              value="Delay" 
+              count={delay?.length} 
+              isActive={selectedTab === "Delay"} 
+              activeColor="#F97316" 
+              inactiveColor="#F97316"
+            />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "16px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
+          {/* Using a SearchOutlined in front of an unbordered looking input, or just standard ant design input */}
+          {/* The mockup shows search without a strong border but let's use AntD Input */}
+          <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div> {/* Spacer */}
+          
+          <Dropdown overlay={viewMenu} trigger={['click']}>
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              border: "1px solid #E5E7EB",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontSize: "14px",
+              color: "#374151",
+              backgroundColor: "#ffffff"
+            }}>
+              {viewMode === "details" ? <UnorderedListOutlined /> : <AppstoreOutlined />} View <DownOutlined style={{ fontSize: "10px" }} />
+            </div>
+          </Dropdown>
+        </div>
+      </div>
+
+      {/* Grid Content */}
+      <Spin spinning={queueLoading}>
+        {getFilteredPatientList.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "60px 0", color: "#6B7280" }}>
+            <div style={{ fontSize: "16px" }}>No patients found in {selectedTab}.</div>
+          </div>
+        ) : (
+          viewMode === "details" ? (
+            <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", padding: "16px", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
+              <Table 
+                columns={tableColumns} 
+                dataSource={getFilteredPatientList} 
+                rowKey={(record, index) => record?.id || index}
+                pagination={false}
+                onRow={(record) => {
+                  return {
+                    onClick: () => handleSelectPatient(record), // click row
+                    style: { cursor: 'pointer' }
+                  };
+                }}
+              />
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                gap: "20px"
+              }}
+            >
+              {getFilteredPatientList.map((patient, index) => (
+                <PatientCard key={patient.id || index} index={index} patient={patient} onClick={handleSelectPatient} />
+              ))}
+            </div>
+          )
+        )}
+      </Spin>
+
+      <Modal
+        open={authModalVisible}
+        onCancel={handleAuthCancel}
+        footer={null}
+        closable={true}
+        closeIcon={<div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "24px", height: "24px", borderRadius: "50%", border: "1px solid #1890ff", color: "#1890ff" }}><CloseOutlined style={{ fontSize: "12px" }} /></div>}
+        title={
+          <div style={{ fontSize: "16px", fontWeight: "bold", color: "#1e293b", marginBottom: "20px" }}>
+            Demographic Auth
+          </div>
+        }
+        bodyStyle={{ padding: "0 10px" }}
+        width={380}
+      >
+        <Form
+          form={authForm}
+          layout="vertical"
+          onFinish={handleAuthSubmit}
+          requiredMark={(label, { required }) => (
+            <>
+              {label} {required && <span style={{ color: "#dc2626" }}>*</span>}
+            </>
+          )}
+        >
+          <Form.Item
+            label={<span style={{ fontWeight: 500 }}>ABHA Address</span>}
+            name="abhaAddress"
+            rules={[{ required: true, message: "Please enter ABHA Address" }]}
+            style={{ marginBottom: "16px" }}
+          >
+            <Input placeholder="abc@abdm" style={{ borderRadius: "8px", padding: "8px 12px", border: "1px solid #e2e8f0", backgroundColor: "#f8fafc" }} />
+          </Form.Item>
+
+          <Form.Item
+            label={<span style={{ fontWeight: 500 }}>Name</span>}
+            name="name"
+            rules={[{ required: true, message: "Please enter Name" }]}
+            style={{ marginBottom: "16px" }}
+          >
+            <Input placeholder="Navin waghmare" style={{ borderRadius: "8px", padding: "8px 12px", border: "1px solid #e2e8f0", backgroundColor: "#f8fafc" }} />
+          </Form.Item>
+
+          <Form.Item
+            label={<span style={{ fontWeight: 500 }}>Gender</span>}
+            name="gender"
+            rules={[{ required: true, message: "Please select Gender" }]}
+            style={{ marginBottom: "16px" }}
+          >
+            <Select placeholder="Male" style={{ borderRadius: "8px", height: "40px" }} >
+              <Select.Option value="Male">Male</Select.Option>
+              <Select.Option value="Female">Female</Select.Option>
+              <Select.Option value="Other">Other</Select.Option>
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            label={<span style={{ fontWeight: 500 }}>Date of Birth</span>}
+            name="dob"
+            style={{ marginBottom: "32px" }}
+          >
+            <DatePicker 
+              format="DD/MM/YYYY" 
+              style={{ width: "100%", borderRadius: "8px", padding: "8px 12px", border: "1px solid #e2e8f0", backgroundColor: "#f8fafc" }} 
+              placeholder="22/05/2002"
+            />
+          </Form.Item>
+
+          <div style={{ display: "flex", justifyContent: "center", gap: "12px", marginTop: "16px" }}>
+            <Button
+              onClick={handleAuthCancel}
+              style={{
+                borderRadius: "8px",
+                padding: "0 24px",
+                height: "40px",
+                fontWeight: 600,
+                color: "#1e293b",
+                border: "1px solid #cbd5e1"
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              style={{
+                borderRadius: "8px",
+                padding: "0 24px",
+                height: "40px",
+                fontWeight: 600,
+                backgroundColor: "#026ac4",
+                border: "none"
+              }}
+            >
+              Generate Token
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+    </div>
+  );
+};
+
+export default PatientGrid;

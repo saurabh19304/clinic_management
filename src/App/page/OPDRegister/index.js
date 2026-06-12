@@ -348,6 +348,9 @@ function OPDRegister() {
     });
   }
 
+
+// Here the option of Downloading the invoice has been fixed
+
   const createInvoicePdf = async (data) => {
     let params = { appointment: data?.id };
     setInvoiceStates((prev) => ({
@@ -403,6 +406,8 @@ function OPDRegister() {
     }
   };
 
+    // Here the option of Downloading the invoice has been fixed
+
   const downloadInvoice = async (data) => {
     const pdfBlob = await createInvoicePdf(data);
     if (!pdfBlob) return;
@@ -443,6 +448,8 @@ function OPDRegister() {
       disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
     },
   ];
+
+    // here is the handeling invoice fixed 
 
   const handleInvoiceMenuClick = ({ key }, data) => {
     if (key === 'view-invoice') {
