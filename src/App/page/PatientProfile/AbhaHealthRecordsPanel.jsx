@@ -768,6 +768,7 @@ import {
   Divider,
   Empty,
   Form,
+  Input,
   Modal,
   Select,
   Skeleton,
@@ -1174,10 +1175,12 @@ const ConsentRequestModal = ({
 // CareContextCard
 // ---------------------------------------------------------------------------
 
-const CareContextCard = ({ visit }) => {
+const CareContextCard = ({ visit, onLink }) => {
   const isOP =
     visit?.visit_type?.toLowerCase() === 'op' ||
     visit?.visit_type?.toLowerCase() === 'outpatient';
+
+  const isLinked = visit?.linked || visit?.is_linked;
 
   return (
     <Card
@@ -1197,7 +1200,7 @@ const CareContextCard = ({ visit }) => {
           strong
           style={{ fontSize: 13, fontFamily: 'monospace', color: '#333' }}
         >
-          {visit?.visit_id || visit?.context_ref || 'Unknown Visit'}
+          {visit?.visit_id || visit?.context_ref || visit?.display || 'Unknown Visit'}
         </Text>
         <Space size={6}>
           <Tag
@@ -1211,19 +1214,32 @@ const CareContextCard = ({ visit }) => {
           </Text>
         </Space>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {(visit?.record_types || visit?.documents || []).map((doc, i) => (
-          <Tag key={i} style={{ borderRadius: 12, fontSize: 11, margin: 0 }}>
-            {doc?.name || doc?.type || doc}
-          </Tag>
-        ))}
-        {!visit?.record_types &&
-          !visit?.documents &&
-          visit?.record_display_name && (
-            <Tag style={{ borderRadius: 12, fontSize: 11 }}>
-              {visit.record_display_name}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {(visit?.record_types || visit?.documents || []).map((doc, i) => (
+            <Tag key={i} style={{ borderRadius: 12, fontSize: 11, margin: 0 }}>
+              {doc?.name || doc?.type || doc}
             </Tag>
-          )}
+          ))}
+          {!visit?.record_types &&
+            !visit?.documents &&
+            visit?.record_display_name && (
+              <Tag style={{ borderRadius: 12, fontSize: 11 }}>
+                {visit.record_display_name}
+              </Tag>
+            )}
+        </div>
+        {onLink && (
+          <Button
+            size="small"
+            type={isLinked ? "default" : "primary"}
+            disabled={isLinked}
+            onClick={() => onLink(visit)}
+            style={{ borderRadius: 12 }}
+          >
+            {isLinked ? 'Linked' : 'Link'}
+          </Button>
+        )}
       </div>
     </Card>
   );
@@ -1496,6 +1512,13 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
   const [showConsents, setShowConsents] = useState(false);
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
 
+  // OTP Modal states
+  const [linkOtpModalOpen, setLinkOtpModalOpen] = useState(false);
+  const [linkOtp, setLinkOtp] = useState('');
+  const [linkRef, setLinkRef] = useState('');
+  const [linkLoadingState, setLinkLoadingState] = useState(false);
+  const [selectedVisitForLink, setSelectedVisitForLink] = useState(null);
+
   const derivedPatientAbha = useMemo(() => {
     const linkedFlag = readBooleanFlag(patientDetails, LINKED_STATUS_KEYS);
     const abhaNumber = readStringValue(patientDetails, ABHA_NUMBER_KEYS);
@@ -1523,10 +1546,9 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     setCareLoading(true);
     try {
       const { data } = await axios.get(
-        '/apiV1/abdm/consent/care-context/list/',
-        { params: { patient_id: patientId } },
+        `/apiV1/abdm/panel/${patientId}/care-contexts/`
       );
-      setCareContexts(data?.care_contexts || data?.visits || []);
+      setCareContexts(data?.care_contexts || data?.visits || (Array.isArray(data) ? data : []));
     } catch (e) {
       console.error('Care context fetch error:', e);
     } finally {
@@ -1539,9 +1561,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     setCmLoading(true);
     setCmError('');
     try {
-      const { data } = await axios.get('/apiV1/abdm/consent/patient-context/', {
-        params: { patient_id: patientId },
-      });
+      const { data } = await axios.get(`/apiV1/abdm/panel/${patientId}/`);
       setCmContext(data);
       return data;
     } catch (error) {
@@ -1633,9 +1653,9 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
           return;
         }
         try {
-          const { data } = await axios.post(
-            '/apiV1/abdm/consent/request/status/',
-            { consentRequestId: requestId },
+          const { data } = await axios.get(
+            `/apiV1/abdm/panel/${patientId}/request-records/status/`,
+            { params: { consentRequestId: requestId } },
           );
           const nextStatus =
             data?.normalized_status || normalizeConsentStatus(data);
@@ -1692,11 +1712,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
         return;
       }
       const { data } = await axios.post(
-        '/apiV1/abdm/consent/discovery/trigger/',
-        {
-          patient_id: patientId,
-          abha_address: abhaAddress,
-        },
+        `/apiV1/abdm/panel/${patientId}/discover/`
       );
       message.success(
         data?.message || 'Discovery triggered. Care contexts loading...',
@@ -1724,7 +1740,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     const { purpose, hiTypes, dateRange, expiry } = formValues;
 
     try {
-      const { data } = await axios.post('/apiV1/abdm/consent/request/init/', {
+      const { data } = await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`, {
         patient_id: patientId,
         abha_address:
           cmContext?.abha_address || abhaInfo.abhaNumber || undefined,
@@ -1771,6 +1787,65 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
       });
     } finally {
       setConsentLoading(false);
+    }
+  };
+
+  const handleLinkInit = async (visit) => {
+    if (!patientId) return;
+    setLinkLoadingState(true);
+    try {
+      const { data } = await axios.post(
+        `/apiV1/abdm/panel/${patientId}/link/init/`,
+        {
+          patient_ref: visit?.patient_ref || visit?.patientRef || visit?.visit_id,
+          care_context_refs: visit?.context_ref ? [visit.context_ref] : [],
+        }
+      );
+      setLinkRef(data?.link_ref || data?.transactionId || '');
+      setSelectedVisitForLink(visit);
+      setLinkOtpModalOpen(true);
+      message.success('OTP sent to patient mobile');
+    } catch (error) {
+      message.error(extractErrorMessage(error, 'Failed to initiate linking'));
+    } finally {
+      setLinkLoadingState(false);
+    }
+  };
+
+  const handleLinkConfirm = async () => {
+    if (!patientId || !linkOtp) return;
+    setLinkLoadingState(true);
+    try {
+      await axios.post(
+        `/apiV1/abdm/panel/${patientId}/link/confirm/`,
+        {
+          link_ref: linkRef,
+          otp: linkOtp,
+        }
+      );
+      message.success('Care context linked successfully');
+      setLinkOtpModalOpen(false);
+      setLinkOtp('');
+      setLinkRef('');
+      setSelectedVisitForLink(null);
+      await fetchCareContexts();
+      await fetchPatientContext();
+    } catch (error) {
+      message.error(extractErrorMessage(error, 'Failed to verify OTP'));
+    } finally {
+      setLinkLoadingState(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!patientId || !linkRef) return;
+    try {
+      await axios.post(
+        `/apiV1/abdm/panel/${patientId}/link/${linkRef}/resend-otp/`
+      );
+      message.success('OTP resent successfully');
+    } catch (error) {
+      message.error(extractErrorMessage(error, 'Failed to resend OTP'));
     }
   };
 
@@ -1867,6 +1942,37 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
 
   return (
     <div>
+      {/* Link OTP Modal */}
+      <Modal
+        title="Verify OTP for Linking"
+        open={linkOtpModalOpen}
+        onOk={handleLinkConfirm}
+        onCancel={() => {
+          setLinkOtpModalOpen(false);
+          setLinkOtp('');
+        }}
+        okText="Verify & Link"
+        confirmLoading={linkLoadingState}
+        destroyOnClose
+      >
+        <div style={{ marginBottom: 16 }}>
+          <Text>Please enter the OTP sent to the patient's registered mobile number to confirm linking this record.</Text>
+        </div>
+        <Form layout="vertical">
+          <Form.Item label="Enter OTP" required>
+            <Input 
+              placeholder="6-digit OTP" 
+              value={linkOtp}
+              onChange={(e) => setLinkOtp(e.target.value)}
+              maxLength={6}
+            />
+          </Form.Item>
+        </Form>
+        <div style={{ textAlign: 'right' }}>
+          <Button type="link" onClick={handleResendOtp}>Resend OTP</Button>
+        </div>
+      </Modal>
+
       {/* Consent Request Modal */}
       <ConsentRequestModal
         open={consentModalOpen}
@@ -2058,6 +2164,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
               <CareContextCard
                 key={item?.context_ref || item?.visit_id || i}
                 visit={item}
+                onLink={handleLinkInit}
               />
             ))
           ) : (
