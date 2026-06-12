@@ -5508,7 +5508,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   // Diagnosis search - trigger on 1st letter with 100ms debounce
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (diagnosisField?.length >= 1) {
+      if (diagnosisField !== undefined) {
         handleDiagnosisSearch({
           search: diagnosisField,
           branch: dataValue?.dataState?.selectedBranch,
@@ -5522,7 +5522,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (findingsSearchField?.length >= 1) {
+      if (findingsSearchField !== undefined) {
         handleFindingsSearch(findingsSearchField);
       }
     }, 100);
@@ -9690,7 +9690,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           closeSubSection(e, 'diagnosis');
                         }}
                         selectedDiagnosis={selectedDiagnosis}
-                        diagnosisOptions={diagnosisOptions}
+                        diagnosisOptions={diagnosisField ? diagnosisOptions : []}
                         onDiagnosisToggle={(diagnosis) => {
                           const id = diagnosis?.id ?? (diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || '');
                           const exists = selectedDiagnosis.some((item) => {
