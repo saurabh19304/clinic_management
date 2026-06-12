@@ -531,6 +531,10 @@ function PrescriptionModel() {
   const adviceListRef = useRef([]);
   const prescriptionStateRef = useRef([]);
   const labTestStateRef = useRef([]);
+  const findingsDefaultsRef = useRef([]);
+  const diagnosisDefaultsRef = useRef([]);
+  const diagnosticTestsDefaultsRef = useRef([]);
+  const adviceDefaultsRef = useRef([]);
 
   // Medicine types are now loaded from backend via medicineTypeOptions state
 // Removed hardcoded medicineTypeOptions as per backend requirements
@@ -4171,7 +4175,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
       setDiagnosticSearchTimeout(newTimeout);
     } else {
-      setDiagnosticSearchOptions([]);
+      setDiagnosticSearchOptions(diagnosticTestsDefaultsRef.current || []);
     }
   }, [diagnosticSearchTimeout, handleDiagnosticSearch]);
   useEffect(() => {
@@ -4258,6 +4262,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         data: item,
       }));
       setFindingsSearchOptions(opts);
+      findingsDefaultsRef.current = opts;
       setFindingsDefaultsLoaded(true);
     } catch (_) {}
   }, [selectedDoctor, findingsDefaultsLoaded, findingsSearchField]);
@@ -4273,6 +4278,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         data: item,
       }));
       setDiagnosisOptions(opts);
+      diagnosisDefaultsRef.current = opts;
       setDiagnosisDefaultsLoaded(true);
     } catch (_) {}
   }, [selectedDoctor, diagnosisDefaultsLoaded, diagnosisField]);
@@ -4290,6 +4296,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         .filter(t => t && !existingNames.has(t.name?.toLowerCase()))
         .map(t => ({ value: t.name, label: t.name, data: t }));
       setDiagnosticSearchOptions(opts);
+      diagnosticTestsDefaultsRef.current = opts;
       setDiagnosticTestsDefaultsLoaded(true);
     } catch (_) {}
   }, [selectedDoctor, diagnosticTestsDefaultsLoaded, diagnosticSearchField, labTest, dataValue?.dataState?.selectedBranch]);
@@ -4307,6 +4314,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         .filter(item => item.text && !existingAdvice.has(item.text.toLowerCase()))
         .map(item => ({ value: item.text, label: item.text, data: item }));
       setAdviceSearchOptions(opts);
+      adviceDefaultsRef.current = opts;
       setAdviceDefaultsLoaded(true);
     } catch (_) {}
   }, [selectedDoctor, adviceDefaultsLoaded, adviceSearchField, advice, dataValue?.dataState?.selectedDoctor]);
@@ -4519,7 +4527,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
       setAdviceSearchTimeout(newTimeout);
     } else {
-      setAdviceSearchOptions([]);
+      setAdviceSearchOptions(adviceDefaultsRef.current || []);
     }
   }, [adviceSearchTimeout, handleAdviceSearch]);
 
@@ -5525,7 +5533,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   // Dedicated findings search - limit 10, alphabetical, single text search
   const handleFindingsSearch = useCallback(async (searchText) => {
     if (!searchText || searchText.length < 1) {
-      setFindingsSearchOptions([]);
+      setFindingsSearchOptions(findingsDefaultsRef.current || []);
       return;
     }
 
@@ -6124,7 +6132,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   const handleDiagnosisSearch = useCallback(async (params = {}) => {
     const searchText = params.search || diagnosisField;
     if (!searchText || searchText.length < 1 || !selectedDoctor) {
-      setDiagnosisOptions([]);
+      setDiagnosisOptions(diagnosisDefaultsRef.current || []);
       return;
     }
 
