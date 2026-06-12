@@ -57,10 +57,12 @@ export const checkDrugInteractions = async (
 
 export const fetchMedicineGroups = async (doctorId: string): Promise<any[]> => {
   try {
-    const response = await api.get(`/medicine-groups/${doctorId}/`);
+    const response = await api.get(`/medicine-groups/`, { params: { doctor: doctorId } });
     return response.data.data || [];
-  } catch (error) {
-    console.error('Error fetching medicine groups:', error);
+  } catch (error: any) {
+    if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
+      console.error('Error fetching medicine groups:', error);
+    }
     throw error;
   }
 };

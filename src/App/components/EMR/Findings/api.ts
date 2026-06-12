@@ -54,8 +54,10 @@ export const fetchFindingsContextualSuggestions = async (
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching findings contextual suggestions:', error);
+  } catch (error: any) {
+    if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
+      console.error('Error fetching findings contextual suggestions:', error);
+    }
     throw error;
   }
 };
@@ -86,8 +88,10 @@ export const fetchFindingsExaminationGuidance = async (
       data
     );
     return response.data;
-  } catch (error) {
-    console.error('Error fetching findings examination guidance:', error);
+  } catch (error: any) {
+    if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
+      console.error('Error fetching findings examination guidance:', error);
+    }
     throw error;
   }
 };
@@ -96,8 +100,10 @@ export const fetchFindingGroups = async (doctorId: string): Promise<any[]> => {
   try {
     const response = await api.get(`/finding-groups/`, { params: { doctor: doctorId } });
     return response.data.data || [];
-  } catch (error) {
-    console.error('Error fetching finding groups:', error);
+  } catch (error: any) {
+    if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
+      console.error('Error fetching finding groups:', error);
+    }
     throw error;
   }
 };

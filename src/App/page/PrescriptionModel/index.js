@@ -1,4 +1,4 @@
-﻿import {
+import {
   CloseCircleFilled,
   CloseOutlined,
   DeleteOutlined,
@@ -1438,7 +1438,7 @@ function PrescriptionModel() {
 
       setFindingsMlSuggestions(suggestions);
     } catch (error) {
-      console.warn('Findings contextual suggestions unavailable:', error);
+      // Silently fall back
       setFindingsMlSuggestions([]);
     }
   }, [buildFindingsContextPayload, selectedDoctor]);
@@ -1465,7 +1465,7 @@ function PrescriptionModel() {
 
       setFindingsExaminationGuidance(response?.data || null);
     } catch (error) {
-      console.warn('Findings examination guidance unavailable:', error);
+      // Silently fall back
       setFindingsExaminationGuidance(null);
     }
   }, [selectedDoctor, selectedSymptoms, selectedMedicalHistoryMostUsed, vitalSign, patient]);
@@ -1825,7 +1825,7 @@ function PrescriptionModel() {
       try {
         groups = await fetchMedicineGroupsApi(selectedDoctor);
       } catch (tsError) {
-        console.warn("TSX medicine groups API failed, falling back to legacy API:", tsError);
+        // Silently fall back to legacy API
         groups = await getMedicineGroups(selectedDoctor);
       }
 
@@ -4248,7 +4248,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [selectedDoctor, complaintsDefaultsLoaded, symptomFieldValue]);
 
   const loadFindingsOnFocus = useCallback(async () => {
-    if (findingsDefaultsLoaded || findingsSearchField) return;
+    if (!selectedDoctor || findingsDefaultsLoaded || findingsSearchField) return;
     try {
       const res = await axios.get(`/apiV1/findings/${selectedDoctor}/defaults`);
       const items = res?.data?.defaults || [];
@@ -4263,7 +4263,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [selectedDoctor, findingsDefaultsLoaded, findingsSearchField]);
 
   const loadDiagnosisOnFocus = useCallback(async () => {
-    if (diagnosisDefaultsLoaded || diagnosisField) return;
+    if (!selectedDoctor || diagnosisDefaultsLoaded || diagnosisField) return;
     try {
       const res = await axios.get(`/apiV1/diagnosis/${selectedDoctor}/defaults`);
       const items = res?.data?.data?.default_diagnoses || [];
@@ -4278,7 +4278,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [selectedDoctor, diagnosisDefaultsLoaded, diagnosisField]);
 
   const loadDiagnosticTestsOnFocus = useCallback(async () => {
-    if (diagnosticTestsDefaultsLoaded || diagnosticSearchField) return;
+    if (!selectedDoctor || diagnosticTestsDefaultsLoaded || diagnosticSearchField) return;
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
       const res = await axios.get(`/apiV1/diagnostic-tests/${selectedDoctor}/catalog/`, {
@@ -4295,9 +4295,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [selectedDoctor, diagnosticTestsDefaultsLoaded, diagnosticSearchField, labTest, dataValue?.dataState?.selectedBranch]);
 
   const loadAdviceOnFocus = useCallback(async () => {
-    if (adviceDefaultsLoaded || adviceSearchField) return;
+    const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
+    if (!doctorId || adviceDefaultsLoaded || adviceSearchField) return;
     try {
-      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
       const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
         params: { type: 'advice' },
       });
@@ -5250,6 +5250,12 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     if (searchText?.length) {
       params["search"] = searchText;
     }
+
+    if (!params.search && !params.doctor_id) {
+      setOptions([]);
+      return;
+    }
+
     axios
       .get(`/apiV1/medicine-catlog/`, { params: { ...params } })
       .then((res) => {
@@ -6117,7 +6123,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   // Dedicated diagnosis search - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback(async (params = {}) => {
     const searchText = params.search || diagnosisField;
-    if (!searchText || searchText.length < 1) {
+    if (!searchText || searchText.length < 1 || !selectedDoctor) {
       setDiagnosisOptions([]);
       return;
     }
