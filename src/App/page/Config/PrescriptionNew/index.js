@@ -321,6 +321,7 @@ function Prescription() {
       return;
     }
     setLoading(true);
+    console.log("[Translate] Started translation from", sourceLanguage, "to", targetLanguage);
     try {
       const values = {
         prescription: dummyPrescriptionData?.prescription?.map((each) => ({
@@ -340,6 +341,8 @@ function Prescription() {
         instruction: dummyPrescriptionData?.instruction?.join("*"),
         advice: dummyPrescriptionData?.advice?.join("*"),
       };
+      
+      console.log("[Translate] Values being sent to API:", values);
 
       let translationData = null;
 
@@ -350,6 +353,7 @@ function Prescription() {
           targetLanguage
         );
         translationData = translationRes?.data?.result;
+        console.log("[Translate] Response received from API:", translationData);
       } catch (translationError) {
         console.warn("Translation failed, continuing without translation:", translationError);
         // Continue without translation - just update the language setting
@@ -369,18 +373,18 @@ function Prescription() {
 
         prevMedicineData?.forEach((each, ind) => {
           let route_obj_og =
-            translationData?.prescription[ind]?.route_obj?.title.split("*");
+            translationData?.prescription?.[ind]?.route_obj?.title?.split("*") || [];
           let route_obj = {
             title: route_obj_og[0] ?? "",
             description: route_obj_og[1] ?? "",
           };
           each.frequency_obj = {
             ...each?.frequency_obj,
-            ...translationData?.prescription[ind]?.frequency_obj,
+            ...(translationData?.prescription?.[ind]?.frequency_obj || {}),
           };
           each.Intake_obj = {
             ...each?.Intake_obj,
-            ...translationData?.prescription[ind]?.Intake_obj,
+            ...(translationData?.prescription?.[ind]?.Intake_obj || {}),
           };
           each.route_obj = {
             ...each?.route_obj,
@@ -394,6 +398,10 @@ function Prescription() {
           advice: translationData?.advice?.split("*"),
           instruction: translationData?.instruction?.split("*"),
         }));
+        
+        console.log("[Translate] Successfully applied translation to dummyPrescriptionData.");
+      } else {
+        console.log("[Translate] No translationData to apply (it was null or undefined).");
       }
 
       setSettings((prev) => ({

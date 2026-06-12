@@ -341,7 +341,7 @@ function ConfigForm({ settings, handleChangeSettings }) {
 
         <Divider />
 
-        <div style={{ marginBottom: '24px' }}>
+        {format !== 'minimal' && <div style={{ marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Height (in cm)</span>
             <Switch
@@ -372,17 +372,17 @@ function ConfigForm({ settings, handleChangeSettings }) {
               {headerHeight}cm
             </div>
           </div>
-        </div>
+        </div>}
 
-        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Image</span>}>
+        {format !== 'minimal' && <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Image</span>}>
           <UploadImage
             value={headerImage}
             onChange={(e) => handleChangeSettings("headerImage", e?.target?.files?.[0] ?? null)}
             handleDeleteImage={() => handleChangeSettings("headerImage", null)}
           />
-        </Form.Item>
+        </Form.Item>}
 
-        <div style={{ marginBottom: '24px' }}>
+        {format !== 'minimal' && <div style={{ marginBottom: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
             <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Height (in cm)</span>
             <Switch
@@ -413,15 +413,15 @@ function ConfigForm({ settings, handleChangeSettings }) {
               {footerHeight}cm
             </div>
           </div>
-        </div>
+        </div>}
 
-        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Image</span>}>
+        {format !== 'minimal' && <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Image</span>}>
           <UploadImage
             value={footerImage}
             onChange={(e) => handleChangeSettings("footerImage", e?.target?.files?.[0] ?? null)}
             handleDeleteImage={() => handleChangeSettings("footerImage", null)}
           />
-        </Form.Item>
+        </Form.Item>}
 
         <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Watermark</span>}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
