@@ -4125,7 +4125,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   const handleDiagnosticSearch = useCallback(async (searchText) => {
     if (!searchText || searchText.trim().length < 1) {
-      setDiagnosticSearchOptions([]);
+      setDiagnosticSearchOptions(diagnosticTestsDefaultsRef.current || []);
       return;
     }
 
@@ -5505,26 +5505,25 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     return () => clearTimeout(debounceTimer);
   }, [symptomFieldValue]);
 
-  // Diagnosis search - trigger on 1st letter with 100ms debounce
+  // Diagnosis search - trigger on 2+ chars with 100ms debounce
   useEffect(() => {
+    if (!diagnosisField) return; // Don't fire on mount or empty clear
     const debounceTimer = setTimeout(() => {
-      if (diagnosisField !== undefined) {
-        handleDiagnosisSearch({
-          search: diagnosisField,
-          branch: dataValue?.dataState?.selectedBranch,
-          is_diagnosis: true,
-        });
-      }
+      handleDiagnosisSearch({
+        search: diagnosisField,
+        branch: dataValue?.dataState?.selectedBranch,
+        is_diagnosis: true,
+      });
     }, 100);
 
     return () => clearTimeout(debounceTimer);
   }, [diagnosisField]);
 
+  // Findings search - trigger on non-empty input with 100ms debounce
   useEffect(() => {
+    if (!findingsSearchField) return; // Don't fire on mount or empty clear
     const debounceTimer = setTimeout(() => {
-      if (findingsSearchField !== undefined) {
-        handleFindingsSearch(findingsSearchField);
-      }
+      handleFindingsSearch(findingsSearchField);
     }, 100);
 
     return () => clearTimeout(debounceTimer);
@@ -5534,6 +5533,15 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   const handleFindingsSearch = useCallback(async (searchText) => {
     if (!searchText || searchText.length < 1) {
       setFindingsSearchOptions(findingsDefaultsRef.current || []);
+      return;
+    }
+
+    // For 1-character queries, filter locally from cached defaults (backend requires 2+ chars)
+    if (searchText.length < 2) {
+      const filtered = (findingsDefaultsRef.current || []).filter(opt =>
+        (opt.label || opt.value || '').toLowerCase().includes(searchText.toLowerCase())
+      );
+      setFindingsSearchOptions(filtered.length > 0 ? filtered : findingsDefaultsRef.current || []);
       return;
     }
 
@@ -6133,6 +6141,15 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     const searchText = params.search || diagnosisField;
     if (!searchText || searchText.length < 1 || !selectedDoctor) {
       setDiagnosisOptions(diagnosisDefaultsRef.current || []);
+      return;
+    }
+
+    // For 1-character queries, filter locally from cached defaults (backend requires 2+ chars)
+    if (searchText.length < 2) {
+      const filtered = (diagnosisDefaultsRef.current || []).filter(opt =>
+        (opt.label || opt.value || '').toLowerCase().includes(searchText.toLowerCase())
+      );
+      setDiagnosisOptions(filtered.length > 0 ? filtered : diagnosisDefaultsRef.current || []);
       return;
     }
 
@@ -8852,15 +8869,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     });
   }, [navigate, patient, location?.state?.filter_date]);
 
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (diagnosticSearchField?.length > 2) {
-        handleDiagnosticSearch(diagnosticSearchField);
-      }
-    }, 300);
-
-    return () => clearTimeout(debounceTimer);
-  }, [diagnosticSearchField, handleDiagnosticSearch]);
+  // Removed duplicate diagnostic search useEffect — handleDiagnosticSearchChange already debounces
 
   const handleMedicineSearch = useCallback(async (searchTerm) => {
     if (!searchTerm || searchTerm.length < 2) {
