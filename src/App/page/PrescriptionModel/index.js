@@ -4123,11 +4123,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
   }, [diagnosticSearchField, labTest, saveDiagnosticToBackend]);
 
-  const handleDiagnosticSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.trim().length < 1) {
-      setDiagnosticSearchOptions(diagnosticTestsDefaultsRef.current || []);
-      return;
-    }
+  const handleDiagnosticSearch = useCallback(async (searchText = "") => {
 
     setDiagnosticSearchLoading(true);
     try {
@@ -4252,54 +4248,22 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [selectedDoctor, complaintsDefaultsLoaded, symptomFieldValue]);
 
   const loadFindingsOnFocus = useCallback(async () => {
-    if (!selectedDoctor || findingsDefaultsLoaded || findingsSearchField) return;
-    try {
-      const res = await axios.get(`/apiV1/findings/${selectedDoctor}/defaults`);
-      const items = res?.data?.defaults || [];
-      const opts = items.map(item => ({
-        value: item.label,
-        label: item.label,
-        data: item,
-      }));
-      setFindingsSearchOptions(opts);
-      findingsDefaultsRef.current = opts;
-      setFindingsDefaultsLoaded(true);
-    } catch (_) {}
-  }, [selectedDoctor, findingsDefaultsLoaded, findingsSearchField]);
+    if (!selectedDoctor || findingsDefaultsLoaded) return;
+    setFindingsDefaultsLoaded(true);
+    handleFindingsSearch("");
+  }, [selectedDoctor, findingsDefaultsLoaded, handleFindingsSearch]);
 
   const loadDiagnosisOnFocus = useCallback(async () => {
-    if (!selectedDoctor || diagnosisDefaultsLoaded || diagnosisField) return;
-    try {
-      const res = await axios.get(`/apiV1/diagnosis/${selectedDoctor}/defaults`);
-      const items = res?.data?.data?.default_diagnoses || [];
-      const opts = items.map(item => ({
-        value: item.label,
-        label: item.label,
-        data: item,
-      }));
-      setDiagnosisOptions(opts);
-      diagnosisDefaultsRef.current = opts;
-      setDiagnosisDefaultsLoaded(true);
-    } catch (_) {}
-  }, [selectedDoctor, diagnosisDefaultsLoaded, diagnosisField]);
+    if (!selectedDoctor || diagnosisDefaultsLoaded) return;
+    setDiagnosisDefaultsLoaded(true);
+    handleDiagnosisSearch({ search: "" });
+  }, [selectedDoctor, diagnosisDefaultsLoaded, handleDiagnosisSearch]);
 
   const loadDiagnosticTestsOnFocus = useCallback(async () => {
-    if (!selectedDoctor || diagnosticTestsDefaultsLoaded || diagnosticSearchField) return;
-    try {
-      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      const res = await axios.get(`/apiV1/diagnostic-tests/${selectedDoctor}/catalog/`, {
-        params: { branch: branchId, limit: 20 },
-      });
-      const items = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
-      const existingNames = new Set((labTest || []).map(t => t?.name?.toLowerCase()));
-      const opts = items
-        .filter(t => t && !existingNames.has(t.name?.toLowerCase()))
-        .map(t => ({ value: t.name, label: t.name, data: t }));
-      setDiagnosticSearchOptions(opts);
-      diagnosticTestsDefaultsRef.current = opts;
-      setDiagnosticTestsDefaultsLoaded(true);
-    } catch (_) {}
-  }, [selectedDoctor, diagnosticTestsDefaultsLoaded, diagnosticSearchField, labTest, dataValue?.dataState?.selectedBranch]);
+    if (!selectedDoctor || diagnosticTestsDefaultsLoaded) return;
+    setDiagnosticTestsDefaultsLoaded(true);
+    handleDiagnosticSearch("");
+  }, [selectedDoctor, diagnosticTestsDefaultsLoaded, handleDiagnosticSearch]);
 
   const loadAdviceOnFocus = useCallback(async () => {
     const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
@@ -5505,9 +5469,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     return () => clearTimeout(debounceTimer);
   }, [symptomFieldValue]);
 
-  // Diagnosis search - trigger on 2+ chars with 100ms debounce
+  // Diagnosis search - trigger on 0+ chars with 100ms debounce
   useEffect(() => {
-    if (!diagnosisField) return; // Don't fire on mount or empty clear
+    if (diagnosisField === undefined) return; // Don't fire on mount
     const debounceTimer = setTimeout(() => {
       handleDiagnosisSearch({
         search: diagnosisField,
@@ -5519,9 +5483,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     return () => clearTimeout(debounceTimer);
   }, [diagnosisField]);
 
-  // Findings search - trigger on non-empty input with 100ms debounce
+  // Findings search - trigger on 0+ chars with 100ms debounce
   useEffect(() => {
-    if (!findingsSearchField) return; // Don't fire on mount or empty clear
+    if (findingsSearchField === undefined) return; // Don't fire on mount
     const debounceTimer = setTimeout(() => {
       handleFindingsSearch(findingsSearchField);
     }, 100);
@@ -5530,11 +5494,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, [findingsSearchField]);
 
   // Dedicated findings search - limit 10, alphabetical, single text search
-  const handleFindingsSearch = useCallback(async (searchText) => {
-    if (!searchText || searchText.length < 1) {
-      setFindingsSearchOptions(findingsDefaultsRef.current || []);
-      return;
-    }
+  const handleFindingsSearch = useCallback(async (searchText = "") => {
 
     setFindingsSearchLoading(true);
     try {
@@ -6130,10 +6090,6 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   // Dedicated diagnosis search - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback(async (params = {}) => {
     const searchText = params.search || diagnosisField;
-    if (!searchText || searchText.length < 1 || !selectedDoctor) {
-      setDiagnosisOptions(diagnosisDefaultsRef.current || []);
-      return;
-    }
 
     setDiagnosisLoading(true);
     try {

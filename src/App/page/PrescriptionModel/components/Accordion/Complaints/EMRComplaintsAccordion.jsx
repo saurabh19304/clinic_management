@@ -238,30 +238,7 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
-        {patternAnalysis && (
-          <div className="complaints-selected-section" style={{ marginBottom: 16 }}>
-            <div className="complaints-section-label">Pattern Analysis</div>
-            <div className="complaints-collapsed-content">
-              <div style={{ fontSize: 13, color: '#4b5563', marginBottom: 8 }}>
-                {patternAnalysis.primary_pattern || 'Clinical pattern detected'}
-                {typeof patternAnalysis.confidence === 'number' && (
-                  <span style={{ marginLeft: 8, color: '#2563eb' }}>
-                    {(patternAnalysis.confidence * 100).toFixed(0)}%
-                  </span>
-                )}
-              </div>
-              {patternRecommendations.length > 0 && (
-                <div className="complaints-chips-row">
-                  {patternRecommendations.slice(0, 4).map((item, index) => (
-                    <span key={`${item}-${index}`} className="complaints-collapsed-chip">
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+
 
         {/* Selected Complaints Section */}
         {selectedComplaints?.length > 0 && (
