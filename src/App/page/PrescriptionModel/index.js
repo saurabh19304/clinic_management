@@ -4247,23 +4247,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     } catch (_) {}
   }, [selectedDoctor, complaintsDefaultsLoaded, symptomFieldValue]);
 
-  const loadFindingsOnFocus = useCallback(async () => {
-    if (!selectedDoctor || findingsDefaultsLoaded) return;
-    setFindingsDefaultsLoaded(true);
-    handleFindingsSearch("");
-  }, [selectedDoctor, findingsDefaultsLoaded, handleFindingsSearch]);
 
-  const loadDiagnosisOnFocus = useCallback(async () => {
-    if (!selectedDoctor || diagnosisDefaultsLoaded) return;
-    setDiagnosisDefaultsLoaded(true);
-    handleDiagnosisSearch({ search: "" });
-  }, [selectedDoctor, diagnosisDefaultsLoaded, handleDiagnosisSearch]);
-
-  const loadDiagnosticTestsOnFocus = useCallback(async () => {
-    if (!selectedDoctor || diagnosticTestsDefaultsLoaded) return;
-    setDiagnosticTestsDefaultsLoaded(true);
-    handleDiagnosticSearch("");
-  }, [selectedDoctor, diagnosticTestsDefaultsLoaded, handleDiagnosticSearch]);
 
   const loadAdviceOnFocus = useCallback(async () => {
     const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
@@ -6136,6 +6120,24 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       setDiagnosisLoading(false);
     }
   }, [selectedDoctor, diagnosisField]);
+
+  const loadFindingsOnFocus = useCallback(async () => {
+    if (!selectedDoctor || findingsDefaultsLoaded) return;
+    setFindingsDefaultsLoaded(true);
+    handleFindingsSearch("");
+  }, [selectedDoctor, findingsDefaultsLoaded, handleFindingsSearch]);
+
+  const loadDiagnosisOnFocus = useCallback(async () => {
+    if (!selectedDoctor || diagnosisDefaultsLoaded) return;
+    setDiagnosisDefaultsLoaded(true);
+    handleDiagnosisSearch({ search: "" });
+  }, [selectedDoctor, diagnosisDefaultsLoaded, handleDiagnosisSearch]);
+
+  const loadDiagnosticTestsOnFocus = useCallback(async () => {
+    if (!selectedDoctor || diagnosticTestsDefaultsLoaded) return;
+    setDiagnosticTestsDefaultsLoaded(true);
+    handleDiagnosticSearch("");
+  }, [selectedDoctor, diagnosticTestsDefaultsLoaded, handleDiagnosticSearch]);
 
   const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     const diagnosisExistsById = selectedDiagnosis.some(
