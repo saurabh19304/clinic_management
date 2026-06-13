@@ -5536,15 +5536,6 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       return;
     }
 
-    // For 1-character queries, filter locally from cached defaults (backend requires 2+ chars)
-    if (searchText.length < 2) {
-      const filtered = (findingsDefaultsRef.current || []).filter(opt =>
-        (opt.label || opt.value || '').toLowerCase().includes(searchText.toLowerCase())
-      );
-      setFindingsSearchOptions(filtered.length > 0 ? filtered : findingsDefaultsRef.current || []);
-      return;
-    }
-
     setFindingsSearchLoading(true);
     try {
       const response = await fetchFindingsIntelligentSearchApi(selectedDoctor, {
@@ -6141,15 +6132,6 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     const searchText = params.search || diagnosisField;
     if (!searchText || searchText.length < 1 || !selectedDoctor) {
       setDiagnosisOptions(diagnosisDefaultsRef.current || []);
-      return;
-    }
-
-    // For 1-character queries, filter locally from cached defaults (backend requires 2+ chars)
-    if (searchText.length < 2) {
-      const filtered = (diagnosisDefaultsRef.current || []).filter(opt =>
-        (opt.label || opt.value || '').toLowerCase().includes(searchText.toLowerCase())
-      );
-      setDiagnosisOptions(filtered.length > 0 ? filtered : diagnosisDefaultsRef.current || []);
       return;
     }
 
