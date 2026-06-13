@@ -1183,20 +1183,20 @@ function PrescriptionModel() {
         // Group items by category
         const itemsByCategory = {};
         data.items.forEach(item => {
-          const category = data.categories.find(cat => cat.id === item.category_id);
+          const category = data.categories.find(cat => cat.key === item.category_id);
           if (category) {
-            if (!itemsByCategory[category.display_name]) {
-              itemsByCategory[category.display_name] = [];
+            if (!itemsByCategory[category.label]) {
+              itemsByCategory[category.label] = [];
             }
-            itemsByCategory[category.display_name].push(item);
+            itemsByCategory[category.label].push(item);
           }
         });
 
         const transformedCategories = data.categories.map(cat => ({
-          key: categoryKeyMap[cat.display_name] || cat.name.toLowerCase().replace(/\s+/g, '_'),
-          label: cat.display_name,
+          key: categoryKeyMap[cat.label] || cat.label.toLowerCase().replace(/\s+/g, '_'),
+          label: cat.label,
           type: 'chip_selection',
-          options: (itemsByCategory[cat.display_name] || []).map(item => ({
+          options: (itemsByCategory[cat.label] || []).map(item => ({
             value: item.id,
             label: item.text
           }))
@@ -1208,8 +1208,8 @@ function PrescriptionModel() {
         const allChipsList = data.items.map(item => ({
           ...item,
           category_id: item.category_id,
-          category_name: data.categories.find(cat => cat.id === item.category_id)?.name,
-          category_label: data.categories.find(cat => cat.id === item.category_id)?.display_name
+          category_name: data.categories.find(cat => cat.key === item.category_id)?.label,
+          category_label: data.categories.find(cat => cat.key === item.category_id)?.label
         }));
         setAllChips(allChipsList);
 
@@ -4898,19 +4898,19 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
   const _addMedicalHistorySelected = (item) => {
     setSelectedMedicalHistoryMostUsed((prev) => {
-      const label = typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item;
+      const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
       const exists = prev.some((v) => {
-        const vLabel = typeof v === 'object' && v !== null ? (v.label || v.name || v.id) : v;
-        return vLabel === label;
+        const vId = typeof v === 'object' && v !== null && v.id ? v.id : (typeof v === 'object' && v !== null ? (v.label || v.name) : v);
+        return vId === itemId;
       });
       if (exists) return prev;
       return [...prev, item];
     });
     setSavedMedicalHistoryMostUsed((prev) => {
-      const label = typeof item === 'object' && item !== null ? (item.label || item.name || item.id) : item;
+      const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
       const exists = prev.some((v) => {
-        const vLabel = typeof v === 'object' && v !== null ? (v.label || v.name || v.id) : v;
-        return vLabel === label;
+        const vId = typeof v === 'object' && v !== null && v.id ? v.id : (typeof v === 'object' && v !== null ? (v.label || v.name) : v);
+        return vId === itemId;
       });
       if (exists) return prev;
       return [...prev, item];
@@ -9237,10 +9237,10 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         onSelectChip={_addMedicalHistorySelected}
                         onEditChip={_editMedicalHistorySelected}
                         onRemoveChip={async (chip) => {
-                          const chipLabel = typeof chip === 'object' && chip !== null ? chip.label : chip;
+                          const chipId = typeof chip === 'object' && chip !== null && chip.id ? chip.id : (typeof chip === 'object' && chip !== null ? (chip.label || chip.name) : chip);
                           const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
-                            const itemLabel = typeof item === 'object' ? item.label : item;
-                            return itemLabel !== chipLabel;
+                            const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
+                            return itemId !== chipId;
                           });
                           setSelectedMedicalHistoryMostUsed(newMostUsed);
                           setSavedMedicalHistoryMostUsed(newMostUsed);
@@ -11648,7 +11648,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         className="past-meds-modal__copy-btn"
                         icon={<CopyOutlined />}
                         onClick={() => {
-                          const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.label || m?.name || m));
+                          const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.id || m?.label || m?.name || m));
                           const toAdd = record.items.filter(item => !existing.has(item));
                           if (!toAdd.length) { message.info('All items already added'); return; }
                           const mapped = toAdd.map((item, idx) => ({ id: `past_${Date.now()}_${idx}`, label: item, name: item }));
@@ -11665,7 +11665,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           className="preview-tag"
                           style={{ cursor: 'pointer' }}
                           onClick={() => {
-                            const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.label || m?.name || m));
+                            const existing = new Set(selectedMedicalHistoryMostUsed.map(m => m?.id || m?.label || m?.name || m));
                             if (!existing.has(item)) {
                               const newItem = { id: `past_${Date.now()}_${i}`, label: item, name: item };
                               setSelectedMedicalHistoryMostUsed(prev => [...prev, newItem]);
