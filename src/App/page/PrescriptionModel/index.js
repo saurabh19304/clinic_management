@@ -1718,7 +1718,6 @@ function PrescriptionModel() {
       { id: "unit", label: "Unit", visible: false, sequence: 7, required: false, editable: true },
       { id: "quantity", label: "Quantity", visible: false, sequence: 8, required: false, editable: true },
       { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9, required: false, editable: true },
-      { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10, required: false, editable: true },
       { id: "route", label: "Route of Administration", visible: false, sequence: 11, required: false, editable: true }
     ];
 
@@ -9962,7 +9961,6 @@ function PrescriptionModel() {
                                 { id: "unit", label: "Unit", visible: false, sequence: 7 },
                                 { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
                                 { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
-                                { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10 },
                                 { id: "route", label: "Route of Administration", visible: false, sequence: 11 }
                               ];
 
