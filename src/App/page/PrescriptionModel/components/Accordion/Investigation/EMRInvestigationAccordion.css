@@ -683,7 +683,6 @@
   align-items: center;
   justify-content: center;
   border-right: 1px solid #E2E8F0;
-  border-bottom: 1px solid #E2E8F0;
   background: #FDFDFC;
   color: #9CA3AF;
   cursor: grab;
@@ -704,7 +703,6 @@
   flex: 1 1 100px; /* default; overridden per column below */
   align-items: center;
   border-right: 1px solid #E2E8F0;
-  border-bottom: 1px solid #E2E8F0;
   padding: 0;
   background: #ffffff;
   position: relative;

@@ -85,7 +85,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [hoveredChip, setHoveredChip] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState('all');
 

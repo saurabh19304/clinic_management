@@ -37,7 +37,7 @@ const EMRAdviceAccordion = forwardRef(({
   onSearchSelect,
 }, ref) => {
   const searchRowRef = useRef(null);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Click outside to close search suggestions
   useEffect(() => {

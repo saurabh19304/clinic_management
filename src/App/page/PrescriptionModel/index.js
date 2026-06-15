@@ -537,7 +537,7 @@ function PrescriptionModel() {
   const adviceDefaultsRef = useRef([]);
 
   // Medicine types are now loaded from backend via medicineTypeOptions state
-// Removed hardcoded medicineTypeOptions as per backend requirements
+  // Removed hardcoded medicineTypeOptions as per backend requirements
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const [prescriptionId, setPrescriptionId] = useState(null);
   const navigate = useNavigate();
@@ -571,7 +571,7 @@ function PrescriptionModel() {
 
   // EMR Feedback Logger disabled - backend endpoints not available yet
   // const feedbackLogger = useRef(null);
-  
+
   // useEffect(() => {
   //   if (selectedDoctor) {
   //     feedbackLogger.current = new EMRFeedbackLogger(selectedDoctor);
@@ -595,10 +595,10 @@ function PrescriptionModel() {
   // Fetch patient vitals when patient changes
   useEffect(() => {
     if (!patient) return;
-    
+
     // Try different possible ID field names
     const patientId = patient?.id || patient?.patient_id || patient?.pk || patient?.uuid;
-    
+
     if (patientId) {
       fetchPatientVitals(patientId);
     } else {
@@ -633,7 +633,7 @@ function PrescriptionModel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- layout flag only on unmount
   }, []);
 
-  
+
   const fetchPatientVisitHistory = async (patientId) => {
     setVisitHistoryLoading(true);
     setVisitHistoryError(null);
@@ -647,10 +647,10 @@ function PrescriptionModel() {
           ordering: '-created_at' // Order by newest first
         },
       });
-      
+
       let prescriptions = [];
       let totalCount = 0;
-      
+
       if (response.data && response.data.results && Array.isArray(response.data.results)) {
         prescriptions = response.data.results;
         totalCount = response.data.count || prescriptions.length;
@@ -658,7 +658,7 @@ function PrescriptionModel() {
         prescriptions = response.data;
         totalCount = prescriptions.length;
       }
-      
+
       // Transform prescription data to visit history format
       const visits = prescriptions.map((prescription) => {
         console.log('[Timeline Debug] Processing prescription:', prescription.id, {
@@ -668,15 +668,15 @@ function PrescriptionModel() {
           diagnosis: prescription.diagnosis?.length || 0,
           advice: prescription.advice?.length || 0
         });
-        
+
         return {
           id: prescription.id,
           date: prescription.created_at || prescription.date,
-          doctor_name: 
-            prescription.doctor_name || 
-            prescription.doctor?.name || 
-            (prescription.doctor?.first_name ? `${prescription.doctor.first_name} ${prescription.doctor.last_name || ''}`.trim() : null) || 
-            prescription.user?.name || 
+          doctor_name:
+            prescription.doctor_name ||
+            prescription.doctor?.name ||
+            (prescription.doctor?.first_name ? `${prescription.doctor.first_name} ${prescription.doctor.last_name || ''}`.trim() : null) ||
+            prescription.user?.name ||
             'Unknown',
           doctor: prescription.doctor,
           diagnosis: Array.isArray(prescription.diagnosis) ? prescription.diagnosis.map(d => d.name || d) : [],
@@ -694,15 +694,15 @@ function PrescriptionModel() {
           patient_gender: prescription.patient_gender,
         };
       });
-      
+
       // Sort by date descending (most recent first) - already sorted by API but ensure
       const sortedVisits = visits.sort((a, b) =>
         dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
       );
-      
+
       // Store all visits for "View More" functionality
       setPatientVisitHistory(sortedVisits);
-      
+
       // Store total count for pagination info
       setVisitHistoryTotalCount(totalCount);
     } catch (error) {
@@ -725,7 +725,7 @@ function PrescriptionModel() {
     return medicinesList.map((med) => {
       const drug_name = med?.drug_name || med?.name || (typeof med === 'string' ? med : '');
       const type = med?.type || med?.drug_form || '';
-      
+
       let frequency = med?.frequency ?? med?.dosage_frequency ?? '';
       let frequency_obj = med?.frequency_obj ?? med?.additional?.frequency_obj ?? null;
       if (frequency_obj && frequency_obj.title) {
@@ -1122,7 +1122,7 @@ function PrescriptionModel() {
     try {
       // Use optimized medical history service - get lightweight meta first
       const response = await medicalHistoryService.getMeta(selectedDoctor);
-      
+
       if (response) {
         setMedicalHistoryConfig(response);
 
@@ -1153,7 +1153,7 @@ function PrescriptionModel() {
   }, [selectedDoctor]);
 
   // Vitals are now patient data, not doctor configuration
-// Removed fetchVitalSettingsConfig - vitals loaded per patient instead
+  // Removed fetchVitalSettingsConfig - vitals loaded per patient instead
 
   const fetchMedicalHistoryCatalog = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -1162,7 +1162,7 @@ function PrescriptionModel() {
     try {
       // Use optimized medical history service - get categories only
       const response = await medicalHistoryService.getCategories(selectedDoctor);
-      
+
       if (response) {
         const data = response;
         setMedicalHistoryCatalog(data);
@@ -1238,12 +1238,12 @@ function PrescriptionModel() {
     try {
       // Use optimized medical history service for search
       const response = await medicalHistoryService.searchItems(selectedDoctor, query, { limit_per_category: 15 });
-      
+
       if (response) {
         console.log('Medical History Search API Response:', response);
         console.log('API Response results:', response.results);
         console.log('API Response total_found:', response.total_found);
-        
+
         // Handle the actual API response structure with 'results' instead of 'results_by_category'
         const searchResults = {
           query: query,
@@ -1256,7 +1256,7 @@ function PrescriptionModel() {
         Object.keys(searchResults.results_by_category).forEach(category => {
           console.log(`Category ${category} has ${searchResults.results_by_category[category]?.length || 0} items`);
         });
-        
+
         setGlobalSearchResults(searchResults);
         return searchResults;
       }
@@ -1332,15 +1332,15 @@ function PrescriptionModel() {
     setComplaintsConfigLoading(true);
     try {
       // Use new backend-aligned approach
-      const [defaultsData, groupsData] = await Promise.all([
-        getComplaintDefaultsApi(selectedDoctor),
+      const [groupsData] = await Promise.all([
+        // getComplaintDefaultsApi(selectedDoctor), // Commented out default chips API
         fetchComplaintGroupsApi(selectedDoctor)
       ]);
 
-      if (defaultsData && defaultsData.success && defaultsData.data) {
-        const complaintNames = defaultsData.data.default_complaints.map(c => c.label || c.name || c.value || c);
-        setComplaintOptions(complaintNames);
-      }
+      // if (defaultsData && defaultsData.success && defaultsData.data) {
+      //   const complaintNames = defaultsData.data.default_complaints.map(c => c.label || c.name || c.value || c);
+      //   setComplaintOptions(complaintNames);
+      // }
 
       if (groupsData && groupsData.success && groupsData.data) {
         const groupNames = groupsData.data.groups.map(g => g.name || g.label || g.value || g);
@@ -1357,11 +1357,11 @@ function PrescriptionModel() {
       }
 
       setComplaintsConfig({
-        defaults: defaultsData?.data,
+        defaults: null,
         groups: groupsData?.data?.groups || []
       });
 
-      return { defaults: defaultsData?.data, groups: groupsData?.data?.groups || [] };
+      return { defaults: null, groups: groupsData?.data?.groups || [] };
     } catch (error) {
       console.warn("Complaints config not found, using defaults:", error);
       setComplaintsConfig(null);
@@ -1378,18 +1378,18 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setFindingsConfigLoading(true);
     try {
-      const defaultsData = await getFindingDefaultsApi(selectedDoctor);
-      
-      if (defaultsData && defaultsData.success && defaultsData.data) {
-        const findingNames = defaultsData.data.default_findings.map(f => f.label || f.name || f.value || f);
-        setFindingOptions(findingNames);
-      }
+      // const defaultsData = await getFindingDefaultsApi(selectedDoctor);
+
+      // if (defaultsData && defaultsData.success && defaultsData.data) {
+      //   const findingNames = defaultsData.data.default_findings.map(f => f.label || f.name || f.value || f);
+      //   setFindingOptions(findingNames);
+      // }
 
       setFindingsConfig({
-        defaults: defaultsData?.data
+        defaults: null
       });
 
-      return defaultsData?.data;
+      return null;
     } catch (error) {
       console.warn("Finding defaults not found, using fallback:", error);
       setFindingsConfig(null);
@@ -1434,10 +1434,10 @@ function PrescriptionModel() {
       const response = await fetchFindingsContextualSuggestionsApi(selectedDoctor, buildFindingsContextPayload());
       const suggestions = Array.isArray(response?.data?.suggested_findings)
         ? response.data.suggested_findings.map((item) => ({
-            ...item,
-            id: item?.id || item?.label,
-            label: item?.label || item?.name || '',
-          })).filter((item) => item.label)
+          ...item,
+          id: item?.id || item?.label,
+          label: item?.label || item?.name || '',
+        })).filter((item) => item.label)
         : [];
 
       setFindingsMlSuggestions(suggestions);
@@ -1479,20 +1479,20 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setDiagnosisConfigLoading(true);
     try {
-      const defaultsData = await getDiagnosisDefaults(selectedDoctor);
-      
-      const fetchedData = defaultsData?.data?.default_diagnoses || defaultsData?.defaults || [];
+      // const defaultsData = await getDiagnosisDefaults(selectedDoctor);
 
-      if (fetchedData && fetchedData.length > 0) {
-        // We now pass the objects directly so the UI can use the 'category' field for grouping.
-        setDiagnosisOptions(fetchedData);
-      }
+      // const fetchedData = defaultsData?.data?.default_diagnoses || defaultsData?.defaults || [];
+
+      // if (fetchedData && fetchedData.length > 0) {
+      //   // We now pass the objects directly so the UI can use the 'category' field for grouping.
+      //   setDiagnosisOptions(fetchedData);
+      // }
 
       setDiagnosisConfig({
-        defaults: fetchedData
+        defaults: null
       });
 
-      return fetchedData;
+      return null;
     } catch (error) {
       console.warn("Diagnosis defaults not found, using fallback:", error);
       setDiagnosisConfig(null);
@@ -1539,10 +1539,10 @@ function PrescriptionModel() {
       const response = await fetchComplaintContextualSuggestionsApi(selectedDoctor, buildComplaintContextPayload());
       const suggestions = Array.isArray(response?.data?.suggested_complaints)
         ? response.data.suggested_complaints.map((item) => ({
-            ...item,
-            id: item?.id || item?.label,
-            label: item?.label || item?.name || '',
-          })).filter((item) => item.label)
+          ...item,
+          id: item?.id || item?.label,
+          label: item?.label || item?.name || '',
+        })).filter((item) => item.label)
         : [];
 
       setComplaintMlSuggestions(suggestions);
@@ -1643,7 +1643,7 @@ function PrescriptionModel() {
     const defaultTypes = ["TAB", "CAP", "SYP", "INJ", "DROP", "OINT", "CREAM", "GEL", "LOTION", "POWDER", "SPRAY", "SOL", "SUSP", "CON", "OTHER"];
     try {
       const typesData = await getMedicineTypesApi();
-      
+
       if (typesData && typesData.success && typesData.data && typesData.data.types && typesData.data.types.length > 0) {
         // Normalize to uppercase format for consistency with existing code
         const normalizedTypes = typesData.data.types.map(type => type.code || type.label || type.value || type);
@@ -1664,7 +1664,7 @@ function PrescriptionModel() {
   const fetchDurationConfig = useCallback(async () => {
     try {
       const durationData = await getDurationConfigApi();
-      
+
       if (durationData && durationData.success && durationData.data) {
         const durationTypes = durationData.data.duration_types.map(type => type.code || type.label || type.value || type);
         setDurationTypes(durationTypes);
@@ -1683,11 +1683,11 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     try {
       const instructionsData = await getMedicineInstructionsApi(selectedDoctor);
-      
+
       if (instructionsData && instructionsData.success && instructionsData.data) {
         const masterInstructions = instructionsData.data.default_instructions || [];
         const customInstructions = instructionsData.data.doctor_custom || [];
-        
+
         // Combine master and custom instructions
         const allInstructions = [...masterInstructions, ...customInstructions];
         const instructionLabels = allInstructions.map(inst => inst.label || inst.code || inst.value || inst);
@@ -1712,7 +1712,7 @@ function PrescriptionModel() {
       { id: "instructions", label: "Instructions", visible: true, sequence: 3, required: true, editable: false },
       { id: "duration_type", label: "Duration Type", visible: true, sequence: 4, required: true, editable: false },
       { id: "duration", label: "Duration", visible: true, sequence: 5, required: true, editable: false },
-      
+
       // Configurable columns (can be toggled in medicine column configuration)
       { id: "date_range", label: "Date Range", visible: false, sequence: 6, required: false, editable: true },
       { id: "unit", label: "Unit", visible: false, sequence: 7, required: false, editable: true },
@@ -1724,12 +1724,12 @@ function PrescriptionModel() {
 
     try {
       const columnConfigData = await getMedicineColumnConfigApi(selectedDoctor);
-      
+
       if (columnConfigData) {
         const rawColumns = columnConfigData.columns || columnConfigData.data?.columns || [];
         if (rawColumns && rawColumns.length > 0) {
           const rawColMap = new Map(rawColumns.filter(c => c && c.id).map(col => [col.id, col]));
-          
+
           // Merge rawColumns into defaultColumns to be resilient to missing columns
           const mergedColumns = defaultColumns.map(defCol => {
             const rawCol = rawColMap.get(defCol.id);
@@ -1742,10 +1742,10 @@ function PrescriptionModel() {
             }
             return defCol;
           });
-          
+
           // Sort based on sequence
           mergedColumns.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
-          
+
           setMedicineColumns(mergedColumns);
           return mergedColumns;
         }
@@ -1852,26 +1852,26 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setInvestigationLoading(true);
     setInvestigationError(null);
-    
+
     try {
-      const [defaultsResponse, categoriesResponse, masterCatalogResponse] = await Promise.all([
-        getInvestigationDefaults(selectedDoctor),
+      const [categoriesResponse, masterCatalogResponse] = await Promise.all([
+        // getInvestigationDefaults(selectedDoctor),
         getInvestigationCategories(),
         getInvestigationMasterCatalog()
       ]);
-      
-      if (defaultsResponse.success) {
-        setInvestigationDefaults(defaultsResponse.data.defaults || []);
-      }
-      
+
+      // if (defaultsResponse.success) {
+      //   setInvestigationDefaults(defaultsResponse.data.defaults || []);
+      // }
+
       if (categoriesResponse.success) {
         setInvestigationCategories(categoriesResponse.data.categories || []);
       }
-      
+
       if (masterCatalogResponse.success) {
         setAllInvestigationTemplates(masterCatalogResponse.data.investigations || []);
       }
-      
+
     } catch (error) {
       console.error("Failed to load investigations configuration:", error);
       setInvestigationError(error);
@@ -1885,35 +1885,35 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setFollowupLoading(true);
     setFollowupError(null);
-    
+
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      
+
       // Fetch follow-up options and clinic timings in parallel
-      const [followupResponse, clinicResponse] = await Promise.all([
-        getFollowUpOptions(selectedDoctor, 'general'), // TODO: Get doctor's actual specialty
+      const [clinicResponse] = await Promise.all([
+        // getFollowUpOptions(selectedDoctor, 'general'), // TODO: Get doctor's actual specialty
         getClinicTimings(branchId || 1)
       ]);
-      
-      if (followupResponse.success) {
-        setFollowupOptions(followupResponse.data.options || []);
-        setFollowupSettings({
-          allow_custom_date: followupResponse.data.allow_custom_date,
-          min_custom_days: followupResponse.data.min_custom_days,
-          max_custom_days: followupResponse.data.max_custom_days,
-          default_selection: followupResponse.data.default_selection,
-        });
-        
-        // Set default follow-up if none selected
-        if (!selectedFollowUp && followupResponse.data.default_selection) {
-          const defaultOption = followupResponse.data.options.find(opt => opt.id === followupResponse.data.default_selection);
-          if (defaultOption) {
-            setSelectedFollowUp(defaultOption.days);
-            setDays(defaultOption.days);
-          }
-        }
-      }
-      
+
+      // if (followupResponse.success) {
+      //   setFollowupOptions(followupResponse.data.options || []);
+      //   setFollowupSettings({
+      //     allow_custom_date: followupResponse.data.allow_custom_date,
+      //     min_custom_days: followupResponse.data.min_custom_days,
+      //     max_custom_days: followupResponse.data.max_custom_days,
+      //     default_selection: followupResponse.data.default_selection,
+      //   });
+
+      //   // Set default follow-up if none selected
+      //   if (!selectedFollowUp && followupResponse.data.default_selection) {
+      //     const defaultOption = followupResponse.data.options.find(opt => opt.id === followupResponse.data.default_selection);
+      //     if (defaultOption) {
+      //       setSelectedFollowUp(defaultOption.days);
+      //       setDays(defaultOption.days);
+      //     }
+      //   }
+      // }
+
       if (clinicResponse.success) {
         setClinicTimings(clinicResponse.data.working_days || []);
         setClinicHolidays(clinicResponse.data.holidays || []);
@@ -1922,7 +1922,7 @@ function PrescriptionModel() {
           ...clinicResponse.data.followup_settings,
         }));
       }
-      
+
     } catch (error) {
       console.error("Failed to load follow-up configuration:", error);
       setFollowupError(error);
@@ -1989,23 +1989,23 @@ function PrescriptionModel() {
     }
   }, [isDiagnosisOpen, selectedDoctor, fetchDiagnosisDefaults, fetchDiagnosisGroups, fetchDiagnosisMlSuggestions]);
   const isInvestigationOpen = openSubSections.has('investigations');
-useEffect(() => {
-  if (isInvestigationOpen && selectedDoctor && !loadedOnceRef.current['investigations']) {
-    loadedOnceRef.current['investigations'] = true;
-    fetchInvestigationsConfiguration();
-    fetchInvestigationGroups();
-    fetchSectionSuggestions('investigations');
-  }
-}, [isInvestigationOpen, selectedDoctor]);
+  useEffect(() => {
+    if (isInvestigationOpen && selectedDoctor && !loadedOnceRef.current['investigations']) {
+      loadedOnceRef.current['investigations'] = true;
+      fetchInvestigationsConfiguration();
+      fetchInvestigationGroups();
+      fetchSectionSuggestions('investigations');
+    }
+  }, [isInvestigationOpen, selectedDoctor]);
 
-const isAdviceOpen = openSubSections.has('advice');
-useEffect(() => {
-  if (isAdviceOpen && selectedDoctor && !loadedOnceRef.current['advice']) {
-    loadedOnceRef.current['advice'] = true;
-    fetchAdviceGroups();
-    fetchSectionSuggestions('advice');
-  }
-}, [isAdviceOpen, selectedDoctor]);
+  const isAdviceOpen = openSubSections.has('advice');
+  useEffect(() => {
+    if (isAdviceOpen && selectedDoctor && !loadedOnceRef.current['advice']) {
+      loadedOnceRef.current['advice'] = true;
+      fetchAdviceGroups();
+      fetchSectionSuggestions('advice');
+    }
+  }, [isAdviceOpen, selectedDoctor]);
 
   const isFollowUpOpen = openSubSections.has('followup-date');
   useEffect(() => {
@@ -2198,7 +2198,7 @@ useEffect(() => {
       const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
       const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
       const appId = patient?.appointment_id || "";
-      
+
       if (!docId) {
         message.error("Doctor ID not found");
         setIsGeneratingSummary(false);
@@ -2285,7 +2285,7 @@ useEffect(() => {
   const [diagnosticTestsCatalog, setDiagnosticTestsCatalog] = useState(null);
   const [diagnosticTestCategories, setDiagnosticTestCategories] = useState([]);
   const [diagnosticTestTypes, setDiagnosticTestTypes] = useState([
-    { id: 'requested',  name: 'Tests Requested',    is_default: true },
+    { id: 'requested', name: 'Tests Requested', is_default: true },
     { id: 'next-visit', name: 'Test for next visit', is_default: false },
   ]);
 
@@ -2529,37 +2529,37 @@ useEffect(() => {
   const [vitalSettingsModalOpen, setVitalSettingsModalOpen] = useState(false);
   const [vitalSettingsActiveTab, setVitalSettingsActiveTab] = useState("configure");
   // Vitals fields based on standard template, updated per patient
-const [vitalSettingRows, setVitalSettingRows] = useState(() =>
-  STANDARD_VITAL_FIELDS.map((row) => ({ ...row }))
-);
+  const [vitalSettingRows, setVitalSettingRows] = useState(() =>
+    STANDARD_VITAL_FIELDS.map((row) => ({ ...row }))
+  );
 
   const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
 
   // Update vital fields visibility based on patient data
   useEffect(() => {
     if (!patient) return;
-    
+
     const updatedFields = STANDARD_VITAL_FIELDS.map(field => {
       const updatedField = { ...field };
-      
+
       // Show head circumference for pediatric patients (age < 18)
       if (field.id === 'head_circumference') {
         updatedField.visible = patient.age && patient.age < 18;
       }
-      
+
       // Show menstrual cycle for female patients
       if (field.id === 'menstrual') {
         updatedField.visible = patient.gender === 'female';
       }
-      
+
       // Show optional fields if patient has data
       if (vitalSign && vitalSign[field.id]) {
         updatedField.visible = true;
       }
-      
+
       return updatedField;
     });
-    
+
     setVitalSettingRows(updatedFields);
   }, [patient, vitalSign]);
 
@@ -2699,13 +2699,13 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       setSelectedSymptoms(prev => {
         const currentNames = new Set(prev.map(p => (p?.symptomes || p?.label || p?.name || '').toLowerCase()));
         const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-        
+
         if (newItems.length > 0) {
           message.success(`Added ${newItems.length} complaints from ${group}`);
         } else {
           message.info(`All complaints from ${group} are already added`);
         }
-        
+
         return [...prev, ...newItems.map(c => ({ symptomes: c, label: c, name: c }))];
       });
     } else {
@@ -2725,19 +2725,19 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
     const groupData = investigationGroups.find(g => (g.name || g.label || g.value) === group) ||
       customInvestigationGroups.find(g => g.name === group);
-      
+
     if (groupData && groupData.investigations?.length > 0) {
       const items = groupData.investigations.map(i => typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || ''));
       setInvestigations(prev => {
         const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.investigation || p?.label || p?.name || '')).toLowerCase()));
         const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-        
+
         if (newItems.length > 0) {
           message.success(`Added ${newItems.length} investigations from ${group}`);
         } else {
           message.info(`All investigations from ${group} are already added`);
         }
-        
+
         return [...prev, ...newItems];
       });
     } else {
@@ -2755,19 +2755,19 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
     const groupData = adviceGroups.find(g => (g.name || g.label || g.value) === group) ||
       customAdviceGroups.find(g => g.name === group);
-      
+
     if (groupData && groupData.advice?.length > 0) {
       const items = groupData.advice.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
       setAdvice(prev => {
         const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.advice || p?.label || p?.name || '')).toLowerCase()));
         const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-        
+
         if (newItems.length > 0) {
           message.success(`Added ${newItems.length} advice items from ${group}`);
         } else {
           message.info(`All advice items from ${group} are already added`);
         }
-        
+
         return [...prev, ...newItems];
       });
     } else {
@@ -2846,19 +2846,19 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
     const groupData = findingGroups.find(g => (g.name || g.label || g.value) === group) ||
       customFindingGroups.find(g => g.name === group);
-      
+
     if (groupData && groupData.findings?.length > 0) {
       const items = groupData.findings.map(f => typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || ''));
       setFindings(prev => {
         const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.finding || p?.label || p?.name || '')).toLowerCase()));
         const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-        
+
         if (newItems.length > 0) {
           message.success(`Added ${newItems.length} findings from ${group}`);
         } else {
           message.info(`All findings from ${group} are already added`);
         }
-        
+
         return [...prev, ...newItems];
       });
     } else {
@@ -2874,19 +2874,19 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
     const groupData = diagnosisGroups.find(g => (g.name || g.label || g.value) === group) ||
       customDiagnosisGroups.find(g => g.name === group);
-      
+
     if (groupData && groupData.diagnosis?.length > 0) {
       const items = groupData.diagnosis.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.label || d?.name || ''));
       _setDiagnosis(prev => {
         const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.diagnosis || p?.label || p?.name || '')).toLowerCase()));
         const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-        
+
         if (newItems.length > 0) {
           message.success(`Added ${newItems.length} diagnoses from ${group}`);
         } else {
           message.info(`All diagnoses from ${group} are already added`);
         }
-        
+
         return [...prev, ...newItems];
       });
     } else {
@@ -2966,17 +2966,17 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   const saveMedicineSettingsDraft = useCallback(async () => {
     // 1. Get all required columns from the current medicineColumns
     const requiredCols = medicineColumns.filter(col => col.required);
-    
+
     // Sort required columns by their existing sequence just to be safe
     requiredCols.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
-    
+
     // 2. Map sequence onto the updated draft columns (optional columns)
     // Optional columns follow the required columns in sequence
     const updatedOptionalCols = medicineSettingsDraftColumns.map((col, index) => ({
       ...col,
       sequence: requiredCols.length + index
     }));
-    
+
     // 3. Combine them into the complete list of columns
     const fullColumns = [...requiredCols, ...updatedOptionalCols];
 
@@ -4147,7 +4147,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       }
 
       const existingNames = new Set(labTest.map(t => t?.name?.toLowerCase()));
-      const existingIds   = new Set(labTest.map(t => t?.id).filter(Boolean));
+      const existingIds = new Set(labTest.map(t => t?.id).filter(Boolean));
 
       const options = results
         .filter(t => t && !existingIds.has(t.id) && !existingNames.has(t.name?.toLowerCase()))
@@ -4247,7 +4247,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       }));
       setSymptomOptions(opts);
       setComplaintsDefaultsLoaded(true);
-    } catch (_) {}
+    } catch (_) { }
   }, [selectedDoctor, complaintsDefaultsLoaded, symptomFieldValue]);
 
 
@@ -4267,7 +4267,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       setAdviceSearchOptions(opts);
       adviceDefaultsRef.current = opts;
       setAdviceDefaultsLoaded(true);
-    } catch (_) {}
+    } catch (_) { }
   }, [selectedDoctor, adviceDefaultsLoaded, adviceSearchField, advice, dataValue?.dataState?.selectedDoctor]);
 
   const loadInstructionOnFocus = useCallback(async () => {
@@ -4284,7 +4284,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         .map(item => ({ value: item.text, label: item.text, data: item }));
       setInstructionSearchOptions(opts);
       setInstructionDefaultsLoaded(true);
-    } catch (_) {}
+    } catch (_) { }
   }, [selectedDoctor, instructionDefaultsLoaded, instructionSearchField, instruction, dataValue?.dataState?.selectedDoctor]);
 
   const loadInvestigationsOnFocus = useCallback(async () => {
@@ -4298,7 +4298,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         data: item,
       }));
       setInvestigationOptions(opts);
-    } catch (_) {}
+    } catch (_) { }
   }, [selectedDoctor, investigationSearchInput]);
 
   const handleAdviceSearch = useCallback(async (searchText) => {
@@ -6342,7 +6342,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
   }, []);
 
   // Investigations now loaded lazily on accordion open (moved from branch change)
-// This fixes the lazy loading violation mentioned in backend requirements
+  // This fixes the lazy loading violation mentioned in backend requirements
 
 
 
@@ -6506,12 +6506,12 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     }
 
     const prescriptionDetails = getMinimisedPrescription();
-    
+
     // Ensure all prescription medicines and their tapering steps have valid frequency_obj and Intake_obj instances to satisfy backend validation
     if (prescriptionDetails && Array.isArray(prescriptionDetails.prescription)) {
       prescriptionDetails.prescription = prescriptionDetails.prescription.map((med) => {
         const sanitizedMed = { ...med };
-        
+
         // Ensure main frequency_obj exists
         if (sanitizedMed.frequency && (!sanitizedMed.frequency_obj || !sanitizedMed.frequency_obj.title)) {
           sanitizedMed.frequency_obj = {
@@ -6538,7 +6538,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         if (Array.isArray(sanitizedMed.taperingSteps)) {
           sanitizedMed.taperingSteps = sanitizedMed.taperingSteps.map((step) => {
             const sanitizedStep = { ...step };
-            
+
             // Generate fallback frequency_obj if missing or empty
             if (sanitizedStep.frequency && (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title)) {
               sanitizedStep.frequency_obj = {
@@ -7426,7 +7426,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
               value={investigation.result}
               onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="Enter result"
+              placeholder="Today's Result"
             />
           </div>
 
@@ -7817,16 +7817,16 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     try {
       // Use optimized patient vitals API - get last recorded vitals
       const response = await patientVitalsService.getPatientVitals(id);
-      
+
       // Handle error response from service
       if (response?.error) {
         throw { response: { status: response.status, data: { detail: response.message } } };
       }
-      
+
       if (response) {
         const patientData = response;
         const vitalsData = patientData.vitals || {};
-        
+
         // Build the full vitals object that will be set in state
         const loadedVitals = {
           ...vitalsData,
@@ -7844,7 +7844,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         // Snapshot what came from the API so auto-save won't fire on initial load
         vitalsFromApiRef.current = JSON.stringify(loadedVitals);
         setVitalSign(prev => ({ ...prev, ...loadedVitals }));
-        
+
         console.log(`[Vitals Fetch] Loaded vitals for patient ${id}:`, vitalsData);
       } else {
         console.warn('[Vitals Fetch] No vitals data found for patient:', id);
@@ -7852,7 +7852,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
       }
     } catch (err) {
       console.warn('[Vitals Fetch] Error:', err);
-      
+
       // Handle different error types gracefully
       if (err.response?.status === 403) {
         setVitalsError('Authentication error. Please check your permissions.');
@@ -8024,16 +8024,16 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
       // Use optimized patient vitals service
       const response = await patientVitalsService.savePatientVitals(
-        patient.id, 
-        vitalsToSave, 
+        patient.id,
+        vitalsToSave,
         selectedDoctorDetails?.name || "Doctor"
       );
-      
+
       // Handle error response from service
       if (response?.error) {
         throw { response: { status: response.status, data: { detail: response.message } } };
       }
-      
+
       if (response) {
         console.log('[Vitals Saved] Successfully saved vitals to patient record:', response);
 
@@ -8069,7 +8069,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     } catch (error) {
       console.error('[Vitals Save Error]', error);
       const status = error?.response?.status;
-      
+
       // Handle authentication errors gracefully
       if (status === 403) {
         console.warn('[Vitals Save] Authentication error - backend needs deployment');
@@ -8077,7 +8077,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
         // Don't retry authentication errors
         return;
       }
-      
+
       // Only retry on server errors (5xx) or network failures — NOT on 4xx validation errors
       const isRetryable = !status || status >= 500;
       if (isRetryable && retryCount < 3) {
@@ -9545,7 +9545,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         onSearchChange={setSymptomFieldValue}
                         onSearchFocus={loadComplaintsOnFocus}
                         onSearchSubmit={(value) => handleAddSymptom("Symptom", value)}
-                        searchOptions={_symptomOptions}
+                        searchOptions={(() => {
+                          let opts = [..._symptomOptions];
+                          if (!symptomFieldValue) {
+                            const mlOpts = (emrSuggestions['complaints'] || []).map(s => ({
+                              value: s.label,
+                              label: s.label,
+                              data: s,
+                            }));
+                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
+                            mlOpts.forEach(m => {
+                              if (!existingVals.has(m.value.toLowerCase())) {
+                                opts.unshift(m);
+                                existingVals.add(m.value.toLowerCase());
+                              }
+                            });
+                          }
+                          return opts.map(opt => ({
+                            ...opt,
+                            isSelected: selectedSymptoms.some(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase() === opt.value.toLowerCase())
+                          }));
+                        })()}
                         onSearchSelect={onSymptomSelect}
                         selectedGroup={selectedComplaintGroups[0] || null}
                         onGroupChange={(group) => toggleComplaintGroupSelection(group)}
@@ -9607,7 +9627,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         onSearchChange={setFindingsSearchField}
                         onSearchFocus={loadFindingsOnFocus}
                         onSearchSubmit={saveNewFinding}
-                        searchOptions={_findingsSearchOptions}
+                        searchOptions={(() => {
+                          let opts = [..._findingsSearchOptions];
+                          if (!findingsSearchField) {
+                            const mlOpts = (emrSuggestions['findings'] || []).map(s => ({
+                              value: s.label,
+                              label: s.label,
+                              data: s,
+                            }));
+                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
+                            mlOpts.forEach(m => {
+                              if (!existingVals.has(m.value.toLowerCase())) {
+                                opts.unshift(m);
+                                existingVals.add(m.value.toLowerCase());
+                              }
+                            });
+                          }
+                          return opts.map(opt => ({
+                            ...opt,
+                            isSelected: findings.some(sd => (sd?.label || sd?.name || sd?.value || sd || '').toLowerCase() === opt.value.toLowerCase())
+                          }));
+                        })()}
                         searchLoading={_findingsSearchLoading}
                         onSearchSelect={_onFindingsSearchSelect}
                         selectedGroup={selectedFindingGroups[0] || null}
@@ -9649,7 +9689,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           closeSubSection(e, 'diagnosis');
                         }}
                         selectedDiagnosis={selectedDiagnosis}
-                        diagnosisOptions={diagnosisField ? diagnosisOptions : []}
+                        diagnosisOptions={diagnosisOptions}
                         onDiagnosisToggle={(diagnosis) => {
                           const id = diagnosis?.id ?? (diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || '');
                           const exists = selectedDiagnosis.some((item) => {
@@ -9676,7 +9716,27 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         onSearchChange={setDiagnosisField}
                         onSearchFocus={loadDiagnosisOnFocus}
                         onSearchSubmit={(value) => handleAddSymptom("Diagnosis", value)}
-                        searchOptions={diagnosisOptions}
+                        searchOptions={(() => {
+                          let opts = [...diagnosisOptions];
+                          if (!diagnosisField) {
+                            const mlOpts = (emrSuggestions['diagnosis'] || []).map(s => ({
+                              value: s.label,
+                              label: s.label,
+                              data: s,
+                            }));
+                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
+                            mlOpts.forEach(m => {
+                              if (!existingVals.has(m.value.toLowerCase())) {
+                                opts.unshift(m);
+                                existingVals.add(m.value.toLowerCase());
+                              }
+                            });
+                          }
+                          return opts.map(opt => ({
+                            ...opt,
+                            isSelected: selectedDiagnosis.some(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase() === opt.value.toLowerCase())
+                          }));
+                        })()}
                         searchLoading={diagnosisLoading}
                         onSearchSelect={onDiagnosisSelect}
                         onPastDiagnosis={() => {
@@ -9801,500 +9861,500 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                   <div id="medicines" ref={medicinesRef} className="section-container section-container-compact">
 
+                    <div
+                      ref={medicineListRef}
+                      id="medicine-list"
+                      className={`clinic-notes-accordion w-100 ${openSubSections.has("medicine-list") ? "is-open" : ""} ${!openSubSections.has("medicine-list") && prescription?.length > 0 ? 'has-items-closed' : ''}`}
+                    >
                       <div
-                        ref={medicineListRef}
-                        id="medicine-list"
-                        className={`clinic-notes-accordion w-100 ${openSubSections.has("medicine-list") ? "is-open" : ""} ${!openSubSections.has("medicine-list") && prescription?.length > 0 ? 'has-items-closed' : ''}`}
+                        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => toggleSubSection('medicine-list')}
                       >
-                        <div
-                          className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => toggleSubSection('medicine-list')}
-                        >
-                          {!openSubSections.has("medicine-list") ? (
-                            <div className="findings-open-heading d-flex align-items-center">
-                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
-                              <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
-                            </div>
-                          ) : (
-                            <div className="findings-open-heading d-flex align-items-center">
-                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
-                              <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
-                            </div>
-                          )}
-                          <div
-                            className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
-                            style={{ gap: '8px' }}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {openSubSections.has("medicine-list") ? (
-                              <>
-                                <Button
-                                  type="button"
-                                  className="findings-open-action-btn"
-                                  icon={<FileTextOutlined />}
-                                  onClick={() => {
-                                    setPastMedsModal(true);
-                                    _fetchPastMedicines();
-                                  }}
-                                >
-                                  Past RX
-                                </Button>
-                                <Button
-                                  ref={createGroupBtnRefs.Medicines}
-                                  type="button"
-                                  className="findings-open-action-btn"
-                                  icon={<PlusOutlined />}
-                                  onClick={(e) => openCreateGroupModal("Medicines", e.currentTarget)}
-                                >
-                                  Create Group
-                                </Button>
-                                <EMRGroupDropdown
-                                  options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                                  selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
-                                  onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
-                                />
-                                <Button
-                                  type="button"
-                                  className="findings-open-close-btn"
-                                  shape="circle"
-                                  icon={<MinusOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />}
-                                  onClick={(e) => closeSubSection(e, 'medicine-list')}
-                                  aria-label="Close medicines section"
-                                  style={{ background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-                                />
-                              </>
-                            ) : (
-                              <div className="d-flex align-items-center gap-2">
-                                {prescription && prescription.length > 0 && (
-                                  <Button
-                                    icon={<i className="fas fa-eraser" />}
-                                    style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 14px', boxShadow: 'none' }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setPrescription([]);
-                                    }}
-                                  >
-                                    Clear all
-                                  </Button>
-                                )}
-                                {(!prescription || prescription.length === 0) && (
-                                  <span className="clinic-notes-empty-label">Empty</span>
-                                )}
-                                {renderAccordionToggle("medicine-list", "Close medicines section")}
-                              </div>
-                            )}
+                        {!openSubSections.has("medicine-list") ? (
+                          <div className="findings-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
+                            <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
                           </div>
-                        </div>
-
-                        {!openSubSections.has('medicine-list') ? (
-                          <>
-                            {prescription && prescription.length > 0 ? (() => {
-                              const getActivePreviewColumns = () => {
-                                const defaultCols = [
-                                  { id: "type", label: "Type", visible: true, sequence: 0 },
-                                  { id: "drug", label: "Drug", visible: true, sequence: 1 },
-                                  { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2 },
-                                  { id: "instructions", label: "Instructions", visible: true, sequence: 3 },
-                                  { id: "duration_type", label: "Duration Type", visible: true, sequence: 4 },
-                                  { id: "duration", label: "Duration", visible: true, sequence: 5 },
-                                  { id: "date_range", label: "Date Range", visible: false, sequence: 6 },
-                                  { id: "unit", label: "Unit", visible: false, sequence: 7 },
-                                  { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
-                                  { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
-                                  { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10 },
-                                  { id: "route", label: "Route of Administration", visible: false, sequence: 11 }
-                                ];
-                                
-                                const cols = medicineColumns && medicineColumns.length > 0 ? medicineColumns : defaultCols;
-                                return cols.filter(c => c.visible).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
-                              };
-
-                              const activePreviewCols = getActivePreviewColumns();
-                              const colIndexMap = {};
-                              activePreviewCols.forEach((col, idx) => {
-                                colIndexMap[col.id] = idx + 2;
-                              });
-
-                              const gridTemplateColumns = [
-                                "35px",
-                                ...activePreviewCols.map(col => {
-                                  if (col.id === "drug") return "minmax(184px, 1.25fr)";
-                                  if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
-                                  if (col.id === "type") return "80px";
-                                  if (col.id === "duration_type") return "minmax(120px, 1fr)";
-                                  if (col.id === "duration") return "minmax(120px, 1fr)";
-                                  if (col.id === "quantity") return "minmax(100px, 0.8fr)";
-                                  return "minmax(150px, 1.2fr)";
-                                })
-                              ].join(" ");
-
-                              return (
-                                <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'auto' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
-                                  <div className="med-preview-grid" style={{ gridTemplateColumns, minWidth: 'max-content', width: '100%' }}>
-                                    {/* Header */}
-                                    <div className="med-preview-header" style={{ justifyContent: 'center', borderRight: '1px solid #BFDBFE' }}></div>
-                                    {activePreviewCols.map((col, colIndex) => {
-                                      const isLast = colIndex === activePreviewCols.length - 1;
-                                      return (
-                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
-                                          {col.label}
-                                        </div>
-                                      );
-                                    })}
-
-                                    {/* Rows */}
-                                    {prescription.map((med, index) => {
-                                      const getSanitizedDuration = (rawDuration, rawNum) => {
-                                        let num = String(rawNum || '').trim();
-                                        let unit = String(rawDuration || 'Days').trim();
-                                        
-                                        const match = unit.match(/^(\d+)\s*(.*)$/);
-                                        if (match) {
-                                          if (!num) num = match[1];
-                                          unit = (match[2] || 'Days').trim();
-                                        }
-                                        
-                                        // Strip any leftover leading numbers to ensure a clean unit type (e.g. Month(s) instead of 4 Month(s))
-                                        unit = unit.replace(/^\d+\s*/, '');
-                                        
-                                        return { num, unit };
-                                      };
-
-                                      const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
-                                      const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
-                                      const steps = [
-                                        { 
-                                          frequency: med.frequency, 
-                                          Intake: med.Intake, 
-                                          duration: baseDur.unit, 
-                                          durationNumber: baseDur.num 
-                                        },
-                                        ...taperSteps.map(s => {
-                                          const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
-                                          return {
-                                            ...s,
-                                            duration: stepDur.unit,
-                                            durationNumber: stepDur.num
-                                          };
-                                        })
-                                      ];
-                                      const isLastMed = index === prescription.length - 1;
-
-                                      return steps.map((step, stepIndex) => {
-                                        const isLastStep = stepIndex === steps.length - 1;
-                                        const bottomBorder = (isLastMed && isLastStep) ? 'none' : '1px solid #BFDBFE';
-                                        const rightBorder = '1px solid #BFDBFE';
-
-                                        return (
-                                          <Fragment key={`${index}-${stepIndex}`}>
-                                            {stepIndex === 0 && (
-                                              <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: rightBorder }}>
-                                                <HolderOutlined style={{ color: '#9CA3AF' }} />
-                                              </div>
-                                            )}
-                                            
-                                            {activePreviewCols.map(col => {
-                                              const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
-                                              
-                                              if (!isStepLevel) {
-                                                if (stepIndex !== 0) return null;
-
-                                                let content = '-';
-                                                if (col.id === "type") content = med.type || 'Tab';
-                                                else if (col.id === "drug") content = med.drug_name || '-';
-                                                else if (col.id === "route") content = med.route_of_administration || '-';
-                                                else if (col.id === "quantity") content = med.quantity || '-';
-                                                else if (col.id === "unit") content = med.unit || '-';
-                                                else if (col.id === "date_range") content = med.date_range || '-';
-                                                else if (col.id === "internal_notes") content = med.internal_notes || '-';
-                                                else if (col.id === "dose_unit_mapping") content = med.dose_unit_mapping || '-';
-
-                                                const colIndex = colIndexMap[col.id];
-                                                const isLastCol = colIndex === activePreviewCols.length + 1;
-
-                                                return (
-                                                  <div 
-                                                    key={col.id} 
-                                                    style={{ 
-                                                      gridRow: `span ${steps.length}`, 
-                                                      gridColumn: colIndex, 
-                                                      borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', 
-                                                      borderRight: isLastCol ? 'none' : rightBorder 
-                                                    }}
-                                                  >
-                                                    {col.id === "type" && med.type ? (
-                                                      <>
-                                                        {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
-                                                      </>
-                                                    ) : content}
-                                                  </div>
-                                                );
-                                              } else {
-                                                let content = '-';
-                                                if (col.id === "dosage_frequency") content = step.frequency || '-';
-                                                else if (col.id === "instructions") content = step.Intake || '-';
-                                                else if (col.id === "duration_type") content = step.duration || '-';
-                                                else if (col.id === "duration") {
-                                                  const cleanNum = String(step.durationNumber || '').trim();
-                                                  let cleanUnit = String(step.duration || 'Days').trim().replace('(s)', '').replace(/^\d+\s*/, '');
-                                                  content = cleanNum ? `${cleanNum} ${cleanUnit}` : '-';
-                                                }
-
-                                                const colIndex = colIndexMap[col.id];
-                                                const isLastCol = colIndex === activePreviewCols.length + 1;
-
-                                                return (
-                                                  <div 
-                                                    key={col.id} 
-                                                    style={{ 
-                                                      gridColumn: colIndex, 
-                                                      justifyContent: 'center', 
-                                                      borderBottom: bottomBorder, 
-                                                      borderRight: isLastCol ? 'none' : rightBorder 
-                                                    }}
-                                                  >
-                                                    {content}
-                                                  </div>
-                                                );
-                                              }
-                                            })}
-                                          </Fragment>
-                                        );
-                                      });
-                                    })}
-                                  </div>
-                                </div>
-                              );
-                            })() : null}
-                          </>
-                        ) : null}
-
+                        ) : (
+                          <div className="findings-open-heading d-flex align-items-center">
+                            <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
+                            <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
+                          </div>
+                        )}
                         <div
-                          style={{
-                            overflowX: "auto",
-                          }}
+                          className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
+                          style={{ gap: '8px' }}
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                            <div className="medicine-list-open-chips">
-                              <div className="medicine-list-open-chip-row">
-                                {visiblePrescriptionEntries.map(({ medicine: med }, index) => (
-                                  <Tag
-                                    key={med?.id || med?.drug_name || index}
-                                    className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
-                                    closable={false}
-                                  >
-                                    {med?.drug_name || 'Unnamed Medicine'}
-                                  </Tag>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                            <div className="w-100 emr-med-table">
-                              <MedicineTableHeader
-                                setPrescription={setPrescription}
-                                prescription={prescription}
-                                setRefreshMedicineCounter={
-                                  setRefreshMedicineCounter
-                                }
-                                onAddMedicine={openMedicineSettingsModal}
-                                visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                tableMinWidth={medicineTableMinWidth}
+                          {openSubSections.has("medicine-list") ? (
+                            <>
+                              <Button
+                                type="button"
+                                className="findings-open-action-btn"
+                                icon={<FileTextOutlined />}
+                                onClick={() => {
+                                  setPastMedsModal(true);
+                                  _fetchPastMedicines();
+                                }}
+                              >
+                                Past RX
+                              </Button>
+                              <Button
+                                ref={createGroupBtnRefs.Medicines}
+                                type="button"
+                                className="findings-open-action-btn"
+                                icon={<PlusOutlined />}
+                                onClick={(e) => openCreateGroupModal("Medicines", e.currentTarget)}
+                              >
+                                Create Group
+                              </Button>
+                              <EMRGroupDropdown
+                                options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                                selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
+                                onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
                               />
-                              <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
-                                {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
-                                  <MedicineMetrics
-                                    setPrescription={setPrescription}
-                                    prescription={prescription}
-                                    key={each?.id || each?._tempId || originalIndex}
-                                    index={originalIndex}
-                                    medicine={each}
-                                    handleRemovePrescrip={handleRemovePrescrip}
-                                    refreshMedicineCounter={refreshMedicineCounter}
-                                    focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
-                                    onDragReorder={() => {}}
-                                    onDragStart={handleMedicineDragStart}
-                                    onDragOver={handleMedicineDragOver}
-                                    onDrop={handleMedicineDrop}
-                                    isDragOver={medicineDragOver === originalIndex}
-                                    medicineTypeOptions={medicineTypeOptions}
-                                    durationTypes={durationTypes}
-                                    defaultDuration={defaultDuration}
-                                    instructionOptions={instructionOptions}
-                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                    tableMinWidth={medicineTableMinWidth}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          {openSubSections.has('medicine-list') && (
-                            <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
-                              {/* EMR API Suggestions */}
-                              {emrSuggestions['medicines']?.length > 0 && (
-                                <EMRSuggestionChips
-                                  suggestions={emrSuggestions['medicines']}
-                                  onSelect={(suggestion) => {
-                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
-                                    if (existingIndex !== -1) {
-                                      handleRemovePrescrip(existingIndex);
-                                    } else {
-                                      const mockDrug = { 
-                                        data: { 
-                                          id: suggestion.id, 
-                                          name: suggestion.label, 
-                                          brand_name: suggestion.label,
-                                          drug_form: suggestion.metadata?.drug_form || "",
-                                          composition_name: suggestion.metadata?.composition_name || ""
-                                        } 
-                                      };
-                                      onMedicineSelect(suggestion.label, mockDrug);
-                                    }
+                              <Button
+                                type="button"
+                                className="findings-open-close-btn"
+                                shape="circle"
+                                icon={<MinusOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />}
+                                onClick={(e) => closeSubSection(e, 'medicine-list')}
+                                aria-label="Close medicines section"
+                                style={{ background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                              />
+                            </>
+                          ) : (
+                            <div className="d-flex align-items-center gap-2">
+                              {prescription && prescription.length > 0 && (
+                                <Button
+                                  icon={<i className="fas fa-eraser" />}
+                                  style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 14px', boxShadow: 'none' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPrescription([]);
                                   }}
-                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
-                                  sectionLabel="Suggestions"
-                                />
+                                >
+                                  Clear all
+                                </Button>
                               )}
-                              <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
-                                <AutoComplete
-                                  ref={medicineSearchRef}
-                                  style={{ flex: 1, height: 40 }}
-                                  options={medicineOptions}
-                                  onSelect={onMedicineSelect}
-                                  backfill={true}
-                                  value={medicineSerchValue}
-                                  defaultActiveFirstOption={true}
-                                  getPopupContainer={(triggerNode) => triggerNode.parentNode}
-                                  onChange={(newValue) => {
-                                    setMedicineSerchValue(newValue);
-                                    setValue(newValue.trim());
-                                    if (medicineOptions && medicineOptions.length > 0) {
-                                      setFirstSuggestion(medicineOptions[0]);
-                                    } else {
-                                      setFirstSuggestion(null);
-                                    }
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                      e.preventDefault();
-                                      const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                        setValue(suggestionText);
-                                        setMedicineSerchValue(suggestionText);
-                                      }
-                                    }
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
-                                      setOpenDrawer(true);
-                                      addNewDrugForm.setFieldValue("product_name", value);
-                                      setMedicineSerchValue("");
-                                    }
-                                  }}
-                                >
-                                  <Input
-                                    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
-                                    placeholder="Add Medicines"
-                                    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
-                                  />
-                                </AutoComplete>
-                                <Button
-                                  type="button"
-                                  onClick={() => setOpenDrawer(true)}
-                                  style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
-                                >
-                                  <LinkOutlined />
-                                  Add Drug
-                                </Button>
-                                <Button
-                                  type="button"
-                                  onClick={() => setMedicinalNote({ show: true, note: "" })}
-                                  style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
-                                >
-                                  <EditOutlined />
-                                  Add Notes
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-                          {openSubSections.has('medicine-list') && (
-                            <div className="d-flex justify-content-end mt-2 mb-2">
-                              {medicinalNote.show ? (
-                                <TextArea
-                                  allowClear={{
-                                    clearIcon: (
-                                      <CloseCircleFilled onClick={() => setMedicinalNote({ show: false, note: "" })} />
-                                    ),
-                                  }}
-                                  value={medicinalNote.note}
-                                  onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
-                                  placeholder="Medicinal Note"
-                                />
-                              ) : null}
+                              {(!prescription || prescription.length === 0) && (
+                                <span className="clinic-notes-empty-label">Empty</span>
+                              )}
+                              {renderAccordionToggle("medicine-list", "Close medicines section")}
                             </div>
                           )}
                         </div>
                       </div>
-                    </div>
 
-                    <div id="investigations" ref={investigationsRef} className="section-container section-container-compact">
+                      {!openSubSections.has('medicine-list') ? (
+                        <>
+                          {prescription && prescription.length > 0 ? (() => {
+                            const getActivePreviewColumns = () => {
+                              const defaultCols = [
+                                { id: "type", label: "Type", visible: true, sequence: 0 },
+                                { id: "drug", label: "Drug", visible: true, sequence: 1 },
+                                { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2 },
+                                { id: "instructions", label: "Instructions", visible: true, sequence: 3 },
+                                { id: "duration_type", label: "Duration Type", visible: true, sequence: 4 },
+                                { id: "duration", label: "Duration", visible: true, sequence: 5 },
+                                { id: "date_range", label: "Date Range", visible: false, sequence: 6 },
+                                { id: "unit", label: "Unit", visible: false, sequence: 7 },
+                                { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
+                                { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
+                                { id: "dose_unit_mapping", label: "Dose & Unit Mapping", visible: false, sequence: 10 },
+                                { id: "route", label: "Route of Administration", visible: false, sequence: 11 }
+                              ];
 
+                              const cols = medicineColumns && medicineColumns.length > 0 ? medicineColumns : defaultCols;
+                              return cols.filter(c => c.visible).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+                            };
 
-                      <EMRInvestigationAccordion
-                        isOpen={openSubSections.has("investigations")}
-                        onToggle={() => toggleSubSection('investigations')}
-                        onClose={(e) => closeSubSection(e, 'investigations')}
-                        investigations={investigations}
-                        onClearAll={() => setInvestigations([])}
-                        searchValue={investigationSearchInput}
-                        onSearchChange={(val) => {
-                          setInvestigationSearchInput(val);
-                          if (val.trim().length >= 1) {
-                            searchInvestigationTemplates(val.trim());
-                          } else {
-                            setInvestigationOptions([]);
-                          }
+                            const activePreviewCols = getActivePreviewColumns();
+                            const colIndexMap = {};
+                            activePreviewCols.forEach((col, idx) => {
+                              colIndexMap[col.id] = idx + 2;
+                            });
+
+                            const gridTemplateColumns = [
+                              "35px",
+                              ...activePreviewCols.map(col => {
+                                if (col.id === "drug") return "minmax(184px, 1.25fr)";
+                                if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
+                                if (col.id === "type") return "80px";
+                                if (col.id === "duration_type") return "minmax(120px, 1fr)";
+                                if (col.id === "duration") return "minmax(120px, 1fr)";
+                                if (col.id === "quantity") return "minmax(100px, 0.8fr)";
+                                return "minmax(150px, 1.2fr)";
+                              })
+                            ].join(" ");
+
+                            return (
+                              <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'auto' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
+                                <div className="med-preview-grid" style={{ gridTemplateColumns, minWidth: 'max-content', width: '100%' }}>
+                                  {/* Header */}
+                                  <div className="med-preview-header" style={{ justifyContent: 'center', borderRight: '1px solid #BFDBFE' }}></div>
+                                  {activePreviewCols.map((col, colIndex) => {
+                                    const isLast = colIndex === activePreviewCols.length - 1;
+                                    return (
+                                      <div key={col.id} className="med-preview-header" style={{ justifyContent: 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
+                                        {col.label}
+                                      </div>
+                                    );
+                                  })}
+
+                                  {/* Rows */}
+                                  {prescription.map((med, index) => {
+                                    const getSanitizedDuration = (rawDuration, rawNum) => {
+                                      let num = String(rawNum || '').trim();
+                                      let unit = String(rawDuration || 'Days').trim();
+
+                                      const match = unit.match(/^(\d+)\s*(.*)$/);
+                                      if (match) {
+                                        if (!num) num = match[1];
+                                        unit = (match[2] || 'Days').trim();
+                                      }
+
+                                      // Strip any leftover leading numbers to ensure a clean unit type (e.g. Month(s) instead of 4 Month(s))
+                                      unit = unit.replace(/^\d+\s*/, '');
+
+                                      return { num, unit };
+                                    };
+
+                                    const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
+                                    const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
+                                    const steps = [
+                                      {
+                                        frequency: med.frequency,
+                                        Intake: med.Intake,
+                                        duration: baseDur.unit,
+                                        durationNumber: baseDur.num
+                                      },
+                                      ...taperSteps.map(s => {
+                                        const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
+                                        return {
+                                          ...s,
+                                          duration: stepDur.unit,
+                                          durationNumber: stepDur.num
+                                        };
+                                      })
+                                    ];
+                                    const isLastMed = index === prescription.length - 1;
+
+                                    return steps.map((step, stepIndex) => {
+                                      const isLastStep = stepIndex === steps.length - 1;
+                                      const bottomBorder = (isLastMed && isLastStep) ? 'none' : '1px solid #BFDBFE';
+                                      const rightBorder = '1px solid #BFDBFE';
+
+                                      return (
+                                        <Fragment key={`${index}-${stepIndex}`}>
+                                          {stepIndex === 0 && (
+                                            <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: rightBorder }}>
+                                              <HolderOutlined style={{ color: '#9CA3AF' }} />
+                                            </div>
+                                          )}
+
+                                          {activePreviewCols.map(col => {
+                                            const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
+
+                                            if (!isStepLevel) {
+                                              if (stepIndex !== 0) return null;
+
+                                              let content = '-';
+                                              if (col.id === "type") content = med.type || 'Tab';
+                                              else if (col.id === "drug") content = med.drug_name || '-';
+                                              else if (col.id === "route") content = med.route_of_administration || '-';
+                                              else if (col.id === "quantity") content = med.quantity || '-';
+                                              else if (col.id === "unit") content = med.unit || '-';
+                                              else if (col.id === "date_range") content = med.date_range || '-';
+                                              else if (col.id === "internal_notes") content = med.internal_notes || '-';
+                                              else if (col.id === "dose_unit_mapping") content = med.dose_unit_mapping || '-';
+
+                                              const colIndex = colIndexMap[col.id];
+                                              const isLastCol = colIndex === activePreviewCols.length + 1;
+
+                                              return (
+                                                <div
+                                                  key={col.id}
+                                                  style={{
+                                                    gridRow: `span ${steps.length}`,
+                                                    gridColumn: colIndex,
+                                                    borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
+                                                    borderRight: isLastCol ? 'none' : rightBorder
+                                                  }}
+                                                >
+                                                  {col.id === "type" && med.type ? (
+                                                    <>
+                                                      {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
+                                                    </>
+                                                  ) : content}
+                                                </div>
+                                              );
+                                            } else {
+                                              let content = '-';
+                                              if (col.id === "dosage_frequency") content = step.frequency || '-';
+                                              else if (col.id === "instructions") content = step.Intake || '-';
+                                              else if (col.id === "duration_type") content = step.duration || '-';
+                                              else if (col.id === "duration") {
+                                                const cleanNum = String(step.durationNumber || '').trim();
+                                                let cleanUnit = String(step.duration || 'Days').trim().replace('(s)', '').replace(/^\d+\s*/, '');
+                                                content = cleanNum ? `${cleanNum} ${cleanUnit}` : '-';
+                                              }
+
+                                              const colIndex = colIndexMap[col.id];
+                                              const isLastCol = colIndex === activePreviewCols.length + 1;
+
+                                              return (
+                                                <div
+                                                  key={col.id}
+                                                  style={{
+                                                    gridColumn: colIndex,
+                                                    justifyContent: 'center',
+                                                    borderBottom: bottomBorder,
+                                                    borderRight: isLastCol ? 'none' : rightBorder
+                                                  }}
+                                                >
+                                                  {content}
+                                                </div>
+                                              );
+                                            }
+                                          })}
+                                        </Fragment>
+                                      );
+                                    });
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })() : null}
+                        </>
+                      ) : null}
+
+                      <div
+                        style={{
+                          overflowX: "auto",
                         }}
-                        searchOptions={investigationOptions}
-                        onSearchSelect={handleHeaderInvestigationSelect}
-                        onSearchSubmit={() => {}}
-                        onPastInvestigations={() => {
-                          setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
-                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
-                            .then(res => {
-                              const data = (res?.data || []).map(r => ({
-                                date: moment(r.created_at).format('D MMMM YYYY'),
-                                doctor: r.doctor?.name || null,
-                                // keep full objects for table display
-                                rawItems: Array.isArray(r.investigations)
-                                  ? r.investigations.filter(inv => typeof inv === 'object' ? inv?.parameter : inv)
-                                  : [],
-                                items: Array.isArray(r.investigations)
-                                  ? r.investigations.map(inv => typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || ''))
-                                  : [],
-                              })).filter(r => r.items.length > 0);
-                              setPastSectionModal(s => ({ ...s, data, loading: false }));
-                            })
-                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
-                        }}
-                        onCreateGroup={(anchorEl) => openCreateGroupModal("Investigation", anchorEl)}
-                        createGroupButtonRef={createGroupBtnRefs.Investigation}
-                        onSettingsClick={openInvestigationSettingsDrawer}
-                        showDateRange={investigationDateRangeVisible}
-                        pastDateColumns={pastDateColumns}
-                        onPastDateChange={handlePastDateChange}
-                        onAddPastColumn={handleAddPastColumn}
-                        onRemovePastColumn={handleRemovePastColumn}
-                        selectedGroup={selectedInvestigationGroups[0] || null}
-                        onGroupChange={toggleInvestigationGroupSelection}
-                        groupOptions={[...INVESTIGATION_GROUP_OPTIONS, ...customInvestigationGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                        renderInvestigationRows={renderInvestigationRows}
-                        removeInvestigation={removeInvestigation}
-                        onOpenGroupModal={() => { }}
-                        emrSuggestions={emrSuggestions['investigations'] || []}
-                      />
+                      >
+                        {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                          <div className="medicine-list-open-chips">
+                            <div className="medicine-list-open-chip-row">
+                              {visiblePrescriptionEntries.map(({ medicine: med }, index) => (
+                                <Tag
+                                  key={med?.id || med?.drug_name || index}
+                                  className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
+                                  closable={false}
+                                >
+                                  {med?.drug_name || 'Unnamed Medicine'}
+                                </Tag>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                          <div className="w-100 emr-med-table">
+                            <MedicineTableHeader
+                              setPrescription={setPrescription}
+                              prescription={prescription}
+                              setRefreshMedicineCounter={
+                                setRefreshMedicineCounter
+                              }
+                              onAddMedicine={openMedicineSettingsModal}
+                              visibleOptionalColumns={visibleOptionalMedicineColumns}
+                              tableMinWidth={medicineTableMinWidth}
+                            />
+                            <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
+                              {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
+                                <MedicineMetrics
+                                  setPrescription={setPrescription}
+                                  prescription={prescription}
+                                  key={each?.id || each?._tempId || originalIndex}
+                                  index={originalIndex}
+                                  medicine={each}
+                                  handleRemovePrescrip={handleRemovePrescrip}
+                                  refreshMedicineCounter={refreshMedicineCounter}
+                                  focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
+                                  onDragReorder={() => { }}
+                                  onDragStart={handleMedicineDragStart}
+                                  onDragOver={handleMedicineDragOver}
+                                  onDrop={handleMedicineDrop}
+                                  isDragOver={medicineDragOver === originalIndex}
+                                  medicineTypeOptions={medicineTypeOptions}
+                                  durationTypes={durationTypes}
+                                  defaultDuration={defaultDuration}
+                                  instructionOptions={instructionOptions}
+                                  visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                  tableMinWidth={medicineTableMinWidth}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {openSubSections.has('medicine-list') && (
+                          <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
+                            {/* EMR API Suggestions */}
+                            {emrSuggestions['medicines']?.length > 0 && (
+                              <EMRSuggestionChips
+                                suggestions={emrSuggestions['medicines']}
+                                onSelect={(suggestion) => {
+                                  const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
+                                  if (existingIndex !== -1) {
+                                    handleRemovePrescrip(existingIndex);
+                                  } else {
+                                    const mockDrug = {
+                                      data: {
+                                        id: suggestion.id,
+                                        name: suggestion.label,
+                                        brand_name: suggestion.label,
+                                        drug_form: suggestion.metadata?.drug_form || "",
+                                        composition_name: suggestion.metadata?.composition_name || ""
+                                      }
+                                    };
+                                    onMedicineSelect(suggestion.label, mockDrug);
+                                  }
+                                }}
+                                selectedItems={prescription?.map(med => med?.drug_name || '') || []}
+                                sectionLabel="Suggestions"
+                              />
+                            )}
+                            <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
+                              <AutoComplete
+                                ref={medicineSearchRef}
+                                style={{ flex: 1, height: 40 }}
+                                options={medicineOptions}
+                                onSelect={onMedicineSelect}
+                                backfill={true}
+                                value={medicineSerchValue}
+                                defaultActiveFirstOption={true}
+                                getPopupContainer={(triggerNode) => triggerNode.parentNode}
+                                onChange={(newValue) => {
+                                  setMedicineSerchValue(newValue);
+                                  setValue(newValue.trim());
+                                  if (medicineOptions && medicineOptions.length > 0) {
+                                    setFirstSuggestion(medicineOptions[0]);
+                                  } else {
+                                    setFirstSuggestion(null);
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                    e.preventDefault();
+                                    const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                    if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                      setValue(suggestionText);
+                                      setMedicineSerchValue(suggestionText);
+                                    }
+                                  }
+                                }}
+                                onKeyPress={(e) => {
+                                  if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+                                    setOpenDrawer(true);
+                                    addNewDrugForm.setFieldValue("product_name", value);
+                                    setMedicineSerchValue("");
+                                  }
+                                }}
+                              >
+                                <Input
+                                  prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
+                                  placeholder="Add Medicines"
+                                  style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
+                                />
+                              </AutoComplete>
+                              <Button
+                                type="button"
+                                onClick={() => setOpenDrawer(true)}
+                                style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
+                              >
+                                <LinkOutlined />
+                                Add Drug
+                              </Button>
+                              <Button
+                                type="button"
+                                onClick={() => setMedicinalNote({ show: true, note: "" })}
+                                style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
+                              >
+                                <EditOutlined />
+                                Add Notes
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        {openSubSections.has('medicine-list') && (
+                          <div className="d-flex justify-content-end mt-2 mb-2">
+                            {medicinalNote.show ? (
+                              <TextArea
+                                allowClear={{
+                                  clearIcon: (
+                                    <CloseCircleFilled onClick={() => setMedicinalNote({ show: false, note: "" })} />
+                                  ),
+                                }}
+                                value={medicinalNote.note}
+                                onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
+                                placeholder="Medicinal Note"
+                              />
+                            ) : null}
+                          </div>
+                        )}
+                      </div>
                     </div>
+                  </div>
+
+                  <div id="investigations" ref={investigationsRef} className="section-container section-container-compact">
+
+
+                    <EMRInvestigationAccordion
+                      isOpen={openSubSections.has("investigations")}
+                      onToggle={() => toggleSubSection('investigations')}
+                      onClose={(e) => closeSubSection(e, 'investigations')}
+                      investigations={investigations}
+                      onClearAll={() => setInvestigations([])}
+                      searchValue={investigationSearchInput}
+                      onSearchChange={(val) => {
+                        setInvestigationSearchInput(val);
+                        if (val.trim().length >= 1) {
+                          searchInvestigationTemplates(val.trim());
+                        } else {
+                          setInvestigationOptions([]);
+                        }
+                      }}
+                      searchOptions={investigationOptions}
+                      onSearchSelect={handleHeaderInvestigationSelect}
+                      onSearchSubmit={() => { }}
+                      onPastInvestigations={() => {
+                        setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
+                        axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                          .then(res => {
+                            const data = (res?.data || []).map(r => ({
+                              date: moment(r.created_at).format('D MMMM YYYY'),
+                              doctor: r.doctor?.name || null,
+                              // keep full objects for table display
+                              rawItems: Array.isArray(r.investigations)
+                                ? r.investigations.filter(inv => typeof inv === 'object' ? inv?.parameter : inv)
+                                : [],
+                              items: Array.isArray(r.investigations)
+                                ? r.investigations.map(inv => typeof inv === 'string' ? inv : (inv?.parameter || inv?.name || ''))
+                                : [],
+                            })).filter(r => r.items.length > 0);
+                            setPastSectionModal(s => ({ ...s, data, loading: false }));
+                          })
+                          .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+                      }}
+                      onCreateGroup={(anchorEl) => openCreateGroupModal("Investigation", anchorEl)}
+                      createGroupButtonRef={createGroupBtnRefs.Investigation}
+                      onSettingsClick={openInvestigationSettingsDrawer}
+                      showDateRange={investigationDateRangeVisible}
+                      pastDateColumns={pastDateColumns}
+                      onPastDateChange={handlePastDateChange}
+                      onAddPastColumn={handleAddPastColumn}
+                      onRemovePastColumn={handleRemovePastColumn}
+                      selectedGroup={selectedInvestigationGroups[0] || null}
+                      onGroupChange={toggleInvestigationGroupSelection}
+                      groupOptions={[...INVESTIGATION_GROUP_OPTIONS, ...customInvestigationGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                      renderInvestigationRows={renderInvestigationRows}
+                      removeInvestigation={removeInvestigation}
+                      onOpenGroupModal={() => { }}
+                      emrSuggestions={emrSuggestions['investigations'] || []}
+                    />
+                  </div>
 
                   {getEmrSetting('next_follow_up', 'show') && (
                     <div id="follow-up" ref={followUpRef} className="section-container section-container-compact">
@@ -10363,188 +10423,110 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         }
                       >
                         <div style={{ padding: '16px' }}>
-                          <p className="follow-up-options-label">
-                            <InfoCircleOutlined /> Select one from the below option
-                          </p>
+                          <div className="mt-2">
+                            <p className="follow-up-options-label mb-2">
+                              <InfoCircleOutlined /> Select one from the below option
+                            </p>
+                            <div className="date-filters d-flex flex-wrap align-items-between">
+                              {emrSuggestions['followup']?.length > 0 && emrSuggestions['followup'].map((suggestion) => {
+                                const days = suggestion.metadata?.days;
+                                let isDisabledOption = false;
+                                let disabledReason = "";
 
-                          {/* <div className="mb-2">
-        <Button
-                    type={selectedFollowUp === null ? "primary" : "default"}
-          onClick={() => {
-            setSelectedFollowUp(null);
-            setSelectedDate(null);
-            setDays(7);
-          }}
-          style={{ marginBottom: '10px' }}
-        >
-          No Follow Up
-        </Button>
-      </div> */}
+                                if (days !== undefined && days !== null) {
+                                  const futureDate = dayjs().add(days, 'day');
+                                  const dayName = futureDate.format('dddd');
 
-                          <div
-                            className="date-filters d-flex flex-wrap align-items-between "
-                          >
-                            {followupOptions?.map(({ label, days }) => {
-                              let isDisabledOption = false;
-                              let disabledReason = "";
-
-                              const futureDate = dayjs().add(days, 'day');
-                              const dayName = futureDate.format('dddd');
-
-                              if (futureDate.day() === 0) {
-                                isDisabledOption = true;
-                                disabledReason = "Clinic is closed on Sundays";
-                              } else {
-                                const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                if (dayTiming && dayTiming.is_open === false) {
-                                  isDisabledOption = true;
-                                  disabledReason = `Clinic is closed on ${dayName}s`;
-                                }
-                              }
-
-                              return (
-                                <div
-                                  className={
-                                    selectedFollowUp === days
-                                      ? "date-filters__button-selected"
-                                      : "date-filters__button bg-white"
+                                  if (futureDate.day() === 0) {
+                                    isDisabledOption = true;
+                                    disabledReason = "Clinic is closed on Sundays";
+                                  } else {
+                                    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                    if (dayTiming && dayTiming.is_open === false) {
+                                      isDisabledOption = true;
+                                      disabledReason = `Clinic is closed on ${dayName}s`;
+                                    }
                                   }
-                                  key={days}
-                                  onClick={() => !isDisabledOption && handleSelectFollowUp(days)}
-                                  style={{
-                                    opacity: isDisabledOption ? 0.5 : 1,
-                                    cursor: isDisabledOption ? 'not-allowed' : 'pointer',
-                                    pointerEvents: isDisabledOption ? 'none' : 'auto',
-                                    position: 'relative'
-                                  }}
-                                  title={isDisabledOption ? disabledReason : ""}
-                                >
+                                }
+
+                                const isSelected = days !== undefined && days !== null
+                                  ? selectedFollowUp === days
+                                  : followupNote === suggestion.label;
+
+                                return (
                                   <div
-                                    className="date-filters__button__content d-flex align-items-center"
-                                    style={{
-                                      cursor: isDisabledOption ? 'not-allowed' : 'pointer',
-                                      textDecoration: isDisabledOption ? 'line-through' : 'none'
+                                    className={
+                                      isSelected
+                                        ? "date-filters__button-selected"
+                                        : "date-filters__button bg-white"
+                                    }
+                                    key={suggestion.id}
+                                    onClick={() => {
+                                      if (!isDisabledOption) {
+                                        if (days !== undefined && days !== null) {
+                                          handleSelectFollowUp(days);
+                                        } else {
+                                          // For SOS or other string-based suggestions
+                                          setSelectedFollowUp(null);
+                                          setFollowupNote(suggestion.label);
+                                        }
+                                      }
                                     }}
-                                    value={days}
+                                    style={{
+                                      opacity: isDisabledOption ? 0.5 : 1,
+                                      cursor: isDisabledOption ? 'not-allowed' : 'pointer',
+                                      pointerEvents: isDisabledOption ? 'none' : 'auto',
+                                      position: 'relative'
+                                    }}
+                                    title={isDisabledOption ? disabledReason : ""}
                                   >
-                                    {label}
-                                    {isDisabledOption && (
-                                      <Tooltip title={disabledReason}>
-                                        <i className="ml-2 fas fa-ban" style={{ color: '#ff4d4f' }}></i>
-                                      </Tooltip>
-                                    )}
+                                    <div
+                                      className="date-filters__button__content d-flex align-items-center"
+                                      style={{
+                                        cursor: isDisabledOption ? 'not-allowed' : 'pointer',
+                                        textDecoration: isDisabledOption ? 'line-through' : 'none'
+                                      }}
+                                    >
+                                      <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                                        {suggestion.label}
+                                        {suggestion.sublabel && (
+                                          <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
+                                            {suggestion.sublabel}
+                                          </span>
+                                        )}
+                                      </span>
+                                      {isDisabledOption && (
+                                        <Tooltip title={disabledReason}>
+                                          <i className="ml-2 fas fa-ban" style={{ color: '#ff4d4f' }}></i>
+                                        </Tooltip>
+                                      )}
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
-                            {/* Custom Date Button */}
-                            <div
-                              className={
-                                selectedFollowUp === -1
-                                  ? "date-filters__button-selected"
-                                  : "date-filters__button bg-white"
-                              }
-                              key="custom-date"
-                              style={{ cursor: 'pointer' }}
-                              onClick={() => handleSelectFollowUp(-1)}
-                            >
+                                );
+                              })}
+                              
+                              {/* Custom Date Button */}
                               <div
-                                className="date-filters__button__content d-flex align-items-center"
+                                className={
+                                  selectedFollowUp === -1
+                                    ? "date-filters__button-selected"
+                                    : "date-filters__button bg-white"
+                                }
+                                key="custom-date"
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => handleSelectFollowUp(-1)}
                               >
-                                <i className="fas fa-plus mr-1" style={{ fontSize: '10px' }}></i>
-                                {selectedFollowUp === -1 && selectedDate
-                                  ? formatFollowUpDate(selectedDate)
-                                  : "Custom date"}
+                                <div
+                                  className="date-filters__button__content d-flex align-items-center"
+                                >
+                                  <i className="fas fa-plus mr-1" style={{ fontSize: '10px' }}></i>
+                                  {selectedFollowUp === -1 && selectedDate
+                                    ? formatFollowUpDate(selectedDate)
+                                    : "Custom date"}
+                                </div>
                               </div>
                             </div>
                           </div>
-
-                          {/* EMR Suggestions for Follow-up */}
-                          {emrSuggestions['followup']?.length > 0 && (
-                            <div className="mt-4">
-                              <p className="follow-up-options-label mb-2">
-                                <InfoCircleOutlined /> Suggested Follow Up
-                              </p>
-                              <div className="date-filters d-flex flex-wrap align-items-between">
-                                {emrSuggestions['followup'].map((suggestion) => {
-                                  const days = suggestion.metadata?.days;
-                                  let isDisabledOption = false;
-                                  let disabledReason = "";
-
-                                  if (days !== undefined && days !== null) {
-                                    const futureDate = dayjs().add(days, 'day');
-                                    const dayName = futureDate.format('dddd');
-
-                                    if (futureDate.day() === 0) {
-                                      isDisabledOption = true;
-                                      disabledReason = "Clinic is closed on Sundays";
-                                    } else {
-                                      const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                      if (dayTiming && dayTiming.is_open === false) {
-                                        isDisabledOption = true;
-                                        disabledReason = `Clinic is closed on ${dayName}s`;
-                                      }
-                                    }
-                                  }
-
-                                  const isSelected = days !== undefined && days !== null 
-                                    ? selectedFollowUp === days 
-                                    : followupNote === suggestion.label;
-
-                                  return (
-                                    <div
-                                      className={
-                                        isSelected
-                                          ? "date-filters__button-selected"
-                                          : "date-filters__button bg-white"
-                                      }
-                                      key={suggestion.id}
-                                      onClick={() => {
-                                        if (!isDisabledOption) {
-                                          if (days !== undefined && days !== null) {
-                                            handleSelectFollowUp(days);
-                                          } else {
-                                            // For SOS or other string-based suggestions
-                                            setSelectedFollowUp(null);
-                                            setFollowupNote(suggestion.label);
-                                          }
-                                        }
-                                      }}
-                                      style={{
-                                        opacity: isDisabledOption ? 0.5 : 1,
-                                        cursor: isDisabledOption ? 'not-allowed' : 'pointer',
-                                        pointerEvents: isDisabledOption ? 'none' : 'auto',
-                                        position: 'relative'
-                                      }}
-                                      title={isDisabledOption ? disabledReason : ""}
-                                    >
-                                      <div
-                                        className="date-filters__button__content d-flex align-items-center"
-                                        style={{
-                                          cursor: isDisabledOption ? 'not-allowed' : 'pointer',
-                                          textDecoration: isDisabledOption ? 'line-through' : 'none'
-                                        }}
-                                      >
-                                        <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                                          {suggestion.label}
-                                          {suggestion.sublabel && (
-                                            <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
-                                              {suggestion.sublabel}
-                                            </span>
-                                          )}
-                                        </span>
-                                        {isDisabledOption && (
-                                          <Tooltip title={disabledReason}>
-                                            <i className="ml-2 fas fa-ban" style={{ color: '#ff4d4f' }}></i>
-                                          </Tooltip>
-                                        )}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
                           <div className="mt-2">
                             <TextArea
                               onChange={(e) => {
@@ -10624,123 +10606,143 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             ]))}
                             onClearAll={() => setAdvice([])}
                             onPastInvestigation={() => {
-                            setPastSectionModal({ open: true, section: 'advice', title: 'Advice', data: [], loading: true });
-                            axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
-                              .then(res => {
-                                const data = (res?.data || []).map(r => ({
-                                  date: moment(r.created_at).format('D MMMM YYYY'),
-                                  doctor: r.doctor?.name || null,
-                                  items: Array.isArray(r.advice) ? r.advice : [],
-                                })).filter(r => r.items.length > 0);
-                                setPastSectionModal(s => ({ ...s, data, loading: false }));
-                              })
-                              .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
-                          }}
-                          emrSuggestions={emrSuggestions['advice'] || []}
-                        />
+                              setPastSectionModal({ open: true, section: 'advice', title: 'Advice', data: [], loading: true });
+                              axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                                .then(res => {
+                                  const data = (res?.data || []).map(r => ({
+                                    date: moment(r.created_at).format('D MMMM YYYY'),
+                                    doctor: r.doctor?.name || null,
+                                    items: Array.isArray(r.advice) ? r.advice : [],
+                                  })).filter(r => r.items.length > 0);
+                                  setPastSectionModal(s => ({ ...s, data, loading: false }));
+                                })
+                                .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+                            }}
+                            emrSuggestions={emrSuggestions['advice'] || []}
+                          />
                         );
                       })()}
                     </div>
                   )}
 
                   <div id="diagnostic" ref={diagnosticRef} className="section-container section-container-compact">
-                      <EMRDiagnosticTestsAccordion
-                        ref={diagnosticTestsRef}
-                        isOpen={openSubSections.has("diagnostic-tests")}
-                        onToggle={() => toggleSubSection('diagnostic-tests')}
-                        onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
-                        searchValue={diagnosticSearchField}
-                        onSearchChange={handleDiagnosticSearchChange}
-                        onSearchFocus={loadDiagnosticTestsOnFocus}
-                        searchOptions={diagnosticSearchOptions}
-                        onSearchSelect={(value, option) => {
-                          const isDuplicate = labTest.some(
-                            test => test?.id === option.data?.id ||
-                              test?.name?.toLowerCase() === value?.toLowerCase()
-                          );
-
-                          if (isDuplicate) {
-                            message.info('This diagnostic test is already added');
-                            setDiagnosticSearchField("");
-                            return;
-                          }
-
-                          setLabTest(prev => [...prev, option.data]);
-                          setDiagnosticSearchField("");
-                          setDiagnosticSearchOptions([]);
-                          message.success('Diagnostic test added successfully!');
-                        }}
-                        selectedGroups={selectedDiagnosticGroups}
-                        onGroupsChange={(groups) => toggleDiagnosticGroupSelection(groups[0] || null)}
-                        groupOptions={[...(diagnosticGroups || []), ...customDiagnosticGroups].map(g => ({ value: g.name || g.value, label: g.name || g.label })) || []}
-                        testType={diagnosticTestType}
-                        onTestTypeChange={setDiagnosticTestType}
-                        testTypeOptions={diagnosticTestTypes}
-                        catalogTests={diagnosticTestsCatalog ? [
-                          ...(diagnosticTestsCatalog.recent_tests || []),
-                          ...(diagnosticTestsCatalog.most_used || []),
-                          ...(diagnosticTestsCatalog.doctor_custom || []),
-                          ...(diagnosticTestsCatalog.categories?.flatMap(c => c.tests || []) || [])
-                        ] : []}
-                        catalogCategories={diagnosticTestCategories}
-                        catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
-                        suggestedTests={mostUsedLabTests
-                          .filter(item => item.data)
-                          .map(item => item.data)
+                    <EMRDiagnosticTestsAccordion
+                      ref={diagnosticTestsRef}
+                      isOpen={openSubSections.has("diagnostic-tests")}
+                      onToggle={() => toggleSubSection('diagnostic-tests')}
+                      onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
+                      searchValue={diagnosticSearchField}
+                      onSearchChange={handleDiagnosticSearchChange}
+                      onSearchFocus={loadDiagnosticTestsOnFocus}
+                      searchOptions={(() => {
+                        let opts = [...diagnosticSearchOptions];
+                        if (!diagnosticSearchField) {
+                          const mlOpts = (emrSuggestions['diagnostic-tests'] || []).map(s => ({
+                            value: s.label,
+                            label: s.label,
+                            data: s,
+                          }));
+                          const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
+                          mlOpts.forEach(m => {
+                            if (!existingVals.has(m.value.toLowerCase())) {
+                              opts.unshift(m);
+                              existingVals.add(m.value.toLowerCase());
+                            }
+                          });
                         }
-                        onToggleTest={(test) => {
-                          const isDuplicate = labTest.some(
-                            t => t.id === test.id ||
-                              t.name?.toLowerCase() === test.name?.toLowerCase()
-                          );
+                        return opts.map(opt => ({
+                          ...opt,
+                          isSelected: labTest.some(test => test?.id === opt.data?.id || test?.name?.toLowerCase() === opt.value.toLowerCase())
+                        }));
+                      })()}
+                      onSearchSelect={(value, option) => {
+                        const isDuplicate = labTest.some(
+                          test => test?.id === option.data?.id ||
+                            test?.name?.toLowerCase() === value?.toLowerCase()
+                        );
 
-                          if (!isDuplicate) {
-                            setLabTest(prev => [...prev, test]);
-                            message.success('Diagnostic added!');
-                          } else {
-                            setLabTest(prev => prev.filter(t =>
-                              !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
-                            ));
-                          }
-                        }}
-                        selectedTests={labTest}
-                        onPastHistory={() => {
-                          setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
-                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
-                            .then(res => {
-                              const data = (res?.data || []).map(r => {
-                                const pBlob = r?.prescription || {};
-                                const fromLabTest = Array.isArray(pBlob?.lab_test)
-                                  ? pBlob.lab_test.map(t => (typeof t === 'string' ? t : (t?.name || JSON.stringify(t))))
-                                  : [];
-                                const fromNext = Array.isArray(r?.tests_for_next_visit)
-                                  ? r.tests_for_next_visit.map(t => (typeof t === 'string' ? t : (t?.name || t?.label || JSON.stringify(t))))
-                                  : [];
-                                const items = [...new Set([...fromLabTest, ...fromNext])];
-                                return {
-                                  date: moment(r.created_at).format('D MMMM YYYY'),
-                                  doctor: r.doctor?.name || null,
-                                  items,
-                                };
-                              }).filter(r => r.items.length > 0);
-                              setPastSectionModal(s => ({ ...s, data, loading: false }));
-                            })
-                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
-                        }}
-                        onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
-                        createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
-                        onClearAll={() => setLabTest([])}
-                        onRemoveTest={(test) => {
+                        if (isDuplicate) {
+                          message.info('This diagnostic test is already added');
+                          setDiagnosticSearchField("");
+                          return;
+                        }
+
+                        setLabTest(prev => [...prev, option.data]);
+                        setDiagnosticSearchField("");
+                        setDiagnosticSearchOptions([]);
+                        message.success('Diagnostic test added successfully!');
+                      }}
+                      selectedGroups={selectedDiagnosticGroups}
+                      onGroupsChange={(groups) => toggleDiagnosticGroupSelection(groups[0] || null)}
+                      groupOptions={[...(diagnosticGroups || []), ...customDiagnosticGroups].map(g => ({ value: g.name || g.value, label: g.name || g.label })) || []}
+                      testType={diagnosticTestType}
+                      onTestTypeChange={setDiagnosticTestType}
+                      testTypeOptions={diagnosticTestTypes}
+                      catalogTests={diagnosticTestsCatalog ? [
+                        ...(diagnosticTestsCatalog.recent_tests || []),
+                        ...(diagnosticTestsCatalog.most_used || []),
+                        ...(diagnosticTestsCatalog.doctor_custom || []),
+                        ...(diagnosticTestsCatalog.categories?.flatMap(c => c.tests || []) || [])
+                      ] : []}
+                      catalogCategories={diagnosticTestCategories}
+                      catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
+                      suggestedTests={mostUsedLabTests
+                        .filter(item => item.data)
+                        .map(item => item.data)
+                      }
+                      onToggleTest={(test) => {
+                        const isDuplicate = labTest.some(
+                          t => t.id === test.id ||
+                            t.name?.toLowerCase() === test.name?.toLowerCase()
+                        );
+
+                        if (!isDuplicate) {
+                          setLabTest(prev => [...prev, test]);
+                          message.success('Diagnostic added!');
+                        } else {
                           setLabTest(prev => prev.filter(t =>
                             !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
                           ));
-                        }}
-                        emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
-                      />
-                    </div>
+                        }
+                      }}
+                      selectedTests={labTest}
+                      onPastHistory={() => {
+                        setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
+                        axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                          .then(res => {
+                            const data = (res?.data || []).map(r => {
+                              const pBlob = r?.prescription || {};
+                              const fromLabTest = Array.isArray(pBlob?.lab_test)
+                                ? pBlob.lab_test.map(t => (typeof t === 'string' ? t : (t?.name || JSON.stringify(t))))
+                                : [];
+                              const fromNext = Array.isArray(r?.tests_for_next_visit)
+                                ? r.tests_for_next_visit.map(t => (typeof t === 'string' ? t : (t?.name || t?.label || JSON.stringify(t))))
+                                : [];
+                              const items = [...new Set([...fromLabTest, ...fromNext])];
+                              return {
+                                date: moment(r.created_at).format('D MMMM YYYY'),
+                                doctor: r.doctor?.name || null,
+                                items,
+                              };
+                            }).filter(r => r.items.length > 0);
+                            setPastSectionModal(s => ({ ...s, data, loading: false }));
+                          })
+                          .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+                      }}
+                      onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
+                      createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
+                      onClearAll={() => setLabTest([])}
+                      onRemoveTest={(test) => {
+                        setLabTest(prev => prev.filter(t =>
+                          !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
+                        ));
+                      }}
+                      emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
+                    />
+                  </div>
 
                   {/* Timeline / Visit History Section - After all accordions */}
-                 <div id="visit-history-timeline" className="section-container" style={{ marginTop: '40px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
+                  <div id="visit-history-timeline" className="section-container" style={{ marginTop: '40px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontStyle: 'italic' }}>
                         {`Last 5 visits since ${patientVisitHistory.length > 0 ? dayjs(patientVisitHistory[patientVisitHistory.length - 1]?.date).format('MMM DD, YYYY') : dayjs().format('MMM DD, YYYY')}`}
@@ -10760,7 +10762,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               )}
 
                               {/* Date Circle */}
-                              <div 
+                              <div
                                 onClick={() => setActiveVisitIndex(index)}
                                 className={`emr-timeline-circle ${activeVisitIndex === index ? 'active' : ''}`}
                               >
@@ -10779,9 +10781,9 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
 
                               {/* Connector Line below (fixed height) */}
                               {index < visiblePatientVisitHistory.length - 1 && (
-                                <div style={{ 
-                                  width: '2px', 
-                                  background: '#CBD5E1', 
+                                <div style={{
+                                  width: '2px',
+                                  background: '#CBD5E1',
                                   height: '20px',
                                   transition: 'all 0.3s ease'
                                 }}></div>
@@ -10789,11 +10791,11 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             </div>
                           </React.Fragment>
                         ))}
-                        
+
                         {/* View More indicator */}
                         {patientVisitHistory.length > 5 && (
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', marginTop: '10px' }}>
-                            <Typography.Text 
+                            <Typography.Text
                               style={{ fontSize: '11px', color: '#1E40AF', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}
                               onClick={() => {
                                 setShowAllVisitsInTimeline((prev) => {
@@ -10824,22 +10826,22 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                               </div>
 
                               {/* Visit Header Card */}
-                              <div style={{ 
-                                background: '#FFFFFF', 
-                                borderRadius: '10px', 
-                                margin: '0', 
-                                padding: '10px', 
-                                display: 'flex', 
-                                justifyContent: 'space-between', 
-                                alignItems: 'center', 
-                                gap: '20px', 
-                                border: '1px solid #BFDBFE', 
-                                 boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                                  margin: '0 0 10px 0',
-                                  width: '100%',
-                                  height: '65px',
-                                  opacity: 1
-                                }}>
+                              <div style={{
+                                background: '#FFFFFF',
+                                borderRadius: '10px',
+                                margin: '0',
+                                padding: '10px',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '20px',
+                                border: '1px solid #BFDBFE',
+                                boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
+                                margin: '0 0 10px 0',
+                                width: '100%',
+                                height: '65px',
+                                opacity: 1
+                              }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                     <Typography.Text style={{ fontSize: '15px', fontWeight: 600, color: '#1E40AF' }}>
@@ -10853,22 +10855,22 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   </div>
                                   <Typography.Text style={{ fontSize: '15px', color: '#64748B' }}>
                                     Appointment with <span style={{ color: '#1E40AF', fontWeight: 500 }}>
-                                      {visit.doctor_name && visit.doctor_name !== 'Unknown' 
+                                      {visit.doctor_name && visit.doctor_name !== 'Unknown'
                                         ? (visit.doctor_name.toLowerCase().includes('dr.') ? visit.doctor_name : `Dr. ${visit.doctor_name}`)
                                         : 'Unknown Doctor'}
                                     </span>
                                   </Typography.Text>
                                 </div>
                                 <Space style={{ gap: '15px' }}>
-                                  <Button className="visit-action-btn" 
-                                    onClick={() => handleUseAsTemplate(visit)} 
-                                    
-                                    style={{ 
-                                      width: '142px', 
-                                      height: '40px', 
-                                      borderRadius: '10px', 
-                                      border: '1px solid #BFDBFE', 
-                                      color: '#0F172A', 
+                                  <Button className="visit-action-btn"
+                                    onClick={() => handleUseAsTemplate(visit)}
+
+                                    style={{
+                                      width: '142px',
+                                      height: '40px',
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      color: '#0F172A',
                                       fontFamily: 'Roboto, sans-serif',
                                       fontWeight: 400,
                                       fontSize: '16px',
@@ -10882,14 +10884,14 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     }}>
                                     Use as template
                                   </Button>
-                                  <Button 
-                                    onClick={() => handleUseAsTemplate(visit)} 
-                                    style={{ 
-                                      width: '142px', 
-                                      height: '40px', 
-                                      borderRadius: '10px', 
-                                      border: '1px solid #BFDBFE', 
-                                      color: '#0F172A', 
+                                  <Button
+                                    onClick={() => handleUseAsTemplate(visit)}
+                                    style={{
+                                      width: '142px',
+                                      height: '40px',
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      color: '#0F172A',
                                       fontFamily: 'Roboto, sans-serif',
                                       fontWeight: 400,
                                       fontSize: '16px',
@@ -10903,33 +10905,33 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     }}>
                                     Last case follow up
                                   </Button>
-                                  <Button 
+                                  <Button
                                     onClick={() => handlePrintVisit(visit)}
-                                    icon={<PrinterOutlined style={{ fontSize: '24px' }} />} 
-                                    style={{ 
-                                      width: '45px', 
-                                      height: '45px', 
-                                      borderRadius: '50px', 
+                                    icon={<PrinterOutlined style={{ fontSize: '24px' }} />}
+                                    style={{
+                                      width: '45px',
+                                      height: '45px',
+                                      borderRadius: '50px',
                                       border: '1px solid #BFDBFE',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       padding: '10px'
-                                    }} 
+                                    }}
                                   />
-                                  <Button 
-                                    icon={<WhatsAppOutlined style={{ fontSize: '24px' }} />} 
-                                    style={{ 
-                                      width: '45px', 
-                                      height: '45px', 
-                                      borderRadius: '50px', 
-                                      border: '1px solid #BFDBFE', 
+                                  <Button
+                                    icon={<WhatsAppOutlined style={{ fontSize: '24px' }} />}
+                                    style={{
+                                      width: '45px',
+                                      height: '45px',
+                                      borderRadius: '50px',
+                                      border: '1px solid #BFDBFE',
                                       color: '#10B981',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       padding: '10px'
-                                    }} 
+                                    }}
                                   />
                                 </Space>
                               </div>
@@ -11047,31 +11049,31 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                         </thead>
                                         <tbody>
                                           {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => {
-                                             const getSanitized = (rawDuration, rawNum) => {
-                                               let num = rawNum || '';
-                                               let unit = rawDuration || '-';
-                                               if (typeof unit === 'string' && unit.trim()) {
-                                                 const match = unit.trim().match(/^(\d+)\s*(.*)$/);
-                                                 if (match) {
-                                                   if (!num) num = match[1];
-                                                   unit = (match[2] || 'Days').trim();
-                                                 }
-                                               }
-                                               return { num, unit };
-                                             };
-                                             const clean = getSanitized(med.duration, med.durationNumber);
+                                            const getSanitized = (rawDuration, rawNum) => {
+                                              let num = rawNum || '';
+                                              let unit = rawDuration || '-';
+                                              if (typeof unit === 'string' && unit.trim()) {
+                                                const match = unit.trim().match(/^(\d+)\s*(.*)$/);
+                                                if (match) {
+                                                  if (!num) num = match[1];
+                                                  unit = (match[2] || 'Days').trim();
+                                                }
+                                              }
+                                              return { num, unit };
+                                            };
+                                            const clean = getSanitized(med.duration, med.durationNumber);
 
-                                             return (
-                                               <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
-                                                 <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
-                                                 <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
-                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
-                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || 'Daily'}</td>
-                                                 <td style={{ padding: '10px 8px', color: '#111827' }}>{clean.num ? `${clean.num} ${clean.unit.replace('(s)', '')}` : clean.unit}</td>
-                                               </tr>
-                                             );
-                                           })}
+                                            return (
+                                              <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                                <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
+                                                <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
+                                                <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
+                                                <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
+                                                <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || 'Daily'}</td>
+                                                <td style={{ padding: '10px 8px', color: '#111827' }}>{clean.num ? `${clean.num} ${clean.unit.replace('(s)', '')}` : clean.unit}</td>
+                                              </tr>
+                                            );
+                                          })}
                                         </tbody>
                                       </table>
                                     </div>
@@ -11221,7 +11223,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                             </div>
                           )
                         ))}
-                        
+
                         {/* bottom duplicate 'View More' removed - keep the timeline indicator above */}
                       </div>
                     </div>
@@ -11410,13 +11412,13 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                   {alreadyAdded
                                     ? <span style={{ color: '#10B981', fontSize: 11, fontWeight: 600 }}>✓ Added</span>
                                     : <button
-                                        type="button"
-                                        onClick={() => {
-                                          setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription([med])]);
-                                          message.success(`Added: ${med.drug_name || med.product_name}`);
-                                        }}
-                                        style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
-                                      >+ Add</button>
+                                      type="button"
+                                      onClick={() => {
+                                        setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription([med])]);
+                                        message.success(`Added: ${med.drug_name || med.product_name}`);
+                                      }}
+                                      style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
+                                    >+ Add</button>
                                   }
                                 </td>
                               </tr>
@@ -11655,20 +11657,20 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                                     {alreadyAdded
                                       ? <span style={{ color: '#10B981', fontSize: 11 }}>✓ Added</span>
                                       : <button
-                                          type="button"
-                                          onClick={() => {
-                                            setInvestigations(prev => [...prev, {
-                                              id: generateId(),
-                                              parameter: param,
-                                              result: '',
-                                              unit: typeof inv === 'object' ? (inv.unit || '') : '',
-                                              ref_range: typeof inv === 'object' ? (inv.ref_range || '') : '',
-                                              isNewParameter: false,
-                                            }]);
-                                            message.success(`Added: ${param}`);
-                                          }}
-                                          style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
-                                        >+ Add</button>
+                                        type="button"
+                                        onClick={() => {
+                                          setInvestigations(prev => [...prev, {
+                                            id: generateId(),
+                                            parameter: param,
+                                            result: '',
+                                            unit: typeof inv === 'object' ? (inv.unit || '') : '',
+                                            ref_range: typeof inv === 'object' ? (inv.ref_range || '') : '',
+                                            isNewParameter: false,
+                                          }]);
+                                          message.success(`Added: ${param}`);
+                                        }}
+                                        style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '3px 8px', cursor: 'pointer', color: '#3B82F6', fontSize: 12 }}
+                                      >+ Add</button>
                                     }
                                   </td>
                                 </tr>

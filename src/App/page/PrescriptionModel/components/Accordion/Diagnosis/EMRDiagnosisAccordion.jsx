@@ -40,7 +40,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Hover/edit states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
