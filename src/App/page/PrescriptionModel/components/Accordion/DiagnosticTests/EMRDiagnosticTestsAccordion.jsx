@@ -351,7 +351,11 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="diagnostic-search-suggestions">
-              {searchOptions.map((option, index) => (
+              {searchOptions.map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
                 <div
                   key={index}
                   className="diagnostic-suggestion-item"
@@ -364,11 +368,16 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                   {option.data?.category_name && (
                     <span className="diagnostic-suggestion-category">{option.data.category_name}</span>
                   )}
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                   {option.isSelected && (
-                    <span className="diagnostic-suggestion-badge">Added</span>
+                    <span className="diagnostic-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                   )}
                 </div>
-              ))}
+              )})}
             </div>
           )}
         </div>

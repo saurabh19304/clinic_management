@@ -10585,6 +10585,11 @@ function PrescriptionModel() {
                                           </span>
                                         )}
                                       </span>
+                                      {suggestion.confidence !== undefined && suggestion.confidence !== null && !isNaN(suggestion.confidence) && (
+                                        <span className="emr-suggestion-confidence" style={{ marginLeft: '10px' }}>
+                                          {`${Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%`}
+                                        </span>
+                                      )}
                                       {isDisabledOption && (
                                         <Tooltip title={disabledReason}>
                                           <i className="ml-2 fas fa-ban" style={{ color: '#ff4d4f' }}></i>

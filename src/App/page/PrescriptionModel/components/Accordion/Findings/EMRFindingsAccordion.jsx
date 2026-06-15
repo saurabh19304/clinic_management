@@ -226,7 +226,11 @@ const EMRFindingsAccordion = forwardRef(({
           <div className="findings-chips-container" style={{ marginBottom: 16 }}>
             <div className="findings-section-label">AI Suggestions</div>
             <div className="findings-chips-row">
-              {findingSuggestions.slice(0, 8).map((suggestion, index) => (
+              {findingSuggestions.slice(0, 8).map((suggestion, index) => {
+                const confPercent = suggestion.confidence !== undefined && suggestion.confidence !== null && !isNaN(suggestion.confidence) 
+                  ? `${Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%` 
+                  : null;
+                return (
                 <button
                   key={suggestion.id || `${suggestion.label}-${index}`}
                   className="findings-chip"
@@ -234,9 +238,14 @@ const EMRFindingsAccordion = forwardRef(({
                   type="button"
                   title={suggestion.reason || ''}
                 >
-                  {suggestion.label}
+                  <span>{suggestion.label}</span>
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: '6px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                 </button>
-              ))}
+              )})}
             </div>
           </div>
         )}
@@ -334,18 +343,27 @@ const EMRFindingsAccordion = forwardRef(({
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="findings-search-suggestions">
-              {searchOptions.map((option, index) => (
+              {searchOptions.map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
                 <div
                   key={index}
                   className="findings-suggestion-item"
                   onClick={() => onSearchSelect?.(option.value, option)}
                 >
                   <span className="findings-suggestion-text">{option.value}</span>
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                   {option.isSelected && (
-                    <span className="findings-suggestion-badge">Added</span>
+                    <span className="findings-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                   )}
                 </div>
-              ))}
+              )})}
             </div>
           )}
         </div>

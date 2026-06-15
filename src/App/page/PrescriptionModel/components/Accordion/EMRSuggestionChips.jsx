@@ -38,6 +38,12 @@ const EMRSuggestionChips = ({
     );
   }, [selectedItems]);
 
+  const formatConfidence = (confidence) => {
+    if (confidence === undefined || confidence === null || isNaN(confidence)) return null;
+    const score = confidence > 1 ? confidence : confidence * 100;
+    return `${Math.round(score)}%`;
+  };
+
   if (!items || items.length === 0) return null;
 
   return (
@@ -53,6 +59,7 @@ const EMRSuggestionChips = ({
             .filter((suggestion) => !selectedSet.has((suggestion.label || "").toLowerCase()))
             .slice(0, 30)
             .map((suggestion) => {
+            const confPercent = formatConfidence(suggestion.confidence);
             return (
               <button
                 key={suggestion.id || suggestion.label}
@@ -64,6 +71,11 @@ const EMRSuggestionChips = ({
                 {suggestion.sublabel && (
                   <span className="emr-suggestion-sublabel">
                     {suggestion.sublabel}
+                  </span>
+                )}
+                {confPercent && (
+                  <span className="emr-suggestion-confidence">
+                    {confPercent}
                   </span>
                 )}
               </button>

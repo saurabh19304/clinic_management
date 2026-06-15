@@ -175,18 +175,27 @@ const EMRAdviceAccordion = forwardRef(({
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="advice-search-suggestions">
-              {searchOptions.map((option, index) => (
+              {searchOptions.map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
                 <div
                   key={index}
                   className="advice-suggestion-item"
                   onClick={() => onSearchSelect?.(option.value, option)}
                 >
                   <span className="advice-suggestion-text">{option.value}</span>
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                   {option.isSelected && (
-                    <span className="advice-suggestion-badge">Added</span>
+                    <span className="advice-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                   )}
                 </div>
-              ))}
+              )})}
             </div>
           )}
         </div>

@@ -150,9 +150,11 @@ const EMRDiagnosisAccordion = forwardRef(({
               title={suggestion?.reason || label}
               onClick={() => onDiagnosisToggle?.(normalizedSuggestion)}
             >
-              {label}
-              {suggestion?.confidence != null && (
-                <span className="ml-1 text-xs opacity-70">({Math.round(suggestion.confidence * 100)}%)</span>
+              <span>{label}</span>
+              {suggestion?.confidence != null && !isNaN(suggestion.confidence) && (
+                <span className="emr-suggestion-confidence" style={{ marginLeft: '6px' }}>
+                  {Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%
+                </span>
               )}
             </button>
           );
@@ -352,18 +354,27 @@ const EMRDiagnosisAccordion = forwardRef(({
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="diagnosis-search-suggestions">
-              {searchOptions.map((option, index) => (
+              {searchOptions.map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
                 <div
                   key={index}
                   className="diagnosis-suggestion-item"
                   onClick={() => onSearchSelect?.(option.value, option)}
                 >
                   <span className="diagnosis-suggestion-text">{option.label || option.value}</span>
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                   {option.isSelected && (
-                    <span className="diagnosis-suggestion-badge">Added</span>
+                    <span className="diagnosis-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                   )}
                 </div>
-              ))}
+              )})}
             </div>
           )}
         </div>

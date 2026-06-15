@@ -132,3 +132,31 @@
   0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
   40% { opacity: 1; transform: scale(1.1); }
 }
+
+/* Confidence Score Badge styling */
+.emr-suggestion-confidence {
+  font-size: 10px;
+  background: #f0fdf4; /* Light green background */
+  color: #16a34a; /* Dark green text */
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid #dcfce7;
+  font-weight: 600;
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* Selected state styling for confidence score badge */
+.emr-suggestion-chip.is-selected .emr-suggestion-confidence {
+  background: #01549a;
+  color: #ffffff;
+  border-color: #01549a;
+}
+
+/* Hover state border highlight */
+.emr-suggestion-chip:hover .emr-suggestion-confidence {
+  border-color: #86efac;
+}
