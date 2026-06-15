@@ -88,9 +88,9 @@ const EMRFindingsAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past Findings</span>
       </Button>
-      <Button 
+      <Button
         ref={createGroupButtonRef}
-        className="findings-action-btn" 
+        className="findings-action-btn"
         onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
       >
         <PlusOutlined />
@@ -329,8 +329,7 @@ const EMRFindingsAccordion = forwardRef(({
             }}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search Findings or enter new one"
-            prefix={searchLoading ? <LoadingOutlined style={{ color: '#01549A' }} spin /> : <SearchOutlined style={{ color: '#9ca3af' }} />}
-            disabled={searchLoading}
+            prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (

@@ -6,7 +6,7 @@ import {
   SaveSectionStateRequest,
   GenerateBillingCodesRequest,
   GenerateBillingCodesResponse,
-  CollectMLFeedbackRequest,
+  MLFeedbackRequest,
   GenerateDualSummaryRequest,
   GenerateDualSummaryResponse,
   QuickSuggestionsRequest,
@@ -21,7 +21,7 @@ export const fetchSummaryOnSectionOpen = async (
 ): Promise<OnSectionOpenResponse> => {
   try {
     const response = await api.post<OnSectionOpenResponse>(
-      `/summary/${doctorId}/on-section-open`,
+      `/summary/${doctorId}/on-section-open/`,
       { ...data, section_open_time: new Date().toISOString() }
     );
     return response.data;
@@ -36,7 +36,7 @@ export const saveSummarySectionState = async (
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/summary/${doctorId}/save-section-state`, data);
+    const response = await api.post(`/summary/${doctorId}/save-section-state/`, data);
     return response.data;
   } catch (error) {
     console.error('Error saving summary:', error);
@@ -50,7 +50,7 @@ export const generateBillingCodes = async (
 ): Promise<GenerateBillingCodesResponse> => {
   try {
     const response = await api.post<GenerateBillingCodesResponse>(
-      `/summary/${doctorId}/generate-billing-codes`,
+      `/summary/${doctorId}/generate-billing-codes/`,
       data
     );
     return response.data;
@@ -62,10 +62,10 @@ export const generateBillingCodes = async (
 
 export const collectMLFeedback = async (
   doctorId: string,
-  data: CollectMLFeedbackRequest
+  data: MLFeedbackRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/summary/${doctorId}/collect-ml-feedback`, data);
+    const response = await api.post(`/summary/${doctorId}/ml-feedback/`, data);
     return response.data;
   } catch (error) {
     console.error('Error collecting ML feedback:', error);
@@ -79,7 +79,7 @@ export const finalizeAppointment = async (
   patientId: string
 ): Promise<{ success: boolean; appointment_id: string; finalized_at: string }> => {
   try {
-    const response = await api.post(`/summary/${doctorId}/finalize-appointment`, {
+    const response = await api.post(`/summary/${doctorId}/finalize-appointment/`, {
       appointment_id: appointmentId,
       patient_id: patientId,
       finalized_at: new Date().toISOString(),
@@ -97,7 +97,7 @@ export const generateDualSummary = async (
 ): Promise<GenerateDualSummaryResponse> => {
   try {
     const response = await api.post<GenerateDualSummaryResponse>(
-      `/summary/${doctorId}/generate-dual-summary`,
+      `/summary/${doctorId}/generate-dual-summary/`,
       data
     );
     return response.data;
@@ -113,7 +113,7 @@ export const fetchQuickSuggestions = async (
 ): Promise<QuickSuggestionsResponse> => {
   try {
     const response = await api.get<QuickSuggestionsResponse>(
-      `/summary/${doctorId}/quick-suggestions`,
+      `/summary/${doctorId}/quick-suggestions/`,
       { params }
     );
     return response.data;

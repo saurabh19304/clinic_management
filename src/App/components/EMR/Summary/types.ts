@@ -102,10 +102,12 @@ export interface OnSectionOpenResponse {
 }
 
 export interface SaveSectionStateRequest {
-  appointment_id: string;
-  patient_id: string;
-  summary_data: SummaryData;
-  timestamp: string;
+  appointment_id: string | number;
+  patient_id: string | number;
+  summary_data: {
+    manual_summary: any;
+    ml_summary: string;
+  };
 }
 
 export interface GenerateBillingCodesRequest {
@@ -126,15 +128,12 @@ export interface GenerateBillingCodesResponse {
   };
 }
 
-export interface CollectMLFeedbackRequest {
-  doctor_id: string;
-  appointment_id: string;
-  feedback: MLFeedback[];
-  session_context: {
-    total_time_spent: number;
-    sections_completed: string[];
-    accuracy_ratings: number[];
-  };
+export interface MLFeedbackRequest {
+  appointment_id: string | number;
+  patient_id: string | number;
+  feedback_type: 'accepted' | 'modified' | 'rejected';
+  ml_summary_text: string;
+  rating: number;
 }
 
 export interface GenerateDualSummaryRequest {
@@ -146,10 +145,11 @@ export interface GenerateDualSummaryRequest {
 export interface GenerateDualSummaryResponse {
   success: boolean;
   data: {
-    summary_id: string;
-    patient_summary: string;
-    doctor_summary: string;
+    manual_summary: any;
+    ml_summary: string;
     quality_score: number;
+    selected_sections: string[];
+    generated_at: string;
   };
 }
 
@@ -161,7 +161,8 @@ export interface QuickSuggestionsRequest {
 export interface QuickSuggestionsResponse {
   success: boolean;
   data: {
+    recommended_sections: string[];
     suggestions: string[];
-    context_used: string[];
+    quick_narrative: string;
   };
 }

@@ -103,8 +103,10 @@ export const useSummaryAutoSave = (
       await saveSummarySectionState(doctorId, {
         appointment_id: appointmentId,
         patient_id: patientId,
-        summary_data: dataToSave,
-        timestamp: new Date().toISOString(),
+        summary_data: {
+          manual_summary: dataToSave,
+          ml_summary: dataToSave.final_notes || ""
+        }
       });
       setLastSaved(new Date());
     } catch (err) {

@@ -37,6 +37,8 @@ import {
   PrinterOutlined,
   SaveOutlined,
   WhatsAppOutlined,
+  LikeOutlined,
+  DislikeOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -212,7 +214,7 @@ import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
 import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
 import fetchEMRSuggestions from "../../services/emrSuggestionsService";
-import { generateDualSummary, fetchQuickSuggestions } from "../../components/EMR/Summary/api";
+import { generateDualSummary, fetchQuickSuggestions, saveSummarySectionState, collectMLFeedback } from "../../components/EMR/Summary/api";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -2184,6 +2186,7 @@ function PrescriptionModel() {
   const [findingsTagList, setFindingsTagList] = useState([]);
   const [findingsFile, setFindingsFile] = useState([]);
   const [summaryText, setSummaryText] = useState("");
+  const [lastGeneratedMlSummary, setLastGeneratedMlSummary] = useState("");
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [quickSuggestions, setQuickSuggestions] = useState([]);
 
@@ -2204,14 +2207,26 @@ function PrescriptionModel() {
         return;
       }
 
+      const activeSections = [];
+      if (selectedSymptoms?.length > 0) activeSections.push("complaints");
+      if (findings?.length > 0) activeSections.push("findings");
+      if (selectedDiagnosis?.length > 0) activeSections.push("diagnosis");
+      if (prescription?.length > 0) activeSections.push("medicines");
+      if (investigationsStateRef?.current?.some(inv => inv?.parameter?.trim())) activeSections.push("investigations");
+      if (labTest?.length > 0) activeSections.push("diagnostic_tests");
+      if (advice?.length > 0) activeSections.push("advice");
+      if (selectedFollowUp !== undefined && selectedFollowUp !== null || selectedDate !== null) activeSections.push("follow_up");
+
       const res = await generateDualSummary(docId, {
         patient_id: patId,
-        appointment_id: appId
+        appointment_id: appId,
+        selected_sections: activeSections
       });
 
       if (res && res.data) {
-        const generatedText = res.data.doctor_summary || res.data.patient_summary || "";
+        const generatedText = res.data.ml_summary || "";
         setSummaryText(generatedText);
+        setLastGeneratedMlSummary(generatedText);
         message.success("Summary generated successfully");
       }
     } catch (err) {
@@ -2219,6 +2234,47 @@ function PrescriptionModel() {
       message.error("Failed to generate summary");
     } finally {
       setIsGeneratingSummary(false);
+    }
+  };
+
+  useEffect(() => {
+    if (openSubSections.has("summary") && !summaryText) {
+      const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
+      const appId = patient?.appointment_id || "";
+      if (docId) {
+        fetchQuickSuggestions(docId, { patient_id: patId, appointment_id: appId })
+          .then(res => {
+            if (res?.data) {
+              setQuickSuggestions(res.data.suggestions || []);
+              if (res.data.quick_narrative && !summaryText) {
+                setSummaryText(res.data.quick_narrative);
+              }
+            }
+          })
+          .catch(err => console.error("Failed to fetch quick suggestions:", err));
+      }
+    }
+  }, [openSubSections, summaryText]);
+
+  const handleMLFeedback = async (type) => {
+    try {
+      const docId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
+      const patId = dataValue?.dataState?.selectedPatientDetails?.id || patient?.id || "";
+      const appId = patient?.appointment_id || "";
+
+      if (!docId) return;
+
+      await collectMLFeedback(docId, {
+        appointment_id: appId,
+        patient_id: patId,
+        feedback_type: type,
+        ml_summary_text: lastGeneratedMlSummary,
+        rating: type === 'accepted' ? 5 : type === 'modified' ? 3 : 1
+      });
+      message.success("Thank you for your feedback!");
+    } catch (err) {
+      console.error("Failed to submit feedback:", err);
     }
   };
 
@@ -3918,6 +3974,21 @@ function PrescriptionModel() {
         responseData = await createPrescriptionDraft(payload);
         setHasRemoteDraft(true);
       }
+
+      // Save ML Summary State (API 3)
+      try {
+        await saveSummarySectionState(payload.doctor, {
+          appointment_id: payload.patient?.appointment_id || "",
+          patient_id: payload.patient?.id || "",
+          summary_data: {
+            manual_summary: {}, // Future-proofing for structured manual summary
+            ml_summary: summaryText || ""
+          }
+        });
+      } catch (mlErr) {
+        console.warn('Failed to save ML summary state:', mlErr);
+      }
+
       message.success('Draft saved');
       console.info('[Draft] save -> success', responseData);
       return { ok: true };
@@ -4126,6 +4197,10 @@ function PrescriptionModel() {
   }, [diagnosticSearchField, labTest, saveDiagnosticToBackend]);
 
   const handleDiagnosticSearch = useCallback(async (searchText = "") => {
+    if (!searchText || searchText.trim().length < 1) {
+      setDiagnosticSearchOptions([]);
+      return;
+    }
 
     setDiagnosticSearchLoading(true);
     try {
@@ -5488,6 +5563,10 @@ function PrescriptionModel() {
 
   // Dedicated findings search - limit 10, alphabetical, single text search
   const handleFindingsSearch = useCallback(async (searchText = "") => {
+    if (!searchText || searchText.length < 1) {
+      setFindingsSearchOptions([]);
+      return;
+    }
 
     setFindingsSearchLoading(true);
     try {
@@ -6083,6 +6162,11 @@ function PrescriptionModel() {
   // Dedicated diagnosis search - limit 10, alphabetical, single text search
   const handleDiagnosisSearch = useCallback(async (params = {}) => {
     const searchText = params.search || diagnosisField;
+
+    if (!searchText || searchText.length < 1) {
+      setDiagnosisOptions([]);
+      return;
+    }
 
     setDiagnosisLoading(true);
     try {
@@ -9835,7 +9919,15 @@ function PrescriptionModel() {
                           className="summary-accordion-textarea"
                         />
 
-                        <div className="summary-accordion-footer">
+                        <div className="summary-accordion-footer" style={{ display: 'flex', justifyContent: lastGeneratedMlSummary ? 'space-between' : 'flex-end', alignItems: 'center' }}>
+                          {lastGeneratedMlSummary && (
+                            <div className="summary-accordion-feedback d-flex align-items-center" style={{ gap: '8px' }}>
+                              <span style={{ fontSize: '12px', color: '#6b7280' }}>AI Summary:</span>
+                              <Button size="small" type="text" style={{ color: '#10b981' }} icon={<LikeOutlined />} onClick={() => handleMLFeedback('accepted')}>Accept</Button>
+                              <Button size="small" type="text" style={{ color: '#f59e0b' }} icon={<EditOutlined />} onClick={() => handleMLFeedback('modified')}>Modified</Button>
+                              <Button size="small" type="text" style={{ color: '#ef4444' }} icon={<DislikeOutlined />} onClick={() => handleMLFeedback('rejected')}>Reject</Button>
+                            </div>
+                          )}
                           <button
                             type="button"
                             className="summary-accordion-ai-hint"

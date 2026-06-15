@@ -20,7 +20,7 @@ export const fetchDiagnosisOnSectionOpen = async (
 ): Promise<OnSectionOpenResponse> => {
   try {
     const response = await api.post<OnSectionOpenResponse>(
-      `/diagnosis/${doctorId}/on-section-open`,
+      `/diagnosis/${doctorId}/on-section-open/`,
       { ...data, section_open_time: new Date().toISOString() }
     );
     return response.data;
@@ -35,7 +35,7 @@ export const saveDiagnosisSectionState = async (
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/diagnosis/${doctorId}/save-section-state`, data);
+    const response = await api.post(`/diagnosis/${doctorId}/save-section-state/`, data);
     return response.data;
   } catch (error) {
     console.error('Error saving diagnosis:', error);
@@ -49,7 +49,7 @@ export const fetchDiagnosisContextualSuggestions = async (
 ): Promise<DiagnosisContextualSuggestionsResponse> => {
   try {
     const response = await api.post<DiagnosisContextualSuggestionsResponse>(
-      `/diagnosis/${doctorId}/contextual-suggestions`,
+      `/diagnosis/${doctorId}/contextual-suggestions/`,
       data
     );
     return response.data;
@@ -65,7 +65,7 @@ export const fetchDiagnosisIntelligentSearch = async (
 ): Promise<DiagnosisIntelligentSearchResponse> => {
   try {
     const response = await api.post<DiagnosisIntelligentSearchResponse>(
-      `/diagnosis/${doctorId}/intelligent-search`,
+      `/diagnosis/${doctorId}/intelligent-search/`,
       data
     );
     return response.data;
@@ -81,7 +81,7 @@ export const fetchDiagnosisDifferentialGenerator = async (
 ): Promise<DiagnosisDifferentialGeneratorResponse> => {
   try {
     const response = await api.post<DiagnosisDifferentialGeneratorResponse>(
-      `/diagnosis/${doctorId}/differential-generator`,
+      `/diagnosis/${doctorId}/differential-generator/`,
       data
     );
     return response.data;
