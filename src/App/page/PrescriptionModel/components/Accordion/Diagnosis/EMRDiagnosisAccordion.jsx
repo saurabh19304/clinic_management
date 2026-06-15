@@ -287,8 +287,8 @@ const EMRDiagnosisAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Default/Common Diagnosis */}
-        {displayedDiagnosis?.length > 0 && (
+        {/* Default/Common Diagnosis - Removed as per user request */}
+        {/* {displayedDiagnosis?.length > 0 && (
           <div className="diagnosis-chips-container" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {Object.entries(
               displayedDiagnosis.reduce((acc, each) => {
@@ -320,7 +320,7 @@ const EMRDiagnosisAccordion = forwardRef(({
               </div>
             ))}
           </div>
-        )}
+        )} */}
 
         {/* EMR API Suggestions */}
         {emrSuggestions?.length > 0 && (

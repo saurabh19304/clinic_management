@@ -187,31 +187,36 @@ const DashboardLayout = ({ children, visible }) => {
 
   const innerLayoutStyle = isPrescriptionPreview
     ? {
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }
-    : {};
+      flex: 1,
+      minHeight: 0,
+      display: "flex",
+      flexDirection: "column",
+      overflow: "hidden",
+    }
+    : {
+      background: "#ffffff", // Ensures the corner cut-out shows white to match Topbar/Sidebar
+    };
 
   const contentStyle = {
-    paddingLeft: isPrescriptionPreview ? 0 : 10,
+    paddingLeft: 0,
     paddingRight: isPrescriptionPreview ? 0 : undefined,
-    background: colorBgContainer,
+    background: isPrescriptionPreview ? colorBgContainer : "#f5f7fe", // Matches the layout's light blue
+    borderTopLeftRadius: isPrescriptionPreview ? 0 : "24px", // Perfect structural curve
+    borderTop: "none", // Removed to prevent double-border thickness with Topbar
+    borderLeft: isPrescriptionPreview ? "none" : "1px solid #f0f0f0", // Matches sidebar border
     height: "100%",
     ...(isPrescriptionPreview
       ? {
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-        }
+        flex: 1,
+        minHeight: 0,
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+      }
       : {
-          overflowY: "scroll",
-          overflow: "auto",
-        }),
+        overflowY: "scroll",
+        overflow: "auto",
+      }),
   };
 
   return visible ? (
@@ -223,10 +228,10 @@ const DashboardLayout = ({ children, visible }) => {
           colorBgContainer={colorBgContainer}
         />
       )}
-      <Layout style={innerLayoutStyle}>
+      <Layout style={{ ...innerLayoutStyle, position: "relative" }}>
         <MyDesktop>
           <Topbar
-            style={{}}
+            style={{ borderBottom: "none" }} // Remove Topbar's sharp border so it blends perfectly
             colorBgContainer={colorBgContainer}
             setCollapsed={setCollapsed}
             collapsed={collapsed}
@@ -235,6 +240,7 @@ const DashboardLayout = ({ children, visible }) => {
             }}
           />
           <ChatwootScript />
+
           <Content
             style={contentStyle}
             className={

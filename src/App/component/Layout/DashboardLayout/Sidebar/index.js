@@ -133,7 +133,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           onCollapse={() => setCollapsed(!collapsed)}
           style={{
             background: "rgb(255, 255, 255)",
-            maxHeight: "98vh",
+            height: "100vh",
             overflowY: "scroll",
             overflowX: "hidden",
             borderRadius: 0,
