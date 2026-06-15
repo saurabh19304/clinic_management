@@ -91,7 +91,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       (payload.selectedItems?.length ? payload.selectedItems.join(', ') : null) ||
       category.label;
 
-    onSave({ ...payload, label }, category.id);
+    return onSave({ ...payload, label }, category.id);
   };
 
   return (

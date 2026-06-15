@@ -252,19 +252,52 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
       };
 
       const isYesNoCategory = categoryId === 'surgical_history' || categoryId === 'procedures';
-      const displayLabel = data.displayLabel || (isYesNoCategory
-        ? `${categoryLabelMap[categoryId] || data.label}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ''}`
-        : (data.label || categoryLabelMap[categoryId] || 'Unknown'));
 
-      await medicalHistoryService.createItem(doctorIdStr, {
-        name:        displayLabel,
-        category_id: categoryId,
-        notes:       data.notes   || '',
-        severity:    data.severity || null,
-        duration:    data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
-        secondary:   data.secondaryYesNo || null,
-      });
-      onSelectChip?.({ label: displayLabel, category_id: categoryId });
+      if (data.selectedItems && Array.isArray(data.selectedItems) && data.selectedItems.length > 0) {
+        // Save each selected item separately
+        for (const itemLabel of data.selectedItems) {
+          const res = await medicalHistoryService.createItem(doctorIdStr, {
+            name:        itemLabel,
+            category_id: categoryId,
+            notes:       data.notes   || '',
+            severity:    data.severity || null,
+            duration:    data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
+            secondary:   data.secondaryYesNo || null,
+          });
+          if (res?.success && res.data) {
+            onSelectChip?.({
+              ...res.data,
+              label: itemLabel,
+              category_id: categoryId,
+            });
+          } else {
+            onSelectChip?.({ label: itemLabel, category_id: categoryId });
+          }
+        }
+      } else {
+        const displayLabel = data.displayLabel || (isYesNoCategory
+          ? `${categoryLabelMap[categoryId] || data.label}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ''}`
+          : (data.label || categoryLabelMap[categoryId] || 'Unknown'));
+
+        const res = await medicalHistoryService.createItem(doctorIdStr, {
+          name:        displayLabel,
+          category_id: categoryId,
+          notes:       data.notes   || '',
+          severity:    data.severity || null,
+          duration:    data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
+          secondary:   data.secondaryYesNo || null,
+        });
+        if (res?.success && res.data) {
+          onSelectChip?.({
+            ...res.data,
+            label: displayLabel,
+            category_id: categoryId,
+          });
+        } else {
+          onSelectChip?.({ label: displayLabel, category_id: categoryId });
+        }
+      }
+
       onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
     } catch (err) {
       console.error('Failed to save modal item:', err);
