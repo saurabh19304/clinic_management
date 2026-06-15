@@ -543,7 +543,7 @@ function MedicineMetrics({
             styles={{ popup: { root: { maxWidth: 140 } } }}
           >
             {dosageChoices?.map((dosage) => (
-              <Option obj={dosage} value={dosage?.id} key={dosage?.id}>
+              <Option obj={dosage} value={dosage?.title} key={dosage?.id}>
                 {normalizeDosageFrequencyLabel(dosage?.title)}
               </Option>
             ))}
@@ -592,7 +592,7 @@ function MedicineMetrics({
             styles={{ popup: { root: { maxWidth: 140 } } }}
           >
             {instructionChoices?.map((instruction) => (
-              <Option obj={instruction} value={instruction?.id} key={instruction?.id}>
+              <Option obj={instruction} value={instruction?.title} key={instruction?.id}>
                 {instruction?.title}
               </Option>
             ))}
@@ -830,7 +830,6 @@ function MedicineMetrics({
         style={medicine?.isTapering ? { gridRow: `span ${totalRows}` } : {}}
       >
         {medicine?.isTapering ? (
-          <Tooltip title={medicine?.composition_name}>
             <div className="med-drug-badge-wrap med-drug-badge-wrap--taper">
               {editingMedicineName ? (
                 <Input
@@ -871,9 +870,7 @@ function MedicineMetrics({
                 Dose
               </span>
             </div>
-          </Tooltip>
         ) : (
-          <Tooltip title={medicine?.composition_name}>
             <div className="med-drug-badge-wrap">
               <span
                 className="med-drug-edit-icon"
@@ -914,7 +911,6 @@ function MedicineMetrics({
                 Dose
               </span>
             </div>
-          </Tooltip>
         )}
       </div>
 

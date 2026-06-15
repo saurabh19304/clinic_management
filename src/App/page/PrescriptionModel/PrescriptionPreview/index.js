@@ -515,7 +515,7 @@ function PrescriptionPreview({
               <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
                 <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>AGE/GENDER</div>
                 <div style={{ fontSize: cFs(11), fontWeight: 500 }}>
-                  {[patient?.age != null ? patient.age : null, patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null].filter(Boolean).join(' / ') || '—'}
+                  {[patient?.age != null ? String(patient.age).split('.')[0] : null, patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null].filter(Boolean).join(' / ') || '—'}
                 </div>
               </div>
               <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
@@ -671,7 +671,7 @@ function PrescriptionPreview({
       return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
     };
 
-    const pAgeGender = [patient?.age != null ? `${patient.age}y` : null, patient?.gender].filter(Boolean).join(', ');
+    const pAgeGender = [patient?.age != null ? `${String(patient.age).split('.')[0]}y` : null, patient?.gender].filter(Boolean).join(', ');
     const pPatientDisplay = pAgeGender ? `${pPatientName} (${pAgeGender})` : pPatientName;
 
     return (
@@ -876,7 +876,7 @@ function PrescriptionPreview({
     const mFs = (n) => `${n * fontScale}px`;
     const mDoctorName = `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(' ')}`.trim();
     const mPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
-    const mAgeGender = [patient?.gender, patient?.age != null ? `${patient.age} years` : null].filter(Boolean).join(', ') || '—';
+    const mAgeGender = [patient?.gender, patient?.age != null ? `${String(patient.age).split('.')[0]} years` : null].filter(Boolean).join(', ') || '—';
     const mQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
     const mBarcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || null;
     const mWatermarkSrc = (backgroundGraphics && useCustomWatermark) ? (typeof backgroundGraphics === 'object' ? URL.createObjectURL(backgroundGraphics) : backgroundGraphics) : defaultWatermark;
@@ -1193,7 +1193,7 @@ function PrescriptionPreview({
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
             <div><span style={{ fontWeight: 600 }}>Patient Name :</span> {[patient?.prefix ? mapPatientPrefix[patient?.prefix] : "", patient?.first_name, patient?.middle_name, patient?.last_name].filter(Boolean).join(" ").trim() || "Mr. Navinkumar Sudhir Waghmare"}</div>
-            <div style={{ color: '#4B5563' }}>{patient?.gender ? capitalizeFirstLetter(patient?.gender) : "Male"}, {patient?.age || "22"} years</div>
+            <div style={{ color: '#4B5563' }}>{patient?.gender ? capitalizeFirstLetter(patient?.gender) : "Male"}, {patient?.age ? String(patient.age).split('.')[0] : "22"} years</div>
             <div style={{ color: '#4B5563' }}>Date : {date || "01-05-2026"}</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

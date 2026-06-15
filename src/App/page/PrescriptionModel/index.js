@@ -1639,21 +1639,24 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor, patient?.id, patient?.appointment_id, selectedSymptoms, findings, selectedMedicalHistoryMostUsed, symptomSeverityData, vitalSign, patient]);
 
-  // Fetch medicine types (backend-aligned approach)
   const fetchMedicineTypes = useCallback(async () => {
+    const defaultTypes = ["TAB", "CAP", "SYP", "INJ", "DROP", "OINT", "CREAM", "GEL", "LOTION", "POWDER", "SPRAY", "SOL", "SUSP", "CON", "OTHER"];
     try {
       const typesData = await getMedicineTypesApi();
       
-      if (typesData && typesData.success && typesData.data) {
+      if (typesData && typesData.success && typesData.data && typesData.data.types && typesData.data.types.length > 0) {
         // Normalize to uppercase format for consistency with existing code
         const normalizedTypes = typesData.data.types.map(type => type.code || type.label || type.value || type);
         setMedicineTypeOptions(normalizedTypes);
+        return normalizedTypes;
       }
 
-      return typesData?.data?.types || [];
+      setMedicineTypeOptions(defaultTypes);
+      return defaultTypes;
     } catch (error) {
       console.warn("Medicine types not found, using fallback:", error);
-      return [];
+      setMedicineTypeOptions(defaultTypes);
+      return defaultTypes;
     }
   }, []);
 
@@ -5292,13 +5295,20 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
     setMedicineSerchValue("");
     setValue(selectedValue);
     const selId = selectedDrug?.data?.id;
-
     const frequencyTitle = selectedDrug?.data?.additional?.frequency_obj?.title || "";
+
+    let cleanDrugName = selectedValue;
+    const drugForm = selectedDrug?.data?.drug_form;
+    if (drugForm && typeof cleanDrugName === 'string') {
+      // Remove the drug form from the end of the name, handling optional spaces
+      const regex = new RegExp(`\\s*${drugForm}$`, 'i');
+      cleanDrugName = cleanDrugName.replace(regex, '').trim();
+    }
 
     const newDrug = {
       id: selId,
-      drug_name: selectedValue,
-      type: selectedDrug?.data?.drug_form,
+      drug_name: cleanDrugName,
+      type: drugForm,
       composition_name: selectedDrug?.data?.composition_name,
       number_of_tablets: null,
       frequency: frequencyTitle,
@@ -9082,7 +9092,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                     <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em" }}>
                       {patient?.gender || patient?.sex ? (patient?.gender || patient?.sex).charAt(0).toUpperCase() + (patient?.gender || patient?.sex).slice(1).toLowerCase() : ""}
                       {((patient?.gender || patient?.sex) && (patient?.age || patient?.date_of_birth)) && " | "}
-                      {(patient?.age || patient?.date_of_birth) && `${patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : patient?.age} yrs`}
+                      {(patient?.age || patient?.date_of_birth) && `${patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : (patient?.age ? String(patient.age).split('.')[0] : '')} yrs`}
                     </Typography.Text>
 
                     {/* Doctor Name */}
@@ -10549,40 +10559,71 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                         </div>
                       </EMRAccordion>
 
-                      {getEmrSetting('advice', 'show') && (
-                        <EMRAdviceAccordion
-                          ref={adviceRef}
-                          isOpen={openSubSections.has("advice")}
-                          onToggle={() => toggleSubSection('advice')}
-                          onClose={(e) => closeSubSection(e, 'advice')}
-                          inputValue={adviceSearchField}
-                          onInputChange={setAdviceSearchField}
-                          onInputSave={(e) => {
-                            if (e && e.preventDefault) e.preventDefault();
-                            saveAdvice();
-                          }}
-                          selectedAdvice={advice}
-                          onAdviceSelect={(selectedValue) => {
-                            if (advice.includes(selectedValue)) {
-                              setAdvice(advice.filter(item => item !== selectedValue));
-                            } else {
-                              setAdvice([...advice, selectedValue]);
+                      {getEmrSetting('advice', 'show') && (() => {
+                        let currentAdviceSearchOptions = [...adviceSearchOptions];
+                        if (!adviceSearchField) {
+                          const mlOpts = (emrSuggestions['advice'] || []).map(s => ({
+                            value: s.label,
+                            label: s.label,
+                            data: s,
+                          }));
+                          const existingVals = new Set(currentAdviceSearchOptions.map(o => o.value.toLowerCase()));
+                          mlOpts.forEach(m => {
+                            if (!existingVals.has(m.value.toLowerCase())) {
+                              currentAdviceSearchOptions.unshift(m);
+                              existingVals.add(m.value.toLowerCase());
                             }
-                          }}
-                          onCreateGroup={(anchorEl) => openCreateGroupModal("Advice", anchorEl)}
-                          createGroupButtonRef={createGroupBtnRefs.Advice}
-                          selectedGroup={selectedAdviceGroups[0] || null}
-                          onGroupChange={toggleAdviceGroupSelection}
-                          groupOptions={[...ADVICE_GROUP_OPTIONS, ...customAdviceGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                          adviceOptions={Array.from(new Set([
-                            "Avoid cold water or cool drink",
-                            "Avoid exposure to dust and pollen",
-                            "Have only homemade food",
-                            "Avoid heavy, oily and spicy food",
-                            ...customAdviceOptions
-                          ]))}
-                          onClearAll={() => setAdvice([])}
-                          onPastInvestigation={() => {
+                          });
+                        }
+                        currentAdviceSearchOptions = currentAdviceSearchOptions.map(opt => ({
+                          ...opt,
+                          isSelected: advice.includes(opt.value)
+                        }));
+
+                        return (
+                          <EMRAdviceAccordion
+                            ref={adviceRef}
+                            isOpen={openSubSections.has("advice")}
+                            onToggle={() => toggleSubSection('advice')}
+                            onClose={(e) => closeSubSection(e, 'advice')}
+                            inputValue={adviceSearchField}
+                            onInputChange={setAdviceSearchField}
+                            onSearchFocus={loadAdviceOnFocus}
+                            searchOptions={currentAdviceSearchOptions}
+                            onSearchSelect={(value) => {
+                              if (advice.includes(value)) {
+                                setAdvice(advice.filter(item => item !== value));
+                              } else {
+                                setAdvice([...advice, value]);
+                              }
+                            }}
+                            onInputSave={(e) => {
+                              if (e && e.preventDefault) e.preventDefault();
+                              saveAdvice();
+                            }}
+                            selectedAdvice={advice}
+                            onAdviceSelect={(selectedValue) => {
+                              if (advice.includes(selectedValue)) {
+                                setAdvice(advice.filter(item => item !== selectedValue));
+                              } else {
+                                setAdvice([...advice, selectedValue]);
+                              }
+                            }}
+                            onCreateGroup={(anchorEl) => openCreateGroupModal("Advice", anchorEl)}
+                            createGroupButtonRef={createGroupBtnRefs.Advice}
+                            selectedGroup={selectedAdviceGroups[0] || null}
+                            onGroupChange={toggleAdviceGroupSelection}
+                            groupOptions={[...ADVICE_GROUP_OPTIONS, ...customAdviceGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                            adviceOptions={Array.from(new Set([
+                              "Avoid cold water or cool drink",
+                              "Avoid exposure to dust and pollen",
+                              "Have only homemade food",
+                              "Avoid heavy, oily and spicy food",
+                              ...customAdviceOptions,
+                              ...advice
+                            ]))}
+                            onClearAll={() => setAdvice([])}
+                            onPastInvestigation={() => {
                             setPastSectionModal({ open: true, section: 'advice', title: 'Advice', data: [], loading: true });
                             axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                               .then(res => {
@@ -10597,7 +10638,8 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                           }}
                           emrSuggestions={emrSuggestions['advice'] || []}
                         />
-                      )}
+                        );
+                      })()}
                     </div>
                   )}
 
@@ -12593,7 +12635,7 @@ const [vitalSettingRows, setVitalSettingRows] = useState(() =>
                 <div className="d-flex flex-column  alilgn-items-center ">
                   <p className="m-0">
                     Age :{" "}
-                    {patient?.dob ? calculateAge(patient?.dob) : patient?.age}{" "}
+                    {patient?.dob ? calculateAge(patient?.dob) : (patient?.age ? String(patient.age).split('.')[0] : '')}{" "}
                   </p>
                   <p className="m-0 text-capitalize">Sex : {patient?.gender}</p>
                 </div>

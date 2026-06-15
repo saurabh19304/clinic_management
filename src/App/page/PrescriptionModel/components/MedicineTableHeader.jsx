@@ -20,7 +20,7 @@ const MedicineTableHeader = ({ onAddMedicine, visibleOptionalColumns = [], table
     <div className="med-table-header" style={{ gridTemplateColumns, width: `${tableMinWidth}px`, minWidth: `${tableMinWidth}px` }}>
       <span className="drag-placeholder" />
       <span className="col-header col-type">Type</span>
-      <span className="col-header col-drug col-drug-header-empty" aria-hidden="true" />
+      <span className="col-header col-drug">Drug</span>
       <span className="col-header col-dosage">Dosage Frequency</span>
       <span className="col-header col-instruction">Instructions</span>
       <span className="col-header col-durationtype">Duration Type</span>
@@ -31,7 +31,7 @@ const MedicineTableHeader = ({ onAddMedicine, visibleOptionalColumns = [], table
         </span>
       ))}
       <span className="col-header col-actions">
-        <Tooltip title="Add Column" placement="bottomRight">
+        <Tooltip title="Add a column" placement="bottomRight">
           <button
             type="button"
             className="med-table-header-add-btn"

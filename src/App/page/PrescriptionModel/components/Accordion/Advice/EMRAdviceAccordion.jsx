@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
@@ -32,7 +32,24 @@ const EMRAdviceAccordion = forwardRef(({
   groupOptions,
   onClearAll,
   emrSuggestions,
+  onSearchFocus,
+  searchOptions,
+  onSearchSelect,
 }, ref) => {
+  const searchRowRef = useRef(null);
+  const [showSuggestions, setShowSuggestions] = useState(true);
+
+  // Click outside to close search suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const headerActions = (
     <>
       <Button type="button" className="advice-action-btn" onClick={onPastInvestigation}>
@@ -118,45 +135,60 @@ const EMRAdviceAccordion = forwardRef(({
     >
       <div className="advice-open-panel">
 
+        {adviceOptions?.length > 0 && (
+          <div className="advice-options-list">
+            {adviceOptions.map((option, index) => {
+              const isSelected = selectedAdvice?.includes(option);
+              return (
+                <button
+                  key={index}
+                  className={`advice-option-row ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => onAdviceSelect(option)}
+                  type="button"
+                >
+                  <span className={`advice-checkbox ${isSelected ? 'is-checked' : ''}`}>
+                    {isSelected && <span className="advice-check-icon">✓</span>}
+                  </span>
+                  <span className="advice-option-text">{option}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-          {/* EMR API Suggestions */}
-          {emrSuggestions?.length > 0 && (
-            <EMRSuggestionChips
-              suggestions={emrSuggestions}
-              onSelect={(suggestion) => onAdviceSelect(suggestion.label)}
-              selectedItems={selectedAdvice}
-              sectionLabel="Suggestions"
-            />
-          )}
-
-        <div className="advice-options-list">
-          {adviceOptions?.map((option, index) => {
-            const isSelected = selectedAdvice?.includes(option);
-            return (
-              <button
-                key={index}
-                className={`advice-option-row ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => onAdviceSelect(option)}
-                type="button"
-              >
-                <span className={`advice-checkbox ${isSelected ? 'is-checked' : ''}`}>
-                  {isSelected && <span className="advice-check-icon">✓</span>}
-                </span>
-                <span className="advice-option-text">{option}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px' }}>
+        <div ref={searchRowRef} className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px', position: 'relative' }}>
           <Input
             className="advice-search-input"
             value={inputValue}
-            onChange={(e) => onInputChange(e.target.value)}
+            onChange={(e) => {
+              onInputChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onInputSave?.(e); }}
-            placeholder="Enter advice to save"
+            placeholder="Search Advice or enter new one"
             prefix={<SearchOutlined className="advice-search-icon" />}
           />
+          {/* Search suggestions dropdown */}
+          {showSuggestions && searchOptions?.length > 0 && (
+            <div className="advice-search-suggestions">
+              {searchOptions.map((option, index) => (
+                <div
+                  key={index}
+                  className="advice-suggestion-item"
+                  onClick={() => onSearchSelect?.(option.value, option)}
+                >
+                  <span className="advice-suggestion-text">{option.value}</span>
+                  {option.isSelected && (
+                    <span className="advice-suggestion-badge">Added</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </EMRAccordion>

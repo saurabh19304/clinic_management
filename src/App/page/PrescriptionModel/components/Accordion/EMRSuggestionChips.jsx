@@ -49,19 +49,16 @@ const EMRSuggestionChips = ({
       )}
       <div className="emr-suggestions-group">
         <div className="emr-suggestions-chips-row">
-          {items.slice(0, 30).map((suggestion) => {
-            const isSelected = selectedSet.has(
-              (suggestion.label || "").toLowerCase()
-            );
+          {items
+            .filter((suggestion) => !selectedSet.has((suggestion.label || "").toLowerCase()))
+            .slice(0, 30)
+            .map((suggestion) => {
             return (
               <button
                 key={suggestion.id || suggestion.label}
-                className={`emr-suggestion-chip${
-                  isSelected ? " is-selected" : ""
-                }`}
+                className="emr-suggestion-chip"
                 onClick={() => onSelect(suggestion)}
                 type="button"
-                title={suggestion.sublabel || ""}
               >
                 <span>{suggestion.label}</span>
                 {suggestion.sublabel && (

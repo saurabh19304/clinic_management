@@ -14,12 +14,7 @@ root.render(
     <AuthProvider>
       <DataProvider>
         <SubscriptionDataProvider>
-          <Router
-            future={{
-              v7_startTransition: true,
-              v7_relativeSplatPath: true,
-            }}
-          >
+          <Router>
             <App />
           </Router>
         </SubscriptionDataProvider>

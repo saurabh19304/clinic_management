@@ -64,16 +64,27 @@ function PatientProfile() {
 
   const updateURLParams = (params) => {
     const searchParams = new URLSearchParams(location.search);
+    let hasChanges = false;
+    
     Object.keys(params).forEach((key) => {
       if (params[key] !== undefined && params[key] !== null) {
-        searchParams.set(key, params[key]);
+        if (searchParams.get(key) !== String(params[key])) {
+          searchParams.set(key, params[key]);
+          hasChanges = true;
+        }
       } else {
-        searchParams.delete(key);
+        if (searchParams.has(key)) {
+          searchParams.delete(key);
+          hasChanges = true;
+        }
       }
     });
-    navigate(`${location.pathname}?${searchParams.toString()}`, {
-      replace: true,
-    });
+
+    if (hasChanges) {
+      navigate(`${location.pathname}?${searchParams.toString()}`, {
+        replace: true,
+      });
+    }
   };
 
   const getFilteredPatientList = useMemo(() => {
@@ -379,9 +390,6 @@ function PatientProfile() {
   }
 
   const handleSelectPatient = (details) => {
-    navigate(`${location.pathname}?patientId=${details.patient}`, {
-      replace: true,
-    });
     updateURLParams({ patientId: details.patient });
     setSelectedPatient(details);
     fetchPrescriptionHistory({
