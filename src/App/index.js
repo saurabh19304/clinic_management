@@ -521,8 +521,6 @@ function App() {
 
   const currUserData = authData?.currUser;
 
-  const [displayLocation, setDisplayLocation] = useState(location);
-  const [transitionStage, setTransistionStage] = useState("fadeIn");
   const { globalLoading } = dataValue?.dataState;
 
 
@@ -601,9 +599,7 @@ function App() {
   // ======== REMOVED SECTION END ========
 
 
-  useEffect(() => {
-    if (location !== displayLocation) setTransistionStage("fadseOut");
-  }, [location, displayLocation]);
+
 
   let dashboardLinks = routes
     ?.filter(

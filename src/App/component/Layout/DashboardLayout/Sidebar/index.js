@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Layout, Menu, Drawer, Space, Modal, Button } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import MyDesktop from "../../../UtilComponents/MyDesktop";
@@ -16,6 +16,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const authData = useAuth();
   const [warningModal, setWarningModal] = useState(false);
   const [nextRoute, setNextRoute] = useState();
+  const nextRouteRef = useRef(null);
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState(["/"]);
 
   const currUserData = authData?.currUser;
@@ -24,14 +25,16 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const menuToShow = isConfigPage ? settingsMenu : menu;
 
   // Handle navigation with prescription warning
-  const handleNavigation = (route) => {
+  // Memoize handleNavigation so useMemo closures always reference the latest version
+  const handleNavigation = useCallback((route) => {
     if (location.pathname === "/prescription") {
       setWarningModal(true);
       setNextRoute(route);
+      nextRouteRef.current = route;
     } else {
       navigate(route);
     }
-  };
+  }, [location.pathname, navigate]);
 
   // Handle logo click navigation
   const handleLogoClick = () => {
@@ -82,7 +85,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     return menuToShow
       .map(transformMenuItem)
       .filter(Boolean); // Remove null items
-  }, [menuToShow, role, location.pathname]);
+  }, [menuToShow, role, location.pathname, handleNavigation]);
 
   // Find selected menu keys based on current pathname
   const findSelectedMenuKeys = (pathname) => {
@@ -304,8 +307,14 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           <Button
             key="confirm"
             onClick={() => {
-              navigate(nextRoute);
+              const targetRoute = nextRouteRef.current;
               setWarningModal(false);
+              // Use window.location.href for a hard redirect.
+              // React Router's navigate() is wrapped in startTransition
+              // (v7_startTransition: true), making it a low-priority update
+              // that gets deferred by the Modal's closing animation.
+              // A hard redirect bypasses React's transition scheduling.
+              window.location.href = targetRoute;
             }}
             danger
           >
