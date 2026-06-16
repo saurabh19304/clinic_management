@@ -5,7 +5,8 @@
  * Called once on section open (not on every keystroke).
  * Results are already sorted by confidence descending — do NOT re-sort.
  *
- * API: GET /apiV1/emr-suggestions/<section>/<doctor_id>/
+ * API: GET  /apiV1/emr-suggestions/<section>/<doctor_id>/        (static catalog)
+ *      POST /apiV1/emr-suggestions/<section>/<doctor_id>/        (context-aware / model)
  */
 import axios from "axios";
 
@@ -41,22 +42,43 @@ export const SUGGESTION_CATEGORY_LABELS = {
 /**
  * Fetch EMR suggestions for a given section and doctor.
  *
+ * When an appointmentId is provided, this calls the POST (context-aware)
+ * endpoint, which runs the FAISS model for complaints / findings / diagnosis
+ * and falls back to the static catalog for the other sections. Without an
+ * appointmentId it calls the GET (static catalog) endpoint — preserving the
+ * original behaviour.
+ *
  * @param {string} section - One of EMR_SUGGESTION_SECTIONS
  * @param {string|number} doctorId - The doctor's ID
+ * @param {string|number|null} [appointmentId=null] - Current appointment ID (enables model path)
  * @param {number} [limit=20] - Max suggestions to return (max 50)
  * @returns {Promise<Array>} Array of suggestion objects, or [] on error
  */
-const fetchEMRSuggestions = async (section, doctorId, limit = 20) => {
+const fetchEMRSuggestions = async (section, doctorId, appointmentId = null, limit = 20) => {
   try {
-    const params = {};
-    if (limit && limit !== 20) {
-      params.limit = limit;
+    let res;
+    if (appointmentId) {
+      // POST → context-aware path: uses the FAISS model for
+      // complaints / findings / diagnosis, static catalog for the rest.
+      const body = { appointment_id: appointmentId };
+      if (limit && limit !== 20) {
+        body.limit = limit;
+      }
+      res = await axios.post(
+        `/apiV1/emr-suggestions/${section}/${doctorId}/`,
+        body
+      );
+    } else {
+      // GET → static catalog (no appointment context available)
+      const params = {};
+      if (limit && limit !== 20) {
+        params.limit = limit;
+      }
+      res = await axios.get(
+        `/apiV1/emr-suggestions/${section}/${doctorId}/`,
+        { params }
+      );
     }
-
-    const res = await axios.get(
-      `/apiV1/emr-suggestions/${section}/${doctorId}/`,
-      { params }
-    );
 
     if (res.data && res.data.success) {
       console.log(`[EMR Suggestions] Fetched for '${section}':`, res.data.suggestions || []);
