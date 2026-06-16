@@ -1,12 +1,12 @@
 import React from 'react';
 import { Button } from 'antd';
-import { CloseOutlined, UploadOutlined, FormOutlined, CheckCircleFilled, CaretRightOutlined } from '@ant-design/icons';
+import { CloseOutlined, EyeOutlined, FormOutlined, CheckCircleFilled, CaretRightOutlined } from '@ant-design/icons';
 import ABHALinkedLogo from '../../../assest/abhalogos/abha_linked_logo.svg';
 
-const AbhaLinkedPopoverContent = ({ patient, onClose }) => {
-  const patientName = patient ? `${patient?.first_name || ''} ${patient?.last_name || ''}`.trim() : 'Navin Kumar';
+const AbhaLinkedPopoverContent = ({ patient, onClose, onAddMedicalRecords, onCreateConsent }) => {
+  const patientName = patient ? `${patient?.first_name || ''} ${patient?.last_name || ''}`.trim().toLowerCase() : 'Navin Kumar';
   const patientGender = patient?.gender || patient?.sex || 'F';
-  const patientAge = patient?.age || patient?.date_of_birth ? (patient?.age || '26') : '26';
+  const patientAge = patient?.age ? String(patient.age).split('.')[0] : null;
   const abhaAddress = patient?.abha_address || patient?.health_id || '770054546784564@abdm';
 
   return (
@@ -17,7 +17,7 @@ const AbhaLinkedPopoverContent = ({ patient, onClose }) => {
           <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: '32px', height: '32px', flexShrink: 0 }} />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '15px', fontWeight: 500, color: '#475569', textTransform: 'capitalize' }}>
-              {patientName} | {patientGender?.charAt(0)?.toUpperCase()} | {patientAge}y
+              {patientName} | {patientGender?.charAt(0)?.toUpperCase()} | {patientAge ? `${patientAge}y` : 'N/A'}
             </span>
             <span style={{ fontSize: '14px', fontWeight: 400, color: '#64748B' }}>
               {abhaAddress}
@@ -29,7 +29,7 @@ const AbhaLinkedPopoverContent = ({ patient, onClose }) => {
           icon={<CloseOutlined style={{ fontSize: '12px', color: '#0F75BC' }} />} 
           size="small" 
           onClick={onClose}
-          style={{ border: '1px solid #BFDBFE', color: '#0F75BC' }}
+          style={{ border: '1px solid #BFDBFE', color: '#0F75BC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         />
       </div>
 
@@ -52,17 +52,23 @@ const AbhaLinkedPopoverContent = ({ patient, onClose }) => {
             <span style={{ color: '#94A3B8', fontSize: '14px', fontWeight: 500 }}>Patient Visit / RX</span>
           </div>
 
-          {/* Add medical records */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', cursor: 'pointer' }}>
+          {/* View medical records */}
+          <div 
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', cursor: 'pointer' }}
+            onClick={() => { if(onAddMedicalRecords) onAddMedicalRecords(); onClose(); }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <UploadOutlined style={{ color: '#64748B', fontSize: '18px' }} />
-              <span style={{ color: '#475569', fontSize: '14px', fontWeight: 500 }}>Add medical records</span>
+              <EyeOutlined style={{ color: '#64748B', fontSize: '18px' }} />
+              <span style={{ color: '#475569', fontSize: '14px', fontWeight: 500 }}>View medical records</span>
             </div>
             <CaretRightOutlined style={{ color: '#64748B' }} />
           </div>
 
           {/* Create Consent Form */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', cursor: 'pointer' }}>
+          <div 
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '8px', border: '1px solid #CBD5E1', cursor: 'pointer' }}
+            onClick={() => { if(onCreateConsent) onCreateConsent(); onClose(); }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <FormOutlined style={{ color: '#64748B', fontSize: '18px' }} />
               <span style={{ color: '#475569', fontSize: '14px', fontWeight: 500 }}>Create Consent Form</span>

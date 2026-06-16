@@ -53,32 +53,32 @@ axios.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
-    
+
     if (error.response?.status === 401 && !originalRequest._retry) {
-      
+
       // If it's the refresh token endpoint itself failing, logout
       if (originalRequest.url.includes('/refresh/') || originalRequest.url.includes('/token/')) {
         return Promise.reject(error);
       }
 
       if (isRefreshing) {
-        return new Promise(function(resolve, reject) {
+        return new Promise(function (resolve, reject) {
           failedQueue.push({ resolve, reject });
         })
-        .then(token => {
-          originalRequest.headers['Authorization'] = 'JWT ' + token;
-          return axios(originalRequest);
-        })
-        .catch(err => {
-          return Promise.reject(err);
-        });
+          .then(token => {
+            originalRequest.headers['Authorization'] = 'JWT ' + token;
+            return axios(originalRequest);
+          })
+          .catch(err => {
+            return Promise.reject(err);
+          });
       }
 
       originalRequest._retry = true;
       isRefreshing = true;
 
       const refreshToken = localStorage.getItem('refreshToken');
-      
+
       return new Promise(async (resolve, reject) => {
         try {
           // Attempt to refresh token
@@ -91,16 +91,16 @@ axios.interceptors.response.use(
           }
 
           const newToken = response.data?.access || response.data?.token || response.data?.abhaToken;
-          
+
           if (newToken) {
             // Update storage
             localStorage.setItem('authToken', newToken);
             localStorage.setItem('jwt_token', newToken);
             document.cookie = `token=${newToken}; path=/;`;
-            
+
             // Replay queued requests
             processQueue(null, newToken);
-            
+
             originalRequest.headers['Authorization'] = 'JWT ' + newToken;
             resolve(axios(originalRequest));
           } else {
@@ -108,18 +108,18 @@ axios.interceptors.response.use(
           }
         } catch (refreshError) {
           processQueue(refreshError, null);
-          
+
           // Clear tokens and redirect to login
           localStorage.removeItem('authToken');
           localStorage.removeItem('jwt_token');
           localStorage.removeItem('refreshToken');
           document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-          
+
           // Only redirect if we are not already on the login page
           if (window.location.pathname !== '/login') {
             window.location.href = '/login';
           }
-          
+
           reject(refreshError);
         } finally {
           isRefreshing = false;

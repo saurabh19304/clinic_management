@@ -3,10 +3,12 @@ import { Popover } from 'antd';
 import axios from 'axios';
 import ABHALinkedLogo from '../../../assest/abhalogos/abha_linked_logo.svg';
 import AbhaLinkedPopoverContent from './AbhaLinkedPopoverContent';
+import CreateConsentModal from '../../../page/PatientProfile/CreateConsentModal';
 
 const AbhaLinkedBadge = ({ patient }) => {
   const [open, setOpen] = useState(false);
   const [prescriptionCount, setPrescriptionCount] = useState(0);
+  const [consentModalVisible, setConsentModalVisible] = useState(false);
 
   useEffect(() => {
     if (patient?.id) {
@@ -39,6 +41,7 @@ const AbhaLinkedBadge = ({ patient }) => {
       patient={patient} 
       onClose={handleClose} 
       prescriptionCount={prescriptionCount}
+      onCreateConsent={() => setConsentModalVisible(true)}
     />
   );
 
@@ -65,6 +68,7 @@ const AbhaLinkedBadge = ({ patient }) => {
   }
 
   return (
+    <>
     <Popover
       content={content}
       trigger="click"
@@ -90,6 +94,16 @@ const AbhaLinkedBadge = ({ patient }) => {
         </div>
       </div>
     </Popover>
+      {consentModalVisible && (
+        <CreateConsentModal
+          open={consentModalVisible}
+          onClose={() => setConsentModalVisible(false)}
+          patientId={patient?.id}
+          patientName={patient ? `${patient?.first_name || ''} ${patient?.last_name || ''}`.trim() : ''}
+          onSuccess={() => setConsentModalVisible(false)}
+        />
+      )}
+    </>
   );
 };
 

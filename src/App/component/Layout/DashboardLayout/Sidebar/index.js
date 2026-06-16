@@ -8,6 +8,7 @@ import Logo from "../../../../assest/images/favIcon.png";
 import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
 import { SettingOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { useData } from "../../../../../context/data-context";
 const { Sider } = Layout;
 
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
@@ -24,17 +25,57 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const isConfigPage = location.pathname?.includes("config");
   const menuToShow = isConfigPage ? settingsMenu : menu;
 
+  const dataValue = useData();
+  const { prescriptionHasUnsavedChanges } = dataValue?.dataState ?? {};
+  const hasPushedDummyRef = useRef(false);
+
+  // Block back navigation for prescription page
+  useEffect(() => {
+    if (location.pathname !== "/prescription") {
+      hasPushedDummyRef.current = false;
+      return;
+    }
+
+    if (!prescriptionHasUnsavedChanges) {
+      if (hasPushedDummyRef.current) {
+        hasPushedDummyRef.current = false;
+        window.history.back();
+      }
+      return;
+    }
+
+    const handlePopState = (e) => {
+      e.preventDefault();
+      setWarningModal(true);
+      nextRouteRef.current = "BACK";
+      
+      // Push state again so we stay on this page while showing the modal
+      window.history.pushState(null, "", window.location.href);
+      hasPushedDummyRef.current = true;
+    };
+
+    if (!hasPushedDummyRef.current) {
+      window.history.pushState(null, "", window.location.href);
+      hasPushedDummyRef.current = true;
+    }
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [location.pathname, prescriptionHasUnsavedChanges]);
+
   // Handle navigation with prescription warning
   // Memoize handleNavigation so useMemo closures always reference the latest version
   const handleNavigation = useCallback((route) => {
-    if (location.pathname === "/prescription") {
+    if (location.pathname === "/prescription" && prescriptionHasUnsavedChanges) {
       setWarningModal(true);
       setNextRoute(route);
       nextRouteRef.current = route;
     } else {
       navigate(route);
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, prescriptionHasUnsavedChanges]);
 
   // Handle logo click navigation
   const handleLogoClick = () => {
@@ -309,12 +350,20 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             onClick={() => {
               const targetRoute = nextRouteRef.current;
               setWarningModal(false);
-              // Use window.location.href for a hard redirect.
-              // React Router's navigate() is wrapped in startTransition
-              // (v7_startTransition: true), making it a low-priority update
-              // that gets deferred by the Modal's closing animation.
-              // A hard redirect bypasses React's transition scheduling.
-              window.location.href = targetRoute;
+              // Set flag to bypass beforeunload warnings when the user explicitly confirms
+              window.__bypassBeforeUnload = true;
+              
+              if (targetRoute === "BACK") {
+                // If they clicked the browser back button, we go back 2 steps 
+                // because we pushed a dummy state to trap them.
+                hasPushedDummyRef.current = false;
+                window.history.go(-2);
+              } else {
+                // Use React Router's navigate for a smooth SPA transition.
+                // We use replace: true to overwrite the dummy state so history is clean.
+                hasPushedDummyRef.current = false;
+                navigate(targetRoute, { replace: true });
+              }
             }}
             danger
           >

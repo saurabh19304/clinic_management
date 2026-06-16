@@ -2548,6 +2548,53 @@ function PrescriptionModel() {
     labTestStateRef.current = labTest;
   }, [labTest]);
 
+  useEffect(() => {
+    const hasUnsavedData = !!(
+      (prescription && prescription.length > 0) ||
+      (selectedSymptoms && selectedSymptoms.length > 0) ||
+      (selectedDiagnosis && selectedDiagnosis.length > 0) ||
+      (advice && advice.length > 0) ||
+      (instruction && instruction.length > 0) ||
+      (summaryText && summaryText.trim() !== "") ||
+      (findings && findings.length > 0) ||
+      (labTest && labTest.length > 0)
+    );
+    
+    if (dataValue?.dispatch) {
+      dataValue.dispatch({
+        type: "SET_STATE",
+        payload: {
+          key: "prescriptionHasUnsavedChanges",
+          value: hasUnsavedData,
+          skipPersist: true,
+        },
+      });
+    }
+
+    return () => {
+      if (dataValue?.dispatch) {
+        dataValue.dispatch({
+          type: "SET_STATE",
+          payload: {
+            key: "prescriptionHasUnsavedChanges",
+            value: false,
+            skipPersist: true,
+          },
+        });
+      }
+    };
+  }, [
+    prescription,
+    selectedSymptoms,
+    selectedDiagnosis,
+    advice,
+    instruction,
+    summaryText,
+    findings,
+    labTest,
+    dataValue?.dispatch
+  ]);
+
   // Load pending investigations from localStorage (extracted from EHR ReportReader)
   useEffect(() => {
     if (patient?.id) {
@@ -3995,6 +4042,7 @@ function PrescriptionModel() {
   // Warn before accidental page reload/unload if there is unsaved data
   useEffect(() => {
     const handleBeforeUnload = (e) => {
+      if (window.__bypassBeforeUnload) return;
       const hasUnsavedData =
         (prescription && prescription.length > 0) ||
         (selectedSymptoms && selectedSymptoms.length > 0) ||
@@ -8367,6 +8415,7 @@ function PrescriptionModel() {
   // Handle beforeunload: only warn+beacon if there are genuinely unsaved doctor edits
   useEffect(() => {
     const handleBeforeUnload = (e) => {
+      if (window.__bypassBeforeUnload) return;
       const currentJson = JSON.stringify(vitalSign);
       // Nothing to save if data matches last save or is identical to API-loaded snapshot
       const isAlreadySaved = lastSavedVitalsRef.current === currentJson;
@@ -9294,8 +9343,10 @@ function PrescriptionModel() {
                     {/* Gender | Age */}
                     <Typography.Text style={{ fontFamily: "Roboto, sans-serif", fontWeight: 400, fontSize: "12px", color: "#64748B", lineHeight: "100%", letterSpacing: "-0.02em" }}>
                       {patient?.gender || patient?.sex ? (patient?.gender || patient?.sex).charAt(0).toUpperCase() + (patient?.gender || patient?.sex).slice(1).toLowerCase() : ""}
-                      {((patient?.gender || patient?.sex) && (patient?.age || patient?.date_of_birth)) && " | "}
-                      {(patient?.age || patient?.date_of_birth) && `${patient?.date_of_birth ? calculateAge(patient?.date_of_birth) : (patient?.age ? String(patient.age).split('.')[0] : '')} yrs`}
+                      {(patient?.gender || patient?.sex) && " | "}
+                      {patient?.date_of_birth ? calculateAge(patient?.date_of_birth) :
+                       patient?.dob ? calculateAge(patient?.dob) :
+                       patient?.age ? `${String(patient.age).split('.')[0]} yrs` : 'N/A'}
                     </Typography.Text>
 
                     {/* Doctor Name */}

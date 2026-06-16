@@ -1,34 +1,36 @@
-import React, { useState } from "react";
-import { Modal, Form, DatePicker, Input, Select, message, Button } from "antd";
+import React, { useState, useEffect } from "react";
+import { Modal, Form, DatePicker, Input, Select, message, Button, Row, Col } from "antd";
+import { CloseOutlined } from "@ant-design/icons";
 import axios from "axios";
 import dayjs from "dayjs";
 
-const { RangePicker } = DatePicker;
 const { Option } = Select;
 
-const CreateConsentModal = ({ open, onClose, patientId, onSuccess }) => {
+const CreateConsentModal = ({ open, onClose, patientId, patientName, onSuccess }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      form.setFieldsValue({ patientName: patientName?.toLowerCase() || '' });
+    }
+  }, [open, patientName, form]);
 
   const handleSubmit = async (values) => {
     try {
       setLoading(true);
-      // Validate date range
-      if (!values.dateRange || values.dateRange.length !== 2) {
-        message.error("Please select a valid date range");
-        return;
-      }
 
       const payload = {
         patient_id: patientId,
-        valid_from: values.dateRange[0].toISOString(),
-        valid_to: values.dateRange[1].toISOString(),
+        valid_from: values.requestFrom ? values.requestFrom.toISOString() : undefined,
+        valid_to: values.reportTo ? values.reportTo.toISOString() : undefined,
         purpose: values.purpose,
+        expire_time: values.formExpire ? values.formExpire.toISOString() : undefined,
         notes: values.notes || "",
       };
 
       await axios.post("/apiV1/consent/", payload);
-      message.success("Consent request generated successfully!");
+      message.success("Consent requested successfully!");
       form.resetFields();
       if (onSuccess) onSuccess();
       onClose();
@@ -42,56 +44,93 @@ const CreateConsentModal = ({ open, onClose, patientId, onSuccess }) => {
 
   return (
     <Modal
-      title="Create Consent Request"
+      title={<span style={{ color: "#111827", fontWeight: 600, fontSize: "20px", fontFamily: "Inter, Roboto, sans-serif" }}>Create Consent Form</span>}
       open={open}
       onCancel={onClose}
       footer={null}
       destroyOnClose
+      width={720}
+      closeIcon={
+        <div style={{ border: '1px solid #BFDBFE', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: '-4px' }}>
+          <CloseOutlined style={{ color: '#0F75BC', fontSize: '14px' }} />
+        </div>
+      }
     >
       <Form
         form={form}
         layout="vertical"
         onFinish={handleSubmit}
         initialValues={{
-          purpose: "CAREMGT",
+          purpose: undefined,
+          patientName: patientName,
         }}
+        style={{ marginTop: '32px', fontFamily: "Inter, Roboto, sans-serif" }}
       >
-        <Form.Item
-          name="purpose"
-          label="Purpose of Request"
-          rules={[{ required: true, message: "Please select a purpose" }]}
-        >
-          <Select>
-            <Option value="CAREMGT">Care Management</Option>
-            <Option value="BTG">Break the Glass (Emergency)</Option>
-            <Option value="PUBHLTH">Public Health</Option>
-            <Option value="DSRCH">Disease Specific Healthcare Research</Option>
-          </Select>
-        </Form.Item>
+        <Row gutter={[48, 24]}>
+          <Col span={12}>
+            <Form.Item
+              name="purpose"
+              label={<span style={{ fontWeight: 500, color: "#1F2937", fontSize: "15px" }}>Record Type</span>}
+              rules={[{ required: true, message: "Please select a record type" }]}
+            >
+              <Select placeholder="Select" style={{ height: "48px" }}>
+                <Option value="CAREMGT">Care Management</Option>
+                <Option value="BTG">Break the Glass (Emergency)</Option>
+                <Option value="PUBHLTH">Public Health</Option>
+                <Option value="DSRCH">Disease Specific Healthcare Research</Option>
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="formExpire"
+              label={<span style={{ fontWeight: 500, color: "#1F2937", fontSize: "15px" }}>Form Expire time</span>}
+              rules={[{ required: true, message: "Please select expire time" }]}
+            >
+              <DatePicker
+                style={{ width: "100%", height: "48px" }}
+                placeholder="Select Date"
+                disabledDate={(current) => current && current < dayjs().startOf("day")}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
 
-        <Form.Item
-          name="dateRange"
-          label="Consent Validity Period"
-          rules={[{ required: true, message: "Please select a validity period" }]}
-        >
-          <RangePicker
-            style={{ width: "100%" }}
-            showTime
-            format="YYYY-MM-DD HH:mm:ss"
-            disabledDate={(current) => current && current < dayjs().startOf("day")}
-          />
-        </Form.Item>
+        <Row gutter={[48, 24]}>
+          <Col span={12}>
+            <Form.Item
+              name="reportTo"
+              label={<span style={{ fontWeight: 500, color: "#1F2937", fontSize: "15px" }}>Report To</span>}
+              rules={[{ required: true, message: "Please select date" }]}
+            >
+              <DatePicker style={{ width: "100%", height: "48px" }} placeholder="Select Date" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="requestFrom"
+              label={<span style={{ fontWeight: 500, color: "#1F2937", fontSize: "15px" }}>Request From</span>}
+              rules={[{ required: true, message: "Please select date" }]}
+            >
+              <DatePicker style={{ width: "100%", height: "48px" }} placeholder="Select Date" />
+            </Form.Item>
+          </Col>
+        </Row>
 
-        <Form.Item name="notes" label="Additional Notes (Optional)">
-          <Input.TextArea rows={3} placeholder="Any specific requirements or notes..." />
-        </Form.Item>
+        <Row gutter={[48, 24]}>
+          <Col span={12}>
+            <Form.Item name="patientName" label={<span style={{ fontWeight: 500, color: "#1F2937", fontSize: "15px" }}>Patient Name</span>}>
+              <Input placeholder="Patient Name" readOnly style={{ height: "48px", background: "#F9FAFB", color: "#9CA3AF", cursor: "not-allowed", border: "1px solid #D1D5DB", borderRadius: "8px", fontSize: "15px", textTransform: "capitalize" }} />
+            </Form.Item>
+          </Col>
+        </Row>
 
-        <div className="d-flex justify-content-end mt-4">
-          <Button onClick={onClose} className="mr-2">
+        <div style={{ borderTop: "1px solid #E5E7EB", margin: "32px -24px -24px -24px", padding: "24px", display: "flex", justifyContent: "flex-end", gap: "16px" }}>
+          <Button onClick={onClose} style={{ color: "#4B5563", border: "1px solid #D1D5DB", borderRadius: "8px", height: "44px", minWidth: "120px", fontSize: "15px", fontWeight: 500 }}>
             Cancel
           </Button>
-          <Button type="primary" htmlType="submit" loading={loading}>
-            Send Request
+          <Button type="primary" htmlType="submit" loading={loading} style={{ background: "#0066CC", border: "none", borderRadius: "8px", height: "44px", minWidth: "120px", fontSize: "15px", fontWeight: 500 }}>
+            Submit
           </Button>
         </div>
       </Form>

@@ -16,6 +16,7 @@ import {
   LeftOutlined,
   ScanOutlined,
   PlusOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -135,7 +136,7 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
           <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: "32px", height: "32px", flexShrink: 0 }} />
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "15px", fontWeight: 500, color: "#475569", textTransform: "capitalize" }}>
-              {vitals?.first_name} {vitals?.last_name} | {vitals?.gender?.[0]?.toUpperCase()} | {(() => {
+              {`${vitals?.first_name || ''} ${vitals?.last_name || ''}`.trim().toLowerCase()} | {vitals?.gender?.[0]?.toUpperCase()} | {(() => {
                 const ageObj = vitals?.dob ? calculateAge(vitals?.dob) : null;
                 const formattedAge = ageObj && ageObj.years !== undefined ? `${ageObj.years}y` : (vitals?.age ? `${vitals.age}y` : 'N/A');
                 return formattedAge;
@@ -148,7 +149,7 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
         </div>
         <Button
           shape="circle"
-          icon={<span style={{ fontSize: "12px", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>✕</span>}
+          icon={<CloseOutlined style={{ fontSize: "12px", color: "#0F75BC" }} />}
           size="small"
           onClick={onClose}
           style={{ border: "1px solid #BFDBFE", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center" }}
@@ -864,7 +865,7 @@ function PatientDetails({
                     if (age && age.years !== undefined && age.months !== undefined) {
                       return formatAgeDisplay(age);
                     }
-                    return vitals?.age || 'N/A';
+                    return vitals?.age ? `${vitals?.age} yrs` : 'N/A';
                   })()}
                 </span>
                 <span>
@@ -931,7 +932,7 @@ function PatientDetails({
                     abhaAddress={dynamicAbha}
                     onAddMedicalRecords={() => setFileUploadModal(true)}
                     onClose={() => setAbhaPopoverVisible(false)}
-                    onCreateConsent={() => {}}
+                    onCreateConsent={() => setConsentModalVisible(true)}
                     onViewHistory={() => {}}
                   />
                 }
@@ -990,15 +991,38 @@ function PatientDetails({
         
         {/* COLUMN 1 */}
         <div className="d-flex flex-column" style={{ flex: 1, minWidth: "300px" }}>
-          <Button 
-            type="primary" 
-            block 
-            size="large"
-            style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", backgroundColor: "#0ea5e9", borderColor: "#0ea5e9", marginBottom: "12px" }}
-            onClick={handleCaseStudyAction}
-          >
-            New case study
-          </Button>
+          {hasDraft ? (
+            <Button 
+              block 
+              size="large"
+              style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", color: "#52c41a", borderColor: "#52c41a", marginBottom: "12px" }}
+              onClick={handleCaseStudyAction}
+            >
+              Open Draft
+            </Button>
+          ) : (
+            <Button 
+              type="primary" 
+              block 
+              size="large"
+              style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", backgroundColor: "#0ea5e9", borderColor: "#0ea5e9", marginBottom: "12px" }}
+              onClick={handleCaseStudyAction}
+            >
+              New case study
+            </Button>
+          )}
+          
+          {prescriptionHistory?.length > 0 && (
+            <Button 
+              block 
+              size="large"
+              style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", color: "#1677ff", borderColor: "#1677ff", marginBottom: "12px" }}
+              onClick={handleRepeatLastCase}
+              loading={loadingLastCase}
+            >
+              Last Case Follow-up / Repeat
+            </Button>
+          )}
           <Button 
             block 
             size="large"
@@ -1495,6 +1519,15 @@ function PatientDetails({
           open={consentModalVisible}
           onClose={() => setConsentModalVisible(false)}
           patientId={details?.patient}
+          patientName={[
+            vitals?.first_name ?? "",
+            vitals?.middle_name ?? "",
+            vitals?.last_name ?? ""
+          ].join(" ").replace(/\s+/g, " ").trim()}
+          onSuccess={() => {
+            fetchExtraFiles();
+            setConsentModalVisible(false);
+          }}
         />
       )}
       {historyDrawerVisible && (
