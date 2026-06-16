@@ -52,6 +52,7 @@ import generateQR from '../../utils/generateQr';
 import generateInvoiceNo from '../../utils/generateInvoiceNo';
 import { useForm } from 'antd/es/form/Form';
 import calculateAge from '../../utils/calculateAge';
+import { fuzzyFilterOption } from '../../utils/stringFunctions';
 
 const { Title, Text } = Typography;
 
@@ -1327,9 +1328,7 @@ function OPDRegister() {
             })}
             onChange={(e) => setSelectedDoctor(e)}
             showSearch
-            filterOption={(input, option) =>
-              (option?.label?.toLowerCase() ?? '').includes(input)
-            }
+            filterOption={fuzzyFilterOption}
             style={{ minWidth: '200px' }}
             allowClear
             onClear={() => {

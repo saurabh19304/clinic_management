@@ -25,6 +25,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 
 // Fallback list used only when the backend catalog has not yet loaded
 const FALLBACK_DIAGNOSTIC_TESTS = [
@@ -364,7 +365,9 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                     setShowSuggestions(false);
                   }}
                 >
-                  <span className="diagnostic-suggestion-text">{option.label || option.value}</span>
+                  <span className="diagnostic-suggestion-text">
+                    <HighlightedText text={option.label || option.value} highlight={searchValue} />
+                  </span>
                   {option.data?.category_name && (
                     <span className="diagnostic-suggestion-category">{option.data.category_name}</span>
                   )}

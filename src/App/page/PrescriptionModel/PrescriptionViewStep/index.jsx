@@ -252,6 +252,11 @@ function PrescriptionViewStep({
     hasViewPreferenceRef.current = true;
   };
 
+  const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
+  const memoizedInstruction = React.useMemo(() => translatedData.instruction?.filter(
+    (each) => each?.length > 0
+  ), [translatedData.instruction]);
+
   return (
     <div className="prescription-preview-step">
       <div className="prescription-preview-page-toolbar-wrap prescription-preview-step__toolbar">
@@ -366,10 +371,8 @@ function PrescriptionViewStep({
                 diagnosis={translatedData.diagnosis}
                 summary={translatedData.summary}
                 prescription={translatedData.prescription}
-                advice={translatedData.advice?.filter((each) => each?.length > 0)}
-                instruction={translatedData.instruction?.filter(
-                  (each) => each?.length > 0
-                )}
+                advice={memoizedAdvice}
+                instruction={memoizedInstruction}
                 revisit={revisit}
                 tests={tests}
                 investigations={investigations}
@@ -396,16 +399,14 @@ function PrescriptionViewStep({
                     prescription={translatedData.prescription}
                     medicinalNote={medicinalNote}
                     clinicDetails={clinicDetails}
-                    instruction={translatedData.instruction?.filter(
-                      (each) => each?.length > 0
-                    )}
+                    instruction={memoizedInstruction}
                     tests={tests}
                     investigations={investigations}
                     findings={translatedData.findings}
                     observations={translatedData.observations}
                     symptoms={translatedData.symptoms}
                     revisit={revisit}
-                    advice={translatedData.advice?.filter((each) => each?.length > 0)}
+                    advice={memoizedAdvice}
                     date={date}
                     {...settings}
                     followupNote={followupNote}

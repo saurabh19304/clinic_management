@@ -63,6 +63,7 @@ import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
 import AbhaHealthRecordsPanel from "./AbhaHealthRecordsPanel";
+import ABHALinkedLogo from "../../assest/abhalogos/abha_linked_logo.svg";
 
 const calculateAge = (dob) => {
   if (!dob) return null;
@@ -105,99 +106,99 @@ const formatAgeDisplay = (age) => {
 
 
 const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onClose, onCreateConsent, onViewHistory }) => {
-  const [data, setData] = useState(null);
+  const [prescriptionCount, setPrescriptionCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (patientId) {
       setLoading(true);
-      axios.get('/apiV1/consent/patient/' + patientId + '/summary/')
+      axios.get('/apiV1/prescription/', { params: { patient: patientId } })
         .then(res => {
-          setData(res.data);
+          if (Array.isArray(res.data)) {
+            setPrescriptionCount(res.data.length);
+          } else if (res.data?.count !== undefined) {
+            setPrescriptionCount(res.data.count);
+          } else if (res.data?.results) {
+            setPrescriptionCount(res.data.results.length);
+          }
         })
-        .catch(err => {
-          console.error(err);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+        .catch(err => console.error("Error fetching prescriptions:", err))
+        .finally(() => setLoading(false));
     }
   }, [patientId]);
 
   return (
-    <div style={{ width: "320px", padding: "4px" }}>
+    <div style={{ width: "320px", padding: "4px", fontFamily: "Roboto, sans-serif" }}>
       {/* HEADER */}
-      <div className="d-flex align-items-start justify-content-between mb-3">
-        <div className="d-flex align-items-center">
-          <img src="https://cdn-icons-png.flaticon.com/128/6124/6124997.png" height={32} className="mr-3" alt="icon"/>
-          <div>
-            <div style={{ fontWeight: "600", color: "#1e293b", fontSize: "14px" }}>
-              {vitals?.first_name} {vitals?.last_name} | {vitals?.gender?.[0]?.toUpperCase()} | {vitals?.age}
-            </div>
-            <div style={{ color: "#64748b", fontSize: "12px" }}>
-              {abhaAddress || "No ABHA"}
-            </div>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "20px" }}>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+          <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: "32px", height: "32px", flexShrink: 0 }} />
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontSize: "15px", fontWeight: 500, color: "#475569", textTransform: "capitalize" }}>
+              {vitals?.first_name} {vitals?.last_name} | {vitals?.gender?.[0]?.toUpperCase()} | {vitals?.age}y
+            </span>
+            <span style={{ fontSize: "14px", fontWeight: 400, color: "#64748B" }}>
+              {abhaAddress || "No ABHA linked"}
+            </span>
           </div>
         </div>
-        <Button type="text" icon={<span style={{ fontSize: '12px' }}>❌</span>} onClick={onClose} size="small" style={{ color: "#94a3b8" }} />
+        <Button
+          shape="circle"
+          icon={<span style={{ fontSize: "12px", color: "#0F75BC" }}>✕</span>}
+          size="small"
+          onClick={onClose}
+          style={{ border: "1px solid #BFDBFE", color: "#0F75BC" }}
+        />
       </div>
-      
+
       {/* VIEW COUNT */}
-      <div className="d-flex justify-content-between align-items-center mb-3" style={{ backgroundColor: "#e0f2fe", padding: "12px 16px", borderRadius: "12px" }}>
-        <span style={{ color: "#0369a1", fontWeight: "600", fontSize: "13px" }}>View Count</span>
-        <span style={{ color: "#0369a1", fontWeight: "700", fontSize: "16px" }}>
-          {loading ? <LoadingOutlined /> : (data?.count || 0)}
+      <div style={{ background: "#EFF6FF", borderRadius: "8px", padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+        <span style={{ color: "#0F75BC", fontSize: "14px", fontWeight: 500 }}>View Count</span>
+        <span style={{ color: "#0F75BC", fontSize: "16px", fontWeight: 700 }}>
+          {loading ? <LoadingOutlined /> : prescriptionCount}
         </span>
       </div>
 
-      <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "8px" }}>Records you can link :</div>
+      <div style={{ fontSize: "14px", color: "#1E293B", marginBottom: "12px" }}>Records you can link :</div>
 
       {/* ACTION LIST */}
-      <div className="d-flex flex-column" style={{ gap: "8px" }}>
-        <div className="d-flex align-items-center p-2 th-br-8" style={{ backgroundColor: "#e2e8f0", color: "#94a3b8", borderRadius: "8px" }}>
-          <i className="fas fa-check-circle mr-2" style={{ color: "#94a3b8" }}></i> Patient Visit / RX
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "#E2E8F0", padding: "12px 16px", borderRadius: "8px", opacity: 0.8 }}>
+          <span style={{ color: "#94A3B8", fontSize: "18px" }}>✓</span>
+          <span style={{ color: "#94A3B8", fontSize: "14px", fontWeight: 500 }}>Patient Visit / RX</span>
         </div>
-        
-        <div 
-          className="d-flex align-items-center justify-content-between p-2 th-br-8 th-pointer" 
-          style={{ border: "1px solid #cbd5e1", borderRadius: "8px" }}
-          onClick={() => {
-            onAddMedicalRecords();
-            onClose();
-          }}
+
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
+          onClick={() => { onAddMedicalRecords(); onClose(); }}
         >
-          <div className="d-flex align-items-center" style={{ color: "#475569", fontWeight: "500", fontSize: "13px" }}>
-            <UploadOutlined className="mr-2" style={{ color: "#64748b" }} /> Add medical records
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <UploadOutlined style={{ color: "#64748B", fontSize: "18px" }} />
+            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>Add medical records</span>
           </div>
-          <RightOutlined style={{ color: "#94a3b8", fontSize: "12px" }} />
+          <RightOutlined style={{ color: "#64748B" }} />
         </div>
-        
-        <div 
-          className="d-flex align-items-center justify-content-between p-2 th-br-8 th-pointer" 
-          style={{ border: "1px solid #cbd5e1", borderRadius: "8px" }}
-          onClick={() => {
-            onCreateConsent();
-            onClose();
-          }}
+
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
+          onClick={() => { onCreateConsent(); onClose(); }}
         >
-          <div className="d-flex align-items-center" style={{ color: "#475569", fontWeight: "500", fontSize: "13px" }}>
-            <AppstoreOutlined className="mr-2" style={{ color: "#64748b" }} /> Create Consent Form
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <AppstoreOutlined style={{ color: "#64748B", fontSize: "18px" }} />
+            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>Create Consent Form</span>
           </div>
-          <RightOutlined style={{ color: "#94a3b8", fontSize: "12px" }} />
+          <RightOutlined style={{ color: "#64748B" }} />
         </div>
-        
-        <div 
-          className="d-flex align-items-center justify-content-between p-2 th-br-8 th-pointer mt-2" 
-          style={{ border: "1px solid #cbd5e1", borderRadius: "8px" }}
-          onClick={() => {
-            onViewHistory();
-            onClose();
-          }}
+
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
+          onClick={() => { onViewHistory(); onClose(); }}
         >
-          <div className="d-flex align-items-center" style={{ color: "#475569", fontWeight: "500", fontSize: "13px" }}>
-            <HistoryOutlined className="mr-2" style={{ color: "#64748b" }} /> View Consent History
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <HistoryOutlined style={{ color: "#64748B", fontSize: "18px" }} />
+            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>View Consent History</span>
           </div>
-          <RightOutlined style={{ color: "#94a3b8", fontSize: "12px" }} />
+          <RightOutlined style={{ color: "#64748B" }} />
         </div>
       </div>
     </div>
@@ -880,28 +881,63 @@ function PatientDetails({
         </div>
         <div className="d-flex align-items-center">
           <Space className="mr-4" size={12}>
-            <div
-                className="th-pointer d-flex align-items-center justify-content-center"
-                style={{ 
-                  backgroundColor: "#a7f3d0", 
-                  color: "#065f46", 
-                  padding: "4px 12px", 
-                  borderRadius: "20px",
-                  fontWeight: "600",
-                  fontSize: "13px"
+            {details?.is_paid ? (
+              /* PAID TAG — no click action */
+              <div
+                style={{
+                  display: "flex", alignItems: "center", gap: "8px",
+                  height: "30px",
+                  background: "linear-gradient(90deg, #D1FAE5 0%, #A7F3D0 100%)",
+                  borderRadius: "8px", padding: "4px 12px",
+                  boxSizing: "border-box",
+                  cursor: "default",
+                }}
+              >
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#065F46", whiteSpace: "nowrap" }}>
+                  Paid
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065F46" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            ) : (
+              /* UNPAID TAG — opens payment modal */
+              <div
+                style={{
+                  display: "flex", alignItems: "center", gap: "8px",
+                  height: "30px",
+                  background: "linear-gradient(90deg, #FEE2E2 0%, #FECACA 100%)",
+                  borderRadius: "8px", padding: "4px 12px",
+                  boxSizing: "border-box",
+                  cursor: "pointer",
                 }}
                 onClick={() => setPaymentModal(true)}
               >
-                Paid <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#991B1B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#991B1B", whiteSpace: "nowrap" }}>
+                  Unpaid
+                </span>
+                <svg width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M0.5 0.5L5.5 4L0.5 7.5V0.5Z" fill="#991B1B" stroke="#991B1B" strokeWidth="1" strokeLinejoin="round" />
+                </svg>
               </div>
-            <Popover
+            )}
+
+            {dynamicAbha ? (
+              <Popover
                 content={
-                  <AbhaCountPopoverContent 
-                    patientId={details?.patient} 
-                    vitals={vitals} 
-                    abhaAddress={dynamicAbha} 
+                  <AbhaCountPopoverContent
+                    patientId={details?.patient}
+                    vitals={vitals}
+                    abhaAddress={dynamicAbha}
                     onAddMedicalRecords={() => setFileUploadModal(true)}
                     onClose={() => setAbhaPopoverVisible(false)}
+                    onCreateConsent={() => {}}
+                    onViewHistory={() => {}}
                   />
                 }
                 title={null}
@@ -909,36 +945,35 @@ function PatientDetails({
                 open={abhaPopoverVisible}
                 onOpenChange={setAbhaPopoverVisible}
                 placement="bottomRight"
+                overlayStyle={{ borderRadius: "16px" }}
+                overlayInnerStyle={{ borderRadius: "16px", padding: "16px" }}
               >
                 <div
-                  className="d-flex flex-column align-items-center"
-                  style={{ position: "relative", cursor: "pointer" }}
+                  style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #9DF2C7 0%, #FDF4A6 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box", cursor: "pointer" }}
                   onClick={() => setAbhaPopoverVisible(true)}
                 >
-                  {dynamicAbha && (
-                    <div style={{ position: "absolute", top: "-18px", fontSize: "10px", color: "#059669", fontWeight: "600", backgroundColor: "#a7f3d0", padding: "2px 6px", borderRadius: "8px 8px 0 0", zIndex: 0, whiteSpace: "nowrap" }}>
-                      ABHA Linked
-                    </div>
-                  )}
-                  <div
-                    className="th-pointer d-flex align-items-center justify-content-center"
-                    style={{ 
-                      background: "linear-gradient(90deg, #34d399 0%, #fbbf24 100%)", 
-                      color: "#064e3b", 
-                      padding: "4px 12px", 
-                      borderRadius: "20px",
-                      fontWeight: "700",
-                      fontSize: "13px",
-                      position: "relative",
-                      zIndex: 1,
-                      whiteSpace: "nowrap"
-                    }}
-                  >
-                    <img src="https://cdn-icons-png.flaticon.com/128/6124/6124997.png" height={16} className="mr-1" alt="star"/>
-                    1 Count <i className="fas fa-play ml-2" style={{ fontSize: "10px" }}></i>
-                  </div>
+                  <img src={ABHALinkedLogo} alt="ABHA Linked Logo" style={{ width: "20px", height: "20px", flexShrink: 0 }} />
+                  <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0F172A", whiteSpace: "nowrap" }}>
+                    {prescriptionHistory?.length || 0} Count
+                  </span>
+                  <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
+                    <path d="M1 1L5 5L9 1" stroke="#0F172A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
                 </div>
               </Popover>
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #FEE2E2 0%, #FECACA 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box" }}>
+                <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: "20px", height: "20px", flexShrink: 0 }} />
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#991B1B", whiteSpace: "nowrap" }}>
+                  Not Linked
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#991B1B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  <line x1="2" y1="2" x2="22" y2="22"></line>
+                </svg>
+              </div>
+            )}
           </Space>
           <Button 
             icon={<AppstoreOutlined />} 

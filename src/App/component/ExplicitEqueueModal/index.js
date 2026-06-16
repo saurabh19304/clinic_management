@@ -18,6 +18,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useData } from '../../../context/data-context';
 import dayjs from 'dayjs';
 import { startOfDay } from '../../utils/timeProvider';
+import { fuzzyFilterOption } from '../../utils/stringFunctions';
 import {
   YoutubeFilled,
   PlusOutlined,
@@ -604,11 +605,7 @@ const ExplicitEqueueModal = ({
                   key: each?.registration?.doctor,
                 }))}
                 showSearch
-                filterOption={(input, option) =>
-                  (option?.label?.toLowerCase() ?? '').includes(
-                    input.toLowerCase(),
-                  )
-                }
+                filterOption={fuzzyFilterOption}
                 size={isMobile ? 'small' : 'middle'}
               />
             </Form.Item>

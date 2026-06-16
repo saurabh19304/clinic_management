@@ -85,7 +85,7 @@ import calculateAge from "../../utils/calculateAge";
 import { mapPatientPrefix } from "../../utils/constants";
 import { generateWritingPadPdf } from "../../utils/generateWritingPadPdf";
 import { getBMIClassification, calculateBMI } from "../../utils/calculateBMI";
-import { formatUhidForDisplay } from "../../utils/stringFunctions";
+import { formatUhidForDisplay, fuzzyFilterOption } from "../../utils/stringFunctions";
 
 const { Dragger } = Upload;
 const { Text } = Typography;
@@ -2192,9 +2192,7 @@ function PauseEqueue() {
                 }}
                 onChange={(e) => setSelectedDoctor(e)}
                 showSearch
-                filterOption={(input, option) =>
-                  (option?.label?.toLowerCase() ?? "").includes(input)
-                }
+                filterOption={fuzzyFilterOption}
                 size="middle"
                 value={selectedDoctor}
               >
@@ -2264,9 +2262,7 @@ function PauseEqueue() {
             }}
             onChange={(e) => setSelectedDoctor(e)}
             showSearch
-            filterOption={(input, option) =>
-              (option?.label?.toLowerCase() ?? "").includes(input)
-            }
+            filterOption={fuzzyFilterOption}
             size="middle"
             value={selectedDoctor}
           >

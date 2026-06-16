@@ -119,48 +119,47 @@ const PrescriptionCanvasView = ({
     };
   }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 
-  // Memoize data object to prevent excessive re-renders
-  const prescriptionData = useMemo(() => ({
-    doctor,
-    patient,
-    appointment_number,
-    date,
-    vitalSigns,
-    symptoms,
-    findings,
-    observations,
-    diagnosis,
-    summary,
-    prescription,
-    advice,
-    instruction,
-    revisit,
-    tests,
-    investigations,
-    followupNote,
-    clinicDetails,
-    medicinalNote,
-  }), [
-    doctor,
-    patient,
-    appointment_number,
-    date,
-    vitalSigns,
-    symptoms,
-    findings,
-    observations,
-    diagnosis,
-    summary,
-    prescription,
-    advice,
-    instruction,
-    revisit,
-    tests,
-    investigations,
-    followupNote,
-    clinicDetails,
-    medicinalNote,
+  // Deeply compare props to prevent new object references from triggering infinite loops
+  const serializedData = useMemo(() => {
+    try {
+      return JSON.stringify({
+        doctor,
+        patient,
+        appointment_number,
+        date,
+        vitalSigns,
+        symptoms,
+        findings,
+        observations,
+        diagnosis,
+        summary,
+        prescription,
+        advice,
+        instruction,
+        revisit,
+        tests,
+        investigations,
+        followupNote,
+        clinicDetails,
+        medicinalNote,
+      });
+    } catch (e) {
+      console.warn("Failed to stringify prescription data", e);
+      return ""; // Fallback to stable string
+    }
+  }, [
+    doctor, patient, appointment_number, date, vitalSigns, symptoms, findings, 
+    observations, diagnosis, summary, prescription, advice, instruction, revisit, 
+    tests, investigations, followupNote, clinicDetails, medicinalNote
   ]);
+
+  const prescriptionData = useMemo(() => {
+    try {
+      return JSON.parse(serializedData);
+    } catch (e) {
+      return {};
+    }
+  }, [serializedData]);
 
   // Render prescription when data changes
   useEffect(() => {

@@ -10,6 +10,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 import "./EMRDiagnosisAccordion.css";
 
 // Default diagnoses are now loaded from backend via getDiagnosisDefaults()
@@ -347,7 +348,7 @@ const EMRDiagnosisAccordion = forwardRef(({
               setShowSuggestions(true);
               onSearchFocus?.();
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { onSearchSubmit?.(e.target.value); setShowSuggestions(false); } }}
             placeholder="Search Diagnosis or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
@@ -362,9 +363,11 @@ const EMRDiagnosisAccordion = forwardRef(({
                 <div
                   key={index}
                   className="diagnosis-suggestion-item"
-                  onClick={() => onSearchSelect?.(option.value, option)}
+                  onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                 >
-                  <span className="diagnosis-suggestion-text">{option.label || option.value}</span>
+                  <span className="diagnosis-suggestion-text">
+                    <HighlightedText text={option.label || option.value} highlight={searchValue} />
+                  </span>
                   {confPercent && (
                     <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
                       {confPercent}

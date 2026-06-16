@@ -77,6 +77,7 @@ import PrescriptionPreview from "./PrescriptionPreview/index";
 
 import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
 import ABHALogo from "../../assest/abhalogos/abha_logo.svg";
+import AbhaLinkedBadge from "./components/AbhaLinkedBadge";
 import SummaryFooterLogo from "../../assest/images/prescription/summary-footer-logo.svg";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -521,6 +522,107 @@ const STANDARD_VITAL_FIELDS = [
   }
 ];
 
+const levenshteinDistance = (a, b) => {
+  if (!a || !b) return (a || b || '').length;
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1)
+        );
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+};
+
+const rankSearchOptions = (options, searchText, defaultOptions = []) => {
+  if (!searchText) return options;
+  const lowerSearch = searchText.toLowerCase().trim();
+  const searchWords = lowerSearch.split(/\s+/).filter(w => w.length > 0);
+  
+  const optionsMap = new Map();
+  
+  const processOption = (opt, isFromApi) => {
+    if (!opt || (!opt.value && !opt.label)) return;
+    const key = opt.value || opt.label;
+    if (optionsMap.has(key)) return;
+    
+    const lowerVal = key.toLowerCase();
+    
+    if (lowerVal.includes(lowerSearch)) {
+      optionsMap.set(key, { ...opt, _minDist: 0 });
+      return;
+    }
+    
+    const valWords = lowerVal.split(/\s+/);
+    let minDistance = Infinity;
+    
+    for (const sWord of searchWords) {
+      if (sWord.length < 2) continue;
+      for (const vWord of valWords) {
+        if (Math.abs(sWord.length - vWord.length) > 2) continue;
+        const dist = levenshteinDistance(sWord, vWord);
+        minDistance = Math.min(minDistance, dist);
+      }
+    }
+    
+    const hasFuzzyMatch = searchWords.some(sWord => {
+      if (sWord.length < 2) return false;
+      return valWords.some(vWord => {
+         const dist = levenshteinDistance(sWord, vWord);
+         return dist <= (vWord.length <= 4 ? 1 : 2);
+      });
+    });
+    
+    if (hasFuzzyMatch || isFromApi) {
+       optionsMap.set(key, { ...opt, _minDist: minDistance });
+    }
+  };
+  
+  (options || []).forEach(opt => processOption(opt, true));
+  if (defaultOptions && Array.isArray(defaultOptions)) {
+    defaultOptions.forEach(opt => processOption(opt, false));
+  }
+  
+  return Array.from(optionsMap.values()).sort((a, b) => {
+    const aVal = (a.value || a.label || '').toLowerCase();
+    const bVal = (b.value || b.label || '').toLowerCase();
+    
+    const aExact = aVal === lowerSearch;
+    const bExact = bVal === lowerSearch;
+    if (aExact && !bExact) return -1;
+    if (!aExact && bExact) return 1;
+    
+    const aStarts = aVal.startsWith(lowerSearch);
+    const bStarts = bVal.startsWith(lowerSearch);
+    if (aStarts && !bStarts) return -1;
+    if (!aStarts && bStarts) return 1;
+    
+    const aContains = aVal.includes(lowerSearch);
+    const bContains = bVal.includes(lowerSearch);
+    if (aContains && !bContains) return -1;
+    if (!aContains && bContains) return 1;
+    
+    const aMinDist = a._minDist === Infinity ? 9999 : a._minDist;
+    const bMinDist = b._minDist === Infinity ? 9999 : b._minDist;
+    
+    if (aMinDist !== bMinDist) {
+       return aMinDist - bMinDist;
+    }
+    
+    return 0;
+  });
+};
+
 function PrescriptionModel() {
   const [addNewDrugForm] = Form.useForm();
   const [medicineTemplateForm] = Form.useForm();
@@ -533,6 +635,7 @@ function PrescriptionModel() {
   const adviceListRef = useRef([]);
   const prescriptionStateRef = useRef([]);
   const labTestStateRef = useRef([]);
+  const complaintsDefaultsRef = useRef([]);
   const findingsDefaultsRef = useRef([]);
   const diagnosisDefaultsRef = useRef([]);
   const diagnosticTestsDefaultsRef = useRef([]);
@@ -619,7 +722,8 @@ function PrescriptionModel() {
         skipPersist: true,
       },
     });
-  }, [previewModal, dataValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewModal]);
 
   useEffect(() => {
     return () => {
@@ -4319,6 +4423,7 @@ function PrescriptionModel() {
         label: item.label,
         data: item,
       }));
+      complaintsDefaultsRef.current = opts;
       setSymptomOptions(opts);
       setComplaintsDefaultsLoaded(true);
     } catch (_) { }
@@ -4409,7 +4514,7 @@ function PrescriptionModel() {
             data: item
           }));
 
-        setAdviceSearchOptions(options);
+        setAdviceSearchOptions(rankSearchOptions(options, searchText, adviceDefaultsRef.current));
       } else {
         setAdviceSearchOptions([]);
       }
@@ -5587,7 +5692,7 @@ function PrescriptionModel() {
         data: each,
       })).filter((each) => each.value);
 
-      setFindingsSearchOptions(options);
+      setFindingsSearchOptions(rankSearchOptions(options, searchText, findingsDefaultsRef.current));
     } catch (err) {
       console.error('[Findings Search] Intelligent search error:', err);
       try {
@@ -5600,21 +5705,36 @@ function PrescriptionModel() {
             data: each,
           })) || [];
 
-          setFindingsSearchOptions(options);
+          setFindingsSearchOptions(rankSearchOptions(options, searchText, findingsDefaultsRef.current));
         } else {
           setFindingsSearchOptions([]);
         }
       } catch (fallbackErr) {
         console.error('[Findings Search] Fallback error:', fallbackErr);
-        setFindingsSearchOptions([]);
+        // Add the same third fallback as Complaints and Diagnosis
+        try {
+          const res = await axios.get(`/apiV1/symptomes/?search=${searchText}&limit=20&doctor=${selectedDoctor}`);
+          const apiFindings = (res?.data?.results || res?.data || [])
+            .map((each) => ({
+              value: each?.symptomes || each?.label || each?.name || each?.value || '',
+              label: each?.symptomes || each?.label || each?.name || each?.value || '',
+              data: each,
+            }))
+            .filter((each) => each.value);
+            
+          setFindingsSearchOptions(rankSearchOptions(apiFindings, searchText, findingsDefaultsRef.current));
+        } catch (err2) {
+          console.error("Failed to fetch findings via symptomes fallback", err2);
+          setFindingsSearchOptions([]);
+        }
       }
     } finally {
       setFindingsSearchLoading(false);
     }
   }, [buildFindingsContextPayload, patient, selectedDoctor, selectedMedicalHistoryMostUsed, selectedSymptoms]);
 
-  const saveNewFinding = useCallback(async () => {
-    const findingText = findingsSearchField.trim();
+  const saveNewFinding = useCallback(async (inputValue) => {
+    const findingText = (typeof inputValue === 'string' ? inputValue : findingsSearchField).trim();
     if (!findingText) return;
 
     const isDuplicate = findings.some(
@@ -5689,7 +5809,7 @@ function PrescriptionModel() {
           isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
         }));
 
-        setSymptomOptions(options);
+        setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
       })
       .catch((err) => {
         console.error('[Complaints Search] Intelligent search error:', err);
@@ -5711,7 +5831,7 @@ function PrescriptionModel() {
               isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
             }));
 
-            setSymptomOptions(options);
+            setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
           })
           .catch((fallbackErr) => {
             console.error('[Complaints Search] Fallback error:', fallbackErr);
@@ -5737,7 +5857,7 @@ function PrescriptionModel() {
                   isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
                 }));
 
-                setSymptomOptions(options);
+                setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
               });
           });
       })
@@ -6190,7 +6310,7 @@ function PrescriptionModel() {
         data: each,
       })) || [];
 
-      setDiagnosisOptions(options);
+      setDiagnosisOptions(rankSearchOptions(options, searchText, diagnosisDefaultsRef.current));
     } catch (err) {
       console.error('[Diagnosis Search] Error:', err);
       try {
@@ -6201,7 +6321,7 @@ function PrescriptionModel() {
             label: each.label,
             data: each,
           })) || [];
-          setDiagnosisOptions(options);
+          setDiagnosisOptions(rankSearchOptions(options, searchText, diagnosisDefaultsRef.current));
         } else {
           setDiagnosisOptions([]);
         }
@@ -6282,7 +6402,7 @@ function PrescriptionModel() {
             data: each,
           };
         });
-        setLabTestOptions(options);
+        setLabTestOptions(rankSearchOptions(options, params.search || "", diagnosticTestsDefaultsRef.current));
       })
       .catch((err) => console.log(err));
   }, []);
@@ -9185,31 +9305,7 @@ function PrescriptionModel() {
                   </div>
                 </div>
 
-                {/* ABHA Verified Badge - Figma Style */}
-                <div style={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", height: "28px", background: "#1D9E75", borderRadius: "50px", padding: "1px 10px 1px 1px", boxSizing: "border-box" }}>
-                    <img
-                      src={ABHALogo}
-                      alt="ABHA Logo"
-                      style={{
-                        width: "27px",
-                        height: "26px",
-                        opacity: 1,
-                        borderRadius: "44px",
-                        transform: "rotate(0deg)",
-                        flexShrink: 0
-                      }}
-                    />
-                    {/* Text */}
-                    <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "12px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF" }}>
-                      ABHA Verified
-                    </span>
-                    {/* Check Icon */}
-                    <div style={{ width: "14.17px", height: "14.17px", borderRadius: "50%", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <CheckOutlined style={{ fontSize: "10px", color: "#1D9E75", fontWeight: "bold" }} />
-                    </div>
-                  </div>
-                </div>
+                <AbhaLinkedBadge patient={patient} />
               </div>
 
               <div className="emr-header-toolbar prescription-toolbar-scroll-container" style={{ flexShrink: 0, maxWidth: '100%', overflowX: 'auto', paddingBottom: '4px' }}>
@@ -9627,26 +9723,37 @@ function PrescriptionModel() {
                         searchValue={symptomFieldValue}
                         onSearchChange={setSymptomFieldValue}
                         onSearchFocus={loadComplaintsOnFocus}
-                        onSearchSubmit={(value) => handleAddSymptom("Symptom", value)}
+                        onSearchSubmit={(value) => {
+                          const trimmed = (value || '').trim();
+                          if (!trimmed) return;
+                          const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name || '').toLowerCase() === trimmed.toLowerCase());
+                          if (!exists) {
+                            setSelectedSymptoms(prev => [...prev, { symptomes: trimmed, label: trimmed, name: trimmed }]);
+                          }
+                          setSymptomFieldValue("");
+                          setSymptomOptions([]);
+                        }}
                         searchOptions={(() => {
                           let opts = [..._symptomOptions];
-                          if (!symptomFieldValue) {
-                            const mlOpts = (emrSuggestions['complaints'] || []).map(s => ({
-                              value: s.label,
-                              label: s.label,
-                              data: s,
-                            }));
-                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
-                            mlOpts.forEach(m => {
-                              if (!existingVals.has(m.value.toLowerCase())) {
-                                opts.unshift(m);
-                                existingVals.add(m.value.toLowerCase());
+                          const mlOpts = (emrSuggestions['complaints'] || []).map(s => ({
+                            value: s.label,
+                            label: s.label,
+                            data: s,
+                          }));
+                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
+                          mlOpts.forEach(m => {
+                            const mVal = (m.value || '').toLowerCase();
+                            if (!existingVals.has(mVal)) {
+                              if (symptomFieldValue && !mVal.includes(symptomFieldValue.toLowerCase())) {
+                                return;
                               }
-                            });
-                          }
+                              opts.unshift(m);
+                              existingVals.add(mVal);
+                            }
+                          });
                           return opts.map(opt => ({
                             ...opt,
-                            isSelected: selectedSymptoms.some(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase() === opt.value.toLowerCase())
+                            isSelected: selectedSymptoms.some(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase() === (opt.value || '').toLowerCase())
                           }));
                         })()}
                         onSearchSelect={onSymptomSelect}
@@ -9710,29 +9817,31 @@ function PrescriptionModel() {
                         onSearchChange={setFindingsSearchField}
                         onSearchFocus={loadFindingsOnFocus}
                         onSearchSubmit={saveNewFinding}
+                        onSearchSelect={_onFindingsSearchSelect}
                         searchOptions={(() => {
                           let opts = [..._findingsSearchOptions];
-                          if (!findingsSearchField) {
-                            const mlOpts = (emrSuggestions['findings'] || []).map(s => ({
-                              value: s.label,
-                              label: s.label,
-                              data: s,
-                            }));
-                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
-                            mlOpts.forEach(m => {
-                              if (!existingVals.has(m.value.toLowerCase())) {
-                                opts.unshift(m);
-                                existingVals.add(m.value.toLowerCase());
+                          const mlOpts = (emrSuggestions['findings'] || []).map(s => ({
+                            value: s.label,
+                            label: s.label,
+                            data: s,
+                          }));
+                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
+                          mlOpts.forEach(m => {
+                            const mVal = (m.value || '').toLowerCase();
+                            if (!existingVals.has(mVal)) {
+                              if (findingsSearchField && !mVal.includes(findingsSearchField.toLowerCase())) {
+                                return;
                               }
-                            });
-                          }
+                              opts.unshift(m);
+                              existingVals.add(mVal);
+                            }
+                          });
                           return opts.map(opt => ({
                             ...opt,
-                            isSelected: findings.some(sd => (sd?.label || sd?.name || sd?.value || sd || '').toLowerCase() === opt.value.toLowerCase())
+                            isSelected: findings.some(sd => (sd?.label || sd?.name || sd?.value || sd || '').toLowerCase() === (opt.value || '').toLowerCase())
                           }));
                         })()}
                         searchLoading={_findingsSearchLoading}
-                        onSearchSelect={_onFindingsSearchSelect}
                         selectedGroup={selectedFindingGroups[0] || null}
                         onGroupChange={(group) => toggleFindingGroupSelection(group)}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -9798,26 +9907,36 @@ function PrescriptionModel() {
                         searchValue={diagnosisField}
                         onSearchChange={setDiagnosisField}
                         onSearchFocus={loadDiagnosisOnFocus}
-                        onSearchSubmit={(value) => handleAddSymptom("Diagnosis", value)}
+                        onSearchSubmit={(value) => {
+                          const trimmed = (value || '').trim();
+                          if (!trimmed) return;
+                          const exists = selectedDiagnosis.some(d => (d?.symptomes || d?.name || d?.label || '').toLowerCase() === trimmed.toLowerCase());
+                          if (!exists) {
+                            setSelectedDiagnosis(prev => [...prev, { symptomes: trimmed, name: trimmed, label: trimmed }]);
+                          }
+                          setDiagnosisField("");
+                        }}
                         searchOptions={(() => {
                           let opts = [...diagnosisOptions];
-                          if (!diagnosisField) {
-                            const mlOpts = (emrSuggestions['diagnosis'] || []).map(s => ({
-                              value: s.label,
-                              label: s.label,
-                              data: s,
-                            }));
-                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
-                            mlOpts.forEach(m => {
-                              if (!existingVals.has(m.value.toLowerCase())) {
-                                opts.unshift(m);
-                                existingVals.add(m.value.toLowerCase());
+                          const mlOpts = (emrSuggestions['diagnosis'] || []).map(s => ({
+                            value: s.label,
+                            label: s.label,
+                            data: s,
+                          }));
+                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
+                          mlOpts.forEach(m => {
+                            const mVal = (m.value || '').toLowerCase();
+                            if (!existingVals.has(mVal)) {
+                              if (diagnosisField && !mVal.includes(diagnosisField.toLowerCase())) {
+                                return;
                               }
-                            });
-                          }
+                              opts.unshift(m);
+                              existingVals.add(mVal);
+                            }
+                          });
                           return opts.map(opt => ({
                             ...opt,
-                            isSelected: selectedDiagnosis.some(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase() === opt.value.toLowerCase())
+                            isSelected: selectedDiagnosis.some(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase() === (opt.value || '').toLowerCase())
                           }));
                         })()}
                         searchLoading={diagnosisLoading}

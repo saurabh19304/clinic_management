@@ -12,6 +12,7 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 import "./EMRAdviceAccordion.css";
 
 const EMRAdviceAccordion = forwardRef(({
@@ -185,7 +186,9 @@ const EMRAdviceAccordion = forwardRef(({
                   className="advice-suggestion-item"
                   onClick={() => onSearchSelect?.(option.value, option)}
                 >
-                  <span className="advice-suggestion-text">{option.value}</span>
+                  <span className="advice-suggestion-text">
+                    <HighlightedText text={option.value} highlight={inputValue} />
+                  </span>
                   {confPercent && (
                     <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
                       {confPercent}

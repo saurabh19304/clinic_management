@@ -108,7 +108,7 @@ const DoctorReferral = ({
       })
       .catch((err) => {
         console.error("Error fetching doctors:", err);
-        message.error(err?.response?.data?.message ?? "Failed to fetch doctors!");
+        message.error(err?.response?.data?.message ?? err?.response?.data?.error ?? "Failed to fetch doctors!");
         setAllDoctors([]);
         setDoctorList([]);
       })
@@ -146,7 +146,7 @@ const DoctorReferral = ({
       })
       .catch((err) => {
         console.error("Error creating doctor referral:", err);
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        message.error(err?.response?.data?.message ?? err?.response?.data?.error ?? "Something went wrong!");
       })
       .finally(() => {
         setCreateLoading(false);

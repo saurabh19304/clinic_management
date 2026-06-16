@@ -1,11 +1,4 @@
 import axios from 'axios';
-import mockComplaintsService from './mockComplaintsService';
-import mockFindingsService from './mockFindingsService';
-import mockDiagnosisService from './mockDiagnosisService';
-import mockMedicinesService from './mockMedicinesService';
-import mockInvestigationsService from './mockInvestigationsService';
-import * as mockAdviceService from './mockAdviceService';
-import * as mockDiagnosticTestsService from './mockDiagnosticTestsService';
 
 const COMPLAINTS_BASE = '/apiV1/complaints/';
 const COMPLAINT_GROUPS_BASE = '/apiV1/complaint-groups/';
@@ -425,12 +418,11 @@ export async function getMostUsedComplaints(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/most-used/`);
     return response.data;
   } catch (err) {
-    console.warn('[Complaints] Using mock service for most used:', err.message);
-    return await mockComplaintsService.getMostUsedComplaints(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -443,12 +435,11 @@ export async function getComplaintCategories(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/categories/`);
     return response.data;
   } catch (err) {
-    console.warn('[Complaints] Using mock service for categories:', err.message);
-    return await mockComplaintsService.getComplaintCategories(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -463,14 +454,13 @@ export async function getComplaintsByCategory(doctor, categoryId, options = {}) 
   if (!doctor || !categoryId) return { success: false, error: 'Doctor ID and Category ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/categories/${categoryId}/complaints/`, {
       params: options
     });
     return response.data;
   } catch (err) {
-    console.warn('[Complaints] Using mock service for category complaints:', err.message);
-    return await mockComplaintsService.getComplaintsByCategory(doctor, categoryId, options);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -487,7 +477,6 @@ export async function logComplaintUsage(doctor, patientId, complaintId, complain
   if (!doctor || !complaintId) return { success: false, error: 'Doctor ID and Complaint ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`${COMPLAINTS_BASE}usage-log/`, {
       doctor,
       patient_id: patientId,
@@ -497,8 +486,8 @@ export async function logComplaintUsage(doctor, patientId, complaintId, complain
     });
     return response.data;
   } catch (err) {
-    console.warn('[Complaints] Using mock service for usage logging:', err.message);
-    return await mockComplaintsService.logComplaintUsage(doctor, patientId, complaintId, complaintLabel, severity);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -513,12 +502,11 @@ export async function getFindingDefaults(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/defaults/`);
     return response.data;
   } catch (err) {
-    console.warn('[Findings] Using mock service for defaults:', err.message);
-    return await mockFindingsService.getFindingDefaults(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -531,12 +519,11 @@ export async function getMostUsedFindings(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/most-used/`);
     return response.data;
   } catch (err) {
-    console.warn('[Findings] Using mock service for most used:', err.message);
-    return await mockFindingsService.getMostUsedFindings(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -549,12 +536,11 @@ export async function getFindingCategories(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/categories/`);
     return response.data;
   } catch (err) {
-    console.warn('[Findings] Using mock service for categories:', err.message);
-    return await mockFindingsService.getFindingCategories(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -569,14 +555,13 @@ export async function getFindingsByCategory(doctor, categoryId, options = {}) {
   if (!doctor || !categoryId) return { success: false, error: 'Doctor ID and Category ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/categories/${categoryId}/findings/`, {
       params: options
     });
     return response.data;
   } catch (err) {
-    console.warn('[Findings] Using mock service for category findings:', err.message);
-    return await mockFindingsService.getFindingsByCategory(doctor, categoryId, options);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -590,14 +575,13 @@ export async function searchFindings(doctor, query) {
   if (!doctor || !query) return { success: false, error: 'Doctor ID and query required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/findings/${doctor}/search/`, {
       params: { query }
     });
     return response.data;
   } catch (err) {
-    console.warn('[Findings] Using mock service for search:', err.message);
-    return await mockFindingsService.searchFindings(doctor, query);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -614,7 +598,6 @@ export async function logFindingUsage(doctor, patientId, findingId, findingLabel
   if (!doctor || !findingId) return { success: false, error: 'Doctor ID and Finding ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/findings/usage-log/`, {
       doctor,
       patient_id: patientId,
@@ -624,8 +607,8 @@ export async function logFindingUsage(doctor, patientId, findingId, findingLabel
     });
     return response.data;
   } catch (err) {
-    console.warn('[Findings] Using mock service for usage logging:', err.message);
-    return await mockFindingsService.logFindingUsage(doctor, patientId, findingId, findingLabel, severity);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -657,12 +640,11 @@ export async function getMostUsedDiagnoses(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/diagnosis/${doctor}/most-used/`);
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for most used:', err.message);
-    return await mockDiagnosisService.getMostUsedDiagnoses(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -675,12 +657,11 @@ export async function getDiagnosisCategories(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/diagnosis/${doctor}/categories/`);
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for categories:', err.message);
-    return await mockDiagnosisService.getDiagnosisCategories(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -716,14 +697,13 @@ export async function searchDiagnoses(doctor, query) {
   if (!doctor || !query) return { success: false, error: 'Doctor ID and query required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/diagnosis/${doctor}/search/`, {
       params: { query }
     });
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for search:', err.message);
-    return await mockDiagnosisService.searchDiagnoses(doctor, query);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -802,7 +782,6 @@ export async function logDiagnosisUsage(doctor, patientId, diagnosisId, diagnosi
   if (!doctor || !diagnosisId) return { success: false, error: 'Doctor ID and Diagnosis ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/diagnosis/usage-log/`, {
       doctor,
       patient_id: patientId,
@@ -812,8 +791,8 @@ export async function logDiagnosisUsage(doctor, patientId, diagnosisId, diagnosi
     });
     return response.data;
   } catch (err) {
-    console.warn('[Diagnosis] Using mock service for usage logging:', err.message);
-    return await mockDiagnosisService.logDiagnosisUsage(doctor, patientId, diagnosisId, diagnosisLabel, icd10Code);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -825,12 +804,11 @@ export async function logDiagnosisUsage(doctor, patientId, diagnosisId, diagnosi
  */
 export async function getMedicineTypes() {
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get('/apiV1/medicines/types');
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for types:', err.message);
-    return await mockMedicinesService.getMedicineTypes();
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -840,12 +818,11 @@ export async function getMedicineTypes() {
  */
 export async function getDurationConfig() {
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get('/apiV1/medicines/duration-config');
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for duration config:', err.message);
-    return await mockMedicinesService.getDurationConfig();
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -858,14 +835,13 @@ export async function getMedicineInstructions(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/medicines/instructions`, {
       params: { doctor }
     });
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for instructions:', err.message);
-    return await mockMedicinesService.getMedicineInstructions(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -878,13 +854,12 @@ export async function getMedicineColumnConfig(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/medicine-column-config/${doctor}/`);
     console.log(`[Medicines] Column config response for doctor ${doctor}:`, response.data);
     return response.data;
   } catch (err) {
     console.warn('[Medicines] Backend column config failed, using mock service:', err.message);
-    return await mockMedicinesService.getMedicineColumnConfig(doctor);
+    throw err;
   }
 }
 
@@ -898,7 +873,6 @@ export async function saveMedicineColumnConfig(doctor, columns) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/medicine-column-config/${doctor}/`, {
       columns
     });
@@ -906,7 +880,7 @@ export async function saveMedicineColumnConfig(doctor, columns) {
     return response.data;
   } catch (err) {
     console.warn('[Medicines] Backend save failed, using mock service:', err.message);
-    return await mockMedicinesService.saveMedicineColumnConfig(doctor, columns);
+    throw err;
   }
 }
 
@@ -919,12 +893,11 @@ export async function getDoctorMedicineSettings(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/doctor-medicine-setting/${doctor}/full-config`);
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for full settings:', err.message);
-    return await mockMedicinesService.getDoctorMedicineSettings(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -938,15 +911,14 @@ export async function predictMedicineUsage(doctor, context) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post('/apiV1/medicines/predict-usage', {
       doctor,
       context
     });
     return response.data;
   } catch (err) {
-    console.warn('[Medicines] Using mock service for prediction:', err.message);
-    return await mockMedicinesService.predictMedicineUsage(doctor, context);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -958,12 +930,11 @@ export async function predictMedicineUsage(doctor, context) {
  */
 export async function getInvestigationMasterCatalog() {
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get('/apiV1/investigations/master-catalog');
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for master catalog:', err.message);
-    return await mockInvestigationsService.getInvestigationMasterCatalog();
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -976,12 +947,11 @@ export async function getInvestigationDefaults(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/defaults`);
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for defaults:', err.message);
-    return await mockInvestigationsService.getInvestigationDefaults(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -994,12 +964,11 @@ export async function getMostUsedInvestigations(doctor) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/most-used`);
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for most used:', err.message);
-    return await mockInvestigationsService.getMostUsedInvestigations(doctor);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1009,12 +978,11 @@ export async function getMostUsedInvestigations(doctor) {
  */
 export async function getInvestigationCategories() {
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get('/apiV1/investigations/categories');
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for categories:', err.message);
-    return await mockInvestigationsService.getInvestigationCategories();
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1029,14 +997,13 @@ export async function getInvestigationsByCategory(doctor, categoryId, options = 
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/category/${categoryId}`, {
       params: options
     });
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for category investigations:', err.message);
-    return await mockInvestigationsService.getInvestigationsByCategory(doctor, categoryId, options);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1051,14 +1018,13 @@ export async function searchInvestigations(doctor, query, options = {}) {
   if (!doctor) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/${doctor}/search`, {
       params: { query, ...options }
     });
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for search:', err.message);
-    return await mockInvestigationsService.searchInvestigations(doctor, query, options);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1072,14 +1038,13 @@ export async function getPatientInvestigationHistory(patientId, options = {}) {
   if (!patientId) return { success: false, error: 'Patient ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/investigations/patient/${patientId}/history`, {
       params: options
     });
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for patient history:', err.message);
-    return await mockInvestigationsService.getPatientInvestigationHistory(patientId, options);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1095,7 +1060,6 @@ export async function logInvestigationUsage(doctor, patientId, investigationId, 
   if (!doctor || !investigationId) return { success: false, error: 'Doctor ID and Investigation ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post('/apiV1/investigations/usage-log/', {
       doctor,
       patient_id: patientId,
@@ -1104,8 +1068,8 @@ export async function logInvestigationUsage(doctor, patientId, investigationId, 
     });
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for usage logging:', err.message);
-    return await mockInvestigationsService.logInvestigationUsage(doctor, patientId, investigationId, investigationName);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1118,12 +1082,11 @@ export async function saveInvestigationResults(investigationData) {
   if (!investigationData.investigation_id) return { success: false, error: 'Investigation ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post('/apiV1/investigations/results/', investigationData);
     return response.data;
   } catch (err) {
-    console.warn('[Investigations] Using mock service for saving results:', err.message);
-    return await mockInvestigationsService.saveInvestigationResults(investigationData);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1363,13 +1326,12 @@ export async function getAdviceCategories(doctorId) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/advice-instructions/${doctorId}/categories`);
     console.log(`[Advice] Fetched categories for doctor ${doctorId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for categories:', err.message);
-    return await mockAdviceService.getAdviceCategories(doctorId);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1382,13 +1344,12 @@ export async function getAdviceInstructionsCatalog(doctorId) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/advice-instructions/${doctorId}/catalog`);
     console.log(`[Advice] Fetched catalog for doctor ${doctorId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for catalog:', err.message);
-    return await mockAdviceService.getAdviceInstructionsCatalog(doctorId);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1403,15 +1364,14 @@ export async function searchAdviceInstructions(doctorId, query = '', categoryId 
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
       params: { query, category_id: categoryId }
     });
     console.log(`[Advice] Search results for query "${query}":`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for search:', err.message);
-    return await mockAdviceService.searchAdviceInstructions(doctorId, query, categoryId);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1427,13 +1387,12 @@ export async function createCustomAdvice(doctorId, adviceData) {
   }
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/advice-instructions/${doctorId}/custom`, adviceData);
     console.log(`[Advice] Created custom advice:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for creating custom advice:', err.message);
-    return await mockAdviceService.createCustomAdvice(doctorId, adviceData);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1450,13 +1409,12 @@ export async function updateCustomAdvice(doctorId, adviceId, adviceData) {
   }
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.put(`/apiV1/advice-instructions/${doctorId}/custom/${adviceId}`, adviceData);
     console.log(`[Advice] Updated custom advice ${adviceId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for updating custom advice:', err.message);
-    return await mockAdviceService.updateCustomAdvice(doctorId, adviceId, adviceData);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1472,13 +1430,12 @@ export async function deleteCustomAdvice(doctorId, adviceId) {
   }
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.delete(`/apiV1/advice-instructions/${doctorId}/custom/${adviceId}`);
     console.log(`[Advice] Deleted custom advice ${adviceId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for deleting custom advice:', err.message);
-    return await mockAdviceService.deleteCustomAdvice(doctorId, adviceId);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1495,8 +1452,8 @@ export async function getAdviceGroups(doctorId) {
     console.log(`[Advice] Fetched groups for doctor ${doctorId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for groups:', err.message);
-    return await mockAdviceService.getAdviceGroups(doctorId);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1516,8 +1473,8 @@ export async function createAdviceGroupExtended(doctorId, groupData) {
     console.log(`[Advice] Created group:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for creating group:', err.message);
-    return await mockAdviceService.createAdviceGroup(doctorId, groupData);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1535,13 +1492,12 @@ export async function updateAdviceGroup(doctorId, groupId, groupData) {
   }
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.put(`/apiV1/advice-instructions/${doctorId}/groups/${groupId}`, groupData);
     console.log(`[Advice] Updated group ${groupId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for updating group:', err.message);
-    return await mockAdviceService.updateAdviceGroup(doctorId, groupId, groupData);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1556,15 +1512,14 @@ export async function getPatientAdviceHistory(patientId, limit = 10, offset = 0)
   if (!patientId) return { success: false, error: 'Patient ID required' };
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.get(`/apiV1/patient/${patientId}/advice-instructions-history`, {
       params: { limit, offset }
     });
     console.log(`[Advice] Fetched history for patient ${patientId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for patient history:', err.message);
-    return await mockAdviceService.getPatientAdviceHistory(patientId, limit, offset);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1581,7 +1536,6 @@ export async function trackAdviceUsage(doctorId, adviceId, usageData) {
   }
 
   try {
-    // Try real API first, fall back to mock service
     const response = await axios.post(`/apiV1/advice-instructions/${doctorId}/usage`, {
       advice_id: adviceId,
       ...usageData
@@ -1589,8 +1543,8 @@ export async function trackAdviceUsage(doctorId, adviceId, usageData) {
     console.log(`[Advice] Tracked usage for advice ${adviceId}:`, response.data);
     return response.data;
   } catch (err) {
-    console.warn('[Advice] Using mock service for usage tracking:', err.message);
-    return await mockAdviceService.trackAdviceUsage(doctorId, adviceId, usageData);
+    console.error('[API Error] Backend request failed:', err.message || err);
+    throw err;
   }
 }
 
@@ -1658,7 +1612,7 @@ export async function searchDiagnosticTests(doctorId, query, categoryId = null, 
     return response.data;
   } catch (err) {
     console.warn('[DiagnosticTests] Using mock search:', err.message);
-    return await mockDiagnosticTestsService.searchDiagnosticTests(doctorId, query, categoryId, limit);
+    throw err;
   }
 }
 
@@ -1675,7 +1629,7 @@ export async function createCustomDiagnosticTest(doctorId, testData) {
     return response.data;
   } catch (err) {
     console.warn('[DiagnosticTests] Using mock create custom:', err.message);
-    return await mockDiagnosticTestsService.createCustomDiagnosticTest(doctorId, testData);
+    throw err;
   }
 }
 
@@ -1744,7 +1698,7 @@ export async function trackDiagnosticTestUsage(doctorId, usageData) {
     return response.data;
   } catch (err) {
     console.warn('[DiagnosticTests] Using mock usage tracking:', err.message);
-    return await mockDiagnosticTestsService.trackDiagnosticTestUsage(doctorId, usageData);
+    throw err;
   }
 }
 
@@ -1762,7 +1716,7 @@ export async function getPatientDiagnosticHistory(patientId, limit = 20, offset 
     return response.data;
   } catch (err) {
     console.warn('[DiagnosticTests] Using mock patient history:', err.message);
-    return await mockDiagnosticTestsService.getPatientDiagnosticHistory(patientId, limit, offset);
+    throw err;
   }
 }
 

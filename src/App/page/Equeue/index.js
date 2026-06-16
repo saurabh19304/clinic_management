@@ -37,6 +37,7 @@ import dayjs from "dayjs";
 import { startOfDay } from "../../utils/timeProvider";
 import { useForm } from "antd/es/form/Form";
 import ExplicitEqueueModal from "../../component/ExplicitEqueueModal";
+import { fuzzyFilterOption } from "../../utils/stringFunctions";
 
 const { useBreakpoint } = Grid;
 
@@ -682,9 +683,7 @@ function Equeue() {
             }))}
             onChange={(e) => setSelectedDoctor(e)}
             showSearch
-            filterOption={(input, option) =>
-              (option?.label?.toLowerCase() ?? "").includes(input)
-            }
+            filterOption={fuzzyFilterOption}
             style={{ 
               width: "100%"
             }}
