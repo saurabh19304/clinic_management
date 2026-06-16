@@ -24,7 +24,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   onEditChip,
   onRemoveChip,
   onClearAll,
-  onPastHistory,
   medicalHistorySaving,
   children,
 }, ref) => {
@@ -51,17 +50,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
         Clear all
       </Button>
 
-      <Button
-        className="medical-history-past-btn"
-        icon={<i className="fas fa-history" />}
-        onClick={(e) => {
-          e.stopPropagation();
-          onPastHistory();
-        }}
-        disabled={medicalHistorySaving}
-      >
-        Past History
-      </Button>
     </>
   );
 
@@ -190,7 +178,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
           previewItems={previewItems}
           onRemoveChip={onRemoveChip}
           onClearAll={onClearAll}
-          onPastHistory={onPastHistory}
           medicalHistorySaving={medicalHistorySaving}
         />
       ) : (
@@ -214,7 +201,6 @@ EMRMedicalHistoryAccordionJSX.propTypes = {
   onEditChip: PropTypes.func,
   onClearAll: PropTypes.func,
   onRemoveChip: PropTypes.func,
-  onPastHistory: PropTypes.func,
   previewItems: PropTypes.arrayOf(PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({

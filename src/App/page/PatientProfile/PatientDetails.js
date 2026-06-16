@@ -135,7 +135,11 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
           <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: "32px", height: "32px", flexShrink: 0 }} />
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "15px", fontWeight: 500, color: "#475569", textTransform: "capitalize" }}>
-              {vitals?.first_name} {vitals?.last_name} | {vitals?.gender?.[0]?.toUpperCase()} | {vitals?.age}y
+              {vitals?.first_name} {vitals?.last_name} | {vitals?.gender?.[0]?.toUpperCase()} | {(() => {
+                const ageObj = vitals?.dob ? calculateAge(vitals?.dob) : null;
+                const formattedAge = ageObj && ageObj.years !== undefined ? `${ageObj.years}y` : (vitals?.age ? `${vitals.age}y` : 'N/A');
+                return formattedAge;
+              })()}
             </span>
             <span style={{ fontSize: "14px", fontWeight: 400, color: "#64748B" }}>
               {abhaAddress || "No ABHA linked"}
@@ -144,10 +148,10 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
         </div>
         <Button
           shape="circle"
-          icon={<span style={{ fontSize: "12px", color: "#0F75BC" }}>✕</span>}
+          icon={<span style={{ fontSize: "12px", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>✕</span>}
           size="small"
           onClick={onClose}
-          style={{ border: "1px solid #BFDBFE", color: "#0F75BC" }}
+          style={{ border: "1px solid #BFDBFE", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center" }}
         />
       </div>
 
@@ -190,16 +194,7 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
           <RightOutlined style={{ color: "#64748B" }} />
         </div>
 
-        <div
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
-          onClick={() => { onViewHistory(); onClose(); }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <HistoryOutlined style={{ color: "#64748B", fontSize: "18px" }} />
-            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>View Consent History</span>
-          </div>
-          <RightOutlined style={{ color: "#64748B" }} />
-        </div>
+
       </div>
     </div>
   );
@@ -956,8 +951,8 @@ function PatientDetails({
                   <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0F172A", whiteSpace: "nowrap" }}>
                     {prescriptionHistory?.length || 0} Count
                   </span>
-                  <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
-                    <path d="M1 1L5 5L9 1" stroke="#0F172A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <svg width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0, transform: "rotate(90deg)" }}>
+                    <path d="M0.5 0.5L5.5 4L0.5 7.5V0.5Z" fill="#0F172A" stroke="#0F172A" strokeWidth="1" strokeLinejoin="round" />
                   </svg>
                 </div>
               </Popover>

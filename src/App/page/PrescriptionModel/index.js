@@ -9262,7 +9262,7 @@ function PrescriptionModel() {
           advice={advice}
         />
       ) : (
-        <div className="position-relative prescrpition-main-container" style={{ height: 'calc(100vh - 110px)', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
+        <div className="position-relative prescrpition-main-container" style={{ height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
           {/* Main Header Card Container */}
           <div style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box", borderTop: "1px solid #E2E8F0" }}>
             <div className="d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
@@ -9438,26 +9438,6 @@ function PrescriptionModel() {
                           setSelectedMedicalHistoryMostUsed([]);
                           setSavedMedicalHistoryMostUsed([]);
                           message.success("Medical History cleared");
-                        }}
-                        onPastHistory={() => {
-                          setPastSectionModal({ open: true, section: 'medical-history', title: 'Medical History', data: [], loading: true });
-                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
-                            .then(res => {
-                              const data = (res?.data || []).map(r => {
-                                const pBlob = r?.prescription || {};
-                                const mhRaw = pBlob?.medical_history || [];
-                                const items = Array.isArray(mhRaw)
-                                  ? mhRaw.map(m => (typeof m === 'string' ? m : (m?.label || m?.name || JSON.stringify(m))))
-                                  : [];
-                                return {
-                                  date: moment(r.created_at).format('D MMMM YYYY'),
-                                  doctor: r.doctor?.name || null,
-                                  items,
-                                };
-                              }).filter(r => r.items.length > 0);
-                              setPastSectionModal(s => ({ ...s, data, loading: false }));
-                            })
-                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         medicalHistorySaving={medicalHistorySaving}
                       />

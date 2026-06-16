@@ -84,8 +84,8 @@ const AbhaLinkedBadge = ({ patient }) => {
           <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "100%", color: "#0F172A" }}>
             {prescriptionCount} Count
           </span>
-          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0, marginLeft: "4px" }}>
-            <path d="M1 1L5 5L9 1" stroke="#0F172A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <svg width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0, marginLeft: "4px", transform: "rotate(90deg)" }}>
+            <path d="M0.5 0.5L5.5 4L0.5 7.5V0.5Z" fill="#0F172A" stroke="#0F172A" strokeWidth="1" strokeLinejoin="round" />
           </svg>
         </div>
       </div>

@@ -295,7 +295,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
       <Modal
         title="Warning"
         open={warningModal}
-        closable={null}
+        onCancel={() => setWarningModal(false)}
         footer={[
           <Button
             key="cancel"
