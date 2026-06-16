@@ -2705,17 +2705,20 @@ function PrescriptionModel() {
 
   // EMR Suggestions API — cached per-section suggestions
   const [emrSuggestions, setEmrSuggestions] = useState({});
-  const fetchSectionSuggestions = useCallback(async (section) => {
+   const fetchSectionSuggestions = useCallback(async (section) => {
     if (!selectedDoctor) return;
     if (emrSuggestions[section]) return; // already cached this session
     try {
-      const data = await fetchEMRSuggestions(section, selectedDoctor);
+      const data = await fetchEMRSuggestions(
+        section,
+        selectedDoctor,
+        patient?.appointment_id || null
+      );
       setEmrSuggestions(prev => ({ ...prev, [section]: data }));
     } catch (err) {
       console.warn('[EMR Suggestions] fetch failed for', section, err);
     }
-  }, [selectedDoctor, emrSuggestions]);
-
+  }, [selectedDoctor, emrSuggestions, patient?.appointment_id]);
   const [medicineTypeOptions, setMedicineTypeOptions] = useState([]);
   const [durationTypes, setDurationTypes] = useState([]);
   const [defaultDuration, setDefaultDuration] = useState("days");
