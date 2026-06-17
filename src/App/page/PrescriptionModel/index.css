@@ -8692,6 +8692,350 @@
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.prescrpition-main-container {
+  isolation: isolate;
+  overflow: visible !important;
+}
+
+.prescription-sticky-patient-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  transform: translateZ(0);
+}
+
+.prescription-sticky-patient-toolbar__card {
+  position: relative;
+  z-index: 1;
+}
+
+.prescription-page-skeleton {
+  min-height: 100%;
+  background: #f1f5f9;
+  padding: 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prescription-page-skeleton .ant-skeleton,
+.prescription-page-skeleton .ant-skeleton-element {
+  display: block;
+}
+
+.prescription-page-skeleton .ant-skeleton-input,
+.prescription-page-skeleton .ant-skeleton-button,
+.prescription-page-skeleton .ant-skeleton-avatar {
+  background: linear-gradient(90deg, #e8f1fb 25%, #f6faff 37%, #e8f1fb 63%) !important;
+  background-size: 400% 100% !important;
+}
+
+.prescription-page-skeleton__header {
+  min-height: 81px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  padding: 12px 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.prescription-page-skeleton__patient {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.prescription-page-skeleton__patient-lines {
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.prescription-page-skeleton__line.ant-skeleton-input {
+  height: 12px !important;
+  min-width: 0 !important;
+  border-radius: 999px !important;
+}
+
+.prescription-page-skeleton__line--name.ant-skeleton-input {
+  width: 154px !important;
+}
+
+.prescription-page-skeleton__line--meta.ant-skeleton-input {
+  width: 92px !important;
+}
+
+.prescription-page-skeleton__line--doctor.ant-skeleton-input {
+  width: 190px !important;
+}
+
+.prescription-page-skeleton__abha.ant-skeleton-button {
+  width: 150px !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+}
+
+.prescription-page-skeleton__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.prescription-page-skeleton__action.ant-skeleton-button,
+.prescription-page-skeleton__visit-action.ant-skeleton-button {
+  height: 40px !important;
+  border-radius: 10px !important;
+}
+
+.prescription-page-skeleton__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prescription-page-skeleton__followup {
+  margin-left: 80px;
+  height: 50px;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  background: #fffbeb;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.prescription-page-skeleton__followup-line.ant-skeleton-input {
+  width: 280px !important;
+  height: 12px !important;
+  border-radius: 999px !important;
+}
+
+.prescription-page-skeleton__accordions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prescription-page-skeleton__accordion {
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.prescription-page-skeleton__accordion.is-open {
+  padding-bottom: 16px;
+}
+
+.prescription-page-skeleton__accordion-head {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.prescription-page-skeleton__accent {
+  width: 3px;
+  height: 28px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.prescription-page-skeleton__section-title.ant-skeleton-input {
+  height: 16px !important;
+  border-radius: 999px !important;
+}
+
+.prescription-page-skeleton__head-spacer {
+  flex: 1;
+}
+
+.prescription-page-skeleton__status-pill.ant-skeleton-button {
+  width: 68px !important;
+  height: 24px !important;
+  border-radius: 999px !important;
+}
+
+.prescription-page-skeleton__chips {
+  border-top: 1px solid #dbeafe;
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.prescription-page-skeleton__chip.ant-skeleton-button {
+  height: 34px !important;
+  border-radius: 10px !important;
+}
+
+.prescription-page-skeleton__history {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.prescription-page-skeleton__history-title.ant-skeleton-input {
+  width: 240px !important;
+  height: 14px !important;
+  border-radius: 999px !important;
+  margin: 0 auto 18px;
+}
+
+.prescription-page-skeleton__history-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.prescription-page-skeleton__timeline {
+  width: 60px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.prescription-page-skeleton__timeline-line {
+  width: 2px;
+  height: 24px;
+  background: #cbd5e1;
+}
+
+.prescription-page-skeleton__visit-card {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.prescription-page-skeleton__visit-date.ant-skeleton-input {
+  width: 132px !important;
+  height: 16px !important;
+  border-radius: 999px !important;
+  margin-bottom: 16px;
+}
+
+.prescription-page-skeleton__visit-toolbar {
+  min-height: 65px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 12px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.prescription-page-skeleton__visit-meta.ant-skeleton-input {
+  width: 420px !important;
+  max-width: 100% !important;
+  height: 14px !important;
+  border-radius: 999px !important;
+}
+
+.prescription-page-skeleton__visit-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prescription-page-skeleton__visit-action.ant-skeleton-button {
+  width: 132px !important;
+}
+
+.prescription-page-skeleton__visit-section {
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 12px;
+  margin-top: 10px;
+}
+
+.prescription-page-skeleton__visit-section-title.ant-skeleton-input {
+  width: 112px !important;
+  height: 14px !important;
+  border-radius: 999px !important;
+  margin-bottom: 12px;
+}
+
+.prescription-page-skeleton__visit-chips {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media screen and (max-width: 1180px) {
+  .prescription-page-skeleton__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .prescription-page-skeleton__actions {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .prescription-page-skeleton__followup {
+    margin-left: 0;
+  }
+
+  .prescription-page-skeleton__visit-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .prescription-page-skeleton {
+    padding: 12px;
+  }
+
+  .prescription-page-skeleton__patient {
+    flex-wrap: wrap;
+  }
+
+  .prescription-page-skeleton__abha.ant-skeleton-button {
+    width: 130px !important;
+  }
+
+  .prescription-page-skeleton__history-row {
+    gap: 10px;
+  }
+
+  .prescription-page-skeleton__timeline {
+    width: 46px;
+  }
+
+  .prescription-page-skeleton__visit-card {
+    padding: 14px;
+  }
+}
+
 /* Prescription preview step — toolbar: full width of parent; 20px inset on all sides */
 .prescription-preview-page-toolbar-wrap {
   width: 100%;

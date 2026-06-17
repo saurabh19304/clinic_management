@@ -59,6 +59,7 @@ import {
   Drawer,
   Tooltip,
   Spin,
+  Skeleton,
   DatePicker,
   Popconfirm,
   Avatar,
@@ -660,6 +661,105 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
   });
 };
 
+const PrescriptionPageSkeleton = () => {
+  const accordionRows = [
+    { width: 130, accent: "#01549A", chips: [] },
+    { width: 100, accent: "#10B981", chips: [120, 130, 120, 115, 145, 135, 120, 120] },
+    { width: 95, accent: "#D6B800", chips: [210, 105, 110] },
+    { width: 75, accent: "#01549A", chips: [] },
+    { width: 82, accent: "#94A3B8", chips: [] },
+    { width: 82, accent: "#EF4444", chips: [] },
+    { width: 92, accent: "#A855F7", chips: [] },
+    { width: 118, accent: "#8B5CF6", chips: [] },
+    { width: 92, accent: "#01549A", chips: [] },
+    { width: 76, accent: "#F97316", chips: [] },
+    { width: 126, accent: "#01549A", chips: [] },
+  ];
+
+  return (
+    <div className="prescription-page-skeleton" aria-label="Loading prescription page">
+      <div className="prescription-page-skeleton__header">
+        <div className="prescription-page-skeleton__patient">
+          <Skeleton.Avatar active size={48} />
+          <div className="prescription-page-skeleton__patient-lines">
+            <Skeleton.Input active size="small" className="prescription-page-skeleton__line prescription-page-skeleton__line--name" />
+            <Skeleton.Input active size="small" className="prescription-page-skeleton__line prescription-page-skeleton__line--meta" />
+            <Skeleton.Input active size="small" className="prescription-page-skeleton__line prescription-page-skeleton__line--doctor" />
+          </div>
+          <Skeleton.Button active className="prescription-page-skeleton__abha" />
+        </div>
+        <div className="prescription-page-skeleton__actions">
+          {[118, 118, 142, 160, 150].map((width, index) => (
+            <Skeleton.Button key={index} active className="prescription-page-skeleton__action" style={{ width }} />
+          ))}
+        </div>
+      </div>
+
+      <div className="prescription-page-skeleton__body">
+        <div className="prescription-page-skeleton__followup">
+          <Skeleton.Input active size="small" className="prescription-page-skeleton__followup-line" />
+        </div>
+
+        <div className="prescription-page-skeleton__accordions">
+          {accordionRows.map((row, index) => (
+            <div key={index} className={`prescription-page-skeleton__accordion ${row.chips.length ? "is-open" : ""}`}>
+              <div className="prescription-page-skeleton__accordion-head">
+                <span className="prescription-page-skeleton__accent" style={{ background: row.accent }} />
+                <Skeleton.Input active size="small" className="prescription-page-skeleton__section-title" style={{ width: row.width }} />
+                <div className="prescription-page-skeleton__head-spacer" />
+                <Skeleton.Button active className="prescription-page-skeleton__status-pill" />
+                <Skeleton.Avatar active size={18} shape="circle" />
+              </div>
+              {row.chips.length > 0 && (
+                <div className="prescription-page-skeleton__chips">
+                  {row.chips.map((width, chipIndex) => (
+                    <Skeleton.Button key={chipIndex} active className="prescription-page-skeleton__chip" style={{ width }} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="prescription-page-skeleton__history">
+          <Skeleton.Input active size="small" className="prescription-page-skeleton__history-title" />
+          <div className="prescription-page-skeleton__history-row">
+            <div className="prescription-page-skeleton__timeline">
+              {[0, 1, 2].map((item) => (
+                <React.Fragment key={item}>
+                  <Skeleton.Avatar active size={52} shape="circle" />
+                  {item < 2 && <span className="prescription-page-skeleton__timeline-line" />}
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="prescription-page-skeleton__visit-card">
+              <Skeleton.Input active size="small" className="prescription-page-skeleton__visit-date" />
+              <div className="prescription-page-skeleton__visit-toolbar">
+                <Skeleton.Input active size="small" className="prescription-page-skeleton__visit-meta" />
+                <div className="prescription-page-skeleton__visit-actions">
+                  <Skeleton.Button active className="prescription-page-skeleton__visit-action" />
+                  <Skeleton.Button active className="prescription-page-skeleton__visit-action" />
+                  <Skeleton.Avatar active size={36} shape="circle" />
+                </div>
+              </div>
+              {[0, 1, 2].map((section) => (
+                <div key={section} className="prescription-page-skeleton__visit-section">
+                  <Skeleton.Input active size="small" className="prescription-page-skeleton__visit-section-title" />
+                  <div className="prescription-page-skeleton__visit-chips">
+                    <Skeleton.Button active className="prescription-page-skeleton__chip" style={{ width: 170 }} />
+                    <Skeleton.Button active className="prescription-page-skeleton__chip" style={{ width: 110 }} />
+                    <Skeleton.Button active className="prescription-page-skeleton__chip" style={{ width: 130 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function PrescriptionModel() {
   const [addNewDrugForm] = Form.useForm();
   const [medicineTemplateForm] = Form.useForm();
@@ -696,6 +796,7 @@ function PrescriptionModel() {
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
   const [patientHistoryContext, setPatientHistoryContext] = useState(null);
+  const [prescriptionPageLoading, setPrescriptionPageLoading] = useState(true);
   const [symptomSeverityData, setSymptomSeverityData] = useState({});
   const [activeSection, setActiveSection] = useState('clinic-notes');
   const [openSubSections, setOpenSubSections] = useState(new Set());
@@ -5016,6 +5117,7 @@ function PrescriptionModel() {
 
       setPatientModal(false);
     } else {
+      setPrescriptionPageLoading(false);
       setPatientModal(true);
     }
   }, []);
@@ -5033,7 +5135,12 @@ function PrescriptionModel() {
         })
         .catch((err) => {
           console.warn("Failed to fetch full patient details on load:", err);
+        })
+        .finally(() => {
+          setPrescriptionPageLoading(false);
         });
+    } else if (patient !== null) {
+      setPrescriptionPageLoading(false);
     }
   }, [patient?.id]);
 
@@ -9332,7 +9439,9 @@ function PrescriptionModel() {
           : ""
       }
     >
-      {previewModal ? (
+      {prescriptionPageLoading && !previewModal ? (
+        <PrescriptionPageSkeleton />
+      ) : previewModal ? (
 
         <PrescriptionViewStep
           appointment_number={patient?.appointment_number}
@@ -9410,10 +9519,10 @@ function PrescriptionModel() {
           advice={advice}
         />
       ) : (
-        <div className="position-relative prescrpition-main-container" style={{ height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
+        <div className="position-relative prescrpition-main-container" style={{ height: '100%', overflow: 'visible', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
           {/* Main Header Card Container */}
-          <div style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box" }}>
-            <div className="d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
+          <div className="prescription-sticky-patient-toolbar" style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box" }}>
+            <div className="prescription-sticky-patient-toolbar__card d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
               <div className="emr-header-patient-info" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                   {/* Circular Avatar */}
