@@ -7,8 +7,9 @@
  * Single place to change the token key, prefix, or auth strategy.
  */
 import axios, { AxiosInstance } from 'axios';
+import { BASE_URL } from '../../../utils/apiConfig';
 
-const API_BASE_URL = '/apiV1';
+const API_BASE_URL = BASE_URL.endsWith('/') ? `${BASE_URL}apiV1` : `${BASE_URL}/apiV1`;
 
 /** Returns a new axios instance pre-configured with the JWT interceptor. */
 export function createEMRAxiosInstance(): AxiosInstance {

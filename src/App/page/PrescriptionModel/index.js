@@ -10449,7 +10449,14 @@ function PrescriptionModel() {
                                         name: suggestion.label,
                                         brand_name: suggestion.label,
                                         drug_form: suggestion.metadata?.drug_form || "",
-                                        composition_name: suggestion.metadata?.composition_name || ""
+                                        composition_name: suggestion.metadata?.composition_name || "",
+                                        additional: {
+                                          frequency_obj: suggestion.metadata?.frequency_obj,
+                                          Intake_obj: suggestion.metadata?.Intake_obj,
+                                          durationNumber: suggestion.metadata?.durationNumber,
+                                          duration: suggestion.metadata?.duration,
+                                          is_tapering: suggestion.metadata?.is_tapering,
+                                        }
                                       }
                                     };
                                     onMedicineSelect(suggestion.label, mockDrug);
