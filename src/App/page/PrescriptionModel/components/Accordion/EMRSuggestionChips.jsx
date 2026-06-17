@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import PropTypes from "prop-types";
+import { Tooltip } from "antd";
 import {
   SUGGESTION_CATEGORY_LABELS,
   groupSuggestionsByCategory,
@@ -60,25 +61,34 @@ const EMRSuggestionChips = ({
             .slice(0, 30)
             .map((suggestion) => {
             const confPercent = formatConfidence(suggestion.confidence);
+            const tooltipTitle = suggestion.sublabel
+              ? `${suggestion.label} - ${suggestion.sublabel}`
+              : suggestion.label;
             return (
-              <button
+              <Tooltip
                 key={suggestion.id || suggestion.label}
-                className="emr-suggestion-chip"
-                onClick={() => onSelect(suggestion)}
-                type="button"
+                title={tooltipTitle}
+                placement="top"
+                mouseEnterDelay={0.25}
               >
-                <span>{suggestion.label}</span>
-                {/* {suggestion.sublabel && (
-                  <span className="emr-suggestion-sublabel">
-                    {suggestion.sublabel}
-                  </span>
-                )} */}
-                {confPercent && (
-                  <span className="emr-suggestion-confidence">
-                    {confPercent}
-                  </span>
-                )}
-              </button>
+                <button
+                  className="emr-suggestion-chip"
+                  onClick={() => onSelect(suggestion)}
+                  type="button"
+                >
+                  <span>{suggestion.label}</span>
+                  {/* {suggestion.sublabel && (
+                    <span className="emr-suggestion-sublabel">
+                      {suggestion.sublabel}
+                    </span>
+                  )} */}
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence">
+                      {confPercent}
+                    </span>
+                  )}
+                </button>
+              </Tooltip>
             );
           })}
         </div>

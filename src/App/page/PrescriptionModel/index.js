@@ -10496,15 +10496,24 @@ function PrescriptionModel() {
                         {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
                           <div className="medicine-list-open-chips">
                             <div className="medicine-list-open-chip-row">
-                              {visiblePrescriptionEntries.map(({ medicine: med }, index) => (
-                                <Tag
+                              {visiblePrescriptionEntries.map(({ medicine: med }, index) => {
+                                const medicineName = med?.drug_name || 'Unnamed Medicine';
+                                return (
+                                <Tooltip
                                   key={med?.id || med?.drug_name || index}
-                                  className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
-                                  closable={false}
+                                  title={medicineName}
+                                  placement="top"
+                                  mouseEnterDelay={0.25}
                                 >
-                                  {med?.drug_name || 'Unnamed Medicine'}
-                                </Tag>
-                              ))}
+                                  <Tag
+                                    className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
+                                    closable={false}
+                                  >
+                                    {medicineName}
+                                  </Tag>
+                                </Tooltip>
+                                );
+                              })}
                             </div>
                           </div>
                         )}

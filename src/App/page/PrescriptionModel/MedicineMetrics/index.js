@@ -837,7 +837,13 @@ function MedicineMetrics({
                   }}
                 />
               ) : (
-                <span className="med-drug-name med-drug-name--taper">{medicine?.drug_name}</span>
+                <Tooltip
+                  title={medicine?.drug_name || "Drug"}
+                  placement="top"
+                  mouseEnterDelay={0.25}
+                >
+                  <span className="med-drug-name med-drug-name--taper">{medicine?.drug_name}</span>
+                </Tooltip>
               )}
               <div className="med-drug-taper-actions">
                 <span
@@ -887,7 +893,13 @@ function MedicineMetrics({
                   }}
                 />
               ) : (
-                <span className="med-drug-name">{medicine?.drug_name}</span>
+                <Tooltip
+                  title={medicine?.drug_name || "Drug"}
+                  placement="top"
+                  mouseEnterDelay={0.25}
+                >
+                  <span className="med-drug-name">{medicine?.drug_name}</span>
+                </Tooltip>
               )}
               <span
                 className="med-dose-badge"
