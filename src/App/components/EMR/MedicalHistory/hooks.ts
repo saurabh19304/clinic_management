@@ -217,7 +217,14 @@ export const useMedicalHistorySearch = (
           limit,
         });
 
-        setSearchResults(response.data?.results || []);
+        const mapped: SearchResult[] = (response.results || []).map((item: any) => ({
+          id: item.chip_id || item.id || '',
+          label: item.chip_label || item.label || '',
+          category: item.category_id || item.category || '',
+          relevance_score: item.relevance || item.relevance_score || 0.8,
+          context_reason: item.tab_label || item.context_reason || '',
+        }));
+        setSearchResults(mapped);
       } catch (err: any) {
         if (err.response?.status === 404) {
           console.log('Intelligent search not available yet');
