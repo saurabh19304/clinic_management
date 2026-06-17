@@ -235,18 +235,6 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       collapsedContent={collapsedContent}
     >
       <div className="diagnostic-open-panel">
-        {/* EMR API Suggestions */}
-        {emrSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={emrSuggestions}
-            onSelect={(suggestion) => {
-              if (onSearchSelect) onSearchSelect(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, category_name: suggestion.category } });
-            }}
-            selectedItems={selectedTests?.map(t => t?.name || '') || []}
-            sectionLabel="Suggestions"
-          />
-        )}
-
         {/* Test Type Options — from backend or fallback */}
         <div className="diagnostic-options-list">
           {resolvedTestTypes.map((option) => {
@@ -266,18 +254,6 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             );
           })}
         </div>
-
-        {/* EMR API Suggestions */}
-        {emrSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={emrSuggestions}
-            onSelect={(suggestion) => {
-              if (onSearchSelect) onSearchSelect(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, category_name: suggestion.category } });
-            }}
-            selectedItems={selectedTests?.map(t => t?.name || '') || []}
-            sectionLabel="Suggestions"
-          />
-        )}
 
         {/* Selected Tests */}
         {selectedTests?.length > 0 && (
@@ -309,28 +285,19 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Common Tests Chip Grid */}
-        {catalogLoading ? (
-          <div className="diagnostic-catalog-loading">
-            <Spin size="small" />
-            <span style={{ marginLeft: 8, fontSize: 12, color: '#94a3b8' }}>Loading tests…</span>
-          </div>
-        ) : displayedTests.length > 0 ? (
-          <div className="diagnostic-chips-container">
-            <div className="diagnostic-chips-row">
-              {displayedTests.map((test, index) => (
-                <button
-                  key={test?.id ? `chip-${test.id}` : `chip-${index}-${test?.name || ''}`}
-                  className="diagnostic-chip"
-                  onClick={() => onToggleTest?.(test)}
-                  type="button"
-                >
-                  {test.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => {
+              if (onSearchSelect) onSearchSelect(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, category_name: suggestion.category } });
+            }}
+            selectedItems={selectedTests?.map(t => t?.name || '') || []}
+            sectionLabel="Suggestions"
+          />
+        )}
+
+
 
         {/* Search at bottom */}
         <div ref={searchRowRef} className="diagnostic-search-row" style={{ position: 'relative' }}>

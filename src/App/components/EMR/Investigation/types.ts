@@ -97,3 +97,24 @@ export interface SaveSectionStateRequest {
   investigation_data: InvestigationData;
   timestamp: string;
 }
+
+export interface InvestigationsIntelligentSearchRequest {
+  query: string;
+  context?: {
+    diagnosis?: string[];
+    complaints?: string[];
+    patient_age?: number | null;
+    urgency_level?: string;
+  };
+  limit?: number;
+}
+
+export interface InvestigationsIntelligentSearchResponse {
+  success: boolean;
+  data: {
+    results?: Array<Record<string, any>>;
+    guideline_recommendations?: string[];
+    search_duration_ms?: number;
+    total_results?: number;
+  };
+}

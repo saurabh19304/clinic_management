@@ -1,6 +1,6 @@
 // Investigation API Integration
 import { createEMRAxiosInstance } from '../shared/emrApiClient';
-import { OnSectionOpenRequest, OnSectionOpenResponse, SaveSectionStateRequest } from './types';
+import { OnSectionOpenRequest, OnSectionOpenResponse, SaveSectionStateRequest, InvestigationsIntelligentSearchRequest, InvestigationsIntelligentSearchResponse } from './types';
 
 const api = createEMRAxiosInstance();
 
@@ -29,6 +29,22 @@ export const saveInvestigationsSectionState = async (
     return response.data;
   } catch (error) {
     console.error('Error saving investigations:', error);
+    throw error;
+  }
+};
+
+export const fetchInvestigationsIntelligentSearch = async (
+  doctorId: string,
+  data: InvestigationsIntelligentSearchRequest
+): Promise<InvestigationsIntelligentSearchResponse> => {
+  try {
+    const response = await api.post<InvestigationsIntelligentSearchResponse>(
+      `/investigations/${doctorId}/intelligent-search`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching investigations intelligent search:', error);
     throw error;
   }
 };

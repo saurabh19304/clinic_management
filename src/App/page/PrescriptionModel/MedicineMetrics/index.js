@@ -35,6 +35,42 @@ const formatDurationLabel = (value) => {
   return value;
 };
 
+const mapPredictedType = (predictedType, options) => {
+  if (!predictedType || typeof predictedType !== 'string') return predictedType;
+  
+  const clean = predictedType.toLowerCase().trim();
+  const opts = Array.isArray(options) ? options : [];
+  
+  // 1. Check direct match (case-insensitive)
+  const directMatch = opts.find(opt => typeof opt === 'string' && opt.toLowerCase() === clean);
+  if (directMatch) return directMatch;
+  
+  // 2. Common mappings
+  if (clean.includes("tablet") || clean === "tab") return "TAB";
+  if (clean.includes("capsule") || clean === "cap") return "CAP";
+  if (clean.includes("syrup") || clean === "syp" || clean === "syr") return "SYP";
+  if (clean.includes("injection") || clean === "inj") return "INJ";
+  if (clean.includes("drop") || clean === "drops") return "DROP";
+  if (clean.includes("ointment") || clean === "oint") return "OINT";
+  if (clean.includes("cream")) return "CREAM";
+  if (clean.includes("gel")) return "GEL";
+  if (clean.includes("lotion")) return "LOTION";
+  if (clean.includes("powder")) return "POWDER";
+  if (clean.includes("spray")) return "SPRAY";
+  if (clean.includes("solution") || clean === "sol") return "SOL";
+  if (clean.includes("suspension") || clean === "susp") return "SUSP";
+  
+  // 3. Fallback: try finding an option that starts with, is contained in, or contains clean
+  const partialMatch = opts.find(opt => {
+    if (typeof opt !== 'string') return false;
+    const optClean = opt.toLowerCase();
+    return clean.includes(optClean) || optClean.includes(clean);
+  });
+  if (partialMatch) return partialMatch;
+  
+  return predictedType;
+};
+
 const normalizeDosageFrequencyLabel = (value) => {
   if (!value) return value;
   return value.toString().replace(/-{2,}/g, "-");
@@ -260,19 +296,26 @@ function MedicineMetrics({
 
     const fetchDrugPredictions = async () => {
       try {
-        const response = await axios.post(
-          "/apiV1/predict-drug-usage/",
+        const token = localStorage.getItem('jwt_token') || localStorage.getItem('authToken') || localStorage.getItem('token');
+        const customApi = axios.create({
+          baseURL: axios.defaults.baseURL || "",
+        });
+        const response = await customApi.post(
+          "/apiV1/medicines/predict-usage/",
           {
             drug_name: medicine.drug_name,
           },
-          { signal: controller.signal }
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            signal: controller.signal
+          }
         );
 
         clearTimeout(timeoutId);
 
         const data = response.data;
-        if (data && data.predicted_usage) {
-          const { intake, frequency, route } = data.predicted_usage;
+        if (data && data.ml_available) {
+          const { intake, frequency, route, type, duration_number, duration_unit } = data;
           const currentPrescription = prescriptionRef.current;
           const currentIndex = indexRef.current;
           const currentDosageChoices = dosageChoicesRef.current;
@@ -302,6 +345,20 @@ function MedicineMetrics({
             updateChoiceList(setRouteChoices, currentRouteChoices, route);
             handlePropertyChange(currentIndex, "route_of_administration", route.id, { obj: route });
           }
+
+          if (type && !currentPrescription[currentIndex].type) {
+            const mappedType = mapPredictedType(type, medicineTypeOptions);
+            handlePropertyChange(currentIndex, "type", mappedType);
+          }
+
+          if (duration_number && !currentPrescription[currentIndex].durationNumber) {
+            handlePropertyChange(currentIndex, "durationNumber", duration_number);
+          }
+
+          if (duration_unit && !currentPrescription[currentIndex].durationType) {
+            handlePropertyChange(currentIndex, "durationType", duration_unit.toLowerCase());
+            handlePropertyChange(currentIndex, "duration", duration_unit);
+          }
         }
       } catch (error) {
         if (axios.isCancel(error)) {
@@ -318,7 +375,7 @@ function MedicineMetrics({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [medicine?.drug_name, handlePropertyChange, setDosageChoices, setInstructionChoices, setRouteChoices]); 
+  }, [medicine?.drug_name, handlePropertyChange, setDosageChoices, setInstructionChoices, setRouteChoices, medicineTypeOptions]); 
   
 
 
@@ -443,10 +500,6 @@ function MedicineMetrics({
     return () => clearTimeout(debounceTimer);
   }, [routeText]);
 
-  useEffect(()=>{
-    focusNextSelectInRow(index, "dosage", null);
-  }, [])
-  
   const handleRouteSearch = (route) => {
     const { selectedDoctor } = dataValue?.dataState;
     axios
@@ -479,22 +532,6 @@ function MedicineMetrics({
       .catch((err) => console.log(err));
   };
 
-  const focusNextSelectInRow = (rowIndex, nextSelectType, currentStepIndex = null) => {
-    setTimeout(() => {
-      const stepAttr = currentStepIndex !== null ? currentStepIndex : 'base';
-      const selector = `[data-row="${rowIndex}"][data-select="${nextSelectType}"][data-step="${stepAttr}"] .ant-select-selector .ant-select-selection-search input`;
-      
-      const nextInput = document.querySelector(selector);
-      if (nextInput) {
-        nextInput.focus();
-        if (nextSelectType === 'dosage') setDropdownVisibility(prev => ({...prev, dosage: stepAttr}));
-        if (nextSelectType === 'instruction') setDropdownVisibility(prev => ({...prev, instruction: stepAttr}));
-        if (nextSelectType === 'duration') setDropdownVisibility(prev => ({...prev, duration: stepAttr}));
-        if (nextSelectType === 'durationType') setDropdownVisibility(prev => ({...prev, durationType: stepAttr}));
-      }
-    }, 150);
-  };
-
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;
 
   const renderStepSelects = (step, stepIndex) => {
@@ -521,21 +558,8 @@ function MedicineMetrics({
               return dosage.title.toLowerCase().includes(input.toLowerCase());
             }}
             value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
-            open={dropdownVisibility.dosage === stepKey}
             onChange={(e, obj) => {
               handlePropertyChange(index, "frequency", e, obj, stepIndex);
-              setDropdownVisibility((prev) => ({
-                ...prev,
-                dosage: false,
-                instruction: stepKey,
-              }));
-              focusNextSelectInRow(index, "instruction", stepIndex);
-            }}
-            onOpenChange={(open) => {
-              setDropdownVisibility((prev) => ({
-                ...prev,
-                dosage: open ? stepKey : false,
-              }));
             }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
@@ -570,21 +594,8 @@ function MedicineMetrics({
               return instruction.title.toLowerCase().includes(input.toLowerCase());
             }}
             value={step.Intake || undefined}
-            open={dropdownVisibility.instruction === stepKey}
             onChange={(e, obj) => {
               handlePropertyChange(index, "Intake", e, obj, stepIndex);
-              setDropdownVisibility((prev) => ({
-                ...prev,
-                instruction: false,
-                durationType: stepKey,
-              }));
-              focusNextSelectInRow(index, "durationType", stepIndex);
-            }}
-            onOpenChange={(open) => {
-              setDropdownVisibility((prev) => ({
-                ...prev,
-                instruction: open ? stepKey : false,
-              }));
             }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
@@ -599,24 +610,18 @@ function MedicineMetrics({
           </Select>
         </div>
 
-        <div className={`cell cell-durationtype${getRequiredClass(step, step.duration || step.durationType || defaultDuration)}`}>
+        <div className={`cell cell-durationtype${getRequiredClass(step, step.duration || step.durationType)}`}>
           <Select
             key={`duration-type-${index}-${stepKey}`}
             data-row={index}
             data-select="durationType"
             data-step={stepKey}
-            value={step.durationType || defaultDuration || "days"}
+            value={step.durationType || undefined}
+            placeholder="Select"
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            open={dropdownVisibility.durationType === stepKey}
             onChange={(e) => {
               handlePropertyChange(index, "durationType", e, null, stepIndex);
-            }}
-            onOpenChange={(open) => {
-              setDropdownVisibility((prev) => ({
-                ...prev,
-                durationType: open ? stepKey : false,
-              }));
             }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
@@ -644,15 +649,8 @@ function MedicineMetrics({
             value={step.durationNumber || undefined}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            open={dropdownVisibility.duration === stepKey}
             onChange={(e) => {
               handlePropertyChange(index, "durationNumber", e, null, stepIndex);
-            }}
-            onOpenChange={(open) => {
-              setDropdownVisibility((prev) => ({
-                ...prev,
-                duration: open ? stepKey : false,
-              }));
             }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
@@ -799,17 +797,8 @@ function MedicineMetrics({
           value={medicine?.type || undefined}
           variant="borderless"
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-          open={dropdownVisibility.type === 'base'}
           onChange={(e) => {
             handlePropertyChange(index, "type", e);
-            setDropdownVisibility((prev) => ({ ...prev, type: false, dosage: 'base' }));
-            focusNextSelectInRow(index, "dosage", null);
-          }}
-          onOpenChange={(open) => {
-            setDropdownVisibility((prev) => ({
-              ...prev,
-              type: open ? 'base' : false,
-            }));
           }}
           style={{ width: "100%", height: "100%" }}
           placeholder="Type"

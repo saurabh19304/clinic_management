@@ -165,11 +165,17 @@ export interface IntelligentSearchRequest {
 }
 
 export interface IntelligentSearchResponse {
-  success: boolean;
-  data: {
-    results: SearchResult[];
-    suggestions: string[];
-    total_found: number;
-    search_duration_ms: number;
-  };
+  query: string;
+  tab_filter: string | null;
+  results: {
+    chip_id: string;
+    chip_label: string;
+    category_id: string;
+    tab_label: string;
+    relevance: number;
+    ml_score: number | null;
+    is_common: boolean;
+  }[];
+  total: number;
+  ml_source: string;
 }

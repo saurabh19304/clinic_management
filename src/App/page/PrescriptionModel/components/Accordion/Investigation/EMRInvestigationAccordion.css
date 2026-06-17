@@ -663,7 +663,7 @@
 }
 
 .investigation-table-row:last-child {
-  border-bottom: none;
+  border-bottom: 1px solid #E2E8F0;
 }
 
 .investigation-table-row--drag-over {
@@ -788,27 +788,30 @@
 }
 
 .investigation-delete-btn {
-  width: 36px;
-  height: 20px;
-  min-width: 36px;
-  background: #FFF1F2;
-  border-radius: 10px;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
+  width: 36px !important;
+  height: 20px !important;
+  min-width: 36px !important;
+  background: #FFF1F2 !important;
+  border-radius: 10px !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
   cursor: pointer;
   transition: background 0.15s ease;
+  box-shadow: none !important;
 }
 
-.investigation-delete-btn:hover {
-  background: #FFE4E6;
+.investigation-delete-btn:hover,
+.investigation-delete-btn:focus,
+.investigation-delete-btn:active {
+  background: #FFE4E6 !important;
 }
 
 .investigation-delete-btn .anticon,
 .investigation-delete-btn i {
-  color: #E11D48;
+  color: #E11D48 !important;
   font-size: 16px;
 }
 
@@ -867,4 +870,73 @@
 
 .investigation-search--bottom input::placeholder {
   color: #9ca3af;
+}
+
+/* Search Input */
+.investigation-search-input {
+  flex: 1;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-family: "Roboto", sans-serif;
+  font-size: 16px;
+  color: #0f172a;
+}
+
+.investigation-search-input:hover,
+.investigation-search-input:focus {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1);
+}
+
+.investigation-search-input .ant-input-prefix {
+  margin-right: 8px;
+}
+
+.investigation-search-input input::placeholder {
+  color: #9ca3af;
+}
+
+/* Search suggestions dropdown */
+.investigation-search-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.investigation-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.investigation-suggestion-item:hover {
+  background: #f8fbff;
+}
+
+.investigation-suggestion-text {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.investigation-suggestion-badge {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
 }

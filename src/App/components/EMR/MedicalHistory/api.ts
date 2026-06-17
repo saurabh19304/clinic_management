@@ -113,3 +113,50 @@ export const suggestComplaintsFromHistory = async (
     throw error;
   }
 };
+
+/**
+ * Fetch Unified ML Suggestions
+ * Uses the new /apiV1/ml/suggestions/ endpoint to get intelligent suggestions for any clinical tab
+ */
+export const fetchUnifiedMLSuggestions = async (
+  patientId: string | number,
+  tab: string,
+  knownTabs: Record<string, any> = {},
+  vitals: Record<string, any> = {}
+): Promise<any> => {
+  try {
+    const response = await api.post('/ml/suggestions/', {
+      patient_id: patientId,
+      tab: tab,
+      known_tabs: knownTabs,
+      vitals: vitals
+    });
+    return response.data;
+  } catch (error) {
+    console.error(`Error fetching ML suggestions for tab ${tab}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch Common Suggestions
+ * Returns common suggestions for a tab, ML-boosted by patient context
+ */
+export const fetchCommonSuggestions = async (
+  doctorId: string,
+  params: {
+    tab: string;
+    patient_id?: number;
+    patient_context?: any;
+    limit?: number;
+  }
+): Promise<any> => {
+  try {
+    const response = await api.post(`/medical-history/${doctorId}/common-suggestions/`, params);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching common suggestions:', error);
+    throw error;
+  }
+};
+

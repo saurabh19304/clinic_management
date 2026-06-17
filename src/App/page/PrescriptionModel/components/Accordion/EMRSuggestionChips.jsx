@@ -68,11 +68,11 @@ const EMRSuggestionChips = ({
                 type="button"
               >
                 <span>{suggestion.label}</span>
-                {suggestion.sublabel && (
+                {/* {suggestion.sublabel && (
                   <span className="emr-suggestion-sublabel">
                     {suggestion.sublabel}
                   </span>
-                )}
+                )} */}
                 {confPercent && (
                   <span className="emr-suggestion-confidence">
                     {confPercent}

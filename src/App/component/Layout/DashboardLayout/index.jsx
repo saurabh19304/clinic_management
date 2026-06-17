@@ -202,7 +202,7 @@ const DashboardLayout = ({ children, visible }) => {
     paddingRight: isPrescriptionPreview ? 0 : undefined,
     background: isPrescriptionPreview ? colorBgContainer : "#f5f7fe", // Matches the layout's light blue
     borderTopLeftRadius: isPrescriptionPreview ? 0 : "24px", // Perfect structural curve
-    borderTop: "none", // Removed to prevent double-border thickness with Topbar
+    borderTop: isPrescriptionPreview ? "none" : "1px solid #f0f0f0", // Follows the curve
     borderLeft: isPrescriptionPreview ? "none" : "1px solid #f0f0f0", // Matches sidebar border
     height: "100%",
     ...(isPrescriptionPreview

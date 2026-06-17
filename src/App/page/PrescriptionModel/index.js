@@ -118,6 +118,7 @@ import {
 } from "../../components/EMR/Medicines/api";
 import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
+import { fetchInvestigationsIntelligentSearch as fetchInvestigationsIntelligentSearchApi } from "../../components/EMR/Investigation/api";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
   getMostUsedComplaints,
@@ -223,6 +224,42 @@ const capitalizeFirstLetter = (str) => {
 };
 
 const normalizeLower = (value) => String(value ?? '').toLowerCase();
+
+const mapPredictedType = (predictedType, options) => {
+  if (!predictedType || typeof predictedType !== 'string') return predictedType;
+  
+  const clean = predictedType.toLowerCase().trim();
+  const opts = Array.isArray(options) ? options : [];
+  
+  // 1. Check direct match (case-insensitive)
+  const directMatch = opts.find(opt => typeof opt === 'string' && opt.toLowerCase() === clean);
+  if (directMatch) return directMatch;
+  
+  // 2. Common mappings
+  if (clean.includes("tablet") || clean === "tab") return "TAB";
+  if (clean.includes("capsule") || clean === "cap") return "CAP";
+  if (clean.includes("syrup") || clean === "syp" || clean === "syr") return "SYP";
+  if (clean.includes("injection") || clean === "inj") return "INJ";
+  if (clean.includes("drop") || clean === "drops") return "DROP";
+  if (clean.includes("ointment") || clean === "oint") return "OINT";
+  if (clean.includes("cream")) return "CREAM";
+  if (clean.includes("gel")) return "GEL";
+  if (clean.includes("lotion")) return "LOTION";
+  if (clean.includes("powder")) return "POWDER";
+  if (clean.includes("spray")) return "SPRAY";
+  if (clean.includes("solution") || clean === "sol") return "SOL";
+  if (clean.includes("suspension") || clean === "susp") return "SUSP";
+  
+  // 3. Fallback: try finding an option that starts with, is contained in, or contains clean
+  const partialMatch = opts.find(opt => {
+    if (typeof opt !== 'string') return false;
+    const optClean = opt.toLowerCase();
+    return clean.includes(optClean) || optClean.includes(clean);
+  });
+  if (partialMatch) return partialMatch;
+  
+  return predictedType;
+};
 
 const getWeekOfMonth = (date) => {
   const startOfMonth = date.clone().startOf('month');
@@ -4522,14 +4559,27 @@ function PrescriptionModel() {
     try {
       const res = await axios.get(`/apiV1/investigations/${selectedDoctor}/most-used/`);
       const items = res?.data?.most_used || [];
-      const opts = items.map(item => ({
-        value: item.label || item.name,
-        label: item.label || item.name,
-        data: item,
+      if (items.length > 0) {
+        const opts = items.map(item => ({
+          value: item.label || item.name,
+          label: item.label || item.name,
+          data: item,
+        }));
+        setInvestigationOptions(opts);
+        return;
+      }
+    } catch (_) { }
+    // Fallback: use emrSuggestions chips as default dropdown options
+    const mlSuggestions = emrSuggestions?.['investigations'] || [];
+    if (mlSuggestions.length > 0) {
+      const opts = mlSuggestions.map(s => ({
+        value: capitalizeFirstLetter(s.label),
+        label: capitalizeFirstLetter(s.label),
+        data: { id: s.id, parameter: capitalizeFirstLetter(s.label), is_intelligent: true, confidence: s.confidence },
       }));
       setInvestigationOptions(opts);
-    } catch (_) { }
-  }, [selectedDoctor, investigationSearchInput]);
+    }
+  }, [selectedDoctor, investigationSearchInput, emrSuggestions]);
 
   const handleAdviceSearch = useCallback(async (searchText) => {
     if (!searchText || searchText.trim().length < 1) {
@@ -5538,7 +5588,7 @@ function PrescriptionModel() {
     const newDrug = {
       id: selId,
       drug_name: cleanDrugName,
-      type: drugForm,
+      type: mapPredictedType(drugForm, medicineTypeOptions),
       composition_name: selectedDrug?.data?.composition_name,
       number_of_tablets: null,
       frequency: frequencyTitle,
@@ -7416,6 +7466,63 @@ function PrescriptionModel() {
       }
 
       try {
+        const response = await fetchInvestigationsIntelligentSearchApi(selectedDoctor, {
+          query: searchTerm,
+          context: {
+            diagnosis: (diagnosis || []).map(d => d?.label || d?.name || d?.diagnosis || '').filter(Boolean),
+            complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+            patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+            urgency_level: 'routine',
+          },
+          limit: 15,
+        });
+
+        if (response && response.success && response.data && Array.isArray(response.data.results)) {
+          const results = response.data.results;
+          
+          const options = results.map((result) => {
+            const resultLabel = result.label || '';
+            const normalizedResultLabel = resultLabel.toLowerCase().trim();
+            
+            const template = allInvestigationTemplates.find(t => {
+              const paramName = getInvestigationParameterName(t) || '';
+              return paramName.toLowerCase().trim() === normalizedResultLabel;
+            });
+            
+            if (template) {
+              const parameter = getInvestigationParameterName(template);
+              const displayParameter = capitalizeFirstLetter(parameter);
+              return {
+                value: displayParameter,
+                label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
+                data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: result.relevance_score || result.confidence || 0.7 }
+              };
+            } else {
+              const displayParameter = capitalizeFirstLetter(resultLabel);
+              return {
+                value: displayParameter,
+                label: displayParameter,
+                data: {
+                  id: result.id,
+                  parameter: displayParameter,
+                  unit: '',
+                  ref_range: '',
+                  isNewParameter: true,
+                  is_intelligent: true,
+                  confidence: result.relevance_score || result.confidence || 0.7
+                }
+              };
+            }
+          }).filter(Boolean);
+          
+          setInvestigationOptions(options);
+          return;
+        }
+      } catch (err) {
+        console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
+      }
+
+      try {
         const response = await axios.get('/apiV1/investigation-catalog/', {
           params: {
             branch: branchId,
@@ -7459,7 +7566,7 @@ function PrescriptionModel() {
         setInvestigationOptions(options);
       }
     }, 150);
-  }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates]);
+  }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates, selectedDoctor, diagnosis, selectedSymptoms, patient]);
 
   const findExistingTemplate = useCallback((parameterName) => {
     const normalizedParameterName = (parameterName || "").toString().toLowerCase();
@@ -7698,25 +7805,14 @@ function PrescriptionModel() {
 
           {/* Delete */}
           <div className="investigation-cell cell-actions">
-            <Tooltip title="Remove">
-              <Button
-                className="visit-action-btn"
-                onClick={() => removeInvestigation(investigation.id)}
-                aria-label="Remove investigation"
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '8px',
-                  border: '1px solid #BFDBFE',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '0 10px'
-                }}
-              >
-                <DeleteOutlined />
-              </Button>
-            </Tooltip>
+            <Button
+              type="text"
+              danger
+              className="investigation-delete-btn"
+              onClick={() => removeInvestigation(investigation.id)}
+              aria-label="Remove investigation"
+              icon={<DeleteOutlined />}
+            />
           </div>
         </div>
       );
@@ -9316,7 +9412,7 @@ function PrescriptionModel() {
       ) : (
         <div className="position-relative prescrpition-main-container" style={{ height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
           {/* Main Header Card Container */}
-          <div style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box", borderTop: "1px solid #E2E8F0" }}>
+          <div style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box" }}>
             <div className="d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
               <div className="emr-header-patient-info" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
@@ -10250,12 +10346,12 @@ function PrescriptionModel() {
                                   {prescription.map((med, index) => {
                                     const getSanitizedDuration = (rawDuration, rawNum) => {
                                       let num = String(rawNum || '').trim();
-                                      let unit = String(rawDuration || 'Days').trim();
+                                      let unit = rawDuration ? String(rawDuration).trim() : '';
 
                                       const match = unit.match(/^(\d+)\s*(.*)$/);
                                       if (match) {
                                         if (!num) num = match[1];
-                                        unit = (match[2] || 'Days').trim();
+                                        unit = (match[2] || '').trim();
                                       }
 
                                       // Strip any leftover leading numbers to ensure a clean unit type (e.g. Month(s) instead of 4 Month(s))
@@ -10304,7 +10400,7 @@ function PrescriptionModel() {
                                               if (stepIndex !== 0) return null;
 
                                               let content = '-';
-                                              if (col.id === "type") content = med.type || 'Tab';
+                                              if (col.id === "type") content = med.type || '-';
                                               else if (col.id === "drug") content = med.drug_name || '-';
                                               else if (col.id === "route") content = med.route_of_administration || '-';
                                               else if (col.id === "quantity") content = med.quantity || '-';
@@ -10322,6 +10418,7 @@ function PrescriptionModel() {
                                                   style={{
                                                     gridRow: `span ${steps.length}`,
                                                     gridColumn: colIndex,
+                                                    justifyContent: col.id === 'drug' ? 'flex-start' : 'center',
                                                     borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
                                                     borderRight: isLastCol ? 'none' : rightBorder
                                                   }}
@@ -10337,11 +10434,29 @@ function PrescriptionModel() {
                                               let content = '-';
                                               if (col.id === "dosage_frequency") content = step.frequency || '-';
                                               else if (col.id === "instructions") content = step.Intake || '-';
-                                              else if (col.id === "duration_type") content = step.duration || '-';
+                                              else if (col.id === "duration_type") {
+                                                const rawUnit = step.duration || '';
+                                                let displayUnit = '-';
+                                                if (rawUnit) {
+                                                  const lower = rawUnit.toLowerCase();
+                                                  if (lower === 'days') displayUnit = 'Days';
+                                                  else if (lower === 'weeks') displayUnit = 'Weeks';
+                                                  else if (lower === 'months') displayUnit = 'Months';
+                                                  else displayUnit = rawUnit.charAt(0).toUpperCase() + rawUnit.slice(1);
+                                                }
+                                                content = displayUnit;
+                                              }
                                               else if (col.id === "duration") {
                                                 const cleanNum = String(step.durationNumber || '').trim();
-                                                let cleanUnit = String(step.duration || 'Days').trim().replace('(s)', '').replace(/^\d+\s*/, '');
-                                                content = cleanNum ? `${cleanNum} ${cleanUnit}` : '-';
+                                                let cleanUnit = String(step.duration || '').trim().replace('(s)', '').replace(/^\d+\s*/, '');
+                                                if (cleanUnit) {
+                                                  const lower = cleanUnit.toLowerCase();
+                                                  if (lower === 'days') cleanUnit = 'Days';
+                                                  else if (lower === 'weeks') cleanUnit = 'Weeks';
+                                                  else if (lower === 'months') cleanUnit = 'Months';
+                                                  else cleanUnit = cleanUnit.charAt(0).toUpperCase() + cleanUnit.slice(1);
+                                                }
+                                                content = cleanNum ? `${cleanNum} ${cleanUnit}`.trim() : '-';
                                               }
 
                                               const colIndex = colIndexMap[col.id];
@@ -10566,9 +10681,91 @@ function PrescriptionModel() {
                           setInvestigationOptions([]);
                         }
                       }}
-                      searchOptions={investigationOptions}
+                      searchOptions={(() => {
+                        let opts = [...investigationOptions];
+                        const mlOpts = (emrSuggestions['investigations'] || []).map(s => {
+                          const normalizedSuggestionLabel = s.label.toLowerCase().trim();
+                          const template = allInvestigationTemplates.find(t => {
+                            const paramName = getInvestigationParameterName(t) || '';
+                            return paramName.toLowerCase().trim() === normalizedSuggestionLabel;
+                          });
+                          
+                          if (template) {
+                            const parameter = getInvestigationParameterName(template);
+                            const displayParameter = capitalizeFirstLetter(parameter);
+                            return {
+                              value: displayParameter,
+                              label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
+                              data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: s.confidence }
+                            };
+                          } else {
+                            const displayParameter = capitalizeFirstLetter(s.label);
+                            return {
+                              value: displayParameter,
+                              label: displayParameter,
+                              data: {
+                                id: s.id,
+                                parameter: displayParameter,
+                                unit: '',
+                                ref_range: '',
+                                isNewParameter: true,
+                                is_intelligent: true,
+                                confidence: s.confidence
+                              }
+                            };
+                          }
+                        });
+                        const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
+                        mlOpts.forEach(m => {
+                          const mVal = (m.value || '').toLowerCase();
+                          if (!existingVals.has(mVal)) {
+                            if (investigationSearchInput && !mVal.includes(investigationSearchInput.toLowerCase())) {
+                              return;
+                            }
+                            opts.unshift(m);
+                            existingVals.add(mVal);
+                          }
+                        });
+                        return opts.map(opt => ({
+                          ...opt,
+                          isSelected: investigations.some(sd => (sd?.parameter || sd?.name || sd?.label || '').toLowerCase() === (opt.value || '').toLowerCase())
+                        }));
+                      })()}
+                      onSearchFocus={loadInvestigationsOnFocus}
                       onSearchSelect={handleHeaderInvestigationSelect}
-                      onSearchSubmit={() => { }}
+                      onSearchSubmit={(value) => {
+                        const trimmed = (value || '').trim();
+                        if (!trimmed) return;
+                        const exists = investigations.some(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase() === trimmed.toLowerCase());
+                        if (!exists) {
+                          const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
+                          setInvestigations(prev => {
+                            const nonEmptyRows = prev.filter(inv =>
+                              (inv.parameter && inv.parameter.trim() !== '') ||
+                              (inv.result && inv.result.trim() !== '') ||
+                              (inv.unit && inv.unit.trim() !== '') ||
+                              (inv.ref_range && inv.ref_range.trim() !== '')
+                            );
+                            return [
+                              ...nonEmptyRows,
+                              {
+                                id: generateId(),
+                                parameter: capitalizeFirstLetter(trimmed),
+                                result: '',
+                                unit: '',
+                                ref_range: '',
+                                isNewParameter: true,
+                                templateId: null,
+                                backendId: null,
+                                past_result: pastDateFormatted,
+                              }
+                            ];
+                          });
+                          message.success(`Added custom investigation: ${trimmed}`);
+                        }
+                        setInvestigationSearchInput("");
+                        setInvestigationOptions([]);
+                      }}
                       onPastInvestigations={() => {
                         setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
                         axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
@@ -11209,13 +11406,32 @@ function PrescriptionModel() {
                                         <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
                                         <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Vitals Signs</Typography.Text>
                                       </div>
-                                      <Button icon={<CopyOutlined />} onClick={() => { setVitalSign(visit.vitals); message.success('Vitals copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      <Button icon={<CopyOutlined />} onClick={() => {
+                                        setVitalSign(prev => {
+                                          const merged = { ...prev };
+                                          if (visit.vitals) {
+                                            Object.keys(visit.vitals).forEach(key => {
+                                              const val = visit.vitals[key];
+                                              if (val !== null && val !== undefined && val !== '') {
+                                                merged[key] = val;
+                                              }
+                                            });
+                                          }
+                                          return merged;
+                                        });
+                                        message.success('Vitals copied');
+                                      }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                     </div>
-                                    <div className="emr-visit-card-content" style={{ display: 'flex', gap: '20px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                      {visit.vitals.weight && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Weight - <span style={{ fontWeight: 600 }}>{visit.vitals.weight}</span></Typography.Text>}
-                                      {visit.vitals.temperature && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Temperature - <span style={{ fontWeight: 600 }}>{visit.vitals.temperature}</span></Typography.Text>}
-                                      {visit.vitals.pulse && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Pulse - <span style={{ fontWeight: 600 }}>{visit.vitals.pulse}</span></Typography.Text>}
-                                      {visit.vitals.spo2 && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>SpO2 - <span style={{ fontWeight: 600 }}>{visit.vitals.spo2}</span></Typography.Text>}
+                                    <div className="emr-visit-card-content" style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                      {visit.vitals.weight && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Weight - <span style={{ fontWeight: 600 }}>{visit.vitals.weight} {visit.vitals.weight_unit || 'kg'}</span></Typography.Text>}
+                                      {visit.vitals.height && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Height - <span style={{ fontWeight: 600 }}>{visit.vitals.height} {visit.vitals.height_unit || 'cm'}</span></Typography.Text>}
+                                      {visit.vitals.temperature && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Temperature - <span style={{ fontWeight: 600 }}>{visit.vitals.temperature} {visit.vitals.temperature_unit || '°F'}</span></Typography.Text>}
+                                      {visit.vitals.pulse && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Pulse - <span style={{ fontWeight: 600 }}>{visit.vitals.pulse} bpm</span></Typography.Text>}
+                                      {visit.vitals.spo2 && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>SpO2 - <span style={{ fontWeight: 600 }}>{visit.vitals.spo2}%</span></Typography.Text>}
+                                      {visit.vitals.high_bp && visit.vitals.low_bp && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BP - <span style={{ fontWeight: 600 }}>{visit.vitals.low_bp}/{visit.vitals.high_bp} {visit.vitals.bp_unit || 'mmHg'}</span></Typography.Text>}
+                                      {visit.vitals.respiratory_rate && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>RR - <span style={{ fontWeight: 600 }}>{visit.vitals.respiratory_rate} /min</span></Typography.Text>}
+                                      {visit.vitals.blood_group && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Blood Group - <span style={{ fontWeight: 600 }}>{visit.vitals.blood_group}</span></Typography.Text>}
+                                      {visit.vitals.glucose_level && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Glucose - <span style={{ fontWeight: 600 }}>{visit.vitals.glucose_level}</span></Typography.Text>}
                                     </div>
                                   </div>
                                 )}

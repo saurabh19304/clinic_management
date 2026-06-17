@@ -222,7 +222,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                   display: 'flex',
                   justifyContent: 'center',
                   padding: '4px 8px 8px',
-                  borderBottom: '1px solid #f0f0f0',
                   marginBottom: '4px',
                 }}
               >

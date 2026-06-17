@@ -9,6 +9,8 @@ import { MedicineSearch } from './components/MedicineSearch';
 import { DrugInteractionsPanel } from './components/DrugInteractionsPanel';
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
+import { fetchMedicineDetailsML } from './api';
+
 
 const MedicinesSectionContent: React.FC<MedicinesSectionProps> = ({
   appointmentId,
@@ -50,6 +52,40 @@ const MedicinesSectionContent: React.FC<MedicinesSectionProps> = ({
     onDataChange?.(medicinesData);
   }, [selectedMedicines, clinicalNotes, onDataChange]);
 
+  const fetchAndAutofillDetails = useCallback(async (medicineId: string, label: string) => {
+    try {
+      const prevData = previousSectionsData as any;
+      const knownTabs = {
+        diagnosis: prevData?.diagnosis?.final_diagnoses?.map((d: any) => typeof d === 'string' ? d : d.label) || [],
+        complaints: prevData?.complaints?.selected_complaints?.map((c: any) => typeof c === 'string' ? c : c.label) || [],
+        findings: prevData?.findings?.selected_findings?.map((f: any) => typeof f === 'string' ? f : f.label) || [],
+        allergies: prevData?.medicalHistory?.allergies || prevData?.patientContext?.allergies || prevData?.patient_context?.allergies || []
+      };
+
+      const mlDetails = await fetchMedicineDetailsML(label, patientId, knownTabs);
+
+      if (mlDetails && mlDetails.ml_available) {
+        setSelectedMedicines((prev) =>
+          prev.map((m) => {
+            if (m.id === medicineId) {
+              return {
+                ...m,
+                frequency: mlDetails.dosage || m.frequency,
+                instructions: mlDetails.instruction || m.instructions,
+                duration: mlDetails.duration ? `${mlDetails.duration} ${mlDetails.duration_type || 'Days'}` : m.duration,
+                route: mlDetails.route ? mlDetails.route.toLowerCase() : m.route,
+                quantity: mlDetails.duration ? (mlDetails.duration * (mlDetails.dosage?.split('-').map(Number).reduce((a: number, b: number) => a + b, 0) || 1)) : m.quantity
+              };
+            }
+            return m;
+          })
+        );
+      }
+    } catch (error) {
+      console.warn('Failed to fetch ML medicine details:', error);
+    }
+  }, [patientId, previousSectionsData, setSelectedMedicines]);
+
   const handleAddSuggestion = useCallback((suggestion: MedicineSuggestion) => {
     const medicine: SelectedMedicine = {
       id: suggestion.id,
@@ -66,7 +102,8 @@ const MedicinesSectionContent: React.FC<MedicinesSectionProps> = ({
       is_prn: false,
     };
     setSelectedMedicines((prev) => [...prev, medicine]);
-  }, [setSelectedMedicines]);
+    fetchAndAutofillDetails(suggestion.id, suggestion.label);
+  }, [setSelectedMedicines, fetchAndAutofillDetails]);
 
   const handleAddSearchResult = useCallback((medicine: any) => {
     const newMedicine: SelectedMedicine = {
@@ -84,7 +121,8 @@ const MedicinesSectionContent: React.FC<MedicinesSectionProps> = ({
       is_prn: false,
     };
     setSelectedMedicines((prev) => [...prev, newMedicine]);
-  }, [setSelectedMedicines]);
+    fetchAndAutofillDetails(medicine.id, medicine.label);
+  }, [setSelectedMedicines, fetchAndAutofillDetails]);
 
   const handleUpdateMedicine = useCallback((medicine: SelectedMedicine) => {
     setSelectedMedicines((prev) =>

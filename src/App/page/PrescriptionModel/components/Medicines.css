@@ -157,6 +157,25 @@
   opacity: 1;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+}
+
+.emr-med-table::-webkit-scrollbar {
+  height: 4px;
+}
+
+.emr-med-table::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emr-med-table::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 2px;
+}
+
+.emr-med-table::-webkit-scrollbar-thumb:hover {
+  background: #93c5fd;
 }
 
 .med-table {
@@ -602,6 +621,12 @@
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+}
+
+.med-delete-btn:hover,
+.med-delete-btn:focus,
+.med-delete-btn:active {
+  background: #FFE4E6 !important;
 }
 
 .med-delete-btn .anticon {

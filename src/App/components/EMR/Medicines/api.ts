@@ -165,3 +165,26 @@ export const searchMedicines = async (doctorId: string, query: string): Promise<
     throw error;
   }
 };
+
+/**
+ * Fetch ML medicine details
+ * Predicts dosage, route, duration, and instructions for a medicine
+ */
+export const fetchMedicineDetailsML = async (
+  medicineName: string,
+  patientId?: string | number,
+  knownTabs?: Record<string, any>
+): Promise<any> => {
+  try {
+    const response = await api.post('/ml/medicine-details/', {
+      medicine_name: medicineName,
+      patient_id: patientId,
+      known_tabs: knownTabs,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching ML medicine details:', error);
+    throw error;
+  }
+};
+

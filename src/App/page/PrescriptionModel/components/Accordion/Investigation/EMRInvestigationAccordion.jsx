@@ -1,6 +1,6 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, DatePicker, AutoComplete, Tooltip } from "antd";
+import { Button, Input, DatePicker, Tooltip } from "antd";
 import dayjs from "dayjs";
 import {
   HistoryOutlined,
@@ -14,6 +14,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 import "./EMRInvestigationAccordion.css";
 
 const EMRInvestigationAccordion = forwardRef(({
@@ -42,6 +43,18 @@ const EMRInvestigationAccordion = forwardRef(({
   emrSuggestions,
   onSearchFocus,
 }, ref) => {
+  const searchRowRef = useRef(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const headerActions = isOpen ? (
     <>
@@ -252,7 +265,7 @@ const EMRInvestigationAccordion = forwardRef(({
           <EMRSuggestionChips
             suggestions={emrSuggestions}
             onSelect={(suggestion) => {
-              onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label } });
+              onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, parameter: suggestion.label } });
             }}
             selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
             sectionLabel="Suggestions"
@@ -260,23 +273,63 @@ const EMRInvestigationAccordion = forwardRef(({
         )}
 
         {/* ── Search bar at bottom ── */}
-        <div className="investigation-search-row">
-          <AutoComplete
-            className="investigation-search investigation-search--bottom"
+        <div ref={searchRowRef} className="investigation-search-row" style={{ position: 'relative' }}>
+          <Input
+            className="investigation-search-input"
             value={searchValue}
-            options={searchOptions}
-            filterOption={false}
-            defaultOpen={false}
-            onSelect={onSearchSelect}
-            onChange={onSearchChange}
-            onFocus={onSearchFocus}
-            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
-          >
-            <Input
-              prefix={<SearchOutlined className="investigation-search-icon" />}
-              placeholder="Search & add investigation to table..."
-            />
-          </AutoComplete>
+            onChange={(e) => {
+              onSearchChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const trimmed = (searchValue || '').trim();
+                if (trimmed) {
+                  onSearchSubmit?.(trimmed);
+                }
+                setShowSuggestions(false);
+              }
+            }}
+            placeholder="Search & add investigation to table..."
+            prefix={<SearchOutlined className="investigation-search-icon" />}
+          />
+          {/* Search suggestions dropdown */}
+          {showSuggestions && searchOptions?.length > 0 && (
+            <div className="investigation-search-suggestions">
+              {searchOptions.map((option, index) => {
+                const confidence = option.data?.confidence;
+                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
+                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
+                  : null;
+                return (
+                  <div
+                    key={index}
+                    className="investigation-suggestion-item"
+                    onClick={() => {
+                      onSearchSelect?.(option.value, option);
+                      setShowSuggestions(false);
+                    }}
+                  >
+                    <span className="investigation-suggestion-text">
+                      <HighlightedText text={option.label || option.value} highlight={searchValue} />
+                    </span>
+                    {confPercent && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                        {confPercent}
+                      </span>
+                    )}
+                    {option.isSelected && (
+                      <span className="investigation-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
       </div>

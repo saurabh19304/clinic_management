@@ -5,9 +5,20 @@ import { SearchOutlined } from '@ant-design/icons';
 import { MedicalHistorySectionProps } from './types';
 import { CategoryModal } from './components/CategoryModal';
 import medicalHistoryService from '../../../services/medicalHistoryService';
-import { fetchMedicalHistoryOnSectionOpen } from './api';
+import { fetchMedicalHistoryOnSectionOpen, fetchUnifiedMLSuggestions, fetchCommonSuggestions, searchMedicalHistory } from './api';
 import './MedicalHistorySectionJSX.css';
 import { useDebouncedValue } from '../shared/useDebounce';
+
+// Maps frontend category ID to backend expected tab name
+const mapFrontendToBackendTab = (catId: string): string => {
+  const map: Record<string, string> = {
+    allergies: 'allergic_information',
+    procedures: 'procedure',
+    other_history: 'other_medical_history',
+  };
+  return map[catId] || catId;
+};
+
 
 // ── Maps backend category IDs → AddNewQuestionModal keys ─────────────────────
 const MODAL_KEY_MAP: Record<string, string> = {
@@ -82,6 +93,10 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
   const [mostUsedItems, setMostUsedItems]         = useState<any[]>([]);
   const [isLoadingMostUsed, setIsLoadingMostUsed] = useState(false);
 
+  // ML suggestions loaded from API
+  const [mlSuggestions, setMlSuggestions]                 = useState<any[]>([]);
+  const [isLoadingMlSuggestions, setIsLoadingMlSuggestions] = useState(false);
+
   // Modal category options (from ML API or catalog API fallback)
   const [modalCategories, setModalCategories]     = useState<any[]>([]);
 
@@ -101,12 +116,13 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
   const searchRowRef   = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebouncedValue(searchValue, 300);
 
-  // ── Load most-used + modal catalog options when section opens ────────────
+  // ── Load most-used + ML suggestions + modal catalog options when section opens ────────────
   useEffect(() => {
     if (!isOpen || !doctorIdStr) return;
 
     const load = async () => {
       setIsLoadingMostUsed(true);
+      setIsLoadingMlSuggestions(true);
 
       // 1. Most-used chips (always from real API)
       try {
@@ -120,7 +136,68 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
         setIsLoadingMostUsed(false);
       }
 
-      // 2. Category chip options for modals
+      // 2. Smart Suggestions (ML/Common Suggestions from backend)
+      try {
+        const [medProblemsRes, lifestyleRes, allergiesRes] = await Promise.allSettled([
+          fetchCommonSuggestions(doctorIdStr, {
+            tab: 'medical_problems',
+            patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+            limit: 6
+          }),
+          fetchCommonSuggestions(doctorIdStr, {
+            tab: 'lifestyle',
+            patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+            limit: 4
+          }),
+          fetchCommonSuggestions(doctorIdStr, {
+            tab: 'allergic_information',
+            patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+            limit: 4
+          })
+        ]);
+
+        const merged: any[] = [];
+        if (medProblemsRes.status === 'fulfilled' && medProblemsRes.value?.suggestions) {
+          medProblemsRes.value.suggestions.forEach((s: any) => {
+            merged.push({
+              label: s.chip_label || s.label,
+              id: s.chip_id || s.id,
+              category_id: 'medical_problems',
+              confidence: s.confidence || 0,
+            });
+          });
+        }
+        if (lifestyleRes.status === 'fulfilled' && lifestyleRes.value?.suggestions) {
+          lifestyleRes.value.suggestions.forEach((s: any) => {
+            merged.push({
+              label: s.chip_label || s.label,
+              id: s.chip_id || s.id,
+              category_id: 'lifestyle',
+              confidence: s.confidence || 0,
+            });
+          });
+        }
+        if (allergiesRes.status === 'fulfilled' && allergiesRes.value?.suggestions) {
+          allergiesRes.value.suggestions.forEach((s: any) => {
+            merged.push({
+              label: s.chip_label || s.label,
+              id: s.chip_id || s.id,
+              category_id: 'allergies',
+              confidence: s.confidence || 0,
+            });
+          });
+        }
+
+        merged.sort((a, b) => b.confidence - a.confidence);
+        setMlSuggestions(merged);
+      } catch (err) {
+        console.warn('Could not load smart suggestions:', err);
+        setMlSuggestions([]);
+      } finally {
+        setIsLoadingMlSuggestions(false);
+      }
+
+      // 3. Category chip options for modals
       //    Try ML on-section-open API first (returns catalog_data with ML-ranked chips)
       //    Fallback → catalog API
       try {
@@ -158,6 +235,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     load();
   }, [isOpen, doctorIdStr, patientIdStr, appointmentIdStr]);
 
+
   // ── Close suggestions on outside click ────────────────────────────────────
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -175,13 +253,27 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQuery, doctorIdStr]);
 
-  // ── Search API  POST /apiV1/medical-history/search/ ───────────────────────
+  // ── Search API  POST /apiV1/medical-history/{doctorId}/intelligent-search/ ──
   const runSearch = useCallback(async (query: string) => {
     try {
       setIsSearching(true);
-      const res = await medicalHistoryService.searchItems(doctorIdStr, query);
+      const res: any = await searchMedicalHistory(doctorIdStr, {
+        query,
+        patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+      } as any);
+
       const flat: any[] = [];
-      if (res?.data?.results_by_category) {
+      if (res && Array.isArray(res.results)) {
+        res.results.forEach((item: any) => {
+          flat.push({
+            ...item,
+            label: item.chip_label || item.label || item.name || item.id,
+            id: item.chip_id || item.id || item.name,
+            category_id: item.category_id || null,
+            category_display: item.tab_label || item.category_display || '',
+          });
+        });
+      } else if (res?.data?.results_by_category) {
         Object.entries(res.data.results_by_category).forEach(([cat, data]: [string, any]) => {
           const rows = Array.isArray(data) ? data : (data?.results || []);
           rows.forEach((item: any) => flat.push({
@@ -199,7 +291,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     } finally {
       setIsSearching(false);
     }
-  }, [doctorIdStr]);
+  }, [doctorIdStr, patientIdStr]);
 
   // ── Add item from search  POST /apiV1/medical-history/items/ ─────────────
   const handleSuggestionClick = useCallback(async (suggestion: any) => {
@@ -207,8 +299,10 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
     setShowSuggestions(false);
     setActiveIndex(-1);
     try {
-      await medicalHistoryService.createItem(doctorIdStr, { name: suggestion.label, category_id: suggestion.category_id || null });
-      onSelectChip?.(suggestion);
+      const name = suggestion.label || suggestion.chip_label || (typeof suggestion === 'string' ? suggestion : 'Unknown');
+      const catId = suggestion.category_id || suggestion.category || null;
+      await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId });
+      onSelectChip?.({ ...suggestion, label: name, category_id: catId });
       onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
     } catch (err) {
       console.error('Failed to add item:', err);
@@ -360,6 +454,55 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
           </div>
         )}
 
+        {/* ── Smart Suggestions (ML/Common Suggestions) ────────────────────── */}
+        {isLoadingMlSuggestions ? (
+          <div className="medical-history-section-header">
+            <Spin size="small" style={{ marginRight: 8 }} />
+            <span>Loading suggestions...</span>
+          </div>
+        ) : mlSuggestions.length > 0 && (
+          <div className="medical-history-most-used-section">
+            <div className="medical-history-section-header">
+              <span>Suggestions</span>
+            </div>
+            <div className="medical-history-chip-list">
+              {mlSuggestions.map((item: any, idx: number) => {
+                const label = item.label || 'Unknown';
+                const pct = item.confidence ? `${(item.confidence * 100).toFixed(0)}%` : '';
+                return (
+                  <span
+                    key={`ml-sug-${label}-${idx}`}
+                    className="medical-history-chip ml-suggestion-chip"
+                    onClick={() => handleSuggestionClick(item)}
+                    style={{
+                      border: '1px solid #d3e3fd',
+                      backgroundColor: '#f8fafd',
+                      color: '#0b57d0',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <span>{label}</span>
+                    {pct && (
+                      <span style={{
+                        fontSize: '10px',
+                        color: '#0b57d0',
+                        opacity: 0.8,
+                        fontWeight: 500
+                      }}>
+                        ({pct})
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+
         {/* ── Selected chips (user-selected items) ───────────────────────── */}
         {selectedItems.length > 0 && (
           <div className="medical-history-most-used-section">
@@ -427,33 +570,52 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
               className="medical-history-category-chip"
               onClick={async () => {
                 const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
-                const existingCat = modalCategories.find(c => c.key === modalKey);
                 
-                // If ML didn't return any chips for this category, fetch default chips as fallback
-                if (!existingCat || !existingCat.options || existingCat.options.length === 0) {
+                // 1. Try Common/ML Suggestions API
+                let mlOptions: string[] | null = null;
+                try {
+                  const backendTab = mapFrontendToBackendTab(cat.id);
+                  const res = await fetchCommonSuggestions(doctorIdStr, {
+                    tab: backendTab,
+                    patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+                    limit: 20
+                  });
+                  if (res?.suggestions?.length > 0) {
+                    mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label);
+                  }
+                } catch (err) {
+                  console.warn('Common suggestions failed, falling back to static catalog', err);
+                }
+
+                // 2. Fallback to static catalog if ML is unavailable or returned no suggestions
+                let finalOptions = mlOptions;
+                if (!finalOptions || finalOptions.length === 0) {
                   try {
                     const res = await medicalHistoryService.getChipsForCategory(doctorIdStr, cat.id, { limit: 20 });
                     if (res?.chips?.length) {
-                      const newOptions = res.chips.map((c: any) => c.label);
-                      setModalCategories(prev => {
-                        const next = [...prev];
-                        const idx = next.findIndex(c => c.key === modalKey);
-                        if (idx >= 0) {
-                          next[idx] = { ...next[idx], options: newOptions };
-                        } else {
-                          next.push({
-                            key: modalKey,
-                            label: cat.label,
-                            type: 'chip_selection',
-                            options: newOptions
-                          });
-                        }
-                        return next;
-                      });
+                      finalOptions = res.chips.map((c: any) => c.label);
                     }
                   } catch (err) {
                     console.warn('Failed to fetch fallback chips', err);
                   }
+                }
+
+                if (finalOptions && finalOptions.length > 0) {
+                  setModalCategories(prev => {
+                    const next = [...prev];
+                    const idx = next.findIndex(c => c.key === modalKey);
+                    if (idx >= 0) {
+                      next[idx] = { ...next[idx], options: finalOptions };
+                    } else {
+                      next.push({
+                        key: modalKey,
+                        label: cat.label,
+                        type: 'chip_selection',
+                        options: finalOptions
+                      });
+                    }
+                    return next;
+                  });
                 }
 
                 setModalCategory(cat);
@@ -478,38 +640,86 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
         categories={modalCategories}
         onSave={handleModalSave}
         onClose={() => setModalCategory(null)}
-        onSearch={async (query: string) => {
-          const res = await medicalHistoryService.searchItems(doctorIdStr, query);
-          return res?.data || {};
+        onSearch={async (query: string, modalKey?: string) => {
+          const actualCatId = modalKey
+            ? (Object.keys(MODAL_KEY_MAP).find(k => MODAL_KEY_MAP[k] === modalKey) || modalKey)
+            : undefined;
+          const backendTab = actualCatId ? mapFrontendToBackendTab(actualCatId) : undefined;
+          
+          try {
+            const res: any = await searchMedicalHistory(doctorIdStr, {
+              query,
+              tab: backendTab,
+              patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+            } as any);
+            if (res && Array.isArray(res.results)) {
+              return res.results.map((item: any) => item.chip_label || item.label).filter(Boolean);
+            }
+            return [];
+          } catch (err) {
+            console.error('Intelligent search failed in modal, falling back to standard search', err);
+            const fallbackRes = await medicalHistoryService.searchItems(doctorIdStr, query);
+            const flat: string[] = [];
+            if (fallbackRes?.data?.results_by_category) {
+              Object.values(fallbackRes.data.results_by_category).forEach((catData: any) => {
+                const rows = Array.isArray(catData) ? catData : (catData?.results || []);
+                rows.forEach((item: any) => {
+                  const lbl = item.name || item.label || item.text;
+                  if (lbl) flat.push(lbl);
+                });
+              });
+            }
+            return flat;
+          }
         }}
         onCategorySelect={async (modalKey: string) => {
           const actualCatId = Object.keys(MODAL_KEY_MAP).find(k => MODAL_KEY_MAP[k] === modalKey) || modalKey;
-          const existingCat = modalCategories.find(c => c.key === modalKey);
           
-          if (!existingCat || !existingCat.options || existingCat.options.length === 0) {
+          // 1. Try Common Suggestions API
+          let mlOptions: string[] | null = null;
+          try {
+            const backendTab = mapFrontendToBackendTab(actualCatId);
+            const res = await fetchCommonSuggestions(doctorIdStr, {
+              tab: backendTab,
+              patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+              limit: 20
+            });
+            if (res?.suggestions?.length > 0) {
+              mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label);
+            }
+          } catch (err) {
+            console.warn('Common suggestions failed for sidebar selection, falling back to static catalog', err);
+          }
+
+          // 2. Fallback to static catalog if ML is unavailable or returned no suggestions
+          let finalOptions = mlOptions;
+          if (!finalOptions || finalOptions.length === 0) {
             try {
               const res = await medicalHistoryService.getChipsForCategory(doctorIdStr, actualCatId, { limit: 20 });
               if (res?.chips?.length) {
-                const newOptions = res.chips.map((c: any) => c.label);
-                setModalCategories(prev => {
-                  const next = [...prev];
-                  const idx = next.findIndex(c => c.key === modalKey);
-                  if (idx >= 0) {
-                    next[idx] = { ...next[idx], options: newOptions };
-                  } else {
-                    next.push({
-                      key: modalKey,
-                      label: CATEGORIES.find(c => c.id === actualCatId || MODAL_KEY_MAP[c.id] === modalKey)?.label || actualCatId,
-                      type: 'chip_selection',
-                      options: newOptions
-                    });
-                  }
-                  return next;
-                });
+                finalOptions = res.chips.map((c: any) => c.label);
               }
             } catch (err) {
               console.warn('Failed to fetch fallback chips for sidebar selection', err);
             }
+          }
+
+          if (finalOptions && finalOptions.length > 0) {
+            setModalCategories(prev => {
+              const next = [...prev];
+              const idx = next.findIndex(c => c.key === modalKey);
+              if (idx >= 0) {
+                next[idx] = { ...next[idx], options: finalOptions };
+              } else {
+                next.push({
+                  key: modalKey,
+                  label: CATEGORIES.find(c => c.id === actualCatId || MODAL_KEY_MAP[c.id] === modalKey)?.label || actualCatId,
+                  type: 'chip_selection',
+                  options: finalOptions
+                });
+              }
+              return next;
+            });
           }
         }}
       />
