@@ -7,7 +7,8 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
-import { SettingOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { Icon } from "@iconify/react";
 import { useData } from "../../../../../context/data-context";
 const { Sider } = Layout;
 
@@ -278,7 +279,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                     onMouseEnter={(e) => e.target.style.color = "#1890ff"}
                     onMouseLeave={(e) => e.target.style.color = "#666666"}
                   >
-                    <SettingOutlined className="th-16" />
+                    <Icon className="th-sidebar-icon" icon="ph:gear" width={20} height={20} />
                     {!collapsed && <span className="px-2">Settings</span>}
                   </div>
                 </div>

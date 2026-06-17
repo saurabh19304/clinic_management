@@ -1,54 +1,42 @@
 
 /** @format */
 
-import {
-  DashboardOutlined,
-  UsergroupAddOutlined,
-  InteractionOutlined,
-  SettingOutlined,
-  HistoryOutlined,
-  UserOutlined,
-  BankOutlined,
-  FileOutlined,
-  LeftOutlined,
-  WalletFilled,
-  FormOutlined,
-  MessageOutlined,
-  TeamOutlined,
-} from "@ant-design/icons";
-import { Hospital, LucideTablet, Tablet } from "lucide-react";
-import { FaUsersGear } from "react-icons/fa6";
+import { Icon } from "@iconify/react";
+
+const SidebarIcon = ({ icon }) => (
+  <Icon className="th-sidebar-icon" icon={icon} width={20} height={20} />
+);
 
 export const menu = [
   {
-    icon: <DashboardOutlined />,
+    icon: <SidebarIcon icon="ph:squares-four" />,
     label: "Dashboard",
     route: "/",
     key: 1,
     roles: [4, 7, 8],
   },
   {
-    icon: <UsergroupAddOutlined />,
+    icon: <SidebarIcon icon="ph:buildings" />,
     label: "Office",
     route: "/manage-office",
     key: 2,
     roles: [4, 7, 8],
   },
   {
-    icon: <InteractionOutlined />,
+    icon: <SidebarIcon icon="ph:users-three" />,
     label: "Reception",
     roles: [4, 6, 7, 8],
     key: 3,
     children: [
       {
-        icon: <InteractionOutlined />,
+        icon: <SidebarIcon icon="ph:users-three" />,
         label: "Equeue",
         route: "/pause-equeue",
         key: 3.1,
         roles: [4, 6, 7, 8],
       },
       {
-        icon: <InteractionOutlined />,
+        icon: <SidebarIcon icon="ph:sliders-horizontal" />,
         label: "Manage Equeue",
         route: "/equeue",
         key: 3.2,
@@ -57,20 +45,20 @@ export const menu = [
     ],
   },
   {
-    icon: <UserOutlined />,
+    icon: <SidebarIcon icon="ph:prescription" />,
     label: "OPD",
     roles: [4, 6, 7, 8],
     key: 4,
     children: [
       {
-        icon: <UserOutlined />,
+        icon: <SidebarIcon icon="ph:prescription" />,
         label: "Patient Profile",
         route: "/patient-profile",
         roles: [4, 7, 8],
         key: 4.1,
       },
       {
-        icon: <HistoryOutlined />,
+        icon: <SidebarIcon icon="ph:clock" />,
         label: "OPD Register",
         route: "/opd-register",
         roles: [4, 6, 7, 8],
@@ -79,41 +67,41 @@ export const menu = [
     ],
   },
   {
-    icon: <DashboardOutlined />,
+    icon: <SidebarIcon icon="ph:squares-four" />,
     label: "Admin Dashboard",
     route: "/admin-dashboard",
     roles: [1],
     key: 5,
   },
   {
-    icon: <DashboardOutlined />,
+    icon: <SidebarIcon icon="ph:pill" />,
     label: "Drug List",
     route: "/drug-list",
     roles: [1],
     key: 6,
   },
   {
-    icon: <DashboardOutlined />,
+    icon: <SidebarIcon icon="ph:file-plus" />,
     label: "Requested Drug",
     route: "/requested-drug",
     roles: [1],
     key: 8,
   },
   {
-    icon: <i className="fas fa-rupee-sign"></i>,
+    icon: <SidebarIcon icon="ph:currency-inr" />,
     label: "Payments ",
     roles: [4, 6, 7, 8],
     key: 9,
     children: [
       {
-        icon: <i className="fas fa-rupee-sign"></i>,
+        icon: <SidebarIcon icon="ph:currency-inr" />,
         label: "Transactions",
         route: "/billing",
         roles: [4, 6, 7, 8],
         key: 9.1,
       },
       {
-        icon: <FormOutlined />,
+        icon: <SidebarIcon icon="ph:receipt" />,
         label: "Settlements",
         route: "/settlements",
         roles: [4, 7, 8],
@@ -122,42 +110,42 @@ export const menu = [
     ],
   },
   {
-    icon: <i className="fas fa-user-injured"></i>,
+    icon: <SidebarIcon icon="ph:users" />,
     label: "Patient List ",
     roles: [4, 6, 7, 8],
     key: 10,
     route: "/patient-list",
   },
   {
-    icon: <FileOutlined />,
+    icon: <SidebarIcon icon="ph:file-text" />,
     label: "Consent Management",
     route: "/abha/consent-management",
     roles: [4, 6, 7, 8],
     key: 10.5,
   },
   {
-    icon: <WalletFilled />,
+    icon: <SidebarIcon icon="ph:wallet" />,
     label: "Wallet ",
     roles: [4, 7],
     key: 11,
     route: "/wallet",
   },
   {
-    icon: <i className="fas fa-bullhorn"></i>,
+    icon: <SidebarIcon icon="ph:megaphone" />,
     label: "Campaign Management",
     roles: [4, 7],
     key: 12,
     route: "/campaign",
   },
   {
-    icon: <MessageOutlined/>,
+    icon: <SidebarIcon icon="ph:chat-circle-dots" />,
     label: "Feedback Manager",
     roles: [4, 7],
     key: 13,
     route: "/Feedback",
   },
   {
-    icon: <SettingOutlined />,
+    icon: <SidebarIcon icon="ph:gear" />,
     label: "Settings",
     route: "/config/doctor-profile",
     roles: [4, 7, 8],
@@ -168,34 +156,34 @@ export const menu = [
 
 export const settingsMenu = [
   {
-    icon: <LeftOutlined />,
+    icon: <SidebarIcon icon="ph:arrow-left" />,
     label: "Go to Dashboard",
     route: "/",
     roles: [4, 6, 7, 8],
     key: 1,
   },
   {
-    icon: <BankOutlined />,
+    icon: <SidebarIcon icon="ph:buildings" />,
     label: "Office",
     roles: [4, 6, 7, 8],
     key: 11,
     children: [
       {
-        icon: <BankOutlined />,
+        icon: <SidebarIcon icon="ph:buildings" />,
         label: "Office Profile",
         route: "/config/office-profile",
         roles: [4, 7, 8],
         key: 11.1,
       },
       {
-        icon: <BankOutlined />,
+        icon: <SidebarIcon icon="ph:building-office" />,
         label: "Office Details",
         route: "/config/office-details",
         roles: [4, 7, 8],
         key: 11.2,
       },
       {
-        icon: <BankOutlined />,
+        icon: <SidebarIcon icon="ph:identification-card" />,
         label: "Basic Details",
         route: "/config/basic-details",
         roles: [4, 6, 7, 8],
@@ -204,49 +192,49 @@ export const settingsMenu = [
     ],
   },
   {
-    icon: <UserOutlined />,
+    icon: <SidebarIcon icon="ph:user-circle" />,
     label: "Doctor Profile",
     route: "/config/doctor-profile",
     roles: [4, 6, 7],
     key: 12,
   },
   {
-    icon: <i className="fas fa-prescription"></i>,
+    icon: <SidebarIcon icon="ph:prescription" />,
     label: "RX Settings",
     route: "/config/prescription",
     roles: [4, 7],
     key: 13,
   },
   {
-    icon: <i className="fas fa-pills"></i>,
+    icon: <SidebarIcon icon="ph:pill" />,
     label: "Medicine Settings",
     route: "/config/medicine",
     roles: [4, 7],
     key: 14,
   },
   {
-    icon: <FaUsersGear />,
+    icon: <SidebarIcon icon="ph:sliders-horizontal" />,
     label: "Queue Settings",
     route: "/config/equeue",
     roles: [4, 7],
     key: 15,
   },
   {
-    icon: <Hospital size={16} />,
+    icon: <SidebarIcon icon="ph:hospital" />,
     label: "OPD Settings",
     route: "/config/opd-settings",
     roles: [4, 7],
     key: 16,
   },
   {
-    icon: <Tablet size={16} />,
+    icon: <SidebarIcon icon="ph:device-tablet" />,
     label: "EMR Settings",
     route: "/config/emr",
     roles: [4, 7],
     key: 17,
   },
   {
-    icon: <TeamOutlined />,
+    icon: <SidebarIcon icon="ph:users-four" />,
     label: "Invite User",
     route: "/config/office-invites",
     roles: [4, 7, 8],
