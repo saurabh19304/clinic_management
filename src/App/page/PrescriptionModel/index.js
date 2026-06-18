@@ -12726,13 +12726,13 @@ function PrescriptionModel() {
                     onDragEnd={() => setVitalDragOver(null)}
                   >
                     <div className="vital-config-modal__param-cell">
-                      <svg className="vital-config-modal__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="2" cy="2" r="1.5" fill="#94a3b8" />
-                        <circle cx="6" cy="2" r="1.5" fill="#94a3b8" />
-                        <circle cx="2" cy="7" r="1.5" fill="#94a3b8" />
-                        <circle cx="6" cy="7" r="1.5" fill="#94a3b8" />
-                        <circle cx="2" cy="12" r="1.5" fill="#94a3b8" />
-                        <circle cx="6" cy="12" r="1.5" fill="#94a3b8" />
+                      <svg className="vital-config-modal__drag" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
+                        <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
+                        <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
+                        <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
+                        <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
+                        <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
                       </svg>
                       <span>{row.label}</span>
                     </div>
@@ -12793,13 +12793,13 @@ function PrescriptionModel() {
               {calculatorConfigs.map((calc) => (
                 <div key={calc.id} className="vital-config-modal__row vital-config-modal__row--calc">
                   <div className="vital-config-modal__param-cell">
-                    <svg className="vital-config-modal__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <circle cx="2" cy="2" r="1.5" fill="#94a3b8" />
-                      <circle cx="6" cy="2" r="1.5" fill="#94a3b8" />
-                      <circle cx="2" cy="7" r="1.5" fill="#94a3b8" />
-                      <circle cx="6" cy="7" r="1.5" fill="#94a3b8" />
-                      <circle cx="2" cy="12" r="1.5" fill="#94a3b8" />
-                      <circle cx="6" cy="12" r="1.5" fill="#94a3b8" />
+                    <svg className="vital-config-modal__drag" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
+                      <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
+                      <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
+                      <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
+                      <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
+                      <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
                     </svg>
                     <span>{calc.label}</span>
                   </div>
@@ -12833,7 +12833,7 @@ function PrescriptionModel() {
               Cancel
             </Button>
             <Button type="primary" className="vital-config-modal__save-btn" onClick={saveVitalSettingsDraft}>
-              Save Configuration
+              Save
             </Button>
           </div>
         </div>
