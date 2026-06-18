@@ -4111,26 +4111,28 @@
 }
 
 .vital-config-modal__close-btn.ant-btn {
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  border: 0;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid #BFDBFE;
   background: #eff6ff;
   color: #1e40af;
   font-size: 14px;
   line-height: 1;
   box-shadow: none;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 10px;
 }
 
 .vital-config-modal__close-btn.ant-btn:hover,
 .vital-config-modal__close-btn.ant-btn:focus {
   background: #dbeafe !important;
   color: #1e40af !important;
+  border-color: #BFDBFE !important;
 }
 
 .vital-config-modal__tabs {
@@ -4145,12 +4147,16 @@
   border: 1.5px solid #bfdbfe;
   border-radius: 10px;
   background: #ffffff;
-  color: #64748b;
-  font-size: 15px;
+  color: #0F172A;
+  font-family: "Roboto", sans-serif;
   font-weight: 600;
-  line-height: 1;
+  font-size: 14px;
+  line-height: 100%;
+  letter-spacing: -0.02em;
+  text-align: center;
   cursor: pointer;
   transition: all 0.15s ease;
+  padding: 0 10px;
 }
 
 .vital-config-modal__tab.active {
@@ -4166,9 +4172,12 @@
   padding: 8px 20px;
   border-bottom: 1px solid #e2e8f0;
   margin-top: 8px;
-  color: #1e293b;
-  font-size: 13px;
-  font-weight: 600;
+  color: #0F172A;
+  font-family: "Roboto", sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 100%;
+  letter-spacing: -0.02em;
 }
 
 .vital-config-modal__table-head span:nth-child(1) {
