@@ -1318,6 +1318,12 @@ function PrescriptionPreview({
                 <span style={{ fontWeight: 600, color: '#111827' }}>{Array.isArray(advice) ? advice.join(", ") : advice}</span>
               </div>
             )}
+            {instruction?.length > 0 && (
+              <div style={{ display: 'flex', gap: 15 }}>
+                <span style={{ color: '#6B7280', width: '80px' }}>INSTRUCTIONS</span>
+                <span style={{ fontWeight: 600, color: '#111827' }}>{Array.isArray(instruction) ? instruction.join(", ") : instruction}</span>
+              </div>
+            )}
           </div>
           
           <div style={{ display: 'flex', gap: 15, alignItems: 'center' }}>

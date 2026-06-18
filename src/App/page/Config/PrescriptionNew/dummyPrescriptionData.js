@@ -45,7 +45,7 @@ export const dummyData = {
       observation_str: [],
       summary: "Food Poisoning",
       advice: "Drink water, light food",
-      instruction: "",
+      instruction: "Take rest, Avoid cold water",
     },
   },
   vital_sign: {
@@ -127,7 +127,7 @@ export const dummyData = {
   image: "https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png",
   revisit: "Sunday, 12 May 2026",
   tests: ["Complete Blood Count (CBC)"],
-  instruction: [],
+  instruction: ["Take rest", "Avoid cold water"],
   advice: ["Drink water", "light food"],
   symptoms: ["Fever", "Dry Cough", "Runny nose"],
   observation: [],

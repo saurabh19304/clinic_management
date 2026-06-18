@@ -6211,7 +6211,6 @@
 #diagnosis.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #summary.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #observations-sub.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
-#instructions.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #diagnostic-tests.clinic-notes-accordion.is-open .clinic-notes-accordion-header {
   min-height: 34px;
   padding: 0;
@@ -6222,7 +6221,8 @@
 #medicine-list.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #diagnosis.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
 #followup-date.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
-#advice.clinic-notes-accordion.is-open .clinic-notes-accordion-header {
+#advice.clinic-notes-accordion.is-open .clinic-notes-accordion-header,
+#instructions.clinic-notes-accordion.is-open .clinic-notes-accordion-header {
   min-height: 34px;
   padding: 10px 0;
   gap: 10px;

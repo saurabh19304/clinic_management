@@ -26,3 +26,5 @@ export { default as EMRInvestigationAccordion } from "./Investigation/EMRInvesti
 export { default as EMRVitalSignsAccordion } from "./VitalSigns/EMRVitalSignsAccordion";
 
 export { default as EMRCreateGroupModal } from "./Complaints/Modal/EMRCreateGroupModal";
+export { default as EMRInstructionsAccordion } from "./Instructions/EMRInstructionsAccordion";
+

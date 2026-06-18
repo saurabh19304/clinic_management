@@ -205,6 +205,7 @@ import {
   EMRAccordionSearchRow,
   EMRDiagnosticTestsAccordion,
   EMRAdviceAccordion,
+  EMRInstructionsAccordion,
   EMRComplaintsAccordion,
   EMRFindingsAccordion,
   EMRDiagnosisAccordion,
@@ -928,7 +929,7 @@ function PrescriptionModel() {
           vitals: prescription.vitals || {},
           investigations: Array.isArray(prescription.investigations) ? prescription.investigations : [],
           advice: Array.isArray(prescription.advice) ? prescription.advice : [],
-          instructions: prescription.notes || '',
+          instructions: Array.isArray(prescription.instruction) ? prescription.instruction : (Array.isArray(prescription.instructions) ? prescription.instructions : []),
           tests_for_next_visit: Array.isArray(prescription.tests_for_next_visit) ? prescription.tests_for_next_visit : [],
           medicines: Array.isArray(prescription.medicines) ? prescription.medicines : [],
           notes: prescription.notes || '',
@@ -1163,6 +1164,7 @@ function PrescriptionModel() {
 
   const followUpDateRef = useRef(null);
   const adviceRef = useRef(null);
+  const instructionsRef = useRef(null);
 
   const diagnosticTestsRef = useRef(null);
   const smartSuggestDebounceRef = useRef(null);
@@ -1277,6 +1279,7 @@ function PrescriptionModel() {
       'medicine-notes': medicineNotesRef,
       'followup-date': followUpDateRef,
       'advice': adviceRef,
+      'instructions': instructionsRef,
       'diagnostic-tests': diagnosticTestsRef
     }[subsectionId || sectionId];
 
@@ -1350,6 +1353,7 @@ function PrescriptionModel() {
         diagnosis: { show: true },
         medicines: { show: true },
         advice: { show: true },
+        instructions: { show: true },
         diagnostics: { show: true },
         next_follow_up: { show: true }
       };
@@ -2364,6 +2368,7 @@ function PrescriptionModel() {
       medicineNotesRef.current,
       followUpDateRef.current,
       adviceRef.current,
+      instructionsRef.current,
       diagnosticTestsRef.current
     ];
 
@@ -2952,6 +2957,7 @@ function PrescriptionModel() {
     Investigation: useRef(null),
     Medicines: useRef(null),
     Advice: useRef(null),
+    Instructions: useRef(null),
     "Diagnostic Tests": useRef(null),
   };
   const [templateLoading, setTemplateLoading] = useState(false);
@@ -5229,11 +5235,13 @@ function PrescriptionModel() {
           { id: 'followup-date', ref: followUpDateRef, setting: 'next_follow_up' },
           { id: 'medicine-list', ref: medicinesRef, setting: 'medicines' },
           { id: 'advice', ref: adviceRef, setting: 'advice' },
+          { id: 'instructions', ref: instructionsRef, setting: 'instructions' },
           { id: 'diagnostic-tests', ref: diagnosticTestsRef, setting: 'diagnostics_tests' }
         ];
       } else if (sectionName === 'medicine-list') {
         nextSections = [
           { id: 'advice', ref: adviceRef, setting: 'advice' },
+          { id: 'instructions', ref: instructionsRef, setting: 'instructions' },
           { id: 'diagnostic-tests', ref: diagnosticTestsRef, setting: 'diagnostics_tests' }
         ];
       }
@@ -11192,6 +11200,82 @@ function PrescriptionModel() {
                           />
                         );
                       })()}
+
+                      {getEmrSetting('instructions', 'show') && (() => {
+                        let currentInstructionSearchOptions = [...instructionSearchOptions];
+                        if (!instructionSearchField) {
+                          const mlOpts = (emrSuggestions['instructions'] || []).map(s => ({
+                            value: s.label,
+                            label: s.label,
+                            data: s,
+                          }));
+                          const existingVals = new Set(currentInstructionSearchOptions.map(o => o.value.toLowerCase()));
+                          mlOpts.forEach(m => {
+                            if (!existingVals.has(m.value.toLowerCase())) {
+                              currentInstructionSearchOptions.unshift(m);
+                              existingVals.add(m.value.toLowerCase());
+                            }
+                          });
+                        }
+                        currentInstructionSearchOptions = currentInstructionSearchOptions.map(opt => ({
+                          ...opt,
+                          isSelected: instruction.includes(opt.value)
+                        }));
+
+                        return (
+                          <EMRInstructionsAccordion
+                            ref={instructionsRef}
+                            isOpen={openSubSections.has("instructions")}
+                            onToggle={() => toggleSubSection('instructions')}
+                            onClose={(e) => closeSubSection(e, 'instructions')}
+                            inputValue={instructionSearchField}
+                            onInputChange={handleInstructionSearchChange}
+                            onSearchFocus={loadInstructionOnFocus}
+                            searchOptions={currentInstructionSearchOptions}
+                            onSearchSelect={(value) => {
+                              if (instruction.includes(value)) {
+                                setInstruction(instruction.filter(item => item !== value));
+                              } else {
+                                setInstruction([...instruction, value]);
+                              }
+                            }}
+                            onInputSave={(e) => {
+                              if (e && e.preventDefault) e.preventDefault();
+                              saveInstruction();
+                            }}
+                            selectedInstructions={instruction}
+                            onInstructionSelect={(selectedValue) => {
+                              if (instruction.includes(selectedValue)) {
+                                setInstruction(instruction.filter(item => item !== selectedValue));
+                              } else {
+                                setInstruction([...instruction, selectedValue]);
+                              }
+                            }}
+                            instructionOptions={Array.from(new Set([
+                              "Take medicine with warm water",
+                              "Rest for at least 2 days",
+                              "Take after meals",
+                              ...instructionOptions,
+                              ...instruction
+                            ]))}
+                            onClearAll={() => setInstruction([])}
+                            onPastInvestigation={() => {
+                              setPastSectionModal({ open: true, section: 'instructions', title: 'Instructions', data: [], loading: true });
+                              axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                                .then(res => {
+                                  const data = (res?.data || []).map(r => ({
+                                    date: moment(r.created_at).format('D MMMM YYYY'),
+                                    doctor: r.doctor?.name || null,
+                                    items: Array.isArray(r.instruction) ? r.instruction : [],
+                                  })).filter(r => r.items.length > 0);
+                                  setPastSectionModal(s => ({ ...s, data, loading: false }));
+                                })
+                                .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+                            }}
+                            emrSuggestions={emrSuggestions['instructions'] || []}
+                          />
+                        );
+                      })()}
                     </div>
                   )}
 
@@ -11776,6 +11860,35 @@ function PrescriptionModel() {
                                           <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
                                         </div>
                                       )) : null}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Instructions Card */}
+                                {Array.isArray(visit.instructions) && visit.instructions.length > 0 && (
+                                  <div style={{
+                                    borderRadius: '10px',
+                                    border: '1px solid #BFDBFE',
+                                    padding: '10px',
+                                    background: '#FFFFFF',
+                                    marginBottom: '10px',
+                                    boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                    minHeight: '80px',
+                                  }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                        <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Instructions</Typography.Text>
+                                      </div>
+                                      <Button icon={<CopyOutlined />} onClick={() => { setInstruction([...instruction, ...(visit.instructions || [])]); message.success('Instructions copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                    </div>
+                                    <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                      {Array.isArray(visit.instructions) && visit.instructions.map((item, i) => (
+                                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                                          <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
+                                          <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
+                                        </div>
+                                      ))}
                                     </div>
                                   </div>
                                 )}
@@ -13154,6 +13267,37 @@ function PrescriptionModel() {
                   axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
                     advice: { show: checked }
                   }).then(() => message.success('Advice setting updated')).catch(() => message.error('Failed to update'));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Instructions */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--advice">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="6" width="16" height="14" rx="2" fill="#FED7AA" stroke="#F97316" strokeWidth="1.5" />
+                  <path d="M8 10H16" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M8 14H12" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round" />
+                  <circle cx="17" cy="10" r="4" fill="#22C55E" />
+                  <path d="M15.5 10L16.5 11L18.5 9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Instructions</div>
+                <div className="emr-settings-drawer__card-desc">Display instructions section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <span className="emr-settings-drawer__card-status">{getEmrSetting('instructions', 'show') ? '' : 'OFF'}</span>
+              <Switch
+                checked={getEmrSetting('instructions', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, instructions: { ...prev.instructions, show: checked } }));
+                  axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, {
+                    instructions: { show: checked }
+                  }).then(() => message.success('Instructions setting updated')).catch(() => message.error('Failed to update'));
                 }}
               />
             </div>
