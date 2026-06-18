@@ -536,28 +536,6 @@ const STANDARD_VITAL_FIELDS = [
       { value: "ab+", label: "AB+" },
       { value: "ab-", label: "AB-" }
     ]
-  },
-  {
-    id: "allergy",
-    label: "Allergy",
-    type: "Text",
-    unit: "",
-    unitOptions: [],
-    mode: "Allergy",
-    modeOptions: ["Allergy"],
-    visible: false, // Optional
-    sequence: 17,
-  },
-  {
-    id: "medical_history",
-    label: "Medical History",
-    type: "Tags",
-    unit: "",
-    unitOptions: [],
-    mode: "MedHist",
-    modeOptions: ["MedHist"],
-    visible: false, // Optional
-    sequence: 18,
   }
 ];
 
@@ -12668,8 +12646,9 @@ function PrescriptionModel() {
         open={vitalSettingsModalOpen}
         footer={null}
         closable={false}
+        maskClosable={false}
         onCancel={closeVitalSettingsModal}
-        width={481}
+        width={560}
         className="vital-config-modal"
       >
         <div className="vital-config-modal__top">
@@ -12842,7 +12821,7 @@ function PrescriptionModel() {
 
         <div className="vital-config-modal__footer">
           {vitalSettingsActiveTab === "vitals" ? (
-            <Button className="vital-config-modal__add-btn" onClick={addNewVitalSettingRow}>
+            <Button className="vital-config-modal__add-btn" onClick={addNewVitalSettingRow} disabled>
               <PlusOutlined /> Add new vital
             </Button>
           ) : (
@@ -12854,7 +12833,7 @@ function PrescriptionModel() {
               Cancel
             </Button>
             <Button type="primary" className="vital-config-modal__save-btn" onClick={saveVitalSettingsDraft}>
-              Save
+              Save Configuration
             </Button>
           </div>
         </div>

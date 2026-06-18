@@ -4053,17 +4053,18 @@
 }
 
 .vital-config-modal.ant-modal {
-  top: 40px;
+  top: 23px;
 }
 
 .vital-config-modal .ant-modal-content {
-  width: 481px;
-  height: 636px;
+  width: 560px;
+  height: min(720px, 90vh);
   border: 1px solid #b8d2ff;
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
-  padding: 0;
+  padding: 10px;
   overflow: hidden;
+  opacity: 1;
   display: flex;
   flex-direction: column;
 }
@@ -4071,9 +4072,11 @@
 .vital-config-modal .ant-modal-body {
   padding: 0;
   background: #ffffff;
-  height: 100%;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
+  height: 100%;
+  justify-content: space-between;
 }
 
 .vital-config-modal__header {
@@ -4112,8 +4115,8 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #eff6ff;
-  color: #1e40af;
+  background: #01549A;
+  color: #fff;
   font-size: 14px;
   line-height: 1;
   box-shadow: none;
@@ -4126,8 +4129,8 @@
 
 .vital-config-modal__close-btn.ant-btn:hover,
 .vital-config-modal__close-btn.ant-btn:focus {
-  background: #dbeafe !important;
-  color: #1e40af !important;
+  background: #013d6e !important;
+  color: #ffffff !important;
 }
 
 .vital-config-modal__tabs {
@@ -4138,12 +4141,12 @@
 }
 
 .vital-config-modal__tab {
-  height: 40px;
+  height: 44px;
   border: 1.5px solid #bfdbfe;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #ffffff;
-  color: #01549A;
-  font-size: 14px;
+  color: #64748b;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -4158,7 +4161,7 @@
 
 .vital-config-modal__table-head {
   display: grid;
-  grid-template-columns: 135px 65px 60px 85px 64px;
+  grid-template-columns: 140px 80px 70px 90px 90px;
   gap: 8px;
   padding: 8px 20px;
   border-bottom: 1px solid #e2e8f0;
@@ -4183,7 +4186,9 @@
 }
 
 .vital-config-modal__table-body {
-  max-height: 335px;
+  flex: 1;
+  min-height: 0;
+  max-height: 380px;
   overflow-y: auto;
   padding: 0 20px;
 }
@@ -4199,17 +4204,19 @@
 
 .vital-config-modal__row {
   display: grid;
-  grid-template-columns: 135px 65px 60px 85px 64px;
+  grid-template-columns: 140px 80px 70px 90px 90px;
   gap: 8px;
   align-items: center;
-  height: 40px;
+  height: 48px;
   border-bottom: 1px solid #f1f5fb;
+  margin-bottom: 10px;
 }
 
 .vital-config-modal__row--calc {
   grid-template-columns: 1fr auto;
   gap: 12px;
-  height: 40px;
+  height: 48px;
+  margin-bottom: 10px;
 }
 
 .vital-config-modal__param-cell {
@@ -4354,6 +4361,7 @@
   font-size: 8px;
 }
 
+
 .vital-config-modal__select .ant-select-arrow .anticon svg {
   width: 8px;
   height: 8px;
@@ -4367,6 +4375,7 @@
   font-size: 8px;
 }
 
+
 .vital-config-modal__select .ant-select-arrow .anticon svg {
   width: 8px;
   height: 8px;
@@ -4377,21 +4386,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 16px 20px 20px;
+  padding: 20px 24px 24px;
   border-top: 1px solid #f1f5fb;
-  background: #ffffff;
+  margin-top: 8px;
 }
 
 .vital-config-modal__add-btn.ant-btn {
-  height: 38px;
-  border: 1px solid #bcd3f8;
-  border-radius: 8px;
+  height: 44px;
+  border: 1.5px solid #bcd3f8;
+  border-radius: 10px;
   background: #f8fbff;
-  color: #01549A;
-  font-size: 13px;
+  color: #475569;
+  font-size: 14px;
   font-weight: 600;
-  padding: 0 14px;
-  box-sizing: border-box;
+  padding: 0 18px;
   box-shadow: none;
 }
 
@@ -4408,27 +4416,27 @@
 }
 
 .vital-config-modal__cancel-btn.ant-btn {
-  height: 38px;
-  min-width: 80px;
-  border: 1px solid #bcd3f8;
-  border-radius: 8px;
+  height: 44px;
+  min-width: 90px;
+  border: 1.5px solid #bcd3f8;
+  border-radius: 10px;
   color: #475569;
   background: #f8fbff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   box-shadow: none;
 }
 
 .vital-config-modal__save-btn.ant-btn {
-  height: 38px;
-  min-width: 80px;
+  height: 44px;
+  min-width: 90px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #01549A;
   color: #ffffff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(1, 84, 154, 0.2);
+  box-shadow: 0 2px 8px rgba(1, 84, 154, 0.3);
 }
 
 .vital-config-modal__save-btn.ant-btn:hover,
