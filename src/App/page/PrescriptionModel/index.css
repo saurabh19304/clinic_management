@@ -4053,27 +4053,25 @@
 }
 
 .vital-config-modal.ant-modal {
-  top: 23px;
+  top: 40px;
 }
 
 .vital-config-modal .ant-modal-content {
-  width: 560px;
-  height: 720px;
+  width: 481px;
+  height: 636px;
   border: 1px solid #b8d2ff;
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
-  padding: 10px;
+  padding: 0;
   overflow: hidden;
-  opacity: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
 }
 
 .vital-config-modal .ant-modal-body {
   padding: 0;
   background: #ffffff;
-  border-radius: 12px;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -4114,8 +4112,8 @@
   min-width: 32px;
   height: 32px;
   border: 0;
-  background: #01549A;
-  color: #fff;
+  background: #eff6ff;
+  color: #1e40af;
   font-size: 14px;
   line-height: 1;
   box-shadow: none;
@@ -4128,8 +4126,8 @@
 
 .vital-config-modal__close-btn.ant-btn:hover,
 .vital-config-modal__close-btn.ant-btn:focus {
-  background: #013d6e !important;
-  color: #ffffff !important;
+  background: #dbeafe !important;
+  color: #1e40af !important;
 }
 
 .vital-config-modal__tabs {
@@ -4140,12 +4138,12 @@
 }
 
 .vital-config-modal__tab {
-  height: 44px;
+  height: 40px;
   border: 1.5px solid #bfdbfe;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #ffffff;
-  color: #64748b;
-  font-size: 15px;
+  color: #01549A;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -4160,7 +4158,7 @@
 
 .vital-config-modal__table-head {
   display: grid;
-  grid-template-columns: 140px 80px 70px 90px 90px;
+  grid-template-columns: 135px 65px 60px 85px 64px;
   gap: 8px;
   padding: 8px 20px;
   border-bottom: 1px solid #e2e8f0;
@@ -4185,7 +4183,7 @@
 }
 
 .vital-config-modal__table-body {
-  max-height: 380px;
+  max-height: 335px;
   overflow-y: auto;
   padding: 0 20px;
 }
@@ -4201,17 +4199,17 @@
 
 .vital-config-modal__row {
   display: grid;
-  grid-template-columns: 140px 80px 70px 90px 90px;
+  grid-template-columns: 135px 65px 60px 85px 64px;
   gap: 8px;
   align-items: center;
-  height: 48px;
+  height: 40px;
   border-bottom: 1px solid #f1f5fb;
 }
 
 .vital-config-modal__row--calc {
   grid-template-columns: 1fr auto;
   gap: 12px;
-  height: 48px;
+  height: 40px;
 }
 
 .vital-config-modal__param-cell {
@@ -4356,7 +4354,6 @@
   font-size: 8px;
 }
 
-
 .vital-config-modal__select .ant-select-arrow .anticon svg {
   width: 8px;
   height: 8px;
@@ -4370,7 +4367,6 @@
   font-size: 8px;
 }
 
-
 .vital-config-modal__select .ant-select-arrow .anticon svg {
   width: 8px;
   height: 8px;
@@ -4381,20 +4377,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 20px 24px 24px;
+  padding: 16px 20px 20px;
   border-top: 1px solid #f1f5fb;
-  margin-top: 8px;
+  background: #ffffff;
 }
 
 .vital-config-modal__add-btn.ant-btn {
-  height: 44px;
-  border: 1.5px solid #bcd3f8;
-  border-radius: 10px;
+  height: 38px;
+  border: 1px solid #bcd3f8;
+  border-radius: 8px;
   background: #f8fbff;
-  color: #475569;
-  font-size: 14px;
+  color: #01549A;
+  font-size: 13px;
   font-weight: 600;
-  padding: 0 18px;
+  padding: 0 14px;
+  box-sizing: border-box;
   box-shadow: none;
 }
 
@@ -4411,27 +4408,27 @@
 }
 
 .vital-config-modal__cancel-btn.ant-btn {
-  height: 44px;
-  min-width: 90px;
-  border: 1.5px solid #bcd3f8;
-  border-radius: 10px;
+  height: 38px;
+  min-width: 80px;
+  border: 1px solid #bcd3f8;
+  border-radius: 8px;
   color: #475569;
   background: #f8fbff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   box-shadow: none;
 }
 
 .vital-config-modal__save-btn.ant-btn {
-  height: 44px;
-  min-width: 90px;
+  height: 38px;
+  min-width: 80px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #01549A;
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(1, 84, 154, 0.3);
+  box-shadow: 0 2px 8px rgba(1, 84, 154, 0.2);
 }
 
 .vital-config-modal__save-btn.ant-btn:hover,

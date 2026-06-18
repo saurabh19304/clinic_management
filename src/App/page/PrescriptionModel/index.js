@@ -12669,7 +12669,7 @@ function PrescriptionModel() {
         footer={null}
         closable={false}
         onCancel={closeVitalSettingsModal}
-        width={560}
+        width={481}
         className="vital-config-modal"
       >
         <div className="vital-config-modal__top">
@@ -12854,7 +12854,7 @@ function PrescriptionModel() {
               Cancel
             </Button>
             <Button type="primary" className="vital-config-modal__save-btn" onClick={saveVitalSettingsDraft}>
-              Save Configuration
+              Save
             </Button>
           </div>
         </div>
