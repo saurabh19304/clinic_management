@@ -8724,11 +8724,21 @@
   display: block;
 }
 
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 .prescription-page-skeleton .ant-skeleton-input,
 .prescription-page-skeleton .ant-skeleton-button,
 .prescription-page-skeleton .ant-skeleton-avatar {
   background: linear-gradient(90deg, #e8f1fb 25%, #f6faff 37%, #e8f1fb 63%) !important;
   background-size: 400% 100% !important;
+  animation: skeleton-shimmer 1.4s ease infinite !important;
 }
 
 .prescription-page-skeleton__header {
