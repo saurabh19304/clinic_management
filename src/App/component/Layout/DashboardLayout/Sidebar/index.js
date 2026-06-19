@@ -29,6 +29,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const dataValue = useData();
   const { prescriptionHasUnsavedChanges } = dataValue?.dataState ?? {};
   const hasPushedDummyRef = useRef(false);
+  const isNavigatingRef = useRef(false);
 
   // Block back navigation for prescription page
   useEffect(() => {
@@ -46,6 +47,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     }
 
     const handlePopState = (e) => {
+      if (isNavigatingRef.current) return;
       e.preventDefault();
       setWarningModal(true);
       nextRouteRef.current = "BACK";
@@ -354,6 +356,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
               setWarningModal(false);
               // Set flag to bypass beforeunload warnings when the user explicitly confirms
               window.__bypassBeforeUnload = true;
+              isNavigatingRef.current = true;
               
               if (targetRoute === "BACK") {
                 // If they clicked the browser back button, we go back 2 steps 
