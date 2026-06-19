@@ -14,10 +14,8 @@ import VitalSignsLoadingSkeleton from "../../../components/LoadingStates/VitalSi
 import {
   fetchVitalSignsOnSectionOpen,
   checkAbnormalities,
-  fetchVitalSignsContextualSuggestions,
   fetchVitalSignsHistory,
 } from "../../../components/EMR/VitalSigns/api";
-import { MLRecommendationsPanel } from "../../../components/EMR/VitalSigns/components/MLRecommendationsPanel";
 
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
@@ -534,9 +532,7 @@ export default function VitalSignsInlineForm({
 }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
 
-  const [mlRecommendations, setMlRecommendations] = useState([]);
-  const [mlLoading, setMlLoading] = useState(false);
-  const [mlError, setMlError] = useState(null);
+
   const [contextualSuggestions, setContextualSuggestions] = useState([]);
   const [clinicalAlerts, setClinicalAlerts] = useState([]);
   const [historySummary, setHistorySummary] = useState(null);
@@ -568,8 +564,7 @@ export default function VitalSignsInlineForm({
     const loadMlSuggestions = async () => {
       if (!doctorId || !patientId || !appointmentId) return;
 
-      setMlLoading(true);
-      setMlError(null);
+
 
       try {
         const response = await fetchVitalSignsOnSectionOpen(doctorId, {
@@ -585,47 +580,15 @@ export default function VitalSignsInlineForm({
         });
 
         if (!cancelled) {
-          const recs = response?.data?.ml_recommendations || [];
-          setMlRecommendations(recs);
-          if (typeof onMlRecommendationsChange === 'function') onMlRecommendationsChange(recs);
-
-          setContextualSuggestions(response?.data?.contextual_suggestions || []);
           setClinicalAlerts(response?.data?.clinical_alerts || []);
 
-          const [contextResult, historyResult] = await Promise.allSettled([
-            fetchVitalSignsContextualSuggestions(doctorId, {
-              medical_history: Array.isArray(previousSectionsData?.medicalHistory)
-                ? previousSectionsData.medicalHistory
-                : [],
-              complaints: Array.isArray(previousSectionsData?.complaints)
-                ? previousSectionsData.complaints
-                : [],
-              patient_context: previousSectionsData?.patientContext || null,
-              current_vitals: vitalSign || {},
-            }),
-            fetchVitalSignsHistory(doctorId, patientId),
-          ]);
-
-          if (contextResult.status === 'fulfilled') {
-            setContextualSuggestions(contextResult.value?.data?.recommended_vitals || []);
-            setClinicalAlerts(contextResult.value?.data?.clinical_alerts || []);
+          const historyResult = await fetchVitalSignsHistory(doctorId, patientId);
+          if (historyResult) {
+            setHistorySummary(historyResult?.data || null);
           }
-
-          if (historyResult.status === 'fulfilled') {
-            setHistorySummary(historyResult.value?.data || null);
-          }
-
         }
       } catch (fetchError) {
-        if (!cancelled) {
-          setMlError('Unable to load ML suggestions');
-          setMlRecommendations([]);
-          if (typeof onMlRecommendationsChange === 'function') onMlRecommendationsChange([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setMlLoading(false);
-        }
+        console.error("Error fetching context for vitals:", fetchError);
       }
     };
 
@@ -636,9 +599,7 @@ export default function VitalSignsInlineForm({
     };
   }, [doctorId, patientId, appointmentId, vitalSign, previousSectionsData]);
 
-  const handleAcceptMlRecommendation = useCallback((rec) => {
-    patch({ [rec.vital_sign_id]: rec.recommended_value });
-  }, []);
+
 
   const manualEditsRef = useRef(new Set());
   
@@ -857,48 +818,9 @@ export default function VitalSignsInlineForm({
 
   return (
     <div className="vs-form-card">
-      {(mlLoading || mlError || mlRecommendations.length > 0) && (
-        <div style={{ marginBottom: 16 }}>
-          {mlLoading && (
-            <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
-              Loading AI recommendations...
-            </div>
-          )}
-          {mlError && (
-            <div style={{ fontSize: 13, color: '#b91c1c', padding: '8px 0' }}>
-              {mlError}
-            </div>
-          )}
-          {mlRecommendations.length > 0 && (
-            <MLRecommendationsPanel
-              recommendations={mlRecommendations}
-              onAccept={handleAcceptMlRecommendation}
-            />
-          )}
-        </div>
-      )}
 
-      {(contextualSuggestions.length > 0 || clinicalAlerts.length > 0) && (
-        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #E5E7EB', background: '#FAFAFA' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <strong style={{ color: '#374151', fontSize: 14, fontWeight: 600 }}>Suggestions</strong>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {contextualSuggestions.map((suggestion, index) => (
-              <div key={`${suggestion.vital}-${index}`} style={{ padding: '4px 10px', borderRadius: 16, background: '#fff', border: '1px solid #BFDBFE', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <strong style={{ fontSize: 12, color: '#1E3A8A' }}>{suggestion.vital}:</strong>
-                <span style={{ fontSize: 12, color: '#1D4ED8' }}>{suggestion.reason}</span>
-              </div>
-            ))}
-            {clinicalAlerts.map((alert, index) => (
-              <div key={`${alert.type}-${index}`} style={{ padding: '4px 10px', borderRadius: 16, background: '#FEE2E2', border: '1px solid #FECACA', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <strong style={{ fontSize: 12, color: '#991B1B' }}>{alert.type.toUpperCase()}:</strong>
-                <span style={{ fontSize: 12, color: '#B91C1C' }}>{alert.message}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+
+
 
 
       {}

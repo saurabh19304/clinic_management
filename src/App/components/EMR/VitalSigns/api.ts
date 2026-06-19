@@ -6,8 +6,6 @@ import {
   SaveSectionStateRequest,
   CheckAbnormalityRequest,
   CheckAbnormalityResponse,
-  ContextualSuggestionsRequest,
-  ContextualSuggestionsResponse,
   VitalSignsHistoryResponse,
   VitalSignsCatalogResponse,
   VitalSignsConfig,
@@ -63,22 +61,6 @@ export const checkAbnormalities = async (
     return response.data;
   } catch (error) {
     console.error('Error checking abnormalities:', error);
-    throw error;
-  }
-};
-
-export const fetchVitalSignsContextualSuggestions = async (
-  doctorId: string,
-  data: ContextualSuggestionsRequest
-): Promise<ContextualSuggestionsResponse> => {
-  try {
-    const response = await api.post<ContextualSuggestionsResponse>(
-      `/vital-signs/${doctorId}/contextual-suggestions`,
-      data
-    );
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching vital signs contextual suggestions:', error);
     throw error;
   }
 };

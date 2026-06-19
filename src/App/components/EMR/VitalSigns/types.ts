@@ -83,21 +83,9 @@ export interface VitalSignsCatalogItem {
   description?: string;
 }
 
-export interface MLRecommendation {
-  vital_sign_id: string;
-  recommended_value: string | number;
-  confidence: number;
-  reason: string;
-  based_on: string[];
-  clinical_guideline?: string;
-}
 
-export interface VitalContextualSuggestion {
-  vital: string;
-  reason: string;
-  priority: 'high' | 'medium' | 'low';
-  alert_threshold?: string;
-}
+
+
 
 export interface VitalClinicalAlert {
   type: 'warning' | 'info' | 'critical';
@@ -160,7 +148,7 @@ export interface VitalSignsSectionProps {
 export interface VitalSignsState {
   vitals: VitalSignValue[];
   availableVitals: VitalSignsCatalogItem[];
-  mlRecommendations: MLRecommendation[];
+
   alerts: AbnormalityAlert[];
   historicalTrends: HistoricalTrend[];
   config: VitalSignsConfig | null;
@@ -186,11 +174,8 @@ export interface OnSectionOpenResponse {
   success: boolean;
   data: {
     vital_signs_catalog: VitalSignsCatalogItem[];
-    ml_recommendations: MLRecommendation[];
     abnormality_alerts: AbnormalityAlert[];
     historical_trends: HistoricalTrend[];
-    contextual_suggestions?: VitalContextualSuggestion[];
-    quick_suggestions?: Array<{ template: string; vitals: string[]; reason?: string }>;
     clinical_alerts?: VitalClinicalAlert[];
     doctor_preferences: DoctorVitalPreferences;
     config: VitalSignsConfig;
@@ -222,24 +207,7 @@ export interface CheckAbnormalityResponse {
   };
 }
 
-export interface ContextualSuggestionsRequest {
-  medical_history?: string[];
-  complaints?: string[];
-  patient_context?: {
-    age?: number | null;
-    gender?: string | null;
-    bmi?: number | null;
-  };
-  current_vitals?: Record<string, unknown>;
-}
 
-export interface ContextualSuggestionsResponse {
-  success: boolean;
-  data: {
-    recommended_vitals?: VitalContextualSuggestion[];
-    clinical_alerts?: VitalClinicalAlert[];
-  };
-}
 
 export interface ValidateVitalSignsRequest {
   vital_signs: Record<string, unknown>;

@@ -550,6 +550,8 @@ function PrescriptionPreview({
             {symptoms?.length > 0 && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>SYMPTOMS </span><span style={{ color: '#333' }}>{symptoms.join(', ')}</span></div>}
             {diagnosis?.length > 0 && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>DIAGNOSIS </span><span style={{ color: '#e07820', fontWeight: 600 }}>{diagnosis.join(', ')}</span></div>}
             {summary?.length > 0 && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>SUMMARY </span><span style={{ color: '#333' }}>{Array.isArray(summary) ? summary.join(', ') : summary}</span></div>}
+            {findings?.length > 0 && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>FINDINGS </span><span style={{ color: '#333' }}>{findings.join(', ')}</span></div>}
+            {medicalHistory?.length > 0 && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>MEDICAL HISTORY </span><span style={{ color: '#333' }}>{medicalHistory.join(', ')}</span></div>}
           </div>
 
           {/* Rx MEDICINES TAB + TABLE */}
@@ -584,6 +586,33 @@ function PrescriptionPreview({
               </tbody>
             </table>
           </div>
+
+          {/* INVESTIGATIONS TABLE */}
+          {investigations?.length > 0 && (
+            <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', overflow: 'hidden' }}>
+              <div style={{ fontSize: cFs(11), fontWeight: 700, marginBottom: 4 }}>Investigations</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #ccc' }}>
+                    <th style={{ padding: '4px 6px', textAlign: 'left', fontSize: cFs(10), fontWeight: 700, width: '40%' }}>Parameter</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'center', fontSize: cFs(10), fontWeight: 700, width: '20%' }}>Result</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'center', fontSize: cFs(10), fontWeight: 700, width: '20%' }}>Ref. Range</th>
+                    <th style={{ padding: '4px 6px', textAlign: 'left', fontSize: cFs(10), fontWeight: 700, width: '20%' }}>Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {investigations.map((inv, i) => (
+                    <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
+                      <td style={{ padding: '4px 6px', verticalAlign: 'middle', fontSize: cFs(10), fontWeight: 600 }}>{typeof inv === 'string' ? inv : inv.parameter || '—'}</td>
+                      <td style={{ padding: '4px 6px', verticalAlign: 'middle', textAlign: 'center', fontSize: cFs(10) }}>{typeof inv === 'string' ? '—' : inv.result || '—'}</td>
+                      <td style={{ padding: '4px 6px', verticalAlign: 'middle', textAlign: 'center', fontSize: cFs(10) }}>{typeof inv === 'string' ? '—' : inv.ref_range || '—'}</td>
+                      <td style={{ padding: '4px 6px', verticalAlign: 'middle', fontSize: cFs(10) }}>{typeof inv === 'string' ? '—' : inv.unit || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* FOOTER INFO */}
           <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -832,6 +861,33 @@ function PrescriptionPreview({
             </table>
           </div>
 
+          {/* INVESTIGATIONS TABLE */}
+          {investigations?.length > 0 && (
+            <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', overflow: 'hidden' }}>
+              <div style={{ fontSize: pFs(11), fontWeight: 700, marginBottom: 4 }}>Investigations</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #555' }}>
+                    <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '40%' }}>Parameter</th>
+                    <th style={{ padding: '5px 6px', textAlign: 'center', fontSize: pFs(10), fontWeight: 700, width: '20%' }}>Result</th>
+                    <th style={{ padding: '5px 6px', textAlign: 'center', fontSize: pFs(10), fontWeight: 700, width: '20%' }}>Ref. Range</th>
+                    <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '20%' }}>Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {investigations.map((inv, i) => (
+                    <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
+                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', fontSize: pFs(10), fontWeight: 600 }}>{typeof inv === 'string' ? inv : inv.parameter || '—'}</td>
+                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', textAlign: 'center', fontSize: pFs(10) }}>{typeof inv === 'string' ? '—' : inv.result || '—'}</td>
+                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', textAlign: 'center', fontSize: pFs(10) }}>{typeof inv === 'string' ? '—' : inv.ref_range || '—'}</td>
+                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', fontSize: pFs(10) }}>{typeof inv === 'string' ? '—' : inv.unit || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {/* FOOTER INFO */}
           <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -1021,6 +1077,33 @@ function PrescriptionPreview({
               </tbody>
             </table>
           </div>
+
+          {/* INVESTIGATIONS TABLE */}
+          {investigations?.length > 0 && (
+            <div style={{ position: 'relative', zIndex: 1, marginTop: 10, overflow: 'hidden' }}>
+              <div style={{ fontSize: mFs(11), fontWeight: 700, marginBottom: 4 }}>Investigations</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #555' }}>
+                    <th style={{ padding: '5px 8px', textAlign: 'left', fontSize: mFs(11), fontWeight: 600, width: '40%' }}>Parameter</th>
+                    <th style={{ padding: '5px 8px', textAlign: 'center', fontSize: mFs(11), fontWeight: 600, width: '20%' }}>Result</th>
+                    <th style={{ padding: '5px 8px', textAlign: 'center', fontSize: mFs(11), fontWeight: 600, width: '20%' }}>Ref. Range</th>
+                    <th style={{ padding: '5px 8px', textAlign: 'left', fontSize: mFs(11), fontWeight: 600, width: '20%' }}>Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {investigations.map((inv, i) => (
+                    <tr key={i}>
+                      <td style={{ padding: '7px 8px', verticalAlign: 'top', fontSize: mFs(11), fontWeight: 600 }}>{typeof inv === 'string' ? inv : inv.parameter || '—'}</td>
+                      <td style={{ padding: '7px 8px', verticalAlign: 'top', textAlign: 'center', fontSize: mFs(11) }}>{typeof inv === 'string' ? '—' : inv.result || '—'}</td>
+                      <td style={{ padding: '7px 8px', verticalAlign: 'top', textAlign: 'center', fontSize: mFs(11) }}>{typeof inv === 'string' ? '—' : inv.ref_range || '—'}</td>
+                      <td style={{ padding: '7px 8px', verticalAlign: 'top', fontSize: mFs(11) }}>{typeof inv === 'string' ? '—' : inv.unit || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* NEXT VISIT / LAB TESTS / ADVICE + Doctor name + QR */}
           <div style={{ position: 'relative', zIndex: 1, paddingTop: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
@@ -1245,6 +1328,12 @@ function PrescriptionPreview({
           {summary?.length > 0 && (
             <div><span style={{ fontWeight: 600 }}>Summary :</span> <span style={{ color: '#4B5563' }}>{Array.isArray(summary) ? summary.join(", ") : summary}</span></div>
           )}
+          {findings?.length > 0 && (
+            <div><span style={{ fontWeight: 600 }}>Findings :</span> <span style={{ color: '#4B5563' }}>{findings.join(", ")}</span></div>
+          )}
+          {medicalHistory?.length > 0 && (
+            <div><span style={{ fontWeight: 600 }}>Medical History :</span> <span style={{ color: '#4B5563' }}>{medicalHistory.join(", ")}</span></div>
+          )}
         </div>
 
         {/* Prescription Table */}
@@ -1296,6 +1385,40 @@ function PrescriptionPreview({
             </table>
           </div>
         </div>
+
+        {/* INVESTIGATIONS TABLE */}
+        {investigations?.length > 0 && (
+          <div style={{ flex: 1, padding: '0 40px', position: 'relative', zIndex: 1, overflow: 'hidden', display: 'flex', marginTop: '20px' }}>
+            <div style={{ fontSize: 14, fontWeight: 700, fontFamily: 'serif', marginRight: '20px', color: '#111827', width: '32px' }}>
+              {/* Spacer matching Rx Symbol width */}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#111827', marginBottom: 6 }}>Investigations</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: 'none' }}>
+                    <th style={{ padding: '10px 0', textAlign: 'left', fontWeight: 600, fontSize: 13, color: '#111827', width: '40%' }}>Parameter</th>
+                    <th style={{ padding: '10px 0', textAlign: 'center', fontWeight: 600, fontSize: 13, color: '#111827', width: '20%' }}>Result</th>
+                    <th style={{ padding: '10px 0', textAlign: 'center', fontWeight: 600, fontSize: 13, color: '#111827', width: '20%' }}>Ref. Range</th>
+                    <th style={{ padding: '10px 0', textAlign: 'left', fontWeight: 600, fontSize: 13, color: '#111827', width: '20%' }}>Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {investigations.map((inv, index) => (
+                    <tr key={index}>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', fontSize: 12 }}>
+                        <div style={{ fontWeight: 600, color: '#1F2937' }}>{typeof inv === 'string' ? inv : inv.parameter || '—'}</div>
+                      </td>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12, color: '#374151', fontWeight: 600 }}>{typeof inv === 'string' ? '—' : inv.result || '—'}</td>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12, color: '#4B5563' }}>{typeof inv === 'string' ? '—' : inv.ref_range || '—'}</td>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', fontSize: 12, color: '#4B5563' }}>{typeof inv === 'string' ? '—' : inv.unit || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Bottom Section (Next Visit, Tests, Advice) */}
         <div style={{ padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', zIndex: 1, marginBottom: '20px' }}>

@@ -1,10 +1,9 @@
 // VitalSignsSection.tsx - Main Container Component
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { VitalSignsSectionProps, VitalSignsData, VitalSignValue, MLRecommendation, AbnormalityAlert } from './types';
+import { VitalSignsSectionProps, VitalSignsData, VitalSignValue, AbnormalityAlert } from './types';
 import { useVitalSignsSection, useVitalSignsAutoSave, useAbnormalityChecker } from './hooks';
 import { VitalSignCard } from './components/VitalSignCard';
 import { AlertsBanner } from './components/AlertsBanner';
-import { MLRecommendationsPanel } from './components/MLRecommendationsPanel';
 import { LoadingSpinner } from '../../common/LoadingSpinner';
 import { ErrorBoundary } from '../../common/ErrorBoundary';
 
@@ -20,7 +19,6 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
   const {
     availableVitals,
     vitals,
-    mlRecommendations,
     alerts: sectionOpenAlerts,
     config,
     isLoading,
@@ -90,13 +88,6 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
     [setVitals, checkForAbnormalities]
   );
 
-  const handleAcceptMLRecommendation = useCallback(
-    (rec: MLRecommendation) => {
-      handleVitalChange(rec.vital_sign_id, rec.recommended_value);
-    },
-    [handleVitalChange]
-  );
-
   const getVitalValue = (vitalId: string): VitalSignValue => {
     return (
       vitals.find((v) => v.vital_sign_id === vitalId) || {
@@ -108,10 +99,6 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
         measured_at: new Date().toISOString(),
       }
     );
-  };
-
-  const getMLRecForVital = (vitalId: string): MLRecommendation | undefined => {
-    return mlRecommendations.find((r) => r.vital_sign_id === vitalId);
   };
 
   if (!isOpen) return null;
@@ -167,12 +154,6 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
               <p className="text-xs text-gray-400 mb-2">🔍 Checking values for abnormalities...</p>
             )}
 
-            {/* ML Recommendations */}
-            <MLRecommendationsPanel
-              recommendations={mlRecommendations}
-              onAccept={handleAcceptMLRecommendation}
-            />
-
             {/* Vital Signs Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
               {availableVitals.map((vital) => (
@@ -180,7 +161,6 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
                   key={vital.id}
                   vital={vital}
                   value={getVitalValue(vital.id)}
-                  mlRecommendation={getMLRecForVital(vital.id)}
                   onChange={(value) => handleVitalChange(vital.id, value)}
                 />
               ))}

@@ -15,4 +15,4 @@ export * from './api';
 // Components
 export { VitalSignCard } from './components/VitalSignCard';
 export { AlertsBanner } from './components/AlertsBanner';
-export { MLRecommendationsPanel } from './components/MLRecommendationsPanel';
+

@@ -2475,9 +2475,10 @@ function PrescriptionModel() {
           .then(res => {
             if (res?.data) {
               setQuickSuggestions(res.data.suggestions || []);
-              if (res.data.quick_narrative && !summaryText) {
-                setSummaryText(res.data.quick_narrative);
-              }
+              // Auto-fill disabled so it doesn't appear on prescription unless user explicitly writes it
+              // if (res.data.quick_narrative && !summaryText) {
+              //   setSummaryText(res.data.quick_narrative);
+              // }
             }
           })
           .catch(err => console.error("Failed to fetch quick suggestions:", err));
@@ -3898,6 +3899,7 @@ function PrescriptionModel() {
         observation: [],
         findings: findings || [],
         findings_data: findings || [],
+        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
         summary: summaryText || "",
         lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
         lab_test_data: (labTest || []),
@@ -4071,6 +4073,10 @@ function PrescriptionModel() {
 
       if (Array.isArray(draft.findings)) {
         setFindings(draft.findings);
+      }
+
+      if (Array.isArray(draft.medical_history) && draft.medical_history.length) {
+        setSelectedMedicalHistoryMostUsed(draft.medical_history);
       }
 
       if (Array.isArray(draft.diagnostics_data) && draft.diagnostics_data.length) {
@@ -9498,6 +9504,7 @@ function PrescriptionModel() {
           tests={labTest?.map((each) => each?.name)}
           investigations={previewInvestigations}
           findings={findings || []}
+          medicalHistory={(selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)}
           medicinalNote={medicinalNote.show ? medicinalNote.note : null}
           symptoms={selectedSymptoms?.map((each) => {
             const severityData = symptomSeverityData[each?.id];
@@ -11447,6 +11454,7 @@ function PrescriptionModel() {
                   </div>
 
                   {/* Timeline / Visit History Section - After all accordions */}
+                  {patientVisitHistory && patientVisitHistory.length > 0 && (
                   <div id="visit-history-timeline" className="section-container" style={{ marginTop: '40px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontStyle: 'italic' }}>
@@ -11981,6 +11989,7 @@ function PrescriptionModel() {
                       </div>
                     </div>
                   </div>
+                  )}
 
                 </div>
               </div>

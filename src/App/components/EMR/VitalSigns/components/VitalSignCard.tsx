@@ -1,10 +1,10 @@
 import React from 'react';
-import { VitalSignsCatalogItem, VitalSignValue, MLRecommendation } from '../types';
+import { VitalSignsCatalogItem, VitalSignValue } from '../types';
 
 interface VitalSignCardProps {
   vital: VitalSignsCatalogItem;
   value: VitalSignValue;
-  mlRecommendation?: MLRecommendation;
+
   onChange: (value: string | number) => void;
   showTrend?: boolean;
 }
@@ -12,12 +12,12 @@ interface VitalSignCardProps {
 export const VitalSignCard: React.FC<VitalSignCardProps> = ({
   vital,
   value,
-  mlRecommendation,
+
   onChange,
   showTrend = true,
 }) => {
   const isAbnormal = value.is_abnormal;
-  const hasRecommendation = mlRecommendation && mlRecommendation.confidence > 0.7;
+
 
   const getBorderColor = () => {
     if (value.severity === 'critical') return 'border-red-500 bg-red-50';
@@ -68,18 +68,6 @@ export const VitalSignCard: React.FC<VitalSignCardProps> = ({
           />
         )}
 
-        {/* ML Recommendation Badge */}
-        {hasRecommendation && !value.value && (
-          <button
-            onClick={() => onChange(mlRecommendation.recommended_value)}
-            className="absolute right-2 top-1/2 transform -translate-y-1/2 
-                     text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded
-                     hover:bg-purple-200"
-            title={`AI suggests: ${mlRecommendation.recommended_value} (${(mlRecommendation.confidence * 100).toFixed(0)}% confidence)`}
-          >
-            🤖 {mlRecommendation.recommended_value}
-          </button>
-        )}
       </div>
 
       {/* Normal Range Hint */}
@@ -92,12 +80,7 @@ export const VitalSignCard: React.FC<VitalSignCardProps> = ({
         )}
       </div>
 
-      {/* ML Recommendation Reason */}
-      {hasRecommendation && mlRecommendation.reason && (
-        <div className="mt-2 text-xs text-purple-600 italic">
-          💡 {mlRecommendation.reason}
-        </div>
-      )}
+
     </div>
   );
 };

@@ -5,7 +5,6 @@ import {
   fetchVitalSignsOnSectionOpen,
   saveVitalSignsSectionState,
   checkAbnormalities,
-  fetchVitalSignsContextualSuggestions,
   fetchVitalSignsHistory,
   fetchVitalSignsConfig,
 } from './api';
@@ -13,12 +12,10 @@ import {
   VitalSignsData,
   VitalSignValue,
   VitalSignsCatalogItem,
-  MLRecommendation,
   AbnormalityAlert,
   HistoricalTrend,
   VitalSignsConfig,
   DoctorVitalPreferences,
-  VitalContextualSuggestion,
   VitalClinicalAlert,
   VitalSignsHistoryResponse,
 } from './types';
@@ -32,10 +29,10 @@ export const useVitalSignsSection = (
 ) => {
   const [availableVitals, setAvailableVitals] = useState<VitalSignsCatalogItem[]>([]);
   const [vitals, setVitals] = useState<VitalSignValue[]>([]);
-  const [mlRecommendations, setMlRecommendations] = useState<MLRecommendation[]>([]);
+
   const [alerts, setAlerts] = useState<AbnormalityAlert[]>([]);
   const [historicalTrends, setHistoricalTrends] = useState<HistoricalTrend[]>([]);
-  const [contextualSuggestions, setContextualSuggestions] = useState<VitalContextualSuggestion[]>([]);
+
   const [clinicalAlerts, setClinicalAlerts] = useState<VitalClinicalAlert[]>([]);
   const [historyData, setHistoryData] = useState<VitalSignsHistoryResponse['data'] | null>(null);
   const [config, setConfig] = useState<VitalSignsConfig | null>(null);
@@ -65,34 +62,15 @@ export const useVitalSignsSection = (
           );
 
           setAvailableVitals(onOpenResponse.data.vital_signs_catalog);
-          setMlRecommendations(onOpenResponse.data.ml_recommendations);
+
           setAlerts(onOpenResponse.data.abnormality_alerts);
           setHistoricalTrends(onOpenResponse.data.historical_trends);
           setDoctorPreferences(onOpenResponse.data.doctor_preferences);
           setConfig(onOpenResponse.data.config);
 
-          try {
-            const [contextualResponse, historyResponse] = await Promise.allSettled([
-              fetchVitalSignsContextualSuggestions(doctorId, {
-                medical_history: (previousSectionsData?.medicalHistory || []) as string[],
-                complaints: (previousSectionsData?.complaints || []) as string[],
-                patient_context: previousSectionsData?.patientContext,
-                current_vitals: {},
-              }),
-              fetchVitalSignsHistory(doctorId, patientId),
-            ]);
+            const historyResponse = await fetchVitalSignsHistory(doctorId, patientId);
 
-            if (contextualResponse.status === 'fulfilled') {
-              setContextualSuggestions(contextualResponse.value.data.recommended_vitals || []);
-              setClinicalAlerts(contextualResponse.value.data.clinical_alerts || []);
-            }
-
-            if (historyResponse.status === 'fulfilled') {
-              setHistoryData(historyResponse.value.data);
-            }
-          } catch (contextError) {
-            console.warn('Vital signs context lookup failed:', contextError);
-          }
+            setHistoryData(historyResponse.data);
 
           // Initialize vitals from catalog
           const initialVitals = onOpenResponse.data.vital_signs_catalog.map(vital => ({
@@ -119,10 +97,10 @@ export const useVitalSignsSection = (
   return {
     availableVitals,
     vitals,
-    mlRecommendations,
+
     alerts,
     historicalTrends,
-    contextualSuggestions,
+
     clinicalAlerts,
     historyData,
     config,
