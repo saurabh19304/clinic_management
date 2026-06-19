@@ -10822,6 +10822,7 @@ function PrescriptionModel() {
                                 value={medicinalNote.note}
                                 onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
                                 placeholder="Medicinal Note"
+                                style={{ borderColor: '#BFDBFE' }}
                               />
                             ) : null}
                           </div>
@@ -12521,20 +12522,40 @@ function PrescriptionModel() {
       </Modal>
 
       <Drawer
-        title={"Add Drug"}
+        className="add-drug-drawer"
+        title={
+          <div className="add-drug-header">
+            <Button
+              shape="circle"
+              type="text"
+              className="add-drug-close-btn"
+              onClick={onAddNewDrugDrawerClose}
+              aria-label="Close"
+              icon={<CloseOutlined />}
+            />
+            <span className="add-drug-title">Add Drug</span>
+          </div>
+        }
         closable={false}
         onClose={onAddNewDrugDrawerClose}
         open={openDrawer}
         maskClosable={false}
         footer={[
           <Button
-            className="mr-2"
+            key="cancel"
+            className="add-drug-btn-cancel"
             onClick={onAddNewDrugDrawerClose}
           >
             Cancel
           </Button>,
-          <Button className="prescription-primary-btn" type="primary" htmlType="submit" form="addDrugForm">
-            Submit
+          <Button
+            key="submit"
+            className="add-drug-btn-save"
+            type="primary"
+            htmlType="submit"
+            form="addDrugForm"
+          >
+            Save
           </Button>,
         ]}
         width={600}
@@ -12546,12 +12567,13 @@ function PrescriptionModel() {
           layout="vertical"
         >
           <Form.Item
-            label="Product Name"
+            label={<span>Product Name <span className="required-star">*</span></span>}
             name="product_name"
             rules={[{ required: true, message: "Please enter Product Name!" }]}
+            required={false}
           >
             <AutoComplete
-              placeholder="Search or enter product name..."
+              placeholder="Search or enter product name...."
               options={medicineSearchResults.map(medicine => ({
                 value: medicine.product_name,
                 label: (
@@ -12587,16 +12609,17 @@ function PrescriptionModel() {
             name="manufacturer"
             rules={[{ message: "Please enter Manufacturer !" }]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Search or enter product name...." />
           </Form.Item>
 
           <Form.Item
-            label="Drug Form"
+            label={<span>Drug Form <span className="required-star">*</span></span>}
             name="drug_form"
             rules={[{ required: true, message: "Please enter Drug Form!" }]}
+            required={false}
           >
             <Select
-              placeholder="Select drug form..."
+              placeholder="Select drug form...."
               showSearch
               optionFilterProp="children"
               filterOption={(input, option) =>
@@ -12612,14 +12635,15 @@ function PrescriptionModel() {
           </Form.Item>
 
           <Form.Item
-            label="Composition Name"
+            label={<span>Composition Name <span className="required-star">*</span></span>}
             name="composition_name"
             rules={[
               { required: true, message: "Please enter Composition Name!" },
             ]}
+            required={false}
           >
             <AutoComplete
-              placeholder="Search or enter composition name..."
+              placeholder="Search or enter composition name....."
               options={compositionSearchResults.map(composition => ({
                 value: composition.composition_name,
                 label: (
@@ -12662,11 +12686,11 @@ function PrescriptionModel() {
           </Form.Item>
 
           <Form.Item
-            label="Schedule"
+            label="Shedule"
             name="shedule"
             rules={[{ message: "Please enter Schedule!" }]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Enter shedule" />
           </Form.Item>
 
           <Form.Item
@@ -12674,7 +12698,7 @@ function PrescriptionModel() {
             name="therapeutic_class"
             rules={[{ message: "Please enter Therapeutic Class!" }]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Enter therapeutic class" />
           </Form.Item>
 
           <Form.Item
@@ -12682,7 +12706,7 @@ function PrescriptionModel() {
             name="prescription"
             rules={[{ message: "Please enter Prescription!" }]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Enter prescription" />
           </Form.Item>
 
           <Form.Item
@@ -12694,7 +12718,7 @@ function PrescriptionModel() {
               },
             ]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Enter route of administration" />
           </Form.Item>
 
           <Form.Item
@@ -12702,7 +12726,7 @@ function PrescriptionModel() {
             name="intake"
             rules={[{ message: "Please enter Intake!" }]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Enter intake" />
           </Form.Item>
 
           <Form.Item
@@ -12710,7 +12734,7 @@ function PrescriptionModel() {
             name="storage"
             rules={[{ message: "Please enter Storage!" }]}
           >
-            <Input type="text" />
+            <Input type="text" placeholder="Enter storage" />
           </Form.Item>
         </Form>
       </Drawer>
@@ -13055,7 +13079,6 @@ function PrescriptionModel() {
       >
         {/* Top Header with Close Button Only */}
         <div className="emr-settings-drawer__top-header">
-          <div />
           <Button
             className="emr-settings-drawer__top-close-btn"
             shape="circle"
@@ -13063,6 +13086,7 @@ function PrescriptionModel() {
             onClick={closeEmrSettingsDrawer}
             aria-label="Close EMR settings"
           />
+          <div />
         </div>
 
         {/* Hero Banner with SVG Background */}
@@ -13084,13 +13108,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--history">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="9" fill="#F3E8FF" stroke="#8B5CF6" strokeWidth="1.5" />
-                  <path d="M12 7V12L15 15" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M4 12H6" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M18 12H20" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M12 4V6" stroke="#8B5CF6" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <HistoryOutlined style={{ fontSize: '24px', color: '#8B5CF6' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Medical History</div>
@@ -13098,7 +13116,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('medical_history', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('medical_history', 'show')}
                 onChange={(checked) => {
@@ -13115,13 +13132,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--symptoms">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="4" y="4" width="16" height="16" rx="2" fill="#E0F2FE" stroke="#0EA5E9" strokeWidth="1.5" />
-                  <line x1="8" y1="8" x2="16" y2="8" stroke="#0EA5E9" strokeWidth="1.5" />
-                  <line x1="8" y1="12" x2="14" y2="12" stroke="#0EA5E9" strokeWidth="1.5" />
-                  <circle cx="17" cy="16" r="4" fill="#22C55E" />
-                  <path d="M15.5 16L16.5 17L18.5 15" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <InfoCircleOutlined style={{ fontSize: '24px', color: '#0EA5E9' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Complaint/Symptoms</div>
@@ -13129,7 +13140,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('symptoms', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('symptoms', 'show')}
                 onChange={(checked) => {
@@ -13146,11 +13156,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--findings">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="9" fill="#DBEAFE" stroke="#3B82F6" strokeWidth="1.5" />
-                  <circle cx="12" cy="12" r="4" fill="#3B82F6" />
-                  <path d="M12 2V6M12 18V22M2 12H6M18 12H22" stroke="#3B82F6" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <SearchOutlined style={{ fontSize: '24px', color: '#3B82F6' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Findings</div>
@@ -13158,7 +13164,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('findings', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('findings', 'show')}
                 onChange={(checked) => {
@@ -13175,12 +13180,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--diagnosis">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="4" y="6" width="16" height="14" rx="2" fill="#FCE7F3" stroke="#EC4899" strokeWidth="1.5" />
-                  <line x1="7" y1="10" x2="17" y2="10" stroke="#EC4899" strokeWidth="1.5" />
-                  <line x1="7" y1="14" x2="13" y2="14" stroke="#EC4899" strokeWidth="1.5" />
-                  <path d="M16 16L18 18L21 15" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <ExperimentOutlined style={{ fontSize: '24px', color: '#EC4899' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Diagnosis</div>
@@ -13188,7 +13188,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('diagnosis', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('diagnosis', 'show')}
                 onChange={(checked) => {
@@ -13205,13 +13204,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--medicines">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="6" y="3" width="12" height="18" rx="2" fill="#DCFCE7" stroke="#22C55E" strokeWidth="1.5" />
-                  <line x1="10" y1="8" x2="14" y2="8" stroke="#22C55E" strokeWidth="1.5" />
-                  <line x1="10" y1="12" x2="14" y2="12" stroke="#22C55E" strokeWidth="1.5" />
-                  <line x1="10" y1="16" x2="12" y2="16" stroke="#22C55E" strokeWidth="1.5" />
-                  <path d="M15 3V5C15 6.65685 16.3431 8 18 8H20" stroke="#22C55E" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <MedicineBoxOutlined style={{ fontSize: '24px', color: '#22C55E' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Medicines</div>
@@ -13219,7 +13212,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('medicines', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('medicines', 'show')}
                 onChange={(checked) => {
@@ -13236,20 +13228,14 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--diagnostics">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="12" cy="12" r="8" fill="#E0E7FF" stroke="#6366F1" strokeWidth="1.5" />
-                  <circle cx="12" cy="12" r="4" fill="#6366F1" />
-                  <path d="M12 4V2M12 22V20M4 12H2M22 12H20" stroke="#6366F1" strokeWidth="1.5" strokeLinecap="round" />
-                  <circle cx="12" cy="12" r="2" fill="white" />
-                </svg>
+                <ExperimentOutlined style={{ fontSize: '24px', color: '#6366F1' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
-                <div className="emr-settings-drawer__card-label">Diagnostics</div>
+                <div className="emr-settings-drawer__card-label">Diagnostic Tests</div>
                 <div className="emr-settings-drawer__card-desc">Display diagnostics section in EMR</div>
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('diagnostics', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('diagnostics', 'show')}
                 onChange={(checked) => {
@@ -13266,12 +13252,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--followup">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="4" y="5" width="16" height="16" rx="2" fill="#FEF9C3" stroke="#EAB308" strokeWidth="1.5" />
-                  <path d="M8 11L12 15L16 11" stroke="#EAB308" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <line x1="12" y1="15" x2="12" y2="3" stroke="#EAB308" strokeWidth="1.5" />
-                  <path d="M16 17H8" stroke="#EAB308" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+                <CalendarOutlined style={{ fontSize: '24px', color: '#EAB308' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Next Follow-Up</div>
@@ -13279,7 +13260,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('next_follow_up', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('next_follow_up', 'show')}
                 onChange={(checked) => {
@@ -13296,13 +13276,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--advice">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="4" y="6" width="16" height="14" rx="2" fill="#FED7AA" stroke="#F97316" strokeWidth="1.5" />
-                  <path d="M8 10H16" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M8 14H12" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round" />
-                  <circle cx="17" cy="10" r="4" fill="#22C55E" />
-                  <path d="M15.5 10L16.5 11L18.5 9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <BulbOutlined style={{ fontSize: '24px', color: '#F97316' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Advice</div>
@@ -13310,7 +13284,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('advice', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('advice', 'show')}
                 onChange={(checked) => {
@@ -13327,13 +13300,7 @@ function PrescriptionModel() {
           <div className="emr-settings-drawer__card">
             <div className="emr-settings-drawer__card-left">
               <div className="emr-settings-drawer__card-icon emr-settings-drawer__card-icon--advice">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="4" y="6" width="16" height="14" rx="2" fill="#FED7AA" stroke="#F97316" strokeWidth="1.5" />
-                  <path d="M8 10H16" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M8 14H12" stroke="#F97316" strokeWidth="1.5" strokeLinecap="round" />
-                  <circle cx="17" cy="10" r="4" fill="#22C55E" />
-                  <path d="M15.5 10L16.5 11L18.5 9" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <FileTextOutlined style={{ fontSize: '24px', color: '#F97316' }} />
               </div>
               <div className="emr-settings-drawer__card-info">
                 <div className="emr-settings-drawer__card-label">Instructions</div>
@@ -13341,7 +13308,6 @@ function PrescriptionModel() {
               </div>
             </div>
             <div className="emr-settings-drawer__card-right">
-              <span className="emr-settings-drawer__card-status">{getEmrSetting('instructions', 'show') ? '' : 'OFF'}</span>
               <Switch
                 checked={getEmrSetting('instructions', 'show')}
                 onChange={(checked) => {

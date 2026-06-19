@@ -10182,3 +10182,171 @@ textarea.prescription-figma-drawer-input {
   }
 }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* EMR Add Drug Drawer Styling */
+.add-drug-drawer .ant-drawer-header {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 16px 24px;
+}
+
+.add-drug-drawer .add-drug-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.add-drug-drawer .add-drug-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #c2dbf7;
+  background: transparent;
+  color: #1890ff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
+  padding: 0;
+}
+
+.add-drug-drawer .add-drug-close-btn:hover {
+  background-color: #f0f7ff;
+  border-color: #1890ff;
+}
+
+.add-drug-drawer .add-drug-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #262626;
+  margin: 0;
+}
+
+/* Form Item Label Styling */
+.add-drug-drawer .ant-form-item-label > label {
+  font-weight: 600 !important;
+  color: #262626 !important;
+  font-size: 14px !important;
+}
+
+/* Red Asterisk Styling */
+.add-drug-drawer .required-star {
+  color: #ff4d4f;
+  margin-left: 4px;
+  font-weight: bold;
+}
+
+/* Input / AutoComplete / Select Selector Styling */
+.add-drug-drawer .ant-input,
+.add-drug-drawer .ant-select-selector,
+.add-drug-drawer .ant-input-affix-wrapper {
+  border: 1px solid #BFDBFE !important;
+  border-radius: 8px !important;
+  height: 48px !important;
+  font-size: 14px !important;
+  box-shadow: none !important;
+  transition: border-color 0.2s ease !important;
+}
+
+/* Special alignment for Select/Autocomplete height */
+.add-drug-drawer .ant-select-single .ant-select-selector {
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 11px !important;
+}
+
+.add-drug-drawer .ant-input:focus,
+.add-drug-drawer .ant-input:hover,
+.add-drug-drawer .ant-select-selector:hover,
+.add-drug-drawer .ant-select-focused .ant-select-selector {
+  border-color: #1890ff !important;
+}
+
+/* Drawer Footer Button Styling */
+.add-drug-drawer .ant-drawer-footer {
+  border-top: 1px solid #f0f0f0;
+  padding: 16px 24px;
+  display: flex;
+  gap: 10px !important;
+  justify-content: flex-start;
+}
+
+.add-drug-drawer .add-drug-btn-cancel {
+  border-radius: 10px !important;
+  border: 1px solid #c2dbf7 !important;
+  border-width: 1px !important;
+  color: #595959 !important;
+  font-weight: 500 !important;
+  width: 98px !important;
+  height: 44px !important;
+  padding: 10px !important;
+  font-size: 16px !important;
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+  transition: all 0.2s ease !important;
+  opacity: 1 !important;
+}
+
+.add-drug-drawer .add-drug-btn-cancel:hover {
+  border-color: #bfbfbf !important;
+  color: #262626 !important;
+}
+
+.add-drug-drawer .add-drug-btn-save {
+  border-radius: 10px !important;
+  border: none !important;
+  border-width: 1px !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+  width: 98px !important;
+  height: 44px !important;
+  padding: 10px !important;
+  font-size: 16px !important;
+  box-shadow: none !important;
+  transition: background-color 0.2s ease !important;
+  opacity: 1 !important;
+}
+
+.add-drug-drawer .add-drug-btn-save:hover {
+  background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+  color: #ffffff !important;
+}
+
+/* Gradient switch for EMR settings */
+.emr-settings-drawer__card-right .ant-switch-checked {
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+}
+
+/* Create Template Modal Close Button Override */
+.create-template-modal .ant-modal-close {
+  border-radius: 50% !important;
+  width: 28px !important;
+  height: 28px !important;
+  top: 14px !important;
+  right: 14px !important;
+  background: transparent !important;
+}
+
+.create-template-modal .ant-modal-close:hover {
+  background-color: #f0f8ff !important;
+}
+
+/* Template Modal Cancel Button */
+.template-cancel-btn {
+  border-radius: 8px !important;
+  height: 40px !important;
+  padding: 0 24px !important;
+  border: 1px solid #BFDBFE !important;
+  color: #334155 !important;
+  font-weight: 500 !important;
+  background-color: #ffffff !important;
+}
+
+.template-cancel-btn:hover,
+.template-cancel-btn:focus {
+  background-color: #f0f8ff !important;
+  border-color: #93c5fd !important;
+  color: #0f172a !important;
+}

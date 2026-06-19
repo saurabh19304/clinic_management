@@ -63,7 +63,19 @@ const CreateDoctorCard = ({
       footer={
         <div style={{ display: 'flex', justifyContent: 'flex-start', gap: '12px' }}>
           <Button className="prescription-figma-toolbar-btn" style={{ width: "113px", height: "40px" }} onClick={onClose}>Cancel</Button>
-          <Button className="prescription-figma-submit-print" style={{ width: "113px", height: "40px" }} type="primary" onClick={() => form.submit()} loading={loading}>
+          <Button 
+            className="prescription-figma-submit-print" 
+            style={{ 
+              width: "113px", 
+              height: "40px", 
+              background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)',
+              border: 'none',
+              color: 'white'
+            }} 
+            type="primary" 
+            onClick={() => form.submit()} 
+            loading={loading}
+          >
             Submit
           </Button>
         </div>
@@ -118,27 +130,36 @@ const CreateDoctorCard = ({
           <Input placeholder="Enter public contact no" type="number" className="w-100 prescription-figma-drawer-input" />
         </Form.Item>
       </Form>
-      <div className="details_card p-3">
-        <p className="m-0">
+      <div 
+        className="details_card p-4 mt-4"
+        style={{
+          background: "linear-gradient(to right, #f8fafc, #f1f5f9)",
+          border: "1px solid #e2e8f0",
+          borderLeft: "4px solid #006CC7",
+          borderRadius: "8px",
+          boxShadow: "0 2px 4px rgba(0,0,0,0.02)"
+        }}
+      >
+        <p className="m-0 mb-3" style={{ fontSize: "15px", color: "#334155" }}>
           Dear, <b>{patientName}</b>
         </p>
-        <p className="m-0">
+        <p className="m-0 mb-3" style={{ fontSize: "15px", color: "#334155", lineHeight: "1.6" }}>
           After reviewing your case, I recommend you visit Dr.{" "}
-          <b>{doctorName ?? `[Doctor Name]`}</b>, a specialist in{" "}
-          <b>{specialty ?? `[Specialty]`}</b>. Their clinic{" "}
-          <b>{clinicName ?? `[Clinic Name]`}</b> is at{" "}
-          <b>{clinicAddress ?? `[Clinic Address]`}</b>. For more info contact
-          them on <b>{publicContact ?? `[Clinic Contact]`}</b>.
+          <b style={{ color: "#0F172A" }}>{doctorName ?? `[Doctor Name]`}</b>, a specialist in{" "}
+          <b style={{ color: "#0F172A" }}>{specialty ?? `[Specialty]`}</b>. Their clinic{" "}
+          <b style={{ color: "#0F172A" }}>{clinicName ?? `[Clinic Name]`}</b> is at{" "}
+          <b style={{ color: "#0F172A" }}>{clinicAddress ?? `[Clinic Address]`}</b>. For more info contact
+          them on <b style={{ color: "#0F172A" }}>{publicContact ?? `[Clinic Contact]`}</b>.
         </p>
-        <p className="m-0">
+        <p className="m-0 mb-4" style={{ fontSize: "15px", color: "#334155", fontStyle: "italic" }}>
           Please bring your medical records with you to the appointment.
         </p>
-        <div className="mt-2">
-          <p className="m-0">Best,</p>
-          <p className="m-0">
-            <b>{doctorRecommending},</b>
+        <div className="mt-2" style={{ borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}>
+          <p className="m-0" style={{ fontSize: "14px", color: "#64748b" }}>Best regards,</p>
+          <p className="m-0" style={{ fontSize: "16px", color: "#0F172A", fontWeight: "600", marginTop: "4px" }}>
+            {doctorRecommending}
           </p>
-          <p className="m-0">Welldone Health</p>
+          <p className="m-0" style={{ fontSize: "14px", color: "#64748b" }}>Welldone Health</p>
         </div>
       </div>
     </Drawer>

@@ -12,6 +12,9 @@ import {
   YoutubeFilled,
   MobileOutlined,
   DesktopOutlined,
+  DeleteOutlined,
+  SearchOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import { useForm } from "antd/es/form/Form";
 import DoctorReferral from "../DoctorReferral";
@@ -440,36 +443,21 @@ function PrescriptionViewStep({
       </div>
 
       <Modal
+        className="create-template-modal"
         open={nameModal}
-        onCancel={() => {
-          setNameModal(false);
-        }}
-        title={
-          <div className="pr-5 d-flex justify-content-between align-items-center">
-            <div className="mr-3">Save Template</div>
-            <div className="">
-              <a
-                href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
-                target="__blank"
-                className=""
-                rel="noopener noreferrer"
-              >
-                <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need
-                Help?
-              </a>
-            </div>
+        onCancel={() => setNameModal(false)}
+        closeIcon={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '50%', border: '1px solid #BFDBFE' }}>
+            <CloseOutlined style={{ color: '#006CC7', fontSize: '12px' }} />
           </div>
         }
-        okText="Save"
-        okButtonProps={{
-          htmlType: "submit",
-          form: "templateForm",
-          type: "primary",
-          loading: templateLoading,
-        }}
-        cancelButtonProps={{
-          disabled: templateLoading,
-        }}
+        title={
+          <div style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', marginBottom: '16px' }}>
+            Create Template
+          </div>
+        }
+        footer={null}
+        width={500}
       >
         <Form
           layout="vertical"
@@ -480,16 +468,72 @@ function PrescriptionViewStep({
         >
           <Form.Item
             name="title"
-            label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
+            style={{ marginBottom: '16px' }}
           >
             <Input
               placeholder="Name of the Complaint, Symptoms, Disease, Disorder"
               className="w-100"
+              style={{ borderRadius: '8px', height: '44px', borderColor: '#BFDBFE' }}
               disabled={templateLoading}
             />
           </Form.Item>
         </Form>
+
+        <div style={{
+          background: '#F8FAFC',
+          border: '1px solid #E2E8F0',
+          borderRadius: '8px',
+          padding: '16px',
+          marginBottom: '24px'
+        }}>
+          <div style={{ fontWeight: 600, color: '#0F172A', marginBottom: '12px', fontSize: '14px' }}>
+            Template Summary
+          </div>
+          <div style={{ fontSize: '13px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div>
+              <strong>Complaint / Symptoms -</strong> {translatedData?.symptoms?.map(s => s.symptom || s.name || s).filter(Boolean).join(', ') || 'Not Provided'}
+            </div>
+            <div>
+              <strong>Diagnosis -</strong> {translatedData?.diagnosis?.map(d => d.diagnosis || d.name || d).filter(Boolean).join(', ') || 'Not Provided'}
+            </div>
+            <div>
+              <strong>Medicine -</strong> {translatedData?.prescription?.map(p => p.drug_name || p.product_name || p.medicine_name || p).filter(Boolean).join(', ') || 'Not Provided'}
+            </div>
+            <div>
+              <strong>Diagnostic -</strong> {tests?.map(t => t.test_name || t.name || t.test || t).filter(Boolean).join(', ') || 'Not Provided'}
+            </div>
+            <div>
+              <strong>Instruction -</strong> {translatedData?.instruction?.map(i => i.instruction || i.name || i).filter(Boolean).join(', ') || 'Not Provided'}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+          <Button 
+            className="template-cancel-btn"
+            onClick={() => setNameModal(false)}
+            disabled={templateLoading}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            Cancel
+          </Button>
+          <Button 
+            className="prescription-figma-submit-print"
+            htmlType="submit" 
+            form="templateForm"
+            loading={templateLoading}
+            style={{ 
+              borderRadius: '8px', 
+              height: '40px', 
+              padding: '0 32px',
+              fontWeight: 500,
+              color: '#ffffff'
+            }}
+          >
+            Submit
+          </Button>
+        </div>
       </Modal>
     </div>
   );
