@@ -10838,7 +10838,7 @@ function PrescriptionModel() {
                       </div>
                     </div>
                   </div>
-
+                  )}
                   <div id="investigations" ref={investigationsRef} className="section-container section-container-compact">
 
 
