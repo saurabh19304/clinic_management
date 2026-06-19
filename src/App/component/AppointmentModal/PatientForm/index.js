@@ -369,7 +369,8 @@ export default function PatientForm({
   }, [searchName]);
 
   useEffect(() => {
-    if (searchUhid?.length === 10) {
+    const numericUhid = searchUhid?.replace(/\D/g, '');
+    if (numericUhid?.length === 10) {
       const timeoutId = setTimeout(() => {
         handleSearchPatient({ uhid: searchUhid });
       }, 300); // Debounce search by 300ms
@@ -1032,7 +1033,7 @@ export default function PatientForm({
                       setSearchUhid(val);
                       setSearchName('');
                     } else {
-                      setSearchName(val);
+                      setSearchName(val.replace(/\d/g, ''));
                     }
                   }}
                   lang='auto'
@@ -1048,15 +1049,20 @@ export default function PatientForm({
                   size='middle'
                   placeholder='10-digit UHID'
                   prefix={<IdcardOutlined />}
-                  maxLength={10}
+                  maxLength={12}
                   value={searchUhid}
                   onChange={(e) => {
                     const value = e.target.value.replace(/\D/g, '');
-                    setSearchUhid(value);
+                    let formatted = value;
+                    if (value.length > 4 && value.length <= 7) {
+                      formatted = `${value.slice(0, 4)}-${value.slice(4)}`;
+                    } else if (value.length > 7) {
+                      formatted = `${value.slice(0, 4)}-${value.slice(4, 7)}-${value.slice(7, 10)}`;
+                    }
+                    setSearchUhid(formatted);
                   }}
                   type='tel'
                   inputMode='numeric'
-                  pattern='[0-9]*'
                 />
               </Col>
             )}
