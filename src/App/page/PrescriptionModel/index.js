@@ -13332,12 +13332,9 @@ function PrescriptionModel() {
         </div>
 
         {/* Footer Buttons */}
-        <div className="emr-settings-drawer__footer-buttons">
-          <Button className="emr-settings-drawer__cancel-btn" onClick={closeEmrSettingsDrawer}>
-            Cancel
-          </Button>
-          <Button type="primary" className="emr-settings-drawer__save-btn" onClick={closeEmrSettingsDrawer}>
-            Save Configuration
+        <div className="emr-settings-drawer__footer-buttons" style={{ justifyContent: 'center' }}>
+          <Button type="primary" className="emr-settings-drawer__save-btn" onClick={closeEmrSettingsDrawer} style={{ width: '100%' }}>
+            Done
           </Button>
         </div>
       </Drawer>
