@@ -10120,17 +10120,166 @@ textarea.prescription-figma-drawer-input {
   }
 }
 
-/* iPad Pro portrait (768–1024px) — stacks if needed */
+/* iPad Pro portrait (768–1024px) — full responsive overhaul */
 @media (min-width: 768px) and (max-width: 1024px) {
+
+  /* ── Sidebar: shrink to icon-only bar ── */
+  .sidebar-nav-container {
+    width: 64px !important;
+    flex: 0 0 64px !important;
+    min-width: 64px !important;
+  }
+
+  .sidebar-nav {
+    padding: 16px 0;
+  }
+
+  .sidebar-nav-item .sidebar-nav-label,
+  .sidebar-nav-child-item .sidebar-nav-label {
+    display: none !important;
+  }
+
+  .sidebar-nav-item {
+    justify-content: center !important;
+    padding: 10px 8px !important;
+    margin: 0 4px 4px !important;
+  }
+
+  .sidebar-nav-child-container {
+    display: none !important;
+  }
+
+  /* ── Preview step: stack vertically on portrait tablet ── */
   .prescription-preview-step__main {
-    flex-direction: row;
-    gap: 10px;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    gap: 12px !important;
+    padding: 0 12px 16px !important;
+  }
+
+  .prescription-preview-step__pdf-column {
+    flex: 0 0 auto !important;
+    min-height: 480px !important;
+    height: auto !important;
   }
 
   .prescription-preview-step__referral-column {
-    flex: 0 0 240px;
-    width: 240px;
-    max-width: 240px;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 320px !important;
+    height: 360px !important;
+    padding: 0 !important;
+  }
+
+  .prescription-preview-step__pdf-shell {
+    padding: 14px 16px !important;
+    gap: 12px !important;
+  }
+
+  .prescription-preview-step__pdf-scroll {
+    max-height: 520px;
+    min-height: 360px;
+  }
+
+  /* Referral card fills full width */
+  .prescription-referral-card {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .prescription-referral-card__search-input.ant-input-affix-wrapper,
+  .prescription-referral-card__search-input.ant-input-affix-wrapper-lg {
+    width: 100% !important;
+    height: 42px !important;
+  }
+
+  .prescription-referral-card__header {
+    padding: 0 14px !important;
+  }
+
+  /* ── Toolbar: wrap and shrink ── */
+  .prescription-preview-page-toolbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 14px !important;
+    min-height: 0 !important;
+  }
+
+  .prescription-preview-page-toolbar__left-cluster {
+    flex: 1 1 auto !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .prescription-preview-page-toolbar__right {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .prescription-figma-toolbar-btn.ant-btn {
+    height: 34px !important;
+    font-size: 13px !important;
+    padding: 4px 10px !important;
+    gap: 4px !important;
+  }
+
+  .prescription-figma-submit-print {
+    height: 34px !important;
+    font-size: 13px !important;
+    padding: 4px 12px !important;
+  }
+
+  /* ── EMR patient strip: stack items gracefully ── */
+  .emr-patient-strip {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    min-height: auto !important;
+  }
+
+  .emr-patient-strip-row {
+    flex-wrap: wrap !important;
+  }
+
+  /* ── Main EMR page: reduce padding ── */
+  .scroll-spy-container {
+    padding: 8px 10px 24px 10px !important;
+  }
+
+  .emr-accordions-container {
+    padding: 0 8px !important;
+  }
+
+  /* ── Accordion body: tighter ── */
+  .emr-accordion-body {
+    padding: 10px 12px !important;
+  }
+
+  .emr-accordion-header {
+    padding: 10px 12px !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  /* ── Modals full-width ── */
+  .ant-modal {
+    max-width: 90vw !important;
+  }
+
+  /* Vitals: 2 columns */
+  .vs-form-grid,
+  .vs-form-grid--r1,
+  .vs-form-grid--r2,
+  .vs-form-grid--r3 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* Medicine table scrollable */
+  .medicine-table-wrapper,
+  .ant-table-wrapper {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
   }
 }
 
