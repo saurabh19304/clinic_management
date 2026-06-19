@@ -10149,44 +10149,68 @@ textarea.prescription-figma-drawer-input {
     display: none !important;
   }
 
-  /* ── Preview step: stack vertically on portrait tablet ── */
+  /* ── Preview step: let the OUTER container scroll, don't cap inner heights ── */
+  .prescription-preview-step {
+    overflow: auto !important;  /* page-level scroll */
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
   .prescription-preview-step__main {
     flex-direction: column !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow: visible !important;  /* don't create a second scroll context */
+    height: auto !important;
     gap: 12px !important;
-    padding: 0 12px 16px !important;
+    padding: 0 12px 24px !important;
   }
 
+  /* PDF preview column: natural height, no clipping */
   .prescription-preview-step__pdf-column {
     flex: 0 0 auto !important;
-    min-height: 480px !important;
     height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
 
-  .prescription-preview-step__referral-column {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 320px !important;
-    height: 360px !important;
-    padding: 0 !important;
-  }
-
+  /* The white shell around the preview */
   .prescription-preview-step__pdf-shell {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     padding: 14px 16px !important;
     gap: 12px !important;
   }
 
+  /* The inner scroll area — let it be its full natural height, no cap */
   .prescription-preview-step__pdf-scroll {
-    max-height: 520px;
-    min-height: 360px;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  /* Inner PDF content wrapper */
+  .prescription-preview-step__pdf-inner {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* Referral column: natural height below the preview */
+  .prescription-preview-step__referral-column {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 420px !important;       /* fixed height so the doctor list is scrollable */
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
   }
 
   /* Referral card fills full width */
   .prescription-referral-card {
     max-width: 100% !important;
     width: 100% !important;
+    height: 100% !important;
   }
 
   .prescription-referral-card__search-input.ant-input-affix-wrapper,
@@ -10282,6 +10306,7 @@ textarea.prescription-figma-drawer-input {
     -webkit-overflow-scrolling: touch !important;
   }
 }
+
 
 /* Phones (<768px) */
 @media (max-width: 767px) {
