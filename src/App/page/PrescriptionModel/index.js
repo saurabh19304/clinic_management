@@ -12851,7 +12851,7 @@ function PrescriptionModel() {
                         onChange={(checked) => updateVitalDraftRow(row.id, { visible: checked })}
                       />
                     </div>
-                  )}
+
 
                     <div className="vital-config-modal__type-cell">Number</div>
 
