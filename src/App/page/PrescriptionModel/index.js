@@ -8578,7 +8578,7 @@ function PrescriptionModel() {
       // Handle authentication errors gracefully
       if (status === 403) {
         console.warn('[Vitals Save] Authentication error - backend needs deployment');
-        setVitalsError('Authentication error. Please check your permissions.');
+        message.error({ content: 'Permission denied: you cannot save vitals for this patient.', duration: 5, key: 'vitals-403' });
         // Don't retry authentication errors
         return;
       }
@@ -8603,6 +8603,15 @@ function PrescriptionModel() {
           errMsg = typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail);
         } else if (errData?.message) {
           errMsg = errData.message;
+        } else if (errData?.errors && typeof errData.errors === 'object') {
+          // Field-level errors nested under "errors" key: { errors: { temperature: ["..."] } }
+          const fieldErrors = Object.entries(errData.errors)
+            .map(([field, msgs]) => {
+              const msgStr = Array.isArray(msgs) ? msgs.join(', ') : String(msgs);
+              return `${field}: ${msgStr}`;
+            })
+            .join(' | ');
+          if (fieldErrors) errMsg = fieldErrors;
         } else if (errData && typeof errData === 'object') {
           // Field-level errors: { weight: ["value too large"], pulse: ["required"] }
           const fieldErrors = Object.entries(errData)
@@ -8613,7 +8622,13 @@ function PrescriptionModel() {
             .join(' | ');
           if (fieldErrors) errMsg = fieldErrors;
         }
-        setVitalsError('Validation error: ' + errMsg);
+        // Show as a small warning toast — do NOT blow up the whole form with an error screen
+        message.warning({
+          content: errMsg,
+          duration: 5,
+          key: 'vitals-save-warning',
+        });
+        // Do NOT call setVitalsError — that replaces the form UI with a full-screen error + Retry button
       }
       // Don't throw error to prevent React crashes
       return;
