@@ -7175,11 +7175,7 @@ function PrescriptionModel() {
       instruction: prescriptionDetails.instruction,
       instruction_file: instructionFile,
       lab_test: labTest,
-      investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => ({
-        parameter: capitalizeFirstLetter(inv.parameter),
-        result: inv.result,
-        unit: inv.unit
-      })),
+      investigations: prescriptionDetails.investigations || [],
       vital_sign: vitalSign,
       followup_note: followupNote,
       medicinalNote: prescriptionDetails.medicinalNote,
