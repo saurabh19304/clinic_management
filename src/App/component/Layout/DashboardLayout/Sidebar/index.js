@@ -341,12 +341,14 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           <Button
             key="cancel"
             onClick={() => setWarningModal(false)}
-            type="primary"
+            onMouseDown={(e) => e.preventDefault()}
           >
             Cancel
           </Button>,
           <Button
             key="confirm"
+            type="primary"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               const targetRoute = nextRouteRef.current;
               setWarningModal(false);
@@ -365,7 +367,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                 navigate(targetRoute, { replace: true });
               }
             }}
-            danger
           >
             Sure
           </Button>,
