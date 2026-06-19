@@ -8,8 +8,6 @@ import {
   CheckAbnormalityResponse,
   ContextualSuggestionsRequest,
   ContextualSuggestionsResponse,
-  ValidateVitalSignsRequest,
-  ValidateVitalSignsResponse,
   VitalSignsHistoryResponse,
   VitalSignsCatalogResponse,
   VitalSignsConfig,
@@ -85,21 +83,6 @@ export const fetchVitalSignsContextualSuggestions = async (
   }
 };
 
-export const validateVitalSigns = async (
-  doctorId: string,
-  data: ValidateVitalSignsRequest
-): Promise<ValidateVitalSignsResponse> => {
-  try {
-    const response = await api.post<ValidateVitalSignsResponse>(
-      `/vital-signs/validate`,
-      data
-    );
-    return response.data;
-  } catch (error) {
-    console.error('Error validating vital signs:', error);
-    throw error;
-  }
-};
 
 export const fetchVitalSignsHistory = async (
   doctorId: string,

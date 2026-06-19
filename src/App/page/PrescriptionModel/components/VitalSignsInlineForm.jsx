@@ -16,7 +16,6 @@ import {
   checkAbnormalities,
   fetchVitalSignsContextualSuggestions,
   fetchVitalSignsHistory,
-  validateVitalSigns,
 } from "../../../components/EMR/VitalSigns/api";
 import { MLRecommendationsPanel } from "../../../components/EMR/VitalSigns/components/MLRecommendationsPanel";
 
@@ -540,7 +539,6 @@ export default function VitalSignsInlineForm({
   const [mlError, setMlError] = useState(null);
   const [contextualSuggestions, setContextualSuggestions] = useState([]);
   const [clinicalAlerts, setClinicalAlerts] = useState([]);
-  const [validationSummary, setValidationSummary] = useState(null);
   const [historySummary, setHistorySummary] = useState(null);
 
   const buildVitalSignsPayload = useCallback(() => {
@@ -617,26 +615,6 @@ export default function VitalSignsInlineForm({
             setHistorySummary(historyResult.value?.data || null);
           }
 
-          try {
-            const validationResponse = await validateVitalSigns(doctorId, {
-              vital_signs: buildVitalSignsPayload().reduce((acc, entry) => {
-                acc[entry.vital_sign_id] = entry.value;
-                return acc;
-              }, {}),
-              patient_context: {
-                age: Number(vitalSign?.age || vitalSign?.patient_age || 0),
-                medical_history: Array.isArray(vitalSign?.medical_history)
-                  ? vitalSign.medical_history
-                  : typeof vitalSign?.medical_history === 'string'
-                    ? vitalSign.medical_history.split(',').map((item) => item.trim()).filter(Boolean)
-                    : [],
-              },
-            });
-
-            setValidationSummary(validationResponse?.data || null);
-          } catch (validationError) {
-            console.warn('Unable to validate vital signs', validationError);
-          }
         }
       } catch (fetchError) {
         if (!cancelled) {
@@ -922,19 +900,6 @@ export default function VitalSignsInlineForm({
         </div>
       )}
 
-      {validationSummary && (
-        <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 8, border: '1px solid #D1FAE5', background: '#ECFDF5' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 14 }}>✅</span>
-            <strong style={{ color: '#065F46' }}>Vital Validation</strong>
-          </div>
-          {validationSummary.clinical_recommendations?.length > 0 && (
-            <div style={{ fontSize: 13, color: '#047857' }}>
-              {validationSummary.clinical_recommendations.join(' · ')}
-            </div>
-          )}
-        </div>
-      )}
 
       {}
       <div className="vs-form-grid vs-form-grid--r1">

@@ -3,11 +3,13 @@ import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
   HistoryOutlined,
+  PlusOutlined,
   SearchOutlined,
   CheckCircleFilled,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
+import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
 import HighlightedText from "../../HighlightedText";
 import "./EMRInstructionsAccordion.css";
@@ -28,6 +30,11 @@ const EMRInstructionsAccordion = forwardRef(({
   onSearchFocus,
   searchOptions,
   onSearchSelect,
+  onCreateGroup,
+  createGroupButtonRef,
+  selectedGroup,
+  onGroupChange,
+  groupOptions,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -49,6 +56,22 @@ const EMRInstructionsAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past Instructions</span>
       </Button>
+      <Button 
+        ref={createGroupButtonRef}
+        type="button" 
+        className="instruction-action-btn" 
+        onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
+      >
+        <PlusOutlined />
+        <span>Create Group</span>
+      </Button>
+      <EMRGroupDropdown
+        options={groupOptions}
+        selectedGroups={selectedGroup ? [selectedGroup] : []}
+        onGroupChange={(groups) => onGroupChange?.(groups[0] || null)}
+        placeholder="Select Group"
+        className="instruction-group-dropdown"
+      />
       <EMRCloseButton onClick={onClose} ariaLabel="Close instructions section" />
     </>
   );
@@ -197,12 +220,18 @@ EMRInstructionsAccordion.propTypes = {
   onPastInvestigation: PropTypes.func,
   onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
+  onCreateGroup: PropTypes.func,
+  createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
+  selectedGroup: PropTypes.string,
+  onGroupChange: PropTypes.func,
+  groupOptions: PropTypes.array,
 };
 
 EMRInstructionsAccordion.defaultProps = {
   inputValue: "",
   selectedInstructions: [],
   instructionOptions: [],
+  groupOptions: [],
   emrSuggestions: [],
 };
 

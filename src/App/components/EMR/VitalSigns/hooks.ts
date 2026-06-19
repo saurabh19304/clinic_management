@@ -7,7 +7,6 @@ import {
   checkAbnormalities,
   fetchVitalSignsContextualSuggestions,
   fetchVitalSignsHistory,
-  validateVitalSigns,
   fetchVitalSignsConfig,
 } from './api';
 import {
@@ -22,7 +21,6 @@ import {
   VitalContextualSuggestion,
   VitalClinicalAlert,
   VitalSignsHistoryResponse,
-  ValidateVitalSignsResponse,
 } from './types';
 
 export const useVitalSignsSection = (
@@ -39,7 +37,6 @@ export const useVitalSignsSection = (
   const [historicalTrends, setHistoricalTrends] = useState<HistoricalTrend[]>([]);
   const [contextualSuggestions, setContextualSuggestions] = useState<VitalContextualSuggestion[]>([]);
   const [clinicalAlerts, setClinicalAlerts] = useState<VitalClinicalAlert[]>([]);
-  const [validationResult, setValidationResult] = useState<ValidateVitalSignsResponse['data'] | null>(null);
   const [historyData, setHistoryData] = useState<VitalSignsHistoryResponse['data'] | null>(null);
   const [config, setConfig] = useState<VitalSignsConfig | null>(null);
   const [doctorPreferences, setDoctorPreferences] = useState<DoctorVitalPreferences | null>(null);
@@ -107,23 +104,6 @@ export const useVitalSignsSection = (
             measured_at: new Date().toISOString(),
           }));
           setVitals(initialVitals);
-
-          try {
-            const validationResponse = await validateVitalSigns(doctorId, {
-              vital_signs: initialVitals.reduce((acc, item) => {
-                acc[item.vital_sign_id] = item.value;
-                return acc;
-              }, {} as Record<string, unknown>),
-              patient_context: {
-                age: Number(previousSectionsData?.patientContext?.age || 0),
-                medical_history: (previousSectionsData?.medicalHistory || []) as string[],
-              },
-            });
-
-            setValidationResult(validationResponse.data);
-          } catch (validationError) {
-            console.warn('Vital signs validation lookup failed:', validationError);
-          }
         } catch (err) {
           setError(err as Error);
           console.error('Error loading vital signs section:', err);
@@ -144,7 +124,6 @@ export const useVitalSignsSection = (
     historicalTrends,
     contextualSuggestions,
     clinicalAlerts,
-    validationResult,
     historyData,
     config,
     doctorPreferences,

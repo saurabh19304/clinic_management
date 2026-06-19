@@ -304,6 +304,7 @@ const DEFAULT_FINDING_GROUP_OPTIONS = [];
 const DEFAULT_DIAGNOSIS_GROUP_OPTIONS = [];
 const DEFAULT_INVESTIGATION_GROUP_OPTIONS = [];
 const DEFAULT_ADVICE_GROUP_OPTIONS = [];
+const DEFAULT_INSTRUCTION_GROUP_OPTIONS = [];
 const DEFAULT_MEDICINE_GROUP_OPTIONS = [];
 
 let COMPLAINT_GROUP_OPTIONS = [...DEFAULT_COMPLAINT_GROUP_OPTIONS];
@@ -311,6 +312,7 @@ let FINDING_GROUP_OPTIONS = [...DEFAULT_FINDING_GROUP_OPTIONS];
 let DIAGNOSIS_GROUP_OPTIONS = [...DEFAULT_DIAGNOSIS_GROUP_OPTIONS];
 let INVESTIGATION_GROUP_OPTIONS = [...DEFAULT_INVESTIGATION_GROUP_OPTIONS];
 let ADVICE_GROUP_OPTIONS = [...DEFAULT_ADVICE_GROUP_OPTIONS];
+let INSTRUCTION_GROUP_OPTIONS = [...DEFAULT_INSTRUCTION_GROUP_OPTIONS];
 let MEDICINE_GROUP_OPTIONS = [...DEFAULT_MEDICINE_GROUP_OPTIONS];
 
 const DEFAULT_CALCULATOR_CONFIGS = [
@@ -749,6 +751,7 @@ function PrescriptionModel() {
   const selectedDiagnosisStateRef = useRef([]);
   const investigationsDataRef = useRef([]);
   const adviceListRef = useRef([]);
+  const instructionListRef = useRef([]);
   const prescriptionStateRef = useRef([]);
   const labTestStateRef = useRef([]);
   const complaintsDefaultsRef = useRef([]);
@@ -2662,6 +2665,10 @@ function PrescriptionModel() {
   }, [advice]);
 
   useEffect(() => {
+    instructionListRef.current = instruction;
+  }, [instruction]);
+
+  useEffect(() => {
     prescriptionStateRef.current = prescription;
   }, [prescription]);
 
@@ -2792,12 +2799,14 @@ function PrescriptionModel() {
   const [selectedDiagnosisGroups, setSelectedDiagnosisGroups] = useState([]);
   const [selectedInvestigationGroups, setSelectedInvestigationGroups] = useState([]);
   const [selectedAdviceGroups, setSelectedAdviceGroups] = useState([]);
+  const [selectedInstructionGroups, setSelectedInstructionGroups] = useState([]);
   const [selectedDiagnosticGroups, setSelectedDiagnosticGroups] = useState([]);
   const [customComplaintGroups, setCustomComplaintGroups] = useState([]);
   const [customFindingGroups, setCustomFindingGroups] = useState([]);
   const [customDiagnosisGroups, setCustomDiagnosisGroups] = useState([]);
   const [customInvestigationGroups, setCustomInvestigationGroups] = useState([]);
   const [customAdviceGroups, setCustomAdviceGroups] = useState([]);
+  const [customInstructionGroups, setCustomInstructionGroups] = useState([]);
   const [customMedicineGroups, setCustomMedicineGroups] = useState([]);
   const [customDiagnosticGroups, setCustomDiagnosticGroups] = useState([]);
 
@@ -2806,6 +2815,7 @@ function PrescriptionModel() {
   const [diagnosisGroups, setDiagnosisGroups] = useState([]);
   const [investigationGroups, setInvestigationGroups] = useState([]);
   const [adviceGroups, setAdviceGroups] = useState([]);
+  const [instructionGroups, setInstructionGroups] = useState([]);
   const [medicineGroups, setMedicineGroups] = useState([]);
   const [diagnosticGroups, setDiagnosticGroups] = useState([]);
 
@@ -3109,6 +3119,36 @@ function PrescriptionModel() {
     );
   }, [adviceGroups, customAdviceGroups]);
 
+  const toggleInstructionGroupSelection = useCallback((group) => {
+    if (!group) {
+      setSelectedInstructionGroups([]);
+      return;
+    }
+    const groupData = instructionGroups.find(g => (g.name || g.label || g.value) === group) ||
+      customInstructionGroups.find(g => g.name === group);
+
+    if (groupData && groupData.instructions?.length > 0) {
+      const items = groupData.instructions.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
+      setInstruction(prev => {
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.instruction || p?.label || p?.name || '')).toLowerCase()));
+        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+
+        if (newItems.length > 0) {
+          message.success(`Added ${newItems.length} instruction items from ${group}`);
+        } else {
+          message.info(`All instruction items from ${group} are already added`);
+        }
+
+        return [...prev, ...newItems];
+      });
+    } else {
+      message.warning(`Group "${group}" has no instruction items`);
+    }
+    setSelectedInstructionGroups((prev) =>
+      prev[0] === group ? [] : [group]
+    );
+  }, [instructionGroups, customInstructionGroups]);
+
   const toggleMedicineGroupSelection = useCallback((group) => {
     const groupData = medicineGroups.find(g => (g.name || g.label || g.value) === group) ||
       customMedicineGroups.find(g => g.name === group);
@@ -3370,6 +3410,8 @@ function PrescriptionModel() {
         return checkGroups(customInvestigationGroups) || checkBackend(INVESTIGATION_GROUP_OPTIONS);
       } else if (section === "Advice") {
         return checkGroups(customAdviceGroups) || checkBackend(ADVICE_GROUP_OPTIONS);
+      } else if (section === "Instructions") {
+        return checkGroups(customInstructionGroups) || checkBackend(INSTRUCTION_GROUP_OPTIONS);
       } else if (section === "Diagnostic Tests") {
         return checkGroups(customDiagnosticGroups) || checkBackend(diagnosticGroups || []);
       }
@@ -3406,6 +3448,10 @@ function PrescriptionModel() {
       targetGroups = customAdviceGroups;
       setTargetGroups = setCustomAdviceGroups;
       currentItems = adviceListRef.current;
+    } else if (section === "Instructions") {
+      targetGroups = customInstructionGroups;
+      setTargetGroups = setCustomInstructionGroups;
+      currentItems = instructionListRef.current;
     } else if (section === "Medicines") {
       targetGroups = customMedicineGroups;
       setTargetGroups = setCustomMedicineGroups;
@@ -3436,6 +3482,8 @@ function PrescriptionModel() {
       newGroup.investigations = investigationsDataRef.current.map(i => typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || ''));
     } else if (section === "Advice") {
       newGroup.advice = adviceListRef.current.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
+    } else if (section === "Instructions") {
+      newGroup.instructions = instructionListRef.current.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
     } else if (section === "Medicines") {
       newGroup.medicines = prescriptionStateRef.current.map(m => typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || m?.value || ''));
     } else if (section === "Diagnostic Tests") {
@@ -3454,6 +3502,8 @@ function PrescriptionModel() {
           return createInvestigationGroup(selectedDoctor, newGroup);
         } else if (section === "Advice") {
           return createAdviceGroup(selectedDoctor, newGroup);
+        } else if (section === "Instructions") {
+          return Promise.resolve(); // Backend not supported yet
         } else if (section === "Medicines") {
           return createMedicineGroupApi(selectedDoctor, newGroup);
         } else if (section === "Diagnostic Tests") {
@@ -3525,6 +3575,12 @@ function PrescriptionModel() {
       deleteFromBackend(groupToDelete, deleteAdviceGroup);
       setCustomAdviceGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedAdviceGroups(prev => prev.filter(g => g !== groupName));
+    } else if (section === "Instructions") {
+      const groupToDelete = instructionGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+        customInstructionGroups.find(g => g.name === groupName);
+      deleteFromBackend(groupToDelete, () => Promise.resolve());
+      setCustomInstructionGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedInstructionGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Medicines") {
       const groupToDelete = medicineGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customMedicineGroups.find(g => g.name === groupName);
@@ -9583,16 +9639,8 @@ function PrescriptionModel() {
                     className="prescription-toolbar-btn prescription-toolbar-btn--primary prescription-figma-submit-print"
                     size="large"
                     icon={<PrinterOutlined style={{ fontSize: "18px" }} />}
-                    style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", color: "#FFFFFF", border: "none", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }}
+                    style={{ width: "174px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "500", opacity: 1 }}
                     onClick={handleSubmit}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.setProperty('background', 'linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%)', 'important');
-                      e.currentTarget.style.setProperty('color', '#FFFFFF', 'important');
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.setProperty('background', '#01549A', 'important');
-                      e.currentTarget.style.setProperty('color', '#FFFFFF', 'important');
-                    }}
                     disabled={areAllEmrSettingsDisabled()}
                   >
                     Preview
@@ -9709,7 +9757,10 @@ function PrescriptionModel() {
                                 className="vital-signs-settings-btn"
                                 shape="circle"
                                 icon={<SettingOutlined />}
-                                onClick={openVitalSettingsModal}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openVitalSettingsModal();
+                                }}
                                 aria-label="Vitals settings"
                               />
                             }
@@ -10000,7 +10051,8 @@ function PrescriptionModel() {
                             setSelectedSymptoms([...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint }]);
                           }
                         }}
-                        onPastComplaints={() => {
+                        onPastComplaints={(e) => {
+                          if (e) e.stopPropagation();
                           setPastSectionModal({ open: true, section: 'complaints', title: 'Complaints', data: [], loading: true });
                           axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                             .then(res => {
@@ -10082,9 +10134,19 @@ function PrescriptionModel() {
                             setFindings(prev => [...prev, finding]);
                           }
                         }}
-                        onPastFindings={() => {
-                          // TODO: Implement past findings functionality
-                          message.info("Past findings feature coming soon");
+                        onPastFindings={(e) => {
+                          if (e) e.stopPropagation();
+                          setPastSectionModal({ open: true, section: 'findings', title: 'Findings', data: [], loading: true });
+                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                            .then(res => {
+                              const data = (res?.data || []).map(r => ({
+                                date: r.created_at,
+                                doctor: r.doctor?.name || null,
+                                items: Array.isArray(r.findings) ? r.findings : [],
+                              })).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Findings", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs.Findings}
@@ -10166,7 +10228,8 @@ function PrescriptionModel() {
                         })()}
                         searchLoading={diagnosisLoading}
                         onSearchSelect={onDiagnosisSelect}
-                        onPastDiagnosis={() => {
+                        onPastDiagnosis={(e) => {
+                          if (e) e.stopPropagation();
                           setPastSectionModal({ open: true, section: 'diagnosis', title: 'Diagnosis', data: [], loading: true });
                           axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                             .then(res => {
@@ -10870,7 +10933,8 @@ function PrescriptionModel() {
                         setInvestigationSearchInput("");
                         setInvestigationOptions([]);
                       }}
-                      onPastInvestigations={() => {
+                      onPastInvestigations={(e) => {
+                        if (e) e.stopPropagation();
                         setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
                         axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                           .then(res => {
@@ -11161,7 +11225,8 @@ function PrescriptionModel() {
                               ...advice
                             ]))}
                             onClearAll={() => setAdvice([])}
-                            onPastInvestigation={() => {
+                            onPastInvestigation={(e) => {
+                              if (e) e.stopPropagation();
                               setPastSectionModal({ open: true, section: 'advice', title: 'Advice', data: [], loading: true });
                               axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                                 .then(res => {
@@ -11205,6 +11270,11 @@ function PrescriptionModel() {
                             ref={instructionsRef}
                             isOpen={openSubSections.has("instructions")}
                             onToggle={() => toggleSubSection('instructions')}
+                            onCreateGroup={(anchorEl) => openCreateGroupModal("Instructions", anchorEl)}
+                            createGroupButtonRef={createGroupBtnRefs.Instructions}
+                            selectedGroup={selectedInstructionGroups[0] || null}
+                            onGroupChange={toggleInstructionGroupSelection}
+                            groupOptions={[...INSTRUCTION_GROUP_OPTIONS, ...customInstructionGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                             onClose={(e) => closeSubSection(e, 'instructions')}
                             inputValue={instructionSearchField}
                             onInputChange={handleInstructionSearchChange}
@@ -11236,8 +11306,9 @@ function PrescriptionModel() {
                               ...instructionOptions,
                               ...instruction
                             ]))}
-                            onClearAll={() => setInstruction([])}
-                            onPastInvestigation={() => {
+                            onClearAll={(e) => { if (e) e.stopPropagation(); setInstruction([]); }}
+                            onPastInvestigation={(e) => {
+                              if (e) e.stopPropagation();
                               setPastSectionModal({ open: true, section: 'instructions', title: 'Instructions', data: [], loading: true });
                               axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                                 .then(res => {
@@ -11338,7 +11409,8 @@ function PrescriptionModel() {
                         }
                       }}
                       selectedTests={labTest}
-                      onPastHistory={() => {
+                      onPastHistory={(e) => {
+                        if (e) e.stopPropagation();
                         setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
                         axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
                           .then(res => {
@@ -12833,7 +12905,7 @@ function PrescriptionModel() {
               Cancel
             </Button>
             <Button type="primary" className="vital-config-modal__save-btn" onClick={saveVitalSettingsDraft}>
-              Save
+              {vitalSettingsActiveTab === "configure" ? "Save Configuration" : "Save"}
             </Button>
           </div>
         </div>
@@ -12887,13 +12959,13 @@ function PrescriptionModel() {
                 onDragEnd={() => setMedicineSettingsDragOver(null)}
               >
                 <div className="medicine-config-drawer__param-cell">
-                  <svg className="medicine-config-drawer__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="2" cy="2" r="1.5" fill="#94a3b8" />
-                    <circle cx="6" cy="2" r="1.5" fill="#94a3b8" />
-                    <circle cx="2" cy="7" r="1.5" fill="#94a3b8" />
-                    <circle cx="6" cy="7" r="1.5" fill="#94a3b8" />
-                    <circle cx="2" cy="12" r="1.5" fill="#94a3b8" />
-                    <circle cx="6" cy="12" r="1.5" fill="#94a3b8" />
+                  <svg className="medicine-config-drawer__drag" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
+                    <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
+                    <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
+                    <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
+                    <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
+                    <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
                   </svg>
                   <span>{col.label}</span>
                 </div>
@@ -12944,13 +13016,13 @@ function PrescriptionModel() {
         <div className="medicine-config-drawer__table-body investigation-config-drawer__table-body">
           <div className="medicine-config-drawer__row">
             <div className="medicine-config-drawer__param-cell">
-              <svg className="medicine-config-drawer__drag" width="8" height="14" viewBox="0 0 8 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="2" cy="2" r="1.5" fill="#94a3b8" />
-                <circle cx="6" cy="2" r="1.5" fill="#94a3b8" />
-                <circle cx="2" cy="7" r="1.5" fill="#94a3b8" />
-                <circle cx="6" cy="7" r="1.5" fill="#94a3b8" />
-                <circle cx="2" cy="12" r="1.5" fill="#94a3b8" />
-                <circle cx="6" cy="12" r="1.5" fill="#94a3b8" />
+              <svg className="medicine-config-drawer__drag" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
+                <circle cx="15" cy="6.75" r="1.5" fill="#9CA3AF" />
+                <circle cx="9" cy="12" r="1.5" fill="#9CA3AF" />
+                <circle cx="15" cy="12" r="1.5" fill="#9CA3AF" />
+                <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
+                <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
               </svg>
               <span>Date Range</span>
             </div>

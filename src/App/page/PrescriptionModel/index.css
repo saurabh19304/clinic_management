@@ -106,6 +106,7 @@
   border: 1px solid #BFDBFE !important;
   color: #0F172A !important;
   transition: background 300ms ease-out, color 300ms ease-out !important;
+  box-shadow: none !important;
 }
 
 .emr-settings-btn:hover {
@@ -4058,11 +4059,11 @@
 
 .vital-config-modal .ant-modal-content {
   width: 560px;
-  height: min(800px, 95vh);
+  height: min(720px, 85vh);
   border: 1px solid #b8d2ff;
   border-radius: 10px;
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
-  padding: 10px;
+  padding: 14px;
   overflow: hidden;
   opacity: 1;
   display: flex;
@@ -4084,7 +4085,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 20px 20px 0;
+  padding: 10px 0 0;
 }
 
 .vital-config-modal__top {
@@ -4139,7 +4140,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 0 20px;
+  padding: 0;
 }
 
 .vital-config-modal__tab {
@@ -4160,16 +4161,16 @@
 }
 
 .vital-config-modal__tab.active {
-  border-color: #01549A;
-  background: #01549A;
+  border: 0 !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%);
   color: #ffffff;
 }
 
 .vital-config-modal__table-head {
   display: grid;
-  grid-template-columns: 180px 80px 70px 90px 90px;
+  grid-template-columns: 1fr 80px 50px 80px 70px;
   gap: 8px;
-  padding: 8px 20px;
+  padding: 8px 16px 8px 0;
   border-bottom: 1px solid #e2e8f0;
   margin-top: 8px;
   color: #0F172A;
@@ -4185,7 +4186,7 @@
 }
 
 .vital-config-modal__table-head span:nth-child(2) {
-  text-align: center;
+  text-align: left;
 }
 
 .vital-config-modal__table-head span:nth-child(3),
@@ -4199,7 +4200,8 @@
   min-height: 0;
   max-height: 480px;
   overflow-y: auto;
-  padding: 0 20px;
+  overflow-x: hidden;
+  padding: 0;
 }
 
 .vital-config-modal__table-body::-webkit-scrollbar {
@@ -4213,8 +4215,9 @@
 
 .vital-config-modal__row {
   display: grid;
-  grid-template-columns: 180px 80px 70px 90px 90px;
+  grid-template-columns: 1fr 80px 50px 80px 70px;
   gap: 8px;
+  padding-right: 16px;
   align-items: center;
   height: 48px;
   border-bottom: 1px solid #f1f5fb;
@@ -4224,6 +4227,7 @@
 .vital-config-modal__row--calc {
   grid-template-columns: 1fr auto;
   gap: 12px;
+  padding-right: 16px;
   height: 48px;
   margin-bottom: 10px;
 }
@@ -4232,11 +4236,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #1e293b;
-  font-size: 13px;
+  color: #0F172A;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
   font-weight: 500;
+  letter-spacing: -0.02em;
   min-width: 0;
-  line-height: 1;
+  line-height: normal;
   margin: 0;
   padding: 0;
   height: 100%;
@@ -4246,6 +4252,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding-bottom: 2px;
 }
 
 .vital-config-modal__param-cell svg {
@@ -4293,21 +4300,59 @@
 }
 
 .vital-config-modal__switch-cell .ant-switch {
-  background: #e2e8f0;
-  box-shadow: none;
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  box-shadow: none !important;
+  height: 26px !important;
+  min-width: 46px !important;
+  border-radius: 50px !important;
 }
 
 .vital-config-modal__switch-cell .ant-switch-checked {
-  background: #01549A !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.vital-config-modal__switch-cell .ant-switch .ant-switch-handle {
+  width: 20px !important;
+  height: 20px !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+  left: 2px !important;
+}
+
+.vital-config-modal__switch-cell .ant-switch-checked .ant-switch-handle {
+  left: calc(100% - 22px) !important;
+}
+
+.vital-config-modal__switch-cell .ant-switch .ant-switch-handle::before {
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  box-shadow: none !important;
+  border-radius: 50px !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin: auto !important;
+}
+
+.vital-config-modal__switch-cell .ant-switch-checked .ant-switch-handle::before {
+  background: #ffffff !important;
 }
 
 .vital-config-modal__type-cell,
 .vital-config-modal__unit-cell,
 .vital-config-modal__mode-cell,
 .vital-config-modal__switch-cell {
-  color: #475569;
-  font-size: 13px;
-  font-weight: 500;
+  color: #0F172A;
+  font-family: "Roboto", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 100%;
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -4330,9 +4375,11 @@
 .vital-config-modal__select .ant-select-selection-item,
 .vital-config-modal__select .ant-select-selection-placeholder {
   line-height: 26px !important;
-  color: #475569;
+  color: #0F172A;
+  font-family: "Roboto", sans-serif;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: -0.02em;
 }
 
 .vital-config-modal__select .ant-select-arrow {
@@ -4372,7 +4419,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 20px 24px 24px;
+  padding: 15px 0 10px;
   border-top: 1px solid #f1f5fb;
   margin-top: 8px;
 }
@@ -4382,7 +4429,7 @@
   border: 1.5px solid #bcd3f8;
   border-radius: 10px;
   background: #ffffff;
-  color: #01549A;
+  color: #006CC7;
   font-size: 14px;
   font-weight: 600;
   padding: 0 18px;
@@ -4390,8 +4437,8 @@
 }
 
 .vital-config-modal__add-btn.ant-btn:hover {
-  border-color: #01549A !important;
-  color: #01549A !important;
+  border-color: #006CC7 !important;
+  color: #006CC7 !important;
   background: #f0f6ff !important;
 }
 
@@ -4418,16 +4465,16 @@
   min-width: 90px;
   border: 0;
   border-radius: 10px;
-  background: #01549A;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(1, 84, 154, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 108, 199, 0.3);
 }
 
 .vital-config-modal__save-btn.ant-btn:hover,
 .vital-config-modal__save-btn.ant-btn:focus {
-  background: #014176 !important;
+  background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
   color: #ffffff !important;
 }
 
@@ -4514,21 +4561,23 @@
 }
 
 .medicine-config-drawer__close-btn.ant-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid #bfdbfe;
-  background: #ffffff;
-  color: #0f172a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50px !important;
+  border: 1px solid #bfdbfe !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px !important;
+  transform: rotate(-90deg) !important;
+  opacity: 1 !important;
 }
 
 .medicine-config-drawer__close-btn.ant-btn:hover {
-  background: #f1f5fb;
-  border-color: #bfdbfe;
+  background: #f1f5fb !important;
+  border-color: #bfdbfe !important;
 }
 
 .medicine-config-drawer__subtitle {
@@ -4565,11 +4614,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #1e293b;
-  font-size: 13px;
+  color: #0F172A;
+  font-family: "Roboto", sans-serif;
+  font-size: 14px;
   font-weight: 500;
+  letter-spacing: -0.02em;
   min-width: 0;
-  line-height: 1;
+  line-height: normal;
   margin: 0;
   padding: 0;
   height: 100%;
@@ -4579,6 +4630,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding-bottom: 2px;
 }
 
 .medicine-config-drawer__param-cell svg {
@@ -4587,9 +4639,9 @@
 }
 
 .medicine-config-drawer__drag {
-  color: #94a3b8;
-  width: 8px;
-  height: 14px;
+  color: #9ca3af;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   cursor: grab;
   pointer-events: auto;
@@ -4612,36 +4664,53 @@
   height: 100%;
 }
 
-.medicine-config-drawer__switch-cell .ant-switch {
-  width: 46px;
-  min-width: 46px;
-  height: 26px;
-  background: #e2e8f0;
-  border-radius: 50px;
-  box-shadow: none;
+.medicine-config-drawer__switch-cell button.ant-switch {
+  background: #ffffff !important;
+  border: 1px solid #bfdbfe !important;
+  box-shadow: none !important;
+  height: 26px !important;
+  min-width: 46px !important;
+  border-radius: 50px !important;
   transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.medicine-config-drawer__switch-cell .ant-switch-checked {
-  background: #01549A !important;
+.medicine-config-drawer__switch-cell button.ant-switch-checked {
+  background-image: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
-.medicine-config-drawer__switch-cell .ant-switch-handle {
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
+.medicine-config-drawer__switch-cell button.ant-switch .ant-switch-handle {
+  width: 20px !important;
+  height: 20px !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+  left: 2px !important;
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.medicine-config-drawer__switch-cell .ant-switch-checked .ant-switch-handle {
-  left: calc(100% - 23px);
+.medicine-config-drawer__switch-cell button.ant-switch-checked .ant-switch-handle {
+  left: calc(100% - 22px) !important;
 }
 
-.medicine-config-drawer__switch-cell .ant-switch-handle::before {
-  background: #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+.medicine-config-drawer__switch-cell button.ant-switch .ant-switch-handle::before {
+  background-image: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 50px !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin: auto !important;
+}
+
+.medicine-config-drawer__switch-cell button.ant-switch-checked .ant-switch-handle::before {
+  background-image: none !important;
+  background-color: #ffffff !important;
 }
 
 .medicine-config-drawer__footer {
@@ -4671,18 +4740,21 @@
 }
 
 .medicine-config-drawer__save-btn.ant-btn {
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 8px;
-  border: none;
-  background: #01549A;
-  color: #ffffff;
-  font-weight: 500;
-  font-size: 14px;
+  height: 40px !important;
+  padding: 0 20px !important;
+  border-radius: 8px !important;
+  border: none !important;
+  background-image: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  background-color: transparent !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+  font-size: 14px !important;
 }
 
 .medicine-config-drawer__save-btn.ant-btn:hover {
-  background: #014176;
+  background-image: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  background-color: transparent !important;
+  opacity: 0.9 !important;
 }
 
 .investigation-config-drawer__icon {
@@ -8661,10 +8733,10 @@
 .emr-settings-drawer__save-btn.ant-btn {
   border-radius: 10px !important;
   border: none !important;
-  background: #01549A !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
   color: #ffffff !important;
   font-weight: 600 !important;
-  box-shadow: 0 2px 8px rgba(1, 84, 154, 0.22) !important;
+  box-shadow: none !important;
 }
 
 .prescription-toolbar-btn--primary.ant-btn:hover,
@@ -9116,7 +9188,7 @@
   background: #f8fafc !important;
 }
 
-.prescription-figma-submit-print.ant-btn-primary {
+.prescription-figma-submit-print {
   border-radius: 10px !important;
   border: none !important;
   font-family: "Roboto", system-ui, sans-serif !important;
@@ -9132,9 +9204,9 @@
   box-shadow: none !important;
 }
 
-.prescription-figma-submit-print.ant-btn-primary:hover,
-.prescription-figma-submit-print.ant-btn-primary:focus {
-  background: #004783 !important;
+.prescription-figma-submit-print:hover,
+.prescription-figma-submit-print:focus {
+  background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
   color: #ffffff !important;
 }
 
@@ -9979,7 +10051,7 @@ textarea.prescription-figma-drawer-input {
     gap: 6px !important;
   }
 
-  .prescription-figma-submit-print.ant-btn-primary {
+  .prescription-figma-submit-print {
     font-size: 14px !important;
     padding: 6px 14px !important;
   }
@@ -10080,7 +10152,7 @@ textarea.prescription-figma-drawer-input {
     padding: 4px 8px !important;
   }
 
-  .prescription-figma-submit-print.ant-btn-primary {
+  .prescription-figma-submit-print {
     font-size: 13px !important;
     padding: 6px 10px !important;
   }
