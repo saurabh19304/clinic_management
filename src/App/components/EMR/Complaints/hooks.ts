@@ -7,7 +7,6 @@ import {
   fetchComplaintsOnSectionOpen,
   saveComplaintsSectionState,
   getComplaintCategories,
-  getMostUsedComplaints,
 } from './api';
 import {
   ComplaintsData,
@@ -127,43 +126,10 @@ export const useComplaintsSection = (
             }
           }
 
-          if ((response.data?.ml_suggestions || []).length === 0) {
-            const fallbackMostUsed = await getMostUsedComplaints(doctorId);
-            const mostUsedItems = Array.isArray(fallbackMostUsed?.items)
-              ? fallbackMostUsed.items
-              : Array.isArray(fallbackMostUsed)
-                ? fallbackMostUsed
-                : [];
-            if (mostUsedItems.length > 0) {
-              setSelectedComplaints((prev) => prev.length > 0 ? prev : mostUsedItems.map((item: any, index: number) => ({
-                id: String(item?.id || index),
-                label: item?.label || item?.name || String(item),
-                category: item?.category || 'general',
-                selected_at: new Date().toISOString(),
-              })));
-            }
-          }
         } catch (err) {
           try {
             const fallbackCategories = await complaintsService.getComplaintCategories(doctorId);
-            const fallbackMostUsed = await complaintsService.getMostUsedComplaints(doctorId);
-
             setCategories(Array.isArray(fallbackCategories) ? fallbackCategories : []);
-
-            const mostUsedItems = Array.isArray(fallbackMostUsed?.items)
-              ? fallbackMostUsed.items
-              : Array.isArray(fallbackMostUsed)
-                ? fallbackMostUsed
-                : [];
-
-            if (mostUsedItems.length > 0) {
-              setSelectedComplaints(mostUsedItems.map((item: any, index: number) => ({
-                id: String(item?.id || index),
-                label: item?.label || item?.name || String(item),
-                category: item?.category || 'general',
-                selected_at: new Date().toISOString(),
-              })));
-            }
           } catch (fallbackError) {
             setError(err as Error);
           }

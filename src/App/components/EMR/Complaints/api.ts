@@ -115,23 +115,7 @@ export const createComplaintGroup = async (
   }
 };
 
-export const getComplaintDefaults = async (doctorId: string): Promise<any> => {
-  try {
-    return await complaintsService.getComplaintDefaults(doctorId);
-  } catch (error) {
-    console.error('Error fetching complaint defaults:', error);
-    return [];
-  }
-};
 
-export const getMostUsedComplaints = async (doctorId: string): Promise<any> => {
-  try {
-    return await complaintsService.getMostUsedComplaints(doctorId);
-  } catch (error) {
-    console.error('Error fetching most used complaints:', error);
-    return [];
-  }
-};
 
 export const getComplaintCategories = async (doctorId: string): Promise<any> => {
   try {
