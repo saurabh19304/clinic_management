@@ -538,11 +538,13 @@ function App() {
   // ======== REMOVED SECTION START ========
   // This useEffect hook that called fetchMasterSetting has been removed.
 
+  /*
   useEffect(() => {
     if (dataValue?.dataState?.selectedDoctor) {
       fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
     }
   }, [dataValue?.dataState?.selectedDoctor]);
+  */
 
   const fetchMasterSetting = (params = {}) => {
     axios

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
+import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
@@ -61,6 +62,61 @@ function PrescriptionViewStep({
   const [form] = useForm();
   const dataValue = useData();
   const { settings: config } = dataValue?.dataState;
+  const doctorId = dataValue?.dataState?.selectedDoctor;
+
+  useEffect(() => {
+    if (!config && doctorId) {
+      axios
+        .get("/apiV1/master-settings/", { params: { doctor: doctorId } })
+        .then((res) => {
+          if (res?.data?.length > 0) {
+            const data = res?.data[0];
+            const boundedFontSize = Math.min(
+              18,
+              Math.max(8, Number(data?.font_size) || 14)
+            );
+            const settingsObj = {
+              id: data?.id,
+              fontSize: boundedFontSize,
+              customLayout: data?.custom_layout,
+              pageSize: data?.page_size_type,
+              topMargin: data?.top_margin,
+              bottomMargin: data?.bottom_margin,
+              leftMargin: data?.left_margin,
+              rightMargin: data?.right_margin,
+              format: data?.prescription_format || data?.prescription_formate || "classic",
+              language: data?.communication_language,
+              showBackground: data?.show_background,
+              headerImage: data?.header_image,
+              footerImage: data?.footer_image,
+              backgroundGraphics: data?.background_graphics,
+              signature: data?.signature,
+              communicationLanguage: data?.communication_language,
+              prescription_type: data?.prescription_type,
+              analogImage: data?.analog_image,
+              analogDetails: data?.analog_details ?? {
+                height: 2000,
+                width: 1414,
+              },
+              headerHeight: data?.header_height,
+              useHeaderHeight: data?.use_header_height ?? false,
+              footerHeight: data?.footer_height,
+              useFooterHeight: data?.use_footer_height ?? false,
+              watermarkIntensity: data?.watermark_intensity ?? 50,
+              useCustomWatermark: data?.use_custom_watermark ?? true,
+            };
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "settings",
+                value: settingsObj,
+              },
+            });
+          }
+        })
+        .catch((err) => console.log(err, "err of master setting"));
+    }
+  }, [config, doctorId, dataValue]);
   const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
   const [isTranslating, setIsTranslating] = useState(false);
 
