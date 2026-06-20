@@ -426,42 +426,12 @@ export async function getMostUsedComplaints(doctor) {
   }
 }
 
-/**
- * Get complaint categories
- * @param {string} doctor - Doctor ID
- * @returns {Promise<Object>} Categories object
- */
 export async function getComplaintCategories(doctor) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
-
-  try {
-    const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/categories/`);
-    return response.data;
-  } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
-  }
+  return { success: true, data: { categories: [] } };
 }
 
-/**
- * Get complaints by category with pagination
- * @param {string} doctor - Doctor ID
- * @param {string} categoryId - Category ID
- * @param {Object} options - Pagination options
- * @returns {Promise<Object>} Complaints object
- */
 export async function getComplaintsByCategory(doctor, categoryId, options = {}) {
-  if (!doctor || !categoryId) return { success: false, error: 'Doctor ID and Category ID required' };
-
-  try {
-    const response = await axios.get(`${COMPLAINTS_BASE}${doctor}/categories/${categoryId}/complaints/`, {
-      params: options
-    });
-    return response.data;
-  } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
-  }
+  return { success: true, data: { complaints: [] } };
 }
 
 /**

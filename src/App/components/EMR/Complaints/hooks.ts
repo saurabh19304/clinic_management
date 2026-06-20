@@ -6,7 +6,6 @@ import {
   fetchComplaintContextualSuggestions,
   fetchComplaintsOnSectionOpen,
   saveComplaintsSectionState,
-  getComplaintCategories,
 } from './api';
 import {
   ComplaintsData,
@@ -14,7 +13,6 @@ import {
   SymptomCluster,
   MLComplaintSuggestion,
   RedFlagAlert,
-  ComplaintCategory,
 } from './types';
 
 const buildComplaintContextualRequest = (previousSectionsData: any) => ({
@@ -53,7 +51,6 @@ export const useComplaintsSection = (
   isOpen: boolean,
   previousSectionsData?: any
 ) => {
-  const [categories, setCategories] = useState<ComplaintCategory[]>([]);
   const [selectedComplaints, setSelectedComplaints] = useState<SelectedComplaint[]>([]);
   const [symptomClusters, setSymptomClusters] = useState<SymptomCluster[]>([]);
   const [mlSuggestions, setMlSuggestions] = useState<MLComplaintSuggestion[]>([]);
@@ -80,7 +77,6 @@ export const useComplaintsSection = (
           );
           setMlSuggestions(onOpenSuggestions);
           setRedFlagAlerts(response.data?.red_flag_alerts || []);
-          setCategories(response.data?.categories || []);
 
           try {
             const contextualResponse = await fetchComplaintContextualSuggestions(
@@ -119,20 +115,8 @@ export const useComplaintsSection = (
             console.warn('Complaint contextual suggestions unavailable, using on-open data:', contextError);
           }
 
-          if ((response.data?.categories || []).length === 0) {
-            const fallbackCategories = await getComplaintCategories(doctorId);
-            if (Array.isArray(fallbackCategories) && fallbackCategories.length > 0) {
-              setCategories(fallbackCategories);
-            }
-          }
-
         } catch (err) {
-          try {
-            const fallbackCategories = await complaintsService.getComplaintCategories(doctorId);
-            setCategories(Array.isArray(fallbackCategories) ? fallbackCategories : []);
-          } catch (fallbackError) {
-            setError(err as Error);
-          }
+          setError(err as Error);
         } finally {
           setIsLoading(false);
         }
@@ -142,7 +126,6 @@ export const useComplaintsSection = (
   }, [isOpen, doctorId, patientId, appointmentId, previousSectionsData]);
 
   return {
-    categories,
     selectedComplaints,
     symptomClusters,
     mlSuggestions,

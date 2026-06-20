@@ -117,28 +117,6 @@ export const createComplaintGroup = async (
 
 
 
-export const getComplaintCategories = async (doctorId: string): Promise<any> => {
-  try {
-    return await complaintsService.getComplaintCategories(doctorId);
-  } catch (error) {
-    console.error('Error fetching complaint categories:', error);
-    return [];
-  }
-};
-
-export const getComplaintsByCategory = async (
-  doctorId: string,
-  categoryId: string,
-  options: Record<string, unknown> = {}
-): Promise<any> => {
-  try {
-    return await complaintsService.getComplaintsByCategory(doctorId, categoryId, options);
-  } catch (error) {
-    console.error('Error fetching complaints by category:', error);
-    return [];
-  }
-};
-
 export const searchComplaints = async (doctorId: string, query: string): Promise<any> => {
   try {
     return await complaintsService.searchComplaints(doctorId, query);

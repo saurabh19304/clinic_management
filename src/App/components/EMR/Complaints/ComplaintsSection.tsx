@@ -17,7 +17,6 @@ const ComplaintsSectionContent: React.FC<ComplaintsSectionProps> = ({
   onDataChange,
 }) => {
   const {
-    categories,
     selectedComplaints,
     symptomClusters,
     mlSuggestions,
@@ -148,24 +147,7 @@ const ComplaintsSectionContent: React.FC<ComplaintsSectionProps> = ({
               </div>
             )}
 
-            {/* Categories - Figma Style Pill Chips */}
-            <div className="mb-4">
-              <div className="flex flex-wrap gap-2">
-                {categories.map((category) => (
-                  <React.Fragment key={category.id}>
-                    {category.complaints.slice(0, 8).map((complaint) => (
-                      <button
-                        key={complaint.id}
-                        onClick={() => handleAddComplaint(complaint.label)}
-                        className="px-4 py-2 border border-gray-300 rounded-full text-sm text-gray-600 hover:border-blue-400 hover:text-blue-600 transition-colors"
-                      >
-                        {complaint.label}
-                      </button>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
+
 
             {/* Search Bar - Figma Style */}
             <div className="relative mb-4">

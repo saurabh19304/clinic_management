@@ -175,6 +175,7 @@ import {
   fetchComplaintIntelligentSearch as fetchComplaintIntelligentSearchApi,
   fetchComplaintPatternAnalysis as fetchComplaintPatternAnalysisApi,
   searchComplaints as searchComplaintsApi,
+  saveComplaintsSectionState as saveComplaintSectionStateApi,
 } from "../../components/EMR/Complaints/api";
 import {
   fetchDiagnosisContextualSuggestions as fetchDiagnosisContextualSuggestionsApi,
@@ -188,6 +189,7 @@ import {
   fetchFindingsExaminationGuidance as fetchFindingsExaminationGuidanceApi,
   fetchFindingsIntelligentSearch as fetchFindingsIntelligentSearchApi,
   searchFindings as searchFindingsApi,
+  saveFindingsSectionState as saveFindingSectionStateApi,
 } from "../../components/EMR/Findings/api";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
@@ -759,6 +761,9 @@ function PrescriptionModel() {
   const diagnosisDefaultsRef = useRef([]);
   const diagnosticTestsDefaultsRef = useRef([]);
   const adviceDefaultsRef = useRef([]);
+  // Always-fresh ref to avoid stale closures in debounced re-prediction timeouts
+  const fetchComplaintMlSuggestionsRef = useRef(null);
+  const fetchFindingsMlSuggestionsRef = useRef(null);
   // Lazy-load section-specific data when accordion opens (load once per mount)
   const loadedOnceRef = useRef({});
 
@@ -1183,6 +1188,7 @@ function PrescriptionModel() {
   const basePayloadRef = useRef(null);
   const cascadeDebounceRef = useRef(null);
   const triggerCascadingPredictionRef = useRef(null);
+  const repredictDebounceRef = useRef(null);
 
   const [findingsSearchField, setFindingsSearchField] = useState("");
   const [_findingsSearchOptions, setFindingsSearchOptions] = useState([]);
@@ -1641,8 +1647,9 @@ function PrescriptionModel() {
         gender: patient?.gender || null,
         bmi: vitalSign?.bmi || null,
       },
+      current_findings: (findings || []).map((item) => typeof item === 'string' ? item : item?.label || item?.name || '').filter(Boolean),
     };
-  }, [selectedMedicalHistoryMostUsed, selectedSymptoms, symptomSeverityData, vitalSign, patient]);
+  }, [selectedMedicalHistoryMostUsed, selectedSymptoms, symptomSeverityData, vitalSign, patient, findings]);
 
   const fetchFindingsMlSuggestions = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -1663,6 +1670,7 @@ function PrescriptionModel() {
       setFindingsMlSuggestions([]);
     }
   }, [buildFindingsContextPayload, selectedDoctor]);
+  fetchFindingsMlSuggestionsRef.current = fetchFindingsMlSuggestions;
 
   const fetchFindingsGuidance = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -1741,13 +1749,14 @@ function PrescriptionModel() {
         bmi: vitalSign?.bmi || null,
       },
       current_complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+      current_findings: (findings || []).map((item) => typeof item === 'string' ? item : item?.label || item?.name || '').filter(Boolean),
       previous_sections_data: {
         complaints: selectedSymptoms,
         medicalHistory: selectedMedicalHistoryMostUsed,
         vitalSigns: vitalSign,
       },
     };
-  }, [selectedMedicalHistoryMostUsed, selectedSymptoms, vitalSign, patient]);
+  }, [selectedMedicalHistoryMostUsed, selectedSymptoms, vitalSign, patient, findings]);
 
   const fetchComplaintMlSuggestions = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -1768,6 +1777,9 @@ function PrescriptionModel() {
       setComplaintMlSuggestions([]);
     }
   }, [buildComplaintContextPayload, selectedDoctor]);
+  // Keep ref always pointing to the latest version (prevents stale closures in debounced timers)
+  fetchComplaintMlSuggestionsRef.current = fetchComplaintMlSuggestions;
+
 
   const fetchComplaintPatternAnalysis = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -2387,6 +2399,8 @@ function PrescriptionModel() {
   const [symptomFieldValue, setSymptomFieldValue] = useState("");
   const [_symptomLoading, setSymptomLoading] = useState(false);
   const [_symptomOptions, setSymptomOptions] = useState([]);
+  const [isSynonymMode, setIsSynonymMode] = useState(false);
+  const [synonymsLoading, setSynonymsLoading] = useState(false);
   const [symptoms, setSymptoms] = useState([]);
   const [_symptomsTagList, setSymptomsTagList] = useState([]);
   const [prefilledDiagnosis, setPrefilledDiagnosis] = useState([]);
@@ -4587,20 +4601,54 @@ function PrescriptionModel() {
   // ─────────────────────────────────────────────────────────────────────────────
 
   const loadComplaintsOnFocus = useCallback(async () => {
-    if (complaintsDefaultsLoaded || symptomFieldValue) return;
-    try {
-      const res = await axios.get(`/apiV1/complaints/${selectedDoctor}/defaults`);
-      const items = res?.data?.defaults || [];
-      const opts = items.map(item => ({
-        value: item.label,
-        label: item.label,
-        data: item,
-      }));
-      complaintsDefaultsRef.current = opts;
-      setSymptomOptions(opts);
-      setComplaintsDefaultsLoaded(true);
-    } catch (_) { }
-  }, [selectedDoctor, complaintsDefaultsLoaded, symptomFieldValue]);
+    // Case 1: Search bar was auto-filled from a chip selection (synonym mode)
+    // Run intelligent-search on that term to get synonyms from DB
+    if (isSynonymMode && symptomFieldValue) {
+      setSynonymsLoading(true);
+      try {
+        const response = await fetchComplaintIntelligentSearchApi(selectedDoctor, {
+          query: symptomFieldValue,
+          current_complaints: (selectedSymptoms || []).map(s => s?.symptomes || s?.label || s?.name || '').filter(Boolean),
+          limit: 10,
+        });
+        const results = Array.isArray(response?.data?.results)
+          ? response.data.results
+          : Array.isArray(response?.results)
+            ? response.results
+            : [];
+        const opts = results
+          .map(item => ({
+            value: item.label || item.name || '',
+            label: item.label || item.name || '',
+            data: item,
+            isSynonym: true,
+          }))
+          .filter(o => o.label && o.label.toLowerCase() !== symptomFieldValue.toLowerCase());
+        setSymptomOptions(opts);
+      } catch (_) {
+        setSymptomOptions([]);
+      } finally {
+        setSynonymsLoading(false);
+      }
+      return;
+    }
+
+    // Case 2: Empty search bar focused — show top 10 ML suggestions (no API call)
+    if (!symptomFieldValue) {
+      const selectedLabels = new Set(
+        (selectedSymptoms || []).map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase())
+      );
+      const top10 = (complaintMlSuggestions || [])
+        .filter(s => !selectedLabels.has((s.label || '').toLowerCase()))
+        .slice(0, 10)
+        .map(s => ({
+          value: s.label,
+          label: s.label,
+          data: s,
+        }));
+      setSymptomOptions(top10);
+    }
+  }, [isSynonymMode, symptomFieldValue, selectedDoctor, selectedSymptoms, complaintMlSuggestions]);
 
 
 
@@ -5822,12 +5870,64 @@ function PrescriptionModel() {
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (symptomFieldValue?.length >= 1) {
+        // User started typing over the auto-filled synonym text — exit synonym mode
+        if (isSynonymMode) {
+          setIsSynonymMode(false);
+          setSynonymsLoading(false);
+        }
         handleSymptomSearch(symptomFieldValue);
+      } else if (symptomFieldValue === '') {
+        // Cleared — exit synonym mode and clear dropdown
+        setIsSynonymMode(false);
+        setSymptomOptions([]);
       }
     }, 100);
 
     return () => clearTimeout(debounceTimer);
   }, [symptomFieldValue]);
+
+  // Auto-fetch synonyms when entering synonym mode (chip selected → auto-fill)
+  // This makes the dropdown open automatically without the user having to re-focus
+  const synonymQueryRef = useRef('');
+  useEffect(() => {
+    if (!isSynonymMode || !symptomFieldValue || !selectedDoctor) return;
+
+    synonymQueryRef.current = symptomFieldValue;
+    setSynonymsLoading(true);
+    setSymptomOptions([]); // Clear stale results immediately
+
+    fetchComplaintIntelligentSearchApi(selectedDoctor, {
+      query: symptomFieldValue,
+      current_complaints: (selectedSymptoms || [])
+        .map(s => s?.symptomes || s?.label || s?.name || '')
+        .filter(Boolean),
+      limit: 10,
+    })
+      .then(response => {
+        // Ignore stale responses if the query changed
+        if (synonymQueryRef.current !== symptomFieldValue) return;
+        const results = Array.isArray(response?.data?.results)
+          ? response.data.results
+          : Array.isArray(response?.results)
+            ? response.results
+            : [];
+        const opts = results
+          .map(item => ({
+            value: item.label || item.name || '',
+            label: item.label || item.name || '',
+            data: item,
+            isSynonym: true,
+          }))
+          .filter(o => o.label && o.label.toLowerCase() !== symptomFieldValue.toLowerCase());
+        setSymptomOptions(opts);
+      })
+      .catch(() => {
+        setSymptomOptions([]);
+      })
+      .finally(() => {
+        setSynonymsLoading(false);
+      });
+  }, [isSynonymMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Diagnosis search - trigger on 0+ chars with 100ms debounce
   useEffect(() => {
@@ -6058,6 +6158,7 @@ function PrescriptionModel() {
       message.info('This symptom is already added');
       setSymptomFieldValue("");
       setSymptomOptions([]);
+      setIsSynonymMode(false);
       return;
     }
 
@@ -6069,6 +6170,7 @@ function PrescriptionModel() {
       message.info('Symptom already added');
       setSymptomFieldValue("");
       setSymptomOptions([]);
+      setIsSynonymMode(false);
       return;
     }
 
@@ -6080,11 +6182,14 @@ function PrescriptionModel() {
       message.info('Symptom already added');
       setSymptomFieldValue("");
       setSymptomOptions([]);
+      setIsSynonymMode(false);
       return;
     }
 
     // Add mode: append to existing symptoms
-    setSymptomFieldValue("");
+    // Auto-fill search bar with selected symptom name so user can see synonyms on next focus
+    setSymptomFieldValue(selectedValue);
+    setIsSynonymMode(true);
     setSymptomOptions([]);
     setSymptoms(prev => [...prev, selectedValue]);
     setSelectedSymptoms(prev => [...prev, selectedObj?.data]);
@@ -6108,6 +6213,14 @@ function PrescriptionModel() {
     });
 
     triggerCascadingPredictionRef.current?.('symptoms');
+
+    // Debounced re-prediction: refresh ML suggestions panel after 500ms
+    // Uses ref so the timeout always calls the freshest version with up-to-date selectedSymptoms
+    if (repredictDebounceRef.current) clearTimeout(repredictDebounceRef.current);
+    repredictDebounceRef.current = setTimeout(() => {
+      fetchComplaintMlSuggestionsRef.current?.();
+      fetchFindingsMlSuggestionsRef.current?.(); // Cross-pollinate DOWN to findings
+    }, 500);
   }, [selectedSymptoms, symptoms, dataValue?.dataState?.selectedBranch]);
 
   function fetchPrefilledDiagnosis(params = {}) {
@@ -9683,8 +9796,18 @@ function PrescriptionModel() {
                         ref={complaintsRef}
                         isOpen={openSubSections.has("complaints")}
                         onToggle={() => toggleSubSection('complaints')}
-                        onClose={(e) => {
+                        onClose={async (e) => {
                           closeSubSection(e, 'complaints');
+                          if (selectedDoctor) {
+                            try {
+                              await saveComplaintSectionStateApi(selectedDoctor, {
+                                patient_id: patient?.id,
+                                appointment_id: dataValue?.dataState?.appointmentId,
+                                section_data: { complaints: selectedSymptoms },
+                              });
+                            } catch (err) { }
+                          }
+                          _handleSaveDraftClick();
                         }}
                         searchValue={symptomFieldValue}
                         onSearchChange={setSymptomFieldValue}
@@ -9700,33 +9823,46 @@ function PrescriptionModel() {
                           setSymptomOptions([]);
                         }}
                         searchOptions={(() => {
-                          let opts = [..._symptomOptions];
-                          const mlOpts = (emrSuggestions['complaints'] || []).map(s => ({
-                            value: s.label,
-                            label: s.label,
-                            data: s,
-                          }));
+                          const selectedLabels = new Set(
+                            selectedSymptoms.map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase())
+                          );
+                          // Start with DB/ML search results, fully excluding selected chips
+                          let opts = [..._symptomOptions].filter(
+                            opt => !selectedLabels.has((opt.value || '').toLowerCase())
+                          );
+                          // Merge emrSuggestions (section-level), also excluding selected
+                          const mlOpts = (emrSuggestions['complaints'] || [])
+                            .filter(s => !selectedLabels.has((s.label || '').toLowerCase()))
+                            .map(s => ({
+                              value: s.label,
+                              label: s.label,
+                              data: s,
+                            }));
                           const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
                           mlOpts.forEach(m => {
                             const mVal = (m.value || '').toLowerCase();
                             if (!existingVals.has(mVal)) {
-                              if (symptomFieldValue && !mVal.includes(symptomFieldValue.toLowerCase())) {
+                              if (symptomFieldValue && !isSynonymMode && !mVal.includes(symptomFieldValue.toLowerCase())) {
                                 return;
                               }
                               opts.unshift(m);
                               existingVals.add(mVal);
                             }
                           });
-                          return opts.map(opt => ({
-                            ...opt,
-                            isSelected: selectedSymptoms.some(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase() === (opt.value || '').toLowerCase())
-                          }));
+                          return opts;
                         })()}
+                        synonymsLoading={synonymsLoading}
+                        isSynonymMode={isSynonymMode}
                         onSearchSelect={onSymptomSelect}
                         selectedGroup={selectedComplaintGroups[0] || null}
                         onGroupChange={(group) => toggleComplaintGroupSelection(group)}
                         groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
-                        mlSuggestions={complaintMlSuggestions}
+                        mlSuggestions={complaintMlSuggestions.filter(s => {
+                          const label = (s.label || '').toLowerCase();
+                          return !selectedSymptoms.some(sd =>
+                            (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase() === label
+                          );
+                        })}
                         patternAnalysis={complaintPatternAnalysis?.pattern_analysis ? {
                           ...complaintPatternAnalysis.pattern_analysis,
                           recommendations: complaintPatternAnalysis?.recommendations || [],
@@ -9736,9 +9872,22 @@ function PrescriptionModel() {
                         onComplaintToggle={(complaint) => {
                           const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === complaint);
                           if (exists) {
+                            // Deselect: remove from selected, clear search bar if it matches
                             setSelectedSymptoms(selectedSymptoms.filter(s => (s?.symptomes || s?.label || s?.name) !== complaint));
+                            if (symptomFieldValue.toLowerCase() === complaint.toLowerCase()) {
+                              setSymptomFieldValue('');
+                              setIsSynonymMode(false);
+                              setSymptomOptions([]);
+                            }
                           } else {
+                            // Select from AI Suggestions panel: add chip, auto-fill search bar, enter synonym mode
                             setSelectedSymptoms([...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint }]);
+                            setSymptomFieldValue(complaint);
+                            setIsSynonymMode(true);
+                            setSymptomOptions([]);
+                            // Debounced re-prediction using ref — avoids stale closure capturing old selectedSymptoms
+                            if (repredictDebounceRef.current) clearTimeout(repredictDebounceRef.current);
+                            repredictDebounceRef.current = setTimeout(() => { fetchComplaintMlSuggestionsRef.current?.(); }, 500);
                           }
                         }}
                         onPastComplaints={(e) => {
@@ -9777,8 +9926,18 @@ function PrescriptionModel() {
                         ref={findingsRef}
                         isOpen={openSubSections.has("findings")}
                         onToggle={() => toggleSubSection('findings')}
-                        onClose={(e) => {
+                        onClose={async (e) => {
                           closeSubSection(e, 'findings');
+                          if (selectedDoctor) {
+                            try {
+                              await saveFindingSectionStateApi(selectedDoctor, {
+                                patient_id: patient?.id,
+                                appointment_id: dataValue?.dataState?.appointmentId,
+                                section_data: { findings },
+                              });
+                            } catch (err) { }
+                          }
+                          _handleSaveDraftClick();
                         }}
                         searchValue={findingsSearchField}
                         onSearchChange={setFindingsSearchField}

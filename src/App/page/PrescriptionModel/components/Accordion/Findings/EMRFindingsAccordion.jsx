@@ -266,47 +266,36 @@ const EMRFindingsAccordion = forwardRef(({
         )}
 
         {/* Suggestions Wrapper Section */}
-        {(emrSuggestions?.length > 0 || guidanceSystems.length > 0) && (
+        {(findingSuggestions?.length > 0 || emrSuggestions?.length > 0) && (
           <div className="findings-suggestions-wrapper">
-            <div className="findings-section-label">Suggestions</div>
+            <div className="findings-section-label">AI Suggestions</div>
             
-            {/* Examination Guidance moved inside Suggestions */}
-            {guidanceSystems.length > 0 && (
-              <div className="findings-chips-container" style={{ marginBottom: 16, marginTop: 8 }}>
-                {guidanceSystems.slice(0, 3).map((system, index) => (
-                  <div key={`${system.system}-${index}`} style={{ marginBottom: 12 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#1f2937', marginBottom: 6, textTransform: 'capitalize' }}>
-                      {system.system}
-                    </div>
-                    <div className="findings-chips-row">
-                      {(system.examinations || []).slice(0, 4).map((exam, examIndex) => {
-                        const priorityConfMap = { 'urgent': 95, 'high': 85, 'routine': 65 };
-                        let conf = exam.confidence;
-                        if (conf === undefined || conf === null) {
-                           conf = priorityConfMap[system.priority?.toLowerCase()] || 70;
-                        } else {
-                           conf = conf > 1 ? conf : conf * 100;
-                        }
-                        const confPercent = `${Math.round(conf)}%`;
-                        
-                        return (
-                          <button 
-                            key={`${exam.name}-${examIndex}`} 
-                            className="emr-suggestion-chip" 
-                            type="button"
-                            onClick={() => onFindingToggle(exam.name)}
-                            title={exam.technique || exam.expected_findings || ''}
-                          >
-                            <span>{exam.name}</span>
-                            <span className="emr-suggestion-confidence">
-                              {confPercent}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+            {/* Flat ML Suggestions List */}
+            {findingSuggestions?.length > 0 && (
+              <div className="findings-chips-container" style={{ marginBottom: 16 }}>
+                <div className="findings-chips-row">
+                  {findingSuggestions.slice(0, 10).map((suggestion, index) => {
+                    const confPercent = suggestion.confidence !== undefined && suggestion.confidence !== null && !isNaN(suggestion.confidence) 
+                      ? `${Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%` 
+                      : null;
+                    return (
+                      <button
+                        key={suggestion.id || `${suggestion.label}-${index}`}
+                        className="findings-chip"
+                        onClick={() => onFindingToggle(suggestion.label)}
+                        type="button"
+                        title={suggestion.reason || ''}
+                      >
+                        <span>{suggestion.label}</span>
+                        {confPercent && (
+                          <span className="emr-suggestion-confidence" style={{ marginLeft: '6px' }}>
+                            {confPercent}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

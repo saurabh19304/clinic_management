@@ -41,6 +41,8 @@ const EMRComplaintsAccordion = forwardRef(({
   onEditItem,
   emrSuggestions,
   onSearchFocus,
+  synonymsLoading,
+  isSynonymMode,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -60,6 +62,13 @@ const EMRComplaintsAccordion = forwardRef(({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
+  useEffect(() => {
+    if (isSynonymMode || synonymsLoading) {
+      setShowSuggestions(true);
+    }
+  }, [isSynonymMode, synonymsLoading]);
   // Show limited default complaints (excluding already selected)
   const displayedComplaints = useMemo(() => {
     const allOptions = complaintOptions || [];
@@ -316,9 +325,22 @@ const EMRComplaintsAccordion = forwardRef(({
             placeholder="Search Complaints or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
-          {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {/* Synonyms loading indicator */}
+          {showSuggestions && synonymsLoading && (
             <div className="complaints-search-suggestions">
+              <div className="complaints-suggestion-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                <span className="complaints-suggestion-text">Loading synonyms…</span>
+              </div>
+            </div>
+          )}
+          {/* Search suggestions dropdown */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length > 0 && (
+            <div className="complaints-search-suggestions">
+              {isSynonymMode && (
+                <div className="complaints-suggestion-item complaints-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4 }}>
+                  Related terms
+                </div>
+              )}
               {searchOptions.map((option, index) => {
                 const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
                   ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
@@ -330,18 +352,28 @@ const EMRComplaintsAccordion = forwardRef(({
                   onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                 >
                   <span className="complaints-suggestion-text">
-                    <HighlightedText text={option.value} highlight={searchValue} />
+                    <HighlightedText text={option.value} highlight={isSynonymMode ? '' : searchValue} />
                   </span>
+                  {option.isSynonym && (
+                    <span style={{ fontSize: '11px', color: '#6366f1', marginLeft: 6, flexShrink: 0 }}>synonym</span>
+                  )}
                   {confPercent && (
                     <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
                       {confPercent}
                     </span>
                   )}
-                  {option.isSelected && (
-                    <span className="complaints-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
-                  )}
                 </div>
               )})}
+            </div>
+          )}
+          {/* Empty state — shown when no results and not loading */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
+            <div className="complaints-search-suggestions">
+              <div className="complaints-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                <span className="complaints-suggestion-text">
+                  {isSynonymMode ? 'No related terms found' : 'No results found'}
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -374,6 +406,8 @@ EMRComplaintsAccordion.propTypes = {
   onEditItem: PropTypes.func,
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,
+  synonymsLoading: PropTypes.bool,
+  isSynonymMode: PropTypes.bool,
 };
 
 EMRComplaintsAccordion.defaultProps = {
@@ -386,6 +420,8 @@ EMRComplaintsAccordion.defaultProps = {
   searchOptions: [],
   patternAnalysis: null,
   emrSuggestions: [],
+  synonymsLoading: false,
+  isSynonymMode: false,
 };
 
 export default EMRComplaintsAccordion;
