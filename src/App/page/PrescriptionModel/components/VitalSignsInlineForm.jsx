@@ -535,7 +535,16 @@ export default function VitalSignsInlineForm({
 
   const [contextualSuggestions, setContextualSuggestions] = useState([]);
   const [clinicalAlerts, setClinicalAlerts] = useState([]);
-  const [historySummary, setHistorySummary] = useState(null);
+
+  const vitalSignRef = useRef(vitalSign);
+  useEffect(() => {
+    vitalSignRef.current = vitalSign;
+  }, [vitalSign]);
+
+  const previousSectionsDataRef = useRef(previousSectionsData);
+  useEffect(() => {
+    previousSectionsDataRef.current = previousSectionsData;
+  }, [previousSectionsData]);
 
   const buildVitalSignsPayload = useCallback(() => {
     const vitalEntries = [
@@ -564,14 +573,12 @@ export default function VitalSignsInlineForm({
     const loadMlSuggestions = async () => {
       if (!doctorId || !patientId || !appointmentId) return;
 
-
-
       try {
         const response = await fetchVitalSignsOnSectionOpen(doctorId, {
           patient_id: patientId,
           appointment_id: appointmentId,
           previous_sections_data: {
-            vital_signs: vitalSign,
+            vital_signs: vitalSignRef.current,
           },
           session_context: {
             time_of_day: new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening',
@@ -581,11 +588,6 @@ export default function VitalSignsInlineForm({
 
         if (!cancelled) {
           setClinicalAlerts(response?.data?.clinical_alerts || []);
-
-          const historyResult = await fetchVitalSignsHistory(doctorId, patientId);
-          if (historyResult) {
-            setHistorySummary(historyResult?.data || null);
-          }
         }
       } catch (fetchError) {
         console.error("Error fetching context for vitals:", fetchError);
@@ -597,7 +599,7 @@ export default function VitalSignsInlineForm({
     return () => {
       cancelled = true;
     };
-  }, [doctorId, patientId, appointmentId, vitalSign, previousSectionsData]);
+  }, [doctorId, patientId, appointmentId]);
 
 
 

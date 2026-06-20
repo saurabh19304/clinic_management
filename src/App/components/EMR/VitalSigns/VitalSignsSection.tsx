@@ -62,7 +62,9 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
     doctorId,
     vitalSignsData,
     appointmentId,
-    patientId
+    patientId,
+    isOpen,
+    isLoading
   );
 
   useEffect(() => {

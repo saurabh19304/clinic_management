@@ -40,6 +40,11 @@ export const useVitalSignsSection = (
   const [error, setError] = useState<Error | null>(null);
   const [notes, setNotes] = useState('');
 
+  const previousSectionsDataRef = useRef(previousSectionsData);
+  useEffect(() => {
+    previousSectionsDataRef.current = previousSectionsData;
+  }, [previousSectionsData]);
+
   useEffect(() => {
     if (isOpen && doctorId) {
       const loadSectionData = async () => {
@@ -52,7 +57,7 @@ export const useVitalSignsSection = (
             {
               patient_id: patientId,
               appointment_id: appointmentId,
-              previous_sections_data: previousSectionsData,
+              previous_sections_data: previousSectionsDataRef.current,
               session_context: {
                 time_of_day: getTimeOfDay(),
                 day_of_week: getDayOfWeek(),
@@ -63,13 +68,14 @@ export const useVitalSignsSection = (
           setAvailableVitals(onOpenResponse.data.vital_signs_catalog);
 
           setAlerts(onOpenResponse.data.abnormality_alerts);
-          setHistoricalTrends(onOpenResponse.data.historical_trends);
+          setHistoricalTrends(onOpenResponse.data.historical_trends || []);
           setDoctorPreferences(onOpenResponse.data.doctor_preferences);
           setConfig(onOpenResponse.data.config);
 
-            const historyResponse = await fetchVitalSignsHistory(doctorId, patientId);
-
-            setHistoryData(historyResponse.data);
+          // Vitals history is redundant and not rendered in this section
+          // const historyResponse = await fetchVitalSignsHistory(doctorId, patientId);
+          // setHistoryData(historyResponse.data);
+          setHistoryData(null);
 
           // Initialize vitals from catalog
           const initialVitals = onOpenResponse.data.vital_signs_catalog.map(vital => ({
@@ -91,7 +97,7 @@ export const useVitalSignsSection = (
 
       loadSectionData();
     }
-  }, [isOpen, doctorId, patientId, appointmentId, previousSectionsData]);
+  }, [isOpen, doctorId, patientId, appointmentId]);
 
   return {
     availableVitals,
@@ -112,15 +118,60 @@ export const useVitalSignsSection = (
   };
 };
 
+// Helper to compare two VitalSignsData structures by their values and notes (ignoring dynamic timestamp)
+const areVitalSignsDifferent = (a: VitalSignsData, b: VitalSignsData): boolean => {
+  if ((a.notes || '') !== (b.notes || '')) return true;
+
+  const aValues = a.values || [];
+  const bValues = b.values || [];
+  if (aValues.length !== bValues.length) return true;
+
+  const bMap = new Map<string, string | number>();
+  bValues.forEach(v => {
+    bMap.set(v.vital_sign_id, v.value);
+  });
+
+  for (const av of aValues) {
+    const bvVal = bMap.get(av.vital_sign_id);
+    if (bvVal === undefined || bvVal !== av.value) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
 export const useVitalSignsAutoSave = (
   doctorId: string,
   data: VitalSignsData,
   appointmentId: string,
-  patientId: string
+  patientId: string,
+  isOpen: boolean,
+  isLoading: boolean
 ) => {
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
+
+  const loadedDataRef = useRef<VitalSignsData | null>(null);
+  const hasPendingChangesRef = useRef(false);
+  const prevIsOpenRef = useRef(isOpen);
+  const prevIsLoadingRef = useRef(isLoading);
+
+  // Sync refs and detect when loading is completed to capture baseline
+  useEffect(() => {
+    if (!isLoading && (prevIsLoadingRef.current || !loadedDataRef.current)) {
+      loadedDataRef.current = data;
+      hasPendingChangesRef.current = false;
+    }
+    prevIsLoadingRef.current = isLoading;
+  }, [isLoading, data]);
+
+  // Detect unsaved modifications relative to loaded baseline
+  if (!isLoading && loadedDataRef.current) {
+    const isDifferent = areVitalSignsDifferent(data, loadedDataRef.current);
+    hasPendingChangesRef.current = isDifferent;
+  }
 
   const debouncedSave = useDebouncedCallback(
     async (dataToSave: VitalSignsData) => {
@@ -137,6 +188,8 @@ export const useVitalSignsAutoSave = (
           timestamp: new Date().toISOString(),
         });
 
+        loadedDataRef.current = dataToSave;
+        hasPendingChangesRef.current = false;
         setLastSaved(new Date());
       } catch (err) {
         setSaveError(err as Error);
@@ -148,9 +201,74 @@ export const useVitalSignsAutoSave = (
     500
   );
 
+  // Auto-save debounced effect
   useEffect(() => {
-    debouncedSave(data);
-  }, [data, debouncedSave]);
+    if (!isLoading && hasPendingChangesRef.current) {
+      debouncedSave(data);
+    }
+  }, [data, isLoading, debouncedSave]);
+
+  // Immediate save on close
+  const saveImmediately = useCallback(
+    async (dataToSave: VitalSignsData) => {
+      if (!doctorId || !appointmentId) return;
+
+      // Cancel any pending debounced timer
+      debouncedSave.cancel();
+
+      setIsSaving(true);
+      setSaveError(null);
+
+      try {
+        await saveVitalSignsSectionState(doctorId, {
+          appointment_id: appointmentId,
+          patient_id: patientId,
+          vital_signs_data: dataToSave,
+          timestamp: new Date().toISOString(),
+        });
+
+        loadedDataRef.current = dataToSave;
+        hasPendingChangesRef.current = false;
+        setLastSaved(new Date());
+      } catch (err) {
+        setSaveError(err as Error);
+        console.error('Immediate save error:', err);
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [doctorId, appointmentId, patientId, debouncedSave]
+  );
+
+  // Monitor section close/deactivation to save immediately
+  useEffect(() => {
+    if (prevIsOpenRef.current && !isOpen && hasPendingChangesRef.current) {
+      saveImmediately(data);
+    }
+    prevIsOpenRef.current = isOpen;
+  }, [isOpen, data, saveImmediately]);
+
+  // Keep latest data in ref for unmount cleanup
+  const latestDataRef = useRef(data);
+  useEffect(() => {
+    latestDataRef.current = data;
+  }, [data]);
+
+  // Save on unmount if changes are pending
+  useEffect(() => {
+    return () => {
+      if (hasPendingChangesRef.current) {
+        saveVitalSignsSectionState(doctorId, {
+          appointment_id: appointmentId,
+          patient_id: patientId,
+          vital_signs_data: latestDataRef.current,
+          timestamp: new Date().toISOString(),
+        }).catch((err) => {
+          console.error('Unmount save error:', err);
+        });
+      }
+    };
+  }, [doctorId, appointmentId, patientId]);
 
   return { lastSaved, isSaving, saveError };
 };
