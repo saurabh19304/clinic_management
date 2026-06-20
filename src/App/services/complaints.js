@@ -1457,27 +1457,6 @@ export async function getAdviceGroups(doctorId) {
   }
 }
 
-/**
- * Create advice group
- * @param {string} doctorId - Doctor ID
- * @param {Object} groupData - Group data to create
- * @returns {Promise<Object>} Created group response
- */
-export async function createAdviceGroupExtended(doctorId, groupData) {
-  if (!doctorId || !groupData?.name) {
-    return { success: false, error: 'Doctor ID and group name are required' };
-  }
-
-  try {
-    const response = await axios.post(`${ADVICE_GROUPS_BASE}create/`, { ...groupData, doctor: doctorId });
-    console.log(`[Advice] Created group:`, response.data);
-    return response.data;
-  } catch (err) {
-    console.error('[API Error] Backend request failed:', err.message || err);
-    throw err;
-  }
-}
-
 
 /**
  * Update advice group
@@ -1795,7 +1774,6 @@ const complaintsService = {
   updateCustomAdvice,
   deleteCustomAdvice,
   getAdviceGroups,
-  createAdviceGroupExtended,
   updateAdviceGroup,
   getPatientAdviceHistory,
   trackAdviceUsage,

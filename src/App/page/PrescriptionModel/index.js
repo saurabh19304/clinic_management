@@ -759,6 +759,8 @@ function PrescriptionModel() {
   const diagnosisDefaultsRef = useRef([]);
   const diagnosticTestsDefaultsRef = useRef([]);
   const adviceDefaultsRef = useRef([]);
+  // Lazy-load section-specific data when accordion opens (load once per mount)
+  const loadedOnceRef = useRef({});
 
   // Medicine types are now loaded from backend via medicineTypeOptions state
   // Removed hardcoded medicineTypeOptions as per backend requirements
@@ -777,6 +779,29 @@ function PrescriptionModel() {
   const [paymentModal, setPaymentModal] = useState(false);
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
+  const [investigations, setInvestigations] = useState([]);
+
+  const fetchPatientInvestigations = useCallback(async () => {
+    if (!patient?.id) return;
+    try {
+      const res = await axios.get(`/apiV1/patient/${patient.id}/investigations/`);
+      if (res?.data && Array.isArray(res.data)) {
+        const mappedInvestigations = res.data.map(inv => ({
+          id: inv.id || generateId(),
+          parameter: inv.parameter || '',
+          result: inv.result || '',
+          unit: inv.unit || '',
+          ref_range: inv.ref_range || '',
+          backendId: inv.id || null,
+          isNewParameter: false,
+        }));
+        setInvestigations(mappedInvestigations.length > 0 ? mappedInvestigations : []);
+      }
+    } catch (err) {
+      console.warn('Could not load patient investigations:', err);
+    }
+  }, [patient?.id]);
+
   const [patientHistoryContext, setPatientHistoryContext] = useState(null);
   const [prescriptionPageLoading, setPrescriptionPageLoading] = useState(true);
   const [symptomSeverityData, setSymptomSeverityData] = useState({});
@@ -825,6 +850,7 @@ function PrescriptionModel() {
     const patientId = patient?.id || patient?.patient_id || patient?.pk || patient?.uuid;
 
     if (patientId) {
+      loadedOnceRef.current['patient-vitals'] = true;
       fetchPatientVitals(patientId);
     } else {
       console.warn('[Patient Vitals] No valid patient ID found in patient object');
@@ -931,6 +957,9 @@ function PrescriptionModel() {
 
       // Store total count for pagination info
       setVisitHistoryTotalCount(totalCount);
+
+      // Store raw prescriptions to avoid duplicate history calls
+      setPatientPrescriptionHistory(prescriptions);
     } catch (error) {
       console.error("Error fetching patient visit history:", error);
       setVisitHistoryError("Failed to load visit history");
@@ -1048,6 +1077,8 @@ function PrescriptionModel() {
   const [pastMedsLoading, setPastMedsLoading] = useState(false);
   // Generic past-section modal (complaints / diagnosis / advice / investigations)
   const [pastSectionModal, setPastSectionModal] = useState({ open: false, section: null, title: '', data: [], loading: false });
+  const [patientPrescriptionHistory, setPatientPrescriptionHistory] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState();
 
@@ -1224,7 +1255,6 @@ function PrescriptionModel() {
   const [compositionSearchLoading, setCompositionSearchLoading] = useState(false);
 
   const [clinicTimings, setClinicTimings] = useState([]);
-  const [, setLoadingTimings] = useState(false);
 
   const [, setLastPrescriptionData] = useState(null);
   const [dataSource, setDataSource] = useState(null);
@@ -1269,33 +1299,6 @@ function PrescriptionModel() {
     }
   };
 
-  const fetchClinicTimings = useCallback(async () => {
-    const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-
-    if (!branchId) {
-      console.error('Branch ID not found');
-      return;
-    }
-
-    setLoadingTimings(true);
-    try {
-      const response = await axios.get(`/apiV1/timings/?branch=${branchId}`);
-
-      if (response.data && response.data.length > 0) {
-        const timings = response.data[0].timing_json || [];
-        setClinicTimings(timings);
-      }
-
-    } catch (error) {
-      console.error('Error fetching clinic timings:', error);
-    } finally {
-      setLoadingTimings(false);
-    }
-  }, [dataValue?.dataState?.selectedBranch]);
-
-  useEffect(() => {
-    fetchClinicTimings();
-  }, [fetchClinicTimings]);
 
   const isDayOpen = useCallback((date) => {
     if (!clinicTimings || clinicTimings.length === 0) {
@@ -1539,22 +1542,7 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor]);
 
-  const fetchFrontendConfig = useCallback(async () => {
-    setFrontendConfigLoading(true);
-    try {
-      const response = await axios.get('/apiV1/frontend-config/');
-      if (response.data) {
-        setFrontendConfig(response.data);
-      }
-      return response.data;
-    } catch (error) {
-      console.warn("Frontend config not found, using defaults:", error);
-      setFrontendConfig(null);
-      return null;
-    } finally {
-      setFrontendConfigLoading(false);
-    }
-  }, []);
+
 
   const fetchComplaintsConfig = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -2159,15 +2147,10 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor, dataValue?.dataState?.selectedBranch]);
 
-  // Lazy-load section-specific data when accordion opens (load once per mount)
-  const loadedOnceRef = useRef({});
-
   useEffect(() => {
     if (selectedDoctor) {
       loadedOnceRef.current = {};
       fetchEMRSettings();
-      fetchCalculatorConfig();
-      fetchFrontendConfig();
     }
   }, [selectedDoctor]);
   const isMedicalHistoryOpen = openSubSections.has('medical-history');
@@ -2180,8 +2163,18 @@ function PrescriptionModel() {
   }, [isMedicalHistoryOpen, selectedDoctor]);
 
   const isVitalsOpen = openSubSections.has('vital-signs');
-  // Vitals are loaded when patient is selected, not when accordion opens
-  // Patient vitals are fetched in fetchPatientVitals when patient changes
+  useEffect(() => {
+    if (isVitalsOpen && selectedDoctor && !loadedOnceRef.current['calculator-config']) {
+      loadedOnceRef.current['calculator-config'] = true;
+      fetchCalculatorConfig();
+    }
+  }, [isVitalsOpen, selectedDoctor]);
+  useEffect(() => {
+    if (isVitalsOpen && patient?.id && !loadedOnceRef.current['patient-vitals']) {
+      loadedOnceRef.current['patient-vitals'] = true;
+      fetchPatientVitals(patient.id);
+    }
+  }, [isVitalsOpen, patient?.id]);
 
   const isComplaintsOpen = openSubSections.has('complaints');
   useEffect(() => {
@@ -2189,6 +2182,7 @@ function PrescriptionModel() {
       fetchComplaintsConfig().then(() => {
         fetchComplaintMlSuggestions();
         fetchSectionSuggestions('complaints');
+        fetchMostUsedSymptom({ frequent: true, doctor_id: selectedDoctor }); // Trigger here
         loadedOnceRef.current['complaints'] = true;
       });
     }
@@ -2222,9 +2216,10 @@ function PrescriptionModel() {
       loadedOnceRef.current['investigations'] = true;
       fetchInvestigationsConfiguration();
       fetchInvestigationGroups();
+      fetchPatientInvestigations(); // Trigger on-demand here
       fetchSectionSuggestions('investigations');
     }
-  }, [isInvestigationOpen, selectedDoctor]);
+  }, [isInvestigationOpen, selectedDoctor, fetchPatientInvestigations]);
 
   const isAdviceOpen = openSubSections.has('advice');
   useEffect(() => {
@@ -2573,9 +2568,7 @@ function PrescriptionModel() {
     { id: 'next-visit', name: 'Test for next visit', is_default: false },
   ]);
 
-  // Recent advice and instruction suggestions (from smart suggestions API)
-  const [recentAdvice, setRecentAdvice] = useState([]);
-  const [recentInstructions, setRecentInstructions] = useState([]);
+
 
   // Custom advice options (for autocomplete)
   const [customAdviceOptions, setCustomAdviceOptions] = useState([]);
@@ -2638,8 +2631,6 @@ function PrescriptionModel() {
 
   // Multi-column past results: each entry = { id: string, date: dayjs }
   const [pastDateColumns, setPastDateColumns] = useState([{ id: 'col_0', date: dayjs().subtract(1, 'day') }]);
-
-  const [investigations, setInvestigations] = useState([]);
 
   useEffect(() => {
     investigationsStateRef.current = investigations;
@@ -2931,8 +2922,7 @@ function PrescriptionModel() {
   // EMR Settings drawer
   const [emrSettingsDrawerOpen, setEmrSettingsDrawerOpen] = useState(false);
 
-  const [_frontendConfig, setFrontendConfig] = useState(null);
-  const [_frontendConfigLoading, setFrontendConfigLoading] = useState(false);
+
 
   const [nameModal, setNameModal] = useState(false);
   const [medicineNameModal, setMedicineNameModal] = useState(false);
@@ -3735,21 +3725,7 @@ function PrescriptionModel() {
             setMostUsedLabTests(newLabChips);
           }
 
-          if (Array.isArray(response.data.suggested_advice) && response.data.suggested_advice.length > 0) {
-            const newAdviceChips = response.data.suggested_advice.map((text, idx) => ({
-              id: `smart-adv-${idx}`,
-              advice: text,
-            }));
-            setRecentAdvice(newAdviceChips);
-          }
 
-          if (Array.isArray(response.data.suggested_instructions) && response.data.suggested_instructions.length > 0) {
-            const newInstrChips = response.data.suggested_instructions.map((text, idx) => ({
-              id: `smart-instr-${idx}`,
-              instruction: text,
-            }));
-            setRecentInstructions(newInstrChips);
-          }
 
           if (Array.isArray(response.data.suggested_diagnosis) && response.data.suggested_diagnosis.length > 0) {
             const newDiagOptions = response.data.suggested_diagnosis.map((name, idx) => ({
@@ -3793,6 +3769,19 @@ function PrescriptionModel() {
 
   useEffect(() => {
     if (!patient?.appointment_id) return;
+
+    // Do not trigger on page load when EMR context is completely empty
+    const hasContext = 
+      (selectedSymptoms && selectedSymptoms.length > 0) ||
+      (findings && findings.length > 0) ||
+      (selectedDiagnosis && selectedDiagnosis.length > 0) ||
+      (prescription && prescription.length > 0) ||
+      (labTest && labTest.length > 0) ||
+      (advice && advice.length > 0) ||
+      (instruction && instruction.length > 0);
+
+    if (!hasContext) return;
+
     fetchSmartSuggestions();
     return () => {
       if (smartSuggestDebounceRef.current) clearTimeout(smartSuggestDebounceRef.current);
@@ -4590,58 +4579,7 @@ function PrescriptionModel() {
       setDiagnosticSearchOptions(diagnosticTestsDefaultsRef.current || []);
     }
   }, [diagnosticSearchTimeout, handleDiagnosticSearch]);
-  useEffect(() => {
-    const fetchRecentAdvice = async () => {
-      try {
-        const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-        const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
-        if (!doctorId || !branchId) return;
-
-        const response = await axios.get(`/apiV1/advice-catlog/`, {
-          params: {
-            frequent: true,
-            doctor_id: doctorId,
-            branch: branchId
-          }
-        });
-
-        if (response.data) {
-          setRecentAdvice(response.data);
-        }
-      } catch (error) {
-        console.error("Error fetching recent advice:", error);
-        setRecentAdvice([]);
-      }
-    };
-
-    const fetchRecentInstructions = async () => {
-      try {
-        const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-        const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-
-        if (!doctorId || !branchId) return;
-
-        const response = await axios.get(`/apiV1/instruction-catlog/`, {
-          params: {
-            frequent: true,
-            doctor_id: doctorId,
-            branch: branchId
-          }
-        });
-
-        if (response.data) {
-          setRecentInstructions(response.data);
-        }
-      } catch (error) {
-        console.error("Error fetching recent instructions:", error);
-        setRecentInstructions([]);
-      }
-    };
-
-    fetchRecentAdvice();
-    fetchRecentInstructions();
-  }, [dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedBranch]);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // FOCUS-TRIGGERED DEFAULTS — load pre-ranked suggestions on field focus
@@ -5148,19 +5086,7 @@ function PrescriptionModel() {
         handleSelectTemplate(template, false);
       }
 
-      if (storedPatient?.id) {
-        fetchPatientVitals(storedPatient.id);
-      }
-      fetchPatientInvestigations();
-      fetchMostUsedSymptom({
-        frequent: true,
-        doctor_id: dataValue?.dataState?.selectedDoctor,
-      });
-      fetchMostUsedLabTests({
-        frequent: true,
-        doctor_id: dataValue?.dataState?.selectedDoctor,
-      });
-
+      // Removed fetchPatientVitals and fetchPatientInvestigations (moved to lazy loading)
       setPatientModal(false);
     } else {
       setPrescriptionPageLoading(false);
@@ -5170,6 +5096,7 @@ function PrescriptionModel() {
 
   useEffect(() => {
     if (patient?.id) {
+      setPatientPrescriptionHistory(null);
       axios.get(`/apiV1/patient/${patient.id}/`)
         .then((res) => {
           if (res.data) {
@@ -5884,9 +5811,13 @@ function PrescriptionModel() {
     setPrescriptionIds(prev => prev.filter((_, i) => i !== index));
   }, [setPrescription, setPrescriptionIds]);
 
+  const isMedicineOpen = openSubSections.has('medicine-list');
   useEffect(() => {
-    handleSearch();
-  }, [handleSearch]);
+    if (isMedicineOpen && !loadedOnceRef.current['medicine-catalog']) {
+      loadedOnceRef.current['medicine-catalog'] = true;
+      handleSearch();
+    }
+  }, [isMedicineOpen, handleSearch]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -6233,244 +6164,8 @@ function PrescriptionModel() {
   };
 
   const fetchAIRecommendations = useCallback(async (cascadingContext = null, skipFields = null) => {
-    if (!AI_FEATURES_ENABLED) return;
-
-    if (!patient?.id || !selectedDoctor) return;
-
-    const branchRaw = dataValue?.dataState?.selectedBranch;
-    const docId =
-      selectedDoctor ??
-      dataValue?.dataState?.selectedDoctor ??
-      (typeof localStorage !== "undefined"
-        ? (() => {
-          try {
-            return JSON.parse(localStorage.getItem("selectedDoctor"));
-          } catch {
-            return localStorage.getItem("selectedDoctor");
-          }
-        })()
-        : null);
-    const branchNum =
-      branchRaw !== undefined && branchRaw !== null && branchRaw !== ""
-        ? Number(branchRaw)
-        : NaN;
-    const doctorPkRaw =
-      selectedDoctorDetails?.id != null && selectedDoctorDetails?.id !== ""
-        ? selectedDoctorDetails.id
-        : docId;
-    const doctorIdNum =
-      doctorPkRaw !== undefined && doctorPkRaw !== null && doctorPkRaw !== ""
-        ? Number(doctorPkRaw)
-        : NaN;
-
-    const runCatalogFallback = () => {
-      if (patient?.id) {
-        fetchMostUsedSymptom({
-          frequent: true,
-          doctor_id: docId,
-        });
-        fetchMostUsedLabTests({
-          frequent: true,
-          doctor_id: docId,
-        });
-      }
-      if (branchRaw != null && branchRaw !== "" && docId) {
-        axios
-          .get(`/apiV1/advice-catlog/`, {
-            params: { frequent: true, doctor_id: docId, branch: branchRaw },
-          })
-          .then((res) => {
-            if (res.data) setRecentAdvice(res.data);
-          })
-          .catch(() => { });
-
-        axios
-          .get(`/apiV1/instruction-catlog/`, {
-            params: { frequent: true, doctor_id: docId, branch: branchRaw },
-          })
-          .then((res) => {
-            if (res.data) setRecentInstructions(res.data);
-          })
-          .catch(() => { });
-      }
-    };
-
-    if (!Number.isFinite(branchNum) || !Number.isFinite(doctorIdNum)) {
-      runCatalogFallback();
-      return;
-    }
-
-    try {
-      const patientRes = await axios.get(`/apiV1/patient/${patient.id}/`);
-      const pData = patientRes.data;
-
-      const patientBloodGroup = (pData?.blood_group && pData.blood_group.trim() !== "")
-        ? pData.blood_group
-        : "o+";
-
-      const patientGender = (pData?.gender?.toLowerCase() === 'female') ? 'female' : 'male';
-      const patientAge = parseInt(pData?.age, 10) || 20;
-      const patientCity = pData?.city || "";
-
-      const docDetails = selectedDoctorDetails || {};
-
-      let specialtyText = await getDoctorSpecialtyText(docDetails);
-      if (!specialtyText || specialtyText.trim() === "") {
-        specialtyText = "General practitioner";
-      }
-
-      const doctorExperience = parseInt(docDetails?.total_experience, 10) || 0;
-      const doctorState = docDetails?.state || "MAHARASHTRA";
-      const doctorCountry = docDetails?.country || "india";
-
-      const today = dayjs();
-      const _monthStr = String(today.month() + 1);
-      const yearInt = today.year();
-      const dayOfWeekInt = today.day();
-      const monthInt = today.month() + 1;
-
-      const basePayload = {
-        top_n: 10,
-        branch: branchNum,
-        doctor_id: doctorIdNum,
-        patient_gender: patientGender,
-        patient_age: patientAge,
-        patient_city: patientCity,
-        patient_blood_group: patientBloodGroup,
-        doctor_practice_specialty: specialtyText,
-        doctor_total_experience: doctorExperience,
-        doctor_state: doctorState,
-        doctor_country: doctorCountry,
-        month: monthInt,
-        year: yearInt,
-        dayofweek: dayOfWeekInt,
-      };
-
-      basePayloadRef.current = basePayload;
-
-      const payload = { ...basePayload };
-      if (cascadingContext) {
-        Object.keys(cascadingContext).forEach(key => {
-          const val = cascadingContext[key];
-          if (Array.isArray(val) && val.length > 0) {
-            payload[key] = val;
-          }
-        });
-      }
-
-      if (process.env.NODE_ENV === "development") {
-        console.debug("EMR predictions request:", payload);
-      }
-
-      const response = await axios.post(
-        `/apiV1/emr-predictions/`,
-        payload,
-        { timeout: 15000 }
-      );
-
-      const data = response.data;
-
-      if (!skipFields?.has('symptoms') && data.symptoms && Array.isArray(data.symptoms)) {
-        const symptomOptions = data.symptoms.map(s => ({
-          value: s.name || s.symptomes,
-          label: s.name || s.symptomes,
-          data: s,
-          confidence: s.confidence,
-          source: s.source,
-          reason: s.reason
-        }));
-        setMostUsedSymptoms(symptomOptions);
-      }
-
-      if (!skipFields?.has('diagnosis') && data.diagnosis && Array.isArray(data.diagnosis)) {
-        const diagnosisOptions = data.diagnosis.map(d => ({
-          value: d.name || d.symptomes,
-          label: d.name || d.symptomes,
-          data: d,
-          confidence: d.confidence,
-          source: d.source,
-          reason: d.reason
-        }));
-        setPrefilledDiagnosis(diagnosisOptions);
-      }
-
-      if (!skipFields?.has('medicines') && data.medicines && Array.isArray(data.medicines)) {
-        const medOptions = data.medicines.map(m => ({
-          value: m.name || m.product_name,
-          label: m.name || m.product_name,
-          data: m,
-          confidence: m.confidence,
-          source: m.source,
-          reason: m.reason
-        }));
-        setPreLoadedPresMedicineList(medOptions);
-        setOptions(medOptions);
-      }
-
-      if (!skipFields?.has('advice') && data.advice && Array.isArray(data.advice)) {
-        const adviceData = data.advice.map(a => ({
-          value: a.name || (typeof a === 'string' ? a : a.advice),
-          label: a.name || (typeof a === 'string' ? a : a.advice),
-          data: a,
-          confidence: a.confidence,
-          source: a.source,
-          reason: a.reason
-        }));
-        setRecentAdvice(adviceData);
-      }
-
-      if (!skipFields?.has('instructions') && data.instructions && Array.isArray(data.instructions)) {
-        const instructionData = data.instructions.map(i => ({
-          value: i.name || (typeof i === 'string' ? i : i.instruction),
-          label: i.name || (typeof i === 'string' ? i : i.instruction),
-          data: i,
-          confidence: i.confidence,
-          source: i.source,
-          reason: i.reason
-        }));
-        setRecentInstructions(instructionData);
-      }
-
-      if (!skipFields?.has('lab_test') && data.lab_test && Array.isArray(data.lab_test)) {
-        const labOptions = data.lab_test.map(l => ({
-          value: l.name,
-          label: l.name,
-          data: l,
-          confidence: l.confidence,
-          source: l.source,
-          reason: l.reason
-        }));
-        setMostUsedLabTests(labOptions);
-      }
-
-      // Handle patient history context from new backend
-      if (data.patient_history) {
-        setPatientHistoryContext(data.patient_history);
-      }
-
-      if (process.env.NODE_ENV === "development") {
-        console.debug("EMR predictions loaded with confidence scores.");
-        console.debug("Patient history context:", data.patient_history);
-      }
-
-    } catch (error) {
-      const status = error?.response?.status;
-      if (process.env.NODE_ENV === "development") {
-        if (status === 400 || status === 404) {
-          console.debug(
-            "EMR predictions returned %s; using catalog APIs.",
-            status
-          );
-        } else {
-          console.warn(
-            "EMR predictions failed; using catalog APIs.",
-            error?.message
-          );
-        }
-      }
-      runCatalogFallback();
-    }
-  }, [patient?.id, selectedDoctor, selectedDoctorDetails, dataValue?.dataState]);
+    // EMR predictions removed globally. Standard catalogs are lazy-loaded on section open.
+  }, []);
 
   useEffect(() => {
     if (patient?.id && selectedDoctor) {
@@ -6880,27 +6575,6 @@ function PrescriptionModel() {
       throw error;
     }
   }, [investigations, dataValue?.dataState?.selectedBranch]);
-
-  const fetchPatientInvestigations = useCallback(async () => {
-    if (!patient?.id) return;
-    try {
-      const res = await axios.get(`/apiV1/patient/${patient.id}/investigations/`);
-      if (res?.data && Array.isArray(res.data)) {
-        const mappedInvestigations = res.data.map(inv => ({
-          id: inv.id || generateId(),
-          parameter: inv.parameter || '',
-          result: inv.result || '',
-          unit: inv.unit || '',
-          ref_range: inv.ref_range || '',
-          backendId: inv.id || null,
-          isNewParameter: false,
-        }));
-        setInvestigations(mappedInvestigations.length > 0 ? mappedInvestigations : []);
-      }
-    } catch (err) {
-      console.warn('Could not load patient investigations:', err);
-    }
-  }, [patient?.id]);
 
   const _savePatientInvestigation = useCallback(async (investigation) => {
     if (!patient?.id || !investigation?.parameter?.trim()) {
@@ -7674,34 +7348,12 @@ function PrescriptionModel() {
       }
 
       try {
-        const response = await axios.get('/apiV1/investigation-catalog/', {
-          params: {
-            branch: branchId,
-            search: searchTerm
-          }
-        });
-
-        const data = response.data || [];
-        if (Array.isArray(data)) {
-          const options = data
-            .map((item) => {
-              const parameter = getInvestigationParameterName(item);
-              if (!parameter) return null;
-              const displayParameter = capitalizeFirstLetter(parameter);
-              return {
-                value: displayParameter,
-                label: `${displayParameter}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
-                data: { ...item, parameter: displayParameter }
-              };
-            })
-            .filter(Boolean)
-            .slice(0, 10);
-          setInvestigationOptions(options);
-        }
-      } catch (error) {
-        const normalizedSearchTerm = searchTerm.toString().toLowerCase();
+        const searchLower = searchTerm.toLowerCase().trim();
         const filtered = allInvestigationTemplates
-          .filter(item => getInvestigationParameterName(item).toLowerCase().includes(normalizedSearchTerm))
+          .filter(item => {
+            const paramName = getInvestigationParameterName(item);
+            return paramName && paramName.toLowerCase().includes(searchLower);
+          })
           .slice(0, 10);
 
         const options = filtered.map((item) => {
@@ -7715,6 +7367,8 @@ function PrescriptionModel() {
         });
 
         setInvestigationOptions(options);
+      } catch (err) {
+        console.warn('[Investigations Search] Client search failed:', err);
       }
     }, 150);
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates, selectedDoctor, diagnosis, selectedSymptoms, patient]);
@@ -8250,14 +7904,32 @@ function PrescriptionModel() {
     }
   }, [patient?.id, dataValue?.dataState?.selectedDoctor]);
 
+  const fetchHistoryData = useCallback(async () => {
+    if (!patient?.id) return [];
+    if (patientPrescriptionHistory) return patientPrescriptionHistory;
+
+    setHistoryLoading(true);
+    try {
+      const res = await axios.get('/apiV1/prescription/', {
+        params: { patient: patient.id, limit: 50, ordering: '-created_at' },
+      });
+      const data = res?.data?.results || res?.data || [];
+      setPatientPrescriptionHistory(data);
+      return data;
+    } catch (err) {
+      console.error("Failed to fetch prescription history:", err);
+      throw err;
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [patient?.id, patientPrescriptionHistory]);
+
   const _fetchPastMedicines = useCallback(async () => {
     if (!patient?.id) return;
     setPastMedsLoading(true);
     try {
-      const res = await axios.get('/apiV1/prescription/', {
-        params: { patient: patient.id, ordering: '-created_at' },
-      });
-      const records = (res?.data || [])
+      const data = await fetchHistoryData();
+      const records = (data || [])
         .map((record) => {
           // The API already extracts these fields at the top level
           const medicines = Array.isArray(record?.medicines) ? record.medicines : [];
@@ -8280,7 +7952,7 @@ function PrescriptionModel() {
     } finally {
       setPastMedsLoading(false);
     }
-  }, [patient?.id]);
+  }, [patient?.id, fetchHistoryData]);
 
   const _fetchPatientMedicalRecords = useCallback(async () => {
     if (!patient?.id) return;
@@ -10072,9 +9744,9 @@ function PrescriptionModel() {
                         onPastComplaints={(e) => {
                           if (e) e.stopPropagation();
                           setPastSectionModal({ open: true, section: 'complaints', title: 'Complaints', data: [], loading: true });
-                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                          fetchHistoryData()
                             .then(res => {
-                              const data = (res?.data || []).map(r => ({
+                              const data = (res || []).map(r => ({
                                 date: moment(r.created_at).format('D MMMM YYYY'),
                                 doctor: r.doctor?.name || null,
                                 items: Array.isArray(r.complaints) ? r.complaints : [],
@@ -10155,9 +9827,9 @@ function PrescriptionModel() {
                         onPastFindings={(e) => {
                           if (e) e.stopPropagation();
                           setPastSectionModal({ open: true, section: 'findings', title: 'Findings', data: [], loading: true });
-                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                          fetchHistoryData()
                             .then(res => {
-                              const data = (res?.data || []).map(r => ({
+                              const data = (res || []).map(r => ({
                                 date: r.created_at,
                                 doctor: r.doctor?.name || null,
                                 items: Array.isArray(r.findings) ? r.findings : [],
@@ -10249,9 +9921,9 @@ function PrescriptionModel() {
                         onPastDiagnosis={(e) => {
                           if (e) e.stopPropagation();
                           setPastSectionModal({ open: true, section: 'diagnosis', title: 'Diagnosis', data: [], loading: true });
-                          axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                          fetchHistoryData()
                             .then(res => {
-                              const data = (res?.data || []).map(r => ({
+                              const data = (res || []).map(r => ({
                                 date: moment(r.created_at).format('D MMMM YYYY'),
                                 doctor: r.doctor?.name || null,
                                 items: Array.isArray(r.diagnosis) ? r.diagnosis : [],
@@ -10956,9 +10628,9 @@ function PrescriptionModel() {
                       onPastInvestigations={(e) => {
                         if (e) e.stopPropagation();
                         setPastSectionModal({ open: true, section: 'investigations', title: 'Investigations', data: [], loading: true });
-                        axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                        fetchHistoryData()
                           .then(res => {
-                            const data = (res?.data || []).map(r => ({
+                            const data = (res || []).map(r => ({
                               date: moment(r.created_at).format('D MMMM YYYY'),
                               doctor: r.doctor?.name || null,
                               // keep full objects for table display
@@ -11248,9 +10920,9 @@ function PrescriptionModel() {
                             onPastInvestigation={(e) => {
                               if (e) e.stopPropagation();
                               setPastSectionModal({ open: true, section: 'advice', title: 'Advice', data: [], loading: true });
-                              axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                              fetchHistoryData()
                                 .then(res => {
-                                  const data = (res?.data || []).map(r => ({
+                                  const data = (res || []).map(r => ({
                                     date: moment(r.created_at).format('D MMMM YYYY'),
                                     doctor: r.doctor?.name || null,
                                     items: Array.isArray(r.advice) ? r.advice : [],
@@ -11330,9 +11002,9 @@ function PrescriptionModel() {
                             onPastInvestigation={(e) => {
                               if (e) e.stopPropagation();
                               setPastSectionModal({ open: true, section: 'instructions', title: 'Instructions', data: [], loading: true });
-                              axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                              fetchHistoryData()
                                 .then(res => {
-                                  const data = (res?.data || []).map(r => ({
+                                  const data = (res || []).map(r => ({
                                     date: moment(r.created_at).format('D MMMM YYYY'),
                                     doctor: r.doctor?.name || null,
                                     items: Array.isArray(r.instruction) ? r.instruction : [],
@@ -11433,9 +11105,9 @@ function PrescriptionModel() {
                       onPastHistory={(e) => {
                         if (e) e.stopPropagation();
                         setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
-                        axios.get('/apiV1/prescription/', { params: { patient: patient?.id, ordering: '-created_at' } })
+                        fetchHistoryData()
                           .then(res => {
-                            const data = (res?.data || []).map(r => {
+                            const data = (res || []).map(r => {
                               const pBlob = r?.prescription || {};
                               const fromLabTest = Array.isArray(pBlob?.lab_test)
                                 ? pBlob.lab_test.map(t => (typeof t === 'string' ? t : (t?.name || JSON.stringify(t))))

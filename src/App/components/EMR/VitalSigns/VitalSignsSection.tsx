@@ -38,7 +38,7 @@ const VitalSignsSectionContent: React.FC<VitalSignsSectionProps> = ({
     alerts: liveAlerts,
     isChecking,
     checkForAbnormalities,
-  } = useAbnormalityChecker(doctorId, patientAge, patientGender, medicalHistory);
+  } = useAbnormalityChecker(doctorId, patientAge, patientGender, medicalHistory, availableVitals);
 
   // Merge section-open alerts with live alerts (dedup by vital_sign_id; live alerts win)
   const mergedAlerts = useMemo((): AbnormalityAlert[] => {

@@ -4,8 +4,6 @@ import {
   OnSectionOpenRequest,
   OnSectionOpenResponse,
   SaveSectionStateRequest,
-  CheckAbnormalityRequest,
-  CheckAbnormalityResponse,
   VitalSignsHistoryResponse,
   VitalSignsCatalogResponse,
   VitalSignsConfig,
@@ -49,21 +47,6 @@ export const saveVitalSignsSectionState = async (
   }
 };
 
-export const checkAbnormalities = async (
-  doctorId: string,
-  data: CheckAbnormalityRequest
-): Promise<CheckAbnormalityResponse> => {
-  try {
-    const response = await api.post<CheckAbnormalityResponse>(
-      `/vital-signs/${doctorId}/abnormality-check`,
-      data
-    );
-    return response.data;
-  } catch (error) {
-    console.error('Error checking abnormalities:', error);
-    throw error;
-  }
-};
 
 
 export const fetchVitalSignsHistory = async (

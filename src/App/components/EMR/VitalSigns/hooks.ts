@@ -4,7 +4,6 @@ import { useDebouncedCallback } from '../shared/useDebounce';
 import {
   fetchVitalSignsOnSectionOpen,
   saveVitalSignsSectionState,
-  checkAbnormalities,
   fetchVitalSignsHistory,
   fetchVitalSignsConfig,
 } from './api';
@@ -160,41 +159,164 @@ export const useAbnormalityChecker = (
   doctorId: string,
   patientAge: number,
   patientGender: string,
-  medicalHistory: string[]
+  medicalHistory: string[],
+  availableVitals: VitalSignsCatalogItem[] = []
 ) => {
   const [alerts, setAlerts] = useState<AbnormalityAlert[]>([]);
-  const [isChecking, setIsChecking] = useState(false);
-  const [checkError, setCheckError] = useState<Error | null>(null);
 
   const checkForAbnormalities = useCallback(
-    async (vitals: VitalSignValue[]) => {
-      if (!doctorId) return;
+    (vitalsToCheck: VitalSignValue[]) => {
+      const newAlerts: AbnormalityAlert[] = [];
 
-      setIsChecking(true);
-      setCheckError(null);
+      vitalsToCheck.forEach((v) => {
+        const valStr = String(v.value).trim();
+        if (!valStr) return;
 
-      try {
-        const response = await checkAbnormalities(doctorId, {
-          vital_signs: vitals,
-          patient_context: {
-            age: patientAge,
-            gender: patientGender,
-            medical_history: medicalHistory,
-          },
-        });
+        const catalog = availableVitals.find((item) => item.id === v.vital_sign_id);
+        if (!catalog) return;
 
-        setAlerts(response.data.alerts);
-      } catch (err) {
-        setCheckError(err as Error);
-        console.error('Abnormality check error:', err);
-      } finally {
-        setIsChecking(false);
-      }
+        if (catalog.id === 'blood_pressure') {
+          const parts = valStr.split('/');
+          const sys = parseFloat(parts[0]);
+          const dia = parseFloat(parts[1]);
+          if (!isNaN(sys) && !isNaN(dia)) {
+            if (sys >= 180 || sys <= 70 || dia >= 110 || dia <= 50) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'critical',
+                message: `Critical Blood Pressure: ${v.value} mmHg`,
+                suggested_actions: ['Re-measure BP after 5 mins of rest', 'Alert senior medical officer'],
+                clinical_significance: 'Hypertensive crisis or critical hypotension.',
+              });
+            } else if (sys > 120 || sys < 90 || dia > 80 || dia < 60) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'warning',
+                message: `Abnormal Blood Pressure: ${v.value} mmHg`,
+                suggested_actions: ['Monitor patient', 'Check hydration status'],
+                clinical_significance: 'Elevated or pre-hypertensive blood pressure.',
+              });
+            }
+          }
+        } else if (catalog.id === 'heart_rate') {
+          const hr = parseFloat(valStr);
+          if (!isNaN(hr)) {
+            if (hr >= 150 || hr <= 40) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'critical',
+                message: `Critical Heart Rate: ${hr} bpm`,
+                suggested_actions: ['Obtain ECG', 'Assess perfusion'],
+                clinical_significance: 'Severe tachycardia or bradycardia.',
+              });
+            } else if (hr > 100 || hr < 60) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'warning',
+                message: `Abnormal Heart Rate: ${hr} bpm`,
+                suggested_actions: ['Check for fever or anxiety', 'Review current medications'],
+                clinical_significance: 'Mild tachycardia or bradycardia.',
+              });
+            }
+          }
+        } else if (catalog.id === 'temperature') {
+          const temp = parseFloat(valStr);
+          if (!isNaN(temp)) {
+            const isCelsius = v.unit?.includes('C') || temp < 45;
+            const criticalHigh = isCelsius ? 40.0 : 104.0;
+            const criticalLow = isCelsius ? 35.0 : 95.0;
+            const normalHigh = isCelsius ? 37.2 : 99.0;
+            const normalLow = isCelsius ? 36.1 : 97.0;
+
+            if (temp >= criticalHigh || temp <= criticalLow) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'critical',
+                message: `Critical Temperature: ${v.value} ${v.unit || ''}`,
+                suggested_actions: ['Apply cooling or warming measures', 'Check for infection / sepsis'],
+                clinical_significance: 'Severe hyperthermia or hypothermia.',
+              });
+            } else if (temp > normalHigh || temp < normalLow) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'warning',
+                message: `Abnormal Temperature: ${v.value} ${v.unit || ''}`,
+                suggested_actions: ['Check for environmental causes', 'Monitor temperature trends'],
+                clinical_significance: 'Low grade fever or mild hypothermia.',
+              });
+            }
+          }
+        } else if (catalog.id === 'oxygen_saturation') {
+          const spo2 = parseFloat(valStr);
+          if (!isNaN(spo2)) {
+            if (spo2 < 90) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'critical',
+                message: `Critical SpO2: ${spo2}%`,
+                suggested_actions: ['Initiate supplemental oxygen', 'Assess respiratory effort'],
+                clinical_significance: 'Hypoxemia.',
+              });
+            } else if (spo2 < 95) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'warning',
+                message: `Abnormal SpO2: ${spo2}%`,
+                suggested_actions: ['Encourage deep breathing', 'Re-check probe placement'],
+                clinical_significance: 'Mild hypoxia.',
+              });
+            }
+          }
+        } else if (catalog.id === 'respiratory_rate') {
+          const rr = parseFloat(valStr);
+          if (!isNaN(rr)) {
+            if (rr >= 30 || rr <= 8) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'critical',
+                message: `Critical Respiratory Rate: ${rr} /min`,
+                suggested_actions: ['Assess airway patency', 'Monitor oxygen saturation'],
+                clinical_significance: 'Severe tachypnea or bradypnea.',
+              });
+            } else if (rr > 20 || rr < 12) {
+              newAlerts.push({
+                vital_sign_id: catalog.id,
+                vital_sign_label: catalog.label,
+                current_value: v.value,
+                severity: 'warning',
+                message: `Abnormal Respiratory Rate: ${rr} /min`,
+                suggested_actions: ['Assess for anxiety, pain, or fever'],
+                clinical_significance: 'Mild tachypnea or bradypnea.',
+              });
+            }
+          }
+        }
+      });
+
+      setAlerts(newAlerts);
     },
-    [doctorId, patientAge, patientGender, medicalHistory]
+    [availableVitals]
   );
 
-  return { alerts, isChecking, checkError, checkForAbnormalities };
+  return { alerts, isChecking: false, checkError: null, checkForAbnormalities };
 };
 
 // Custom debounce hook
