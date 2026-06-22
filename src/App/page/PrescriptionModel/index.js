@@ -1189,6 +1189,7 @@ function PrescriptionModel() {
   const cascadeDebounceRef = useRef(null);
   const triggerCascadingPredictionRef = useRef(null);
   const repredictDebounceRef = useRef(null);
+  const findingsRepredictDebounceRef = useRef(null);
 
   const [findingsSearchField, setFindingsSearchField] = useState("");
   const [_findingsSearchOptions, setFindingsSearchOptions] = useState([]);
@@ -6064,6 +6065,12 @@ function PrescriptionModel() {
     setFindings(prev => [...prev, selectedValue]);
     setFindingsSearchField("");
     setFindingsSearchOptions([]);
+    // Debounced re-prediction: findings suggestions + complaint UP-direction
+    if (findingsRepredictDebounceRef.current) clearTimeout(findingsRepredictDebounceRef.current);
+    findingsRepredictDebounceRef.current = setTimeout(() => {
+      fetchFindingsMlSuggestionsRef.current?.();
+      fetchComplaintMlSuggestionsRef.current?.();
+    }, 500);
   }, [findings]);
 
   // Complaint search - intelligent first, legacy fallback second
@@ -9980,8 +9987,16 @@ function PrescriptionModel() {
                           if (isSelected) {
                             setFindings(prev => prev.filter(f => f !== finding));
                           } else {
+                            // Select from AI suggestions: add chip, auto-fill search, trigger re-prediction
                             setFindings(prev => [...prev, finding]);
+                            setFindingsSearchField(finding);
                           }
+                          // Debounced re-prediction in both directions
+                          if (findingsRepredictDebounceRef.current) clearTimeout(findingsRepredictDebounceRef.current);
+                          findingsRepredictDebounceRef.current = setTimeout(() => {
+                            fetchFindingsMlSuggestionsRef.current?.();
+                            fetchComplaintMlSuggestionsRef.current?.(); // UP: re-predict complaints based on findings
+                          }, 500);
                         }}
                         onPastFindings={(e) => {
                           if (e) e.stopPropagation();
