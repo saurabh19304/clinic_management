@@ -229,36 +229,6 @@ const EMRComplaintsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="complaints-open-panel">
-        {complaintSuggestions.length > 0 && (
-          <div className="complaints-chips-container" style={{ marginBottom: 16 }}>
-            <div className="complaints-section-label">AI Suggestions</div>
-            <div className="complaints-chips-row">
-              {complaintSuggestions.slice(0, 8).map((suggestion, index) => {
-                const confPercent = suggestion.confidence !== undefined && suggestion.confidence !== null && !isNaN(suggestion.confidence) 
-                  ? `${Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%` 
-                  : null;
-                return (
-                <button
-                  key={suggestion.id || `${suggestion.label}-${index}`}
-                  className="complaints-chip"
-                  onClick={() => onComplaintToggle(suggestion.label)}
-                  type="button"
-                  title={suggestion.reason || ''}
-                >
-                  <span>{suggestion.label}</span>
-                  {confPercent && (
-                    <span className="emr-suggestion-confidence" style={{ marginLeft: '6px' }}>
-                      {confPercent}
-                    </span>
-                  )}
-                </button>
-              )})}
-            </div>
-          </div>
-        )}
-
-
-
         {/* Selected Complaints Section */}
         {selectedComplaints?.length > 0 && (
           <div className="complaints-selected-section">
@@ -299,10 +269,10 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
-        {/* EMR API Suggestions */}
-        {emrSuggestions?.length > 0 && (
+        {/* Suggestions Section (using ML suggestions) */}
+        {complaintSuggestions?.length > 0 && (
           <EMRSuggestionChips
-            suggestions={emrSuggestions}
+            suggestions={complaintSuggestions.slice(0, 10)}
             onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
             selectedItems={selectedComplaints}
             sectionLabel="Suggestions"

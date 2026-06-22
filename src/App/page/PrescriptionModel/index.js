@@ -9892,10 +9892,13 @@ function PrescriptionModel() {
                             setSymptomFieldValue(complaint);
                             setIsSynonymMode(true);
                             setSymptomOptions([]);
-                            // Debounced re-prediction using ref — avoids stale closure capturing old selectedSymptoms
-                            if (repredictDebounceRef.current) clearTimeout(repredictDebounceRef.current);
-                            repredictDebounceRef.current = setTimeout(() => { fetchComplaintMlSuggestionsRef.current?.(); }, 500);
                           }
+                          // Debounced re-prediction: re-predict BOTH complaints and findings
+                          if (repredictDebounceRef.current) clearTimeout(repredictDebounceRef.current);
+                          repredictDebounceRef.current = setTimeout(() => {
+                            fetchComplaintMlSuggestionsRef.current?.();
+                            fetchFindingsMlSuggestionsRef.current?.(); // DOWN: re-predict findings based on complaints
+                          }, 500);
                         }}
                         onPastComplaints={(e) => {
                           if (e) e.stopPropagation();
