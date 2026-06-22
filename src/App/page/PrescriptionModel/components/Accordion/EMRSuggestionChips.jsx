@@ -14,14 +14,14 @@ import "./EMRSuggestionChips.css";
  * @param {Function} onSelect          - Called with (suggestion) when a chip is clicked
  * @param {Array}    selectedItems     - Array of currently selected item labels/ids to mark as selected
  * @param {string}   [sectionLabel]    - Optional label for the section (e.g. "Suggestions")
- * @param {number}   [maxPerGroup=15]  - Max chips to show per category group
+ * @param {number}   [maxPerGroup=10]  - Max chips to show per category group
  */
 const EMRSuggestionChips = ({
   suggestions = [],
   onSelect,
   selectedItems = [],
   sectionLabel = "Suggestions",
-  maxPerGroup = 15,
+  maxPerGroup = 10,
 }) => {
   // Removed grouping logic, using flat array as returned by API
   const items = suggestions || [];
@@ -58,7 +58,7 @@ const EMRSuggestionChips = ({
         <div className="emr-suggestions-chips-row">
           {items
             .filter((suggestion) => !selectedSet.has((suggestion.label || "").toLowerCase()))
-            .slice(0, 30)
+            .slice(0, 10)
             .map((suggestion) => {
             const confPercent = formatConfidence(suggestion.confidence);
             const tooltipTitle = suggestion.sublabel

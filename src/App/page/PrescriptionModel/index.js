@@ -6193,10 +6193,9 @@ function PrescriptionModel() {
       return;
     }
 
-    // Add mode: append to existing symptoms
-    // Auto-fill search bar with selected symptom name so user can see synonyms on next focus
-    setSymptomFieldValue(selectedValue);
-    setIsSynonymMode(true);
+    // Add mode: append to existing symptoms, clear search bar
+    setSymptomFieldValue('');
+    setIsSynonymMode(false);
     setSymptomOptions([]);
     setSymptoms(prev => [...prev, selectedValue]);
     setSelectedSymptoms(prev => [...prev, selectedObj?.data]);
@@ -9887,10 +9886,10 @@ function PrescriptionModel() {
                               setSymptomOptions([]);
                             }
                           } else {
-                            // Select from AI Suggestions panel: add chip, auto-fill search bar, enter synonym mode
+                            // Select from Suggestions panel: add chip, clear search bar
                             setSelectedSymptoms([...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint }]);
-                            setSymptomFieldValue(complaint);
-                            setIsSynonymMode(true);
+                            setSymptomFieldValue('');
+                            setIsSynonymMode(false);
                             setSymptomOptions([]);
                           }
                           // Debounced re-prediction: re-predict BOTH complaints and findings
@@ -9990,9 +9989,8 @@ function PrescriptionModel() {
                           if (isSelected) {
                             setFindings(prev => prev.filter(f => f !== finding));
                           } else {
-                            // Select from AI suggestions: add chip, auto-fill search, trigger re-prediction
+                            // Select from suggestions: add chip, search bar stays clear
                             setFindings(prev => [...prev, finding]);
-                            setFindingsSearchField(finding);
                           }
                           // Debounced re-prediction in both directions
                           if (findingsRepredictDebounceRef.current) clearTimeout(findingsRepredictDebounceRef.current);
