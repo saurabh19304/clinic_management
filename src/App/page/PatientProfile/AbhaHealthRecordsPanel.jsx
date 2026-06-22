@@ -963,213 +963,7 @@ const getConsentStatusColor = (status) => {
   return 'default';
 };
 
-// ---------------------------------------------------------------------------
-// ConsentRequestModal
-// Shown when doctor clicks "Request Health Records".
-// Collects purpose, HI types, date range, expiry — all required by ABDM spec.
-// ---------------------------------------------------------------------------
 
-const ConsentRequestModal = ({
-  open,
-  onClose,
-  onSubmit,
-  loading,
-  abhaAddress,
-}) => {
-  const [form] = Form.useForm();
-
-  const handleOk = async () => {
-    try {
-      const values = await form.validateFields();
-      onSubmit(values);
-    } catch {
-      // Ant Design shows inline validation errors automatically
-    }
-  };
-
-  const handleCancel = () => {
-    form.resetFields();
-    onClose();
-  };
-
-  return (
-    <Modal
-      title={
-        <Space>
-          <SafetyCertificateOutlined style={{ color: '#1677ff' }} />
-          <span>Request Health Records</span>
-        </Space>
-      }
-      open={open}
-      onOk={handleOk}
-      onCancel={handleCancel}
-      okText={
-        <Space>
-          <SendOutlined />
-          Send Consent Request
-        </Space>
-      }
-      cancelText='Cancel'
-      confirmLoading={loading}
-      width={560}
-      destroyOnClose
-    >
-      {/* Show ABHA address being targeted */}
-      {abhaAddress && (
-        <div
-          style={{
-            background: '#f0f7ff',
-            border: '1px solid #bae0ff',
-            borderRadius: 8,
-            padding: '8px 12px',
-            marginBottom: 16,
-          }}
-        >
-          <Text type='secondary' style={{ fontSize: 12 }}>
-            Requesting consent from:{' '}
-          </Text>
-          <Text strong style={{ fontSize: 12, fontFamily: 'monospace' }}>
-            {abhaAddress}
-          </Text>
-        </div>
-      )}
-
-      <Form
-        form={form}
-        layout='vertical'
-        initialValues={{
-          purpose: 'CAREMGT',
-          hiTypes: HI_TYPE_OPTIONS.map((o) => o.value), // all selected by default
-          dateRange: [dayjs().subtract(1, 'year'), dayjs()],
-          expiry: dayjs().add(30, 'day'),
-        }}
-      >
-        {/* 1. Purpose */}
-        <Form.Item
-          label='Purpose of Access'
-          name='purpose'
-          rules={[{ required: true, message: 'Please select a purpose' }]}
-          tooltip="Why are you requesting this patient's health records?"
-        >
-          <Select placeholder='Select purpose' optionLabelProp='label'>
-            {PURPOSE_OPTIONS.map((opt) => (
-              <Select.Option
-                key={opt.value}
-                value={opt.value}
-                label={opt.label}
-              >
-                <div>
-                  <Text strong style={{ fontSize: 13 }}>
-                    {opt.label}
-                  </Text>
-                  <br />
-                  <Text type='secondary' style={{ fontSize: 11 }}>
-                    {opt.description}
-                  </Text>
-                </div>
-              </Select.Option>
-            ))}
-          </Select>
-        </Form.Item>
-
-        {/* 2. HI Types */}
-        <Form.Item
-          label='Health Information Types'
-          name='hiTypes'
-          rules={[
-            {
-              required: true,
-              type: 'array',
-              min: 1,
-              message: 'Select at least one record type',
-            },
-          ]}
-          tooltip='Select which types of health records you need'
-        >
-          <Checkbox.Group style={{ width: '100%' }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '6px 12px',
-              }}
-            >
-              {HI_TYPE_OPTIONS.map((opt) => (
-                <Checkbox
-                  key={opt.value}
-                  value={opt.value}
-                  style={{ marginLeft: 0 }}
-                >
-                  <Text style={{ fontSize: 13 }}>{opt.label}</Text>
-                </Checkbox>
-              ))}
-            </div>
-          </Checkbox.Group>
-        </Form.Item>
-
-        {/* 3. Date range of records being requested */}
-        <Form.Item
-          label='Records Date Range'
-          name='dateRange'
-          rules={[
-            {
-              required: true,
-              message: 'Please select the date range for records',
-            },
-          ]}
-          tooltip='The time period of health records you are requesting access to'
-        >
-          <RangePicker
-            style={{ width: '100%' }}
-            format='DD MMM YYYY'
-            disabledDate={(current) =>
-              current && current > dayjs().endOf('day')
-            }
-            allowClear={false}
-          />
-        </Form.Item>
-
-        {/* 4. Consent expiry */}
-        <Form.Item
-          label='Consent Expiry Date'
-          name='expiry'
-          rules={[
-            {
-              required: true,
-              message: 'Please select when this consent should expire',
-            },
-          ]}
-          tooltip="After this date you will no longer be able to access the patient's data"
-        >
-          <DatePicker
-            style={{ width: '100%' }}
-            format='DD MMM YYYY'
-            disabledDate={(current) =>
-              current && current < dayjs().startOf('day')
-            }
-            allowClear={false}
-          />
-        </Form.Item>
-
-        {/* Info note */}
-        <div
-          style={{
-            background: '#fffbe6',
-            border: '1px solid #ffe58f',
-            borderRadius: 8,
-            padding: '8px 12px',
-          }}
-        >
-          <Text type='secondary' style={{ fontSize: 11 }}>
-            The patient will receive a notification on their ABHA app to approve
-            or deny this request. Health records are only accessible after they
-            approve.
-          </Text>
-        </div>
-      </Form>
-    </Modal>
-  );
-};
 
 // ---------------------------------------------------------------------------
 // CareContextCard
@@ -1310,166 +1104,7 @@ const HealthRecordRow = ({ record, index }) => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// ConsentsPanel
-// ---------------------------------------------------------------------------
 
-const ConsentsPanel = ({ patientId }) => {
-  const [consents, setConsents] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const fetchConsents = useCallback(async () => {
-    if (!patientId) return;
-    setLoading(true);
-    setError('');
-    try {
-      // TODO: confirm endpoint with backend dev
-      const { data } = await axios.get('/apiV1/abdm/consent/list/', {
-        params: { patient_id: patientId },
-      });
-      const list = data?.consents || data?.results || data || [];
-      setConsents(Array.isArray(list) ? list : []);
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Unable to load consents.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [patientId]);
-
-  useEffect(() => {
-    fetchConsents();
-  }, [fetchConsents]);
-
-  const approved = consents.filter(
-    (c) => getConsentStatusColor(c.status) === 'success',
-  ).length;
-  const pending = consents.filter(
-    (c) => getConsentStatusColor(c.status) === 'warning',
-  ).length;
-  const expired = consents.filter(
-    (c) => getConsentStatusColor(c.status) === 'default',
-  ).length;
-
-  if (loading) return <Skeleton active paragraph={{ rows: 3 }} />;
-  if (error) return <Alert type='error' showIcon message={error} />;
-
-  return (
-    <div>
-      {/* Summary counts */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-        {[
-          {
-            count: approved,
-            label: 'Approved',
-            bg: '#f6ffed',
-            border: '#b7eb8f',
-            color: '#52c41a',
-          },
-          {
-            count: pending,
-            label: 'Pending',
-            bg: '#fffbe6',
-            border: '#ffe58f',
-            color: '#faad14',
-          },
-          {
-            count: expired,
-            label: 'Expired',
-            bg: '#fff1f0',
-            border: '#ffa39e',
-            color: '#ff4d4f',
-          },
-        ].map(({ count, label, bg, border, color }) => (
-          <Card
-            key={label}
-            size='small'
-            style={{
-              flex: 1,
-              borderRadius: 8,
-              textAlign: 'center',
-              background: bg,
-              border: `1px solid ${border}`,
-            }}
-            bodyStyle={{ padding: '12px 8px' }}
-          >
-            <div style={{ fontSize: 24, fontWeight: 700, color }}>{count}</div>
-            <Text type='secondary' style={{ fontSize: 12 }}>
-              {label}
-            </Text>
-          </Card>
-        ))}
-      </div>
-
-      {/* List */}
-      {consents.length === 0 ? (
-        <Empty description='No consent requests found' />
-      ) : (
-        consents.map((consent, i) => {
-          const statusColor = getConsentStatusColor(consent.status);
-          const requester =
-            consent?.requester_name ||
-            consent?.hiu_name ||
-            consent?.from ||
-            'Unknown';
-          const purpose =
-            consent?.purpose || consent?.description || 'Health Records Access';
-          const requestedAt = consent?.created_at || consent?.requested_at;
-          const expiresAt =
-            consent?.expiry || consent?.expires_at || consent?.valid_till;
-          const isRevoked = (consent?.status || '').toLowerCase() === 'revoked';
-
-          return (
-            <Card
-              key={consent?.id || i}
-              size='small'
-              style={{
-                marginBottom: 8,
-                borderRadius: 8,
-                border: '1px solid #e8e8e8',
-                opacity: isRevoked ? 0.6 : 1,
-              }}
-              bodyStyle={{ padding: '10px 14px' }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'flex-start',
-                }}
-              >
-                <div>
-                  <Text strong style={{ fontSize: 13 }}>
-                    {requester}
-                  </Text>
-                  <Text style={{ fontSize: 12, color: '#555' }}>
-                    {' '}
-                    · {purpose}
-                  </Text>
-                  <br />
-                  <Text type='secondary' style={{ fontSize: 11 }}>
-                    {requestedAt
-                      ? `Requested ${dayjs(requestedAt).fromNow()}`
-                      : ''}
-                    {expiresAt
-                      ? ` · Expires ${dayjs(expiresAt).format('DD MMM YYYY')}`
-                      : ''}
-                  </Text>
-                </div>
-                <Tag
-                  color={statusColor}
-                  style={{ borderRadius: 12, textTransform: 'capitalize' }}
-                >
-                  {consent?.status || 'Unknown'}
-                </Tag>
-              </div>
-            </Card>
-          );
-        })
-      )}
-    </div>
-  );
-};
 
 // ---------------------------------------------------------------------------
 // Main Component
@@ -1492,16 +1127,6 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
   const [cmLoading, setCmLoading] = useState(true);
   const [cmError, setCmError] = useState('');
 
-  const [consentState, setConsentState] = useState({
-    requestId: '',
-    status: 'idle',
-    message: '',
-  });
-  const [consentLoading, setConsentLoading] = useState(false);
-
-  // Modal open/close
-  const [consentModalOpen, setConsentModalOpen] = useState(false);
-
   const [recordsLoading, setRecordsLoading] = useState(false);
   const [recordsError, setRecordsError] = useState('');
   const [records, setRecords] = useState([]);
@@ -1509,7 +1134,6 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
   const [careContexts, setCareContexts] = useState([]);
   const [careLoading, setCareLoading] = useState(false);
 
-  const [showConsents, setShowConsents] = useState(false);
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
 
   // OTP Modal states
@@ -1619,7 +1243,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
           params: {
             patient_id: patientId,
             consent_request_id:
-              requestId || consentState.requestId || undefined,
+              requestId || undefined,
           },
         });
         setRecords(normalizeRecords(data));
@@ -1632,68 +1256,10 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
         setRecordsLoading(false);
       }
     },
-    [consentState.requestId, patientId],
+    [patientId],
   );
 
-  // ---- Polling ----
 
-  const pollConsentStatus = useCallback(
-    (requestId) => {
-      clearPolling();
-      pollRef.current = window.setInterval(async () => {
-        pollAttempts.current += 1;
-        if (pollAttempts.current >= MAX_POLL_ATTEMPTS) {
-          clearPolling();
-          setConsentState((prev) => ({
-            ...prev,
-            status: 'error',
-            message:
-              'Consent timed out. Ask the patient to check their ABHA app.',
-          }));
-          return;
-        }
-        try {
-          const { data } = await axios.get(
-            `/apiV1/abdm/panel/${patientId}/request-records/status/`,
-            { params: { consentRequestId: requestId } },
-          );
-          const nextStatus =
-            data?.normalized_status || normalizeConsentStatus(data);
-          const nextMessage =
-            data?.message ||
-            data?.detail ||
-            (nextStatus === 'pending'
-              ? 'Waiting for patient consent approval.'
-              : nextStatus === 'approved'
-                ? 'Consent approved.'
-                : 'Consent rejected.');
-          setConsentState({
-            requestId,
-            status: nextStatus,
-            message: nextMessage,
-          });
-          if (nextStatus === 'approved') {
-            clearPolling();
-            fetchHealthRecords(requestId);
-          }
-          if (nextStatus === 'rejected' || nextStatus === 'revoked') {
-            clearPolling();
-          }
-        } catch (error) {
-          clearPolling();
-          setConsentState({
-            requestId,
-            status: 'error',
-            message: extractErrorMessage(
-              error,
-              'Unable to check consent status.',
-            ),
-          });
-        }
-      }, POLL_INTERVAL_MS);
-    },
-    [clearPolling, fetchHealthRecords],
-  );
 
   // ---- Handlers ----
 
@@ -1718,75 +1284,13 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
         data?.message || 'Discovery triggered. Care contexts loading...',
       );
       await fetchCareContexts();
+      await fetchHealthRecords();
     } catch (error) {
       message.error(
         extractErrorMessage(error, 'Discovery failed. Please try again.'),
       );
     } finally {
       setDiscoveryLoading(false);
-    }
-  };
-
-  /**
-   * Called on modal form submit.
-   * Builds ABDM-compliant consent request payload and posts to backend.
-   */
-  const handleConsentSubmit = async (formValues) => {
-    if (!patientId) return;
-    setConsentLoading(true);
-    setRecords([]);
-    setRecordsError('');
-
-    const { purpose, hiTypes, dateRange, expiry } = formValues;
-
-    try {
-      const { data } = await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`, {
-        patient_id: patientId,
-        abha_address:
-          cmContext?.abha_address || abhaInfo.abhaNumber || undefined,
-        purpose: {
-          code: purpose,
-          text:
-            PURPOSE_OPTIONS.find((o) => o.value === purpose)?.label || purpose,
-        },
-        hi_types: hiTypes,
-        date_range: {
-          from: dateRange[0].toISOString(),
-          to: dateRange[1].toISOString(),
-        },
-        expiry: expiry.toISOString(),
-      });
-
-      const requestId =
-        data?.consentRequestId ||
-        data?.requestId ||
-        data?.consent_request_id ||
-        '';
-      if (!requestId)
-        throw new Error('Consent request ID missing in response.');
-
-      setConsentState({
-        requestId,
-        status: 'pending',
-        message:
-          data?.message ||
-          'Consent request sent. Waiting for patient approval.',
-      });
-
-      setConsentModalOpen(false);
-      pollConsentStatus(requestId);
-      message.success("Consent request sent to patient's ABHA app.");
-    } catch (error) {
-      setConsentState({
-        requestId: '',
-        status: 'error',
-        message: extractErrorMessage(
-          error,
-          'Unable to initiate consent request.',
-        ),
-      });
-    } finally {
-      setConsentLoading(false);
     }
   };
 
@@ -1861,7 +1365,10 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     const init = async () => {
       await fetchLinkStatus();
       const ctx = await fetchPatientContext();
-      if (ctx?.mapping_details?.has_active_care_context) fetchCareContexts();
+      if (ctx?.mapping_details?.has_active_care_context) {
+        fetchCareContexts();
+        fetchHealthRecords();
+      }
     };
     init();
     const handleAbhaUpdate = () => {
@@ -1883,60 +1390,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
     careContexts.length > 0;
   const displayAbhaNumber = cmContext?.abha_address || abhaInfo.abhaNumber;
 
-  const consentAlert = useMemo(() => {
-    if (consentState.status === 'pending') {
-      return (
-        <Alert
-          type='info'
-          showIcon
-          icon={<ClockCircleOutlined />}
-          message='Consent Pending'
-          description={
-            consentState.message ||
-            'Waiting for patient consent approval on their ABHA app.'
-          }
-        />
-      );
-    }
-    if (consentState.status === 'approved') {
-      return (
-        <Alert
-          type='success'
-          showIcon
-          icon={<CheckCircleOutlined />}
-          message='Consent Approved'
-          description={consentState.message || 'Health records fetched below.'}
-        />
-      );
-    }
-    if (consentState.status === 'rejected' || consentState.status === 'error') {
-      return (
-        <Alert
-          type='error'
-          showIcon
-          icon={<CloseCircleOutlined />}
-          message={
-            consentState.status === 'rejected'
-              ? 'Consent Rejected'
-              : 'Consent Error'
-          }
-          description={consentState.message}
-        />
-      );
-    }
-    if (consentState.status === 'revoked') {
-      return (
-        <Alert
-          type='warning'
-          showIcon
-          icon={<ExclamationCircleOutlined />}
-          message='Consent Revoked'
-          description='The patient has revoked their consent. Records are no longer accessible.'
-        />
-      );
-    }
-    return null;
-  }, [consentState]);
+
 
   // ---- Render ----
 
@@ -1973,15 +1427,6 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
         </div>
       </Modal>
 
-      {/* Consent Request Modal */}
-      <ConsentRequestModal
-        open={consentModalOpen}
-        onClose={() => setConsentModalOpen(false)}
-        onSubmit={handleConsentSubmit}
-        loading={consentLoading}
-        abhaAddress={displayAbhaNumber}
-      />
-
       {/* MODULE 1+2+3: ABHA Health Records Card */}
       <Card className='mt-3' styles={{ body: { padding: 16 } }}>
         {/* Header */}
@@ -1991,7 +1436,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
               ABHA Health Records
             </h5>
             <div style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
-              Consent-based record sharing - ABDM
+              ABDM Medical Records sharing
             </div>
           </div>
         </div>
@@ -2053,8 +1498,8 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
                   </Button>
                 )}
 
-                {/* Linked, no care contexts */}
-                {isLinked && !hasActiveCareContext && (
+                {/* Linked, discovery button */}
+                {isLinked && (
                   <Button
                     type='primary'
                     block
@@ -2066,33 +1511,10 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
                     Request Medical Records
                   </Button>
                 )}
-
-                {/* Has care contexts → open modal */}
-                {isLinked && hasActiveCareContext && (
-                  <Tooltip
-                    title={
-                      consentState.status === 'pending'
-                        ? 'Waiting for patient to approve consent'
-                        : ''
-                    }
-                  >
-                    <Button
-                      type='primary'
-                      icon={<SendOutlined />}
-                      onClick={() => setConsentModalOpen(true)}
-                      disabled={consentState.status === 'pending'}
-                      loading={consentLoading}
-                    >
-                      Request Health Records
-                    </Button>
-                  </Tooltip>
-                )}
               </Space>
             </div>
           )}
         </div>
-
-        {consentAlert && <div className='mt-3'>{consentAlert}</div>}
 
         {/* MODULE 2: Health Records */}
         {(records.length > 0 || recordsLoading || recordsError) && (
@@ -2114,7 +1536,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
               <Skeleton active paragraph={{ rows: 4 }} />
             ) : recordsError ? (
               <Alert type='error' showIcon message={recordsError} />
-            ) : consentState.status === 'approved' && records.length === 0 ? (
+            ) : records.length === 0 ? (
               <Empty description='No health records available for this patient.' />
             ) : (
               records.map((record, i) => (
@@ -2165,44 +1587,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
         </div>
       </Card>
 
-      {/* MODULE 4: Consents Panel */}
-      <Card
-        className='mt-3'
-        styles={{ body: { padding: 16 } }}
-        style={{ borderColor: '#ffe58f' }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'pointer',
-          }}
-          onClick={() => setShowConsents(!showConsents)}
-        >
-          <Space>
-            <SafetyCertificateOutlined
-              style={{ color: '#faad14', fontSize: 16 }}
-            />
-            <Title level={5} style={{ margin: 0 }}>
-              Consents
-            </Title>
-          </Space>
-          <Space>
-            <Badge count={0} showZero={false}>
-              <ExclamationCircleOutlined style={{ color: '#faad14' }} />
-            </Badge>
-            <Text type='secondary' style={{ fontSize: 12 }}>
-              {showConsents ? '▲ Hide' : '▼ Show'}
-            </Text>
-          </Space>
-        </div>
-        {showConsents && (
-          <div className='mt-3'>
-            <ConsentsPanel patientId={patientId} />
-          </div>
-        )}
-      </Card>
+
     </div>
   );
 }

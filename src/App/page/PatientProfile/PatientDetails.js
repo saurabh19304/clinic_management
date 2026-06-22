@@ -34,6 +34,7 @@ import {
   Typography,
   message,
   notification,
+  Radio,
 } from "antd";
 import React, { useEffect, useState, useCallback } from "react";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
@@ -48,8 +49,6 @@ import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
-import CreateConsentModal from "./CreateConsentModal";
-import ConsentHistoryDrawer from "./ConsentHistoryDrawer";
 import { useForm } from "antd/es/form/Form";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import VitalModal from "../../component/VitalModal";
@@ -65,6 +64,10 @@ import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
 import AbhaHealthRecordsPanel from "./AbhaHealthRecordsPanel";
 import ABHALinkedLogo from "../../assest/abhalogos/abha_linked_logo.svg";
+import AutoIcon from "../../assest/images/adjust_view/auto.svg";
+import TiledIcon from "../../assest/images/adjust_view/tiled.svg";
+import SpotlightIcon from "../../assest/images/adjust_view/spotlight.svg";
+import SidebarIcon from "../../assest/images/adjust_view/sidebar.svg";
 
 const calculateAge = (dob) => {
   if (!dob) return null;
@@ -106,7 +109,7 @@ const formatAgeDisplay = (age) => {
 };
 
 
-const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onClose, onCreateConsent, onViewHistory }) => {
+const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onClose }) => {
   const [prescriptionCount, setPrescriptionCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -184,19 +187,46 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
           <RightOutlined style={{ color: "#64748B" }} />
         </div>
 
-        <div
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
-          onClick={() => { onCreateConsent(); onClose(); }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <AppstoreOutlined style={{ color: "#64748B", fontSize: "18px" }} />
-            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>Create Consent Form</span>
-          </div>
-          <RightOutlined style={{ color: "#64748B" }} />
-        </div>
-
 
       </div>
+    </div>
+  );
+};
+
+const AdjustViewPopoverContent = ({ viewLayout, setViewLayout, onClose }) => {
+  return (
+    <div className="adjust-view-popover">
+      <div className="adjust-view-header">
+        <div>
+          <h4>Adjust View</h4>
+          <p>Selection is saved for future patients</p>
+        </div>
+        <Button
+          shape="circle"
+          icon={<CloseOutlined style={{ fontSize: "12px", color: "#0F75BC" }} />}
+          size="small"
+          onClick={onClose}
+          style={{ border: "1px solid #BFDBFE", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center" }}
+        />
+      </div>
+      <Radio.Group onChange={(e) => setViewLayout(e.target.value)} value={viewLayout} className="adjust-view-radio-group">
+        <Radio value="auto" className="adjust-view-radio-item">
+          <span>Auto (Dynamic)</span>
+          <img src={AutoIcon} alt="Auto" style={{ width: "50px", height: "41px", opacity: 1 }} />
+        </Radio>
+        <Radio value="tiled" className="adjust-view-radio-item">
+          <span>Tiled</span>
+          <img src={TiledIcon} alt="Tiled" style={{ width: "50px", height: "41px", opacity: 1 }} />
+        </Radio>
+        <Radio value="spotlight" className="adjust-view-radio-item">
+          <span>Spotlight</span>
+          <img src={SpotlightIcon} alt="Spotlight" style={{ width: "50px", height: "41px", opacity: 1 }} />
+        </Radio>
+        <Radio value="sidebar" className="adjust-view-radio-item">
+          <span>Side Bar</span>
+          <img src={SidebarIcon} alt="Side Bar" style={{ width: "50px", height: "41px", opacity: 1 }} />
+        </Radio>
+      </Radio.Group>
     </div>
   );
 };
@@ -238,10 +268,7 @@ function PatientDetails({
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
   const [abhaPopoverVisible, setAbhaPopoverVisible] = useState(false);
-  const [consentModalVisible, setConsentModalVisible] = useState(false);
-  const [historyDrawerVisible, setHistoryDrawerVisible] = useState(false);
   const [activeTrendTab, setActiveTrendTab] = useState("vitals");
-  const [consentSummary, setConsentSummary] = useState(0); // To drive the outer count button
   const [paymentModal, setPaymentModal] = useState(false);
   const [editPatientModal, setEditPatientModal] = useState(false);
   const [skipOption, setSkipOption] = useState({
@@ -251,6 +278,8 @@ function PatientDetails({
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
+  const [viewLayout, setViewLayout] = useState('auto');
+  const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   
   const [viewedFiles, setViewedFiles] = useState(new Set());
   const [loadingLastCase, setLoadingLastCase] = useState(false);
@@ -929,8 +958,6 @@ function PatientDetails({
                     abhaAddress={dynamicAbha}
                     onAddMedicalRecords={() => setFileUploadModal(true)}
                     onClose={() => setAbhaPopoverVisible(false)}
-                    onCreateConsent={() => setConsentModalVisible(true)}
-                    onViewHistory={() => {}}
                   />
                 }
                 title={null}
@@ -968,18 +995,35 @@ function PatientDetails({
               </div>
             )}
           </Space>
-          <Button 
-            icon={<AppstoreOutlined />} 
-            style={{ 
-              borderRadius: "8px", 
-              backgroundColor: "#f1f5f9", 
-              border: "1px solid #cbd5e1",
-              color: "#475569",
-              fontWeight: "600"
-            }}
+          <Popover
+            content={
+              <AdjustViewPopoverContent 
+                viewLayout={viewLayout} 
+                setViewLayout={setViewLayout} 
+                onClose={() => setAdjustViewPopoverVisible(false)} 
+              />
+            }
+            title={null}
+            trigger="click"
+            open={adjustViewPopoverVisible}
+            onOpenChange={setAdjustViewPopoverVisible}
+            placement="bottomRight"
+            overlayStyle={{ borderRadius: "16px" }}
+            overlayInnerStyle={{ borderRadius: "16px", padding: "16px" }}
           >
-            Adjust View
-          </Button>
+            <Button 
+              icon={<AppstoreOutlined />} 
+              style={{ 
+                borderRadius: "8px", 
+                backgroundColor: "#f1f5f9", 
+                border: "1px solid #cbd5e1",
+                color: "#475569",
+                fontWeight: "600"
+              }}
+            >
+              Adjust View
+            </Button>
+          </Popover>
         </div>
       </div>
 
@@ -1039,11 +1083,9 @@ function PatientDetails({
                   width: "100%", 
                   flex: 1,
                   borderRadius: "8px",
-                  border: "1px solid #e2e8f0",
                   overflow: "hidden",
                   cursor: "pointer",
                   position: "relative",
-                  boxShadow: "0 4px 6px rgba(0,0,0,0.05)"
                 }}
                 onClick={() => setShowPrescriptionHistory(true)}
               >
@@ -1487,29 +1529,6 @@ function PatientDetails({
           onClose={() => setEditPatientModal(false)}
           open={editPatientModal}
           isClinicBooking={details?.is_clinic_booking}
-        />
-      )}
-      {consentModalVisible && (
-        <CreateConsentModal
-          open={consentModalVisible}
-          onClose={() => setConsentModalVisible(false)}
-          patientId={details?.patient}
-          patientName={[
-            vitals?.first_name ?? "",
-            vitals?.middle_name ?? "",
-            vitals?.last_name ?? ""
-          ].join(" ").replace(/\s+/g, " ").trim()}
-          onSuccess={() => {
-            fetchExtraFiles();
-            setConsentModalVisible(false);
-          }}
-        />
-      )}
-      {historyDrawerVisible && (
-        <ConsentHistoryDrawer
-          open={historyDrawerVisible}
-          onClose={() => setHistoryDrawerVisible(false)}
-          patientId={details?.patient}
         />
       )}
 
