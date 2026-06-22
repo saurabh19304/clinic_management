@@ -53,6 +53,13 @@ const EMRFindingsAccordion = forwardRef(({
   const [editingChip, setEditingChip] = useState(null);
   const [editValue, setEditValue] = useState('');
 
+  // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
+  useEffect(() => {
+    if (isSynonymMode || synonymsLoading) {
+      setShowSuggestions(true);
+    }
+  }, [isSynonymMode, synonymsLoading]);
+
   // Click outside to close search suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
