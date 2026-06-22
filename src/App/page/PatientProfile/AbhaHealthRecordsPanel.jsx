@@ -1985,11 +1985,6 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
       {/* MODULE 1+2+3: ABHA Health Records Card */}
       <Card className='mt-3' styles={{ body: { padding: 16 } }}>
         {/* Header */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
         <div className='d-flex justify-content-between align-items-center mb-3'>
           <div>
             <h5 style={{ color: '#0f172a', fontWeight: '700', margin: 0 }}>
