@@ -265,38 +265,18 @@ const EMRFindingsAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Suggestions Wrapper Section */}
-        {findingSuggestions?.length > 0 && (
-          <div className="findings-suggestions-wrapper">
-            <div className="findings-section-label">Suggestions</div>
-            
-            {/* Flat ML Suggestions List */}
-            <div className="findings-chips-container" style={{ marginBottom: 16 }}>
-              <div className="findings-chips-row">
-                {findingSuggestions.slice(0, 10).map((suggestion, index) => {
-                  const confPercent = suggestion.confidence !== undefined && suggestion.confidence !== null && !isNaN(suggestion.confidence) 
-                    ? `${Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%` 
-                    : null;
-                  return (
-                    <button
-                      key={suggestion.id || `${suggestion.label}-${index}`}
-                      className="findings-chip"
-                      onClick={() => onFindingToggle(suggestion.label)}
-                      type="button"
-                      title={suggestion.reason || ''}
-                    >
-                      <span>{suggestion.label}</span>
-                      {confPercent && (
-                        <span className="emr-suggestion-confidence" style={{ marginLeft: '6px' }}>
-                          {confPercent}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+        {/* Suggestions Wrapper Section — ML suggestions (primary), emrSuggestions (fallback when ML empty) */}
+        {(findingSuggestions?.length > 0 || emrSuggestions?.length > 0) && (
+          <EMRSuggestionChips
+            suggestions={
+              findingSuggestions?.length > 0
+                ? findingSuggestions.slice(0, 10)
+                : (emrSuggestions || [])
+            }
+            onSelect={(suggestion) => onFindingToggle(suggestion.label)}
+            selectedItems={selectedFindings}
+            sectionLabel="Suggestions"
+          />
         )}
 
         {/* Search Row */}

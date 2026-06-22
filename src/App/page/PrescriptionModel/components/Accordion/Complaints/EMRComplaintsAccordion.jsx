@@ -269,10 +269,14 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Suggestions Section (using ML suggestions) */}
-        {complaintSuggestions?.length > 0 && (
+        {/* Suggestions Section — ML suggestions (primary), emrSuggestions (fallback when ML is empty) */}
+        {(complaintSuggestions?.length > 0 || emrSuggestions?.length > 0) && (
           <EMRSuggestionChips
-            suggestions={complaintSuggestions.slice(0, 10)}
+            suggestions={
+              complaintSuggestions?.length > 0
+                ? complaintSuggestions.slice(0, 10)
+                : (emrSuggestions || [])
+            }
             onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
             selectedItems={selectedComplaints}
             sectionLabel="Suggestions"
