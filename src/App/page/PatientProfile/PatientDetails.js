@@ -819,14 +819,14 @@ function PatientDetails({
       >
         <div className="d-flex align-items-center">
           <Button
-            shape="circle"
             icon={<LeftOutlined style={{ color: "#0ea5e9" }} />}
             style={{ 
               marginRight: "20px", 
               border: "1px solid #0ea5e9",
               display: "flex",
               justifyContent: "center",
-              alignItems: "center"
+              alignItems: "center",
+              borderRadius: "8px"
             }}
             onClick={() => {
               window.history.back();
@@ -844,11 +844,8 @@ function PatientDetails({
               </Avatar>
             )}
             <div>
-              <h5 className="m-0 text-capitalize d-flex align-items-center" style={{ color: "#0f172a", fontWeight: "700", fontSize: "18px" }}>
+              <h5 className="m-0 d-flex align-items-center" style={{ color: "#1e3a8a", fontWeight: "700", fontSize: "18px", textTransform: "capitalize" }}>
                 {[
-                  vitals?.prefix
-                    ? mapPatientPrefix[vitals?.prefix?.toString()]
-                    : "",
                   vitals?.first_name ?? "",
                   vitals?.last_name ?? "",
                 ]?.join(" ")}
@@ -993,12 +990,13 @@ function PatientDetails({
         <div className="d-flex flex-column" style={{ flex: 1, minWidth: "300px" }}>
           {hasDraft ? (
             <Button 
+              type="primary"
               block 
               size="large"
-              style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", color: "#52c41a", borderColor: "#52c41a", marginBottom: "12px" }}
+              style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", backgroundColor: "#0ea5e9", borderColor: "#0ea5e9", marginBottom: "12px" }}
               onClick={handleCaseStudyAction}
             >
-              Open Draft
+              + New case study
             </Button>
           ) : (
             <Button 
@@ -1008,7 +1006,7 @@ function PatientDetails({
               style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "16px", backgroundColor: "#0ea5e9", borderColor: "#0ea5e9", marginBottom: "12px" }}
               onClick={handleCaseStudyAction}
             >
-              New case study
+              + New case study
             </Button>
           )}
           
@@ -1020,7 +1018,7 @@ function PatientDetails({
               onClick={handleRepeatLastCase}
               loading={loadingLastCase}
             >
-              Last Case Follow-up / Repeat
+              Last Case follow up
             </Button>
           )}
           <Button 
@@ -1128,34 +1126,11 @@ function PatientDetails({
             <div className="d-flex justify-content-between align-items-center mb-4">
               <h6 style={{ color: "#334155", fontWeight: "700", margin: 0 }}>EHR Document</h6>
               <div className="d-flex align-items-center" style={{ gap: "12px" }}>
-                <span style={{ color: "#64748b", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}><ScanOutlined className="mr-1" /> Scan Document</span>
-                <span style={{ color: "#0ea5e9", fontSize: "14px", fontWeight: "600", cursor: "pointer" }} onClick={() => setFileUploadModal(true)}><UploadOutlined className="mr-1" /> Upload Files</span>
+                <Button shape="circle" icon={<UploadOutlined />} style={{ color: "#0ea5e9", borderColor: "#bae6fd", backgroundColor: "#f0f9ff" }} onClick={() => setFileUploadModal(true)} />
               </div>
             </div>
-            
-            <div className="d-flex mb-3" style={{ gap: "20px", borderBottom: "1px solid #e2e8f0", paddingBottom: "8px" }}>
-              <span style={{ color: "#0ea5e9", fontWeight: "600", fontSize: "14px", borderBottom: "2px solid #0ea5e9", paddingBottom: "8px", marginBottom: "-9px", cursor: "pointer" }}>Upload Files</span>
-              <span style={{ color: "#94a3b8", fontWeight: "600", fontSize: "14px", cursor: "pointer" }}>Generated Text</span>
-            </div>
 
-            {/* Drag and Drop Area */}
-            <div 
-              className="d-flex flex-column align-items-center justify-content-center"
-              style={{ 
-                height: "120px", 
-                backgroundColor: "#f8fafc", 
-                border: "2px dashed #cbd5e1", 
-                borderRadius: "8px",
-                marginBottom: "20px",
-                cursor: "pointer"
-              }}
-              onClick={() => setFileUploadModal(true)}
-            >
-              <UploadOutlined style={{ fontSize: "24px", color: "#94a3b8", marginBottom: "8px" }} />
-              <div style={{ color: "#64748b", fontSize: "14px" }}>Drop files here or click to upload</div>
-            </div>
-
-            <h6 style={{ color: "#64748b", fontSize: "12px", fontWeight: "700", marginBottom: "12px", textTransform: "uppercase" }}>Last 3 Records</h6>
+            <h6 style={{ color: "#64748b", fontSize: "12px", fontWeight: "700", marginBottom: "12px", textTransform: "uppercase" }}>UPLOADED FILES</h6>
             
             <div className="d-flex flex-column" style={{ gap: "12px" }}>
               {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 3).map((each, index) => {

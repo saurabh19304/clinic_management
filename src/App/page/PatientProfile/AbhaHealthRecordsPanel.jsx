@@ -1990,27 +1990,15 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
-            flexWrap: 'wrap',
-            gap: 8,
-          }}
-        >
+        <div className='d-flex justify-content-between align-items-center mb-3'>
           <div>
-            <Title level={5} style={{ marginBottom: 4 }}>
+            <h5 style={{ color: '#0f172a', fontWeight: '700', margin: 0 }}>
               ABHA Health Records
-            </Title>
-            <Text type='secondary' style={{ fontSize: 12 }}>
-              Consent-based record sharing · ABDM Milestone 3
-            </Text>
+            </h5>
+            <div style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
+              Consent-based record sharing - ABDM
+            </div>
           </div>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={handleRefresh}
-            disabled={
-              linkLoading || cmLoading || consentLoading || discoveryLoading
-            }
-          >
-            Refresh
-          </Button>
         </div>
 
         {cmError && (
@@ -2074,10 +2062,13 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
                 {isLinked && !hasActiveCareContext && (
                   <Button
                     type='primary'
+                    block
+                    icon={<SendOutlined />}
                     loading={discoveryLoading}
                     onClick={handleDiscovery}
+                    style={{ marginTop: '12px', height: '40px', borderRadius: '8px' }}
                   >
-                    Discover Records
+                    Request Medical Records
                   </Button>
                 )}
 
@@ -2171,7 +2162,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails }) {
             <Empty
               description={
                 isLinked
-                  ? 'No care contexts yet. Click "Discover Records" to fetch visit history.'
+                  ? 'No Care Context Yet Click Discover Records to Request access'
                   : 'Link ABHA to view care contexts.'
               }
             />
