@@ -9986,7 +9986,7 @@ function PrescriptionModel() {
                             try {
                               await saveComplaintSectionStateApi(selectedDoctor, {
                                 patient_id: patient?.id,
-                                appointment_id: dataValue?.dataState?.appointmentId,
+                                appointment_id: patient?.appointment_id,
                                 section_data: { complaints: selectedSymptoms },
                               });
                             } catch (err) { }
@@ -10119,7 +10119,7 @@ function PrescriptionModel() {
                             try {
                               await saveFindingSectionStateApi(selectedDoctor, {
                                 patient_id: patient?.id,
-                                appointment_id: dataValue?.dataState?.appointmentId,
+                                appointment_id: patient?.appointment_id,
                                 section_data: { findings },
                               });
                             } catch (err) { }
