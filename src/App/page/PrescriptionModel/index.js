@@ -1194,6 +1194,10 @@ function PrescriptionModel() {
   const [findingsSearchField, setFindingsSearchField] = useState("");
   const [_findingsSearchOptions, setFindingsSearchOptions] = useState([]);
   const [_findingsSearchLoading, setFindingsSearchLoading] = useState(false);
+  const [isFindingsSynonymMode, setIsFindingsSynonymMode] = useState(false);
+  const [findingsSynonymsLoading, setFindingsSynonymsLoading] = useState(false);
+  const [isDiagnosisSynonymMode, setIsDiagnosisSynonymMode] = useState(false);
+  const [diagnosisSynonymsLoading, setDiagnosisSynonymsLoading] = useState(false);
   const [_medicalHistorySearchResults, setMedicalHistorySearchResults] = useState([]);
   const [selectedMedicalHistoryMostUsed, setSelectedMedicalHistoryMostUsed] = useState([]);
   const [savedMedicalHistoryMostUsed, setSavedMedicalHistoryMostUsed] = useState([]);
@@ -5934,25 +5938,130 @@ function PrescriptionModel() {
   useEffect(() => {
     if (diagnosisField === undefined) return; // Don't fire on mount
     const debounceTimer = setTimeout(() => {
-      handleDiagnosisSearch({
-        search: diagnosisField,
-        branch: dataValue?.dataState?.selectedBranch,
-        is_diagnosis: true,
-      });
+      if (diagnosisField?.length >= 1) {
+        // User started typing over the auto-filled synonym text — exit synonym mode
+        if (isDiagnosisSynonymMode) {
+          setIsDiagnosisSynonymMode(false);
+          setDiagnosisSynonymsLoading(false);
+        }
+        handleDiagnosisSearch({
+          search: diagnosisField,
+          branch: dataValue?.dataState?.selectedBranch,
+          is_diagnosis: true,
+        });
+      } else if (diagnosisField === '') {
+        // Cleared — exit synonym mode and clear dropdown
+        setIsDiagnosisSynonymMode(false);
+        setDiagnosisOptions([]);
+      }
     }, 100);
 
     return () => clearTimeout(debounceTimer);
-  }, [diagnosisField]);
+  }, [diagnosisField]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-fetch synonyms when entering diagnosis synonym mode (chip selected → auto-fill)
+  const diagnosisSynonymQueryRef = useRef('');
+  useEffect(() => {
+    if (!isDiagnosisSynonymMode || !diagnosisField || !selectedDoctor) return;
+
+    diagnosisSynonymQueryRef.current = diagnosisField;
+    setDiagnosisSynonymsLoading(true);
+    setDiagnosisOptions([]); // Clear stale results immediately
+
+    fetchDiagnosisIntelligentSearchApi(selectedDoctor, {
+      query: diagnosisField,
+      context: {
+        findings: findings.map((item) => typeof item === 'string' ? item : (item?.finding || item?.label || item?.name || item?.value || '')).filter(Boolean),
+        complaints: selectedSymptoms.map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || '')).filter(Boolean),
+        patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+        patient_gender: patient?.gender || null,
+        specialty: selectedDoctorDetails?.specialty || selectedDoctorDetails?.department || null,
+      },
+      limit: 10,
+      include_evidence: true,
+    })
+      .then(response => {
+        if (diagnosisSynonymQueryRef.current !== diagnosisField) return;
+        const results = response?.data?.results || [];
+        const opts = results
+          .map(item => ({
+            value: item.label || item.name || '',
+            label: item.label || item.name || '',
+            data: item,
+            isSynonym: true,
+          }))
+          .filter(o => o.label && o.label.toLowerCase() !== diagnosisField.toLowerCase());
+        setDiagnosisOptions(opts);
+      })
+      .catch(() => {
+        setDiagnosisOptions([]);
+      })
+      .finally(() => {
+        setDiagnosisSynonymsLoading(false);
+      });
+  }, [isDiagnosisSynonymMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Findings search - trigger on 0+ chars with 100ms debounce
   useEffect(() => {
     if (findingsSearchField === undefined) return; // Don't fire on mount
     const debounceTimer = setTimeout(() => {
-      handleFindingsSearch(findingsSearchField);
+      if (findingsSearchField?.length >= 1) {
+        // User started typing over the auto-filled synonym text — exit synonym mode
+        if (isFindingsSynonymMode) {
+          setIsFindingsSynonymMode(false);
+          setFindingsSynonymsLoading(false);
+        }
+        handleFindingsSearch(findingsSearchField);
+      } else if (findingsSearchField === '') {
+        // Cleared — exit synonym mode and clear dropdown
+        setIsFindingsSynonymMode(false);
+        setFindingsSearchOptions([]);
+      }
     }, 100);
 
     return () => clearTimeout(debounceTimer);
-  }, [findingsSearchField]);
+  }, [findingsSearchField]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-fetch synonyms when entering findings synonym mode (chip selected → auto-fill)
+  const findingsSynonymQueryRef = useRef('');
+  useEffect(() => {
+    if (!isFindingsSynonymMode || !findingsSearchField || !selectedDoctor) return;
+
+    findingsSynonymQueryRef.current = findingsSearchField;
+    setFindingsSynonymsLoading(true);
+    setFindingsSearchOptions([]); // Clear stale results immediately
+
+    fetchFindingsIntelligentSearchApi(selectedDoctor, {
+      query: findingsSearchField,
+      context: {
+        complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
+        examination_system: null,
+        patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+      },
+      limit: 10,
+    })
+      .then(response => {
+        if (findingsSynonymQueryRef.current !== findingsSearchField) return;
+        const results = response?.data?.results || [];
+        const opts = results
+          .map(item => ({
+            value: item.label || item.name || '',
+            label: item.label || item.name || '',
+            data: item,
+            isSynonym: true,
+          }))
+          .filter(o => o.label && o.label.toLowerCase() !== findingsSearchField.toLowerCase());
+        setFindingsSearchOptions(opts);
+      })
+      .catch(() => {
+        setFindingsSearchOptions([]);
+      })
+      .finally(() => {
+        setFindingsSynonymsLoading(false);
+      });
+  }, [isFindingsSynonymMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Dedicated findings search - limit 10, alphabetical, single text search
   const handleFindingsSearch = useCallback(async (searchText = "") => {
@@ -6058,6 +6167,7 @@ function PrescriptionModel() {
       message.warning('This finding already exists in the list');
       setFindingsSearchField("");
       setFindingsSearchOptions([]);
+      setIsFindingsSynonymMode(false);
       return;
     }
 
@@ -6065,6 +6175,7 @@ function PrescriptionModel() {
     setFindings(prev => [...prev, selectedValue]);
     setFindingsSearchField("");
     setFindingsSearchOptions([]);
+    setIsFindingsSynonymMode(false);
     // Debounced re-prediction: findings suggestions + complaint UP-direction
     if (findingsRepredictDebounceRef.current) clearTimeout(findingsRepredictDebounceRef.current);
     findingsRepredictDebounceRef.current = setTimeout(() => {
@@ -6405,16 +6516,81 @@ function PrescriptionModel() {
   }, [selectedDoctor, diagnosisField]);
 
   const loadFindingsOnFocus = useCallback(async () => {
+    if (isFindingsSynonymMode && findingsSearchField) {
+      setFindingsSynonymsLoading(true);
+      try {
+        const response = await fetchFindingsIntelligentSearchApi(selectedDoctor, {
+          query: findingsSearchField,
+          context: {
+            complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+            medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
+            examination_system: null,
+            patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+          },
+          limit: 10,
+        });
+        const results = response?.data?.results || [];
+        const opts = results
+          .map(item => ({
+            value: item.label || item.name || '',
+            label: item.label || item.name || '',
+            data: item,
+            isSynonym: true,
+          }))
+          .filter(o => o.label && o.label.toLowerCase() !== findingsSearchField.toLowerCase());
+        setFindingsSearchOptions(opts);
+      } catch (_) {
+        setFindingsSearchOptions([]);
+      } finally {
+        setFindingsSynonymsLoading(false);
+      }
+      return;
+    }
+
     if (!selectedDoctor || findingsDefaultsLoaded) return;
     setFindingsDefaultsLoaded(true);
     handleFindingsSearch("");
-  }, [selectedDoctor, findingsDefaultsLoaded, handleFindingsSearch]);
+  }, [isFindingsSynonymMode, findingsSearchField, selectedDoctor, findingsDefaultsLoaded, handleFindingsSearch, selectedSymptoms, selectedMedicalHistoryMostUsed, patient]);
 
   const loadDiagnosisOnFocus = useCallback(async () => {
+    if (isDiagnosisSynonymMode && diagnosisField) {
+      setDiagnosisSynonymsLoading(true);
+      try {
+        const response = await fetchDiagnosisIntelligentSearchApi(selectedDoctor, {
+          query: diagnosisField,
+          context: {
+            findings: findings.map((item) => typeof item === 'string' ? item : (item?.finding || item?.label || item?.name || item?.value || '')).filter(Boolean),
+            complaints: selectedSymptoms.map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+            medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || '')).filter(Boolean),
+            patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+            patient_gender: patient?.gender || null,
+            specialty: selectedDoctorDetails?.specialty || selectedDoctorDetails?.department || null,
+          },
+          limit: 10,
+          include_evidence: true,
+        });
+        const results = response?.data?.results || [];
+        const opts = results
+          .map(item => ({
+            value: item.label || item.name || '',
+            label: item.label || item.name || '',
+            data: item,
+            isSynonym: true,
+          }))
+          .filter(o => o.label && o.label.toLowerCase() !== diagnosisField.toLowerCase());
+        setDiagnosisOptions(opts);
+      } catch (_) {
+        setDiagnosisOptions([]);
+      } finally {
+        setDiagnosisSynonymsLoading(false);
+      }
+      return;
+    }
+
     if (!selectedDoctor || diagnosisDefaultsLoaded) return;
     setDiagnosisDefaultsLoaded(true);
     handleDiagnosisSearch({ search: "" });
-  }, [selectedDoctor, diagnosisDefaultsLoaded, handleDiagnosisSearch]);
+  }, [isDiagnosisSynonymMode, diagnosisField, selectedDoctor, diagnosisDefaultsLoaded, handleDiagnosisSearch, findings, selectedSymptoms, selectedMedicalHistoryMostUsed, patient, selectedDoctorDetails]);
 
   const loadDiagnosticTestsOnFocus = useCallback(async () => {
     if (!selectedDoctor || diagnosticTestsDefaultsLoaded) return;
@@ -6435,12 +6611,14 @@ function PrescriptionModel() {
       message.info('Diagnosis already added');
       setDiagnosisField("");
       setDiagnosisOptions([]);
+      setIsDiagnosisSynonymMode(false);
       return;
     }
 
     setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
     setDiagnosisField("");
     setDiagnosisOptions([]);
+    setIsDiagnosisSynonymMode(false);
 
     // Feedback logging disabled - backend endpoints not available yet
     // if (feedbackLogger.current && selectedObj?.data) {
@@ -9886,10 +10064,10 @@ function PrescriptionModel() {
                               setSymptomOptions([]);
                             }
                           } else {
-                            // Select from Suggestions panel: add chip, clear search bar
+                            // Select from Suggestions panel: add chip, auto-fill search bar, enter synonym mode
                             setSelectedSymptoms([...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint }]);
-                            setSymptomFieldValue('');
-                            setIsSynonymMode(false);
+                            setSymptomFieldValue(complaint);
+                            setIsSynonymMode(true);
                             setSymptomOptions([]);
                           }
                           // Debounced re-prediction: re-predict BOTH complaints and findings
@@ -9964,7 +10142,7 @@ function PrescriptionModel() {
                           mlOpts.forEach(m => {
                             const mVal = (m.value || '').toLowerCase();
                             if (!existingVals.has(mVal)) {
-                              if (findingsSearchField && !mVal.includes(findingsSearchField.toLowerCase())) {
+                              if (findingsSearchField && !isFindingsSynonymMode && !mVal.includes(findingsSearchField.toLowerCase())) {
                                 return;
                               }
                               opts.unshift(m);
@@ -9977,6 +10155,8 @@ function PrescriptionModel() {
                           }));
                         })()}
                         searchLoading={_findingsSearchLoading}
+                        synonymsLoading={findingsSynonymsLoading}
+                        isSynonymMode={isFindingsSynonymMode}
                         selectedGroup={selectedFindingGroups[0] || null}
                         onGroupChange={(group) => toggleFindingGroupSelection(group)}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -9988,9 +10168,17 @@ function PrescriptionModel() {
                           const isSelected = findings.includes(finding);
                           if (isSelected) {
                             setFindings(prev => prev.filter(f => f !== finding));
+                            if (findingsSearchField.toLowerCase() === finding.toLowerCase()) {
+                              setFindingsSearchField('');
+                              setIsFindingsSynonymMode(false);
+                              setFindingsSearchOptions([]);
+                            }
                           } else {
-                            // Select from suggestions: add chip, search bar stays clear
+                            // Select from suggestions: add chip, auto-fill search, trigger synonym mode
                             setFindings(prev => [...prev, finding]);
+                            setFindingsSearchField(finding);
+                            setIsFindingsSynonymMode(true);
+                            setFindingsSearchOptions([]);
                           }
                           // Debounced re-prediction in both directions
                           if (findingsRepredictDebounceRef.current) clearTimeout(findingsRepredictDebounceRef.current);
@@ -10045,11 +10233,19 @@ function PrescriptionModel() {
                               const itemId = item?.id ?? (item?.symptomes || item?.value || item?.name || item?.label || '');
                               return itemId !== id;
                             }));
+                            if (diagnosisField.toLowerCase() === id.toLowerCase()) {
+                              setDiagnosisField('');
+                              setIsDiagnosisSynonymMode(false);
+                              setDiagnosisOptions([]);
+                            }
                           } else {
                             const newDiagnosis = typeof diagnosis === 'string'
                               ? { symptomes: diagnosis, name: diagnosis, label: diagnosis }
                               : { ...diagnosis, symptomes: diagnosis?.symptomes || diagnosis?.name || diagnosis?.label || id };
                             setSelectedDiagnosis([...selectedDiagnosis, newDiagnosis]);
+                            setDiagnosisField(typeof diagnosis === 'string' ? diagnosis : id);
+                            setIsDiagnosisSynonymMode(true);
+                            setDiagnosisOptions([]);
                           }
                         }}
                         onClearAll={() => {
@@ -10079,7 +10275,7 @@ function PrescriptionModel() {
                           mlOpts.forEach(m => {
                             const mVal = (m.value || '').toLowerCase();
                             if (!existingVals.has(mVal)) {
-                              if (diagnosisField && !mVal.includes(diagnosisField.toLowerCase())) {
+                              if (diagnosisField && !isDiagnosisSynonymMode && !mVal.includes(diagnosisField.toLowerCase())) {
                                 return;
                               }
                               opts.unshift(m);
@@ -10092,6 +10288,8 @@ function PrescriptionModel() {
                           }));
                         })()}
                         searchLoading={diagnosisLoading}
+                        synonymsLoading={diagnosisSynonymsLoading}
+                        isSynonymMode={isDiagnosisSynonymMode}
                         onSearchSelect={onDiagnosisSelect}
                         onPastDiagnosis={(e) => {
                           if (e) e.stopPropagation();

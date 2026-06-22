@@ -39,6 +39,8 @@ const EMRDiagnosisAccordion = forwardRef(({
   mlSuggestions,
   onEditItem,
   emrSuggestions,
+  synonymsLoading = false,
+  isSynonymMode = false,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -352,9 +354,22 @@ const EMRDiagnosisAccordion = forwardRef(({
             placeholder="Search Diagnosis or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
-          {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {/* Synonyms loading indicator */}
+          {showSuggestions && synonymsLoading && (
             <div className="diagnosis-search-suggestions">
+              <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                <span className="diagnosis-suggestion-text">Loading synonyms…</span>
+              </div>
+            </div>
+          )}
+          {/* Search suggestions dropdown */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length > 0 && (
+            <div className="diagnosis-search-suggestions">
+              {isSynonymMode && (
+                <div className="diagnosis-suggestion-item diagnosis-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>
+                  Related terms
+                </div>
+              )}
               {searchOptions.map((option, index) => {
                 const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
                   ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
@@ -378,6 +393,16 @@ const EMRDiagnosisAccordion = forwardRef(({
                   )}
                 </div>
               )})}
+            </div>
+          )}
+          {/* Empty state — shown when no results and not loading */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
+            <div className="diagnosis-search-suggestions">
+              <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                <span className="diagnosis-suggestion-text">
+                  {isSynonymMode ? 'No related terms found' : 'No results found'}
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -409,6 +434,8 @@ EMRDiagnosisAccordion.propTypes = {
   mlSuggestions: PropTypes.array,
   onEditItem: PropTypes.func,
   emrSuggestions: PropTypes.array,
+  synonymsLoading: PropTypes.bool,
+  isSynonymMode: PropTypes.bool,
 };
 
 EMRDiagnosisAccordion.defaultProps = {
@@ -419,6 +446,8 @@ EMRDiagnosisAccordion.defaultProps = {
   diagnosisOptions: [],
   mlSuggestions: [],
   emrSuggestions: [],
+  synonymsLoading: false,
+  isSynonymMode: false,
 };
 
 EMRDiagnosisAccordion.displayName = "EMRDiagnosisAccordion";

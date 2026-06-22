@@ -29,6 +29,8 @@ const EMRFindingsAccordion = forwardRef(({
   onSearchSelect,
   searchOptions,
   searchLoading = false,
+  synonymsLoading = false,
+  isSynonymMode = false,
   selectedGroup,
   onSearchFocus,
   onGroupChange,
@@ -296,9 +298,22 @@ const EMRFindingsAccordion = forwardRef(({
             placeholder="Search Findings or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
-          {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && (
+          {/* Synonyms loading indicator */}
+          {showSuggestions && synonymsLoading && (
             <div className="findings-search-suggestions">
+              <div className="findings-suggestion-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                <span className="findings-suggestion-text">Loading synonyms…</span>
+              </div>
+            </div>
+          )}
+          {/* Search suggestions dropdown */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length > 0 && (
+            <div className="findings-search-suggestions">
+              {isSynonymMode && (
+                <div className="findings-suggestion-item findings-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>
+                  Related terms
+                </div>
+              )}
               {searchOptions.map((option, index) => {
                 const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
                   ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
@@ -324,6 +339,16 @@ const EMRFindingsAccordion = forwardRef(({
               )})}
             </div>
           )}
+          {/* Empty state — shown when no results and not loading */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
+            <div className="findings-search-suggestions">
+              <div className="findings-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                <span className="findings-suggestion-text">
+                  {isSynonymMode ? 'No related terms found' : 'No results found'}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </EMRAccordion>
@@ -342,6 +367,8 @@ EMRFindingsAccordion.propTypes = {
   onSearchSelect: PropTypes.func,
   searchOptions: PropTypes.array,
   searchLoading: PropTypes.bool,
+  synonymsLoading: PropTypes.bool,
+  isSynonymMode: PropTypes.bool,
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
@@ -367,6 +394,8 @@ EMRFindingsAccordion.defaultProps = {
   searchOptions: [],
   examinationGuidance: null,
   emrSuggestions: [],
+  synonymsLoading: false,
+  isSynonymMode: false,
 };
 
 export default EMRFindingsAccordion;
