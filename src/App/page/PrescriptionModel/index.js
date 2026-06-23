@@ -4295,10 +4295,12 @@ function PrescriptionModel() {
     buildDraftPayload
   ]);
 
-  const saveDraft = useCallback(async () => {
+  const saveDraft = useCallback(async (options = {}) => {
     const payload = buildDraftPayload();
     if (!payload?.doctor || !payload?.patient) {
-      message.warning('Cannot save draft: missing doctor/patient');
+      if (!options?.silent) {
+        message.warning('Cannot save draft: missing doctor/patient');
+      }
       return { ok: false };
     }
 
@@ -4307,7 +4309,9 @@ function PrescriptionModel() {
     }
 
     if (!navigator.onLine) {
-      message.info('Offline: Draft saved locally');
+      if (!options?.silent) {
+        message.info('Offline: Draft saved locally');
+      }
       console.info('[Draft] save (offline) -> payload cached locally', payload);
       return { ok: true, offline: true };
     }
@@ -4336,11 +4340,15 @@ function PrescriptionModel() {
         console.warn('Failed to save ML summary state:', mlErr);
       }
 
-      message.success('Draft saved');
+      if (!options?.silent) {
+        message.success('Draft saved');
+      }
       console.info('[Draft] save -> success', responseData);
       return { ok: true };
     } catch (e) {
-      message.error('Failed to save draft');
+      if (!options?.silent) {
+        message.error('Failed to save draft');
+      }
       console.error('[Draft] save -> error', e);
       return { ok: false, error: e };
     }
@@ -4355,17 +4363,48 @@ function PrescriptionModel() {
 
   const [_savingDraft, setSavingDraft] = useState(false);
   const savingDraftRef = useRef(false);
-  const _handleSaveDraftClick = useCallback(async () => {
+  const _handleSaveDraftClick = useCallback(async (options = {}) => {
     if (savingDraftRef.current) return;
     savingDraftRef.current = true;
     setSavingDraft(true);
     try {
-      await saveDraft();
+      await saveDraft(options);
     } finally {
       savingDraftRef.current = false;
       setSavingDraft(false);
     }
   }, [saveDraft]);
+
+  // Save draft whenever an accordion section is closed/collapsed
+  const prevOpenSubSectionsRef = useRef(new Set());
+  const prevPatientIdRef = useRef(patientId);
+  const prevDoctorIdRef = useRef(doctorId);
+  useEffect(() => {
+    if (prevPatientIdRef.current !== patientId || prevDoctorIdRef.current !== doctorId) {
+      prevOpenSubSectionsRef.current = new Set(openSubSections || []);
+      prevPatientIdRef.current = patientId;
+      prevDoctorIdRef.current = doctorId;
+      return;
+    }
+
+    const prev = prevOpenSubSectionsRef.current;
+    const current = openSubSections || new Set();
+
+    let sectionClosed = false;
+    for (const section of prev) {
+      if (!current.has(section)) {
+        sectionClosed = true;
+        break;
+      }
+    }
+
+    if (sectionClosed) {
+      console.info('[Draft] Section closed, auto-saving draft');
+      _handleSaveDraftClick({ silent: false });
+    }
+
+    prevOpenSubSectionsRef.current = new Set(current);
+  }, [openSubSections, patientId, doctorId, _handleSaveDraftClick]);
 
   const saveAdviceToBackend = useCallback(async (adviceText) => {
     try {
