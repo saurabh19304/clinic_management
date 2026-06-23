@@ -45,17 +45,10 @@ const WelcomeScreen = () => {
 
         {/* Heading */}
         <div className="text-center mt-4">
-          <Typography.Title
-            level={3}
-            className="welcome-title"
-            style={{ color: "#00539A", fontWeight: 600, margin: 0 }}
-          >
+          <h1 className="welcome-title">
             Welcome to Welldone, Dr {doctorName}
-          </Typography.Title>
-          <p
-            className="th-16 mt-2 mb-0 mx-auto"
-            style={{ color: "#5A5D62", maxWidth: 460 }}
-          >
+          </h1>
+          <p className="welcome-subtext">
             Start by adding patients to the queue or searching for your patients
             on the left sidebar.
           </p>

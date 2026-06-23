@@ -200,7 +200,37 @@
 }
 
 .welcome-title {
-  margin-top: 10px !important;
+  font-family: 'Roboto', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 32px !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%);
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  text-fill-color: transparent !important;
+  width: 100%;
+  max-width: 1211px;
+  height: auto;
+  margin: 10px auto 0 auto !important;
+  opacity: 1 !important;
+}
+
+.welcome-subtext {
+  font-family: 'Roboto', sans-serif !important;
+  font-weight: 400 !important;
+  font-size: 20px !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  color: #64748B !important;
+  width: 100%;
+  max-width: 739px;
+  height: auto;
+  margin: 16px auto 0 auto !important;
+  opacity: 1 !important;
 }
 
 .welcome-illustration-container {
