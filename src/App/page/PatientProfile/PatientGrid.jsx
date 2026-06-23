@@ -353,7 +353,7 @@ const PatientGrid = () => {
   ].filter(Boolean).join(" ");
 
   // Custom Segmented Control Item
-  const SegmentItem = ({ label, count, value, isActive, activeColor, inactiveColor }) => {
+  const SegmentItem = ({ label, count, value, isActive, activeColor, inactiveColor, shadowColor }) => {
     return (
       <div
         onClick={() => setSelectedTab(value)}
@@ -365,14 +365,14 @@ const PatientGrid = () => {
           borderRadius: "30px",
           cursor: "pointer",
           backgroundColor: isActive ? "#ffffff" : "transparent",
-          boxShadow: isActive ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+          boxShadow: isActive ? `0px 1px 2px 0px ${shadowColor}` : "none",
           transition: "all 0.2s ease"
         }}
       >
         <span style={{ 
           fontSize: "14px", 
           fontWeight: isActive ? 600 : 500,
-          color: isActive ? "#1E3A8A" : "#6B7280"
+          color: isActive ? activeColor : "#6B7280"
         }}>
           {label}
         </span>
@@ -556,24 +556,27 @@ const PatientGrid = () => {
               value="Queue" 
               count={inQueue?.length} 
               isActive={selectedTab === "Queue"} 
-              activeColor="#1E40AF" 
+              activeColor="#006CC7" 
               inactiveColor="#9CA3AF"
+              shadowColor="#407BFF80"
             />
             <SegmentItem 
               label="Recent" 
               value="Recent" 
               count={recent?.length} 
               isActive={selectedTab === "Recent"} 
-              activeColor="#1E40AF" 
+              activeColor="#006CC7" 
               inactiveColor="#9CA3AF"
+              shadowColor="#407BFF80"
             />
             <SegmentItem 
-              label="Delay" 
+              label="Dealy" 
               value="Delay" 
               count={delay?.length} 
               isActive={selectedTab === "Delay"} 
               activeColor="#F97316" 
               inactiveColor="#F97316"
+              shadowColor="#F9731680"
             />
           </div>
         </div>
