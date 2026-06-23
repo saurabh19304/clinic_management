@@ -56,7 +56,13 @@ const WelcomeScreen = () => {
 
         {/* Illustration */}
         <div className="welcome-illustration-container">
-          <img src={WelcomeIllustration} className="welcome-illustration" alt="Welcome Illustration" />
+          <img
+            src={WelcomeIllustration}
+            className="welcome-illustration"
+            alt="Welcome Illustration"
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
+          />
         </div>
 
         {/* CTA */}
