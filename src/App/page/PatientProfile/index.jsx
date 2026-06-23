@@ -6,15 +6,12 @@ import {
   ReloadOutlined,
   RightOutlined,
   SearchOutlined,
-  YoutubeFilled,
 } from "@ant-design/icons";
 import { Badge, Button, DatePicker, Segmented, Space, message, Input } from "antd";
 import dayjs from "dayjs";
-import { now, diff } from "../../utils/timeProvider";
+import { now } from "../../utils/timeProvider";
 import React, { useEffect, useState, useMemo } from "react";
 import ClickBell from "../../assest/images/click_bell.svg";
-import EqueueVector from "../../assest/images/queue_vector.png";
-import ArrowVector from "../../assest/images/arrow.png";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
 import PatientSkeleton from "./PatientSkeleton";
@@ -36,9 +33,7 @@ function PatientProfile() {
   const storedData = dataValue?.dataState;
   const location = useLocation();
   const {
-    todaysEqueueCreated,
     selectedDoctor,
-    selectedDoctorDetails,
     appointmentCounter,
   } = storedData;
   const [selectedDate, setSelectedDate] = useState(now());
@@ -700,75 +695,14 @@ function PatientProfile() {
             }}
           />
         ) : (
-          <div className="d-flex flex-column justify-content-between align-items-center ">
-            <div className="w-100 d-flex justify-content-end pr-2 my-1 ">
-              <a
-                href="https://www.youtube.com/watch?v=MYh30HDc8uc"
-                target="__blank"
-                className=""
-              >
-                <YoutubeFilled className="mx-1" style={{ color: "#FE0000" }} />
-                Need Help?
-              </a>
-            </div>
-            <div className="text-center">
-              <h3 className="th-primary th-fw-600 ">
-                Welcome to Welldone, Dr.{" "}
-                {[
-                  selectedDoctorDetails?.first_name ?? "",
-                  selectedDoctorDetails?.middle_name ?? "",
-                  selectedDoctorDetails?.last_name ?? "",
-                ]?.join(" ")}
-              </h3>
-              <div className="mt-2 th-16">
-                <p>
-                  Start by adding patients to the queue or searching for your
-                  patients on the left sidebar
-                </p>
-              </div>
-            </div>
-            <img src={EqueueVector} height={400} alt="equeue" />
-            {diff(selectedDate, "days") === 0 && (
-              <Space className="mt-3">
-                {!todaysEqueueCreated && (
-                  <>
-                    <Button
-                      onClick={() => {
-                        dataValue.dispatch({
-                          type: "SET_STATE",
-                          payload: {
-                            key: "openEqueueModal",
-                            value: true,
-                          },
-                        });
-                      }}
-                      type="primary"
-                    >
-                      Create eQueue
-                    </Button>
-                    <img className="mx-3" width={80} src={ArrowVector} alt="arrow" />
-                  </>
-                )}
-                {queueData?.accepted_count == 0 &&
-                  queueData?.delayed_count == 0 &&
-                  queueData?.equeue_count == 0 && (
-                    <Button
-                      onClick={() => {
-                        dataValue.dispatch({
-                          type: "SET_STATE",
-                          payload: {
-                            key: "openAppointmentModal",
-                            value: true,
-                          },
-                        });
-                      }}
-                      type="primary"
-                    >
-                      Add Patient
-                    </Button>
-                  )}
-              </Space>
-            )}
+          <div
+            className="d-flex flex-column align-items-center justify-content-center"
+            style={{ height: "100%", color: "#94a3b8" }}
+          >
+            <img src={ClickBell} height={80} alt="select patient" style={{ opacity: 0.4 }} />
+            <p className="mt-3 mb-0" style={{ fontSize: 15, color: "#94a3b8" }}>
+              Select a patient from the list to view details
+            </p>
           </div>
         )}
       </div>
