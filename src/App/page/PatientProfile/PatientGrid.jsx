@@ -512,7 +512,7 @@ const PatientGrid = () => {
   ];
 
   return (
-    <div style={{ backgroundColor: "#F3F4F6", minHeight: "calc(100vh - 64px)", padding: "24px" }}>
+    <div style={{ backgroundColor: "#f5f7fe", minHeight: "calc(100vh - 80px)", padding: "24px" }}>
       {/* Top Header Card */}
       <div 
         style={{
