@@ -50,14 +50,14 @@ const WelcomeScreen = () => {
             className="welcome-title"
             style={{ color: "#00539A", fontWeight: 600, margin: 0 }}
           >
-            Welcome to Welldone, Dr. {doctorName}
+            Welcome to Welldone, Dr {doctorName}
           </Typography.Title>
           <p
             className="th-16 mt-2 mb-0 mx-auto"
             style={{ color: "#5A5D62", maxWidth: 460 }}
           >
             Start by adding patients to the queue or searching for your patients
-            on the patient list.
+            on the left sidebar.
           </p>
         </div>
 
