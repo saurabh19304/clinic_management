@@ -465,7 +465,7 @@ function PrescriptionPreview({
 
           {/* HEADER */}
           {clHasUploadedHeader ? (
-            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && clResolvedHeaderH > 0 ? `${clResolvedHeaderH}cm` : 'auto', objectFit: 'fill', display: 'block' }} />
+            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && clResolvedHeaderH > 0 ? `${clResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
           ) : (
             <div style={{ background: '#0F2547', padding: '16px 24px', position: 'relative', zIndex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -721,14 +721,14 @@ function PrescriptionPreview({
           {/* FOOTER */}
           <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
             {clHasUploadedFooter ? (
-              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && clResolvedFooterH > 0 ? `${clResolvedFooterH}cm` : 'auto', objectFit: 'fill', display: 'block' }} />
+              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && clResolvedFooterH > 0 ? `${clResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
               <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8, paddingBottom: 8, textAlign: 'center' }}>
                 <div style={{ fontSize: clFs(12), fontWeight: 700, color: '#01549A', marginBottom: 4 }}>
-                  ★ परत येतांना हा कागद सोबत आणावा. ★
+                  ★ Please bring this prescription during your next visit. ★
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: clFs(11), fontWeight: 600, color: '#1f2937' }}>
-                  <span>{clClinicAddress || 'अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे- 424001'}</span>
+                  <span>{clClinicAddress || 'Ashok Nagar, In front of Water Tank, Fashipul, Dhule - 424001'}</span>
                   <span>☎ : {clClinicPhone || '(02562) 235007'}</span>
                 </div>
               </div>
@@ -816,7 +816,7 @@ function PrescriptionPreview({
 
           {/* HEADER — white bg, blue doctor name, orange tag, orange bottom line */}
           {cHasUploadedHeader ? (
-            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && cResolvedHeaderH > 0 ? `${cResolvedHeaderH}cm` : 'auto', objectFit: 'fill', display: 'block' }} />
+            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && cResolvedHeaderH > 0 ? `${cResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
           ) : (
             <div style={{ padding: '10px 14px 0 14px', position: 'relative', zIndex: 1, borderBottom: '3px solid #e07820' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -983,14 +983,14 @@ function PrescriptionPreview({
           {/* FOOTER BOTTOM */}
           <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
             {cHasUploadedFooter ? (
-              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && cResolvedFooterH > 0 ? `${cResolvedFooterH}cm` : 'auto', objectFit: 'fill', display: 'block' }} />
+              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && cResolvedFooterH > 0 ? `${cResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
               <div style={{ borderTop: '1px solid #ddd', paddingTop: 5, marginTop: 4 }}>
                 <div style={{ textAlign: 'center', fontSize: cFs(11), fontWeight: 700, color: '#1a1a6e', marginBottom: 3 }}>
-                  ★ &nbsp; परत येतांना हा कागद सोबत आणावा. &nbsp; ★
+                  ★ &nbsp; Please bring this prescription during your next visit. &nbsp; ★
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: cFs(11), fontWeight: 600 }}>
-                  <span>{cClinicAddress || 'अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे- 424001'}</span>
+                  <span>{cClinicAddress || 'Ashok Nagar, In front of Water Tank, Fashipul, Dhule - 424001'}</span>
                   <span>☎ : {cClinicPhone || '(02562) 235007'}</span>
                 </div>
               </div>
@@ -1082,7 +1082,7 @@ function PrescriptionPreview({
 
           {/* HEADER */}
           {pHasUploadedHeader ? (
-            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && pResolvedHeaderH > 0 ? `${pResolvedHeaderH}cm` : 'auto', objectFit: 'fill', display: 'block' }} />
+            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && pResolvedHeaderH > 0 ? `${pResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
           ) : (
             <div style={{ background: '#1a1a2e', padding: '10px 16px 0 16px', position: 'relative', zIndex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -1253,14 +1253,14 @@ function PrescriptionPreview({
           {/* FOOTER BOTTOM */}
           <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
             {pHasUploadedFooter ? (
-              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && pResolvedFooterH > 0 ? `${pResolvedFooterH}cm` : 'auto', objectFit: 'fill', display: 'block' }} />
+              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && pResolvedFooterH > 0 ? `${pResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
               <div style={{ borderTop: '1px solid #ddd', paddingTop: 6, marginTop: 6 }}>
                 <div style={{ textAlign: 'center', fontSize: pFs(11), fontWeight: 700, color: '#1a1a2e', marginBottom: 4 }}>
-                  ★ &nbsp; परत येतांना हा कागद सोबत आणावा. &nbsp; ★
+                  ★ &nbsp; Please bring this prescription during your next visit. &nbsp; ★
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: pFs(11), fontWeight: 600, color: '#000' }}>
-                  <span>{pClinicAddress || 'अशोक नगर, पाण्याच्या टाकीसमोर, फाशीपूल, धुळे- 424001'}</span>
+                  <span>{pClinicAddress || 'Ashok Nagar, In front of Water Tank, Fashipul, Dhule - 424001'}</span>
                   <span>☎ : {pClinicPhone || '(02562) 235007'}</span>
                 </div>
               </div>
@@ -1583,7 +1583,7 @@ function PrescriptionPreview({
                 src={headerImage}
                 style={{
                   width: '100%',
-                  height: useHeaderHeight && resolvedHeaderHeightCm > 0 ? `${resolvedHeaderHeightCm}cm` : '99.72px',
+                  height: useHeaderHeight && resolvedHeaderHeightCm > 0 ? `${resolvedHeaderHeightCm}cm` : '86px',
                   objectFit: 'fill',
                   display: 'block'
                 }}
@@ -1813,7 +1813,7 @@ function PrescriptionPreview({
             {hasUploadedFooter ? (
               <img
                 src={footerImage}
-                style={{ width: '100%', height: useFooterHeight && resolvedFooterHeightCm > 0 ? `${resolvedFooterHeightCm}cm` : '100px', objectFit: 'fill', display: 'block' }}
+                style={{ width: '100%', height: useFooterHeight && resolvedFooterHeightCm > 0 ? `${resolvedFooterHeightCm}cm` : '86px', objectFit: 'fill', display: 'block' }}
                 alt="Footer"
               />
             ) : (

@@ -385,22 +385,30 @@
     padding: 0;
     margin: 0;
   }
-  .prescription-container {
+  .prescription-container,
+  .classic-rx-container,
+  .clinical-rx-container,
+  .premium-rx-container,
+  .minimal-rx-container {
     box-shadow: none !important;
     border: none !important;
   }
 }
 
 /* Figma Design Overrides */
-.prescription-container {
+.prescription-container,
+.classic-rx-container,
+.clinical-rx-container,
+.premium-rx-container,
+.minimal-rx-container {
   width: 100%;
   font-family: 'Roboto', 'Inter', sans-serif;
   background: white;
   padding: 0;
   color: #000;
   border-radius: 0 !important;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0px 4px 20px 0px #0000000F;
+  border: 1px solid #C3D4EA !important;
+  box-shadow: 0px 8px 30px rgba(0, 0, 0, 0.12), 0px 2px 8px rgba(0, 0, 0, 0.06) !important;
   --rx-font-scale: 1;
 }
 

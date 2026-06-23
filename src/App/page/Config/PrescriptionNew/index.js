@@ -669,6 +669,11 @@ function Prescription() {
                     height: "100%",
                     overflowY: "auto",
                     overflowX: "hidden",
+                    background: "#F8FAFC",
+                    padding: "24px 12px",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
                   }}
                   ref={printRef}
                 >
