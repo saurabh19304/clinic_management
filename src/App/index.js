@@ -130,7 +130,7 @@ const routes = [
   {
     path: "/patient-profile",
     exact: true,
-    Component: lazy(() => import("./page/PatientProfile/PatientGrid")),
+    Component: lazy(() => import("./page/PatientProfile/WelcomeScreen")),
     roles: [1, 4, 7, 8],
   },
   {

@@ -1,257 +1,91 @@
-import {
-  CalendarOutlined,
-  LeftOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  ReloadOutlined,
-  RightOutlined,
-  SearchOutlined,
-} from "@ant-design/icons";
-import { Badge, Button, DatePicker, Segmented, Space, message, Input } from "antd";
+import React, { useEffect, useState } from "react";
+import { message, Spin } from "antd";
 import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
-import React, { useEffect, useState, useMemo } from "react";
-import ClickBell from "../../assest/images/click_bell.svg";
 import { useData } from "../../../context/data-context";
 import axios from "axios";
-import PatientSkeleton from "./PatientSkeleton";
-import PatientList from "./PatientList";
 import PatientDetails from "./PatientDetails";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
 import DoctorOnly from "../DoctorOnly";
 
 function PatientProfile() {
-  
-
-
-
   const authData = useAuth();
   const currUserData = authData?.currUser;
 
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const location = useLocation();
-  const {
-    selectedDoctor,
-    appointmentCounter,
-  } = storedData;
-  const [selectedDate, setSelectedDate] = useState(now());
-  const [selectedTab, setSelectedTab] = useState(() => {
-    const searchParams = new URLSearchParams(location.search);
-    return searchParams.get("selectedTab") ?? location?.state?.selectedTab ?? "Queue";
-  });
-  const [queueData, setQueueData] = useState([]);
-  const [inQueue, setInQueue] = useState([]);
-  const [recent, setRecent] = useState([]);
-  const [delay, setDelay] = useState([]);
-  const [queueLoading, setQueueLoading] = useState(true);
-  const [collapsed, setCollapsed] = useState(false);
-  const [selectedPatient, setSelectedPatient] = useState();
+  const { selectedDoctor } = storedData;
+
+  const [selectedDate] = useState(now());
+  const [selectedPatient, setSelectedPatient] = useState(null);
   const [prescriptionHistory, setPrescriptionHistory] = useState([]);
   const [fileHistory, setFileHistory] = useState([]);
   const [vitalTrends, setVitalTrends] = useState([]);
   const [extraFileList, setExtraFileList] = useState([]);
   const [extraFileId, setExtraFileId] = useState();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+
   const navigate = useNavigate();
 
-  const updateURLParams = (params) => {
-    const searchParams = new URLSearchParams(location.search);
-    let hasChanges = false;
-    
-    Object.keys(params).forEach((key) => {
-      if (params[key] !== undefined && params[key] !== null) {
-        if (searchParams.get(key) !== String(params[key])) {
-          searchParams.set(key, params[key]);
-          hasChanges = true;
-        }
-      } else {
-        if (searchParams.has(key)) {
-          searchParams.delete(key);
-          hasChanges = true;
-        }
-      }
-    });
-
-    if (hasChanges) {
-      navigate(`${location.pathname}?${searchParams.toString()}`, {
-        replace: true,
-      });
-    }
-  };
-
-  const getFilteredPatientList = useMemo(() => {
-    const currentList = selectedTab === "Queue" 
-      ? inQueue 
-      : selectedTab === "Recent" 
-        ? recent 
-        : delay;
-
-    if (!searchQuery.trim()) {
-      return currentList;
-    }
-
-    const query = searchQuery.toLowerCase().trim();
-    
-    return currentList.filter((patient) => {
-      const fullName = [
-        patient?.patient__first_name || "",
-        patient?.patient__middle_name || "",
-        patient?.patient__last_name || ""
-      ].join(" ").toLowerCase();
-      const firstName = (patient?.patient__first_name || "").toLowerCase();
-      const middleName = (patient?.patient__middle_name || "").toLowerCase();
-      const lastName = (patient?.patient__last_name || "").toLowerCase();
-      
-      const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
-
-      const contactNumber = (patient?.patient__contact || "").toString().toLowerCase();
-
-      return (
-        fullName.includes(query) ||
-        firstName.includes(query) ||
-        middleName.includes(query) ||
-        lastName.includes(query) ||
-        appointmentNumber.includes(query) ||
-        contactNumber.includes(query)
-      );
-    });
-  }, [inQueue, recent, delay, selectedTab, searchQuery]);
-
-  const handleSearchChange = (e) => {
-    const value = e.target.value;
-    setSearchQuery(value);
-    if (value.trim()) {
-      setSelectedPatient(null);
-      const searchParams = new URLSearchParams(location.search);
-      searchParams.delete("patientId");
-      navigate(`${location.pathname}?${searchParams.toString()}`, {
-        replace: true,
-      });
-    }
-  };
-
-  const handleSearch = (value) => {
-    setSearchQuery(value);
-    const filteredResults = getFilteredPatientList;
-    if (filteredResults.length > 0 && !selectedPatient) {
-      const firstResult = filteredResults[0];
-      if (!firstResult?.is_cancelled) {
-        setCollapsed(false);
-        handleSelectPatient(firstResult);
-      }
-    }
-  };
-
-  const handleClearSearch = () => {
-    setSearchQuery("");
-  };
-
+  // On mount / URL change — load patient from URL patientId param
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
-    const urlTab = searchParams.get("selectedTab");
-    if (urlTab) {
-      setSelectedTab(urlTab);
-      fetchQueue({
-        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-        doctor: selectedDoctor,
-      });
+    const urlPatientId = searchParams.get("patientId");
+    const urlTab = searchParams.get("selectedTab") ?? "Queue";
+
+    if (urlPatientId) {
+      fetchPatientFromQueue(urlPatientId, urlTab);
+    } else {
+      setLoading(false);
     }
   }, [location.search]);
 
-  useEffect(() => {
-    const { selectedTab, patientId } = location?.state ?? {};
-    if (!!selectedTab && !!patientId) {
-      updateURLParams({ selectedTab, patientId });
-    }
-  }, [location.state]);
-
-  useEffect(() => {
-    if (selectedDate)
-      fetchQueue({
-        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-        doctor: selectedDoctor,
-      });
-  }, [selectedDate, appointmentCounter]);
-
-  const fetchQueue = (params = {}) => {
-    setQueueLoading(true);
+  function fetchPatientFromQueue(patientId, tab) {
+    setLoading(true);
     axios
       .get(`/apiV1/appointment-received/`, {
-        params: { ...params },
+        params: {
+          date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+          date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+          doctor: selectedDoctor,
+        },
       })
       .then((res) => {
-        setQueueData(res.data);
-        
-        let in_queue = [
-          ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
+        const inQueue = [
+          ...(res.data?.accepted || []).filter((e) => !e.is_prescription_generated),
           ...(res.data?.equeue || []),
         ];
-        setInQueue([...in_queue]);
-        const searchParams = new URLSearchParams(location.search);
-        const urlPatientId = searchParams.get("patientId");
-        if (selectedTab === "Queue") {
-          let selectedDetail;
-
-          if (urlPatientId) {
-            selectedDetail = in_queue.find(
-              (patient) => String(patient.patient) === urlPatientId
-            );
-          }
-          if (
-            !selectedDetail &&
-            in_queue?.length > 0 &&
-            !in_queue[0]?.is_cancelled
-          ) {
-            selectedDetail = in_queue[0];
-          }
-          if (selectedDetail) {
-            setCollapsed(false);
-            handleSelectPatient(selectedDetail);
-          }
-        }
-        const recentList = (res.data?.accepted || [])?.filter(
+        const recentList = (res.data?.accepted || []).filter(
           (e) => e.is_prescription_generated
         );
-        if (selectedTab == "Recent") {
-          let selectedDetail;
+        const delayList = res.data?.delayed || [];
 
-          if (urlPatientId) {
-            selectedDetail = recentList?.find(
-              (patient) => String(patient.patient) === urlPatientId
-            );
-          }
-          if (
-            !selectedDetail &&
-            recentList?.length > 0 &&
-            !recentList[0]?.is_cancelled
-          ) {
-            selectedDetail = recentList[0];
-          }
-          if (selectedDetail) {
-            setCollapsed(false);
-            handleSelectPatient(selectedDetail);
-          }
+        const allPatients = [...inQueue, ...recentList, ...delayList];
+        const found = allPatients.find(
+          (p) => String(p.patient) === String(patientId)
+        );
+
+        if (found) {
+          setSelectedPatient(found);
+          fetchPrescriptionHistory({ patient: found.patient, doctor: selectedDoctor });
+          fetchPatientTrends({ patient_id: found.patient });
+          fetchExtraFiles({ patient: found.patient });
+        } else {
+          setLoading(false);
         }
-        setRecent(recentList);
-        setDelay([...(res.data?.delayed || [])]);
       })
-      .catch((error) => {
-        console.log(error, error?.response?.data?.message);
-      })
-      .finally(() => setQueueLoading(false));
-  };
+      .catch((err) => {
+        console.log(err);
+        setLoading(false);
+      });
+  }
 
   function fetchPrescriptionHistory(params = {}) {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
-        // Backend returns a plain array. Defensively handle paginated {results:[...]}
-        // in case the API shape ever changes back — PatientDetails and PrescriptionHistory
-        // both call .forEach() and [0] directly on this state.
         const items = Array.isArray(res?.data)
           ? res.data
           : (res?.data?.results ?? []);
@@ -259,9 +93,10 @@ function PatientProfile() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-        console.log(err);
-      });
+      })
+      .finally(() => setLoading(false));
   }
+
   function fetchPatientTrends(params = {}) {
     axios
       .get(`apiV1/patient-trends/`, { params: { ...params } })
@@ -272,19 +107,14 @@ function PatientProfile() {
           if (data[i]?.files?.length > 0) {
             let fileList = data[i]?.files;
             for (let j = 0; j < fileList.length; j++) {
-              files.push({
-                file: fileList[j],
-                date: data[i]?.date,
-              });
+              files.push({ file: fileList[j], date: data[i]?.date });
             }
           }
         }
         const groupedData = {};
         data?.forEach((entry) => {
           const date = entry.date;
-
           if (!groupedData[date] && entry?.vitals) {
-            groupedData[date] = {};
             groupedData[date] = { ...entry?.vitals };
           }
         });
@@ -293,9 +123,9 @@ function PatientProfile() {
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-        console.log(err);
       });
   }
+
   function fetchExtraFiles(params = {}) {
     axios
       .get(`apiV1/electronics-health-record/`, { params: { ...params } })
@@ -305,24 +135,22 @@ function PatientProfile() {
           setExtraFileId(record.id);
           const files = record.files || [];
           let needsUpdate = false;
-          const updatedFiles = files.map(f => {
+          const updatedFiles = files.map((f) => {
             const fileId = f.id || f.file_id;
             if (!fileId) {
               needsUpdate = true;
               return {
                 ...f,
-                id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+                id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
               };
             }
             return f;
           });
-          
           if (needsUpdate) {
-            axios.put(`apiV1/electronics-health-record/${record.id}/`, { files: updatedFiles })
-              .then(() => {
-                setExtraFileList(updatedFiles);
-              })
-              .catch(err => console.error("Failed to update EHR files with unique IDs:", err));
+            axios
+              .put(`apiV1/electronics-health-record/${record.id}/`, { files: updatedFiles })
+              .then(() => setExtraFileList(updatedFiles))
+              .catch((err) => console.error("Failed to update EHR files:", err));
           } else {
             setExtraFileList(updatedFiles);
           }
@@ -330,9 +158,7 @@ function PatientProfile() {
           setExtraFileList([]);
         }
       })
-      .catch((err) => {
-        console.error(err);
-      });
+      .catch((err) => console.error(err));
   }
 
   function handleCanvas(details) {
@@ -347,7 +173,6 @@ function PatientProfile() {
           selectedPatient?.patient__first_name,
           selectedPatient?.patient__last_name,
         ]?.join(" "),
-        patientList: inQueue,
       },
     });
   }
@@ -382,21 +207,12 @@ function PatientProfile() {
       prefix: data?.patient__prefix,
       avatar: data?.patient__avatar,
     };
-
     if (templateDetails) {
       obj.template = templateDetails;
     }
-
     sessionStorage.setItem("patientData", JSON.stringify(obj));
-    sessionStorage.setItem(
-      "appointmentDetails",
-      JSON.stringify(selectedPatient)
-    );
-    sessionStorage.setItem(
-      "filterDate",
-      dayjs(selectedDate).format("YYYY-MM-DD")
-    );
-
+    sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
+    sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
     navigate(`/prescription`, {
       state: {
         patient: obj,
@@ -410,302 +226,56 @@ function PatientProfile() {
     handleNewCase(template);
   }
 
-  const handleSelectPatient = (details) => {
-    updateURLParams({ patientId: details.patient });
-    setSelectedPatient(details);
-    fetchPrescriptionHistory({
-      patient: details?.patient,
-      doctor: selectedDoctor,
-    });
-    fetchPatientTrends({
-      patient_id: details?.patient,
-    });
-    fetchExtraFiles({
-      patient: details?.patient,
-    });
-  };
-
   if (currUserData?.roles?.id == 8) {
     return <DoctorOnly />;
   }
+
+  if (loading) {
+    return (
+      <div
+        className="d-flex align-items-center justify-content-center"
+        style={{ height: "calc(100vh - 64px)" }}
+      >
+        <Spin size="large" />
+      </div>
+    );
+  }
+
   return (
-    <div
-      className="d-flex w-100 overflow-hidden "
-      style={{ overflowY: "hidden", height: "calc(100vh - 64px)" }}
-    >
-      {!selectedPatient && (
-        <div className="" style={{ width: collapsed ? "90px" : "450px", flexShrink: 0, height: "100%", overflowY: "auto" }}>
-          <div
-            className="th-br-8"
-            style={{
-              background: "#F5F5F5",
-              border: "1px solid #e5e2e2",
-            }}
-          >
-
-            <div
-              className="px-3 py-2 th-bg-primary text-center th-pointer"
-              style={{ borderRadius: "8px 8px 0px 0px" }}
-              onClick={() => {
-                setCollapsed((prev) => !prev);
-              }}
-            >
-              <Button
-                type="text"
-                icon={
-                  collapsed ? (
-                    <MenuUnfoldOutlined className="text-white th-20" />
-                  ) : (
-                    <MenuFoldOutlined className="text-white th-20" />
-                  )
-                }
-                className="p-0"
-              />
-            </div>
-
-            {collapsed ? (
-              <div className="text-center p-2 ">
-                <CalendarOutlined className=" th-20" />
-                <p className="m-0 th-10">{selectedDate.format("DD MMM YYYY")}</p>
-              </div>
-            ) : (
-              <Space className="w-100 justify-content-between p-2">
-                <Button
-                  shape="circle"
-                  type="primary"
-                  size="small"
-                  icon={<LeftOutlined />}
-                  disabled={!selectedDate}
-                  onClick={() => {
-                    setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
-                    setSelectedPatient(null);
-                  }}
-                />
-                <DatePicker
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e);
-                    setSelectedPatient(null);
-                  }}
-                  style={{ minWidth: "170px" }}
-                  format={"DD MMMM YYYY"}
-                  size="large"
-                  className="text-center"
-                  variant="borderless"
-                  suffixIcon={null}
-                />
-                <Button
-                  shape="circle"
-                  type="primary"
-                  size="small"
-                  disabled={!selectedDate}
-                  icon={<RightOutlined />}
-                  onClick={() => {
-                    setSelectedDate(dayjs(selectedDate).add(1, "days"));
-                    setSelectedPatient(null);
-                  }}
-                />
-              </Space>
-            )}
-          </div>
-          <div
-            className="mt-3 th-br-8 d-flex flex-column position-relative"
-            style={{
-              border: "1px solid #e5e2e2",
-            }}
-          >
-            {!collapsed && (
-              <Button
-                className="position-absolute"
-                shape="circle"
-                type="primary"
-                size="small"
-                icon={<ReloadOutlined spin={queueLoading} />}
-                onClick={() => {
-                  fetchQueue({
-                    date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                    date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                    doctor: selectedDoctor,
-                  });
-                }}
-                style={{ top: 15, right: 15, zIndex: 2 }}
-              />
-            )}
-            {collapsed ? (
-              <Segmented
-                options={[
-                  {
-                    label:
-                      selectedTab == "Queue" ? (
-                        <Badge
-                          size="small"
-                          offset={[-3, -2]}
-                          count={getFilteredPatientList?.length}
-                        >
-                          <span className="th-16">{selectedTab}</span>
-                        </Badge>
-                      ) : (
-                        selectedTab
-                      ),
-                    value: selectedTab,
-                  },
-                ]}
-                className="w-100 px-2 py-2  "
-                value={selectedTab}
-                size="large"
-              />
-            ) : (
-              <Segmented
-                options={[
-                  {
-                    label: (
-                      <Badge size="small" count={selectedTab === "Queue" ? getFilteredPatientList?.length : inQueue?.length}>
-                        <span className="th-16">Queue</span>
-                      </Badge>
-                    ),
-                    value: `Queue`,
-                  },
-                  "Recent",
-                  "Delay",
-                ]}
-                className="w-100 px-2 py-2  "
-                onChange={(value) => {
-                  setSelectedTab(value);
-                  setSelectedPatient(null);
-                  setSearchQuery(""); 
-                  const searchParams = new URLSearchParams(location.search);
-                  searchParams.delete("patientId");
-                  searchParams.set("selectedTab", value);
-                  navigate(`${location.pathname}?${searchParams.toString()}`, {
-                    replace: true,
-                  });
-                }}
-                value={selectedTab}
-                size="large"
-              />
-            )}
-            {!collapsed && (
-              <div className="px-2 pt-2">
-                <Input
-                  placeholder="Search by name, appointment, or contact"
-                  prefix={<SearchOutlined />}
-                  allowClear
-                  value={searchQuery}
-                  size="middle"
-                  onPressEnter={(e) => handleSearch(e.target.value)}
-                  onChange={(e) => {
-                    handleSearchChange(e);
-                    if (!e.target.value) handleClearSearch();
-                  }}
-                  style={{
-                    marginBottom: 8
-                  }}
-                />
-                {searchQuery.trim() && (
-                  <div className="px-1 pb-2">
-                    <small className="text-muted">
-                      {getFilteredPatientList.length} result{getFilteredPatientList.length !== 1 ? 's' : ''} found
-                    </small>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="px-2 pb-2 " style={{ height: "calc(100vh - 280px)" }}>
-              {queueLoading ? (
-                <>
-                  {Array.from({ length: 4 }, (_, index) => index + 1)?.map(
-                    (each, ind) => {
-                      return <PatientSkeleton key={ind} />;
-                    }
-                  )}
-                </>
-              ) : getFilteredPatientList.length === 0 && searchQuery.trim() ? (
-                <div className="mt-4 text-center">
-                  <div className="th-16 text-muted">
-                    No patients found matching "{searchQuery}"
-                  </div>
-                  <Button 
-                    type="link" 
-                    onClick={handleClearSearch}
-                    className="mt-2"
-                  >
-                    Clear search
-                  </Button>
-                </div>
-              ) : queueData?.accepted_count == 0 &&
-                queueData?.delayed_count == 0 &&
-                queueData?.equeue_count == 0 ? (
-                <div className="mt-4  text-center d-flex flex-column justify-content-between">
-                  {!collapsed &&
-                    <div className=" th-16">
-                      Call the patient into the cabin for consultation and treatment.
-                    </div>
-                  }
-                  <img
-                    src={ClickBell}
-                    height={100}
-                    alt="clickBell"
-                    className=""
-                  />
-                  <div className=" th-16">Ring the bell at reception.</div>
-                </div>
-              ) : (
-                <PatientList
-                  list={getFilteredPatientList}
-                  selectedTab={selectedTab}
-                  selectedPatient={selectedPatient}
-                  setSelectedPatient={handleSelectPatient}
-                  collapsed={collapsed}
-                  setCollapsed={setCollapsed}
-                />
-              )}
-            </div>
-          </div>
+    <div style={{ height: "calc(100vh - 64px)", overflowY: "auto" }}>
+      {selectedPatient ? (
+        <PatientDetails
+          details={selectedPatient}
+          fetchQueue={() =>
+            fetchPatientFromQueue(
+              selectedPatient?.patient,
+              new URLSearchParams(location.search).get("selectedTab") ?? "Queue"
+            )
+          }
+          prescriptionHistory={prescriptionHistory}
+          vitalTrends={vitalTrends}
+          fileHistory={fileHistory}
+          extraFileList={extraFileList}
+          extraFileId={extraFileId}
+          handleNewCase={handleNewCase}
+          handleCanvas={handleCanvas}
+          handleSelectTemplate={handleSelectTemplate}
+          fetchExtraFiles={() => fetchExtraFiles({ patient: selectedPatient?.patient })}
+        />
+      ) : (
+        <div
+          className="d-flex flex-column align-items-center justify-content-center"
+          style={{ height: "100%", color: "#94a3b8" }}
+        >
+          <p style={{ fontSize: 15, color: "#94a3b8" }}>
+            No patient selected. Go back to{" "}
+            <a href="/patient-profile/patients" style={{ color: "#01549A" }}>
+              Patient List
+            </a>{" "}
+            to select a patient.
+          </p>
         </div>
       )}
-      <div className={`h-100 ${selectedPatient ? "" : "ml-3"}`}
-        style={{
-          width: selectedPatient ? "100%" : (collapsed ? "calc(100% - 90px)" : "calc(100% - 450px)"),
-          flexGrow: 1,
-          overflowY: "auto"
-        }}
-      >
-        {selectedPatient ? (
-          <PatientDetails
-            details={selectedPatient}
-            fetchQueue={() => {
-              fetchQueue({
-                date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
-                doctor: selectedDoctor,
-              });
-            }}
-            prescriptionHistory={prescriptionHistory}
-            vitalTrends={vitalTrends}
-            fileHistory={fileHistory}
-            extraFileList={extraFileList}
-            extraFileId={extraFileId}
-            handleNewCase={handleNewCase}
-            handleCanvas={handleCanvas}
-            handleSelectTemplate={handleSelectTemplate}
-            fetchExtraFiles={() => {
-              fetchExtraFiles({
-                patient: selectedPatient?.patient,
-              });
-            }}
-          />
-        ) : (
-          <div
-            className="d-flex flex-column align-items-center justify-content-center"
-            style={{ height: "100%", color: "#94a3b8" }}
-          >
-            <img src={ClickBell} height={80} alt="select patient" style={{ opacity: 0.4 }} />
-            <p className="mt-3 mb-0" style={{ fontSize: 15, color: "#94a3b8" }}>
-              Select a patient from the list to view details
-            </p>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
