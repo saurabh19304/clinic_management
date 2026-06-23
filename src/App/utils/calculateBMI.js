@@ -8,6 +8,7 @@ export const calculateBMI = (weight, height, heightUnit) => {
     // Convert height to meters based on unit
     switch (heightUnit) {
       case 'feet':
+      case 'ft':
         heightInMeters = height * 0.3048; // 1 foot = 0.3048 meters
         break;
       case 'cm':

@@ -172,7 +172,7 @@ function PrescriptionPreview({
 
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
     vitals.push(
-      `Blood Pressure : ${vitalSigns?.low_bp}/${vitalSigns?.high_bp} mm/Hg`
+      `Blood Pressure : ${vitalSigns?.high_bp}/${vitalSigns?.low_bp} mm/Hg`
     );
   }
   if (vitalSigns?.height) {
@@ -287,7 +287,7 @@ function PrescriptionPreview({
     if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
       rows.push({
         label: "BP",
-        value: `${vitalSigns.low_bp}/${vitalSigns.high_bp}`,
+        value: `${vitalSigns.high_bp}/${vitalSigns.low_bp}`,
       });
     }
     if (vitalSigns?.spo2) {
@@ -416,7 +416,7 @@ function PrescriptionPreview({
     const cVitals = [
       { label: 'TEMP', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
       { label: 'PULSE', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
-      { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.low_bp} / ${vitalSigns.high_bp}` : null },
+      {label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp} / ${vitalSigns.low_bp}` : null },
       { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
       { label: 'GLUCOSE', value: vitalSigns?.glucose_level ? `${vitalSigns.glucose_level} mg/dl` : null },
       { label: 'BLOOD GRP', value: vitalSigns?.blood_group ? String(vitalSigns.blood_group).toUpperCase() : null },
@@ -684,7 +684,7 @@ function PrescriptionPreview({
     if (vitalSigns?.temperature) pVitals.push(`TEMP  ${vitalSigns.temperature}°F`);
     if (vitalSigns?.height) pVitals.push(`Height  ${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}`);
     if (vitalSigns?.pulse) pVitals.push(`Pulse  ${vitalSigns.pulse}bpm`);
-    if (vitalSigns?.low_bp && vitalSigns?.high_bp) pVitals.push(`Bp  ${vitalSigns.low_bp}/${vitalSigns.high_bp}`);
+    if (vitalSigns?.low_bp && vitalSigns?.high_bp) pVitals.push(`Bp  ${vitalSigns.high_bp}/${vitalSigns.low_bp}`);
     if (vitalSigns?.spo2) pVitals.push(`Spo2  ${vitalSigns.spo2}%`);
     if (vitalSigns?.glucose_level) pVitals.push(`Glucose  ${vitalSigns.glucose_level} mg/dl`);
     if (vitalSigns?.blood_group) pVitals.push(`Blood grp  ${String(vitalSigns.blood_group).toUpperCase()}`);
@@ -945,7 +945,7 @@ function PrescriptionPreview({
     if (vitalSigns?.temperature) mVitals.push(`Temp  ${vitalSigns.temperature}°F`);
     if (vitalSigns?.height) mVitals.push(`Height  ${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}`);
     if (vitalSigns?.pulse) mVitals.push(`Pulse  ${vitalSigns.pulse}bpm`);
-    if (vitalSigns?.low_bp && vitalSigns?.high_bp) mVitals.push(`Bp  ${vitalSigns.low_bp}/${vitalSigns.high_bp}`);
+    if (vitalSigns?.low_bp && vitalSigns?.high_bp) mVitals.push(`Bp  ${vitalSigns.high_bp}/${vitalSigns.low_bp}`);
     if (vitalSigns?.spo2) mVitals.push(`Spo2  ${vitalSigns.spo2}%`);
     if (vitalSigns?.glucose_level) mVitals.push(`Glucose  ${vitalSigns.glucose_level} mg/dl`);
     if (vitalSigns?.blood_group) mVitals.push(`Blood grp  ${String(vitalSigns.blood_group).toUpperCase()}`);
