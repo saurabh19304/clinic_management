@@ -4,7 +4,7 @@ import { ArrowRightOutlined, YoutubeFilled } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
 import { useData } from "../../../context/data-context";
-import EqueueVector from "../../assest/images/queue_vector.png";
+import WelcomeIllustration from "../../assest/images/image_1228.svg";
 import "./index.css";
 
 const WelcomeScreen = () => {
@@ -56,7 +56,7 @@ const WelcomeScreen = () => {
 
         {/* Illustration */}
         <div className="welcome-illustration-container">
-          <img src={EqueueVector} className="welcome-illustration" alt="Welcome Illustration" />
+          <img src={WelcomeIllustration} className="welcome-illustration" alt="Welcome Illustration" />
         </div>
 
         {/* CTA */}
