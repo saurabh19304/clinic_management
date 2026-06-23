@@ -153,12 +153,12 @@
 /* Welcome Screen Styles */
 .welcome-page-container {
   width: 100%;
-  min-height: calc(100vh - 64px);
-  background-color: #F8FAFC;
+  min-height: 100%;
+  background-color: #f5f7fe; /* Matches the layout's light blue background */
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  padding: 24px 16px;
 }
 
 .welcome-card {
@@ -167,7 +167,7 @@
   padding: 20px; /* 20px padding on all four sides */
   box-shadow: 0px 4px 20px 0px #0000000F; /* box-shadow: 0px 4px 20px 0px #0000000F */
   width: 100%;
-  max-width: 640px;
+  max-width: 580px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -199,28 +199,28 @@
 }
 
 .welcome-illustration-container {
-  margin: 24px 0;
+  margin: 16px 0;
   width: 100%;
   display: flex;
   justify-content: center;
 }
 
 .welcome-illustration {
-  height: 350px;
+  height: 260px; /* Reduced from 350px to fit desktop viewport cleanly without cutoff */
   max-width: 100%;
   object-fit: contain;
 }
 
 .welcome-start-btn {
-  margin-top: 10px;
+  margin-top: 5px;
   height: 44px;
 }
 
 /* Tablet Responsiveness */
 @media (max-width: 768px) {
   .welcome-page-container {
-    padding: 20px 16px;
-    align-items: flex-start;
+    padding: 16px 12px;
+    align-items: center;
   }
 
   .welcome-card {
@@ -233,11 +233,11 @@
     top: 0;
     right: 0;
     align-self: flex-end;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
 
   .welcome-illustration {
-    height: 250px;
+    height: 210px;
   }
   
   .welcome-title {
@@ -247,7 +247,10 @@
 
 @media (max-width: 480px) {
   .welcome-illustration {
-    height: 180px;
+    height: 160px;
+  }
+  .welcome-title {
+    font-size: 18px !important;
   }
 }
 
