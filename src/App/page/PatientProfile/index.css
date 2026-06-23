@@ -241,8 +241,8 @@
 }
 
 .welcome-illustration {
-  height: 360px; /* Cropped SVG height optimized to match original PNG size exactly */
-  max-height: 42vh;
+  height: 380px; /* Cropped SVG height optimized to make it look prominent */
+  max-height: 44vh;
   max-width: 100%;
   object-fit: contain;
 }
