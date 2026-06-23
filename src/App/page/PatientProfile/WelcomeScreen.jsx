@@ -64,17 +64,6 @@ const WelcomeScreen = () => {
           type="primary"
           size="large"
           className="welcome-start-btn"
-          style={{
-            backgroundColor: "#00539A",
-            borderColor: "#00539A",
-            borderRadius: "8px",
-            padding: "0 30px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            fontSize: "16px",
-            fontWeight: 500,
-          }}
           onClick={() => navigate("/patient-profile/patients")}
         >
           Get Started <ArrowRightOutlined />

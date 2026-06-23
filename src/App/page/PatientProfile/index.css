@@ -247,8 +247,27 @@
 }
 
 .welcome-start-btn {
-  margin-top: 15px;
-  height: 44px;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  border: none !important;
+  border-radius: 8px !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-family: 'Roboto', sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  padding: 0 30px !important;
+  height: 44px !important;
+  margin-top: 15px !important;
+  box-shadow: none !important;
+  transition: all 0.3s ease !important;
+}
+
+.welcome-start-btn:hover, .welcome-start-btn:focus {
+  background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
 }
 
 /* Tablet Responsiveness */
