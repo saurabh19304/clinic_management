@@ -154,7 +154,7 @@
 /* Welcome Screen Styles */
 .welcome-page-container {
   width: 100%;
-  height: calc(100vh - 80px); /* Fit exactly within viewport remaining space (80px Topbar) */
+  height: calc(100vh - 84px); /* Account for 80px topbar and 1px content border to eliminate 1px scrollbar */
   background-color: #f5f7fe; /* Matches the layout's light blue background */
   display: flex;
   flex-direction: column;
@@ -249,6 +249,9 @@
   max-height: 280px;
   max-width: 100%;
   object-fit: contain;
+  pointer-events: none; /* Disable all mouse/touch interactions to prevent dragging */
+  user-select: none; /* Prevent text/image selection */
+  -webkit-user-drag: none; /* Disable WebKit drag & drop for images */
 }
 
 .welcome-start-btn {
