@@ -104,6 +104,11 @@
     color: #1890ff !important;
 }
 
+.sidebar-settings-btn:hover {
+    background-color: #F1F5F9 !important;
+    color: #0F172A !important;
+}
+
 .th-hidden-scrollbar::-webkit-scrollbar {
     width: 4px;
 }
@@ -120,4 +125,3 @@
 .th-hidden-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #a1a1a1;
 }
-

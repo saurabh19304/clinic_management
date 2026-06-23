@@ -260,30 +260,35 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             </div>
 
             {/* Settings Section */}
-            <div>
+            <div style={{ padding: "8px 12px", borderTop: "1px solid #f0f0f0" }}>
               {!isConfigPage && [4, 6, 7, 8]?.includes(role) && (
                 <div
-                  className="d-flex gap-3 px-4 py-3 th-pointer"
+                  onClick={handleSettingsClick}
+                  className="sidebar-settings-btn"
                   style={{
-                    borderTop: "1px solid #f0f0f0",
-                    marginTop: "8px"
+                    display: "flex",
+                    alignItems: "center",
+                    padding: collapsed ? "10px 0" : "10px 16px",
+                    justifyContent: collapsed ? "center" : "flex-start",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                    transition: "all 0.2s ease-in-out",
+                    color: "#64748B",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    fontFamily: "Roboto, sans-serif"
                   }}
                 >
-                  <div
-                    onClick={handleSettingsClick}
-                    className="p-auto m-auto d-flex align-items-center"
-                    style={{
-                      color: "#666666",
-                      fontSize: "14px",
-                      cursor: "pointer",
-                      transition: "color 0.3s"
-                    }}
-                    onMouseEnter={(e) => e.target.style.color = "#1890ff"}
-                    onMouseLeave={(e) => e.target.style.color = "#666666"}
-                  >
-                    <Icon className="th-sidebar-icon" icon="ph:gear" width={20} height={20} />
-                    {!collapsed && <span className="px-2">Settings</span>}
-                  </div>
+                  <Icon 
+                    icon="ph:gear" 
+                    width={20} 
+                    height={20} 
+                    style={{ 
+                      color: "inherit",
+                      transition: "color 0.2s ease" 
+                    }} 
+                  />
+                  {!collapsed && <span style={{ marginLeft: "12px" }}>Settings</span>}
                 </div>
               )}
             </div>

@@ -48,7 +48,7 @@ const CreateConsentModal = ({ open, onClose, patientId, patientName, onSuccess }
       open={open}
       onCancel={onClose}
       footer={null}
-      destroyOnClose
+      destroyOnHidden
       width={720}
       closeIcon={
         <div style={{ border: '1px solid #BFDBFE', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: '-4px' }}>
@@ -56,6 +56,39 @@ const CreateConsentModal = ({ open, onClose, patientId, patientName, onSuccess }
         </div>
       }
     >
+      <style>{`
+        .gradient-btn {
+          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+          color: #FFFFFF !important;
+          border: none !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .gradient-btn:hover, .gradient-btn:focus, .gradient-btn:active {
+          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+          opacity: 0.9 !important;
+          color: #FFFFFF !important;
+          box-shadow: none !important;
+        }
+        .secondary-outline-btn {
+          border: 1px solid #01549A !important;
+          color: #01549A !important;
+          font-family: 'Roboto', sans-serif !important;
+          font-weight: 500 !important;
+          font-size: 16px !important;
+          line-height: 100% !important;
+          letter-spacing: -0.02em !important;
+          text-align: center !important;
+          background-color: #ffffff !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .secondary-outline-btn:hover, .secondary-outline-btn:focus, .secondary-outline-btn:active {
+          background-color: #F8FAFC !important;
+          color: #01549A !important;
+          border-color: #01549A !important;
+        }
+      `}</style>
       <Form
         form={form}
         layout="vertical"
@@ -126,10 +159,10 @@ const CreateConsentModal = ({ open, onClose, patientId, patientName, onSuccess }
         </Row>
 
         <div style={{ borderTop: "1px solid #E5E7EB", margin: "32px -24px -24px -24px", padding: "24px", display: "flex", justifyContent: "flex-end", gap: "16px" }}>
-          <Button onClick={onClose} style={{ color: "#4B5563", border: "1px solid #D1D5DB", borderRadius: "8px", height: "44px", minWidth: "120px", fontSize: "15px", fontWeight: 500 }}>
+          <Button onClick={onClose} className="secondary-outline-btn" style={{ height: "44px", minWidth: "120px", borderRadius: "8px" }}>
             Cancel
           </Button>
-          <Button type="primary" htmlType="submit" loading={loading} style={{ background: "#0066CC", border: "none", borderRadius: "8px", height: "44px", minWidth: "120px", fontSize: "15px", fontWeight: 500 }}>
+          <Button type="primary" htmlType="submit" loading={loading} className="gradient-btn" style={{ height: "44px", minWidth: "120px", borderRadius: "8px" }}>
             Submit
           </Button>
         </div>

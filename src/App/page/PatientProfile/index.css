@@ -140,4 +140,13 @@
   color: #334155;
   font-weight: 500;
 }
-
+
+.adjust-view-btn {
+  transition: background-color 0.2s ease, border-color 0.2s ease !important;
+}
+
+.adjust-view-btn:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+}
+

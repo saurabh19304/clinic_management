@@ -651,7 +651,7 @@ const PatientGrid = () => {
             Demographic Auth
           </div>
         }
-        bodyStyle={{ padding: "0 10px" }}
+        styles={{ body: { padding: "0 10px" } }}
         width={380}
       >
         <Form

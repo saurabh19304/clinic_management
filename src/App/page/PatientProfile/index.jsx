@@ -1,1201 +1,778 @@
-// import {
-
-
-
-
-
-
-
-
-
-
-
-// } from "antd";
-// import React, { useEffect, useState } from "react";
-// import { useData } from "../../../context/data-context";
-// import dayjs from "dayjs";
-// import { format, subtract } from "../../utils/timeProvider";
-// import axios from "axios";
-// import {
-
-
-
-
-// } from "@ant-design/icons";
-// import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
-// import { useNavigate } from "react-router-dom";
-// import ReactDOMServer from "react-dom/server";
-
-
-// const formatDate = (dateString) => {
-//   if (!dateString) return "N/A";
-//   try {
-//     return dayjs(dateString).format("DD MMM YYYY");
-//   } catch (error) {
-//     console.error("Date formatting error:", error);
-//     return "N/A";
-//   }
-// };
-
-// function PatientProfile() {
-//   const dataValue = useData();
-//   const navigate = useNavigate();
-//   const storedData = dataValue?.dataState;
-//   const { selectedDoctor, selectedBranch } = storedData;
-//   const layoutMargin = dataValue?.dataState?.layoutTopMargin;
-//   const layoutLogo = dataValue?.dataState?.layoutLogo;
-//   const pageSize = dataValue?.dataState?.pageSize;
-//   console.log({ pageSize });
-//   const [selectedTab, setSelectedTab] = useState("0");
-//   const [recentQueue, setRecentQueue] = useState([]);
-//   const [todayQueue, setTodayQueue] = useState([]);
-//   const [allQueue, setAllQueue] = useState([]);
-//   const [recentLoading, setRecentLoading] = useState(false);
-//   const [allLoading, setAllLoading] = useState(false);
-//   const [todayLoading, setTodayLoading] = useState(true);
-//   const [patient, setPatient] = useState();
-//   const [history, setHistory] = useState([]);
-//   const [historyModal, setHistoryModal] = useState(false);
-//   const [noData, setNoData] = useState(true);
-//   const [historyLoading, setHistoryLoading] = useState(false);
-
-//   useEffect(() => {
-//     fetchTodayQueue({
-//       date_gte: format("YYYY-MM-DD"),
-//       date_lte: format("YYYY-MM-DD"),
-//       doctor: selectedDoctor,
-//     });
-    
-//   }, []);
-
-
-//   const fetchTodayQueue = (params = {}) => {
-//     setTodayLoading(true);
-
-//       .get(`/apiV1/appointment-received/`, { params: { ...params } })
-
-//         setTodayQueue(
-//           res.data?.accepted?.filter(
-//             ({ is_prescription_generated }) => !is_prescription_generated
-
-
-//       })
-
-
-//   };
-
-//   const fetchRecentQueue = (params = {}) => {
-//     setRecentLoading(true);
-
-//       .get(`/apiV1/appointment-received/`, { params: { ...params } })
-
-//         setRecentQueue(
-//           res.data?.accepted?.filter(
-//             ({ is_prescription_generated }) => is_prescription_generated
-
-
-//       })
-
-
-//   };
-
-//   const fetchAllQueue = (params = {}) => {
-//     setAllLoading(true);
-
-//       .get(`/apiV1/appointment-received/`, { params: { ...params } })
-
-//         setRecentQueue(res.data?.accepted);
-//       })
-
-
-//   };
-
-//   const fetchPrescriptionHistory = (params = {}) => {
-//     setHistoryLoading(true);
-
-//       .get(`apiV1/prescription/`, { params: { ...params } })
-
-//         setHistory(res?.data);
-//         if (res?.data?.length === 0) {
-//           setNoData(true);
-//         } else {
-//           setNoData(false);
-//         }
-//       })
-
-//         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-//       })
-
-//         setHistoryLoading(false);
-//       });
-//   };
-
-//   const columns = [
-//     {
-//       title: "Patient Name",
-//       key: "patient__first_name",
-//       render: (data) => (
-//         <div className="">
-//           <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
-//           <span className="pl-2">
-//             {[
-
-
-
-//             ]?.join(" ")}
-//           </span>
-//         </div>
-
-//     },
-//     {
-//       title: "Date",
-//       key: "appointment_date",
-//       dataIndex: "appointment_date",
-//       render: (date) => formatDate(date), // This should fix the "Invalid Date" in the table
-//     },
-//     {
-//       title: "Patient Age",
-//       key: "patient__age",
-//       dataIndex: "patient__age",
-//     },
-//     {
-//       title: "Doctor Name",
-//       key: "doctor__first_name",
-//       render: (data) => [
-
-
-
-
-//       ]
-
-
-//     },
-//     {
-//       title: "Services Opted",
-//       key: "services_opted",
-//       dataIndex: "services_opted",
-//       render: (services) => {
-//         if (!services) return "N/A";
-//         try {
-//           const parsed = JSON.parse(services);
-//           return Array.isArray(parsed) 
-
-
-//         } catch {
-//           return "N/A";
-//         }
-//       },
-//     },
-//     {
-//       title: "Action",
-//       key: "action",
-//       render: (data) => (
-//         <Space>
-
-//             onClick={() => {
-//               setPatient({
-//                 appointment_id: data?.id,
-//                 id: data?.patient,
-//                 first_name: data?.patient__first_name,
-//                 middle_name: data?.patient__middle_name,
-//                 last_name: data?.patient__last_name,
-//                 gender: data?.patient__gender,
-//                 age: data?.patient__age,
-//                 blood_group: data?.patient__blood_group,
-//                 weight: data?.patient__weight,
-//                 glucose_level: data?.patient__glucose_level,
-//                 height: data?.patient__height,
-//                 height_unit: data?.patient__height_unit,
-//                 high_bp: data?.patient__high_bp,
-//                 low_bp: data?.patient__low_bp,
-//                 menstrual: data?.patient__menstrual,
-//                 pulse: data?.patient__pulse,
-//                 respiratory_rate: data?.patient__respiratory_rate,
-//                 temperature: data?.patient__temperature,
-//               });
-//               setHistoryModal(true);
-//               fetchPrescriptionHistory({
-//                 patient: data?.patient,
-//                 doctor: dataValue?.dataState?.selectedDoctor,
-//               });
-//             }}
-//             icon={<HistoryOutlined />}
-//             role="button"
-
-
-//           </Tag>
-//         </Space>
-
-//     },
-//   ];
-
-//   const getHistoryItems = () => {
-//     const arr = [];
-//     for (let i = 0; i < history?.length; i++) {
-//       let obj = {
-//         key: i + 1,
-//         label: dayjs(history[i]?.created_at).format("D MMMM, YYYY"),
-//         style: {
-//           marginBottom: 24,
-//           borderRadius: 10,
-//           border: "none",
-//         },
-//       };
-
-//       let children = null;
-//       let { prescription } = history[i];
-//       if (
-//         history[i]?.prescription &&
-//         typeof history[i]?.prescription === "object"
-
-//         children = (
-//           <div className="position-relative">
-
-//               className="text-right position-absolute"
-//               style={{
-//                 top: 10,
-//                 right: 45,
-//               }}
-
-
-//                 type="primary"
-//                 shape="circle"
-//                 icon={<PrinterFilled />}
-//                 onClick={() => {
-//                   const printContents =
-//                     document.getElementById("prescription").innerHTML;
-//                   const newWindow = window.open("", "_blank");
-//                   newWindow.document.write(`
-//                 <html>
-//                   <head>
-//                     <title>Print Window</title>
-//                     <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
-//                     <style>
-
-
-//                         size: ${pageSize};
-//                       }                      
-
-
-
-//                         }
-
-
-//                               width: 100%;
-
-                      
-
-//                             }
-
-
-//                           width: 100%;
-//                           padding: 5%;
-//                         }
-                      
-
-//                           padding: 10px;
-
-
-//                         }
-                      
-
-//                           display: block;
-//                           height: 100px;
-//                           src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-//                         }
-                      
-
-//                             padding: 0;
-//                             margin: 0;
-//                         }
-
-
-//                           margin-top: ${layoutMargin}px;
-//                         }
-                      
-
-//                             width: 100%;
-//                             border: 1;
-//                         }
-                      
-
-//                           border: 1px solid black;
-//                         }
-                      
-
-//                           border: none;
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                         }
-                      
-
-
-//                           margin: 0px;
-
-//                         }
-                      
-
-//                           padding: 0.3rem !important;
-
-//                         }
-                      
-
-//                           background: #f4f4f4;
-//                         }
-                      
-
-
-//                           background: white;
-//                         }
-                      
-//                         }
-                      
-
-
-
-//                         height: 1.5px;
-//                       }
-
-
-
-//                         height: 3px;
-//                       }
-                      
-
-
-
-
-//                         height: 2px;
-//                       }
-//                       }
-//                     </style>
-//                   </head>
-//                   <body>
-
-
-
-//                         layoutMargin={layoutMargin}
-//                         patient={patient}
-//                         doctor={dataValue?.dataState?.selectedDoctorDetails}
-//                         vitalSigns={prescription?.vital_sign ?? patient}
-//                         diagnosis={prescription?.diagnosis}
-//                         summary={prescription?.summary}
-//                         prescription={prescription?.prescription ?? []}
-//                         clinicDetails={
-
-//                         }
-//                         selectedFormat={
-
-//                         }
-//                         instruction={prescription?.instruction}
-//                         tests={prescription?.lab_test?.map((e) => e.name)}
-//                         revisit={prescription?.next_follow_up || "No Follow Up"}
-//                         advice={prescription?.advice}
-//                         layout={dataValue?.dataState?.prescriptionLayout}
-//                         findings={prescription?.findings}
-//                         observations={prescription?.observations}
-//                         symptoms={prescription?.symptoms}
-//                         date={dayjs(history[i]?.created_at).format(
-
-//                         )}
-//                         appointment_number={
-//                           history[i]?.appointment__appointment_number
-//                         }
-//                         image={
-
-
-//                         }
-//                         pageSize={pageSize}
-
-//                     )}
-//                   </body>
-//                 </html>
-
-//                   newWindow.document.close();
-//                   newWindow.print();
-//                   newWindow.close();
-//                 }}
-
-//             </div>
-
-//               appointment_number={history[i]?.appointment__appointment_number}
-//               layoutMargin={layoutMargin}
-//               patient={patient}
-//               doctor={dataValue?.dataState?.selectedDoctorDetails}
-//               vitalSigns={prescription?.vital_sign}
-//               diagnosis={prescription?.diagnosis}
-//               summary={prescription?.summary}
-//               prescription={prescription?.prescription ?? []}
-//               clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-//               selectedFormat={dataValue?.dataState?.prescriptionFormat}
-//               instruction={prescription?.instruction}
-//               tests={prescription?.lab_test?.map((e) => e.name)}
-//               revisit={prescription?.next_follow_up || "No Follow Up"}
-//               advice={prescription?.advice}
-//               findings={prescription?.findings}
-//               observations={prescription?.observations}
-//               symptoms={prescription?.symptoms}
-//               date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
-//               image={
-
-
-//               }
-//               layout={dataValue?.dataState?.prescriptionLayout}
-
-//           </div>
-
-//       } else {
-//         children = <span>No Data Found</span>;
-//       }
-//       obj.children = children;
-//       arr.push(obj);
-//     }
-//     return arr;
-//   };
-
-//   return (
-//     <React.Fragment>
-//       <h6>Patient Procedure</h6>
-
-//         onChange={(key) => {
-//           setSelectedTab(key);
-//           if (key == 0) {
-//             fetchTodayQueue({
-//               date_gte: format("YYYY-MM-DD"),
-//               date_lte: format("YYYY-MM-DD"),
-//               doctor: selectedDoctor,
-//             });
-//           } else if (key == 1) {
-//             fetchRecentQueue({
-//               date_gte: subtract(7, "days").format("YYYY-MM-DD"),
-//               date_lte: format("YYYY-MM-DD"),
-//               doctor: selectedDoctor,
-//             });
-//           } else {
-//             fetchAllQueue({
-//               doctor: selectedDoctor,
-//             });
-//           }
-//         }}
-//         activeKey={selectedTab}
-//         defaultActiveKey="0"
-//         size={"large"}
-
-//         <Tabs.TabPane tab="Today " key={"0"}>
-
-//             scroll={{ x: "max-content" }}
-//             columns={columns}
-//             loading={todayLoading}
-//             dataSource={todayQueue}
-
-//         </Tabs.TabPane>
-//         <Tabs.TabPane tab="Recently Completed" key={"1"}>
-
-//             scroll={{ x: "max-content" }}
-//             columns={columns}
-//             loading={recentLoading}
-//             dataSource={recentQueue}
-
-//         </Tabs.TabPane>
-//         {/* <Tabs.TabPane tab="All" key={"2"}></Tabs.TabPane> */}
-//       </Tabs>
-
-//         open={historyModal}
-//         onCancel={() => {
-//           setHistoryModal(false);
-//         }}
-//         title={
-//           <Space>
-//             <h5>Prescription History</h5>
-
-//               onClick={() => {
-//                 navigate(`/prescription`, {
-//                   state: {
-//                     patient: patient,
-//                   },
-//                 });
-//               }}
-//               type="primary"
-//               icon={<PlusOutlined />}
-//               size={"small"}
-
-
-//             </Button>
-//           </Space>
-//         }
-//         width={window.innerWidth}
-//         className="th-full-screen-modal"
-//         footer={null}
-
-//         {!historyLoading ? (
-
-//             <Empty />
-
-
-//               bordered={false}
-//               defaultActiveKey={[]}
-//               expandIcon={({ isActive }) => (
-//                 <CaretRightOutlined rotate={isActive ? 90 : 0} />
-//               )}
-//               items={getHistoryItems(history)}
-
-
-
-
-//             className="d-flex justify-content-center align-items-center w-100"
-//             style={{
-//               height: "200px",
-//             }}
-
-//             <Spin />
-//           </div>
-//         )}
-//       </Modal>
-//     </React.Fragment>
-
-// }
-
-// export default PatientProfile;
-
-
-
 import {
-  Avatar,
-  Button,
-  Collapse,
-  Empty,
-  Modal,
-  Space,
-  Spin,
-  Table,
-  Tabs,
-  Tag,
-  message,
-} from "antd";
-import React, { useEffect, useState } from "react";
-import { useData } from "../../../context/data-context";
-import dayjs from "dayjs";
-import { format, subtract } from "../../utils/timeProvider";
-import axios from "axios";
-import {
-  HistoryOutlined,
-  PlusOutlined,
-  PrinterFilled,
+  CalendarOutlined,
+  LeftOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  ReloadOutlined,
+  RightOutlined,
+  SearchOutlined,
+  YoutubeFilled,
 } from "@ant-design/icons";
-import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
-import { useNavigate } from "react-router-dom";
-import ReactDOMServer from "react-dom/server";
-import AccordionTriangleArrow from "../../assest/images/dashboard/accordion_triangle_arrow.svg";
+import { Badge, Button, DatePicker, Segmented, Space, message, Input } from "antd";
+import dayjs from "dayjs";
+import { now, diff } from "../../utils/timeProvider";
+import React, { useEffect, useState, useMemo } from "react";
+import ClickBell from "../../assest/images/click_bell.svg";
+import EqueueVector from "../../assest/images/queue_vector.png";
+import ArrowVector from "../../assest/images/arrow.png";
+import { useData } from "../../../context/data-context";
+import axios from "axios";
+import PatientSkeleton from "./PatientSkeleton";
+import PatientList from "./PatientList";
+import PatientDetails from "./PatientDetails";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/auth-context";
+import DoctorOnly from "../DoctorOnly";
+
 function PatientProfile() {
+  
+
+
+
+  const authData = useAuth();
+  const currUserData = authData?.currUser;
+
   const dataValue = useData();
-  // const authDate = useAuth();
-  const navigate = useNavigate();
   const storedData = dataValue?.dataState;
-  const { selectedDoctor, selectedBranch } = storedData;
-  const layoutMargin = dataValue?.dataState?.layoutTopMargin;
-  const layoutLogo = dataValue?.dataState?.layoutLogo;
-  const pageSize = dataValue?.dataState?.pageSize;
-  console.log({ pageSize });
-  const [selectedTab, setSelectedTab] = useState("0");
-  const [recentQueue, setRecentQueue] = useState([]);
-  const [todayQueue, setTodayQueue] = useState([]);
-  const [allQueue, setAllQueue] = useState([]);
-  const [recentLoading, setRecentLoading] = useState(false);
-  const [allLoading, setAllLoading] = useState(false);
-  const [todayLoading, setTodayLoading] = useState(true);
-  const [patient, setPatient] = useState();
-  const [history, setHistory] = useState([]);
-  const [historyModal, setHistoryModal] = useState(false);
-  const [noData, setNoData] = useState(true);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  useEffect(() => {
-    fetchTodayQueue({
-      date_gte: format("YYYY-MM-DD"),
-      date_lte: format("YYYY-MM-DD"),
-      doctor: selectedDoctor,
+  const location = useLocation();
+  const {
+    todaysEqueueCreated,
+    selectedDoctor,
+    selectedDoctorDetails,
+    appointmentCounter,
+  } = storedData;
+  const [selectedDate, setSelectedDate] = useState(now());
+  const [selectedTab, setSelectedTab] = useState(() => {
+    const searchParams = new URLSearchParams(location.search);
+    return searchParams.get("selectedTab") ?? location?.state?.selectedTab ?? "Queue";
+  });
+  const [queueData, setQueueData] = useState([]);
+  const [inQueue, setInQueue] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [delay, setDelay] = useState([]);
+  const [queueLoading, setQueueLoading] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
+  const [selectedPatient, setSelectedPatient] = useState();
+  const [prescriptionHistory, setPrescriptionHistory] = useState([]);
+  const [fileHistory, setFileHistory] = useState([]);
+  const [vitalTrends, setVitalTrends] = useState([]);
+  const [extraFileList, setExtraFileList] = useState([]);
+  const [extraFileId, setExtraFileId] = useState();
+  const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
+
+  const updateURLParams = (params) => {
+    const searchParams = new URLSearchParams(location.search);
+    let hasChanges = false;
+    
+    Object.keys(params).forEach((key) => {
+      if (params[key] !== undefined && params[key] !== null) {
+        if (searchParams.get(key) !== String(params[key])) {
+          searchParams.set(key, params[key]);
+          hasChanges = true;
+        }
+      } else {
+        if (searchParams.has(key)) {
+          searchParams.delete(key);
+          hasChanges = true;
+        }
+      }
     });
-  }, []);
 
-  const fetchTodayQueue = (params = {}) => {
-    setTodayLoading(true);
+    if (hasChanges) {
+      navigate(`${location.pathname}?${searchParams.toString()}`, {
+        replace: true,
+      });
+    }
+  };
+
+  const getFilteredPatientList = useMemo(() => {
+    const currentList = selectedTab === "Queue" 
+      ? inQueue 
+      : selectedTab === "Recent" 
+        ? recent 
+        : delay;
+
+    if (!searchQuery.trim()) {
+      return currentList;
+    }
+
+    const query = searchQuery.toLowerCase().trim();
+    
+    return currentList.filter((patient) => {
+      const fullName = [
+        patient?.patient__first_name || "",
+        patient?.patient__middle_name || "",
+        patient?.patient__last_name || ""
+      ].join(" ").toLowerCase();
+      const firstName = (patient?.patient__first_name || "").toLowerCase();
+      const middleName = (patient?.patient__middle_name || "").toLowerCase();
+      const lastName = (patient?.patient__last_name || "").toLowerCase();
+      
+      const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
+
+      const contactNumber = (patient?.patient__contact || "").toString().toLowerCase();
+
+      return (
+        fullName.includes(query) ||
+        firstName.includes(query) ||
+        middleName.includes(query) ||
+        lastName.includes(query) ||
+        appointmentNumber.includes(query) ||
+        contactNumber.includes(query)
+      );
+    });
+  }, [inQueue, recent, delay, selectedTab, searchQuery]);
+
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    if (value.trim()) {
+      setSelectedPatient(null);
+      const searchParams = new URLSearchParams(location.search);
+      searchParams.delete("patientId");
+      navigate(`${location.pathname}?${searchParams.toString()}`, {
+        replace: true,
+      });
+    }
+  };
+
+  const handleSearch = (value) => {
+    setSearchQuery(value);
+    const filteredResults = getFilteredPatientList;
+    if (filteredResults.length > 0 && !selectedPatient) {
+      const firstResult = filteredResults[0];
+      if (!firstResult?.is_cancelled) {
+        setCollapsed(false);
+        handleSelectPatient(firstResult);
+      }
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+  };
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const urlTab = searchParams.get("selectedTab");
+    if (urlTab) {
+      setSelectedTab(urlTab);
+      fetchQueue({
+        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        doctor: selectedDoctor,
+      });
+    }
+  }, [location.search]);
+
+  useEffect(() => {
+    const { selectedTab, patientId } = location?.state ?? {};
+    if (!!selectedTab && !!patientId) {
+      updateURLParams({ selectedTab, patientId });
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    if (selectedDate)
+      fetchQueue({
+        date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+        doctor: selectedDoctor,
+      });
+  }, [selectedDate, appointmentCounter]);
+
+  const fetchQueue = (params = {}) => {
+    setQueueLoading(true);
     axios
-      .get(`/apiV1/appointment-received/`, { params: { ...params } })
+      .get(`/apiV1/appointment-received/`, {
+        params: { ...params },
+      })
       .then((res) => {
-        setTodayQueue(
-          res.data?.accepted?.filter(
-            ({ is_prescription_generated }) => !is_prescription_generated
-          )
+        setQueueData(res.data);
+        
+        let in_queue = [
+          ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
+          ...(res.data?.equeue || []),
+        ];
+        setInQueue([...in_queue]);
+        const searchParams = new URLSearchParams(location.search);
+        const urlPatientId = searchParams.get("patientId");
+        if (selectedTab === "Queue") {
+          let selectedDetail;
+
+          if (urlPatientId) {
+            selectedDetail = in_queue.find(
+              (patient) => String(patient.patient) === urlPatientId
+            );
+          }
+          if (
+            !selectedDetail &&
+            in_queue?.length > 0 &&
+            !in_queue[0]?.is_cancelled
+          ) {
+            selectedDetail = in_queue[0];
+          }
+          if (selectedDetail) {
+            setCollapsed(false);
+            handleSelectPatient(selectedDetail);
+          }
+        }
+        const recentList = (res.data?.accepted || [])?.filter(
+          (e) => e.is_prescription_generated
         );
+        if (selectedTab == "Recent") {
+          let selectedDetail;
+
+          if (urlPatientId) {
+            selectedDetail = recentList?.find(
+              (patient) => String(patient.patient) === urlPatientId
+            );
+          }
+          if (
+            !selectedDetail &&
+            recentList?.length > 0 &&
+            !recentList[0]?.is_cancelled
+          ) {
+            selectedDetail = recentList[0];
+          }
+          if (selectedDetail) {
+            setCollapsed(false);
+            handleSelectPatient(selectedDetail);
+          }
+        }
+        setRecent(recentList);
+        setDelay([...(res.data?.delayed || [])]);
       })
-      .catch((error) => console.log(error))
-      .finally(() => setTodayLoading(false));
+      .catch((error) => {
+        console.log(error, error?.response?.data?.message);
+      })
+      .finally(() => setQueueLoading(false));
   };
 
-  const fetchRecentQueue = (params = {}) => {
-    setRecentLoading(true);
-    axios
-      .get(`/apiV1/appointment-received/`, { params: { ...params } })
-      .then((res) => {
-        setRecentQueue(
-          res.data?.accepted?.filter(
-            ({ is_prescription_generated }) => is_prescription_generated
-          )
-        );
-      })
-      .catch((error) => console.log(error))
-      .finally(() => setRecentLoading(false));
-  };
-
-  const fetchAllQueue = (params = {}) => {
-    setAllLoading(true);
-    axios
-      .get(`/apiV1/appointment-received/`, { params: { ...params } })
-      .then((res) => {
-        setRecentQueue(res.data?.accepted);
-      })
-      .catch((error) => console.log(error))
-      .finally(() => setAllLoading(false));
-  };
-
-  const fetchPrescriptionHistory = (params = {}) => {
-    setHistoryLoading(true);
+  function fetchPrescriptionHistory(params = {}) {
     axios
       .get(`apiV1/prescription/`, { params: { ...params } })
       .then((res) => {
-        setHistory(res?.data);
-        if (res?.data?.length === 0) {
-          setNoData(true);
-        } else {
-          setNoData(false);
-        }
+        // Backend returns a plain array. Defensively handle paginated {results:[...]}
+        // in case the API shape ever changes back — PatientDetails and PrescriptionHistory
+        // both call .forEach() and [0] directly on this state.
+        const items = Array.isArray(res?.data)
+          ? res.data
+          : (res?.data?.results ?? []);
+        setPrescriptionHistory(items);
       })
       .catch((err) => {
         message.error(err?.response?.data?.message ?? "Something Went Wrong!");
-      })
-      .finally(() => {
-        setHistoryLoading(false);
+        console.log(err);
       });
-  };
+  }
+  function fetchPatientTrends(params = {}) {
+    axios
+      .get(`apiV1/patient-trends/`, { params: { ...params } })
+      .then((res) => {
+        let data = res.data;
+        let files = [];
+        for (let i = 0; i < data.length; i++) {
+          if (data[i]?.files?.length > 0) {
+            let fileList = data[i]?.files;
+            for (let j = 0; j < fileList.length; j++) {
+              files.push({
+                file: fileList[j],
+                date: data[i]?.date,
+              });
+            }
+          }
+        }
+        const groupedData = {};
+        data?.forEach((entry) => {
+          const date = entry.date;
 
-  const handleRestoreSection = (section, prescription) => {
-    const payload = { section };
-    switch (section) {
-      case 'symptoms': {
-        payload.symptoms_data = prescription?.symptoms_data || [];
-        payload.symptoms_json = prescription?.symptoms_json || [];
-        break;
-      }
-      case 'observations': {
-        const flat = Array.isArray(prescription?.observation) ? prescription.observation : [];
-        const nested = Array.isArray(prescription?.observation_str) ? prescription.observation_str.flat() : [];
-        payload.observations = (flat?.length ? flat : nested) || [];
-        break;
-      }
-      case 'diagnosis': {
-        payload.diagnosis_data = prescription?.diagnosis_data || [];
-        break;
-      }
-      case 'medicines': {
-        payload.medicine_data = prescription?.medicine_data || [];
-        payload.medicine_json = prescription?.medicine_json || [];
-        break;
-      }
-      case 'investigations': {
-        payload.investigation = prescription?.investigation || [];
-        break;
-      }
-      case 'advice': {
-        payload.advice = prescription?.advice || '';
-        break;
-      }
-      case 'instruction': {
-        payload.instruction = prescription?.instruction || '';
-        break;
-      }
-      case 'followup': {
-        payload.next_follow_up = prescription?.next_follow_up || null;
-        payload.followup_note = prescription?.followup_note || null;
-        break;
-      }
-      default: break;
+          if (!groupedData[date] && entry?.vitals) {
+            groupedData[date] = {};
+            groupedData[date] = { ...entry?.vitals };
+          }
+        });
+        setFileHistory(files);
+        setVitalTrends(groupedData);
+      })
+      .catch((err) => {
+        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+        console.log(err);
+      });
+  }
+  function fetchExtraFiles(params = {}) {
+    axios
+      .get(`apiV1/electronics-health-record/`, { params: { ...params } })
+      .then((res) => {
+        const record = res?.data[0];
+        if (record) {
+          setExtraFileId(record.id);
+          const files = record.files || [];
+          let needsUpdate = false;
+          const updatedFiles = files.map(f => {
+            const fileId = f.id || f.file_id;
+            if (!fileId) {
+              needsUpdate = true;
+              return {
+                ...f,
+                id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+              };
+            }
+            return f;
+          });
+          
+          if (needsUpdate) {
+            axios.put(`apiV1/electronics-health-record/${record.id}/`, { files: updatedFiles })
+              .then(() => {
+                setExtraFileList(updatedFiles);
+              })
+              .catch(err => console.error("Failed to update EHR files with unique IDs:", err));
+          } else {
+            setExtraFileList(updatedFiles);
+          }
+        } else {
+          setExtraFileList([]);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+  }
+
+  function handleCanvas(details) {
+    navigate("/canvas", {
+      state: {
+        ...details,
+        appointment_id: selectedPatient?.id,
+        patient_id: selectedPatient?.patient,
+        appointment_number: selectedPatient?.appointment_number,
+        filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
+        patientName: [
+          selectedPatient?.patient__first_name,
+          selectedPatient?.patient__last_name,
+        ]?.join(" "),
+        patientList: inQueue,
+      },
+    });
+  }
+
+  function handleNewCase(templateDetails) {
+    let data = selectedPatient;
+    let obj = {
+      appointment_id: data?.id,
+      appointment_number: data?.appointment_number,
+      id: data?.patient,
+      contact: data?.patient__contact,
+      first_name: data?.patient__first_name,
+      last_name: data?.patient__last_name,
+      middle_name: data?.patient__middle_name,
+      gender: data?.patient__gender,
+      age: data?.patient__age,
+      dob: data?.patient__dob,
+      blood_group: data?.patient__blood_group,
+      weight: data?.patient__weight,
+      high_bp: data?.patient__high_bp,
+      low_bp: data?.patient__low_bp,
+      temperature: data?.patient__temperature,
+      pulse: data?.patient__pulse,
+      respiratory_rate: data?.patient__respiratory_rate,
+      height: data?.patient__height,
+      height_unit: data?.patient__height_unit,
+      menstrual: data?.patient__menstrual,
+      glucose_level: data?.patient__glucose_level,
+      allergy: data?.patient__allergy,
+      medical_history: data?.patient__medical_history,
+      referred_by: data?.patient__referred_by,
+      prefix: data?.patient__prefix,
+      avatar: data?.patient__avatar,
+    };
+
+    if (templateDetails) {
+      obj.template = templateDetails;
     }
-    navigate(`/prescription`, { state: { restoreSection: payload, patient } });
+
+    sessionStorage.setItem("patientData", JSON.stringify(obj));
+    sessionStorage.setItem(
+      "appointmentDetails",
+      JSON.stringify(selectedPatient)
+    );
+    sessionStorage.setItem(
+      "filterDate",
+      dayjs(selectedDate).format("YYYY-MM-DD")
+    );
+
+    navigate(`/prescription`, {
+      state: {
+        patient: obj,
+        filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
+        appointmentDetails: selectedPatient,
+      },
+    });
+  }
+
+  function handleSelectTemplate(template) {
+    handleNewCase(template);
+  }
+
+  const handleSelectPatient = (details) => {
+    updateURLParams({ patientId: details.patient });
+    setSelectedPatient(details);
+    fetchPrescriptionHistory({
+      patient: details?.patient,
+      doctor: selectedDoctor,
+    });
+    fetchPatientTrends({
+      patient_id: details?.patient,
+    });
+    fetchExtraFiles({
+      patient: details?.patient,
+    });
   };
 
-  const columns = [
-    {
-      title: "Patient Name",
-      key: "patient__first_name",
-      render: (data) => (
-        <div className="">
-          <Avatar>{data?.patient__first_name?.substring(0, 1)}</Avatar>
-          <span className="pl-2">
-            {[
-              data?.patient__first_name ?? "",
-              data?.patient__middle_name ?? "",
-              data?.patient__last_name ?? "",
-            ]?.join(" ")}
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: "Date",
-      key: "appointment_date",
-      dataIndex: "appointment_date",
-    },
-    {
-      title: "Patient Age",
-      key: "patient__age",
-      dataIndex: "patient__age",
-    },
-    {
-      title: "Doctor Name",
-      key: "doctor__first_name",
-      dataIndex: "doctor__first_name",
-    },
-    {
-      title: "Services Opted",
-      key: "services_opted",
-      dataIndex: "services_opted",
-    },
-    {
-      title: "Action",
-      key: "action",
-      // fixed: "right",
-      render: (data) => (
-        <Space>
-          <Tag
-            onClick={() => {
-              setPatient({
-                appointment_id: data?.id,
-                id: data?.patient,
-                first_name: data?.patient__first_name,
-                middle_name: data?.patient__middle_name,
-                last_name: data?.patient__last_name,
-                gender: data?.patient__gender,
-                age: data?.patient__age,
-                blood_group: data?.patient__blood_group,
-                weight: data?.patient__weight,
-                glucose_level: data?.patient__glucose_level,
-                height: data?.patient__height,
-                height_unit: data?.patient__height_unit,
-                high_bp: data?.patient__high_bp,
-                low_bp: data?.patient__low_bp,
-                menstrual: data?.patient__menstrual,
-                pulse: data?.patient__pulse,
-                respiratory_rate: data?.patient__respiratory_rate,
-                temperature: data?.patient__temperature,
-              });
-              setHistoryModal(true);
-              fetchPrescriptionHistory({
-                patient: data?.patient,
-                doctor: dataValue?.dataState?.selectedDoctor,
-              });
+  if (currUserData?.roles?.id == 8) {
+    return <DoctorOnly />;
+  }
+  return (
+    <div
+      className="d-flex w-100 overflow-hidden "
+      style={{ overflowY: "hidden", height: "calc(100vh - 64px)" }}
+    >
+      {!selectedPatient && (
+        <div className="" style={{ width: collapsed ? "90px" : "450px", flexShrink: 0, height: "100%", overflowY: "auto" }}>
+          <div
+            className="th-br-8"
+            style={{
+              background: "#F5F5F5",
+              border: "1px solid #e5e2e2",
             }}
-            icon={<HistoryOutlined />}
-            role="button"
           >
-            History
-          </Tag>
-        </Space>
-      ),
-    },
-  ];
 
-  const getHistoryItems = () => {
-    const arr = [];
-    for (let i = 0; i < history?.length; i++) {
-      let obj = {
-        key: i + 1,
-        label: dayjs(history[i]?.created_at).format("D MMMM, YYYY"),
-        style: {
-          marginBottom: 24,
-          borderRadius: 10,
-          border: "none",
-        },
-      };
-
-      let children = null;
-      let { prescription } = history[i];
-      if (
-        history[i]?.prescription &&
-        typeof history[i]?.prescription === "object"
-      ) {
-        children = (
-          <div className="position-relative">
             <div
-              className="text-right position-absolute"
-              style={{
-                top: 10,
-                right: 45,
+              className="px-3 py-2 th-bg-primary text-center th-pointer"
+              style={{ borderRadius: "8px 8px 0px 0px" }}
+              onClick={() => {
+                setCollapsed((prev) => !prev);
               }}
             >
               <Button
-                type="primary"
-                shape="circle"
-                icon={<PrinterFilled />}
-                onClick={() => {
-                  const printContents =
-                    document.getElementById("prescription").innerHTML;
-                  const newWindow = window.open("", "_blank");
-                  newWindow.document.write(`
-                <html>
-                  <head>
-                    <title>Print Window</title>
-                    <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
-                    <style>
-                      
-                      @page {
-                        size: ${pageSize};
-                      }                      
-                      @media print {
-                        body {
-                          background-color: white;
-                        }
-                        .container{
-                          /* border: 1px solid black; */
-                              width: 100%;
-                              /* height: 100vh; */
-                      
-                      font-family: 'Inter', sans-serif;
-                            }
-                            .image-table {
-                          border-collapse: collapse;
-                          width: 100%;
-                          padding: 5%;
-                        }
-                      
-                        .image-table tr td {
-                          padding: 10px;
-                          text-align: -webkit-right;
-                          vertical-align: bottom;
-                        }
-                      
-                        .image-table tr td img {
-                          display: block;
-                          height: 100px;
-                          src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-                        }
-                      
-                        .image-table tr td h1{
-                            padding: 0;
-                            margin: 0;
-                        }
-
-                        .th-layout-margin{
-                          margin-top: ${layoutMargin}px;
-                        }
-                      
-                        .bill-to-table{
-                            width: 100%;
-                            border: 1;
-                        }
-                      
-                        .all-border{
-                          border: 1px solid black;
-                        }
-                      
-                        .no-border{
-                          border: none;
-                        }
-                      
-                        .left-border{
-                          border-left: 1px solid black;
-                        }
-                      
-                        .right-border{
-                          border-right: 1px solid black;
-                        }
-                      
-                        .bottom-border{
-                          border-bottom: 1px solid black;
-                        }
-                      
-                        .top-border{
-                          border-top: 1px solid black;
-                        }
-                      
-                        .no-left-border{
-                          border-left: none;
-                        }
-                      
-                        .no-right-border{
-                          border-right: none;
-                        }
-                      
-                        .no-top-border{
-                          border-top: none;
-                        }
-                      
-                        .no-bottom-border{
-                          border-bottom: none;
-                        }
-                      
-                        p{
-                          margin-top: 0.5rem !important;
-                          margin: 0px;
-                          font-size: 14px !important;
-                        }
-                      
-                        .p-1{
-                          padding: 0.3rem !important;
-                          padding-right: 1.5rem !important;
-                        }
-                      
-                        .bg-color{
-                          background: #f4f4f4;
-                        }
-                      
-                        @media print {
-                          .bg-color{
-                          background: white;
-                        }
-                      
-                        }
-                      
-                        .th-red-line{
-                        
-                        background-color: #FE0000;
-                        height: 1.5px;
-                      }
-                      .th-blue-line{
-                        
-                        background-color: #01549A;
-                        height: 3px;
-                      }
-                      
-                      .th-black-line{
-                        margin-top: 15px;
-                        margin-bottom: 15px;
-                        background-color: #ABABAB;
-                        height: 2px;
-                      }
-                      }
-                    </style>
-                  </head>
-                  <body>
-                    <!-- Add the content you want to print here -->
-                    ${ReactDOMServer.renderToString(
-                      <PrescriptionPreview
-                        layoutMargin={layoutMargin}
-                        patient={patient}
-                        doctor={dataValue?.dataState?.selectedDoctorDetails}
-                        vitalSigns={prescription?.vital_sign ?? patient}
-                        diagnosis={prescription?.diagnosis}
-                        summary={prescription?.summary}
-                        prescription={prescription?.prescription ?? []}
-                        clinicDetails={
-                          dataValue?.dataState?.selectedBranchDetails
-                        }
-                        selectedFormat={
-                          dataValue?.dataState?.prescriptionFormat
-                        }
-                        instruction={prescription?.instruction}
-                        tests={prescription?.lab_test?.map((e) => e.name)}
-                        revisit={prescription?.next_follow_up || "No Follow Up"}
-                        advice={prescription?.advice}
-                        layout={dataValue?.dataState?.prescriptionLayout}
-                        findings={prescription?.findings}
-                        observations={prescription?.observations}
-                        symptoms={prescription?.symptoms}
-                        date={dayjs(history[i]?.created_at).format(
-                          "D MMMM, YYYY"
-                        )}
-                        appointment_number={
-                          history[i]?.appointment__appointment_number
-                        }
-                        image={
-                          layoutLogo ??
-                          `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-                        }
-                        pageSize={pageSize}
-                        onRestoreSection={(section) => handleRestoreSection(section, prescription)}
-                      />
-                    )}
-                  </body>
-                </html>
-              `);
-                  newWindow.document.close();
-                  newWindow.print();
-                  newWindow.close();
-                }}
+                type="text"
+                icon={
+                  collapsed ? (
+                    <MenuUnfoldOutlined className="text-white th-20" />
+                  ) : (
+                    <MenuFoldOutlined className="text-white th-20" />
+                  )
+                }
+                className="p-0"
               />
             </div>
-            <PrescriptionPreview
-              appointment_number={history[i]?.appointment__appointment_number}
-              layoutMargin={layoutMargin}
-              patient={patient}
-              doctor={dataValue?.dataState?.selectedDoctorDetails}
-              vitalSigns={prescription?.vital_sign}
-              diagnosis={prescription?.diagnosis}
-              summary={prescription?.summary}
-              prescription={prescription?.prescription ?? []}
-              clinicDetails={dataValue?.dataState?.selectedBranchDetails}
-              selectedFormat={dataValue?.dataState?.prescriptionFormat}
-              instruction={prescription?.instruction}
-              tests={prescription?.lab_test?.map((e) => e.name)}
-              revisit={prescription?.next_follow_up || "No Follow Up"}
-              advice={prescription?.advice}
-              findings={prescription?.findings}
-              observations={prescription?.observations}
-              symptoms={prescription?.symptoms}
-              date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
-              image={
-                layoutLogo ??
-                `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
-              }
-              layout={dataValue?.dataState?.prescriptionLayout}
-            />
-          </div>
-        );
-      } else {
-        children = <span>No Data Found</span>;
-      }
-      obj.children = children;
-      arr.push(obj);
-    }
-    return arr;
-  };
 
-  return (
-    <React.Fragment>
-      <h6>Patient Procedure</h6>
-      <Tabs
-        onChange={(key) => {
-          setSelectedTab(key);
-          if (key == 0) {
-            fetchTodayQueue({
-              date_gte: format("YYYY-MM-DD"),
-              date_lte: format("YYYY-MM-DD"),
-              doctor: selectedDoctor,
-            });
-          } else if (key == 1) {
-            fetchRecentQueue({
-              date_gte: subtract(7, "days").format("YYYY-MM-DD"),
-              date_lte: format("YYYY-MM-DD"),
-              doctor: selectedDoctor,
-            });
-          } else {
-            fetchAllQueue({
-              doctor: selectedDoctor,
-            });
-          }
-        }}
-        activeKey={selectedTab}
-        defaultActiveKey="0"
-        size={"large"}
-      >
-        <Tabs.TabPane tab="Today " key={"0"}>
-          <Table
-            scroll={{ x: "max-content" }}
-            columns={columns}
-            loading={todayLoading}
-            dataSource={todayQueue}
-          />
-        </Tabs.TabPane>
-        <Tabs.TabPane tab="Recently Completed" key={"1"}>
-          <Table
-            scroll={{ x: "max-content" }}
-            columns={columns}
-            loading={recentLoading}
-            dataSource={recentQueue}
-          />
-        </Tabs.TabPane>
-        {/* <Tabs.TabPane tab="All" key={"2"}></Tabs.TabPane> */}
-      </Tabs>
-      <Modal
-        open={historyModal}
-        onCancel={() => {
-          setHistoryModal(false);
-        }}
-        title={
-          <Space>
-            <h5>Prescription History</h5>
-            <Button
-              onClick={() => {
-                navigate(`/prescription`, {
-                  state: {
-                    patient: patient,
-                  },
-                });
-              }}
-              type="primary"
-              icon={<PlusOutlined />}
-              size={"small"}
-            >
-              New Case Study
-            </Button>
-          </Space>
-        }
-        width={window.innerWidth}
-        className="th-full-screen-modal"
-        footer={null}
-      >
-        {!historyLoading ? (
-          noData ? (
-            <Empty />
-          ) : (
-            <Collapse
-              bordered={false}
-              defaultActiveKey={[]}
-              expandIcon={({ isActive }) => (
-                <img
-                  src={AccordionTriangleArrow}
-                  alt="toggle"
-                  style={{
-                    width: 20,
-                    height: 20,
-                    transform: `rotate(${isActive ? 180 : 0}deg)`,
-                    transition: "transform 0.2s ease",
+            {collapsed ? (
+              <div className="text-center p-2 ">
+                <CalendarOutlined className=" th-20" />
+                <p className="m-0 th-10">{selectedDate.format("DD MMM YYYY")}</p>
+              </div>
+            ) : (
+              <Space className="w-100 justify-content-between p-2">
+                <Button
+                  shape="circle"
+                  type="primary"
+                  size="small"
+                  icon={<LeftOutlined />}
+                  disabled={!selectedDate}
+                  onClick={() => {
+                    setSelectedDate(dayjs(selectedDate).subtract(1, "days"));
+                    setSelectedPatient(null);
                   }}
                 />
-              )}
-              items={getHistoryItems(history)}
-            />
-          )
-        ) : (
+                <DatePicker
+                  value={selectedDate}
+                  onChange={(e) => {
+                    setSelectedDate(e);
+                    setSelectedPatient(null);
+                  }}
+                  style={{ minWidth: "170px" }}
+                  format={"DD MMMM YYYY"}
+                  size="large"
+                  className="text-center"
+                  variant="borderless"
+                  suffixIcon={null}
+                />
+                <Button
+                  shape="circle"
+                  type="primary"
+                  size="small"
+                  disabled={!selectedDate}
+                  icon={<RightOutlined />}
+                  onClick={() => {
+                    setSelectedDate(dayjs(selectedDate).add(1, "days"));
+                    setSelectedPatient(null);
+                  }}
+                />
+              </Space>
+            )}
+          </div>
           <div
-            className="d-flex justify-content-center align-items-center w-100"
+            className="mt-3 th-br-8 d-flex flex-column position-relative"
             style={{
-              height: "200px",
+              border: "1px solid #e5e2e2",
             }}
           >
-            <Spin />
+            {!collapsed && (
+              <Button
+                className="position-absolute"
+                shape="circle"
+                type="primary"
+                size="small"
+                icon={<ReloadOutlined spin={queueLoading} />}
+                onClick={() => {
+                  fetchQueue({
+                    date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                    date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                    doctor: selectedDoctor,
+                  });
+                }}
+                style={{ top: 15, right: 15, zIndex: 2 }}
+              />
+            )}
+            {collapsed ? (
+              <Segmented
+                options={[
+                  {
+                    label:
+                      selectedTab == "Queue" ? (
+                        <Badge
+                          size="small"
+                          offset={[-3, -2]}
+                          count={getFilteredPatientList?.length}
+                        >
+                          <span className="th-16">{selectedTab}</span>
+                        </Badge>
+                      ) : (
+                        selectedTab
+                      ),
+                    value: selectedTab,
+                  },
+                ]}
+                className="w-100 px-2 py-2  "
+                value={selectedTab}
+                size="large"
+              />
+            ) : (
+              <Segmented
+                options={[
+                  {
+                    label: (
+                      <Badge size="small" count={selectedTab === "Queue" ? getFilteredPatientList?.length : inQueue?.length}>
+                        <span className="th-16">Queue</span>
+                      </Badge>
+                    ),
+                    value: `Queue`,
+                  },
+                  "Recent",
+                  "Delay",
+                ]}
+                className="w-100 px-2 py-2  "
+                onChange={(value) => {
+                  setSelectedTab(value);
+                  setSelectedPatient(null);
+                  setSearchQuery(""); 
+                  const searchParams = new URLSearchParams(location.search);
+                  searchParams.delete("patientId");
+                  searchParams.set("selectedTab", value);
+                  navigate(`${location.pathname}?${searchParams.toString()}`, {
+                    replace: true,
+                  });
+                }}
+                value={selectedTab}
+                size="large"
+              />
+            )}
+            {!collapsed && (
+              <div className="px-2 pt-2">
+                <Input
+                  placeholder="Search by name, appointment, or contact"
+                  prefix={<SearchOutlined />}
+                  allowClear
+                  value={searchQuery}
+                  size="middle"
+                  onPressEnter={(e) => handleSearch(e.target.value)}
+                  onChange={(e) => {
+                    handleSearchChange(e);
+                    if (!e.target.value) handleClearSearch();
+                  }}
+                  style={{
+                    marginBottom: 8
+                  }}
+                />
+                {searchQuery.trim() && (
+                  <div className="px-1 pb-2">
+                    <small className="text-muted">
+                      {getFilteredPatientList.length} result{getFilteredPatientList.length !== 1 ? 's' : ''} found
+                    </small>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="px-2 pb-2 " style={{ height: "calc(100vh - 280px)" }}>
+              {queueLoading ? (
+                <>
+                  {Array.from({ length: 4 }, (_, index) => index + 1)?.map(
+                    (each, ind) => {
+                      return <PatientSkeleton key={ind} />;
+                    }
+                  )}
+                </>
+              ) : getFilteredPatientList.length === 0 && searchQuery.trim() ? (
+                <div className="mt-4 text-center">
+                  <div className="th-16 text-muted">
+                    No patients found matching "{searchQuery}"
+                  </div>
+                  <Button 
+                    type="link" 
+                    onClick={handleClearSearch}
+                    className="mt-2"
+                  >
+                    Clear search
+                  </Button>
+                </div>
+              ) : queueData?.accepted_count == 0 &&
+                queueData?.delayed_count == 0 &&
+                queueData?.equeue_count == 0 ? (
+                <div className="mt-4  text-center d-flex flex-column justify-content-between">
+                  {!collapsed &&
+                    <div className=" th-16">
+                      Call the patient into the cabin for consultation and treatment.
+                    </div>
+                  }
+                  <img
+                    src={ClickBell}
+                    height={100}
+                    alt="clickBell"
+                    className=""
+                  />
+                  <div className=" th-16">Ring the bell at reception.</div>
+                </div>
+              ) : (
+                <PatientList
+                  list={getFilteredPatientList}
+                  selectedTab={selectedTab}
+                  selectedPatient={selectedPatient}
+                  setSelectedPatient={handleSelectPatient}
+                  collapsed={collapsed}
+                  setCollapsed={setCollapsed}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      <div className={`h-100 ${selectedPatient ? "" : "ml-3"}`}
+        style={{
+          width: selectedPatient ? "100%" : (collapsed ? "calc(100% - 90px)" : "calc(100% - 450px)"),
+          flexGrow: 1,
+          overflowY: "auto"
+        }}
+      >
+        {selectedPatient ? (
+          <PatientDetails
+            details={selectedPatient}
+            fetchQueue={() => {
+              fetchQueue({
+                date_gte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                date_lte: dayjs(selectedDate).format("YYYY-MM-DD"),
+                doctor: selectedDoctor,
+              });
+            }}
+            prescriptionHistory={prescriptionHistory}
+            vitalTrends={vitalTrends}
+            fileHistory={fileHistory}
+            extraFileList={extraFileList}
+            extraFileId={extraFileId}
+            handleNewCase={handleNewCase}
+            handleCanvas={handleCanvas}
+            handleSelectTemplate={handleSelectTemplate}
+            fetchExtraFiles={() => {
+              fetchExtraFiles({
+                patient: selectedPatient?.patient,
+              });
+            }}
+          />
+        ) : (
+          <div className="d-flex flex-column justify-content-between align-items-center ">
+            <div className="w-100 d-flex justify-content-end pr-2 my-1 ">
+              <a
+                href="https://www.youtube.com/watch?v=MYh30HDc8uc"
+                target="__blank"
+                className=""
+              >
+                <YoutubeFilled className="mx-1" style={{ color: "#FE0000" }} />
+                Need Help?
+              </a>
+            </div>
+            <div className="text-center">
+              <h3 className="th-primary th-fw-600 ">
+                Welcome to Welldone, Dr.{" "}
+                {[
+                  selectedDoctorDetails?.first_name ?? "",
+                  selectedDoctorDetails?.middle_name ?? "",
+                  selectedDoctorDetails?.last_name ?? "",
+                ]?.join(" ")}
+              </h3>
+              <div className="mt-2 th-16">
+                <p>
+                  Start by adding patients to the queue or searching for your
+                  patients on the left sidebar
+                </p>
+              </div>
+            </div>
+            <img src={EqueueVector} height={400} alt="equeue" />
+            {diff(selectedDate, "days") === 0 && (
+              <Space className="mt-3">
+                {!todaysEqueueCreated && (
+                  <>
+                    <Button
+                      onClick={() => {
+                        dataValue.dispatch({
+                          type: "SET_STATE",
+                          payload: {
+                            key: "openEqueueModal",
+                            value: true,
+                          },
+                        });
+                      }}
+                      type="primary"
+                    >
+                      Create eQueue
+                    </Button>
+                    <img className="mx-3" width={80} src={ArrowVector} alt="arrow" />
+                  </>
+                )}
+                {queueData?.accepted_count == 0 &&
+                  queueData?.delayed_count == 0 &&
+                  queueData?.equeue_count == 0 && (
+                    <Button
+                      onClick={() => {
+                        dataValue.dispatch({
+                          type: "SET_STATE",
+                          payload: {
+                            key: "openAppointmentModal",
+                            value: true,
+                          },
+                        });
+                      }}
+                      type="primary"
+                    >
+                      Add Patient
+                    </Button>
+                  )}
+              </Space>
+            )}
           </div>
         )}
-      </Modal>
-    </React.Fragment>
+      </div>
+    </div>
   );
 }
 

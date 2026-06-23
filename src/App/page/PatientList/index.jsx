@@ -22,6 +22,7 @@ import {
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import EditPatientModal from "../../component/EditPatientModal";
+import calculateAge from "../../utils/calculateAge";
 
 const { Text } = Typography;
 
@@ -43,53 +44,12 @@ const PatientList = () => {
     patient: null,
   });
 
-  // Function to calculate age from DOB (same as in EditModal)
-  const calculateAge = (dob) => {
-    if (!dob) return null;
-    
-    try {
-      const birthDate = new Date(dob);
-      const today = new Date();
-      
-      let years = today.getFullYear() - birthDate.getFullYear();
-      let months = today.getMonth() - birthDate.getMonth();
-      
-      if (months < 0 || (months === 0 && today.getDate() < birthDate.getDate())) {
-        years--;
-        months += 12;
-      }
-      
-      // Adjust for day difference
-      if (today.getDate() < birthDate.getDate()) {
-        months--;
-        if (months < 0) {
-          years--;
-          months += 12;
-        }
-      }
-      
-      return { years, months };
-    } catch (error) {
-      console.error("Error calculating age:", error);
-      return null;
-    }
-  };
-
-  // Function to format age for display (same as in EditModal)
-  const formatAgeDisplay = (age) => {
-    if (!age || (age.years === undefined && age.months === undefined)) return "N/A";
-    
-    const parts = [];
-    if (age.years > 0) parts.push(`${age.years} year${age.years > 1 ? 's' : ''}`);
-    if (age.months > 0) parts.push(`${age.months} month${age.months > 1 ? 's' : ''}`);
-    
-    return parts.length > 0 ? parts.join(', ') : "0 months";
-  };
-
-  // Function to get age from DOB
-  const getAgeFromDOB = (dob) => {
-    const age = calculateAge(dob);
-    return formatAgeDisplay(age);
+  // Function to get age from DOB or age fallback
+  const getAgeFromDOB = (record) => {
+    if (!record) return "N/A";
+    return record.dob 
+      ? calculateAge(record.dob) 
+      : (record.age ? calculateAge(record.age) : "N/A");
   };
 
   const fetchPatientList = useCallback(async (params = {}) => {
@@ -253,7 +213,7 @@ const PatientList = () => {
     {
       title: "Age",
       key: "age",
-      render: (record) => <Text>{getAgeFromDOB(record.dob)}</Text>,
+      render: (record) => <Text>{getAgeFromDOB(record)}</Text>,
     },
     {
       title: "Contact",

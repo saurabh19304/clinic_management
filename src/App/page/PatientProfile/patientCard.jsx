@@ -158,22 +158,8 @@ import "./index.css";
 import dayjs from "dayjs";
 import { Tag } from "antd";
 import { useNavigate } from "react-router-dom";
+import calculateAge from "../../utils/calculateAge";
 
-
-function calculateAge(dob) {
-  if (!dob) return null;
-  
-  const birthDate = new Date(dob);
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-  
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  
-  return age;
-}
 
 function isABHAVerified(details) {
   const flagCandidates = [
@@ -241,7 +227,7 @@ function PatientCard({ details, onClick, selected, collapsed }) {
 
   const patientAge = details?.patient__dob 
     ? calculateAge(details.patient__dob) 
-    : details?.patient__age;
+    : (details?.patient__age ? calculateAge(details.patient__age) : "");
 
   return (
     <div
