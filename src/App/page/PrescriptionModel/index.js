@@ -3848,8 +3848,14 @@ function PrescriptionModel() {
         medicine_details: (Array.isArray(prescription) ? prescription : []),
         medicine_data: (Array.isArray(prescription) ? prescription : []),
         medical_note: medicinalNote?.note || '',
-        symptoms: (selectedSymptoms || []).map(e => e?.id).filter(id => id != null && id !== ''),
-        symptom_ids: (selectedSymptoms || []).map(e => e?.id).filter(id => id != null && id !== ''),
+        symptoms: (selectedSymptoms || [])
+          .map(e => e?.id)
+          .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
+          .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
+        symptom_ids: (selectedSymptoms || [])
+          .map(e => e?.id)
+          .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
+          .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
         symptom_file: (symptomFile || []),
         symptom_with_severity: (selectedSymptoms || []).map(each => {
           const id = each?.id;
@@ -3893,8 +3899,14 @@ function PrescriptionModel() {
           })
           .filter(Boolean),
         symptom_severity_data: symptomSeverityData || {},
-        diagnosis: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
-        diagnosis_ids: (selectedDiagnosis || []).map(e => e?.id).filter(Boolean),
+        diagnosis: (selectedDiagnosis || [])
+          .map(e => e?.id)
+          .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
+          .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
+        diagnosis_ids: (selectedDiagnosis || [])
+          .map(e => e?.id)
+          .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
+          .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
         diagnosis_names: (selectedDiagnosis || []).map(e => e?.symptomes || e?.value || e?.name || e?.label || '').filter(Boolean),
         symptoms_data: (selectedSymptoms || []).map(each => ({
           id: each?.id,
@@ -3909,9 +3921,15 @@ function PrescriptionModel() {
         findings_data: findings || [],
         medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
         summary: summaryText || "",
-        lab_test: (labTest || []).map(e => e?.id).filter(Boolean),
+        lab_test: (labTest || [])
+          .map(e => e?.id)
+          .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
+          .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
         lab_test_data: (labTest || []),
-        diagnostics: (labTest || []).map(e => e?.id).filter(Boolean),
+        diagnostics: (labTest || [])
+          .map(e => e?.id)
+          .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
+          .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
         diagnostics_data: (labTest || []),
         advice: (advice || []).join(", "),
         advice_list: (advice || []),
