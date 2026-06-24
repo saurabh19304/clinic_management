@@ -1842,18 +1842,7 @@ function PatientDetails({
                     border: activeTrendTab === "vitals" ? "1px solid transparent" : "1px solid #e2e8f0"
                   }}
                 >
-                  Vitals (BP & Pulse)
-                </div>
-                <div 
-                  onClick={() => setActiveTrendTab("vitals_other")}
-                  style={{ 
-                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
-                    background: activeTrendTab === "vitals_other" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
-                    color: activeTrendTab === "vitals_other" ? "#fff" : "#64748b",
-                    border: activeTrendTab === "vitals_other" ? "1px solid transparent" : "1px solid #e2e8f0"
-                  }}
-                >
-                  Other Vitals
+                  Vitals
                 </div>
                 <div 
                   onClick={() => setActiveTrendTab("cbc")}
@@ -1879,16 +1868,12 @@ function PatientDetails({
                 </div>
               </div>
               
-              <div style={{ display: "flex", gap: "16px" }}>
+              <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", justifyContent: "flex-end", flex: 1, marginLeft: "16px" }}>
                 {activeTrendTab === "vitals" && (
                   <>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Systolic</span></div>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#06b6d4", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Diastolic</span></div>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#fca5a5", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Pulse</span></div>
-                  </>
-                )}
-                {activeTrendTab === "vitals_other" && (
-                  <>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#16a34a", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Weight (kg)</span></div>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#f59e0b", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Temp (°F)</span></div>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#8b5cf6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>SPO2 (%)</span></div>
@@ -1920,7 +1905,7 @@ function PatientDetails({
                 };
 
                 let filteredHistory = (prescriptionHistory || []);
-                if (activeTrendTab === "vitals" || activeTrendTab === "vitals_other") {
+                if (activeTrendTab === "vitals") {
                   filteredHistory = filteredHistory.filter(record => {
                     const v = record?.prescription?.vital_sign || {};
                     return (
@@ -1953,26 +1938,21 @@ function PatientDetails({
 
                 const categories = chartData.map(record => dayjs(record.created_at || record.date).format("DD MMM"));
                 let series = [];
-                let yAxisMax = 140;
+                let yAxisMax = 180;
 
                 if (activeTrendTab === "vitals") {
                   const sysData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.high_bp));
                   const diaData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.low_bp));
                   const pulseData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.pulse));
-                  yAxisMax = 140;
-                  series = [
-                    { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
-                    { name: 'Diastolic', data: diaData, color: '#06b6d4', lineWidth: 2, marker: { fillColor: '#06b6d4', lineWidth: 2, lineColor: '#fff' } },
-                    { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } }
-                  ];
-                } 
-                else if (activeTrendTab === "vitals_other") {
                   const weightData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.weight));
                   const tempData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.temperature));
                   const spo2Data = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.spo2));
                   const rrData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.respiratory_rate));
-                  yAxisMax = 120;
+                  yAxisMax = 180;
                   series = [
+                    { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Diastolic', data: diaData, color: '#06b6d4', lineWidth: 2, marker: { fillColor: '#06b6d4', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } },
                     { name: 'Weight (kg)', data: weightData, color: '#16a34a', lineWidth: 2, marker: { fillColor: '#16a34a', lineWidth: 2, lineColor: '#fff' } },
                     { name: 'Temp (°F)', data: tempData, color: '#f59e0b', lineWidth: 2, marker: { fillColor: '#f59e0b', lineWidth: 2, lineColor: '#fff' } },
                     { name: 'SPO2 (%)', data: spo2Data, color: '#8b5cf6', lineWidth: 2, marker: { fillColor: '#8b5cf6', lineWidth: 2, lineColor: '#fff' } },
