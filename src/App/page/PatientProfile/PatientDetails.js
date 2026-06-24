@@ -268,7 +268,10 @@ function PatientDetails({
 
   const doctorId = storedData?.selectedDoctor || localStorage.getItem('selectedDoctor');
   const patientId = details?.patient;
-  const draftStorageKey = doctorId && patientId ? `prescription-draft-${doctorId}-${patientId}` : null;
+  const appointmentId = details?.id || details?.appointment_id || details?.appointment;
+  const draftStorageKey = doctorId && patientId
+    ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`
+    : null;
   const hasLocalDraft = draftStorageKey ? !!localStorage.getItem(draftStorageKey) : false;
   const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
 

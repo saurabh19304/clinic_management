@@ -21,6 +21,7 @@ export const EMR_SUGGESTION_SECTIONS = [
   "investigations",
   "diagnostic-tests",
   "advice",
+  "instructions",
   "followup",
   "vitals",
 ];

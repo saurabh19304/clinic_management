@@ -216,8 +216,9 @@ function PatientProfile() {
     if (options?.isNewCase) {
       const doctorId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor');
       const patientId = data?.patient;
+      const appointmentId = selectedPatient?.id || data?.appointment_id || data?.appointment;
       if (doctorId && patientId) {
-        localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}`);
+        localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`);
       }
     }
 

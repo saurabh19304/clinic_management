@@ -2145,29 +2145,21 @@ function PrescriptionModel() {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
       // Fetch follow-up options and clinic timings in parallel
-      const [clinicResponse] = await Promise.all([
-        // getFollowUpOptions(selectedDoctor, 'general'), // TODO: Get doctor's actual specialty
+      const [followupResponse, clinicResponse] = await Promise.all([
+        getFollowUpOptions(selectedDoctor, 'general'),
         getClinicTimings(branchId || 1)
       ]);
 
-      // if (followupResponse.success) {
-      //   setFollowupOptions(followupResponse.data.options || []);
-      //   setFollowupSettings({
-      //     allow_custom_date: followupResponse.data.allow_custom_date,
-      //     min_custom_days: followupResponse.data.min_custom_days,
-      //     max_custom_days: followupResponse.data.max_custom_days,
-      //     default_selection: followupResponse.data.default_selection,
-      //   });
-
-      //   // Set default follow-up if none selected
-      //   if (!selectedFollowUp && followupResponse.data.default_selection) {
-      //     const defaultOption = followupResponse.data.options.find(opt => opt.id === followupResponse.data.default_selection);
-      //     if (defaultOption) {
-      //       setSelectedFollowUp(defaultOption.days);
-      //       setDays(defaultOption.days);
-      //     }
-      //   }
-      // }
+      if (followupResponse?.success && followupResponse?.data) {
+        setFollowupOptions(followupResponse.data.options || []);
+        setFollowupSettings(prev => ({
+          ...prev,
+          allow_custom_date: followupResponse.data.allow_custom_date,
+          min_custom_days: followupResponse.data.min_custom_days,
+          max_custom_days: followupResponse.data.max_custom_days,
+          default_selection: followupResponse.data.default_selection,
+        }));
+      }
 
       if (clinicResponse.success) {
         setClinicTimings(clinicResponse.data.working_days || []);
@@ -2312,14 +2304,6 @@ function PrescriptionModel() {
       fetchSectionSuggestions('medicines');
     }
   }, [openSubSections, selectedDoctor, fetchMedicineGroups, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
-
-  // Load medicine columns config unconditionally on mount/doctor change
-  // so the collapsed section preview always accurately renders configured columns on page refresh.
-  useEffect(() => {
-    if (selectedDoctor) {
-      fetchMedicineColumnConfig();
-    }
-  }, [selectedDoctor, fetchMedicineColumnConfig]);
 
   // Diagnostic Tests: lazy-load catalog + test-types when accordion opens
   const fetchDiagnosticTestsCatalog = useCallback(async () => {
@@ -3045,7 +3029,10 @@ function PrescriptionModel() {
     }
   };
   const patientId = patient?.id || safeJsonParse(sessionStorage.getItem('patientData'))?.id;
-  const draftStorageKey = doctorId && patientId ? `prescription-draft-${doctorId}-${patientId}` : null;
+  const appointmentIdForDraft = patient?.appointment_id || patient?.appointment || null;
+  const draftStorageKey = doctorId && patientId
+    ? `prescription-draft-${doctorId}-${patientId}-${appointmentIdForDraft || 'no-appointment'}`
+    : null;
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -4400,7 +4387,7 @@ function PrescriptionModel() {
       baselineLoaded = true;
     } else if (source === 'auto') {
       try {
-        const res = await getPrescriptionDraft(doctorId, patientId);
+        const res = await getPrescriptionDraft(doctorId, patientId, appointmentIdForDraft);
         if (Array.isArray(res) ? res.length : res) {
           const draft = Array.isArray(res) ? res[0] : res;
           console.info('[Draft] load -> backend draft found', draft);
@@ -4522,6 +4509,7 @@ function PrescriptionModel() {
     doctorId,
     patientId,
     draftStorageKey,
+    appointmentIdForDraft,
     prescription,
     selectedSymptoms,
     selectedDiagnosis,
@@ -4613,9 +4601,9 @@ function PrescriptionModel() {
       saveMedicalHistorySectionStateApi(String(selectedDoctor), {
         ...base,
         section_data: {
-          selected_items: selectedMedicalHistoryMostUsed || [],
-          custom_items: [],
-          clinical_notes: '',
+          selected_chips: selectedMedicalHistoryMostUsed || [],
+          custom_entries: [],
+          modal_data: {},
         },
       }),
       saveVitalSignsSectionState(String(selectedDoctor), {
@@ -11572,7 +11560,16 @@ function PrescriptionModel() {
                               <InfoCircleOutlined /> Select one from the below option
                             </p>
                             <div className="date-filters d-flex flex-wrap align-items-between">
-                              {emrSuggestions['followup']?.length > 0 && emrSuggestions['followup'].map((suggestion) => {
+                              {(emrSuggestions['followup']?.length > 0
+                                ? emrSuggestions['followup']
+                                : (followupOptions || []).map(opt => ({
+                                    id: opt.id || opt.days || opt.label,
+                                    label: opt.label || '',
+                                    sublabel: opt.reason || '',
+                                    metadata: { days: opt.days },
+                                    confidence: null,
+                                  }))
+                              ).map((suggestion) => {
                                 const days = suggestion.metadata?.days;
                                 let isDisabledOption = false;
                                 let disabledReason = "";
@@ -11692,20 +11689,20 @@ function PrescriptionModel() {
 
                       {getEmrSetting('advice', 'show') && (() => {
                         let currentAdviceSearchOptions = [...adviceSearchOptions];
-                        if (!adviceSearchField) {
-                          const mlOpts = (emrSuggestions['advice'] || []).map(s => ({
+                        const mlOpts = (emrSuggestions['advice'] || [])
+                          .filter(s => !adviceSearchField || (s.label || '').toLowerCase().includes(adviceSearchField.toLowerCase()))
+                          .map(s => ({
                             value: s.label,
                             label: s.label,
                             data: s,
                           }));
-                          const existingVals = new Set(currentAdviceSearchOptions.map(o => o.value.toLowerCase()));
-                          mlOpts.forEach(m => {
-                            if (!existingVals.has(m.value.toLowerCase())) {
-                              currentAdviceSearchOptions.unshift(m);
-                              existingVals.add(m.value.toLowerCase());
-                            }
-                          });
-                        }
+                        const existingVals = new Set(currentAdviceSearchOptions.map(o => o.value.toLowerCase()));
+                        mlOpts.forEach(m => {
+                          if (!existingVals.has(m.value.toLowerCase())) {
+                            currentAdviceSearchOptions.unshift(m);
+                            existingVals.add(m.value.toLowerCase());
+                          }
+                        });
                         currentAdviceSearchOptions = currentAdviceSearchOptions.map(opt => ({
                           ...opt,
                           isSelected: advice.includes(opt.value)
@@ -11746,10 +11743,6 @@ function PrescriptionModel() {
                             onGroupChange={toggleAdviceGroupSelection}
                             groupOptions={[...ADVICE_GROUP_OPTIONS, ...customAdviceGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                             adviceOptions={Array.from(new Set([
-                              "Avoid cold water or cool drink",
-                              "Avoid exposure to dust and pollen",
-                              "Have only homemade food",
-                              "Avoid heavy, oily and spicy food",
                               ...customAdviceOptions,
                               ...advice
                             ]))}
@@ -11775,20 +11768,20 @@ function PrescriptionModel() {
 
                       {getEmrSetting('instructions', 'show') && (() => {
                         let currentInstructionSearchOptions = [...instructionSearchOptions];
-                        if (!instructionSearchField) {
-                          const mlOpts = (emrSuggestions['instructions'] || []).map(s => ({
+                        const mlOpts = (emrSuggestions['instructions'] || [])
+                          .filter(s => !instructionSearchField || (s.label || '').toLowerCase().includes(instructionSearchField.toLowerCase()))
+                          .map(s => ({
                             value: s.label,
                             label: s.label,
                             data: s,
                           }));
-                          const existingVals = new Set(currentInstructionSearchOptions.map(o => o.value.toLowerCase()));
-                          mlOpts.forEach(m => {
-                            if (!existingVals.has(m.value.toLowerCase())) {
-                              currentInstructionSearchOptions.unshift(m);
-                              existingVals.add(m.value.toLowerCase());
-                            }
-                          });
-                        }
+                        const existingVals = new Set(currentInstructionSearchOptions.map(o => o.value.toLowerCase()));
+                        mlOpts.forEach(m => {
+                          if (!existingVals.has(m.value.toLowerCase())) {
+                            currentInstructionSearchOptions.unshift(m);
+                            existingVals.add(m.value.toLowerCase());
+                          }
+                        });
                         currentInstructionSearchOptions = currentInstructionSearchOptions.map(opt => ({
                           ...opt,
                           isSelected: instruction.includes(opt.value)
@@ -11829,9 +11822,6 @@ function PrescriptionModel() {
                               }
                             }}
                             instructionOptions={Array.from(new Set([
-                              "Take medicine with warm water",
-                              "Rest for at least 2 days",
-                              "Take after meals",
                               ...instructionOptions,
                               ...instruction
                             ]))}

@@ -10,7 +10,7 @@ export const fetchFollowUpOnSectionOpen = async (
 ): Promise<OnSectionOpenResponse> => {
   try {
     const response = await api.post<OnSectionOpenResponse>(
-      `/follow-up/${doctorId}/on-section-open`,
+      `/followup/${doctorId}/on-section-open/`,
       { ...data, section_open_time: new Date().toISOString() }
     );
     return response.data;
@@ -25,7 +25,7 @@ export const saveFollowUpSectionState = async (
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/follow-up/${doctorId}/save-section-state`, data);
+    const response = await api.post(`/followup/${doctorId}/save-section-state/`, data);
     return response.data;
   } catch (error) {
     console.error('Error saving follow-up:', error);

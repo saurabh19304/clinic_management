@@ -877,13 +877,13 @@ export async function getDoctorMedicineSettings(doctor) {
  * @param {Object} context - Prediction context (symptoms, diagnosis, patient)
  * @returns {Promise<Object>} Prediction result
  */
-export async function predictMedicineUsage(doctor, context) {
-  if (!doctor) return { success: false, error: 'Doctor ID required' };
+export async function predictMedicineUsage(drugName, context = {}) {
+  if (!drugName) return { success: false, error: 'drug_name is required' };
 
   try {
     const response = await axios.post('/apiV1/medicines/predict-usage', {
-      doctor,
-      context
+      drug_name: drugName,
+      ...context,
     });
     return response.data;
   } catch (err) {
@@ -1072,56 +1072,23 @@ export async function getFollowUpOptions(doctorId, specialty = 'general') {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
 
   try {
-    // Use real backend API only - no mock fallback in production
     const response = await axios.get(`${FOLLOWUP_BASE}${doctorId}/options`);
     console.log(`[Follow-up] SUCCESS: Fetched options for doctor ${doctorId}:`, response.data);
-    
-    // Ensure the response has the expected structure
-    if (response.data && response.data.success && response.data.data && response.data.data.options) {
+    if (response.data && response.data.success && response.data.data && Array.isArray(response.data.data.options)) {
       return response.data;
-    } else {
-      console.warn('[Follow-up] Backend response structure unexpected, using fallback:', response.data);
-      // Return fallback data if backend response is malformed
-      return {
-        success: true,
-        data: {
-          doctor_id: doctorId,
-          specialty: specialty,
-          options: [
-            { id: 1, days: 3, label: 'After 3 days' },
-            { id: 2, days: 7, label: 'After 1 week' },
-            { id: 3, days: 14, label: 'After 2 weeks' },
-            { id: 4, days: 30, label: 'After 1 month' },
-            { id: 5, days: 60, label: 'After 2 months' }
-          ],
-          allow_custom_date: true,
-          min_custom_days: 1,
-          max_custom_days: 365,
-          default_selection: 2
-        }
-      };
     }
-  } catch (err) {
-    console.error('[Follow-up] Backend API failed, using fallback:', err.message);
-    console.error('[Follow-up] Error details:', err.response?.data || err);
-    // Return default follow-up options matching Figma design when backend fails
     return {
-      success: true,
-      data: {
-        doctor_id: doctorId,
-        specialty: specialty,
-        options: [
-          { id: 1, days: 3, label: 'After 3 days' },
-          { id: 2, days: 7, label: 'After 1 week' },
-          { id: 3, days: 14, label: 'After 2 weeks' },
-          { id: 4, days: 30, label: 'After 1 month' },
-          { id: 5, days: 60, label: 'After 2 months' }
-        ],
-        allow_custom_date: true,
-        min_custom_days: 1,
-        max_custom_days: 365,
-        default_selection: 2
-      }
+      success: false,
+      error: 'Unexpected follow-up options response',
+      data: null,
+    };
+  } catch (err) {
+    console.error('[Follow-up] Backend API failed:', err.message);
+    console.error('[Follow-up] Error details:', err.response?.data || err);
+    return {
+      success: false,
+      error: err.response?.data?.detail || err.message || 'Failed to fetch follow-up options',
+      data: null,
     };
   }
 }

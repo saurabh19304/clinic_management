@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useDebouncedCallback } from '../shared/useDebounce';
 import { fetchInvestigationsOnSectionOpen, saveInvestigationsSectionState } from './api';
 import { InvestigationData, SelectedInvestigation, InvestigationCategory, MLInvestigationSuggestion } from './types';
+import { fetchEMRMLSuggestions } from '../api';
 
 export const useInvestigationSection = (
   doctorId: string,
@@ -25,15 +26,35 @@ export const useInvestigationSection = (
         setIsLoading(true);
         setError(null);
         try {
-          const response = await fetchInvestigationsOnSectionOpen(doctorId, {
-            patient_id: patientId,
-            appointment_id: appointmentId,
-            previous_sections_data: previousSectionsData,
-          });
+          const [response, mlResponse] = await Promise.all([
+            fetchInvestigationsOnSectionOpen(doctorId, {
+              patient_id: patientId,
+              appointment_id: appointmentId,
+              previous_sections_data: previousSectionsData,
+            }),
+            fetchEMRMLSuggestions('investigations', doctorId, { appointment_id: parseInt(appointmentId) })
+          ]);
+          
           setCategories(response.data.categories);
-          setMlSuggestions(response.data.ml_suggestions);
           setCostEstimates(response.data.cost_estimates);
+          
+          // Map the unified ML suggestions to the component's format
+          if (mlResponse && Array.isArray(mlResponse)) {
+            setMlSuggestions(mlResponse.map((s: any) => ({
+              id: s.id,
+              label: s.label,
+              category: s.category || s.sublabel || 'general',
+              urgency: s.metadata?.priority || 'routine',
+              reason: s.metadata?.reason || '',
+              confidence: s.confidence || 0,
+              based_on: { diagnosis: [], complaints: [], findings: [] },
+              priority_score: 0
+            })));
+          } else if (response.data.ml_suggestions) {
+            setMlSuggestions(response.data.ml_suggestions);
+          }
         } catch (err) {
+          console.error("Investigation ML fetch error:", err);
           setError(err as Error);
         } finally {
           setIsLoading(false);

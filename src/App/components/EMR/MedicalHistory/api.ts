@@ -145,7 +145,9 @@ export const fetchUnifiedMLSuggestions = async (
 export const fetchCommonSuggestions = async (
   doctorId: string,
   params: {
-    tab: string;
+    tab?: string;
+    tabs?: string[];
+    tab_limits?: Record<string, number>;
     patient_id?: number;
     patient_context?: any;
     limit?: number;
@@ -158,5 +160,25 @@ export const fetchCommonSuggestions = async (
     console.error('Error fetching common suggestions:', error);
     throw error;
   }
+};
+
+/**
+ * Fetch ML-boosted suggestions for multiple tabs in one request.
+ */
+export const fetchCommonSuggestionsBatch = async (
+  doctorId: string,
+  tabs: string[],
+  options: {
+    patient_id?: number;
+    patient_context?: any;
+    tab_limits?: Record<string, number>;
+    limit?: number;
+  } = {}
+): Promise<Record<string, any[]>> => {
+  const res = await fetchCommonSuggestions(doctorId, {
+    tabs,
+    ...options,
+  });
+  return res?.suggestions_by_tab || {};
 };
 
