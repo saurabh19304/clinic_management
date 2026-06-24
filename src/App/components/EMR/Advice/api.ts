@@ -32,3 +32,16 @@ export const saveAdviceSectionState = async (
     throw error;
   }
 };
+
+export const saveInstructionSectionState = async (
+  doctorId: string,
+  data: SaveSectionStateRequest
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await api.post(`/instructions/${doctorId}/save-section-state`, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving instructions:', error);
+    throw error;
+  }
+};
