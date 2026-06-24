@@ -1555,7 +1555,7 @@ function PrescriptionPreview({
             <div style={{ color: '#4B5563' }}>{patient?.gender ? capitalizeFirstLetter(patient?.gender) : "Male"}, {patient?.age ? String(patient.age).split('.')[0] : "22"} years</div>
             <div style={{ color: '#4B5563' }}>Date : {date || "01-05-2026"}</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             {barcodeValue ? (
               <>
                 <svg ref={barcodeSvgRef} style={{ height: 40 }} />

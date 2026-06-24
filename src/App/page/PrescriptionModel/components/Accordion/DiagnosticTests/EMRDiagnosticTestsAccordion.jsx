@@ -27,29 +27,8 @@ import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
 import HighlightedText from "../../HighlightedText";
 
-// Fallback list used only when the backend catalog has not yet loaded
-const FALLBACK_DIAGNOSTIC_TESTS = [
-  { id: 'fb_001', name: 'Complete blood count (CBC)',  category_id: 'routine' },
-  { id: 'fb_002', name: 'Urine routine',               category_id: 'routine' },
-  { id: 'fb_003', name: 'Blood glucose',               category_id: 'routine' },
-  { id: 'fb_004', name: 'Kidney profile',              category_id: 'routine' },
-  { id: 'fb_005', name: 'ECG',                         category_id: 'cardiac' },
-  { id: 'fb_006', name: 'Echocardiography',            category_id: 'cardiac' },
-  { id: 'fb_007', name: 'X-ray - PA view of chest',   category_id: 'imaging' },
-  { id: 'fb_008', name: 'CT scan',                     category_id: 'imaging' },
-  { id: 'fb_009', name: 'Lipid profile',               category_id: 'biochemistry' },
-  { id: 'fb_010', name: 'Liver function test (LFT)',   category_id: 'biochemistry' },
-  { id: 'fb_011', name: 'Serum creatinine',            category_id: 'biochemistry' },
-  { id: 'fb_012', name: 'Thyroid function test',       category_id: 'endocrine' },
-  { id: 'fb_013', name: 'HbA1c',                       category_id: 'endocrine' },
-  { id: 'fb_014', name: 'Blood sugar, fasting',        category_id: 'endocrine' },
-  { id: 'fb_015', name: 'Blood sugar, postprandial',   category_id: 'endocrine' },
-  { id: 'fb_016', name: 'ALT/SGPT, serum',            category_id: 'biochemistry' },
-  { id: 'fb_017', name: 'Triglycerides, serum',        category_id: 'biochemistry' },
-  { id: 'fb_018', name: 'Lipid profile',               category_id: 'biochemistry' },
-  { id: 'fb_019', name: 'Abdominal aortic aneurysm',   category_id: 'endocrine' },
-  { id: 'fb_020', name: 'Apolipoprotein a1, serum',    category_id: 'biochemistry' },
-];
+// No fallback list used - we rely strictly on backend ML suggestions and catalog
+
 
 const DEFAULT_TEST_TYPES = [
   { id: 'requested',  name: 'Tests Requested' },
@@ -109,12 +88,13 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   // Resolve the test-type options (backend catalog or fallback)
   const resolvedTestTypes = testTypeOptions?.length > 0 ? testTypeOptions : DEFAULT_TEST_TYPES;
 
-  // Resolve the chip source: prefer suggestedTests → catalogTests → FALLBACK
+  // Resolve the chip source: prefer suggestedTests -> catalogTests -> emrSuggestions
   const sourceTests = useMemo(() => {
     if (suggestedTests?.length > 0) return suggestedTests;
     if (catalogTests?.length > 0) return catalogTests;
-    return FALLBACK_DIAGNOSTIC_TESTS;
-  }, [suggestedTests, catalogTests]);
+    if (emrSuggestions?.length > 0) return emrSuggestions.map(s => ({ id: s.id, name: s.label, category_id: s.category || 'other' }));
+    return [];
+  }, [suggestedTests, catalogTests, emrSuggestions]);
 
   // Build displayed chips: dedup against selected, apply category filter
   const displayedTests = useMemo(() => {
@@ -285,17 +265,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           </div>
         )}
 
-        {/* EMR API Suggestions */}
-        {emrSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={emrSuggestions}
-            onSelect={(suggestion) => {
-              if (onSearchSelect) onSearchSelect(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, category_name: suggestion.category } });
-            }}
-            selectedItems={selectedTests?.map(t => t?.name || '') || []}
-            sectionLabel="Suggestions"
-          />
-        )}
+          {/* EMR API Suggestions are now rendered directly via sourceTests in the main chip list above */}
 
 
 

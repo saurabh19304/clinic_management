@@ -3829,8 +3829,78 @@ function PrescriptionModel() {
             duration: `${m?.durationNumber ?? ''} ${m?.duration ?? ''}`.trim()
           }))
           : []),
-        medicine_details: (Array.isArray(prescription) ? prescription : []),
-        medicine_data: (Array.isArray(prescription) ? prescription : []),
+        medicine_details: (Array.isArray(prescription)
+          ? prescription.map(m => {
+              const sanitized = { ...m };
+              sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+              sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
+              sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+              sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+              sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
+
+              sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+              sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+              sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+              sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
+              sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
+              sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
+
+              if (Array.isArray(sanitized.taperingSteps)) {
+                sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
+                  const s = { ...step };
+                  s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
+                  s.instructions = s.Intake === undefined ? "" : s.Intake;
+                  s.intake = s.Intake === undefined ? "" : s.Intake;
+                  s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
+                  s.duration_display = s.duration === undefined ? "Days" : s.duration;
+
+                  s.frequency = s.frequency === undefined ? "" : s.frequency;
+                  s.Intake = s.Intake === undefined ? "" : s.Intake;
+                  s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
+                  s.duration = s.duration === undefined ? "Days" : s.duration;
+                  s.durationType = s.durationType === undefined ? "days" : s.durationType;
+                  return s;
+                });
+              }
+              return sanitized;
+            })
+          : []),
+        medicine_data: (Array.isArray(prescription)
+          ? prescription.map(m => {
+              const sanitized = { ...m };
+              sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+              sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
+              sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+              sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+              sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
+
+              sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+              sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+              sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+              sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
+              sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
+              sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
+
+              if (Array.isArray(sanitized.taperingSteps)) {
+                sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
+                  const s = { ...step };
+                  s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
+                  s.instructions = s.Intake === undefined ? "" : s.Intake;
+                  s.intake = s.Intake === undefined ? "" : s.Intake;
+                  s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
+                  s.duration_display = s.duration === undefined ? "Days" : s.duration;
+
+                  s.frequency = s.frequency === undefined ? "" : s.frequency;
+                  s.Intake = s.Intake === undefined ? "" : s.Intake;
+                  s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
+                  s.duration = s.duration === undefined ? "Days" : s.duration;
+                  s.durationType = s.durationType === undefined ? "days" : s.durationType;
+                  return s;
+                });
+              }
+              return sanitized;
+            })
+          : []),
         medical_note: medicinalNote?.note || '',
         symptoms: (selectedSymptoms || [])
           .map(e => e?.id)
@@ -4438,8 +4508,8 @@ function PrescriptionModel() {
       // Save ML Summary State (API 3)
       try {
         await saveSummarySectionState(payload.doctor, {
-          appointment_id: payload.patient?.appointment_id || "",
-          patient_id: payload.patient?.id || "",
+          appointment_id: payload.appointment || "",
+          patient_id: payload.patient || "",
           summary_data: {
             manual_summary: {}, // Future-proofing for structured manual summary
             ml_summary: summaryText || ""
@@ -7160,9 +7230,36 @@ function PrescriptionModel() {
               };
             }
 
+            // Map and sanitize empty values to empty string or null for tapering step
+            sanitizedStep.dosage_frequency = sanitizedStep.frequency === undefined ? "" : sanitizedStep.frequency;
+            sanitizedStep.instructions = sanitizedStep.Intake === undefined ? "" : sanitizedStep.Intake;
+            sanitizedStep.intake = sanitizedStep.Intake === undefined ? "" : sanitizedStep.Intake;
+            sanitizedStep.duration_number = sanitizedStep.durationNumber === undefined ? "" : sanitizedStep.durationNumber;
+            sanitizedStep.duration_display = sanitizedStep.duration === undefined ? "Days" : sanitizedStep.duration;
+
+            sanitizedStep.frequency = sanitizedStep.frequency === undefined ? "" : sanitizedStep.frequency;
+            sanitizedStep.Intake = sanitizedStep.Intake === undefined ? "" : sanitizedStep.Intake;
+            sanitizedStep.durationNumber = sanitizedStep.durationNumber === undefined ? "" : sanitizedStep.durationNumber;
+            sanitizedStep.duration = sanitizedStep.duration === undefined ? "Days" : sanitizedStep.duration;
+            sanitizedStep.durationType = sanitizedStep.durationType === undefined ? "days" : sanitizedStep.durationType;
+
             return sanitizedStep;
           });
         }
+
+        // Map and sanitize empty values to empty string or null for main medicine
+        sanitizedMed.dosage_frequency = sanitizedMed.frequency === undefined ? "" : sanitizedMed.frequency;
+        sanitizedMed.instructions = sanitizedMed.Intake === undefined ? "" : sanitizedMed.Intake;
+        sanitizedMed.intake = sanitizedMed.Intake === undefined ? "" : sanitizedMed.Intake;
+        sanitizedMed.duration_number = sanitizedMed.durationNumber === undefined ? "" : sanitizedMed.durationNumber;
+        sanitizedMed.duration_display = sanitizedMed.duration === undefined ? "Days" : sanitizedMed.duration;
+
+        sanitizedMed.frequency = sanitizedMed.frequency === undefined ? "" : sanitizedMed.frequency;
+        sanitizedMed.Intake = sanitizedMed.Intake === undefined ? "" : sanitizedMed.Intake;
+        sanitizedMed.durationNumber = sanitizedMed.durationNumber === undefined ? "" : sanitizedMed.durationNumber;
+        sanitizedMed.duration = sanitizedMed.duration === undefined ? "Days" : sanitizedMed.duration;
+        sanitizedMed.durationType = sanitizedMed.durationType === undefined ? "days" : sanitizedMed.durationType;
+        sanitizedMed.quantity = sanitizedMed.quantity === undefined ? null : sanitizedMed.quantity;
 
         return sanitizedMed;
       });

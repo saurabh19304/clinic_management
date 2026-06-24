@@ -241,6 +241,10 @@ function MedicineMetrics({
         valueToStore = actualObject.title;
     }
 
+    if (valueToStore === undefined) {
+        valueToStore = "";
+    }
+
     setPrescription(prevPrescription => {
       const updatedPrescription = prevPrescription.map((med, idx) => {
         if (idx !== index) return med;
