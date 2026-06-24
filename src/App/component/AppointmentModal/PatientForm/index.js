@@ -291,8 +291,25 @@ export default function PatientForm({
   };
 
   const handleUnifiedSearchChange = (value) => {
-    setUnifiedSearch(value);
-    const trimmed = value.trim();
+    let cleaned = value;
+
+    // 1. If it contains letters (i.e. name search): numbers are invalid (strip them)
+    if (/[a-zA-Z]/.test(cleaned)) {
+      cleaned = cleaned.replace(/\d/g, ''); // strip all numbers
+    } 
+    // 2. If it contains hyphens (UHID formatting with dashes): restrict to max 12 characters (e.g. 1234-567-890)
+    else if (cleaned.includes('-')) {
+      cleaned = cleaned.replace(/[^0-9-]/g, ''); // keep only digits and hyphens
+      cleaned = cleaned.slice(0, 12);
+    } 
+    // 3. Otherwise (purely numeric or empty) -> Mobile: restrict to max 10 digits
+    else {
+      cleaned = cleaned.replace(/\D/g, ''); // keep only digits
+      cleaned = cleaned.slice(0, 10);
+    }
+
+    setUnifiedSearch(cleaned);
+    const trimmed = cleaned.trim();
 
     if (!trimmed) {
       setSearchContact('');
@@ -310,7 +327,7 @@ export default function PatientForm({
       setSearchMode('name');
     } 
     // Check if it contains hyphens or has length > 10 -> UHID search
-    else if (trimmed.includes('-') || trimmed.length > 10) {
+    else if (trimmed.includes('-')) {
       setSearchUhid(trimmed);
       setSearchContact('');
       setSearchName('');
@@ -1074,9 +1091,16 @@ export default function PatientForm({
                   gap: '4px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ color: '#0284c7', fontWeight: 'bold' }}>Note:</span>
-                  <span>Search starts immediately for names, or after entering exactly 10 digits for Mobile/UHID.</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ color: '#0284c7', fontWeight: 'bold' }}>Note:</span>
+                    <span>Search starts immediately for names (numbers are invalid).</span>
+                  </div>
+                  <div style={{ color: '#64748b', fontSize: '11px', paddingLeft: '38px' }}>
+                    • Mobile number search requires exactly 10 digits.
+                    <br />
+                    • UHID format with dashes is 1234-567-890.
+                  </div>
                 </div>
                 {unifiedSearch && /^\d+$/.test(unifiedSearch.replace(/[- ]/g, '')) && (
                   <div style={{ fontSize: '11px', marginTop: '2px', color: unifiedSearch.replace(/[- ]/g, '').length === 10 ? '#16a34a' : '#ea580c', fontWeight: '500' }}>
@@ -1084,10 +1108,8 @@ export default function PatientForm({
                       const len = unifiedSearch.replace(/[- ]/g, '').length;
                       if (len < 10) {
                         return `• Entered ${len} of 10 digits. Enter ${10 - len} more digits to search.`;
-                      } else if (len === 10) {
-                        return `• 10 digits entered. Searching...`;
                       } else {
-                        return `• Exceeded 10 digits (${len} digits).`;
+                        return `• 10 digits entered. Searching...`;
                       }
                     })()}
                   </div>
