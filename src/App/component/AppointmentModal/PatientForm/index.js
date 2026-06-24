@@ -75,6 +75,18 @@ export default function PatientForm({
   const [searchMode, setSearchMode] = useState('contact'); // "contact", "name", "both", or "uhid"
   // New state for UHID search
   const [searchUhid, setSearchUhid] = useState('');
+  // New state for unified search
+  const [unifiedSearch, setUnifiedSearch] = useState(() => {
+    if (searchContact) return searchContact;
+    if (searchName) return searchName;
+    return '';
+  });
+
+  useEffect(() => {
+    if (!searchContact && !searchName && !searchUhid) {
+      setUnifiedSearch('');
+    }
+  }, [searchContact, searchName, searchUhid]);
 
   const isABHAVerified = (patient) => {
     const flagCandidates = [
@@ -278,6 +290,48 @@ export default function PatientForm({
       });
   };
 
+  const handleUnifiedSearchChange = (value) => {
+    setUnifiedSearch(value);
+    const trimmed = value.trim();
+
+    if (!trimmed) {
+      setSearchContact('');
+      setSearchName('');
+      setSearchUhid('');
+      setPatientList([]);
+      return;
+    }
+
+    // Check if it has any letters -> Name search
+    if (/[a-zA-Z]/.test(trimmed)) {
+      setSearchName(trimmed);
+      setSearchContact('');
+      setSearchUhid('');
+      setSearchMode('name');
+    } 
+    // Check if it contains hyphens or has length > 10 -> UHID search
+    else if (trimmed.includes('-') || trimmed.length > 10) {
+      setSearchUhid(trimmed);
+      setSearchContact('');
+      setSearchName('');
+      setSearchMode('uhid');
+      const numericUhid = trimmed.replace(/\D/g, '');
+      if (numericUhid.length < 10) {
+        setPatientList([]);
+      }
+    } 
+    // Purely numeric and length <= 10 -> Mobile
+    else {
+      setSearchContact(trimmed);
+      setSearchName('');
+      setSearchUhid('');
+      setSearchMode('contact');
+      if (trimmed.length < 10) {
+        setPatientList([]);
+      }
+    }
+  };
+
   const handleSearchPatient = (params = {}) => {
     // Check if we have at least one search parameter
     if (
@@ -309,15 +363,41 @@ export default function PatientForm({
         .get(`/apiV1/patient-basic-info/`, { params: searchParams })
         .then((res) => {
           const results = res?.data?.result || [];
-          setPatientList(results);
+          
+          if (results.length === 0 && searchParams.contact && searchContact?.length === 10) {
+            // Fallback: If 10-digit mobile search returned 0 results, try UHID search
+            axios
+              .get(`/apiV1/patient-basic-info/`, { params: { uhid: searchContact } })
+              .then((resUhid) => {
+                const resultsUhid = resUhid?.data?.result || [];
+                setPatientList(resultsUhid);
+                
+                if (resultsUhid.length === 1) {
+                  const singlePatient = resultsUhid[0];
+                  setPatientDetails({
+                    id: singlePatient.id,
+                    last_appointment: singlePatient.last_appointment,
+                  });
+                }
+              })
+              .catch(() => {
+                setPatientList([]);
+              })
+              .finally(() => {
+                setPatientLoading(false);
+              });
+          } else {
+            setPatientList(results);
 
-          // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
-          if (searchParams.uhid && results.length === 1) {
-            const singlePatient = results[0];
-            setPatientDetails({
-              id: singlePatient.id,
-              last_appointment: singlePatient.last_appointment,
-            });
+            // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
+            if (searchParams.uhid && results.length === 1) {
+              const singlePatient = results[0];
+              setPatientDetails({
+                id: singlePatient.id,
+                last_appointment: singlePatient.last_appointment,
+              });
+            }
+            setPatientLoading(false);
           }
         })
         .catch((err) => {
@@ -325,8 +405,6 @@ export default function PatientForm({
             content: err?.response?.data?.message ?? 'Something went wrong!',
             key: 'basic-info-err',
           });
-        })
-        .finally(() => {
           setPatientLoading(false);
         });
     } else {
@@ -970,102 +1048,36 @@ export default function PatientForm({
           }
           className='patient-search-card'
         >
-          <div className='search-mode-selector mb-2'>
-            <Radio.Group
-              value={searchMode}
-              onChange={(e) => {
-                setSearchMode(e.target.value);
-                // Clear search fields when switching modes
-                setSearchContact('');
-                setSearchName('');
-                setSearchUhid('');
-                setPatientList([]);
-              }}
-              size='small'
-            >
-              <Radio.Button value='contact'>By Mobile</Radio.Button>
-              <Radio.Button value='name'>By Name</Radio.Button>
-              <Radio.Button value='uhid'>By UHID</Radio.Button>
-              <Radio.Button value='both'>Both</Radio.Button>
-            </Radio.Group>
-          </div>
-
           <Row gutter={[8, 12]}>
-            {(searchMode === 'contact' || searchMode === 'both') && (
-              <Col xs={24} sm={searchMode === 'both' ? 8 : 24}>
-                <Input
-                  style={{ width: '100%' }}
-                  size='middle'
-                  placeholder='Mobile number'
-                  prefix={<PhoneOutlined rotate={90} />}
-                  maxLength={10}
-                  value={searchContact}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val.includes('-') || val.length > 10) {
-                      setSearchMode('uhid');
-                      setSearchUhid(val);
-                      setSearchContact('');
-                    } else {
-                      const value = val.replace(/\D/g, '');
-                      setSearchContact(value);
-                    }
-                  }}
-                  type='tel'
-                  inputMode='numeric'
-                  pattern='[0-9]*'
-                />
-              </Col>
-            )}
-
-            {(searchMode === 'name' || searchMode === 'both') && (
-              <Col xs={24} sm={searchMode === 'both' ? 8 : 24}>
-                <Input
-                  style={{ width: '100%' }}
-                  size='middle'
-                  placeholder='Patient name'
-                  prefix={<UserOutlined />}
-                  value={searchName}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val.includes('-') || (val.length > 10 && /^\d+$/.test(val))) {
-                      setSearchMode('uhid');
-                      setSearchUhid(val);
-                      setSearchName('');
-                    } else {
-                      setSearchName(val.replace(/\d/g, ''));
-                    }
-                  }}
-                  lang='auto'
-                  dir='auto'
-                />
-              </Col>
-            )}
-
-            {searchMode === 'uhid' && (
-              <Col xs={24} sm={24}>
-                <Input
-                  style={{ width: '100%' }}
-                  size='middle'
-                  placeholder='10-digit UHID'
-                  prefix={<IdcardOutlined />}
-                  maxLength={12}
-                  value={searchUhid}
-                  onChange={(e) => {
-                    const value = e.target.value.replace(/\D/g, '');
-                    let formatted = value;
-                    if (value.length > 4 && value.length <= 7) {
-                      formatted = `${value.slice(0, 4)}-${value.slice(4)}`;
-                    } else if (value.length > 7) {
-                      formatted = `${value.slice(0, 4)}-${value.slice(4, 7)}-${value.slice(7, 10)}`;
-                    }
-                    setSearchUhid(formatted);
-                  }}
-                  type='tel'
-                  inputMode='numeric'
-                />
-              </Col>
-            )}
+            <Col span={24}>
+              <Input
+                style={{ width: '100%', borderRadius: '6px' }}
+                size='middle'
+                placeholder='Search by Mobile, Name, or UHID...'
+                prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+                value={unifiedSearch}
+                onChange={(e) => handleUnifiedSearchChange(e.target.value)}
+                allowClear
+                onPressEnter={(e) => e.preventDefault()}
+              />
+              <div 
+                style={{ 
+                  fontSize: '12px', 
+                  color: '#64748b', 
+                  marginTop: '8px', 
+                  backgroundColor: '#f8fafc', 
+                  padding: '8px 12px', 
+                  borderRadius: '6px', 
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
+                <span style={{ color: '#0284c7', fontWeight: 'bold' }}>Note:</span>
+                <span>You can search by entering Patient Name, 10-digit Mobile Number, or UHID (e.g. 1234-567-890).</span>
+              </div>
+            </Col>
           </Row>
 
           <div className='patient-list-container mt-2'>
