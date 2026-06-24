@@ -17,6 +17,7 @@ import {
   ScanOutlined,
   PlusOutlined,
   CloseOutlined,
+  FullscreenOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
@@ -258,6 +259,7 @@ function PatientDetails({
   
   const [viewedFiles, setViewedFiles] = useState(new Set());
   const [isCardDragActive, setIsCardDragActive] = useState(false);
+  const [prescriptionCardHover, setPrescriptionCardHover] = useState(false);
   const [droppedFile, setDroppedFile] = useState(null);
   const [loadingLastCase, setLoadingLastCase] = useState(false);
   const [directUploadLoading, setDirectUploadLoading] = useState(false);
@@ -1446,6 +1448,8 @@ function PatientDetails({
                   transition: "box-shadow 0.2s",
                 }}
                 onClick={() => setShowPrescriptionHistory(true)}
+                onMouseEnter={() => setPrescriptionCardHover(true)}
+                onMouseLeave={() => setPrescriptionCardHover(false)}
               >
                 {/* Rx Header */}
                 <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px", backgroundColor: "#fafafa" }}>
@@ -1458,7 +1462,7 @@ function PatientDetails({
                 </div>
                 
                 {/* Rx Content */}
-                <div style={{ padding: "12px", flex: 1, fontSize: "11px", display: "flex", flexDirection: "column", gap: "8px", paddingBottom: "40px" }}>
+                <div style={{ padding: "12px", flex: 1, fontSize: "11px", display: "flex", flexDirection: "column", gap: "8px" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <tbody>
                       <tr>
@@ -1499,9 +1503,24 @@ function PatientDetails({
                   )}
                 </div>
 
-                {/* Click to view overlay */}
-                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "rgba(14,165,233,0.08)", borderTop: "1px solid #bae6fd", textAlign: "center", padding: "6px", fontSize: "11px", color: "#0284c7", fontWeight: "600", display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}>
-                  <EyeOutlined /> Click to view full
+                {/* Hover overlay mask */}
+                <div 
+                  style={{ 
+                    position: "absolute", 
+                    inset: 0, 
+                    background: "rgba(0,0,0,0.5)", 
+                    color: "#fff", 
+                    display: "flex", 
+                    flexDirection: "column", 
+                    alignItems: "center", 
+                    justifyContent: "center", 
+                    opacity: prescriptionCardHover ? 1 : 0, 
+                    transition: "opacity 0.3s ease-in-out",
+                    pointerEvents: "none"
+                  }}
+                >
+                  <FullscreenOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
+                  <span style={{ fontSize: '14px', fontWeight: 500 }}>View In Full Size</span>
                 </div>
                 
                 {loadingLastCase && (
