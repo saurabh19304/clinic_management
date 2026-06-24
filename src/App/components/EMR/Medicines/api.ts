@@ -4,11 +4,51 @@ import {
   ContextualSuggestionsRequest,
   ContextualSuggestionsResponse,
   SaveSectionStateRequest,
+  SelectedMedicine,
   DrugInteractionCheckRequest,
   DrugInteractionCheckResponse,
 } from './types';
 
 const api = createEMRAxiosInstance();
+
+type MedicineRow = Record<string, unknown>;
+
+function medicineRowLabel(med: MedicineRow): string {
+  if (!med || typeof med !== 'object') return '';
+  for (const key of ['label', 'drug_name', 'product_name', 'name', 'value']) {
+    const value = med[key];
+    if (value != null && String(value).trim() !== '') {
+      return String(value).trim();
+    }
+  }
+  return '';
+}
+
+/** Staging backend requires `label`; prescription rows use drug_name/product_name. */
+function normalizeMedicineRowForSectionSave(med: MedicineRow): MedicineRow {
+  const label = medicineRowLabel(med);
+  return label ? { ...med, label } : med;
+}
+
+function normalizeMedicinesSectionSavePayload(data: SaveSectionStateRequest): SaveSectionStateRequest {
+  if (!data?.medicines_data) return data;
+  const medicinesData = data.medicines_data;
+  const normalizeList = (list: unknown[] | undefined) =>
+    Array.isArray(list)
+      ? list
+          .map((item) => normalizeMedicineRowForSectionSave(item as MedicineRow))
+          .filter((item) => Boolean(medicineRowLabel(item)))
+      : [];
+
+  return {
+    ...data,
+    medicines_data: {
+      ...medicinesData,
+      selected_medicines: normalizeList(medicinesData.selected_medicines as unknown[]) as SelectedMedicine[],
+      custom_medicines: normalizeList(medicinesData.custom_medicines as unknown[]),
+    },
+  };
+}
 
 export const fetchMedicineSuggestions = async (
   doctorId: string,
@@ -31,7 +71,8 @@ export const saveMedicinesSectionState = async (
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/medicines/${doctorId}/save-section-state`, data);
+    const payload = normalizeMedicinesSectionSavePayload(data);
+    const response = await api.post(`/medicines/${doctorId}/save-section-state`, payload);
     return response.data;
   } catch (error) {
     console.error('Error saving medicines:', error);
