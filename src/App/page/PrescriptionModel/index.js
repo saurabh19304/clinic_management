@@ -197,6 +197,10 @@ import { saveInvestigationsSectionState as saveInvestigationsSectionStateApi } f
 import { saveDiagnosticTestsSectionState as saveDiagnosticTestsSectionStateApi } from "../../components/EMR/DiagnosticTests/api";
 import { saveFollowUpSectionState as saveFollowUpSectionStateApi } from "../../components/EMR/Followup/api";
 import { saveMedicalHistorySectionState as saveMedicalHistorySectionStateApi } from "../../components/EMR/MedicalHistory/api";
+import {
+  saveAdviceSectionState as saveAdviceSectionStateApi,
+  saveInstructionSectionState as saveInstructionSectionStateApi,
+} from "../../components/EMR/Advice/api";
 import AddNewQuestionModal from "../../component/MedicalHistoryModal";
 import MedicalHistoryT2DMModal from "./components/MedicalHistoryT2DMModal";
 import MedicalHistoryHypertensionModal from "./components/MedicalHistoryHypertensionModal";
@@ -3826,6 +3830,19 @@ function PrescriptionModel() {
 
     if (!hasContext) return;
 
+    const hasAnyOpenClinicalSection =
+      openSubSections.has('complaints') ||
+      openSubSections.has('findings') ||
+      openSubSections.has('diagnosis') ||
+      openSubSections.has('medicine-list') ||
+      openSubSections.has('investigations') ||
+      openSubSections.has('diagnostic-tests') ||
+      openSubSections.has('advice') ||
+      openSubSections.has('instructions') ||
+      openSubSections.has('summary');
+
+    if (!hasAnyOpenClinicalSection) return;
+
     fetchSmartSuggestions();
     return () => {
       if (smartSuggestDebounceRef.current) clearTimeout(smartSuggestDebounceRef.current);
@@ -3840,6 +3857,7 @@ function PrescriptionModel() {
     instruction,
     fetchSmartSuggestions,
     patient?.appointment_id,
+    openSubSections,
   ]);
 
   const buildDraftPayload = useCallback(() => {
@@ -4525,96 +4543,208 @@ function PrescriptionModel() {
     buildDraftPayload
   ]);
 
-  const persistAllEmrSectionStates = useCallback(async () => {
-    if (!selectedDoctor || !patient?.id || !patient?.appointment_id) return;
+  const persistAllEmrSectionStates = useCallback(async (options = {}) => {
+    const appointmentId = patient?.appointment_id || patient?.appointment;
+    if (!selectedDoctor || !patient?.id || !appointmentId) {
+      return { ok: false, skipped: true, failed: ['missing_context'] };
+    }
 
     const base = {
       patient_id: patient.id,
-      appointment_id: patient.appointment_id,
+      appointment_id: appointmentId,
     };
 
     investigationsStateRef.current = investigations;
 
-    await Promise.allSettled([
-      saveComplaintSectionStateApi(selectedDoctor, {
-        ...base,
-        complaints_data: {
-          selected_complaints: selectedSymptoms || [],
-          custom_complaints: [],
-          complaint_groups: [],
-        },
-      }),
-      saveFindingSectionStateApi(selectedDoctor, {
-        ...base,
-        findings_data: {
-          selected_findings: findings || [],
-          custom_findings: [],
-          examination_notes: '',
-          abnormal_flags: [],
-        },
-      }),
-      saveDiagnosisSectionStateApi(selectedDoctor, {
-        ...base,
-        diagnosis_data: {
-          selected_diagnoses: selectedDiagnosis || [],
-          custom_diagnoses: [],
-          diagnosis_categories: [],
-          clinical_notes: '',
-        },
-      }),
-      saveMedicinesSectionStateApi(selectedDoctor, {
-        ...base,
-        medicines_data: {
-          selected_medicines: prescription || [],
-          custom_medicines: [],
-          medicine_combinations: [],
-        },
-      }),
-      saveInvestigationsSectionStateApi(selectedDoctor, {
-        ...base,
-        investigation_data: {
-          selected_investigations: (investigations || [])
-            .filter(inv => inv?.parameter?.trim())
-            .map(inv => ({
-              id: inv.id || inv.parameter,
-              label: inv.parameter,
-              result: inv.result || '',
-              unit: inv.unit || '',
-              ref_range: inv.ref_range || '',
-            })),
-        },
-      }),
-      saveDiagnosticTestsSectionStateApi(selectedDoctor, {
-        ...base,
-        test_data: {
-          selected_tests: labTest || [],
-        },
-      }),
-      saveFollowUpSectionStateApi(selectedDoctor, {
-        ...base,
-        followup_data: {
-          followup_day: selectedFollowUp != null ? String(selectedFollowUp) : '',
-          next_follow_up: getFollowUpDisplayText(selectedFollowUp, selectedDate) || '',
-          followup_note: followupNote || '',
-        },
-      }),
-      saveMedicalHistorySectionStateApi(String(selectedDoctor), {
-        ...base,
-        section_data: {
-          selected_chips: selectedMedicalHistoryMostUsed || [],
-          custom_entries: [],
-          modal_data: {},
-        },
-      }),
-      saveVitalSignsSectionState(String(selectedDoctor), {
-        ...base,
-        vital_signs_data: vitalSign || {},
-      }),
-    ]);
+    const isSectionTouched = (key) => Boolean(loadedOnceRef.current?.[key]);
+    const shouldPersist = (key) => Boolean(options?.forceAll || isSectionTouched(key));
+
+    const sectionRequests = [];
+
+    if (shouldPersist('complaints')) {
+      sectionRequests.push({
+        section: 'complaints',
+        request: saveComplaintSectionStateApi(selectedDoctor, {
+          ...base,
+          complaints_data: {
+            selected_complaints: selectedSymptoms || [],
+            custom_complaints: [],
+            complaint_groups: [],
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('findings')) {
+      sectionRequests.push({
+        section: 'findings',
+        request: saveFindingSectionStateApi(selectedDoctor, {
+          ...base,
+          findings_data: {
+            selected_findings: findings || [],
+            custom_findings: [],
+            examination_notes: '',
+            abnormal_flags: [],
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('diagnosis')) {
+      sectionRequests.push({
+        section: 'diagnosis',
+        request: saveDiagnosisSectionStateApi(selectedDoctor, {
+          ...base,
+          diagnosis_data: {
+            selected_diagnoses: selectedDiagnosis || [],
+            custom_diagnoses: [],
+            diagnosis_categories: [],
+            clinical_notes: '',
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('medicine-list')) {
+      sectionRequests.push({
+        section: 'medicines',
+        request: saveMedicinesSectionStateApi(selectedDoctor, {
+          ...base,
+          medicines_data: {
+            selected_medicines: prescription || [],
+            custom_medicines: [],
+            medicine_combinations: [],
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('investigations')) {
+      sectionRequests.push({
+        section: 'investigations',
+        request: saveInvestigationsSectionStateApi(selectedDoctor, {
+          ...base,
+          investigation_data: {
+            selected_investigations: (investigations || [])
+              .filter(inv => inv?.parameter?.trim())
+              .map(inv => ({
+                id: inv.id || inv.parameter,
+                label: inv.parameter,
+                result: inv.result || '',
+                unit: inv.unit || '',
+                ref_range: inv.ref_range || '',
+              })),
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('diagnostic-tests')) {
+      sectionRequests.push({
+        section: 'diagnostic-tests',
+        request: saveDiagnosticTestsSectionStateApi(selectedDoctor, {
+          ...base,
+          test_data: {
+            selected_tests: labTest || [],
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('followup')) {
+      sectionRequests.push({
+        section: 'followup',
+        request: saveFollowUpSectionStateApi(selectedDoctor, {
+          ...base,
+          followup_data: {
+            followup_day: selectedFollowUp != null ? String(selectedFollowUp) : '',
+            next_follow_up: getFollowUpDisplayText(selectedFollowUp, selectedDate) || '',
+            followup_note: followupNote || '',
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('medical-history')) {
+      sectionRequests.push({
+        section: 'medical-history',
+        request: saveMedicalHistorySectionStateApi(String(selectedDoctor), {
+          ...base,
+          section_data: {
+            selected_chips: selectedMedicalHistoryMostUsed || [],
+            custom_entries: [],
+            modal_data: {},
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('vital-signs')) {
+      sectionRequests.push({
+        section: 'vital-signs',
+        request: saveVitalSignsSectionState(String(selectedDoctor), {
+          ...base,
+          vital_signs_data: vitalSign || {},
+        }),
+      });
+    }
+
+    if (shouldPersist('advice')) {
+      sectionRequests.push({
+        section: 'advice',
+        request: saveAdviceSectionStateApi(String(selectedDoctor), {
+          ...base,
+          advice_data: {
+            selected_advice: advice || [],
+            custom_advice: [],
+            clinical_notes: '',
+          },
+        }),
+      });
+    }
+
+    if (shouldPersist('instructions')) {
+      sectionRequests.push({
+        section: 'instructions',
+        request: saveInstructionSectionStateApi(String(selectedDoctor), {
+          ...base,
+          instruction_data: {
+            selected_instructions: instruction || [],
+            custom_instructions: [],
+            clinical_notes: '',
+          },
+        }),
+      });
+    }
+
+    if (!sectionRequests.length) {
+      return { ok: true, skipped: true, failed: [] };
+    }
+
+    const results = await Promise.allSettled(sectionRequests.map((entry) => entry.request));
+    const failed = [];
+    results.forEach((result, idx) => {
+      if (result.status === 'rejected') {
+        const section = sectionRequests[idx].section;
+        const debugId = result?.reason?.response?.data?.debug_id;
+        failed.push(section);
+        console.warn(`[Section Save] ${section} failed`, {
+          debug_id: debugId || null,
+          error: result.reason,
+        });
+      }
+    });
+
+    if (failed.length && options?.notify) {
+      message.warning(`Section auto-save failed for: ${failed.join(', ')}`);
+    }
+
+    return { ok: failed.length === 0, failed };
   }, [
     selectedDoctor,
     patient?.id,
     patient?.appointment_id,
+    patient?.appointment,
     selectedSymptoms,
     findings,
     selectedDiagnosis,
@@ -4626,6 +4756,8 @@ function PrescriptionModel() {
     selectedDate,
     selectedMedicalHistoryMostUsed,
     vitalSign,
+    advice,
+    instruction,
   ]);
 
   const saveDraft = useCallback(async (options = {}) => {
@@ -4683,7 +4815,10 @@ function PrescriptionModel() {
       }
 
       try {
-        await persistAllEmrSectionStates();
+        const sectionSave = await persistAllEmrSectionStates();
+        if (!sectionSave?.ok) {
+          console.warn('[Draft] section-state partial failure', sectionSave);
+        }
       } catch (sectionErr) {
         console.warn('Failed to persist EMR section states:', sectionErr);
       }
@@ -7409,6 +7544,14 @@ function PrescriptionModel() {
 
             return sanitizedStep;
           });
+        }
+
+        // If frequency is missing/empty but dosage array exists (from new EMR accordion UI),
+        // derive a frequency string like "1-0-1-0" from the dosage array.
+        if (!sanitizedMed.frequency || String(sanitizedMed.frequency).trim() === "") {
+          if (Array.isArray(sanitizedMed.dosage) && sanitizedMed.dosage.length > 0) {
+            sanitizedMed.frequency = sanitizedMed.dosage.map(v => (v ? 1 : 0)).join("-");
+          }
         }
 
         // Map and sanitize empty values to empty string or null for main medicine
@@ -10437,7 +10580,9 @@ function PrescriptionModel() {
                                   complaint_groups: [],
                                 },
                               });
-                            } catch (err) { }
+                            } catch (err) {
+                              console.warn('Complaints section save failed on close', err);
+                            }
                           }
                           _handleSaveDraftClick();
                         }}
@@ -10574,7 +10719,9 @@ function PrescriptionModel() {
                                   abnormal_flags: [],
                                 },
                               });
-                            } catch (err) { }
+                            } catch (err) {
+                              console.warn('Findings section save failed on close', err);
+                            }
                           }
                           _handleSaveDraftClick();
                         }}
