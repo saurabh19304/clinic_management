@@ -1845,6 +1845,17 @@ function PatientDetails({
                   Vitals (BP & Pulse)
                 </div>
                 <div 
+                  onClick={() => setActiveTrendTab("vitals_other")}
+                  style={{ 
+                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                    background: activeTrendTab === "vitals_other" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
+                    color: activeTrendTab === "vitals_other" ? "#fff" : "#64748b",
+                    border: activeTrendTab === "vitals_other" ? "1px solid transparent" : "1px solid #e2e8f0"
+                  }}
+                >
+                  Other Vitals
+                </div>
+                <div 
                   onClick={() => setActiveTrendTab("cbc")}
                   style={{ 
                     padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
@@ -1876,6 +1887,14 @@ function PatientDetails({
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#fca5a5", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Pulse</span></div>
                   </>
                 )}
+                {activeTrendTab === "vitals_other" && (
+                  <>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#16a34a", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Weight (kg)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#f59e0b", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Temp (°F)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#8b5cf6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>SPO2 (%)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#ec4899", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>RR</span></div>
+                  </>
+                )}
                 {activeTrendTab === "cbc" && (
                   <>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#8b5cf6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Hemoglobin (g/dl)</span></div>
@@ -1884,8 +1903,9 @@ function PatientDetails({
                 )}
                 {activeTrendTab === "sugar" && (
                   <>
-                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#10b981", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Fasting</span></div>
-                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "transparent", border: "2px dashed #10b981", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Postprandial</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#10b981", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Fasting (Lab)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#059669", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Postprandial (Lab)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Sugar (Vitals)</span></div>
                   </>
                 )}
               </div>
@@ -1893,7 +1913,42 @@ function PatientDetails({
             
             <div style={{ width: "100%", height: "250px" }}>
               {(() => {
-                const chartData = (prescriptionHistory || []).slice(0, 10).reverse();
+                const parseFloatOrNull = (val) => {
+                  if (val === undefined || val === null || val === "" || val === "NA") return null;
+                  const parsed = parseFloat(val);
+                  return isNaN(parsed) ? null : parsed;
+                };
+
+                let filteredHistory = (prescriptionHistory || []);
+                if (activeTrendTab === "vitals" || activeTrendTab === "vitals_other") {
+                  filteredHistory = filteredHistory.filter(record => {
+                    const v = record?.prescription?.vital_sign || {};
+                    return (
+                      (v.weight && v.weight !== "NA" && v.weight !== "") ||
+                      (v.pulse && v.pulse !== "NA" && v.pulse !== "") ||
+                      (v.high_bp && v.high_bp !== "NA" && v.high_bp !== "") ||
+                      (v.low_bp && v.low_bp !== "NA" && v.low_bp !== "") ||
+                      (v.temperature && v.temperature !== "NA" && v.temperature !== "") ||
+                      (v.spo2 && v.spo2 !== "NA" && v.spo2 !== "") ||
+                      (v.respiratory_rate && v.respiratory_rate !== "NA" && v.respiratory_rate !== "")
+                    );
+                  });
+                } else if (activeTrendTab === "cbc") {
+                  filteredHistory = filteredHistory.filter(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    return invs.some(i => /hemoglobin|hb|wbc|white blood/i.test(i.parameter));
+                  });
+                } else if (activeTrendTab === "sugar") {
+                  filteredHistory = filteredHistory.filter(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    const hasSugarInv = invs.some(i => /fasting|fbs|postprandial|pp/i.test(i.parameter));
+                    const v = record?.prescription?.vital_sign || {};
+                    const hasSugarVital = v.glucose_level && v.glucose_level !== "NA" && v.glucose_level !== "";
+                    return hasSugarInv || hasSugarVital;
+                  });
+                }
+
+                const chartData = filteredHistory.slice(0, 10).reverse();
                 if (chartData.length === 0) return <div className="w-100 h-100 d-flex align-items-center justify-content-center text-muted">No data available to trend</div>;
 
                 const categories = chartData.map(record => dayjs(record.created_at || record.date).format("DD MMM"));
@@ -1901,9 +1956,9 @@ function PatientDetails({
                 let yAxisMax = 140;
 
                 if (activeTrendTab === "vitals") {
-                  const sysData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.high_bp || 0));
-                  const diaData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.low_bp || 0));
-                  const pulseData = chartData.map(record => parseFloat(record?.prescription?.vital_sign?.pulse || 0));
+                  const sysData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.high_bp));
+                  const diaData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.low_bp));
+                  const pulseData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.pulse));
                   yAxisMax = 140;
                   series = [
                     { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
@@ -1911,6 +1966,19 @@ function PatientDetails({
                     { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } }
                   ];
                 } 
+                else if (activeTrendTab === "vitals_other") {
+                  const weightData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.weight));
+                  const tempData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.temperature));
+                  const spo2Data = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.spo2));
+                  const rrData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.respiratory_rate));
+                  yAxisMax = 120;
+                  series = [
+                    { name: 'Weight (kg)', data: weightData, color: '#16a34a', lineWidth: 2, marker: { fillColor: '#16a34a', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Temp (°F)', data: tempData, color: '#f59e0b', lineWidth: 2, marker: { fillColor: '#f59e0b', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'SPO2 (%)', data: spo2Data, color: '#8b5cf6', lineWidth: 2, marker: { fillColor: '#8b5cf6', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'RR', data: rrData, color: '#ec4899', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#ec4899', lineWidth: 2, lineColor: '#fff' } }
+                  ];
+                }
                 else if (activeTrendTab === "cbc") {
                   const hbData = chartData.map(record => {
                     const invs = record?.prescription?.investigations || [];
@@ -1939,30 +2007,30 @@ function PatientDetails({
                     const found = invs.find(i => /postprandial|pp/i.test(i.parameter));
                     return found ? parseFloat(found.result) : null;
                   });
+                  const vitalSugarData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.glucose_level));
                   yAxisMax = 200; // Sugar can be higher
                   series = [
                     { 
-                      name: 'Fasting', 
+                      name: 'Fasting (Lab)', 
                       data: fastingData, 
                       color: '#10b981', 
-                      type: 'areaspline',
-                      fillColor: {
-                        linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 },
-                        stops: [
-                            [0, 'rgba(16, 185, 129, 0.3)'],
-                            [1, 'rgba(16, 185, 129, 0)']
-                        ]
-                      },
                       lineWidth: 2, 
                       marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' } 
                     },
                     { 
-                      name: 'Postprandial', 
+                      name: 'Postprandial (Lab)', 
                       data: ppData, 
-                      color: '#10b981', 
+                      color: '#059669', 
                       lineWidth: 2, 
                       dashStyle: 'ShortDash', 
-                      marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' } 
+                      marker: { fillColor: '#059669', lineWidth: 2, lineColor: '#fff' } 
+                    },
+                    {
+                      name: 'Sugar (Vitals)',
+                      data: vitalSugarData,
+                      color: '#3b82f6',
+                      lineWidth: 2,
+                      marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' }
                     }
                   ];
                 }
