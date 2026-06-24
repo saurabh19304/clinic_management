@@ -44,7 +44,7 @@ function normalizeMedicinesSectionSavePayload(data: SaveSectionStateRequest): Sa
     ...data,
     medicines_data: {
       ...medicinesData,
-      selected_medicines: normalizeList(medicinesData.selected_medicines as unknown[]) as SelectedMedicine[],
+      selected_medicines: normalizeList(medicinesData.selected_medicines as unknown[]) as unknown as SelectedMedicine[],
       custom_medicines: normalizeList(medicinesData.custom_medicines as unknown[]),
     },
   };
