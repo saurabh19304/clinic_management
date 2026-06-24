@@ -61,7 +61,7 @@ const styles = {
     textAlign: "center",
   },
   contentContainer: {
-    height: "calc(100vh - 300px)",
+    height: "calc(85vh - 80px)",
     overflowY: "auto",
     overflowX: "hidden",
   },

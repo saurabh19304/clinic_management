@@ -2229,14 +2229,37 @@ function PatientDetails({
         open={showPrescriptionHistory}
         onCancel={() => setShowPrescriptionHistory(false)}
         footer={null}
-        width={900}
+        width="90vw"
         closable={false}
-        styles={{ body: { padding: 0, borderRadius: "12px", overflow: "hidden" } }}
+        styles={{
+          body: { padding: 0, borderRadius: "12px", overflow: "hidden", height: "85vh" },
+          content: { padding: 0 },
+        }}
         destroyOnHidden
       >
         <PrescriptionHistory
           history={prescriptionHistory}
-          patient={details}
+          patient={{
+            id: details?.patient,
+            first_name: details?.patient__first_name,
+            last_name: details?.patient__last_name,
+            middle_name: details?.patient__middle_name,
+            age: details?.patient__age,
+            gender: details?.patient__gender,
+            contact: details?.patient__contact,
+            address: [
+              details?.patient__address,
+              details?.patient__city,
+              details?.patient__state,
+              details?.patient__pincode,
+            ].filter(Boolean).join(', ') || details?.patient__address,
+            blood_group: details?.patient__blood_group,
+            referred_by: details?.patient__referred_by,
+            uhid: details?.patient__uhid,
+            abha_number: details?.patient__abha_number,
+            avatar: details?.patient__avatar,
+            prefix: details?.patient__prefix,
+          }}
           setTemplateModal={setTemplateModal}
           setTemplateDetails={setTemplateDetails}
           onClose={() => setShowPrescriptionHistory(false)}
