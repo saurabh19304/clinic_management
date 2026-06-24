@@ -1070,12 +1070,28 @@ export default function PatientForm({
                   borderRadius: '6px', 
                   border: '1px solid #e2e8f0',
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
+                  flexDirection: 'column',
+                  gap: '4px'
                 }}
               >
-                <span style={{ color: '#0284c7', fontWeight: 'bold' }}>Note:</span>
-                <span>You can search by entering Patient Name, 10-digit Mobile Number, or UHID (e.g. 1234-567-890).</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ color: '#0284c7', fontWeight: 'bold' }}>Note:</span>
+                  <span>Search starts immediately for names, or after entering exactly 10 digits for Mobile/UHID.</span>
+                </div>
+                {unifiedSearch && /^\d+$/.test(unifiedSearch.replace(/[- ]/g, '')) && (
+                  <div style={{ fontSize: '11px', marginTop: '2px', color: unifiedSearch.replace(/[- ]/g, '').length === 10 ? '#16a34a' : '#ea580c', fontWeight: '500' }}>
+                    {(() => {
+                      const len = unifiedSearch.replace(/[- ]/g, '').length;
+                      if (len < 10) {
+                        return `• Entered ${len} of 10 digits. Enter ${10 - len} more digits to search.`;
+                      } else if (len === 10) {
+                        return `• 10 digits entered. Searching...`;
+                      } else {
+                        return `• Exceeded 10 digits (${len} digits).`;
+                      }
+                    })()}
+                  </div>
+                )}
               </div>
             </Col>
           </Row>
