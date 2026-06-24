@@ -10,6 +10,7 @@ import defaultWatermark from "../../../assest/images/default_watermark.svg";
 import { mapPatientPrefix } from "../../../utils/constants";
 import { getBMIClassification, calculateBMI } from "../../../utils/calculateBMI";
 import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
+import { hasPatientBarcode, resolvePatientBarcodeRaw } from "../../../utils/prescriptionBarcode";
 
 const formatFrequency = (freq) => {
   if (!freq) return "";
@@ -373,8 +374,11 @@ function PrescriptionPreview({
   const qrValue = (patient?.public_url && String(patient.public_url).startsWith("http"))
     ? patient.public_url
     : (patient?.id ? `https://welldonehealth.in/patient/${patient?.id}` : null);
-  // Barcode value (prefer real ABHA or UHID; do not fall back to appointment number)
-  const barcodeValue = patient?.uhid || null;
+  // Barcode value (UHID / ABHA) — raw digits for CODE128 encoding
+  const barcodeRaw = resolvePatientBarcodeRaw(patient);
+  const barcodeValue = hasPatientBarcode(patient) ? barcodeRaw : null;
+  const barcodeDisplaySource =
+    patient?.uhid || patient?.patient__uhid || patient?.abha_number || patient?.abha || barcodeRaw;
 
   const barcodeSvgRef = useRef(null);
 
@@ -418,7 +422,7 @@ function PrescriptionPreview({
     const clDoctorNameUpper = clDoctorName.toUpperCase();
     const clPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
     const clQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
-    const clBarcodeValue = patient?.uhid || null;
+    const clBarcodeValue = barcodeValue;
     const clResolvedHeaderH = Math.max(0, Number(headerHeight) || 0);
     const clResolvedFooterH = Math.max(0, Number(footerHeight) || 0);
     const clHasUploadedHeader = Boolean(headerImage);
@@ -461,8 +465,15 @@ function PrescriptionPreview({
       <>
         <style>{`
           @media print {
-            @page { size: ${isA5 ? 'A5' : 'A4'} portrait; margin: 0; }
-            .classic-rx-container { width: 100% !important; margin: 0 !important; box-shadow: none !important; }
+            @page { size: ${isA5 ? 'A5' : 'A4'} portrait; margin: 6mm; }
+            .classic-rx-container {
+              width: ${isA5 ? '148mm' : '210mm'} !important;
+              max-width: ${isA5 ? '148mm' : '210mm'} !important;
+              min-height: auto !important;
+              height: auto !important;
+              margin: 0 auto !important;
+              box-shadow: none !important;
+            }
           }
         `}</style>
         <div
@@ -471,8 +482,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
-            minHeight: isA5 ? '210mm' : '297mm',
-            height: isA5 ? '210mm' : '297mm',
+            maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
             paddingTop: `${topMargin ?? 0}cm`,
@@ -532,9 +542,9 @@ function PrescriptionPreview({
               </div>
               {clBarcodeValue ? (
                 <>
-                  <svg ref={barcodeSvgRef} style={{ height: 40, display: 'block' }} />
+                  <svg className="barcode-svg" ref={barcodeSvgRef} style={{ height: 40, display: 'block' }} />
                   <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '1px', marginTop: 4 }}>
-                    UHID - {formatAbhaForDisplay(String(clBarcodeValue))}
+                    UHID - {formatAbhaForDisplay(String(barcodeDisplaySource || clBarcodeValue))}
                   </div>
                 </>
               ) : (
@@ -631,7 +641,7 @@ function PrescriptionPreview({
           )}
 
           {/* Rx MEDICINES TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, flex: 1, margin: '14px 12px 0', display: 'flex', gap: '12px', overflow: 'hidden' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '14px 12px 0', display: 'flex', gap: '12px' }}>
             <div style={{ width: '30px', fontSize: clFs(26), fontWeight: 700, color: '#0F2547', fontFamily: 'serif', marginTop: '4px', textAlign: 'center' }}>
               ℞
             </div>
@@ -732,7 +742,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
             {clHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && clResolvedFooterH > 0 ? `${clResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
@@ -758,7 +768,7 @@ function PrescriptionPreview({
     const cDoctorNameUpper = `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(' ')}`.trim();
     const cPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
     const cQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
-    const cBarcodeValue = patient?.uhid || null;
+    const cBarcodeValue = barcodeValue;
     const cResolvedHeaderH = Math.max(0, Number(headerHeight) || 0);
     const cResolvedFooterH = Math.max(0, Number(footerHeight) || 0);
     const cHasUploadedHeader = Boolean(headerImage);
@@ -811,8 +821,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
-            minHeight: isA5 ? '210mm' : '297mm',
-            height: isA5 ? '210mm' : '297mm',
+            maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
             paddingTop: `${topMargin ?? 0}cm`,
@@ -869,7 +878,7 @@ function PrescriptionPreview({
               <div style={{ fontWeight: 600, fontSize: cFs(11), marginBottom: 4 }}>{cPatientName}</div>
               {cBarcodeValue ? (
                 <>
-                  <svg ref={barcodeSvgRef} style={{ height: 32 }} />
+                  <svg className="barcode-svg" ref={barcodeSvgRef} style={{ height: 32 }} />
                   <div style={{ fontSize: cFs(7.5), fontWeight: 600, color: '#4B5563', marginTop: 2, letterSpacing: '1px' }}>UHID - {formatAbhaForDisplay(String(cBarcodeValue))}</div>
                 </>
               ) : (
@@ -921,7 +930,7 @@ function PrescriptionPreview({
           </div>
 
           {/* Rx MEDICINES TAB + TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, flex: 1, margin: '6px 12px 0', overflow: 'hidden' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #ddd', borderRadius: 4, padding: '3px 10px', marginBottom: 6 }}>
               <span style={{ fontFamily: 'Times New Roman, serif', fontSize: cFs(18), fontWeight: 700, lineHeight: 1 }}>℞</span>
               <span style={{ fontSize: cFs(11), fontWeight: 600 }}>Medicines</span>
@@ -972,7 +981,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER BOTTOM */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
             {cHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && cResolvedFooterH > 0 ? `${cResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
@@ -998,7 +1007,7 @@ function PrescriptionPreview({
     const pDoctorNameUpper = pDoctorName.toUpperCase();
     const pPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
     const pQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
-    const pBarcodeValue = patient?.uhid || null;
+    const pBarcodeValue = barcodeValue;
     const pResolvedHeaderH = Math.max(0, Number(headerHeight) || 0);
     const pResolvedFooterH = Math.max(0, Number(footerHeight) || 0);
     const pHasUploadedHeader = Boolean(headerImage);
@@ -1055,8 +1064,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
-            minHeight: isA5 ? '210mm' : '297mm',
-            height: isA5 ? '210mm' : '297mm',
+            maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
             paddingTop: `${topMargin ?? 0}cm`,
@@ -1131,7 +1139,7 @@ function PrescriptionPreview({
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, minWidth: 160 }}>
               {pBarcodeValue ? (
                 <>
-                  <svg ref={barcodeSvgRef} style={{ height: 38 }} />
+                  <svg className="barcode-svg" ref={barcodeSvgRef} style={{ height: 38 }} />
                   <div style={{ fontSize: pFs(8), fontWeight: 600, color: '#4B5563', letterSpacing: '1px', marginTop: 4 }}>
                     UHID - {formatAbhaForDisplay(String(pBarcodeValue))}
                   </div>
@@ -1165,7 +1173,7 @@ function PrescriptionPreview({
           <div style={{ position: 'relative', zIndex: 1, margin: '4px 12px 0', fontFamily: 'Times New Roman, serif', fontSize: pFs(26), fontWeight: 700, borderTop: '1px solid #ccc', paddingTop: 6 }}>&#8478;</div>
 
           {/* Rx TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, flex: 1, margin: '4px 12px 0', overflow: 'hidden' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '4px 12px 0' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #555' }}>
@@ -1220,7 +1228,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER BOTTOM */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
             {pHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && pResolvedFooterH > 0 ? `${pResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
@@ -1246,7 +1254,7 @@ function PrescriptionPreview({
     const mPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
     const mAgeGender = [patient?.gender, patient?.age != null ? `${String(patient.age).split('.')[0]} years` : null].filter(Boolean).join(', ') || '—';
     const mQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
-    const mBarcodeValue = patient?.uhid || null;
+    const mBarcodeValue = barcodeValue;
     const mWatermarkSrc = (backgroundGraphics && useCustomWatermark) ? (typeof backgroundGraphics === 'object' ? URL.createObjectURL(backgroundGraphics) : backgroundGraphics) : defaultWatermark;
     const mWatermarkOpacity = (watermarkIntensity ?? 50) / 100;
     const mClinicName = clinicDetails?.establishment_name || clinicDetails?.name || clinicDetails?.clinic_name || '';
@@ -1287,8 +1295,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
-            minHeight: isA5 ? '210mm' : '297mm',
-            height: isA5 ? '210mm' : '297mm',
+            maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
             paddingTop: `${topMargin ?? 0}cm`, paddingBottom: `${bottomMargin ?? 0}cm`,
@@ -1321,7 +1328,7 @@ function PrescriptionPreview({
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, minWidth: 170 }}>
               {mBarcodeValue ? (
                 <>
-                  <svg ref={barcodeSvgRef} style={{ height: 42 }} />
+                  <svg className="barcode-svg" ref={barcodeSvgRef} style={{ height: 42 }} />
                   <div style={{ fontSize: mFs(9), fontWeight: 600, color: '#4B5563', letterSpacing: '1px', marginTop: 4 }}>
                     UHID - {formatAbhaForDisplay(String(mBarcodeValue))}
                   </div>
@@ -1355,7 +1362,7 @@ function PrescriptionPreview({
           </div>
 
           {/* Rx Table */}
-          <div style={{ position: 'relative', zIndex: 1, flex: 1, marginTop: 10, overflow: 'hidden' }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 10 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
@@ -1439,7 +1446,7 @@ function PrescriptionPreview({
           </div>
 
           {/* Bottom: QR left + clinic center */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto', paddingTop: 8, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 12, paddingTop: 8, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: 64 }}>
               {mQrValue && (
                 <>
@@ -1488,10 +1495,11 @@ function PrescriptionPreview({
         @media print {
           @page { size: ${isA5 ? 'A5' : 'A4'} portrait; margin: 0; }
           .prescription-container { 
-            width: 100% !important; 
-            height: 100vh !important; 
-            min-height: 100vh !important; 
-            margin: 0 !important; 
+            width: ${isA5 ? '148mm' : '210mm'} !important; 
+            max-width: ${isA5 ? '148mm' : '210mm'} !important;
+            min-height: auto !important; 
+            height: auto !important; 
+            margin: 0 auto !important; 
             border: none !important; 
             box-shadow: none !important; 
           }
@@ -1506,8 +1514,7 @@ function PrescriptionPreview({
           "--rx-font-scale": fontScale,
           fontFamily: "'Roboto', sans-serif",
           width: isA5 ? "148mm" : "210mm",
-          minHeight: isA5 ? "210mm" : "297mm",
-          height: isA5 ? "210mm" : "297mm",
+          maxWidth: "100%",
           backgroundColor: "#FFFFFF",
           marginLeft: "auto",
           marginRight: "auto",
@@ -1570,9 +1577,9 @@ function PrescriptionPreview({
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             {barcodeValue ? (
               <>
-                <svg ref={barcodeSvgRef} style={{ height: 40 }} />
+                <svg className="barcode-svg" ref={barcodeSvgRef} style={{ height: 40 }} />
                 <div style={{ fontSize: 10, marginTop: 4, letterSpacing: '1px' }}>
-                  UHID - {formatAbhaForDisplay(String(barcodeValue))}
+                  UHID - {formatAbhaForDisplay(String(barcodeDisplaySource || barcodeValue))}
                 </div>
               </>
             ) : (
@@ -1625,7 +1632,7 @@ function PrescriptionPreview({
         </div>
 
         {/* Prescription Table */}
-        <div style={{ flex: 1, padding: '0 40px', position: 'relative', zIndex: 1, overflow: 'hidden', display: 'flex' }}>
+        <div style={{ flex: 1, padding: '0 40px', position: 'relative', zIndex: 1, display: 'flex' }}>
           {/* Rx Symbol */}
           <div style={{ fontSize: 32, fontWeight: 'normal', fontFamily: 'serif', marginRight: '20px', marginTop: '30px' }}>
             &#8471;
@@ -1728,7 +1735,7 @@ function PrescriptionPreview({
 
         {/* Footer Section */}
         {shouldRenderFooter && (
-          <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 'auto', zIndex: 1 }}>
+          <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 12, zIndex: 1 }}>
             {hasUploadedFooter ? (
               <img
                 src={footerImage}

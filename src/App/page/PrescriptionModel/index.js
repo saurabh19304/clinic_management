@@ -639,6 +639,164 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
   });
 };
 
+/** Normalize a medicine row before POST /apiV1/prescription/ (staging requires frequency + duration). */
+function sanitizeMedicineRowForSubmit(med) {
+  const sanitizedMed = { ...med };
+
+  if (!sanitizedMed.frequency || String(sanitizedMed.frequency).trim() === '') {
+    if (sanitizedMed.frequency_obj?.title) {
+      sanitizedMed.frequency = sanitizedMed.frequency_obj.title;
+    } else if (sanitizedMed.dosage_frequency) {
+      sanitizedMed.frequency = sanitizedMed.dosage_frequency;
+    }
+  }
+
+  if (!sanitizedMed.Intake || String(sanitizedMed.Intake).trim() === '') {
+    if (sanitizedMed.Intake_obj?.title) {
+      sanitizedMed.Intake = sanitizedMed.Intake_obj.title;
+    } else if (sanitizedMed.instructions) {
+      sanitizedMed.Intake = sanitizedMed.instructions;
+    }
+  }
+
+  if (sanitizedMed.frequency && (!sanitizedMed.frequency_obj || !sanitizedMed.frequency_obj.title)) {
+    sanitizedMed.frequency_obj = {
+      id: sanitizedMed.frequency_obj?.id || null,
+      title: sanitizedMed.frequency,
+      hindi_title: sanitizedMed.frequency_obj?.hindi_title || sanitizedMed.frequency,
+      gujarati_title: sanitizedMed.frequency_obj?.gujarati_title || sanitizedMed.frequency,
+      marathi_title: sanitizedMed.frequency_obj?.marathi_title || sanitizedMed.frequency,
+    };
+  }
+
+  if (sanitizedMed.Intake && (!sanitizedMed.Intake_obj || !sanitizedMed.Intake_obj.title)) {
+    sanitizedMed.Intake_obj = {
+      id: sanitizedMed.Intake_obj?.id || null,
+      title: sanitizedMed.Intake,
+      hindi_title: sanitizedMed.Intake_obj?.hindi_title || sanitizedMed.Intake,
+      gujarati_title: sanitizedMed.Intake_obj?.gujarati_title || sanitizedMed.Intake,
+      marathi_title: sanitizedMed.Intake_obj?.marathi_title || sanitizedMed.Intake,
+    };
+  }
+
+  if (Array.isArray(sanitizedMed.taperingSteps)) {
+    sanitizedMed.taperingSteps = sanitizedMed.taperingSteps.map((step) => {
+      const sanitizedStep = { ...step };
+
+      if (!sanitizedStep.frequency && sanitizedStep.frequency_obj?.title) {
+        sanitizedStep.frequency = sanitizedStep.frequency_obj.title;
+      }
+      if (!sanitizedStep.Intake && sanitizedStep.Intake_obj?.title) {
+        sanitizedStep.Intake = sanitizedStep.Intake_obj.title;
+      }
+
+      if (sanitizedStep.frequency && (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title)) {
+        sanitizedStep.frequency_obj = {
+          id: sanitizedStep.frequency_obj?.id || null,
+          title: sanitizedStep.frequency,
+          hindi_title: sanitizedStep.frequency_obj?.hindi_title || sanitizedStep.frequency,
+          gujarati_title: sanitizedStep.frequency_obj?.gujarati_title || sanitizedStep.frequency,
+          marathi_title: sanitizedStep.frequency_obj?.marathi_title || sanitizedStep.frequency,
+        };
+      }
+
+      if (sanitizedStep.Intake && (!sanitizedStep.Intake_obj || !sanitizedStep.Intake_obj.title)) {
+        sanitizedStep.Intake_obj = {
+          id: sanitizedStep.Intake_obj?.id || null,
+          title: sanitizedStep.Intake,
+          hindi_title: sanitizedStep.Intake_obj?.hindi_title || sanitizedStep.Intake,
+          gujarati_title: sanitizedStep.Intake_obj?.gujarati_title || sanitizedStep.Intake,
+          marathi_title: sanitizedStep.Intake_obj?.marathi_title || sanitizedStep.Intake,
+        };
+      }
+
+      sanitizedStep.dosage_frequency = sanitizedStep.frequency === undefined ? '' : sanitizedStep.frequency;
+      sanitizedStep.instructions = sanitizedStep.Intake === undefined ? '' : sanitizedStep.Intake;
+      sanitizedStep.intake = sanitizedStep.Intake === undefined ? '' : sanitizedStep.Intake;
+      sanitizedStep.duration_number = sanitizedStep.durationNumber === undefined ? '' : sanitizedStep.durationNumber;
+      sanitizedStep.duration_display = sanitizedStep.duration === undefined ? 'Days' : sanitizedStep.duration;
+      sanitizedStep.frequency = sanitizedStep.frequency === undefined ? '' : sanitizedStep.frequency;
+      sanitizedStep.Intake = sanitizedStep.Intake === undefined ? '' : sanitizedStep.Intake;
+      sanitizedStep.durationNumber = sanitizedStep.durationNumber === undefined ? '' : sanitizedStep.durationNumber;
+      sanitizedStep.duration = sanitizedStep.duration === undefined ? 'Days' : sanitizedStep.duration;
+      sanitizedStep.durationType = sanitizedStep.durationType === undefined ? 'days' : sanitizedStep.durationType;
+
+      return sanitizedStep;
+    });
+  }
+
+  if (!sanitizedMed.frequency || String(sanitizedMed.frequency).trim() === '') {
+    if (Array.isArray(sanitizedMed.dosage) && sanitizedMed.dosage.length > 0) {
+      sanitizedMed.frequency = sanitizedMed.dosage.map((v) => (v ? 1 : 0)).join('-');
+    }
+  }
+
+  sanitizedMed.dosage_frequency = sanitizedMed.frequency === undefined ? '' : sanitizedMed.frequency;
+  sanitizedMed.instructions = sanitizedMed.Intake === undefined ? '' : sanitizedMed.Intake;
+  sanitizedMed.intake = sanitizedMed.Intake === undefined ? '' : sanitizedMed.Intake;
+  sanitizedMed.duration_number = sanitizedMed.durationNumber === undefined ? '' : sanitizedMed.durationNumber;
+  sanitizedMed.duration_display = sanitizedMed.duration === undefined ? 'Days' : sanitizedMed.duration;
+  sanitizedMed.frequency = sanitizedMed.frequency === undefined ? '' : sanitizedMed.frequency;
+  sanitizedMed.Intake = sanitizedMed.Intake === undefined ? '' : sanitizedMed.Intake;
+  sanitizedMed.durationNumber = sanitizedMed.durationNumber === undefined ? '' : sanitizedMed.durationNumber;
+  sanitizedMed.duration = sanitizedMed.duration === undefined ? 'Days' : sanitizedMed.duration;
+  sanitizedMed.durationType = sanitizedMed.durationType === undefined ? 'days' : sanitizedMed.durationType;
+  sanitizedMed.quantity = sanitizedMed.quantity === undefined ? null : sanitizedMed.quantity;
+
+  return sanitizedMed;
+}
+
+function getMedicineSubmitValidationErrors(medicines) {
+  if (!Array.isArray(medicines) || medicines.length === 0) {
+    return ['Add at least one medicine before submitting the prescription.'];
+  }
+
+  const errors = [];
+  medicines.forEach((med, idx) => {
+    const name = (med?.drug_name || med?.product_name || '').toString().trim() || `Medicine ${idx + 1}`;
+    const freq = String(med?.frequency || '').trim();
+    const dn = med?.durationNumber;
+    const hasDuration = dn !== '' && dn !== null && dn !== undefined && !Number.isNaN(Number(dn)) && Number(dn) > 0;
+
+    if (!freq) {
+      errors.push(`${name}: dosage frequency is required`);
+    }
+    if (!hasDuration) {
+      errors.push(`${name}: duration is required`);
+    }
+  });
+
+  return errors;
+}
+
+function formatPrescriptionApiError(data) {
+  if (!data || typeof data !== 'object') return null;
+  if (data.message) return data.message;
+  if (data.prescription) {
+    return Array.isArray(data.prescription) ? data.prescription.join(' ') : String(data.prescription);
+  }
+  if (data.detail) {
+    return typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+  }
+  const parts = [];
+  Object.entries(data).forEach(([key, val]) => {
+    if (Array.isArray(val)) parts.push(`${key}: ${val.join(', ')}`);
+    else if (typeof val === 'string') parts.push(val);
+  });
+  return parts.length ? parts.join('; ') : null;
+}
+
+function medicineHasSubmittableData(medicine) {
+  const hasName = Boolean((medicine?.drug_name || medicine?.product_name || '').toString().trim());
+  if (!hasName) return false;
+  const freq = String(
+    medicine?.frequency || medicine?.dosage_frequency || medicine?.frequency_obj?.title || ''
+  ).trim();
+  const dn = medicine?.durationNumber;
+  const hasDuration = dn !== '' && dn !== null && dn !== undefined && !Number.isNaN(Number(dn)) && Number(dn) > 0;
+  return hasName && Boolean(freq) && hasDuration;
+}
+
 const PrescriptionPageSkeleton = () => {
   const accordionRows = [
     { width: 130, accent: "#01549A", chips: [] },
@@ -7475,113 +7633,27 @@ function PrescriptionModel() {
 
     const prescriptionDetails = getMinimisedPrescription();
 
-    // Ensure all prescription medicines and their tapering steps have valid frequency_obj and Intake_obj instances to satisfy backend validation
     if (prescriptionDetails && Array.isArray(prescriptionDetails.prescription)) {
-      prescriptionDetails.prescription = prescriptionDetails.prescription.map((med) => {
-        const sanitizedMed = { ...med };
+      prescriptionDetails.prescription = prescriptionDetails.prescription.map(sanitizeMedicineRowForSubmit);
+    }
 
-        // Ensure main frequency_obj exists
-        if (sanitizedMed.frequency && (!sanitizedMed.frequency_obj || !sanitizedMed.frequency_obj.title)) {
-          sanitizedMed.frequency_obj = {
-            id: sanitizedMed.frequency_obj?.id || null,
-            title: sanitizedMed.frequency,
-            hindi_title: sanitizedMed.frequency_obj?.hindi_title || sanitizedMed.frequency,
-            gujarati_title: sanitizedMed.frequency_obj?.gujarati_title || sanitizedMed.frequency,
-            marathi_title: sanitizedMed.frequency_obj?.marathi_title || sanitizedMed.frequency
-          };
-        }
-
-        // Ensure main Intake_obj exists
-        if (sanitizedMed.Intake && (!sanitizedMed.Intake_obj || !sanitizedMed.Intake_obj.title)) {
-          sanitizedMed.Intake_obj = {
-            id: sanitizedMed.Intake_obj?.id || null,
-            title: sanitizedMed.Intake,
-            hindi_title: sanitizedMed.Intake_obj?.hindi_title || sanitizedMed.Intake,
-            gujarati_title: sanitizedMed.Intake_obj?.gujarati_title || sanitizedMed.Intake,
-            marathi_title: sanitizedMed.Intake_obj?.marathi_title || sanitizedMed.Intake
-          };
-        }
-
-        // Sanitize tapering steps if present
-        if (Array.isArray(sanitizedMed.taperingSteps)) {
-          sanitizedMed.taperingSteps = sanitizedMed.taperingSteps.map((step) => {
-            const sanitizedStep = { ...step };
-
-            // Generate fallback frequency_obj if missing or empty
-            if (sanitizedStep.frequency && (!sanitizedStep.frequency_obj || !sanitizedStep.frequency_obj.title)) {
-              sanitizedStep.frequency_obj = {
-                id: sanitizedStep.frequency_obj?.id || null,
-                title: sanitizedStep.frequency,
-                hindi_title: sanitizedStep.frequency_obj?.hindi_title || sanitizedStep.frequency,
-                gujarati_title: sanitizedStep.frequency_obj?.gujarati_title || sanitizedStep.frequency,
-                marathi_title: sanitizedStep.frequency_obj?.marathi_title || sanitizedStep.frequency
-              };
-            }
-
-            // Generate fallback Intake_obj if missing or empty
-            if (sanitizedStep.Intake && (!sanitizedStep.Intake_obj || !sanitizedStep.Intake_obj.title)) {
-              sanitizedStep.Intake_obj = {
-                id: sanitizedStep.Intake_obj?.id || null,
-                title: sanitizedStep.Intake,
-                hindi_title: sanitizedStep.Intake_obj?.hindi_title || sanitizedStep.Intake,
-                gujarati_title: sanitizedStep.Intake_obj?.gujarati_title || sanitizedStep.Intake,
-                marathi_title: sanitizedStep.Intake_obj?.marathi_title || sanitizedStep.Intake
-              };
-            }
-
-            // Map and sanitize empty values to empty string or null for tapering step
-            sanitizedStep.dosage_frequency = sanitizedStep.frequency === undefined ? "" : sanitizedStep.frequency;
-            sanitizedStep.instructions = sanitizedStep.Intake === undefined ? "" : sanitizedStep.Intake;
-            sanitizedStep.intake = sanitizedStep.Intake === undefined ? "" : sanitizedStep.Intake;
-            sanitizedStep.duration_number = sanitizedStep.durationNumber === undefined ? "" : sanitizedStep.durationNumber;
-            sanitizedStep.duration_display = sanitizedStep.duration === undefined ? "Days" : sanitizedStep.duration;
-
-            sanitizedStep.frequency = sanitizedStep.frequency === undefined ? "" : sanitizedStep.frequency;
-            sanitizedStep.Intake = sanitizedStep.Intake === undefined ? "" : sanitizedStep.Intake;
-            sanitizedStep.durationNumber = sanitizedStep.durationNumber === undefined ? "" : sanitizedStep.durationNumber;
-            sanitizedStep.duration = sanitizedStep.duration === undefined ? "Days" : sanitizedStep.duration;
-            sanitizedStep.durationType = sanitizedStep.durationType === undefined ? "days" : sanitizedStep.durationType;
-
-            return sanitizedStep;
-          });
-        }
-
-        // If frequency is missing/empty but dosage array exists (from new EMR accordion UI),
-        // derive a frequency string like "1-0-1-0" from the dosage array.
-        if (!sanitizedMed.frequency || String(sanitizedMed.frequency).trim() === "") {
-          if (Array.isArray(sanitizedMed.dosage) && sanitizedMed.dosage.length > 0) {
-            sanitizedMed.frequency = sanitizedMed.dosage.map(v => (v ? 1 : 0)).join("-");
-          }
-        }
-
-        // Map and sanitize empty values to empty string or null for main medicine
-        sanitizedMed.dosage_frequency = sanitizedMed.frequency === undefined ? "" : sanitizedMed.frequency;
-        sanitizedMed.instructions = sanitizedMed.Intake === undefined ? "" : sanitizedMed.Intake;
-        sanitizedMed.intake = sanitizedMed.Intake === undefined ? "" : sanitizedMed.Intake;
-        sanitizedMed.duration_number = sanitizedMed.durationNumber === undefined ? "" : sanitizedMed.durationNumber;
-        sanitizedMed.duration_display = sanitizedMed.duration === undefined ? "Days" : sanitizedMed.duration;
-
-        sanitizedMed.frequency = sanitizedMed.frequency === undefined ? "" : sanitizedMed.frequency;
-        sanitizedMed.Intake = sanitizedMed.Intake === undefined ? "" : sanitizedMed.Intake;
-        sanitizedMed.durationNumber = sanitizedMed.durationNumber === undefined ? "" : sanitizedMed.durationNumber;
-        sanitizedMed.duration = sanitizedMed.duration === undefined ? "Days" : sanitizedMed.duration;
-        sanitizedMed.durationType = sanitizedMed.durationType === undefined ? "days" : sanitizedMed.durationType;
-        sanitizedMed.quantity = sanitizedMed.quantity === undefined ? null : sanitizedMed.quantity;
-
-        return sanitizedMed;
-      });
+    const medicineErrors = getMedicineSubmitValidationErrors(prescriptionDetails?.prescription);
+    if (medicineErrors.length > 0) {
+      message.error(medicineErrors[0], 6);
+      if (medicineErrors.length > 1) {
+        message.warning(
+          `${medicineErrors.length - 1} more medicine row(s) need dosage frequency and duration.`,
+          5
+        );
+      }
+      return;
     }
 
     setSubmitLoading(true);
     let translatedPrescription = prescriptionDetails.prescription;
     let translatedAdvice = prescriptionDetails.advice;
     let translatedInstruction = prescriptionDetails.instruction;
-    const hasSubmittableMedicineData = (medicine) => Boolean(
-      medicine?.drug_name?.toString().trim() ||
-      medicine?.frequency?.toString().trim() ||
-      medicine?.Intake?.toString().trim() ||
-      medicine?.durationNumber?.toString().trim()
-    );
+    const hasSubmittableMedicineData = medicineHasSubmittableData;
 
     if (addTranslation || (lang && lang !== 'en')) {
       try {
@@ -7844,7 +7916,9 @@ function PrescriptionModel() {
         message.error("Network connection issue. Please check your connection and try again.");
       } else {
         message.error(
-          err?.response?.data?.message ?? "Something went wrong while creating prescription!"
+          formatPrescriptionApiError(err?.response?.data)
+            ?? err?.response?.data?.message
+            ?? "Something went wrong while creating prescription!"
         );
       }
     } finally {

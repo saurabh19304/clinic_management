@@ -1,5 +1,6 @@
 import ReactDOMServer from "react-dom/server";
 import PrescriptionPreview from "../page/PrescriptionModel/PrescriptionPreview";
+import { resolvePatientBarcodeRaw } from "./prescriptionBarcode";
 
 function printPrescription({
   appointment_number,
@@ -13,8 +14,10 @@ function printPrescription({
 }) {
   const newWindow = window.open("", "_blank");
   
-  // Extract the barcode value
-  const barcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || "";
+  const barcodeValue = resolvePatientBarcodeRaw(patient);
+  const pageSize = settings?.pageSize || "A4";
+  const isA5 = String(pageSize).toUpperCase() === "A5";
+  const paperWidth = isA5 ? "148mm" : "210mm";
 
   // Extract all stylesheets and links from the parent head dynamically
   const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
@@ -30,24 +33,51 @@ function printPrescription({
     <base href="${window.location.origin}/">
     ${headElements}
     <style>
-      /* Apply print-specific styles here */
       @page {
-        size: ${settings?.pageSize || "A4"};
+        size: ${pageSize} portrait;
+        margin: 6mm;
+      }
+      html, body {
         margin: 0;
-      }                      
+        padding: 0;
+        background: #fff;
+      }
+      body {
+        display: flex;
+        justify-content: center;
+      }
+      .prescription-container,
+      .classic-rx-container,
+      .clinical-rx-container,
+      .premium-rx-container,
+      .minimal-rx-container {
+        width: ${paperWidth} !important;
+        max-width: ${paperWidth} !important;
+        min-height: auto !important;
+        height: auto !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
       @media print {
         body {
           background-color: white;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
-        .prescription-container {
-          width: 100% !important;
-          height: 100vh !important;
-          min-height: 100vh !important;
+        .prescription-container,
+        .classic-rx-container,
+        .clinical-rx-container,
+        .premium-rx-container,
+        .minimal-rx-container {
+          width: ${paperWidth} !important;
+          max-width: ${paperWidth} !important;
+          min-height: auto !important;
+          height: auto !important;
           margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
+          page-break-inside: avoid;
         }
         .container {
           width: 100%;
@@ -93,9 +123,9 @@ function printPrescription({
               JsBarcode(svg, barcodeVal, {
                 format: "CODE128",
                 displayValue: false,
-                width: 1.2,
-                height: 35,
-                margin: 0,
+                width: 1.5,
+                height: 38,
+                margin: 2,
                 background: "transparent",
                 lineColor: "#000000"
               });
@@ -103,6 +133,9 @@ function printPrescription({
               console.error("Barcode generation failed in print window:", e);
             }
           });
+          window.print();
+        } else {
+          window.print();
         }
       };
     </script>
@@ -141,14 +174,15 @@ function printPrescription({
 
   newWindow.document.close();
   
-  // Wait a short time for scripts and styles to completely parse, compile, and execute
+  // Print is triggered from the print window onload (after barcode render).
   setTimeout(() => {
-    newWindow.print();
-    newWindow.close();
+    if (!newWindow.closed) {
+      newWindow.close();
+    }
     if (callbackFunction) {
       callbackFunction();
     }
-  }, 350);
+  }, 1200);
 }
 
 export default printPrescription;

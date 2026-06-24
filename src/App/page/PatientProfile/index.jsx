@@ -206,6 +206,15 @@ function PatientProfile() {
       referred_by: data?.patient__referred_by,
       prefix: data?.patient__prefix,
       avatar: data?.patient__avatar,
+      uhid: data?.patient__uhid,
+      abha_number: data?.patient__abha_number,
+      abha: data?.patient__abha,
+      address: [
+        data?.patient__address,
+        data?.patient__city,
+        data?.patient__state,
+        data?.patient__pincode,
+      ].filter(Boolean).join(', ') || data?.patient__address,
     };
     if (templateDetails) {
       obj.template = templateDetails;
