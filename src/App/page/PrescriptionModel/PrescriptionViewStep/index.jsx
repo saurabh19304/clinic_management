@@ -558,21 +558,31 @@ function PrescriptionViewStep({
             Template Summary
           </div>
           <div style={{ fontSize: '13px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div>
-              <strong>Complaint / Symptoms -</strong> {translatedData?.symptoms?.map(s => s.symptom || s.name || s).filter(Boolean).join(', ') || 'Not Provided'}
-            </div>
-            <div>
-              <strong>Diagnosis -</strong> {translatedData?.diagnosis?.map(d => d.diagnosis || d.name || d).filter(Boolean).join(', ') || 'Not Provided'}
-            </div>
-            <div>
-              <strong>Medicine -</strong> {translatedData?.prescription?.map(p => p.drug_name || p.product_name || p.medicine_name || p).filter(Boolean).join(', ') || 'Not Provided'}
-            </div>
-            <div>
-              <strong>Diagnostic -</strong> {tests?.map(t => t.test_name || t.name || t.test || t).filter(Boolean).join(', ') || 'Not Provided'}
-            </div>
-            <div>
-              <strong>Instruction -</strong> {translatedData?.instruction?.map(i => i.instruction || i.name || i).filter(Boolean).join(', ') || 'Not Provided'}
-            </div>
+            {translatedData?.symptoms?.length > 0 && (
+              <div>
+                <strong>Complaint / Symptoms -</strong> {translatedData.symptoms.map(s => s?.symptom || s?.name || s).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {translatedData?.diagnosis?.length > 0 && (
+              <div>
+                <strong>Diagnosis -</strong> {translatedData.diagnosis.map(d => d?.diagnosis || d?.name || d).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {translatedData?.prescription?.length > 0 && (
+              <div>
+                <strong>Medicine -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {tests?.length > 0 && (
+              <div>
+                <strong>Diagnostic -</strong> {tests.map(t => t?.test_name || t?.name || t?.test || t).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {translatedData?.instruction?.length > 0 && (
+              <div>
+                <strong>Instruction -</strong> {translatedData.instruction.map(i => i?.instruction || i?.name || i).filter(Boolean).join(', ')}
+              </div>
+            )}
           </div>
         </div>
 

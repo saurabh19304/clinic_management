@@ -266,7 +266,11 @@ function PatientDetails({
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
 
-  const hasDraft = (details?.has_prescription_draft) || (details?.has_draft);
+  const doctorId = storedData?.selectedDoctor || localStorage.getItem('selectedDoctor');
+  const patientId = details?.patient;
+  const draftStorageKey = doctorId && patientId ? `prescription-draft-${doctorId}-${patientId}` : null;
+  const hasLocalDraft = draftStorageKey ? !!localStorage.getItem(draftStorageKey) : false;
+  const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
 
   const fetchVitals = useCallback(() => {
     setVitalLoading(true);
@@ -975,6 +979,18 @@ function PatientDetails({
 
   const handleCaseStudyAction = (e) => {
     e.preventDefault();
+    if (hasDraft) {
+      if (settings?.prescription_type === "analog") {
+        handleCanvas({
+          analogImage: settings?.analogImage,
+          analogDetails: settings?.analogDetails,
+        });
+      } else {
+        handleNewCase();
+      }
+      return;
+    }
+
     if (!details?.is_paid) {
       setPaymentModal(true);
       setSkipOption({
@@ -985,7 +1001,7 @@ function PatientDetails({
               analogImage: settings?.analogImage,
               analogDetails: settings?.analogDetails,
             });
-          } else handleNewCase();
+          } else handleNewCase(undefined, { isNewCase: true });
         },
       });
       return notification.error({
@@ -997,7 +1013,7 @@ function PatientDetails({
           analogImage: settings?.analogImage,
           analogDetails: settings?.analogDetails,
         });
-      } else handleNewCase();
+      } else handleNewCase(undefined, { isNewCase: true });
     }
   };
 
@@ -1021,6 +1037,19 @@ function PatientDetails({
         }
         .gradient-btn:hover, .gradient-btn:focus, .gradient-btn:active {
           background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+          opacity: 0.9 !important;
+          color: #FFFFFF !important;
+          box-shadow: none !important;
+        }
+        .open-draft-btn {
+          background: linear-gradient(202.72deg, #10B981 14.76%, #059669 103.57%, #10B981 192.39%) !important;
+          color: #FFFFFF !important;
+          border: none !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .open-draft-btn:hover, .open-draft-btn:focus, .open-draft-btn:active {
+          background: linear-gradient(202.72deg, #059669 14.76%, #047857 103.57%, #059669 192.39%) !important;
           opacity: 0.9 !important;
           color: #FFFFFF !important;
           box-shadow: none !important;
@@ -1327,13 +1356,13 @@ function PatientDetails({
           <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F" }}>
             {hasDraft ? (
               <Button 
-                className="gradient-btn"
+                className="open-draft-btn"
                 block 
                 size="large"
                 style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
                 onClick={handleCaseStudyAction}
               >
-                + New case study
+                Open Draft
               </Button>
             ) : (
               <Button 

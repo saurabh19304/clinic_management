@@ -3,7 +3,7 @@ import { Button } from 'antd';
 import { CloseOutlined, EyeOutlined, FormOutlined, CheckCircleFilled, CaretRightOutlined } from '@ant-design/icons';
 import ABHALinkedLogo from '../../../assest/abhalogos/abha_linked_logo.svg';
 
-const AbhaLinkedPopoverContent = ({ patient, onClose, onAddMedicalRecords, onCreateConsent }) => {
+const AbhaLinkedPopoverContent = ({ patient, onClose, onAddMedicalRecords, onCreateConsent, prescriptionCount }) => {
   const patientName = patient ? `${patient?.first_name || ''} ${patient?.last_name || ''}`.trim().toLowerCase() : 'Navin Kumar';
   const patientGender = patient?.gender || patient?.sex || 'F';
   const patientAge = patient?.age ? String(patient.age).split('.')[0] : null;
@@ -36,7 +36,7 @@ const AbhaLinkedPopoverContent = ({ patient, onClose, onAddMedicalRecords, onCre
       {/* View Count */}
       <div style={{ background: '#EFF6FF', borderRadius: '8px', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <span style={{ color: '#0F75BC', fontSize: '14px', fontWeight: 500 }}>View Count</span>
-        <span style={{ color: '#0F75BC', fontSize: '16px', fontWeight: 700 }}>0</span>
+        <span style={{ color: '#0F75BC', fontSize: '16px', fontWeight: 700 }}>{prescriptionCount}</span>
       </div>
 
       {/* Records section */}

@@ -272,14 +272,15 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <span className="vs-value-unit__divider" aria-hidden />
             <Select
               className="vs-value-unit__unit bp-position-select"
-              value={d("bp_position") || row.mode}
+              value={d("bp_position") || undefined}
+              placeholder="Position"
               onChange={(v) => patch({ bp_position: v })}
               popupMatchSelectWidth={false}
               suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
             >
-              {row.modeOptions?.map(opt => (
-                <Select.Option key={opt} value={opt}>{opt}</Select.Option>
-              ))}
+              <Select.Option value="sitting">Sitting</Select.Option>
+              <Select.Option value="standing">Standing</Select.Option>
+              <Select.Option value="lying">Lying</Select.Option>
             </Select>
           </div>
         </div>

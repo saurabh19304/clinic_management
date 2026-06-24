@@ -314,7 +314,7 @@ const EMRFindingsAccordion = forwardRef(({
             </div>
           )}
           {/* Search suggestions dropdown */}
-          {showSuggestions && !synonymsLoading && searchOptions?.length > 0 && (
+          {showSuggestions && !synonymsLoading && searchOptions?.filter(opt => !opt.isSelected).length > 0 && (
             <div className="findings-search-suggestions">
               {isSynonymMode && (
                 <div className="findings-suggestion-item findings-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>

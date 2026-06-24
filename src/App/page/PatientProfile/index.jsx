@@ -177,7 +177,7 @@ function PatientProfile() {
     });
   }
 
-  function handleNewCase(templateDetails) {
+  function handleNewCase(templateDetails, options = {}) {
     let data = selectedPatient;
     let obj = {
       appointment_id: data?.id,
@@ -213,11 +213,20 @@ function PatientProfile() {
     sessionStorage.setItem("patientData", JSON.stringify(obj));
     sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
+    if (options?.isNewCase) {
+      const doctorId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor');
+      const patientId = data?.patient;
+      if (doctorId && patientId) {
+        localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}`);
+      }
+    }
+
     navigate(`/prescription`, {
       state: {
         patient: obj,
         filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
         appointmentDetails: selectedPatient,
+        isNewCase: options?.isNewCase || false,
       },
     });
   }

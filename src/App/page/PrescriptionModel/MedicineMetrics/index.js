@@ -224,12 +224,10 @@ function MedicineMetrics({
   }, [dropdownVisibility]);
 
   const handlePropertyChange = useCallback((index, property, value, object, stepIndex = null) => {
-    const updatedPrescription = [...prescription];
     let actualValue = value;
     let actualObject = null;
 
     if (typeof object === 'object' && object !== null) {
-        
         if (object.obj) {
             actualObject = object.obj;
         } else {
@@ -243,30 +241,51 @@ function MedicineMetrics({
         valueToStore = actualObject.title;
     }
 
-    if (stepIndex !== null) {
-      const step = updatedPrescription[index].taperingSteps?.[stepIndex];
-      if (step) {
-        step[property] = valueToStore;
-        if (actualObject) {
-          if (property === "frequency") step["frequency_obj"] = actualObject;
-          if (property === "Intake") step["Intake_obj"] = actualObject;
+    setPrescription(prevPrescription => {
+      const updatedPrescription = prevPrescription.map((med, idx) => {
+        if (idx !== index) return med;
+        
+        // Deep copy the medicine object and its taperingSteps to avoid mutation
+        const updatedMed = {
+          ...med,
+          taperingSteps: med.taperingSteps ? med.taperingSteps.map(step => ({ ...step })) : undefined
+        };
+
+        if (stepIndex !== null) {
+          const step = updatedMed.taperingSteps?.[stepIndex];
+          if (step) {
+            step[property] = valueToStore;
+            if (actualObject) {
+              if (property === "frequency") step["frequency_obj"] = actualObject;
+              if (property === "Intake") step["Intake_obj"] = actualObject;
+            }
+            if (property === "durationType") {
+              const unitMap = { days: "Days", weeks: "Weeks", months: "Months" };
+              step["duration"] = unitMap[valueToStore] || (valueToStore.charAt(0).toUpperCase() + valueToStore.slice(1));
+            }
+          }
+        } else {
+          updatedMed[property] = valueToStore;
+          if (actualObject) {
+            if (property === "route_of_administration") {
+              updatedMed["route_obj"] = actualObject;
+              updatedMed["number_of_tablets"] = 1;
+            } else if (property === "frequency") {
+              updatedMed["frequency_obj"] = actualObject;
+            } else if (property === "Intake") {
+              updatedMed["Intake_obj"] = actualObject;
+            }
+          }
+          if (property === "durationType") {
+            const unitMap = { days: "Days", weeks: "Weeks", months: "Months" };
+            updatedMed["duration"] = unitMap[valueToStore] || (valueToStore.charAt(0).toUpperCase() + valueToStore.slice(1));
+          }
         }
-      }
-    } else {
-      updatedPrescription[index][property] = valueToStore;
-      if (actualObject) {
-        if (property === "route_of_administration") {
-          updatedPrescription[index]["route_obj"] = actualObject;
-          updatedPrescription[index]["number_of_tablets"] = 1;
-        } else if (property === "frequency") {
-          updatedPrescription[index]["frequency_obj"] = actualObject;
-        } else if (property === "Intake") {
-          updatedPrescription[index]["Intake_obj"] = actualObject;
-        }
-      }
-    }
-    setPrescription(updatedPrescription);
-  }, [prescription, setPrescription]);
+        return updatedMed;
+      });
+      return updatedPrescription;
+    });
+  }, [setPrescription]);
 
   const handleEditMedicineName = () => {
     setEditingMedicineName(true);
@@ -393,6 +412,7 @@ function MedicineMetrics({
           Intake_obj: med.Intake_obj || null,
           durationNumber: med.durationNumber || "",
           duration: med.duration || "Days",
+          durationType: med.durationType || "days",
         }
       ];
       message.success("Tapering dose enabled");
@@ -420,6 +440,7 @@ function MedicineMetrics({
             Intake_obj: sourceStep.Intake_obj || null,
             durationNumber: sourceStep.durationNumber || "",
             duration: sourceStep.duration || "Days",
+            durationType: sourceStep.durationType || "days",
         });
         setPrescription(updatedPrescription);
     }
