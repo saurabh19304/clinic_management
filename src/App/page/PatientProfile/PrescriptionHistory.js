@@ -74,7 +74,16 @@ const styles = {
   },
   previewWrapper: {
     width: "100%",
-    overflowX: "auto",
+    overflowX: "hidden",
+    display: "flex",
+    justifyContent: "center",
+    padding: "12px 0",
+  },
+  scaleWrapper: {
+    // Scale A4 (210mm ≈ 794px) to fit the modal width.
+    // transform-origin top-center so it anchors at the top.
+    transformOrigin: "top center",
+    display: "inline-block",
   },
   emptyState: {
     height: "100%",
@@ -159,7 +168,11 @@ function PrescriptionHistory({
   const { selectedDoctorDetails, selectedBranchDetails, settings } = storedData;
 
   useEffect(() => {
-    let prescriptionInitial = prescriptions[selectedIndex]?.prescription?.prescription || prescriptions[selectedIndex]?.prescription;
+    // prescriptions[selectedIndex].prescription is the full prescription object:
+    // { prescription: [...medicines], diagnosis: [...], advice: [...], ... }
+    // Do NOT use .prescription.prescription — that resolves to the medicines array
+    // and breaks all the downstream field accesses.
+    let prescriptionInitial = prescriptions[selectedIndex]?.prescription;
     if (prescriptionInitial && !prescriptions[selectedIndex]?.analog_prescription) {
       getPrescriptionDetails(prescriptionInitial);
     } else {
@@ -189,6 +202,8 @@ function PrescriptionHistory({
       });
     } catch (e) {
       console.log(e);
+      // Even if translation fails, still show the original data
+      setPrescriptionDetails(prescriptionInitial);
     } finally {
       setTranslating(false);
     }
@@ -335,43 +350,53 @@ function PrescriptionHistory({
               </div>
             ) : (
               <div style={styles.previewWrapper}>
-                <PrescriptionPreview
-                  appointment_number={
-                    prescriptions[selectedIndex]?.appointment__appointment_number
-                  }
-                  patient={patient}
-                  doctor={selectedDoctorDetails}
-                  vitalSigns={prescriptionDetails?.vital_sign ?? {}}
-                  diagnosis={prescriptionDetails?.diagnosis}
-                  summary={prescriptionDetails?.summary}
-                  prescription={prescriptionDetails?.prescription ?? []}
-                  clinicDetails={selectedBranchDetails}
-                  instruction={
-                    Array.isArray(prescriptionDetails?.instruction)
-                      ? prescriptionDetails.instruction.filter((e) => e?.length > 0)
-                      : []
-                  }
-                  tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
-                  investigations={prescriptionDetails?.investigations || []}
-                  revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
-                  advice={
-                    Array.isArray(prescriptionDetails?.advice)
-                      ? prescriptionDetails.advice.filter((e) => e?.length > 0)
-                      : []
-                  }
-                  findings={prescriptionDetails?.findings}
-                  observations={prescriptionDetails?.observations}
-                  symptoms={
-                    prescriptionDetails?.symptom_with_severity ??
-                    prescriptionDetails?.symptoms
-                  }
-                  date={dayjs(prescriptions[selectedIndex]?.created_at).format(
-                    "D MMMM, YYYY"
-                  )}
-                  followupNote={prescriptionDetails?.followup_note}
-                  medicinalNote={prescriptionDetails?.medicinalNote}
-                  {...settings}
-                />
+                <div
+                  style={{
+                    ...styles.scaleWrapper,
+                    // 90vw modal minus ~48px padding; A4 ≈ 794px
+                    transform: `scale(${Math.min(1, (window.innerWidth * 0.9 - 48) / 794)})`,
+                    // Compensate height so the parent doesn't leave a gap
+                    marginBottom: `calc((${Math.min(1, (window.innerWidth * 0.9 - 48) / 794)} - 1) * 100%)`,
+                  }}
+                >
+                  <PrescriptionPreview
+                    appointment_number={
+                      prescriptions[selectedIndex]?.appointment__appointment_number
+                    }
+                    patient={patient}
+                    doctor={selectedDoctorDetails}
+                    vitalSigns={prescriptionDetails?.vital_sign ?? {}}
+                    diagnosis={prescriptionDetails?.diagnosis}
+                    summary={prescriptionDetails?.summary}
+                    prescription={prescriptionDetails?.prescription ?? []}
+                    clinicDetails={selectedBranchDetails}
+                    instruction={
+                      Array.isArray(prescriptionDetails?.instruction)
+                        ? prescriptionDetails.instruction.filter((e) => e?.length > 0)
+                        : []
+                    }
+                    tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+                    investigations={prescriptionDetails?.investigations || []}
+                    revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
+                    advice={
+                      Array.isArray(prescriptionDetails?.advice)
+                        ? prescriptionDetails.advice.filter((e) => e?.length > 0)
+                        : []
+                    }
+                    findings={prescriptionDetails?.findings}
+                    observations={prescriptionDetails?.observations}
+                    symptoms={
+                      prescriptionDetails?.symptom_with_severity ??
+                      prescriptionDetails?.symptoms
+                    }
+                    date={dayjs(prescriptions[selectedIndex]?.created_at).format(
+                      "D MMMM, YYYY"
+                    )}
+                    followupNote={prescriptionDetails?.followup_note}
+                    medicinalNote={prescriptionDetails?.medicinalNote}
+                    {...settings}
+                  />
+                </div>
               </div>
             )
           ) : (
