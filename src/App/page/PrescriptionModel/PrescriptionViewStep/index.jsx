@@ -478,7 +478,7 @@ function PrescriptionViewStep({
                     revisit={revisit}
                     advice={isEn ? memoizedAdvice : translatedData.advice}
                     date={date}
-                    {...settings}
+                    {...config}
                     followupNote={followupNote}
                   />
                 </div>

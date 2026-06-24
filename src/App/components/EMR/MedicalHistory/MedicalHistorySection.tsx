@@ -5,7 +5,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { MedicalHistorySectionProps } from './types';
 import { CategoryModal } from './components/CategoryModal';
 import medicalHistoryService from '../../../services/medicalHistoryService';
-import { fetchMedicalHistoryOnSectionOpen, fetchUnifiedMLSuggestions, fetchCommonSuggestions, searchMedicalHistory } from './api';
+import { fetchMedicalHistoryOnSectionOpen, fetchCommonSuggestions, fetchCommonSuggestionsBatch, searchMedicalHistory } from './api';
 import './MedicalHistorySectionJSX.css';
 import { useDebouncedValue } from '../shared/useDebounce';
 
@@ -138,55 +138,42 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
 
       // 2. Smart Suggestions (ML/Common Suggestions from backend)
       try {
-        const [medProblemsRes, lifestyleRes, allergiesRes] = await Promise.allSettled([
-          fetchCommonSuggestions(doctorIdStr, {
-            tab: 'medical_problems',
-            patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-            limit: 6
-          }),
-          fetchCommonSuggestions(doctorIdStr, {
-            tab: 'lifestyle',
-            patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-            limit: 4
-          }),
-          fetchCommonSuggestions(doctorIdStr, {
-            tab: 'allergic_information',
-            patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-            limit: 4
-          })
-        ]);
+        if (!patientIdStr) {
+          // If patient_id is not available, do not make these ML API calls to avoid 400 errors and reduce API load
+          setMlSuggestions([]);
+          setIsLoadingMlSuggestions(false);
+          return;
+        }
+
+        const suggestionsByTab = await fetchCommonSuggestionsBatch(
+          doctorIdStr,
+          ['medical_problems', 'lifestyle', 'allergic_information'],
+          {
+            patient_id: Number(patientIdStr),
+            tab_limits: {
+              medical_problems: 6,
+              lifestyle: 4,
+              allergic_information: 4,
+            },
+          }
+        );
 
         const merged: any[] = [];
-        if (medProblemsRes.status === 'fulfilled' && medProblemsRes.value?.suggestions) {
-          medProblemsRes.value.suggestions.forEach((s: any) => {
+        const tabCategoryMap: Record<string, string> = {
+          medical_problems: 'medical_problems',
+          lifestyle: 'lifestyle',
+          allergic_information: 'allergies',
+        };
+        Object.entries(suggestionsByTab).forEach(([tab, suggestions]) => {
+          (suggestions || []).forEach((s: any) => {
             merged.push({
               label: s.chip_label || s.label,
               id: s.chip_id || s.id,
-              category_id: 'medical_problems',
+              category_id: tabCategoryMap[tab] || tab,
               confidence: s.confidence || 0,
             });
           });
-        }
-        if (lifestyleRes.status === 'fulfilled' && lifestyleRes.value?.suggestions) {
-          lifestyleRes.value.suggestions.forEach((s: any) => {
-            merged.push({
-              label: s.chip_label || s.label,
-              id: s.chip_id || s.id,
-              category_id: 'lifestyle',
-              confidence: s.confidence || 0,
-            });
-          });
-        }
-        if (allergiesRes.status === 'fulfilled' && allergiesRes.value?.suggestions) {
-          allergiesRes.value.suggestions.forEach((s: any) => {
-            merged.push({
-              label: s.chip_label || s.label,
-              id: s.chip_id || s.id,
-              category_id: 'allergies',
-              confidence: s.confidence || 0,
-            });
-          });
-        }
+        });
 
         merged.sort((a, b) => b.confidence - a.confidence);
         setMlSuggestions(merged);
@@ -573,18 +560,20 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
                 
                 // 1. Try Common/ML Suggestions API
                 let mlOptions: string[] | null = null;
-                try {
-                  const backendTab = mapFrontendToBackendTab(cat.id);
-                  const res = await fetchCommonSuggestions(doctorIdStr, {
-                    tab: backendTab,
-                    patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-                    limit: 20
-                  });
-                  if (res?.suggestions?.length > 0) {
-                    mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label);
+                if (patientIdStr) {
+                  try {
+                    const backendTab = mapFrontendToBackendTab(cat.id);
+                    const res = await fetchCommonSuggestions(doctorIdStr, {
+                      tab: backendTab,
+                      patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+                      limit: 20
+                    });
+                    if (res?.suggestions?.length > 0) {
+                      mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label);
+                    }
+                  } catch (err) {
+                    console.warn('Common suggestions failed, falling back to static catalog', err);
                   }
-                } catch (err) {
-                  console.warn('Common suggestions failed, falling back to static catalog', err);
                 }
 
                 // 2. Fallback to static catalog if ML is unavailable or returned no suggestions
