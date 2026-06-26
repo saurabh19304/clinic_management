@@ -299,9 +299,13 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     if (!patientId) return;
     setError('');
     setRequesting(true);
+    // Optimistically set status to REQUESTED so the pending item shows immediately
+    setConsentData(prev => ({ ...prev, status: 'REQUESTED', created_at: new Date().toISOString() }));
     try {
-      await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`);
-      await fetchStatus();
+      const { data: postData } = await axios.post(`/apiV1/abdm/panel/${patientId}/request-records/`);
+      console.log('[ConsentRequestPanel] POST response:', postData);
+      const statusData = await fetchStatus();
+      console.log('[ConsentRequestPanel] Status after request:', statusData);
       startPolling();
     } catch (e) {
       const msg =
@@ -310,6 +314,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         e?.response?.data?.detail ||
         'Failed to send consent request. Please try again.';
       setError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      // Revert optimistic update on error
+      setConsentData(prev => ({ ...prev, status: 'NONE' }));
     } finally {
       setRequesting(false);
     }
@@ -509,7 +515,20 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
               <Spinner /> <span style={{ marginLeft: 8 }}>Loading contexts...</span>
             </div>
           ) : (
-            <CareContextDisplay contexts={careContexts} patientDetails={patientDetails} abhaAddress={abhaAddress} />
+            <CareContextDisplay 
+              contexts={
+                isPending ? [
+                  {
+                    id: consentData?.consent_request_id || 'Pending Request',
+                    date: consentData?.created_at || new Date().toISOString(),
+                    isPendingRequest: true
+                  },
+                  ...careContexts
+                ] : careContexts
+              } 
+              patientDetails={patientDetails} 
+              abhaAddress={abhaAddress} 
+            />
           )}
         </div>
       </div>

@@ -125,27 +125,38 @@ const CareContextDisplay = ({ contexts = [], patientDetails, abhaAddress }) => {
         }
       `}</style>
       <div style={styles.container}>
-        {contexts.map((visit) => {
+        {contexts.map((visit, index) => {
           return (
-            <div key={visit.id} style={styles.visitCard}>
+            <div key={visit.id || index} style={styles.visitCard}>
               <div style={styles.iconBox}>
                 <ClipboardMedicalIcon />
               </div>
               <div style={styles.contentBox}>
-                <div style={styles.visitId}>Visit ID - {visit.id}</div>
+                <div style={styles.visitId}>
+                  {visit.isPendingRequest ? (visit.id === 'Pending Request' ? 'Consent Request' : `Request ID - ${visit.id}`) : `Visit ID - ${visit.id}`}
+                </div>
                 <div style={styles.visitDate}>Date on {dayjs(visit.date).format('DD/MM/YYYY')}</div>
-                <div style={styles.statusBadge}>
-                  Access Granted
+                <div style={{
+                  ...styles.statusBadge,
+                  ...(visit.isPendingRequest ? {
+                    background: '#FFFBEB',
+                    color: '#D97706',
+                    border: '1px solid #FDE68A'
+                  } : {})
+                }}>
+                  {visit.isPendingRequest ? 'Requested' : 'Access Granted'}
                 </div>
               </div>
-              <button 
-                className="abdm-outline-btn"
-                style={styles.viewBtn}
-                onClick={() => handleViewRecords(visit)}
-              >
-                <ViewIcon />
-                View Records
-              </button>
+              {!visit.isPendingRequest && (
+                <button 
+                  className="abdm-outline-btn"
+                  style={styles.viewBtn}
+                  onClick={() => handleViewRecords(visit)}
+                >
+                  <ViewIcon />
+                  View Records
+                </button>
+              )}
             </div>
           );
         })}
