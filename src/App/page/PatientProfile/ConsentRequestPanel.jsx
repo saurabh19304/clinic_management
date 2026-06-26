@@ -515,17 +515,28 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
               <Spinner /> <span style={{ marginLeft: 8 }}>Loading contexts...</span>
             </div>
           ) : (
-            <CareContextDisplay 
-              contexts={
-                isPending ? [
-                  {
-                    id: consentData?.consent_request_id || 'Pending Request',
-                    date: consentData?.created_at || new Date().toISOString(),
-                    isPendingRequest: true
-                  },
-                  ...careContexts
-                ] : careContexts
-              } 
+              <CareContextDisplay 
+                contexts={(() => {
+                  const requestContexts = (consentData?.previous_requests || [])
+                    .filter(req => ['PENDING', 'REQUESTED', 'GRANTED'].includes(req.status))
+                    .map((req, index) => ({
+                      id: req.consent_request_id || `Consent Request ${index}`,
+                      date: req.created_at,
+                      isPendingRequest: ['PENDING', 'REQUESTED'].includes(req.status),
+                      consent_request_id: req.consent_request_id
+                    }));
+
+                  if (isPending && !requestContexts.some(req => req.isPendingRequest)) {
+                    requestContexts.unshift({
+                      id: consentData?.consent_request_id || 'Pending Request',
+                      date: consentData?.created_at || new Date().toISOString(),
+                      isPendingRequest: true,
+                      consent_request_id: consentData?.consent_request_id
+                    });
+                  }
+
+                  return [...requestContexts, ...careContexts];
+                })()} 
               patientDetails={patientDetails} 
               abhaAddress={abhaAddress} 
             />
