@@ -518,8 +518,14 @@ function PatientDetails({
   setLoadingLastCase(true);
 
   try {
-    let lastPrescription = prescriptionHistory[0]?.prescription?.prescription || prescriptionHistory[0]?.prescription;
-    
+    // prescriptionHistory[0].prescription is the full prescription object:
+    // { prescription: [...medicines], diagnosis: [...], symptoms: [...], advice: [...], ... }
+    // We must NOT use .prescription.prescription as that resolves to just the medicines
+    // array (which is truthy even when empty), making the fallback never fire and
+    // leaving all fields like symptoms, diagnosis, advice as undefined.
+    const lastPrescriptionRecord = prescriptionHistory[0];
+    let lastPrescription = lastPrescriptionRecord?.prescription;
+
     if (!lastPrescription) {
       message.error('No prescription data found in last case');
       setLoadingLastCase(false);
@@ -528,6 +534,7 @@ function PatientDetails({
 
     console.log('Last prescription data:', lastPrescription);
     let medicineList = [];
+    // The medicines array lives at lastPrescription.prescription (not .prescription.prescription)
     if (Array.isArray(lastPrescription?.prescription)) {
       medicineList = lastPrescription.prescription.map((each) => {
         const isTapering = each?.isTapering || each?.is_tapering;
@@ -679,10 +686,11 @@ function PatientDetails({
       id: 'last-case-' + Date.now(), // Unique ID for last case
       medicine_data: medicineList,
       symptoms_data: symptom_data,
-      lab_test_data: lab_test_data,
+      // handleSelectTemplate reads template.lab_test_data — must always be an array
+      lab_test_data: lab_test_data ?? [],
       diagnosis_data: diagnosis_data,
-      findings_data: findings_data, // Use findings instead of observation_str
-      observations_data: observations_data, // Separate observations
+      // handleSelectTemplate reads template.findings (not findings_data) for observations
+      findings: findings_data,
       summary: summary_data,
       advice: advice_data,
       instruction: instruction_data,
@@ -1827,6 +1835,7 @@ function PatientDetails({
                   shape="circle" 
                   icon={<PlusOutlined style={{ color: "#004E90", fontSize: "16px" }} />} 
                   className="trends-plus-btn"
+                  onClick={() => setVitalModal(true)}
                 />
               </div>
             </div>

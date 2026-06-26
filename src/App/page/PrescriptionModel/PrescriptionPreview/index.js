@@ -482,6 +482,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
+            minHeight: isA5 ? '210mm' : '297mm',
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
@@ -690,7 +691,7 @@ function PrescriptionPreview({
           </div>
 
           {/* BOTTOM SECTION */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '12px 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: '16px' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: '16px', paddingTop: '12px' }}>
             {/* Left: Investigations, Next visit, Lab tests, Advice */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {hasValidData(investigations) && (
@@ -821,6 +822,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
+            minHeight: isA5 ? '210mm' : '297mm',
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
@@ -963,7 +965,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER INFO */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
               {revisit && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>NEXT VISIT  </span>{cFormatRevisit(revisit)}</div>}
               {hasValidData(tests) && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>LAB TESTS  </span>{tests.join(', ')}</div>}
@@ -1064,6 +1066,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
+            minHeight: isA5 ? '210mm' : '297mm',
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
@@ -1210,7 +1213,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER INFO */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {revisit && <div style={{ fontSize: pFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333', letterSpacing: '0.04em' }}>NEXT VISIT  </span>{pFormatRevisit(revisit)}</div>}
               {hasValidData(tests) && <div style={{ fontSize: pFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333', letterSpacing: '0.04em' }}>LAB TESTS  </span>{tests.join(', ')}</div>}
@@ -1295,6 +1298,7 @@ function PrescriptionPreview({
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
+            minHeight: isA5 ? '210mm' : '297mm',
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
@@ -1398,7 +1402,7 @@ function PrescriptionPreview({
           </div>
 
           {/* NEXT VISIT / LAB TESTS / ADVICE + Doctor name + QR */}
-          <div style={{ position: 'relative', zIndex: 1, paddingTop: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ position: 'relative', zIndex: 1, paddingTop: 8, marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
               {revisit && (
                 <div style={{ fontSize: mFs(11) }}>
@@ -1514,6 +1518,7 @@ function PrescriptionPreview({
           "--rx-font-scale": fontScale,
           fontFamily: "'Roboto', sans-serif",
           width: isA5 ? "148mm" : "210mm",
+          minHeight: isA5 ? "210mm" : "297mm",
           maxWidth: "100%",
           backgroundColor: "#FFFFFF",
           marginLeft: "auto",
@@ -1682,7 +1687,7 @@ function PrescriptionPreview({
         </div>
 
         {/* Bottom Section (Next Visit, Tests, Advice) */}
-        <div style={{ padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', zIndex: 1, marginBottom: '20px' }}>
+        <div style={{ padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', zIndex: 1, marginBottom: '20px', marginTop: 'auto' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}>
             {revisit && (
               <div style={{ display: 'flex', gap: 15 }}>
