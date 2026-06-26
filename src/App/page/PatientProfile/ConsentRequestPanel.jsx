@@ -752,6 +752,19 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-refresh-btn:active:not(:disabled) {
           transform: scale(0.95);
         }
+        .abdm-scrollbar::-webkit-scrollbar {
+          width: 5px;
+        }
+        .abdm-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .abdm-scrollbar::-webkit-scrollbar-thumb {
+          background: #CBD5E1;
+          border-radius: 4px;
+        }
+        .abdm-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #94A3B8;
+        }
       `}</style>
 
       {/* Single flat card — no outer dashed border, no nested inner card */}
@@ -823,7 +836,16 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
             {careError}
           </div>
         ) : (
-          <CareContextDisplay contexts={careContexts} />
+          <div 
+            style={{ 
+              maxHeight: '380px', 
+              overflowY: 'auto', 
+              paddingRight: '6px',
+            }} 
+            className="abdm-scrollbar"
+          >
+            <CareContextDisplay contexts={careContexts} />
+          </div>
         )}
       </div>
     </>
