@@ -179,23 +179,37 @@ const CareContextDisplay = ({ contexts = [] }) => {
                         <FileIcon />
                       </div>
                       <div style={styles.recordDetails}>
-                        <div style={styles.recordTitle}>{record.title}</div>
+                        <div style={styles.recordTitle}>
+                          {record.title}
+                          {record.raw?.is_abnormal && (
+                            <span style={{ color: '#EF4444', marginLeft: 8, fontSize: 11, fontWeight: 600 }}>
+                              [Abnormal]
+                            </span>
+                          )}
+                        </div>
                         <div style={styles.recordMeta}>
                           {record.type} • {dayjs(record.date).format('DD MMM YYYY, hh:mm A')}
+                          {record.raw?.reference_range && ` • Ref: ${record.raw.reference_range}`}
+                          {record.raw?.lab_name && ` • ${record.raw.lab_name}`}
                         </div>
                       </div>
-                      <button style={{
-                        padding: '6px 12px',
-                        background: '#fff',
-                        border: '1px solid #E2E8F0',
-                        borderRadius: 6,
-                        color: '#0F172A',
-                        fontSize: 12,
-                        fontWeight: 500,
-                        cursor: 'pointer'
-                      }}>
-                        View
-                      </button>
+                      {record.fileUrl && (
+                        <button 
+                          onClick={() => window.open(record.fileUrl, '_blank')}
+                          style={{
+                            padding: '6px 12px',
+                            background: '#fff',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: 6,
+                            color: '#0F172A',
+                            fontSize: 12,
+                            fontWeight: 500,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          View
+                        </button>
+                      )}
                     </div>
                   ))
                 ) : (

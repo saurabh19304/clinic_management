@@ -335,6 +335,38 @@ const StatusBadge = ({ status }) => {
   );
 };
 
+const mapVisitsToContexts = (visits) => {
+  if (!Array.isArray(visits)) return [];
+  return visits.map(v => ({
+    id: v.visit_id,
+    date: v.visit_date,
+    type: v.visit_type,
+    records: (v.records || []).map(r => {
+      let title = '';
+      let fileUrl = '';
+      if (r.type === 'prescription') {
+        title = `Prescription (${r.language === 'bn' ? 'Bengali' : 'English'})`;
+        fileUrl = r.prescription_link;
+      } else if (r.type === 'lab_report') {
+        title = r.name || 'Lab Report';
+        fileUrl = r.file_url;
+      } else if (r.type === 'investigation') {
+        title = r.parameter || 'Test';
+        if (r.result) {
+          title += `: ${r.result} ${r.unit || ''}`;
+        }
+      }
+      return {
+        title,
+        type: r.type,
+        date: r.created_at || r.date || v.visit_date,
+        fileUrl: fileUrl,
+        raw: r
+      };
+    })
+  }));
+};
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Main Component
 // ──────────────────────────────────────────────────────────────────────────────
@@ -379,6 +411,9 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   const [consentData,  setConsentData]  = useState(null);  // from status API
   const [panelLoading, setPanelLoading] = useState(true);
   const [error,        setError]        = useState('');
+  const [careContexts, setCareContexts] = useState([]);
+  const [careLoading, setCareLoading] = useState(false);
+  const [careError, setCareError] = useState('');
 
   const pollRef     = useRef(null);
   const pollCount   = useRef(0);
@@ -410,6 +445,22 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     }
   }, [patientId]);
 
+  const fetchCareContexts = useCallback(async () => {
+    if (!patientId) return;
+    setCareLoading(true);
+    setCareError('');
+    try {
+      const { data } = await axios.get(`/apiV1/patient/${patientId}/care-context/`);
+      const mapped = mapVisitsToContexts(data?.visits || []);
+      setCareContexts(mapped);
+    } catch (err) {
+      console.error('Failed to fetch care contexts:', err);
+      setCareError('Failed to load visit history.');
+    } finally {
+      setCareLoading(false);
+    }
+  }, [patientId]);
+
   const handleRefresh = useCallback(async () => {
     setPanelLoading(true);
     const data = await fetchStatus();
@@ -419,7 +470,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       }
     }
     setPanelLoading(false);
-  }, [fetchStatus, onViewRecords]);
+    fetchCareContexts();
+  }, [fetchStatus, onViewRecords, fetchCareContexts]);
 
   // Poll until status leaves PENDING
   const startPolling = useCallback(() => {
@@ -454,11 +506,14 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       }
       setPanelLoading(false);
     })();
+
+    fetchCareContexts();
+
     return () => {
       mounted = false;
       clearPoll();
     };
-  }, [patientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [patientId, fetchCareContexts]);
 
   // ── "Request Medical Records" handler ────────────────────────────────────
 
@@ -757,6 +812,19 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         {/* Consent status section */}
         <div style={styles.sectionLabel}>Consent Status</div>
         {renderCareContextSection()}
+
+        <div style={{ ...styles.sectionLabel, marginTop: 24 }}>Care Context (Visits)</div>
+        {careLoading ? (
+          <div style={{ textAlign: 'center', padding: '20px 0', color: '#94A3B8', fontSize: 12 }}>
+            Loading visits…
+          </div>
+        ) : careError ? (
+          <div style={{ color: '#DC2626', fontSize: 12, padding: '10px 0' }}>
+            {careError}
+          </div>
+        ) : (
+          <CareContextDisplay contexts={careContexts} />
+        )}
       </div>
     </>
   );
