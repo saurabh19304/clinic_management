@@ -10880,7 +10880,13 @@ function PrescriptionModel() {
                               const data = (res || []).map(r => ({
                                 date: r.created_at,
                                 doctor: r.doctor?.name || null,
-                                items: Array.isArray(r.findings) ? r.findings : [],
+                                items: Array.isArray(r.findings) ? r.findings
+                                  : Array.isArray(r.finding) ? r.finding
+                                  : Array.isArray(r.observation) ? r.observation
+                                  : Array.isArray(r.prescription?.findings) ? r.prescription.findings
+                                  : Array.isArray(r.prescription?.finding) ? r.prescription.finding
+                                  : Array.isArray(r.prescription?.observation) ? r.prescription.observation
+                                  : [],
                               })).filter(r => r.items.length > 0);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
@@ -12068,7 +12074,11 @@ function PrescriptionModel() {
                                   const data = (res || []).map(r => ({
                                     date: moment(r.created_at).format('D MMMM YYYY'),
                                     doctor: r.doctor?.name || null,
-                                    items: Array.isArray(r.instruction) ? r.instruction : [],
+                                    items: Array.isArray(r.instruction) ? r.instruction
+                                      : Array.isArray(r.instructions) ? r.instructions
+                                      : Array.isArray(r.prescription?.instruction) ? r.prescription.instruction
+                                      : Array.isArray(r.prescription?.instructions) ? r.prescription.instructions
+                                      : [],
                                   })).filter(r => r.items.length > 0);
                                   setPastSectionModal(s => ({ ...s, data, loading: false }));
                                 })
@@ -12274,7 +12284,7 @@ function PrescriptionModel() {
                         </div>
 
                         {/* Visit Cards Container */}
-                        <div style={{ flex: 1 }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
                           {!visitHistoryLoading && visiblePatientVisitHistory.map((visit, index) => (
                             activeVisitIndex === index && (
                               <div key={visit.id || `visit-${index}`} className="emr-visit-card-container" style={{ background: '#EFF6FF', borderRadius: '12px', marginBottom: '16px', border: '1px solid #BFDBFE', animation: 'fadeIn 0.4s ease', padding: '20px' }}>
@@ -12529,16 +12539,23 @@ function PrescriptionModel() {
                                           <tbody>
                                             {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => {
                                               const getSanitized = (rawDuration, rawNum) => {
-                                                let num = rawNum || '';
-                                                let unit = rawDuration || '-';
-                                                if (typeof unit === 'string' && unit.trim()) {
+                                                let num = (rawNum !== undefined && rawNum !== null && rawNum !== '') ? String(rawNum) : '';
+                                                let unit = rawDuration || 'Days';
+                                                // Only attempt to parse number out of the string when no explicit number was given
+                                                if (!num && typeof unit === 'string' && unit.trim()) {
                                                   const match = unit.trim().match(/^(\d+)\s*(.*)$/);
                                                   if (match) {
-                                                    if (!num) num = match[1];
+                                                    num = match[1];
                                                     unit = (match[2] || 'Days').trim();
                                                   }
+                                                } else if (typeof unit === 'string') {
+                                                  // Strip any leading number from the unit string since we already have num
+                                                  const match = unit.trim().match(/^\d+\s*(.*)$/);
+                                                  if (match) {
+                                                    unit = (match[1] || 'Days').trim();
+                                                  }
                                                 }
-                                                return { num, unit };
+                                                return { num, unit: unit || 'Days' };
                                               };
                                               const clean = getSanitized(med.duration, med.durationNumber);
 
@@ -12659,7 +12676,7 @@ function PrescriptionModel() {
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => { setAdvice([...advice, ...(visit.advice || [])]); message.success('Advice copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', overflowX: 'auto', marginTop: '12px', paddingBottom: '4px' }}>
                                         {Array.isArray(visit.advice) && visit.advice.length > 0 ? visit.advice.map((item, i) => (
                                           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
                                             <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
@@ -12688,7 +12705,7 @@ function PrescriptionModel() {
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => { setInstruction([...instruction, ...(visit.instructions || [])]); message.success('Instructions copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', overflowX: 'auto', marginTop: '12px', paddingBottom: '4px' }}>
                                         {Array.isArray(visit.instructions) && visit.instructions.map((item, i) => (
                                           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
                                             <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
@@ -13087,6 +13104,78 @@ function PrescriptionModel() {
                             }
                           }}
                         >{a}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* INSTRUCTIONS section modal */}
+                {pastSectionModal.section === 'instructions' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Instructions</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const toAdd = record.items.filter(ins => !instruction.includes(ins));
+                          if (!toAdd.length) { message.info('All instructions already added'); return; }
+                          setInstruction(prev => [...prev, ...toAdd]);
+                          message.success(`Copied ${toAdd.length} instruction(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((ins, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            if (!instruction.includes(ins)) {
+                              setInstruction(prev => [...prev, ins]);
+                              message.success(`Added: ${ins}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{ins}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* FINDINGS section modal */}
+                {pastSectionModal.section === 'findings' && record.items?.length > 0 && (
+                  <div className="preview-section">
+                    <div className="preview-meds-header">
+                      <h4 className="preview-section-title">Findings</h4>
+                      <Button
+                        className="past-meds-modal__copy-btn"
+                        icon={<CopyOutlined />}
+                        onClick={() => {
+                          const toAdd = record.items.filter(f => !findings.includes(f));
+                          if (!toAdd.length) { message.info('All findings already added'); return; }
+                          setFindings(prev => [...prev, ...toAdd]);
+                          message.success(`Copied ${toAdd.length} finding(s)`);
+                        }}
+                      >Copy All</Button>
+                    </div>
+                    <div className="preview-tags" style={{ marginTop: 8 }}>
+                      {record.items.map((f, i) => (
+                        <span
+                          key={i}
+                          className="preview-tag"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => {
+                            if (!findings.includes(f)) {
+                              setFindings(prev => [...prev, f]);
+                              message.success(`Added: ${f}`);
+                            } else {
+                              message.info('Already added');
+                            }
+                          }}
+                        >{f}</span>
                       ))}
                     </div>
                   </div>
