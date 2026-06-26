@@ -4043,7 +4043,7 @@ function PrescriptionModel() {
           ? prescription.map(m => ({
             name: m?.drug_name || m?.product_name || '',
             composition_name: m?.composition_name || '',
-            duration: `${m?.durationNumber ?? ''} ${m?.duration ?? ''}`.trim()
+            duration: (m?.duration ?? '').trim()
           }))
           : []),
         medicine_details: (Array.isArray(prescription)
@@ -12537,16 +12537,26 @@ function PrescriptionModel() {
                                             </tr>
                                           </thead>
                                           <tbody>
-                                            {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => (
+                                            {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => {
+                                              let displayDuration = med.duration || '';
+                                              if (displayDuration) {
+                                                // Handle legacy data where duration was saved as "4 3 Days"
+                                                const match = displayDuration.trim().match(/^(\d+)\s+(\d+\s+.*)$/);
+                                                if (match) {
+                                                  displayDuration = match[2];
+                                                }
+                                              }
+                                              return (
                                                 <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
                                                   <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
                                                   <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
                                                   <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
                                                   <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
                                                   <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration || '-'}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{displayDuration || '-'}</td>
                                                 </tr>
-                                            ))}
+                                              );
+                                            })}
                                           </tbody>
                                         </table>
                                       </div>
