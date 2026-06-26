@@ -19,20 +19,27 @@ import dayjs from 'dayjs';
 const styles = {
   modalBody: {
     display: 'flex',
-    minHeight: '600px',
-    background: '#F8FAFC',
-    margin: '-24px',
-    borderRadius: '8px',
+    height: '650px',
+    background: '#F4F7FE',
+    borderRadius: '12px',
     overflow: 'hidden',
     fontFamily: 'Inter, Roboto, sans-serif'
   },
   sidebar: {
     width: '260px',
-    background: '#F8FAFC',
+    background: '#F4F7FE',
     padding: '24px 16px',
     borderRight: '1px solid #E2E8F0',
     display: 'flex',
     flexDirection: 'column'
+  },
+  rightContainer: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    background: '#fff',
+    height: '100%',
+    overflow: 'hidden'
   },
   header: {
     display: 'flex',
@@ -284,9 +291,18 @@ const CareContextRecordsModal = ({
     ? `${patientDetails?.first_name || ''} ${patientDetails?.last_name || ''}`.trim() 
     : 'Unknown Patient';
     
-  const getInitials = (name) => {
+  const getInitials = (details) => {
+    if (details?.first_name || details?.last_name) {
+      const f = details?.first_name ? details.first_name.trim().charAt(0).toUpperCase() : "";
+      const l = details?.last_name ? details.last_name.trim().charAt(0).toUpperCase() : "";
+      return (f + l) || "NA";
+    }
+    const name = details?.name;
     if (!name || name === 'Unknown Patient') return 'NA';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    const parts = name.trim().split(/\s+/);
+    const f = parts[0] ? parts[0].charAt(0).toUpperCase() : "";
+    const l = parts[parts.length - 1] && parts.length > 1 ? parts[parts.length - 1].charAt(0).toUpperCase() : "";
+    return (f + l) || "NA";
   };
 
   // Derive real data from the visit prop
@@ -343,43 +359,29 @@ const CareContextRecordsModal = ({
       width={1000}
       centered
       closeIcon={null} // custom close icon in header
-      bodyStyle={{ padding: 0 }}
+      styles={{
+        body: { padding: 0 },
+        content: { padding: 0, overflow: 'hidden' }
+      }}
       maskClosable={false}
     >
-      <div style={styles.header}>
-        <div style={styles.headerActions}>
-          <button 
-            style={{
-              ...styles.sortBtn,
-              background: hoverSort ? '#F1F5F9' : '#fff'
-            }} 
-            onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
-            onMouseEnter={() => setHoverSort(true)}
-            onMouseLeave={() => setHoverSort(false)}
-          >
-            <ArrowDownUp size={14} /> {sortOrder === 'desc' ? 'Newest First' : 'Oldest First'}
-          </button>
-          <button 
-            style={{
-              ...styles.closeBtn,
-              background: hoverClose ? '#F1F5F9' : '#fff'
-            }} 
-            onClick={onClose}
-            onMouseEnter={() => setHoverClose(true)}
-            onMouseLeave={() => setHoverClose(false)}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      </div>
-
       <div style={styles.modalBody}>
         {/* SIDEBAR */}
         <div style={styles.sidebar}>
           <div style={styles.patientInfoBlock}>
-            <div style={styles.avatar}>
-              {getInitials(patientName)}
-            </div>
+            {patientDetails?.avatar || patientDetails?.patient__avatar ? (
+              <div style={{ width: '40px', height: '40px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
+                <img 
+                  src={patientDetails?.avatar || patientDetails?.patient__avatar} 
+                  alt="Profile" 
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                />
+              </div>
+            ) : (
+              <div style={styles.avatar}>
+                {getInitials(patientDetails)}
+              </div>
+            )}
             <div>
               <div style={styles.patientName}>{patientName}</div>
               <div style={styles.abhaText}>
@@ -421,96 +423,126 @@ const CareContextRecordsModal = ({
           </div>
         </div>
 
-        {/* MAIN CONTENT */}
-        <div style={styles.mainContent}>
-          <div style={styles.statsRow}>
-            <div style={styles.statCard}>
-              <div style={styles.statValue}>{records.length}</div>
-              <div style={styles.statLabel}>Total Records</div>
-            </div>
-            <div style={styles.statCard}>
-              <div style={styles.statValue}>1</div>
-              <div style={styles.statLabel}>Facilities</div>
-            </div>
-            <div style={styles.statCard}>
-              <div style={styles.statValue}>{filteredRecords.length}</div>
-              <div style={styles.statLabel}>
-                {activeFilter === 'all' ? 'Displayed' : FILTERS.find(f => f.id === activeFilter)?.label}
-              </div>
-            </div>
-            <div style={styles.statCard}>
-              <div style={styles.statValue}>{visit?.date ? dayjs(visit.date).format('YYYY') : '-'}</div>
-              <div style={styles.statLabel}>Since</div>
+        {/* RIGHT CONTAINER */}
+        <div style={styles.rightContainer}>
+          {/* HEADER */}
+          <div style={styles.header}>
+            <div style={styles.headerActions}>
+              <button 
+                style={{
+                  ...styles.sortBtn,
+                  background: hoverSort ? '#F1F5F9' : '#fff'
+                }} 
+                onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
+                onMouseEnter={() => setHoverSort(true)}
+                onMouseLeave={() => setHoverSort(false)}
+              >
+                <ArrowDownUp size={14} /> {sortOrder === 'desc' ? 'Newest First' : 'Oldest First'}
+              </button>
+              <button 
+                style={{
+                  ...styles.closeBtn,
+                  background: hoverClose ? '#F1F5F9' : '#fff'
+                }} 
+                onClick={onClose}
+                onMouseEnter={() => setHoverClose(true)}
+                onMouseLeave={() => setHoverClose(false)}
+              >
+                <X size={16} />
+              </button>
             </div>
           </div>
 
-          <div style={styles.dateHeader}>
-            {visit?.date ? dayjs(visit.date).format('DD MMM YYYY') : 'Visit Records'}
-          </div>
-
-          <div>
-            {sortedRecords.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8', fontSize: '14px' }}>
-                No records found for this category.
+          {/* MAIN CONTENT */}
+          <div style={styles.mainContent}>
+            <div style={styles.statsRow}>
+              <div style={styles.statCard}>
+                <div style={styles.statValue}>{records.length}</div>
+                <div style={styles.statLabel}>Total Records</div>
               </div>
-            ) : (
-              sortedRecords.map((record, index) => {
-                const title = getRecordTitle(record);
-                const facility = getRecordFacility();
-                const timeStr = getRecordTime(record);
-                const link = getRecordLink(record);
-                const Icon = FILTERS.find(f => f.id === record.type)?.icon || FileText;
-                const iconColor = FILTERS.find(f => f.id === record.type)?.color || '#16A34A';
-                const iconBg = FILTERS.find(f => f.id === record.type)?.bg || '#DCFCE7';
+              <div style={styles.statCard}>
+                <div style={styles.statValue}>1</div>
+                <div style={styles.statLabel}>Facilities</div>
+              </div>
+              <div style={styles.statCard}>
+                <div style={styles.statValue}>{filteredRecords.length}</div>
+                <div style={styles.statLabel}>
+                  {activeFilter === 'all' ? 'Displayed' : FILTERS.find(f => f.id === activeFilter)?.label}
+                </div>
+              </div>
+              <div style={styles.statCard}>
+                <div style={styles.statValue}>{visit?.date ? dayjs(visit.date).format('YYYY') : '-'}</div>
+                <div style={styles.statLabel}>Since</div>
+              </div>
+            </div>
 
-                return (
-                  <div key={record.id || index} style={styles.recordCard}>
-                    <div style={styles.recordTop}>
-                      <div style={styles.recordTitleRow}>
-                        <div style={{...styles.recordIconBox, color: iconColor, background: iconBg}}>
-                          <Icon size={18} />
+            <div style={styles.dateHeader}>
+              {visit?.date ? dayjs(visit.date).format('DD MMM YYYY') : 'Visit Records'}
+            </div>
+
+            <div>
+              {sortedRecords.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8', fontSize: '14px' }}>
+                  No records found for this category.
+                </div>
+              ) : (
+                sortedRecords.map((record, index) => {
+                  const title = getRecordTitle(record);
+                  const facility = getRecordFacility();
+                  const timeStr = getRecordTime(record);
+                  const link = getRecordLink(record);
+                  const Icon = FILTERS.find(f => f.id === record.type)?.icon || FileText;
+                  const iconColor = FILTERS.find(f => f.id === record.type)?.color || '#16A34A';
+                  const iconBg = FILTERS.find(f => f.id === record.type)?.bg || '#DCFCE7';
+
+                  return (
+                    <div key={record.id || index} style={styles.recordCard}>
+                      <div style={styles.recordTop}>
+                        <div style={styles.recordTitleRow}>
+                          <div style={{...styles.recordIconBox, color: iconColor, background: iconBg}}>
+                            <Icon size={18} />
+                          </div>
+                          <div style={styles.recordInfo}>
+                            <h4 style={styles.recordTitle}>{title}</h4>
+                            <span style={styles.recordFacility}>{facility}</span>
+                          </div>
                         </div>
-                        <div style={styles.recordInfo}>
-                          <h4 style={styles.recordTitle}>{title}</h4>
-                          <span style={styles.recordFacility}>{facility}</span>
+                        <div style={styles.recordTime}>
+                          {timeStr && (
+                            <>
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '4px'}}>
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                              </svg>
+                              {timeStr}
+                            </>
+                          )}
                         </div>
                       </div>
-                      <div style={styles.recordTime}>
-                        {timeStr && (
-                          <>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{marginRight: '4px'}}>
-                              <circle cx="12" cy="12" r="10"></circle>
-                              <polyline points="12 6 12 12 16 14"></polyline>
-                            </svg>
-                            {timeStr}
-                          </>
+                      
+                      <div style={styles.recordDivider} />
+                      
+                      <div style={styles.recordFooter}>
+                        {link ? (
+                          <a 
+                            href={link} 
+                            target="_blank" 
+                            rel="noreferrer" 
+                            style={styles.recordActionLink}
+                          >
+                            <ExternalLink size={14} />
+                            View {title}
+                          </a>
+                        ) : (
+                          <span style={{ fontSize: '13px', color: '#94A3B8' }}>No file available</span>
                         )}
                       </div>
                     </div>
-                    
-                    <div style={styles.recordDivider} />
-                    
-                    <div style={styles.recordFooter}>
-                      {link ? (
-                        <a 
-                          href={link} 
-                          target="_blank" 
-                          rel="noreferrer" 
-                          style={styles.recordActionLink}
-                        >
-                          <ExternalLink size={14} />
-                          View {title}
-                        </a>
-                      ) : (
-                        <span style={{ fontSize: '13px', color: '#94A3B8' }}>No file available</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-
         </div>
       </div>
     </Modal>

@@ -957,10 +957,18 @@ function PatientDetails({
             </svg>
           </div>
           <Space size={10}>
-            <div style={{ width: "50px", height: "50px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, padding: "10px", boxSizing: "border-box" }}>
-              <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                {vitals?.first_name ? vitals?.first_name.charAt(0).toUpperCase() : ""}{vitals?.last_name ? vitals?.last_name.charAt(0).toUpperCase() : ""}
-              </span>
+            <div style={{ width: "50px", height: "50px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+              {details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar ? (
+                <img 
+                  src={details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar} 
+                  alt="Profile" 
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+                />
+              ) : (
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {vitals?.first_name ? vitals?.first_name.charAt(0).toUpperCase() : ""}{vitals?.last_name ? vitals?.last_name.charAt(0).toUpperCase() : ""}
+                </span>
+              )}
             </div>
             <div>
               <h5 className="m-0 d-flex align-items-center" style={{ 
