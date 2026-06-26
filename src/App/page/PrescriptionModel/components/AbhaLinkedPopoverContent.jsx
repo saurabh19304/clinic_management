@@ -14,7 +14,13 @@ const AbhaLinkedPopoverContent = ({ patient, onClose, onAddMedicalRecords, onCre
       {/* Header Info */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '20px' }}>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: '32px', height: '32px', flexShrink: 0 }} />
+          <img 
+            src={ABHALinkedLogo} 
+            alt="ABHA Logo" 
+            draggable="false"
+            onContextMenu={e => e.preventDefault()}
+            style={{ width: '32px', height: '32px', flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+          />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '15px', fontWeight: 500, color: '#475569', textTransform: 'capitalize' }}>
               {patientName} | {patientGender?.charAt(0)?.toUpperCase()} | {patientAge ? `${patientAge}y` : 'N/A'}

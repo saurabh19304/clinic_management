@@ -52,7 +52,9 @@ const AbhaLinkedBadge = ({ patient }) => {
           <img
             src={ABHALinkedLogo}
             alt="ABHA Logo"
-            style={{ width: "20px", height: "20px", opacity: 1, flexShrink: 0 }}
+            draggable="false"
+            onContextMenu={e => e.preventDefault()}
+            style={{ width: "20px", height: "20px", opacity: 1, flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }}
           />
           <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "100%", color: "#991B1B" }}>
             Not Linked
@@ -83,7 +85,9 @@ const AbhaLinkedBadge = ({ patient }) => {
           <img
             src={ABHALinkedLogo}
             alt="ABHA Linked Logo"
-            style={{ width: "20px", height: "20px", opacity: 1, flexShrink: 0 }}
+            draggable="false"
+            onContextMenu={e => e.preventDefault()}
+            style={{ width: "20px", height: "20px", opacity: 1, flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }}
           />
           <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", lineHeight: "100%", color: "#0F172A" }}>
             {prescriptionCount} Count

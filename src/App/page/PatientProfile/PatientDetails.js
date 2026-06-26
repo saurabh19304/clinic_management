@@ -103,7 +103,13 @@ const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalR
       {/* HEADER */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "20px" }}>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-          <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: "32px", height: "32px", flexShrink: 0 }} />
+          <img 
+            src={ABHALinkedLogo} 
+            alt="ABHA Logo" 
+            draggable="false"
+            onContextMenu={e => e.preventDefault()}
+            style={{ width: "32px", height: "32px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+          />
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "15px", fontWeight: 500, color: "#475569", textTransform: "capitalize" }}>
               {`${vitals?.first_name || ''} ${vitals?.last_name || ''}`.trim().toLowerCase()} | {vitals?.gender?.[0]?.toUpperCase()} | {vitals?.dob ? calculateAge(vitals.dob) : (vitals?.age ? `${vitals.age} yr` : 'N/A')}
@@ -1073,7 +1079,13 @@ function PatientDetails({
                   style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #9DF2C7 0%, #FDF4A6 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box", cursor: "pointer" }}
                   onClick={() => setAbhaPopoverVisible(true)}
                 >
-                  <img src={ABHALinkedLogo} alt="ABHA Linked Logo" style={{ width: "20px", height: "20px", flexShrink: 0 }} />
+                  <img 
+                    src={ABHALinkedLogo} 
+                    alt="ABHA Linked Logo" 
+                    draggable="false"
+                    onContextMenu={e => e.preventDefault()}
+                    style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+                  />
                   <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0F172A", whiteSpace: "nowrap" }}>
                     {prescriptionHistory?.length || 0} Count
                   </span>
@@ -1084,7 +1096,13 @@ function PatientDetails({
               </Popover>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #FEE2E2 0%, #FECACA 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box" }}>
-                <img src={ABHALinkedLogo} alt="ABHA Logo" style={{ width: "20px", height: "20px", flexShrink: 0 }} />
+                <img 
+                  src={ABHALinkedLogo} 
+                  alt="ABHA Logo" 
+                  draggable="false"
+                  onContextMenu={e => e.preventDefault()}
+                  style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+                />
                 <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#991B1B", whiteSpace: "nowrap" }}>
                   Not Linked
                 </span>
