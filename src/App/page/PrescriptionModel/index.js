@@ -12537,39 +12537,16 @@ function PrescriptionModel() {
                                             </tr>
                                           </thead>
                                           <tbody>
-                                            {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => {
-                                              const getSanitized = (rawDuration, rawNum) => {
-                                                let num = (rawNum !== undefined && rawNum !== null && rawNum !== '') ? String(rawNum) : '';
-                                                let unit = rawDuration || 'Days';
-                                                // Only attempt to parse number out of the string when no explicit number was given
-                                                if (!num && typeof unit === 'string' && unit.trim()) {
-                                                  const match = unit.trim().match(/^(\d+)\s*(.*)$/);
-                                                  if (match) {
-                                                    num = match[1];
-                                                    unit = (match[2] || 'Days').trim();
-                                                  }
-                                                } else if (typeof unit === 'string') {
-                                                  // Strip any leading number from the unit string since we already have num
-                                                  const match = unit.trim().match(/^\d+\s*(.*)$/);
-                                                  if (match) {
-                                                    unit = (match[1] || 'Days').trim();
-                                                  }
-                                                }
-                                                return { num, unit: unit || 'Days' };
-                                              };
-                                              const clean = getSanitized(med.duration, med.durationNumber);
-
-                                              return (
+                                            {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => (
                                                 <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
                                                   <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
                                                   <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
                                                   <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
                                                   <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || 'Daily'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{clean.num ? `${clean.num} ${clean.unit.replace('(s)', '')}` : clean.unit}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || '-'}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration || '-'}</td>
                                                 </tr>
-                                              );
-                                            })}
+                                            ))}
                                           </tbody>
                                         </table>
                                       </div>
