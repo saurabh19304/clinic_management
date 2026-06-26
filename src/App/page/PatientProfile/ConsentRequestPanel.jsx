@@ -333,19 +333,24 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-primary {
           display: inline-flex;
           align-items: center;
-          padding: 12px 24px;
+          justify-content: center;
+          padding: 8px 24px;
           border-radius: 12px;
           border: none;
           background: #006CC7;
           color: #fff;
+          font-family: 'Roboto', sans-serif;
+          font-weight: 500;
           font-size: 16px;
-          font-weight: 600;
+          line-height: 100%;
+          letter-spacing: -0.02em;
+          text-align: center;
           cursor: pointer;
           white-space: nowrap;
-          font-family: 'Inter', 'Roboto', sans-serif;
           transition: all 0.3s ease;
           gap: 10px;
-          height: 48px;
+          height: 40px;
+          box-sizing: border-box;
         }
         .abdm-btn-primary:hover:not(:disabled) {
           background: #005BB0;
@@ -358,19 +363,24 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-success {
           display: inline-flex;
           align-items: center;
-          padding: 12px 24px;
+          justify-content: center;
+          padding: 8px 24px;
           border-radius: 12px;
           border: none;
           background: #1d9e75;
           color: #fff;
+          font-family: 'Roboto', sans-serif;
+          font-weight: 500;
           font-size: 16px;
-          font-weight: 600;
+          line-height: 100%;
+          letter-spacing: -0.02em;
+          text-align: center;
           cursor: pointer;
           white-space: nowrap;
-          font-family: 'Inter', 'Roboto', sans-serif;
           transition: background 0.2s ease;
           gap: 10px;
-          height: 48px;
+          height: 40px;
+          box-sizing: border-box;
         }
         .abdm-btn-success:hover {
           background: #17815f;
