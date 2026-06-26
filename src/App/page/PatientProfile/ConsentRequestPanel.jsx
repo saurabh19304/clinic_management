@@ -557,7 +557,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         <div style={styles.emptyBox}>
           <FolderEmptyIcon />
           <p style={styles.emptyText}>
-            No Care Context Yet Click Discover Records to Request access.
+            No active consent request. Click 'Request Medical Records' to request access to the patient's health history.
           </p>
         </div>
       );
@@ -671,12 +671,9 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
 
         <div style={styles.divider} />
 
-        {/* Care context section */}
+        {/* Consent status section */}
         <div style={styles.sectionLabel}>Consent Status</div>
         {renderCareContextSection()}
-
-        <div style={{ ...styles.sectionLabel, marginTop: 24 }}>Care Context (Visits)</div>
-        <CareContextDisplay contexts={[]} />
       </div>
     </>
   );
