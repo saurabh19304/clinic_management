@@ -4448,6 +4448,9 @@ function PrescriptionModel() {
 
       if (Array.isArray(draft.diagnostics_data) && draft.diagnostics_data.length) {
         setLabTest(draft.diagnostics_data);
+      } else if (Array.isArray(draft.lab_test_data) && draft.lab_test_data.length) {
+        // lab_test_data is an alias saved alongside diagnostics_data in the payload
+        setLabTest(draft.lab_test_data);
       } else if (Array.isArray(draft.diagnostics) && draft.diagnostics.length) {
         const existingDiag = (labTest || []);
         const mergedDiag = draft.diagnostics.map(id => existingDiag.find(e => e?.id === id) || { id, name: '' });
@@ -4458,11 +4461,21 @@ function PrescriptionModel() {
         setLabTest(merged);
       }
 
-      if (typeof draft.advice === 'string') {
-        setAdvice(draft.advice ? draft.advice.split(',').map(s => s.trim()).filter(Boolean) : []);
+      // Restore advice — try array sources first (advice_list), then string (advice)
+      if (Array.isArray(draft.advice_list) && draft.advice_list.length) {
+        setAdvice(draft.advice_list.filter(Boolean));
+      } else if (Array.isArray(draft.advice) && draft.advice.length) {
+        setAdvice(draft.advice.filter(Boolean));
+      } else if (typeof draft.advice === 'string' && draft.advice.trim()) {
+        setAdvice(draft.advice.split(',').map(s => s.trim()).filter(Boolean));
       }
-      if (typeof draft.instruction === 'string') {
-        setInstruction(draft.instruction ? draft.instruction.split(',').map(s => s.trim()).filter(Boolean) : []);
+      // Restore instruction — try array sources first (instruction_list), then string (instruction)
+      if (Array.isArray(draft.instruction_list) && draft.instruction_list.length) {
+        setInstruction(draft.instruction_list.filter(Boolean));
+      } else if (Array.isArray(draft.instruction) && draft.instruction.length) {
+        setInstruction(draft.instruction.filter(Boolean));
+      } else if (typeof draft.instruction === 'string' && draft.instruction.trim()) {
+        setInstruction(draft.instruction.split(',').map(s => s.trim()).filter(Boolean));
       }
       if (typeof draft.summary === 'string') {
         setSummaryText(draft.summary);
@@ -4616,10 +4629,10 @@ function PrescriptionModel() {
           }
         }, 1000);
       } else {
-        load('auto');
+        load(location?.state?.source || 'auto');
       }
     }
-  }, [doctorId, patientId, location?.state?.isNewCase]);
+  }, [doctorId, patientId, location?.state?.isNewCase, location?.state?.source]);
 
   // Warn before accidental page reload/unload if there is unsaved data
   useEffect(() => {

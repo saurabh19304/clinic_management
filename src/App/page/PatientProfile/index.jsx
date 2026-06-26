@@ -73,6 +73,22 @@ function PatientProfile() {
           fetchPatientTrends({ patient_id: found.patient });
           fetchExtraFiles({ patient: found.patient });
         } else {
+          // Patient not in today's queue — try sessionStorage (e.g. navigated from dashboard/clinic)
+          try {
+            const stored = sessionStorage.getItem("appointmentDetails");
+            if (stored) {
+              const storedAppt = JSON.parse(stored);
+              if (storedAppt && String(storedAppt.patient) === String(patientId)) {
+                setSelectedPatient(storedAppt);
+                fetchPrescriptionHistory({ patient: storedAppt.patient, doctor: selectedDoctor });
+                fetchPatientTrends({ patient_id: storedAppt.patient });
+                fetchExtraFiles({ patient: storedAppt.patient });
+                return;
+              }
+            }
+          } catch (err) {
+            console.error("Failed to load patient from sessionStorage:", err);
+          }
           setLoading(false);
         }
       })
@@ -81,6 +97,7 @@ function PatientProfile() {
         setLoading(false);
       });
   }
+
 
   function fetchPrescriptionHistory(params = {}) {
     axios
@@ -237,12 +254,13 @@ function PatientProfile() {
         filter_date: dayjs(selectedDate).format("YYYY-MM-DD"),
         appointmentDetails: selectedPatient,
         isNewCase: options?.isNewCase || false,
+        source: options?.source || 'auto',
       },
     });
   }
 
-  function handleSelectTemplate(template) {
-    handleNewCase(template);
+  function handleSelectTemplate(template, options = {}) {
+    handleNewCase(template, { isNewCase: true, ...options });
   }
 
   if (currUserData?.roles?.id == 8) {

@@ -41,6 +41,24 @@ const formatText = (data) => {
   return str.trim().replace(/\s*;\s*$/, '');
 };
 
+const formatDuration = (rawNum, rawDur) => {
+  let num = String(rawNum || '').trim();
+  let unit = String(rawDur || '').trim();
+
+  const match = unit.match(/^(\d+)\s*(.*)$/);
+  if (match) {
+    if (!num) num = match[1];
+    unit = (match[2] || '').trim();
+  }
+
+  unit = unit.replace(/^\d+\s*/, '');
+
+  if (!num && !unit) return '—';
+  if (!num) return unit;
+  if (!unit) return num;
+  return `${num} ${unit}`;
+};
+
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -658,9 +676,7 @@ function PrescriptionPreview({
                 </thead>
                 <tbody>
                   {prescription?.map((med, i) => {
-                    const dn = String(med.durationNumber || '').trim();
-                    const ds = String(med.duration || '').trim();
-                    const dd = !dn && !ds ? '—' : !dn ? ds : !ds ? dn : (ds === dn || ds.startsWith(dn + ' ')) ? ds : `${dn} ${ds}`;
+                    const dd = formatDuration(med.durationNumber, med.duration);
                     const freq = med.frequency_obj?.title || med.frequency || '';
                     return (
                       <tr key={i} style={{ borderBottom: '1px solid #e2e8f0' }}>
@@ -940,9 +956,7 @@ function PrescriptionPreview({
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <tbody>
                 {prescription?.map((med, i) => {
-                  const dn = String(med.durationNumber || '').trim();
-                  const ds = String(med.duration || '').trim();
-                  const dd = !dn && !ds ? '—' : !dn ? ds : !ds ? dn : (ds === dn || ds.startsWith(dn + ' ')) ? ds : `${dn} ${ds}`;
+                  const dd = formatDuration(med.durationNumber, med.duration);
                   const freq = med.frequency_obj?.title || med.frequency || '';
                   return (
                     <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
@@ -1189,9 +1203,7 @@ function PrescriptionPreview({
               </thead>
               <tbody>
                 {prescription?.map((med, i) => {
-                  const dn = String(med.durationNumber || '').trim();
-                  const ds = String(med.duration || '').trim();
-                  const dd = !dn && !ds ? '—' : !dn ? ds : !ds ? dn : (ds === dn || ds.startsWith(dn + ' ')) ? ds : `${dn} ${ds}`;
+                  const dd = formatDuration(med.durationNumber, med.duration);
                   return (
                     <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
                       <td style={{ padding: '6px 6px', verticalAlign: 'middle', fontSize: pFs(10), fontWeight: 600 }}>
@@ -1379,9 +1391,7 @@ function PrescriptionPreview({
               </thead>
               <tbody>
                 {prescription?.map((med, i) => {
-                  const dn = String(med.durationNumber || '').trim();
-                  const ds = String(med.duration || '').trim();
-                  const dd = !dn && !ds ? '—' : !dn ? ds : !ds ? dn : (ds === dn || ds.startsWith(dn + ' ')) ? ds : `${dn} ${ds}`;
+                  const dd = formatDuration(med.durationNumber, med.duration);
                   return (
                     <tr key={i}>
                       <td style={{ padding: '7px 4px', verticalAlign: 'top', textAlign: 'right', fontSize: mFs(11), color: '#666' }}>{i + 1}.</td>
@@ -1665,16 +1675,7 @@ function PrescriptionPreview({
                       <div style={{ color: '#6B7280', fontSize: 10, marginTop: 4 }}>{(each.Intake_obj?.title || each.Intake || "").toUpperCase()}</div>
                     </td>
                     <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12, color: '#4B5563' }}>
-                      {(() => {
-                        const num = String(each.durationNumber || '').trim();
-                        const dur = String(each.duration || '').trim();
-                        if (!num && !dur) return '—';
-                        if (!num) return dur;
-                        if (!dur) return num;
-                        if (dur === num || dur.startsWith(num + ' ') || dur.startsWith(num)) return dur;
-                        if (num.endsWith(' ' + dur) || num === dur) return num;
-                        return `${num} ${dur}`;
-                      })()}
+                      {formatDuration(each.durationNumber, each.duration)}
                     </td>
                     <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'right', fontSize: 12, color: '#4B5563' }}>
                       {each.instructions || "—"}
