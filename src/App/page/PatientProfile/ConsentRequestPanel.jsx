@@ -25,7 +25,6 @@ import React, {
 } from 'react';
 import axios from 'axios';
 import dayjs from 'dayjs';
-import CareContextDisplay from './CareContextDisplay';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -257,18 +256,18 @@ const styles = {
   consentRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: 12,
-    padding: '10px 12px',
-    borderRadius: 8,
+    gap: 16,
+    padding: '16px',
+    borderRadius: 12,
     border: '1px solid #E2E8F0',
-    background: '#FAFAFA',
+    background: '#F8FAFC',
   },
 
   consentRowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    background: '#EEF2FF',
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    background: '#EFF6FF',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -278,24 +277,25 @@ const styles = {
   consentRowContent: {
     flex: 1,
     minWidth: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
   },
 
   consentRowTitle: {
-    fontSize: 12,
-    fontWeight: 700,
+    fontSize: 13,
+    fontWeight: 600,
     color: '#1E293B',
-    fontFamily: 'Roboto, sans-serif',
-    marginBottom: 2,
+    fontFamily: 'Inter, Roboto, sans-serif',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
 
   consentRowExpiry: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#64748B',
-    fontFamily: 'Roboto, sans-serif',
-    marginBottom: 4,
+    fontFamily: 'Inter, Roboto, sans-serif',
   },
 };
 
@@ -306,8 +306,8 @@ const styles = {
 const STATUS_CONFIG = {
   PENDING:  { label: 'Pending',        bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
   REQUESTED:{ label: 'Pending',        bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
-  GRANTED:  { label: 'Approved',       bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
-  APPROVED: { label: 'Approved',       bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
+  GRANTED:  { label: 'Access Granted',  bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
+  APPROVED: { label: 'Access Granted',  bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
   DENIED:   { label: 'Denied',         bg: '#FEF2F2', color: '#DC2626', border: '#FECACA' },
   EXPIRED:  { label: 'Expired',        bg: '#F1F5F9', color: '#64748B', border: '#CBD5E1' },
   REVOKED:  { label: 'Revoked',        bg: '#FFF7ED', color: '#92400E', border: '#FDE68A' },
@@ -335,37 +335,16 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-const mapVisitsToContexts = (visits) => {
-  if (!Array.isArray(visits)) return [];
-  return visits.map(v => ({
-    id: v.visit_id,
-    date: v.visit_date,
-    type: v.visit_type,
-    records: (v.records || []).map(r => {
-      let title = '';
-      let fileUrl = '';
-      if (r.type === 'prescription') {
-        title = `Prescription (${r.language === 'bn' ? 'Bengali' : 'English'})`;
-        fileUrl = r.prescription_link;
-      } else if (r.type === 'lab_report') {
-        title = r.name || 'Lab Report';
-        fileUrl = r.file_url;
-      } else if (r.type === 'investigation') {
-        title = r.parameter || 'Test';
-        if (r.result) {
-          title += `: ${r.result} ${r.unit || ''}`;
-        }
-      }
-      return {
-        title,
-        type: r.type,
-        date: r.created_at || r.date || v.visit_date,
-        fileUrl: fileUrl,
-        raw: r
-      };
-    })
-  }));
-};
+const DatabaseCabinetIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+    stroke="#3B82F6" strokeWidth="2.5" strokeLinecap="round"
+    strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <rect x="4" y="3" width="16" height="18" rx="2" ry="2" />
+    <line x1="9" y1="9" x2="15" y2="9" />
+    <line x1="9" y1="15" x2="15" y2="15" />
+  </svg>
+);
+
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Main Component
@@ -411,9 +390,6 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   const [consentData,  setConsentData]  = useState(null);  // from status API
   const [panelLoading, setPanelLoading] = useState(true);
   const [error,        setError]        = useState('');
-  const [careContexts, setCareContexts] = useState([]);
-  const [careLoading, setCareLoading] = useState(false);
-  const [careError, setCareError] = useState('');
 
   const pollRef     = useRef(null);
   const pollCount   = useRef(0);
@@ -445,22 +421,6 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     }
   }, [patientId]);
 
-  const fetchCareContexts = useCallback(async () => {
-    if (!patientId) return;
-    setCareLoading(true);
-    setCareError('');
-    try {
-      const { data } = await axios.get(`/apiV1/patient/${patientId}/care-context/`);
-      const mapped = mapVisitsToContexts(data?.visits || []);
-      setCareContexts(mapped);
-    } catch (err) {
-      console.error('Failed to fetch care contexts:', err);
-      setCareError('Failed to load visit history.');
-    } finally {
-      setCareLoading(false);
-    }
-  }, [patientId]);
-
   const handleRefresh = useCallback(async () => {
     setPanelLoading(true);
     const data = await fetchStatus();
@@ -470,8 +430,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       }
     }
     setPanelLoading(false);
-    fetchCareContexts();
-  }, [fetchStatus, onViewRecords, fetchCareContexts]);
+  }, [fetchStatus, onViewRecords]);
 
   // Poll until status leaves PENDING
   const startPolling = useCallback(() => {
@@ -507,13 +466,11 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       setPanelLoading(false);
     })();
 
-    fetchCareContexts();
-
     return () => {
       mounted = false;
       clearPoll();
     };
-  }, [patientId, fetchCareContexts]);
+  }, [patientId, fetchStatus, startPolling, clearPoll]);
 
   // ── "Request Medical Records" handler ────────────────────────────────────
 
@@ -552,7 +509,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       return (
         <button 
           className="abdm-btn-primary"
-          style={{ opacity: 0.9, cursor: 'not-allowed' }}
+          style={{ opacity: 0.9, cursor: 'not-allowed', width: '100%', justifyContent: 'center' }}
           disabled
         >
           <Spinner />
@@ -566,6 +523,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         <button
           onClick={() => onViewRecords && onViewRecords(consentData?.consent_request_id)}
           className="abdm-btn-success"
+          style={{ width: '100%', justifyContent: 'center' }}
         >
           <ShieldCheckIcon />
           Records now view
@@ -580,7 +538,11 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           onClick={handleRequestRecords}
           disabled={!isLinked}
           className="abdm-btn-primary"
-          style={!isLinked ? { background: '#CBD5E1', cursor: 'not-allowed' } : {}}
+          style={{
+            width: '100%',
+            justifyContent: 'center',
+            ...(!isLinked ? { background: '#CBD5E1', cursor: 'not-allowed' } : {})
+          }}
         >
           <SendIcon />
           Request Medical Records
@@ -617,23 +579,27 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     const expiry    = consentData?.expiry_at;
 
     return (
-      <div style={styles.consentRow}>
-        {/* Icon */}
-        <div style={styles.consentRowIcon}>
-          <ClipboardIcon />
-        </div>
-
-        {/* Content */}
-        <div style={styles.consentRowContent}>
-          <div style={styles.consentRowTitle}>
-            Requested Id -{shortId(reqId)}
+      <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+        <div style={styles.consentRow}>
+          {/* Icon */}
+          <div style={styles.consentRowIcon}>
+            <DatabaseCabinetIcon />
           </div>
-          {expiry && (
-            <div style={styles.consentRowExpiry}>
-              Expiry on {formatExpiry(expiry)}
+
+          {/* Content */}
+          <div style={styles.consentRowContent}>
+            <div style={styles.consentRowTitle}>
+              Requested Id -{shortId(reqId)}
             </div>
-          )}
-          <StatusBadge status={consentStatus} />
+            {expiry && (
+              <div style={styles.consentRowExpiry}>
+                Expiry on {formatExpiry(expiry)}
+              </div>
+            )}
+            <div style={{ marginTop: 2 }}>
+              <StatusBadge status={consentStatus} />
+            </div>
+          </div>
         </div>
 
         {/* "View Records" button — only when GRANTED */}
@@ -641,6 +607,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           <button
             onClick={() => onViewRecords && onViewRecords(consentData?.consent_request_id)}
             className="abdm-btn-outline"
+            style={{ width: '100%', marginTop: 12, justifyContent: 'center' }}
           >
             <EyeIcon />
             View Records
@@ -651,6 +618,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   };
 
   // ── Main render ──────────────────────────────────────────────────────────
+
+  const hasActionButton = requesting || isGranted || !isPending;
 
   return (
     <>
@@ -663,7 +632,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-primary {
           display: inline-flex;
           align-items: center;
-          padding: 8px 18px;
+          padding: 10px 18px;
           border-radius: 8px;
           border: none;
           background: linear-gradient(202.72deg,#006CC7 14.76%,#004E90 103.57%,#006CC7 192.39%);
@@ -674,7 +643,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           white-space: nowrap;
           font-family: 'Roboto', sans-serif;
           transition: all 0.2s ease-in-out;
-          gap: 6px;
+          gap: 8px;
         }
         .abdm-btn-primary:hover:not(:disabled) {
           opacity: 0.95;
@@ -691,7 +660,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-success {
           display: inline-flex;
           align-items: center;
-          padding: 8px 18px;
+          padding: 10px 18px;
           border-radius: 8px;
           border: none;
           background: #16A34A;
@@ -702,7 +671,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           white-space: nowrap;
           font-family: 'Roboto', sans-serif;
           transition: all 0.2s ease-in-out;
-          gap: 6px;
+          gap: 8px;
         }
         .abdm-btn-success:hover {
           background: #15803D;
@@ -715,18 +684,18 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-outline {
           display: inline-flex;
           align-items: center;
-          padding: 6px 14px;
+          padding: 10px 16px;
           border-radius: 8px;
           border: 1.5px solid #1D4ED8;
           background: #fff;
           color: #1D4ED8;
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 600;
           cursor: pointer;
           white-space: nowrap;
           font-family: 'Roboto', sans-serif;
           transition: all 0.2s ease-in-out;
-          gap: 6px;
+          gap: 8px;
         }
         .abdm-btn-outline:hover {
           background: #EFF6FF;
@@ -767,47 +736,44 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         }
       `}</style>
 
-      {/* Single flat card — no outer dashed border, no nested inner card */}
+      {/* Single flat card — matching Figma */}
       <div style={styles.card}>
-        {/* Card header row */}
-        <div style={styles.cardHeader}>
-          <div style={styles.cardTitleBlock}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <h5 style={styles.cardTitle}>ABHA Health Records</h5>
-              <button 
-                onClick={handleRefresh}
-                title="Refresh Status"
-                className="abdm-refresh-btn"
-                disabled={panelLoading}
-              >
-                <ReloadIcon spin={panelLoading} />
-              </button>
-            </div>
-            <span style={styles.cardSubtitle}>Consent-based record sharing - ABDM</span>
-
-            {/* Linked badge + ABHA address */}
-            <div style={styles.abhaRow}>
-              <span style={{
-                ...styles.linkedBadge,
-                borderColor: isLinked ? '#22C55E' : '#F87171',
-                color: isLinked ? '#16A34A' : '#DC2626',
-              }}>
-                {isLinked ? 'Linked' : 'Not Linked'}
-              </span>
-              {abhaAddress && (
-                <span style={styles.abhaAddress}>{abhaAddress}</span>
-              )}
-            </div>
+        {/* Linked / Not Linked row at the top */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <span style={{
+            ...styles.linkedBadge,
+            borderColor: isLinked ? '#22C55E' : '#F87171',
+            color: isLinked ? '#16A34A' : '#DC2626',
+            background: isLinked ? '#F0FDF4' : '#FEF2F2',
+          }}>
+            {isLinked ? 'Linked' : 'Not Linked'}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {abhaAddress && (
+              <span style={styles.abhaAddress}>{abhaAddress}</span>
+            )}
+            <button 
+              onClick={handleRefresh}
+              title="Refresh Status"
+              className="abdm-refresh-btn"
+              disabled={panelLoading}
+            >
+              <ReloadIcon spin={panelLoading} />
+            </button>
           </div>
-
-          {/* Action button */}
-          {renderActionButton()}
         </div>
+
+        {/* Action Button: Records now view or Request Medical Records or loading */}
+        {hasActionButton && renderActionButton() && (
+          <div style={{ display: 'flex', width: '100%', marginBottom: 12 }}>
+            {renderActionButton()}
+          </div>
+        )}
 
         {/* Error message */}
         {error && (
           <div style={{
-            marginBottom: 10,
+            marginBottom: 12,
             padding: '8px 12px',
             borderRadius: 6,
             background: '#FEF2F2',
@@ -822,31 +788,9 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
 
         <div style={styles.divider} />
 
-        {/* Consent status section */}
-        <div style={styles.sectionLabel}>Consent Status</div>
+        {/* CARE CONTEXT (VISITS) section */}
+        <div style={styles.sectionLabel}>CARE CONTEXT (VISITS)</div>
         {renderCareContextSection()}
-
-        <div style={{ ...styles.sectionLabel, marginTop: 24 }}>Care Context (Visits)</div>
-        {careLoading ? (
-          <div style={{ textAlign: 'center', padding: '20px 0', color: '#94A3B8', fontSize: 12 }}>
-            Loading visits…
-          </div>
-        ) : careError ? (
-          <div style={{ color: '#DC2626', fontSize: 12, padding: '10px 0' }}>
-            {careError}
-          </div>
-        ) : (
-          <div 
-            style={{ 
-              maxHeight: '380px', 
-              overflowY: 'auto', 
-              paddingRight: '6px',
-            }} 
-            className="abdm-scrollbar"
-          >
-            <CareContextDisplay contexts={careContexts} />
-          </div>
-        )}
       </div>
     </>
   );
