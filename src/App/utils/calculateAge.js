@@ -19,7 +19,8 @@ export default function calculateAge(dob) {
   if (!isNaN(num)) {
     // If it's a small number, treat it as age in years
     if (num >= 0 && num < 150) {
-      return `${num} yr${num !== 1 ? 's' : ''}`;
+      const roundedNum = Math.floor(num);
+      return `${roundedNum} yr${roundedNum !== 1 ? 's' : ''}`;
     }
     // If it's a 4-digit number, treat it as birth year
     if (num >= 1900 && num <= now().year() + 1) {

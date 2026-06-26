@@ -9,6 +9,7 @@ import { useData } from "../../../context/data-context";
 import DoctorOnly from "../DoctorOnly";
 import { now } from "../../utils/timeProvider";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
+import calculateAge from "../../utils/calculateAge";
 
 const DynamicAbhaTableText = ({ patientId, initialAbha }) => {
   const dynamicAbha = useDynamicAbha(patientId, initialAbha);
@@ -64,7 +65,7 @@ const PatientCard = ({ patient, onClick, index }) => {
   const token = patient?.waiting_no || (index + 1);
   const visitType = patient?.is_first_visit === false ? "FOLLOW UP" : "GENERAL CONSULTATION";
 
-  const age = patient?.patient__age || "";
+  const age = patient?.patient__age ? calculateAge(patient.patient__age) : "";
   const gender = patient?.patient__gender || "";
   const ageGenderStr = [age, gender].filter(Boolean).join(", ");
 
@@ -444,7 +445,7 @@ const PatientGrid = () => {
           record.patient__middle_name,
           record.patient__last_name
         ].filter(Boolean).join(" ");
-        const age = record.patient__age ? `${record.patient__age} Yrs` : "";
+        const age = record.patient__age ? calculateAge(record.patient__age) : "";
         return (
           <div>
             <span style={{ color: "#0284c7", fontWeight: 600 }}>{fullName}</span>
