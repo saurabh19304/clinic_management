@@ -199,13 +199,6 @@ const DisplayProfile = () => {
           );
           profileData.address = sortedAddresses;
 
-          // Normalize profile_picture: if it's a relative path (no protocol),
-          // prefix with the API base so the img src is always absolute.
-          if (profileData.profile_picture && !profileData.profile_picture.startsWith('http')) {
-            const apiBase = axios.defaults.baseURL || window.location.origin;
-            profileData.profile_picture = apiBase.replace(/\/$/, '') + (profileData.profile_picture.startsWith('/') ? '' : '/') + profileData.profile_picture;
-          }
-
           prefillFormData(profileData);
           setPrefillData(true);
           setDoctorData(profileData);

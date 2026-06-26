@@ -31,7 +31,7 @@ import CareContextDisplay from './CareContextDisplay';
 // Constants
 // ──────────────────────────────────────────────────────────────────────────────
 
-const POLL_INTERVAL_MS  = 5000;
+const POLL_INTERVAL_MS = 5000;
 const MAX_POLL_ATTEMPTS = 48; // 4 minutes
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -70,18 +70,18 @@ const Spinner = () => (
 );
 
 const ReloadIcon = ({ spin }) => (
-  <svg 
-    width="14" 
-    height="14" 
-    viewBox="0 0 24 24" 
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor" 
-    strokeWidth="2.5" 
+    stroke="currentColor"
+    strokeWidth="2.5"
     strokeLinecap="round"
-    strokeLinejoin="round" 
-    style={{ 
+    strokeLinejoin="round"
+    style={{
       flexShrink: 0,
-      animation: spin ? 'spin 1s linear infinite' : 'none' 
+      animation: spin ? 'spin 1s linear infinite' : 'none'
     }}
   >
     <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
@@ -185,17 +185,17 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   }, [patientDetails, abhaAddress, abhaAddressOverride]);
 
   // ── Panel-level state ────────────────────────────────────────────────────
-  const [requesting,   setRequesting]   = useState(false);
-  const [consentData,  setConsentData]  = useState(null);
+  const [requesting, setRequesting] = useState(false);
+  const [consentData, setConsentData] = useState(null);
   const [panelLoading, setPanelLoading] = useState(true);
-  const [error,        setError]        = useState('');
-  
+  const [error, setError] = useState('');
+
   // Care Context state
   const [careContexts, setCareContexts] = useState([]);
   const [contextsLoading, setContextsLoading] = useState(false);
 
-  const pollRef     = useRef(null);
-  const pollCount   = useRef(0);
+  const pollRef = useRef(null);
+  const pollCount = useRef(0);
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -222,7 +222,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       return null;
     }
   }, [patientId]);
-  
+
   const fetchCareContexts = useCallback(async () => {
     if (!patientId) return;
     setContextsLoading(true);
@@ -324,8 +324,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   // ── Derived state ────────────────────────────────────────────────────────
 
   const consentStatus = consentData?.status?.toUpperCase?.() || 'NONE';
-  const isGranted     = consentStatus === 'GRANTED';
-  const isPending     = ['PENDING', 'REQUESTED'].includes(consentStatus);
+  const isGranted = consentStatus === 'GRANTED';
+  const isPending = ['PENDING', 'REQUESTED'].includes(consentStatus);
 
   // ── Main render ──────────────────────────────────────────────────────────
 
@@ -431,8 +431,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
               )}
             </div>
           </div>
-          
-          <button 
+
+          <button
             onClick={handleRefresh}
             title="Refresh"
             className="abdm-refresh-btn"
@@ -445,7 +445,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         {/* Action Button: Records now view or Request Medical Records or loading */}
         <div style={{ display: 'flex', width: '100%', marginBottom: 16 }}>
           {requesting ? (
-            <button 
+            <button
               className="abdm-btn-primary"
               style={{ width: '100%', justifyContent: 'center', cursor: 'not-allowed' }}
               disabled
@@ -465,24 +465,15 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           ) : (
             <button
               onClick={handleRequestRecords}
-              disabled={!isLinked || isPending}
+              disabled={!isLinked}
               className="abdm-btn-primary"
               style={{
                 width: '100%',
                 justifyContent: 'center'
               }}
             >
-              {isPending ? (
-                <>
-                  <Spinner />
-                  Request Pending
-                </>
-              ) : (
-                <>
-                  <SendIcon />
-                  Request Medical Records
-                </>
-              )}
+              <SendIcon />
+              Request Medical Records
             </button>
           )}
         </div>
@@ -508,37 +499,37 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
 
         {/* CARE CONTEXT (VISITS) section */}
         <div style={styles.sectionLabel}>CARE CONTEXT (VISITS)</div>
-        
+
         <div className="abdm-scrollbar" style={{ maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
           {contextsLoading ? (
             <div style={{ textAlign: 'center', padding: '30px 0', color: '#94A3B8', fontSize: 13, fontFamily: 'Inter, sans-serif' }}>
               <Spinner /> <span style={{ marginLeft: 8 }}>Loading contexts...</span>
             </div>
           ) : (
-              <CareContextDisplay 
-                contexts={(() => {
-                  const requestContexts = (consentData?.previous_requests || [])
-                    .filter(req => ['PENDING', 'REQUESTED', 'GRANTED'].includes(req.status))
-                    .map((req, index) => ({
-                      id: req.consent_request_id || `Consent Request ${index}`,
-                      date: req.created_at,
-                      isPendingRequest: ['PENDING', 'REQUESTED'].includes(req.status),
-                      consent_request_id: req.consent_request_id
-                    }));
+            <CareContextDisplay
+              contexts={(() => {
+                const requestContexts = (consentData?.previous_requests || [])
+                  .filter(req => ['PENDING', 'REQUESTED', 'GRANTED'].includes(req.status))
+                  .map((req, index) => ({
+                    id: req.consent_request_id || `Consent Request ${index}`,
+                    date: req.created_at,
+                    isPendingRequest: ['PENDING', 'REQUESTED'].includes(req.status),
+                    consent_request_id: req.consent_request_id
+                  }));
 
-                  if (isPending && !requestContexts.some(req => req.isPendingRequest)) {
-                    requestContexts.unshift({
-                      id: consentData?.consent_request_id || 'Pending Request',
-                      date: consentData?.created_at || new Date().toISOString(),
-                      isPendingRequest: true,
-                      consent_request_id: consentData?.consent_request_id
-                    });
-                  }
+                if (isPending && !requestContexts.some(req => req.isPendingRequest)) {
+                  requestContexts.unshift({
+                    id: consentData?.consent_request_id || 'Pending Request',
+                    date: consentData?.created_at || new Date().toISOString(),
+                    isPendingRequest: true,
+                    consent_request_id: consentData?.consent_request_id
+                  });
+                }
 
-                  return [...requestContexts, ...careContexts];
-                })()} 
-              patientDetails={patientDetails} 
-              abhaAddress={abhaAddress} 
+                return [...requestContexts, ...careContexts];
+              })()}
+              patientDetails={patientDetails}
+              abhaAddress={abhaAddress}
             />
           )}
         </div>
