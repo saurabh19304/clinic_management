@@ -271,6 +271,20 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
           }));
         });
       }
+
+      // Allow adding custom history if exact match not found
+      if (query && query.trim().length > 0) {
+        const exactMatch = flat.some(s => s.label?.toLowerCase() === query.trim().toLowerCase());
+        if (!exactMatch) {
+          flat.push({
+            id: 'custom-' + Date.now(),
+            label: query.trim(),
+            category_id: 'custom_questions',
+            category_display: 'Add as custom item',
+          });
+        }
+      }
+
       setSearchResults(flat);
     } catch (err) {
       console.error('Search error:', err);

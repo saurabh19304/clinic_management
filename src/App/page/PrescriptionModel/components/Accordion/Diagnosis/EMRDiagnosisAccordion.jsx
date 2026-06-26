@@ -135,43 +135,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     </Button>
   ) : null;
 
-  const mlSuggestionChips = Array.isArray(mlSuggestions) && mlSuggestions.length > 0 ? (
-    <div className="diagnosis-ml-suggestions-container">
-      <div className="diagnosis-section-label">AI Suggestions</div>
-      <div className="diagnosis-chips-row">
-        {mlSuggestions.slice(0, 6).map((suggestion) => {
-          const label = suggestion?.label || suggestion?.name || suggestion?.symptomes || '';
-          if (!label) return null;
 
-          const normalizedSuggestion = typeof suggestion === 'string'
-            ? { symptomes: suggestion, name: suggestion, label: suggestion }
-            : {
-                ...suggestion,
-                symptomes: suggestion?.symptomes || suggestion?.name || suggestion?.label || label,
-                name: suggestion?.name || suggestion?.label || label,
-                label,
-              };
-
-          return (
-            <button
-              key={suggestion?.id || label}
-              className="diagnosis-chip diagnosis-chip--ml"
-              type="button"
-              title={suggestion?.reason || label}
-              onClick={() => onDiagnosisToggle?.(normalizedSuggestion)}
-            >
-              <span>{label}</span>
-              {suggestion?.confidence != null && !isNaN(suggestion.confidence) && (
-                <span className="emr-suggestion-confidence" style={{ marginLeft: '6px' }}>
-                  {Math.round(suggestion.confidence > 1 ? suggestion.confidence : suggestion.confidence * 100)}%
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  ) : null;
 
   const collapsedSummary = selectedDiagnosis?.length > 0 ? (
     <div className="diagnosis-collapsed-content">
@@ -272,8 +236,6 @@ const EMRDiagnosisAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="diagnosis-open-panel">
-        {mlSuggestionChips}
-
         {/* Selected Diagnosis Section */}
         {selectedDiagnosis?.length > 0 && (
           <div className="diagnosis-selected-section">

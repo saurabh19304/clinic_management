@@ -919,6 +919,7 @@ function PrescriptionModel() {
   const fetchFindingsMlSuggestionsRef = useRef(null);
   // Lazy-load section-specific data when accordion opens (load once per mount)
   const loadedOnceRef = useRef({});
+  const lastSavedSectionStatesRef = useRef({});
 
   // Medicine types are now loaded from backend via medicineTypeOptions state
   // Removed hardcoded medicineTypeOptions as per backend requirements
@@ -4732,165 +4733,133 @@ function PrescriptionModel() {
     investigationsStateRef.current = investigations;
 
     const isSectionTouched = (key) => Boolean(loadedOnceRef.current?.[key]);
-    const shouldPersist = (key) => Boolean(options?.forceAll || isSectionTouched(key));
-
     const sectionRequests = [];
 
-    if (shouldPersist('complaints')) {
+    const queueSectionSave = (touchedKey, sectionName, payload, apiFunc) => {
+      if (!options?.forceAll && !isSectionTouched(touchedKey)) return;
+      const payloadStr = JSON.stringify(payload);
+      if (!options?.forceAll && lastSavedSectionStatesRef.current[sectionName] === payloadStr) return;
+      
       sectionRequests.push({
-        section: 'complaints',
-        request: saveComplaintSectionStateApi(selectedDoctor, {
-          ...base,
-          complaints_data: {
-            selected_complaints: selectedSymptoms || [],
-            custom_complaints: [],
-            complaint_groups: [],
-          },
-        }),
+        section: sectionName,
+        payloadStr,
+        request: apiFunc(payload)
       });
-    }
+    };
 
-    if (shouldPersist('findings')) {
-      sectionRequests.push({
-        section: 'findings',
-        request: saveFindingSectionStateApi(selectedDoctor, {
-          ...base,
-          findings_data: {
-            selected_findings: findings || [],
-            custom_findings: [],
-            examination_notes: '',
-            abnormal_flags: [],
-          },
-        }),
-      });
-    }
+    const normalizeWithTempId = (items) => (items || []).map((item, idx) => {
+      if (typeof item === 'string') {
+        return { id: `temp-${idx}`, label: item, symptomes: item, name: item };
+      }
+      if (typeof item === 'object' && item !== null && !item.id) {
+        return { ...item, id: `temp-${idx}` };
+      }
+      return item;
+    });
 
-    if (shouldPersist('diagnosis')) {
-      sectionRequests.push({
-        section: 'diagnosis',
-        request: saveDiagnosisSectionStateApi(selectedDoctor, {
-          ...base,
-          diagnosis_data: {
-            selected_diagnoses: selectedDiagnosis || [],
-            custom_diagnoses: [],
-            diagnosis_categories: [],
-            clinical_notes: '',
-          },
-        }),
-      });
-    }
+    queueSectionSave('complaints', 'complaints', {
+      ...base,
+      complaints_data: {
+        selected_complaints: normalizeWithTempId(selectedSymptoms),
+        custom_complaints: [],
+        complaint_groups: [],
+      }
+    }, (p) => saveComplaintSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('medicine-list')) {
-      sectionRequests.push({
-        section: 'medicines',
-        request: saveMedicinesSectionStateApi(selectedDoctor, {
-          ...base,
-          medicines_data: {
-            selected_medicines: prescription || [],
-            custom_medicines: [],
-            medicine_combinations: [],
-          },
-        }),
-      });
-    }
+    queueSectionSave('findings', 'findings', {
+      ...base,
+      findings_data: {
+        selected_findings: normalizeWithTempId(findings),
+        custom_findings: [],
+        examination_notes: '',
+        abnormal_flags: [],
+      }
+    }, (p) => saveFindingSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('investigations')) {
-      sectionRequests.push({
-        section: 'investigations',
-        request: saveInvestigationsSectionStateApi(selectedDoctor, {
-          ...base,
-          investigation_data: {
-            selected_investigations: (investigations || [])
-              .filter(inv => inv?.parameter?.trim())
-              .map(inv => ({
-                id: inv.id || inv.parameter,
-                label: inv.parameter,
-                result: inv.result || '',
-                unit: inv.unit || '',
-                ref_range: inv.ref_range || '',
-              })),
-          },
-        }),
-      });
-    }
+    queueSectionSave('diagnosis', 'diagnosis', {
+      ...base,
+      diagnosis_data: {
+        selected_diagnoses: normalizeWithTempId(selectedDiagnosis),
+        custom_diagnoses: [],
+        diagnosis_categories: [],
+        clinical_notes: '',
+      }
+    }, (p) => saveDiagnosisSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('diagnostic-tests')) {
-      sectionRequests.push({
-        section: 'diagnostic-tests',
-        request: saveDiagnosticTestsSectionStateApi(selectedDoctor, {
-          ...base,
-          test_data: {
-            selected_tests: labTest || [],
-          },
-        }),
-      });
-    }
+    queueSectionSave('medicine-list', 'medicines', {
+      ...base,
+      medicines_data: {
+        selected_medicines: (prescription || []).map(med => ({
+          ...med,
+          id: typeof med.id === 'string' && med.id.startsWith('temp-') ? undefined : med.id
+        })),
+        custom_medicines: [],
+        medicine_combinations: [],
+      }
+    }, (p) => saveMedicinesSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('followup')) {
-      sectionRequests.push({
-        section: 'followup',
-        request: saveFollowUpSectionStateApi(selectedDoctor, {
-          ...base,
-          followup_data: {
-            followup_day: selectedFollowUp != null ? String(selectedFollowUp) : '',
-            next_follow_up: getFollowUpDisplayText(selectedFollowUp, selectedDate) || '',
-            followup_note: followupNote || '',
-          },
-        }),
-      });
-    }
+    queueSectionSave('investigations', 'investigations', {
+      ...base,
+      investigation_data: {
+        selected_investigations: (investigations || [])
+          .filter(inv => inv?.parameter?.trim())
+          .map(inv => ({
+            id: inv.id || inv.parameter,
+            label: inv.parameter,
+            result: inv.result || '',
+            unit: inv.unit || '',
+            ref_range: inv.ref_range || '',
+          })),
+      }
+    }, (p) => saveInvestigationsSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('medical-history')) {
-      sectionRequests.push({
-        section: 'medical-history',
-        request: saveMedicalHistorySectionStateApi(String(selectedDoctor), {
-          ...base,
-          section_data: {
-            selected_chips: selectedMedicalHistoryMostUsed || [],
-            custom_entries: [],
-            modal_data: {},
-          },
-        }),
-      });
-    }
+    queueSectionSave('diagnostic-tests', 'diagnostic-tests', {
+      ...base,
+      test_data: {
+        selected_tests: labTest || [],
+      }
+    }, (p) => saveDiagnosticTestsSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('vital-signs')) {
-      sectionRequests.push({
-        section: 'vital-signs',
-        request: saveVitalSignsSectionState(String(selectedDoctor), {
-          ...base,
-          vital_signs_data: vitalSign || {},
-        }),
-      });
-    }
+    queueSectionSave('followup', 'followup', {
+      ...base,
+      followup_data: {
+        followup_day: selectedFollowUp != null ? String(selectedFollowUp) : '',
+        next_follow_up: getFollowUpDisplayText(selectedFollowUp, selectedDate) || '',
+        followup_note: followupNote || '',
+      }
+    }, (p) => saveFollowUpSectionStateApi(selectedDoctor, p));
 
-    if (shouldPersist('advice')) {
-      sectionRequests.push({
-        section: 'advice',
-        request: saveAdviceSectionStateApi(String(selectedDoctor), {
-          ...base,
-          advice_data: {
-            selected_advice: advice || [],
-            custom_advice: [],
-            clinical_notes: '',
-          },
-        }),
-      });
-    }
+    queueSectionSave('medical-history', 'medical-history', {
+      ...base,
+      section_data: {
+        selected_chips: selectedMedicalHistoryMostUsed || [],
+        custom_entries: [],
+        modal_data: {},
+      }
+    }, (p) => saveMedicalHistorySectionStateApi(String(selectedDoctor), p));
 
-    if (shouldPersist('instructions')) {
-      sectionRequests.push({
-        section: 'instructions',
-        request: saveInstructionSectionStateApi(String(selectedDoctor), {
-          ...base,
-          instruction_data: {
-            selected_instructions: instruction || [],
-            custom_instructions: [],
-            clinical_notes: '',
-          },
-        }),
-      });
-    }
+    queueSectionSave('vital-signs', 'vital-signs', {
+      ...base,
+      vital_signs_data: vitalSign || {},
+    }, (p) => saveVitalSignsSectionState(String(selectedDoctor), p));
+
+    queueSectionSave('advice', 'advice', {
+      ...base,
+      advice_data: {
+        selected_advice: advice || [],
+        custom_advice: [],
+        clinical_notes: '',
+      }
+    }, (p) => saveAdviceSectionStateApi(String(selectedDoctor), p));
+
+    queueSectionSave('instructions', 'instructions', {
+      ...base,
+      instruction_data: {
+        selected_instructions: instruction || [],
+        custom_instructions: [],
+        clinical_notes: '',
+      }
+    }, (p) => saveInstructionSectionStateApi(String(selectedDoctor), p));
 
     if (!sectionRequests.length) {
       return { ok: true, skipped: true, failed: [] };
@@ -4899,14 +4868,16 @@ function PrescriptionModel() {
     const results = await Promise.allSettled(sectionRequests.map((entry) => entry.request));
     const failed = [];
     results.forEach((result, idx) => {
+      const sectionObj = sectionRequests[idx];
       if (result.status === 'rejected') {
-        const section = sectionRequests[idx].section;
         const debugId = result?.reason?.response?.data?.debug_id;
-        failed.push(section);
-        console.warn(`[Section Save] ${section} failed`, {
+        failed.push(sectionObj.section);
+        console.warn(`[Section Save] ${sectionObj.section} failed`, {
           debug_id: debugId || null,
           error: result.reason,
         });
+      } else {
+        lastSavedSectionStatesRef.current[sectionObj.section] = sectionObj.payloadStr;
       }
     });
 
@@ -11616,8 +11587,8 @@ function PrescriptionModel() {
                       }}
                       searchOptions={(() => {
                         let opts = [...investigationOptions];
-                        const mlOpts = (emrSuggestions['investigations'] || []).map(s => {
-                          const normalizedSuggestionLabel = s.label.toLowerCase().trim();
+                        const mlOpts = (emrSuggestions['investigations'] || emrSuggestions['lab_tests'] || emrSuggestions['lab_test'] || []).map(s => {
+                          const normalizedSuggestionLabel = (s.label || s.investigation || s).toString().toLowerCase().trim();
                           const template = allInvestigationTemplates.find(t => {
                             const paramName = getInvestigationParameterName(t) || '';
                             return paramName.toLowerCase().trim() === normalizedSuggestionLabel;
@@ -11632,7 +11603,8 @@ function PrescriptionModel() {
                               data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: s.confidence }
                             };
                           } else {
-                            const displayParameter = capitalizeFirstLetter(s.label);
+                            const actualLabel = (s.label || s.investigation || s).toString();
+                            const displayParameter = capitalizeFirstLetter(actualLabel);
                             return {
                               value: displayParameter,
                               label: displayParameter,
@@ -11733,7 +11705,7 @@ function PrescriptionModel() {
                       renderInvestigationRows={renderInvestigationRows}
                       removeInvestigation={removeInvestigation}
                       onOpenGroupModal={() => { }}
-                      emrSuggestions={emrSuggestions['investigations'] || []}
+                      emrSuggestions={emrSuggestions['investigations'] || emrSuggestions['lab_tests'] || emrSuggestions['lab_test'] || []}
                     />
                   </div>
 
