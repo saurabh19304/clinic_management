@@ -97,6 +97,25 @@ const Spinner = () => (
   </svg>
 );
 
+const ReloadIcon = ({ spin }) => (
+  <svg 
+    width="14" 
+    height="14" 
+    viewBox="0 0 24 24" 
+    fill="none"
+    stroke="currentColor" 
+    strokeWidth="2.5" 
+    strokeLinecap="round"
+    strokeLinejoin="round" 
+    style={{ 
+      flexShrink: 0,
+      animation: spin ? 'spin 1s linear infinite' : 'none' 
+    }}
+  >
+    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+  </svg>
+);
+
 // ──────────────────────────────────────────────────────────────────────────────
 // Utility
 // ──────────────────────────────────────────────────────────────────────────────
@@ -391,6 +410,17 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
     }
   }, [patientId]);
 
+  const handleRefresh = useCallback(async () => {
+    setPanelLoading(true);
+    const data = await fetchStatus();
+    if (data?.status?.toUpperCase() === 'GRANTED' && data?.consent_request_id) {
+      if (onViewRecords) {
+        onViewRecords(data.consent_request_id);
+      }
+    }
+    setPanelLoading(false);
+  }, [fetchStatus, onViewRecords]);
+
   // Poll until status leaves PENDING
   const startPolling = useCallback(() => {
     clearPoll();
@@ -465,22 +495,11 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
   const renderActionButton = () => {
     if (requesting) {
       return (
-        <button style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          padding: '8px 18px',
-          borderRadius: 8,
-          border: 'none',
-          background: 'linear-gradient(202.72deg,#006CC7 14.76%,#004E90 103.57%,#006CC7 192.39%)',
-          color: '#fff',
-          fontSize: 13,
-          fontWeight: 600,
-          cursor: 'not-allowed',
-          whiteSpace: 'nowrap',
-          fontFamily: 'Roboto, sans-serif',
-          gap: 6,
-          opacity: 0.9,
-        }} disabled>
+        <button 
+          className="abdm-btn-primary"
+          style={{ opacity: 0.9, cursor: 'not-allowed' }}
+          disabled
+        >
           <Spinner />
           Generating link
         </button>
@@ -491,20 +510,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
       return (
         <button
           onClick={() => onViewRecords && onViewRecords(consentData?.consent_request_id)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '8px 18px',
-            borderRadius: 8,
-            border: 'none',
-            background: '#16A34A',
-            color: '#fff',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-            fontFamily: 'Roboto, sans-serif',
-          }}>
+          className="abdm-btn-success"
+        >
           <ShieldCheckIcon />
           Records now view
         </button>
@@ -517,22 +524,9 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         <button
           onClick={handleRequestRecords}
           disabled={!isLinked}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '8px 18px',
-            borderRadius: 8,
-            border: 'none',
-            background: isLinked
-              ? 'linear-gradient(202.72deg,#006CC7 14.76%,#004E90 103.57%,#006CC7 192.39%)'
-              : '#CBD5E1',
-            color: '#fff',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: isLinked ? 'pointer' : 'not-allowed',
-            whiteSpace: 'nowrap',
-            fontFamily: 'Roboto, sans-serif',
-          }}>
+          className="abdm-btn-primary"
+          style={!isLinked ? { background: '#CBD5E1', cursor: 'not-allowed' } : {}}
+        >
           <SendIcon />
           Request Medical Records
         </button>
@@ -591,21 +585,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         {isGranted && (
           <button
             onClick={() => onViewRecords && onViewRecords(consentData?.consent_request_id)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              padding: '6px 14px',
-              borderRadius: 8,
-              border: '1.5px solid #1D4ED8',
-              background: '#fff',
-              color: '#1D4ED8',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              fontFamily: 'Roboto, sans-serif',
-              flexShrink: 0,
-            }}>
+            className="abdm-btn-outline"
+          >
             <EyeIcon />
             View Records
           </button>
@@ -618,11 +599,103 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
 
   return (
     <>
-      {/* Spin keyframe injection */}
+      {/* Dynamic styling for buttons and animations */}
       <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }
           to   { transform: rotate(360deg); }
+        }
+        .abdm-btn-primary {
+          display: inline-flex;
+          align-items: center;
+          padding: 8px 18px;
+          border-radius: 8px;
+          border: none;
+          background: linear-gradient(202.72deg,#006CC7 14.76%,#004E90 103.57%,#006CC7 192.39%);
+          color: #fff;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+          font-family: 'Roboto', sans-serif;
+          transition: all 0.2s ease-in-out;
+          gap: 6px;
+        }
+        .abdm-btn-primary:hover:not(:disabled) {
+          opacity: 0.95;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(0, 78, 144, 0.25);
+        }
+        .abdm-btn-primary:active:not(:disabled) {
+          transform: translateY(0);
+        }
+        .abdm-btn-primary:disabled {
+          background: #CBD5E1;
+          cursor: not-allowed;
+        }
+        .abdm-btn-success {
+          display: inline-flex;
+          align-items: center;
+          padding: 8px 18px;
+          border-radius: 8px;
+          border: none;
+          background: #16A34A;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+          font-family: 'Roboto', sans-serif;
+          transition: all 0.2s ease-in-out;
+          gap: 6px;
+        }
+        .abdm-btn-success:hover {
+          background: #15803D;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        }
+        .abdm-btn-success:active {
+          transform: translateY(0);
+        }
+        .abdm-btn-outline {
+          display: inline-flex;
+          align-items: center;
+          padding: 6px 14px;
+          border-radius: 8px;
+          border: 1.5px solid #1D4ED8;
+          background: #fff;
+          color: #1D4ED8;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+          font-family: 'Roboto', sans-serif;
+          transition: all 0.2s ease-in-out;
+          gap: 6px;
+        }
+        .abdm-btn-outline:hover {
+          background: #EFF6FF;
+          color: #1E40AF;
+          border-color: #1E40AF;
+        }
+        .abdm-refresh-btn {
+          background: none;
+          border: none;
+          cursor: pointer;
+          color: #64748B;
+          display: inline-flex;
+          align-items: center;
+          padding: 6px;
+          border-radius: 50%;
+          transition: all 0.2s ease-in-out;
+        }
+        .abdm-refresh-btn:hover:not(:disabled) {
+          background-color: #F1F5F9;
+          color: #0F172A;
+          transform: rotate(30deg);
+        }
+        .abdm-refresh-btn:active:not(:disabled) {
+          transform: scale(0.95);
         }
       `}</style>
 
@@ -631,7 +704,17 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         {/* Card header row */}
         <div style={styles.cardHeader}>
           <div style={styles.cardTitleBlock}>
-            <h5 style={styles.cardTitle}>ABHA Health Records</h5>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h5 style={styles.cardTitle}>ABHA Health Records</h5>
+              <button 
+                onClick={handleRefresh}
+                title="Refresh Status"
+                className="abdm-refresh-btn"
+                disabled={panelLoading}
+              >
+                <ReloadIcon spin={panelLoading} />
+              </button>
+            </div>
             <span style={styles.cardSubtitle}>Consent-based record sharing - ABDM</span>
 
             {/* Linked badge + ABHA address */}
