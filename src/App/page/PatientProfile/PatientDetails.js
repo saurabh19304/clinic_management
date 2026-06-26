@@ -932,7 +932,8 @@ function PatientDetails({
       >        <div className="d-flex align-items-center">
           <div
             onClick={() => {
-              window.history.back();
+              sessionStorage.removeItem("appointmentDetails");
+              window.location.href = "/patient-profile/patients";
             }}
             onMouseEnter={e => {
               e.currentTarget.style.backgroundColor = '#eff6ff';
