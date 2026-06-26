@@ -23,7 +23,15 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
 
   const currUserData = authData?.currUser;
   const role = currUserData?.roles?.id;
-  const isConfigPage = location.pathname?.includes("config");
+  // BasicDetails sub-pages are routed at top-level (not under /config/) but
+  // should still show the settings sidebar nav.
+  const BASIC_DETAIL_ROUTES = [
+    '/location', '/timings', '/pricing', '/clinic-premises',
+    '/linked-ids-hmis', '/e-sign-submission-certificate',
+    '/pan-gst-details', '/bank-details',
+  ];
+  const isConfigPage = location.pathname?.includes("config")
+    || BASIC_DETAIL_ROUTES.some(r => location.pathname === r || location.pathname?.startsWith(r + '/'));
   const menuToShow = isConfigPage ? settingsMenu : menu;
 
   const dataValue = useData();
