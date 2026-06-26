@@ -1,26 +1,21 @@
 import React, { useState } from 'react';
 import dayjs from 'dayjs';
+import CareContextRecordsModal from './CareContextRecordsModal';
 
 // SVG Icons
-const ChevronDownIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="6 9 12 15 18 9" />
+const ClipboardMedicalIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+    <path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1z"></path>
+    <path d="M12 11v6"></path>
+    <path d="M9 14h6"></path>
   </svg>
 );
 
-const ChevronUpIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="18 15 12 9 6 15" />
-  </svg>
-);
-
-const FileIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
+const ViewIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+    <circle cx="12" cy="12" r="3"></circle>
   </svg>
 );
 
@@ -32,92 +27,69 @@ const styles = {
     width: '100%'
   },
   visitCard: {
-    border: '1px solid #E2E8F0',
+    border: '1px dashed #CBD5E1',
     borderRadius: 8,
-    marginBottom: 12,
-    background: '#fff',
-    overflow: 'hidden',
-  },
-  visitHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '12px 16px',
-    cursor: 'pointer',
-    background: '#F8FAFC',
-    borderBottom: '1px solid #E2E8F0',
-  },
-  visitHeaderNoBottomBorder: {
-    borderBottom: 'none',
-  },
-  visitInfo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '16px',
-    flexWrap: 'wrap'
-  },
-  visitId: {
-    fontWeight: 600,
-    color: '#0F172A',
-    fontSize: 14,
-  },
-  visitDate: {
-    color: '#64748B',
-    fontSize: 13,
-  },
-  badgeOP: {
-    background: '#DBEAFE',
-    color: '#1D4ED8',
-    padding: '2px 8px',
-    borderRadius: 12,
-    fontSize: 12,
-    fontWeight: 500,
-  },
-  badgeIP: {
-    background: '#FCE7F3',
-    color: '#BE185D',
-    padding: '2px 8px',
-    borderRadius: 12,
-    fontSize: 12,
-    fontWeight: 500,
-  },
-  recordsContainer: {
-    padding: '16px',
-    background: '#fff',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-  },
-  recordItem: {
-    display: 'flex',
-    alignItems: 'center',
     padding: '12px',
-    border: '1px solid #F1F5F9',
-    borderRadius: 6,
-    background: '#F8FAFC',
+    marginBottom: 8,
+    background: '#FAFAFA',
+    display: 'flex',
     gap: '12px',
+    alignItems: 'flex-start'
   },
-  recordIcon: {
-    color: '#3B82F6',
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    background: '#EEF2FF',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    background: '#EFF6FF',
-    padding: 8,
-    borderRadius: '50%',
+    color: '#006CC7', // Blue color matching typical Ant Design primary
+    flexShrink: 0
   },
-  recordDetails: {
-    flex: 1,
+  contentBox: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+    flex: 1
   },
-  recordTitle: {
-    fontWeight: 500,
+  visitId: {
+    fontWeight: 600,
     color: '#1E293B',
     fontSize: 14,
-    marginBottom: 4,
+    margin: 0
   },
-  recordMeta: {
+  visitDate: {
     color: '#64748B',
     fontSize: 12,
+  },
+  statusBadge: {
+    background: '#F0FDF4',
+    color: '#16A34A',
+    border: '1px solid #BBF7D0',
+    padding: '2px 8px',
+    borderRadius: 12,
+    fontSize: 11,
+    fontWeight: 500,
+    display: 'inline-block',
+    width: 'fit-content'
+  },
+  viewBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    background: '#fff',
+    border: '1px solid #CBD5E1',
+    color: '#006CC7',
+    padding: '6px 12px',
+    borderRadius: 6,
+    fontSize: 12,
+    fontWeight: 500,
+    cursor: 'pointer',
+    width: 'fit-content',
+    transition: 'all 0.2s ease',
+    alignSelf: 'center',
+    marginRight: 4
   },
   emptyState: {
     textAlign: 'center',
@@ -127,11 +99,13 @@ const styles = {
   }
 };
 
-const CareContextDisplay = ({ contexts = [] }) => {
-  const [expandedVisits, setExpandedVisits] = useState({});
+const CareContextDisplay = ({ contexts = [], patientDetails, abhaAddress }) => {
+  const [selectedVisit, setSelectedVisit] = useState(null);
+  const [isModalVisible, setIsModalVisible] = useState(false);
 
-  const toggleVisit = (id) => {
-    setExpandedVisits(prev => ({ ...prev, [id]: !prev[id] }));
+  const handleViewRecords = (visit) => {
+    setSelectedVisit(visit);
+    setIsModalVisible(true);
   };
 
   if (!contexts || contexts.length === 0) {
@@ -143,86 +117,48 @@ const CareContextDisplay = ({ contexts = [] }) => {
   }
 
   return (
-    <div style={styles.container}>
-      {contexts.map((visit) => {
-        const isExpanded = expandedVisits[visit.id];
-        return (
-          <div key={visit.id} style={styles.visitCard}>
-            <div 
-              style={{
-                ...styles.visitHeader, 
-                ...(isExpanded ? {} : styles.visitHeaderNoBottomBorder)
-              }}
-              onClick={() => toggleVisit(visit.id)}
-            >
-              <div style={styles.visitInfo}>
-                <span style={styles.visitId}>Visit ID: {visit.id}</span>
-                <span style={styles.visitDate}>{dayjs(visit.date).format('DD MMM YYYY')}</span>
-                <span style={visit.type === 'IP' ? styles.badgeIP : styles.badgeOP}>
-                  {visit.type === 'IP' ? 'In-Patient' : 'Out-Patient'}
-                </span>
-                <span style={{ fontSize: 13, color: '#64748B', marginLeft: 8 }}>
-                  ({visit.records?.length || 0} records)
-                </span>
+    <>
+      <style>{`
+        .abdm-outline-btn:hover {
+          background: #F8FAFC !important;
+          border-color: #94A3B8 !important;
+        }
+      `}</style>
+      <div style={styles.container}>
+        {contexts.map((visit) => {
+          return (
+            <div key={visit.id} style={styles.visitCard}>
+              <div style={styles.iconBox}>
+                <ClipboardMedicalIcon />
               </div>
-              <div style={{ color: '#64748B', display: 'flex', alignItems: 'center' }}>
-                {isExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+              <div style={styles.contentBox}>
+                <div style={styles.visitId}>Visit ID - {visit.id}</div>
+                <div style={styles.visitDate}>Date on {dayjs(visit.date).format('DD/MM/YYYY')}</div>
+                <div style={styles.statusBadge}>
+                  Access Granted
+                </div>
               </div>
+              <button 
+                className="abdm-outline-btn"
+                style={styles.viewBtn}
+                onClick={() => handleViewRecords(visit)}
+              >
+                <ViewIcon />
+                View Records
+              </button>
             </div>
+          );
+        })}
+      </div>
 
-            {isExpanded && (
-              <div style={styles.recordsContainer}>
-                {visit.records && visit.records.length > 0 ? (
-                  visit.records.map((record, index) => (
-                    <div key={index} style={styles.recordItem}>
-                      <div style={styles.recordIcon}>
-                        <FileIcon />
-                      </div>
-                      <div style={styles.recordDetails}>
-                        <div style={styles.recordTitle}>
-                          {record.title}
-                          {record.raw?.is_abnormal && (
-                            <span style={{ color: '#EF4444', marginLeft: 8, fontSize: 11, fontWeight: 600 }}>
-                              [Abnormal]
-                            </span>
-                          )}
-                        </div>
-                        <div style={styles.recordMeta}>
-                          {record.type} • {dayjs(record.date).format('DD MMM YYYY, hh:mm A')}
-                          {record.raw?.reference_range && ` • Ref: ${record.raw.reference_range}`}
-                          {record.raw?.lab_name && ` • ${record.raw.lab_name}`}
-                        </div>
-                      </div>
-                      {record.fileUrl && (
-                        <button 
-                          onClick={() => window.open(record.fileUrl, '_blank')}
-                          style={{
-                            padding: '6px 12px',
-                            background: '#fff',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: 6,
-                            color: '#0F172A',
-                            fontSize: 12,
-                            fontWeight: 500,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          View
-                        </button>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div style={{ color: '#94A3B8', fontSize: 13 }}>
-                    No records found for this visit.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
+      <CareContextRecordsModal
+        visible={isModalVisible}
+        onClose={() => setIsModalVisible(false)}
+        visit={selectedVisit}
+        patientDetails={patientDetails}
+        abhaAddress={abhaAddress}
+      />
+    </>
   );
 };
 
