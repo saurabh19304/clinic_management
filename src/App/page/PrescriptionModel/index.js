@@ -4020,9 +4020,13 @@ function PrescriptionModel() {
 
   const buildDraftPayload = useCallback(() => {
     try {
-      const medicineIdsFromState = Array.isArray(prescriptionIds) && prescriptionIds.length
+      const rawMedicineIds = Array.isArray(prescriptionIds) && prescriptionIds.length
         ? prescriptionIds.filter(Boolean)
         : (Array.isArray(prescription) ? prescription.map(m => m?.id).filter(Boolean) : []);
+
+      const medicineIdsFromState = rawMedicineIds
+        .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\\d+$/.test(String(id).trim())))
+        .map(id => typeof id === 'number' ? id : parseInt(id, 10));
 
       const _selectedFUOption = Array.isArray(followupOptions)
         ? followupOptions.find(o => String(o?.value) === String(selectedFollowUp))
@@ -7729,10 +7733,15 @@ function PrescriptionModel() {
     });
 
     const { selectedDoctor } = dataValue?.dataState;
+
+    const validMedicineIds = Array.isArray(prescriptionIds)
+      ? prescriptionIds.filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\\d+$/.test(String(id).trim()))).map(id => typeof id === 'number' ? id : parseInt(id, 10))
+      : [];
+
     let formValue = {
       doctor: selectedDoctor,
       patient: patient?.id,
-      medicine_ids: prescriptionIds,
+      medicine_ids: validMedicineIds,
       symptoms_ids: selectedSymptoms?.map((each) => each?.id),
       lab_test_ids: labTest?.map((each) => each?.id),
       appointment: patient?.appointment_id,
