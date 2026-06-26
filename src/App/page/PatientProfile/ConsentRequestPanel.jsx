@@ -335,7 +335,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           align-items: center;
           justify-content: center;
           padding: 8px 24px;
-          border-radius: 10px;
+          border-radius: 8px;
           border: none;
           background: #006CC7;
           color: #fff;
@@ -365,7 +365,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           align-items: center;
           justify-content: center;
           padding: 8px 24px;
-          border-radius: 10px;
+          border-radius: 8px;
           border: none;
           background: #1d9e75;
           color: #fff;
