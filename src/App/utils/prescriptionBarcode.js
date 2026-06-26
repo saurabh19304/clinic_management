@@ -8,12 +8,14 @@ export function resolvePatientBarcodeRaw(patient) {
     patient.uhid ||
     patient.patient_uhid ||
     patient.patient__uhid ||
+    patient.appointment__appointment_number ||
     patient.abha_number ||
     patient.abha ||
     '';
   if (!raw) return '';
-  const digits = String(raw).replace(/\D/g, '');
-  return digits || String(raw).trim();
+  // Keep the raw string as-is if it's alphanumeric (CODE128 can encode alphanumerics)
+  const cleaned = String(raw).replace(/\s/g, '').trim();
+  return cleaned;
 }
 
 /** Whether a scannable barcode can be rendered for this patient. */

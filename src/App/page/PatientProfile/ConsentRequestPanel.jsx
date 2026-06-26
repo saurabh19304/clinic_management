@@ -25,6 +25,7 @@ import React, {
 } from 'react';
 import axios from 'axios';
 import dayjs from 'dayjs';
+import CareContextDisplay from './CareContextDisplay';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -135,7 +136,7 @@ const styles = {
     borderRadius: 0,
     background: '#fff',
     boxShadow: 'none',
-    padding: '16px 18px',
+    padding: 0,
   },
 
   // Top row of card: title + button
@@ -154,10 +155,12 @@ const styles = {
   },
 
   cardTitle: {
-    fontSize: 15,
-    fontWeight: 700,
+    fontSize: '18px',
+    fontWeight: '500',
     color: '#0F172A',
     fontFamily: 'Roboto, sans-serif',
+    lineHeight: '100%',
+    letterSpacing: '-0.02em',
     margin: 0,
   },
 
@@ -282,9 +285,10 @@ const styles = {
 // ──────────────────────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG = {
-  PENDING:  { label: 'Requested',      bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
-  REQUESTED:{ label: 'Requested',      bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
-  GRANTED:  { label: 'Access Granted', bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
+  PENDING:  { label: 'Pending',        bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
+  REQUESTED:{ label: 'Pending',        bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
+  GRANTED:  { label: 'Approved',       bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
+  APPROVED: { label: 'Approved',       bg: '#F0FDF4', color: '#15803D', border: '#BBF7D0' },
   DENIED:   { label: 'Denied',         bg: '#FEF2F2', color: '#DC2626', border: '#FECACA' },
   EXPIRED:  { label: 'Expired',        bg: '#F1F5F9', color: '#64748B', border: '#CBD5E1' },
   REVOKED:  { label: 'Revoked',        bg: '#FFF7ED', color: '#92400E', border: '#FDE68A' },
@@ -668,8 +672,11 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         <div style={styles.divider} />
 
         {/* Care context section */}
-        <div style={styles.sectionLabel}>Care Context (Visits)</div>
+        <div style={styles.sectionLabel}>Consent Status</div>
         {renderCareContextSection()}
+
+        <div style={{ ...styles.sectionLabel, marginTop: 24 }}>Care Context (Visits)</div>
+        <CareContextDisplay contexts={[]} />
       </div>
     </>
   );

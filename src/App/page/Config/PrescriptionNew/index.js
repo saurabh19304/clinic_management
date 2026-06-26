@@ -154,13 +154,29 @@ function Prescription() {
             if (!skipPrint) triggerTestPrint();
           }
         })
-        .catch((error) =>
-          message.error(
-            error?.response?.data?.message ?? "Something went wrong!"
-          )
-        )
-        .finally(() => {
-          setSubmitLoading(false);
+        .catch((error) => {
+          if (error?.response?.status === 404) {
+            axios
+              .post("/apiV1/master-settings/", formData)
+              .then((response) => {
+                message?.success("Settings updated successfully!");
+                fetchMasterSetting({ doctor: selectedDoctor });
+                if (!skipPrint) triggerTestPrint();
+              })
+              .catch((err) =>
+                message.error(
+                  err?.response?.data?.message ?? "Something went wrong!"
+                )
+              )
+              .finally(() => {
+                setSubmitLoading(false);
+              });
+          } else {
+            message.error(
+              error?.response?.data?.message ?? "Something went wrong!"
+            );
+            setSubmitLoading(false);
+          }
         });
     } else {
       axios

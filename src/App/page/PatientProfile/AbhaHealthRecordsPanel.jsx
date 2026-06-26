@@ -170,7 +170,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
   }, [patientId, handleViewRecords]);
 
   return (
-    <div style={{ padding: 16 }}>
+    <div style={{ padding: 20 }}>
       <ConsentRequestPanel
         patientId={patientId}
         patientDetails={patientDetails}

@@ -19,6 +19,11 @@ function printPrescription({
   const isA5 = String(pageSize).toUpperCase() === "A5";
   const paperWidth = isA5 ? "148mm" : "210mm";
 
+  const topMargin = settings?.topMargin ?? 0;
+  const bottomMargin = settings?.bottomMargin ?? 0;
+  const leftMargin = settings?.leftMargin ?? 0;
+  const rightMargin = settings?.rightMargin ?? 0;
+
   // Extract all stylesheets and links from the parent head dynamically
   const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
     .map(el => el.outerHTML)
@@ -35,7 +40,7 @@ function printPrescription({
     <style>
       @page {
         size: ${pageSize} portrait;
-        margin: 6mm;
+        margin: 0;
       }
       html, body {
         margin: 0;
@@ -44,10 +49,10 @@ function printPrescription({
       }
       body {
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
       }
       .prescription-container,
-      .classic-rx-container,
       .clinical-rx-container,
       .premium-rx-container,
       .minimal-rx-container {
@@ -59,6 +64,17 @@ function printPrescription({
         box-shadow: none !important;
         border: none !important;
       }
+      .classic-rx-container {
+        width: ${paperWidth} !important;
+        max-width: ${paperWidth} !important;
+        height: ${isA5 ? '210mm' : '297mm'} !important;
+        min-height: ${isA5 ? '210mm' : '297mm'} !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+        position: relative !important;
+        box-sizing: border-box !important;
+      }
       @media print {
         body {
           background-color: white;
@@ -66,7 +82,6 @@ function printPrescription({
           print-color-adjust: exact !important;
         }
         .prescription-container,
-        .classic-rx-container,
         .clinical-rx-container,
         .premium-rx-container,
         .minimal-rx-container {
@@ -77,7 +92,22 @@ function printPrescription({
           margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
-          page-break-inside: avoid;
+          page-break-inside: auto !important;
+        }
+        .classic-rx-container {
+          width: ${paperWidth} !important;
+          max-width: ${paperWidth} !important;
+          height: ${isA5 ? '210mm' : '297mm'} !important;
+          min-height: ${isA5 ? '210mm' : '297mm'} !important;
+          margin: 0 !important;
+          border: none !important;
+          box-shadow: none !important;
+          page-break-inside: avoid !important;
+          position: relative !important;
+          box-sizing: border-box !important;
+        }
+        .classic-rx-container:not(:last-child) {
+          page-break-after: always !important;
         }
         .container {
           width: 100%;
@@ -109,6 +139,12 @@ function printPrescription({
           background-color: #ABABAB !important;
           height: 2px;
         }
+        .classic-rx-footer {
+          position: absolute !important;
+          bottom: ${bottomMargin}cm !important;
+          left: ${leftMargin}cm !important;
+          right: ${rightMargin}cm !important;
+        }
       }
     </style>
     <!-- JsBarcode library for generating the barcode dynamically in the print window -->
@@ -117,22 +153,24 @@ function printPrescription({
       window.onload = function() {
         const barcodeVal = "${barcodeValue}";
         if (barcodeVal && barcodeVal !== "undefined" && barcodeVal !== "null" && barcodeVal.trim() !== "") {
-          const svgs = document.querySelectorAll(".barcode-svg");
-          svgs.forEach(function(svg) {
-            try {
-              JsBarcode(svg, barcodeVal, {
-                format: "CODE128",
-                displayValue: false,
-                width: 1.5,
-                height: 38,
-                margin: 2,
-                background: "transparent",
-                lineColor: "#000000"
-              });
-            } catch (e) {
-              console.error("Barcode generation failed in print window:", e);
-            }
-          });
+          const imgs = document.querySelectorAll(".barcode-img");
+          const canvas = document.createElement("canvas");
+          try {
+            JsBarcode(canvas, barcodeVal, {
+              format: "CODE128",
+              displayValue: false,
+              width: 2.0,
+              height: 60,
+              margin: 0,
+              lineColor: "#000000"
+            });
+            const dataUrl = canvas.toDataURL("image/png");
+            imgs.forEach(function(img) {
+              img.src = dataUrl;
+            });
+          } catch (e) {
+            console.error("Barcode generation failed in print window:", e);
+          }
           window.print();
         } else {
           window.print();
