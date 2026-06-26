@@ -39,20 +39,23 @@ const MAX_POLL_ATTEMPTS = 48; // 4 minutes
 // ──────────────────────────────────────────────────────────────────────────────
 
 const SendIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
-    strokeLinejoin="round" style={{ marginRight: 7, flexShrink: 0 }}>
+    strokeLinejoin="round" style={{ marginRight: 8, flexShrink: 0 }}>
     <line x1="22" y1="2" x2="11" y2="13" />
     <polygon points="22 2 15 22 11 13 2 9 22 2" />
   </svg>
 );
 
 const ShieldCheckIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
-    strokeLinejoin="round" style={{ marginRight: 7, flexShrink: 0 }}>
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    <polyline points="9 12 11 14 15 10" />
+  <svg width="20" height="20" viewBox="0 0 24 24" style={{ marginRight: 8, flexShrink: 0 }}>
+    <defs>
+      <mask id="shield-mask">
+        <rect width="24" height="24" fill="white" />
+        <path d="M9 12l2 2 4-4" fill="none" stroke="black" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </mask>
+    </defs>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="white" mask="url(#shield-mask)" />
   </svg>
 );
 
@@ -330,22 +333,22 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-primary {
           display: inline-flex;
           align-items: center;
-          padding: 10px 18px;
-          border-radius: 8px;
+          padding: 12px 24px;
+          border-radius: 12px;
           border: none;
-          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%);
+          background: #006CC7;
           color: #fff;
-          font-size: 14px;
-          font-weight: 500;
+          font-size: 16px;
+          font-weight: 600;
           cursor: pointer;
           white-space: nowrap;
           font-family: 'Inter', 'Roboto', sans-serif;
           transition: all 0.3s ease;
-          gap: 8px;
-          height: 40px;
+          gap: 10px;
+          height: 48px;
         }
         .abdm-btn-primary:hover:not(:disabled) {
-          background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%);
+          background: #005BB0;
         }
         .abdm-btn-primary:disabled {
           background: #CBD5E1;
@@ -355,22 +358,22 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         .abdm-btn-success {
           display: inline-flex;
           align-items: center;
-          padding: 10px 18px;
-          border-radius: 8px;
+          padding: 12px 24px;
+          border-radius: 12px;
           border: none;
-          background: #16A34A;
+          background: #1d9e75;
           color: #fff;
-          font-size: 14px;
-          font-weight: 500;
+          font-size: 16px;
+          font-weight: 600;
           cursor: pointer;
           white-space: nowrap;
           font-family: 'Inter', 'Roboto', sans-serif;
           transition: background 0.2s ease;
-          gap: 8px;
-          height: 40px;
+          gap: 10px;
+          height: 48px;
         }
         .abdm-btn-success:hover {
-          background: #15803D;
+          background: #17815f;
         }
         .abdm-refresh-btn {
           background: transparent;
