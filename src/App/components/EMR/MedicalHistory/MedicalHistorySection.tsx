@@ -88,6 +88,55 @@ const DEFAULT_MIXED_SUGGESTIONS = [
   { id: 'ml_penicillin_allergy', label: 'Penicillin Allergy', category_id: 'allergies', confidence: 0.70 },
 ];
 
+const COMMON_ITEMS = [
+  // Medical problems
+  { label: 'Diabetes Mellitus', category_id: 'medical_problems' },
+  { label: 'Hypertension', category_id: 'medical_problems' },
+  { label: 'Hypothyroidism', category_id: 'medical_problems' },
+  { label: 'Asthma', category_id: 'medical_problems' },
+  { label: 'COPD', category_id: 'medical_problems' },
+  { label: 'CAD (Coronary Artery Disease)', category_id: 'medical_problems' },
+  { label: 'Stroke', category_id: 'medical_problems' },
+  { label: 'Chronic Kidney Disease', category_id: 'medical_problems' },
+  { label: 'Liver Cirrhosis', category_id: 'medical_problems' },
+  
+  // Surgical History
+  { label: 'Appendectomy', category_id: 'surgical_history' },
+  { label: 'Cholecystectomy', category_id: 'surgical_history' },
+  { label: 'Hernia Repair', category_id: 'surgical_history' },
+  { label: 'C-section (Caesarean Section)', category_id: 'surgical_history' },
+  { label: 'Hysterectomy', category_id: 'surgical_history' },
+  
+  // Family History
+  { label: 'Family History of Diabetes', category_id: 'family_history' },
+  { label: 'Family History of Hypertension', category_id: 'family_history' },
+  { label: 'Family History of Heart Disease', category_id: 'family_history' },
+  { label: 'Family History of Cancer', category_id: 'family_history' },
+  
+  // Lifestyle
+  { label: 'Smoking', category_id: 'lifestyle' },
+  { label: 'Alcohol Consumption', category_id: 'lifestyle' },
+  { label: 'Regular Exercise', category_id: 'lifestyle' },
+  { label: 'Sedentary Lifestyle', category_id: 'lifestyle' },
+  
+  // Risk Factors
+  { label: 'Obesity', category_id: 'risk_factors' },
+  { label: 'Dyslipidemia', category_id: 'risk_factors' },
+  { label: 'High Stress', category_id: 'risk_factors' },
+  
+  // Allergic Information
+  { label: 'Penicillin Allergy', category_id: 'allergies' },
+  { label: 'Sulpha Drugs Allergy', category_id: 'allergies' },
+  { label: 'Aspirin Allergy', category_id: 'allergies' },
+  { label: 'Dust Allergy', category_id: 'allergies' },
+  
+  // Procedure
+  { label: 'ECG', category_id: 'procedures' },
+  { label: 'Echocardiogram', category_id: 'procedures' },
+  { label: 'Endoscopy', category_id: 'procedures' },
+  { label: 'Colonoscopy', category_id: 'procedures' },
+];
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export const MedicalHistorySection = React.forwardRef<any, any>(({
   isOpen, doctorId, patientId, appointmentId,
@@ -275,37 +324,93 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   const runSearch = useCallback(async (query: string) => {
     try {
       setIsSearching(true);
-      const res: any = await searchMedicalHistory(doctorIdStr, {
-        query,
-        patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-      } as any);
+      let res: any = null;
+      
+      try {
+        res = await searchMedicalHistory(doctorIdStr, {
+          query,
+          patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+        } as any);
+      } catch (mlErr) {
+        console.warn('ML Medical History search failed, trying database search...', mlErr);
+      }
+
+      // Fallback: If ML search failed or returned empty results, query the database search API
+      if (!res || !Array.isArray(res.results) || res.results.length === 0) {
+        try {
+          const dbRes = await medicalHistoryService.searchItems(doctorIdStr, query);
+          if (dbRes) {
+            res = dbRes;
+          }
+        } catch (dbErr) {
+          console.error('Database search fallback failed:', dbErr);
+        }
+      }
 
       const flat: any[] = [];
+      const selectedLabels = new Set(
+        (previewItems || []).map(item => 
+          (typeof item === 'string' ? item : (item?.label || item?.name || '')).toLowerCase().trim()
+        )
+      );
+
       if (res && Array.isArray(res.results)) {
         res.results.forEach((item: any) => {
-          flat.push({
-            ...item,
-            label: item.chip_label || item.label || item.name || item.id,
-            id: item.chip_id || item.id || item.name,
-            category_id: item.category_id || null,
-            category_display: item.tab_label || item.category_display || '',
+          const lbl = item.chip_label || item.label || item.name || item.id;
+          if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
+            flat.push({
+              ...item,
+              label: lbl,
+              id: item.chip_id || item.id || item.name,
+              category_id: item.category_id || null,
+              category_display: item.tab_label || item.category_display || '',
+            });
+          }
+        });
+      } else {
+        const categoriesData = res?.results_by_category || res?.data?.results_by_category;
+        if (categoriesData) {
+          Object.entries(categoriesData).forEach(([cat, data]: [string, any]) => {
+            const rows = Array.isArray(data) ? data : (data?.results || []);
+            rows.forEach((item: any) => {
+              const lbl = item.name || item.label || item.text || item.id;
+              if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
+                flat.push({
+                  ...item,
+                  label:            lbl,
+                  id:               item.id   || item._id  || item.name,
+                  category_id:      item.category_id || cat || null,
+                  category_display: cat.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+                });
+              }
+            });
           });
-        });
-      } else if (res?.data?.results_by_category) {
-        Object.entries(res.data.results_by_category).forEach(([cat, data]: [string, any]) => {
-          const rows = Array.isArray(data) ? data : (data?.results || []);
-          rows.forEach((item: any) => flat.push({
-            ...item,
-            label:            item.name || item.label || item.text || item.id,
-            id:               item.id   || item._id  || item.name,
-            category_display: cat.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-          }));
-        });
+        }
       }
+
+      // Merge with local matches
+      const seen = new Set(flat.map(x => x.label.toLowerCase().trim()));
+      const localMatches = COMMON_ITEMS.filter(item =>
+        item.label.toLowerCase().includes(query.toLowerCase()) &&
+        !selectedLabels.has(item.label.toLowerCase().trim())
+      ).map(item => ({
+        id: `local-${item.label.replace(/\s+/g, '_').toLowerCase()}`,
+        label: item.label,
+        category_id: item.category_id,
+        category_display: CATEGORIES.find(c => c.id === item.category_id)?.label || '',
+      }));
+
+      localMatches.forEach(item => {
+        if (!seen.has(item.label.toLowerCase().trim())) {
+          flat.push(item);
+          seen.add(item.label.toLowerCase().trim());
+        }
+      });
 
       // Allow adding custom history if exact match not found
       if (query && query.trim().length > 0) {
-        const exactMatch = flat.some(s => s.label?.toLowerCase() === query.trim().toLowerCase());
+        const exactMatch = flat.some(s => s.label?.toLowerCase() === query.trim().toLowerCase()) ||
+                           selectedLabels.has(query.trim().toLowerCase());
         if (!exactMatch) {
           flat.push({
             id: 'custom-' + Date.now(),
@@ -323,7 +428,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     } finally {
       setIsSearching(false);
     }
-  }, [doctorIdStr, patientIdStr]);
+  }, [doctorIdStr, patientIdStr, previewItems]);
 
   // ── Add item from search  POST /apiV1/medical-history/items/ ─────────────
   const handleSuggestionClick = useCallback(async (suggestion: any) => {
@@ -542,7 +647,45 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           <Input
             className="medical-history-search-input"
             value={searchValue}
-            onChange={e => { setSearchValue(e.target.value); setShowSuggestions(true); setActiveIndex(-1); }}
+            onChange={e => {
+              const val = e.target.value;
+              setSearchValue(val);
+              setShowSuggestions(true);
+              setActiveIndex(-1);
+              
+              if (val.trim().length >= 1) {
+                const queryLower = val.trim().toLowerCase();
+                const selectedLabels = new Set(
+                  (previewItems || []).map(item => 
+                    (typeof item === 'string' ? item : (item?.label || item?.name || '')).toLowerCase().trim()
+                  )
+                );
+                
+                const matched = COMMON_ITEMS.filter(item =>
+                  item.label.toLowerCase().includes(queryLower) && 
+                  !selectedLabels.has(item.label.toLowerCase().trim())
+                ).map(item => ({
+                  id: `local-${item.label.replace(/\s+/g, '_').toLowerCase()}`,
+                  label: item.label,
+                  category_id: item.category_id,
+                  category_display: CATEGORIES.find(c => c.id === item.category_id)?.label || '',
+                }));
+
+                const exactMatch = matched.some(s => s.label.toLowerCase() === val.trim().toLowerCase()) || 
+                                   selectedLabels.has(val.trim().toLowerCase());
+                if (!exactMatch) {
+                  matched.push({
+                    id: 'custom-' + Date.now(),
+                    label: val.trim(),
+                    category_id: 'custom_questions',
+                    category_display: 'Add as custom item',
+                  });
+                }
+                setSearchResults(matched);
+              } else {
+                setSearchResults([]);
+              }
+            }}
             onKeyDown={handleKeyDown}
             onFocus={() => setShowSuggestions(true)}
             placeholder="Enter Medical to save"
