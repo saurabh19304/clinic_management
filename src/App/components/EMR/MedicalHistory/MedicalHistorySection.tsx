@@ -5,7 +5,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { MedicalHistorySectionProps } from './types';
 import { CategoryModal } from './components/CategoryModal';
 import medicalHistoryService from '../../../services/medicalHistoryService';
-import { fetchMedicalHistoryOnSectionOpen, fetchCommonSuggestions, fetchCommonSuggestionsBatch, searchMedicalHistory } from './api';
+import { fetchMedicalHistoryOnSectionOpen, fetchCommonSuggestions, searchMedicalHistory } from './api';
 import './MedicalHistorySectionJSX.css';
 import { useDebouncedValue } from '../shared/useDebounce';
 
@@ -75,67 +75,7 @@ const CATEGORIES = [
   { id: 'custom_questions',  label: 'Custom Questions' },
 ];
 
-const DEFAULT_MIXED_SUGGESTIONS = [
-  { id: 'ml_hypertension', label: 'Hypertension', category_id: 'medical_problems', confidence: 0.95 },
-  { id: 'ml_diabetes_mellitus', label: 'Diabetes Mellitus', category_id: 'medical_problems', confidence: 0.92 },
-  { id: 'ml_hypothyroidism', label: 'Hypothyroidism', category_id: 'medical_problems', confidence: 0.88 },
-  { id: 'ml_appendectomy', label: 'Appendectomy', category_id: 'surgical_history', confidence: 0.85 },
-  { id: 'ml_c_section', label: 'C-section', category_id: 'surgical_history', confidence: 0.82 },
-  { id: 'ml_family_history_of_diabetes', label: 'Family History of Diabetes', category_id: 'family_history', confidence: 0.80 },
-  { id: 'ml_smoking', label: 'Smoking', category_id: 'lifestyle', confidence: 0.78 },
-  { id: 'ml_alcohol_consumption', label: 'Alcohol Consumption', category_id: 'lifestyle', confidence: 0.75 },
-  { id: 'ml_obesity', label: 'Obesity', category_id: 'risk_factors', confidence: 0.72 },
-  { id: 'ml_penicillin_allergy', label: 'Penicillin Allergy', category_id: 'allergies', confidence: 0.70 },
-];
 
-const COMMON_ITEMS = [
-  // Medical problems
-  { label: 'Diabetes Mellitus', category_id: 'medical_problems' },
-  { label: 'Hypertension', category_id: 'medical_problems' },
-  { label: 'Hypothyroidism', category_id: 'medical_problems' },
-  { label: 'Asthma', category_id: 'medical_problems' },
-  { label: 'COPD', category_id: 'medical_problems' },
-  { label: 'CAD (Coronary Artery Disease)', category_id: 'medical_problems' },
-  { label: 'Stroke', category_id: 'medical_problems' },
-  { label: 'Chronic Kidney Disease', category_id: 'medical_problems' },
-  { label: 'Liver Cirrhosis', category_id: 'medical_problems' },
-  
-  // Surgical History
-  { label: 'Appendectomy', category_id: 'surgical_history' },
-  { label: 'Cholecystectomy', category_id: 'surgical_history' },
-  { label: 'Hernia Repair', category_id: 'surgical_history' },
-  { label: 'C-section (Caesarean Section)', category_id: 'surgical_history' },
-  { label: 'Hysterectomy', category_id: 'surgical_history' },
-  
-  // Family History
-  { label: 'Family History of Diabetes', category_id: 'family_history' },
-  { label: 'Family History of Hypertension', category_id: 'family_history' },
-  { label: 'Family History of Heart Disease', category_id: 'family_history' },
-  { label: 'Family History of Cancer', category_id: 'family_history' },
-  
-  // Lifestyle
-  { label: 'Smoking', category_id: 'lifestyle' },
-  { label: 'Alcohol Consumption', category_id: 'lifestyle' },
-  { label: 'Regular Exercise', category_id: 'lifestyle' },
-  { label: 'Sedentary Lifestyle', category_id: 'lifestyle' },
-  
-  // Risk Factors
-  { label: 'Obesity', category_id: 'risk_factors' },
-  { label: 'Dyslipidemia', category_id: 'risk_factors' },
-  { label: 'High Stress', category_id: 'risk_factors' },
-  
-  // Allergic Information
-  { label: 'Penicillin Allergy', category_id: 'allergies' },
-  { label: 'Sulpha Drugs Allergy', category_id: 'allergies' },
-  { label: 'Aspirin Allergy', category_id: 'allergies' },
-  { label: 'Dust Allergy', category_id: 'allergies' },
-  
-  // Procedure
-  { label: 'ECG', category_id: 'procedures' },
-  { label: 'Echocardiogram', category_id: 'procedures' },
-  { label: 'Endoscopy', category_id: 'procedures' },
-  { label: 'Colonoscopy', category_id: 'procedures' },
-];
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export const MedicalHistorySection = React.forwardRef<any, any>(({
@@ -152,10 +92,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     appointmentId == null || appointmentId === "" ? "" : String(appointmentId);
 
 
-
-  // ML suggestions loaded from API
-  const [mlSuggestions, setMlSuggestions]                 = useState<any[]>(DEFAULT_MIXED_SUGGESTIONS);
-  const [isLoadingMlSuggestions, setIsLoadingMlSuggestions] = useState(false);
 
   // Modal category options (from ML API or catalog API fallback)
   const [modalCategories, setModalCategories]     = useState<any[]>([]);
@@ -205,59 +141,11 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   const searchRowRef   = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebouncedValue(searchValue, 300);
 
-  // ── Load most-used + ML suggestions + modal catalog options when section opens ────────────
+  // ── Load modal catalog options when section opens ────────────────────────
   useEffect(() => {
     if (!isOpen || !doctorIdStr) return;
 
     const load = async () => {
-      setIsLoadingMlSuggestions(true);
-
-      // 2. Smart Suggestions (ML/Common Suggestions from backend)
-      try {
-        if (!patientIdStr) {
-          setIsLoadingMlSuggestions(false);
-          return;
-        }
-
-        const suggestionsByTab = await fetchCommonSuggestionsBatch(
-          doctorIdStr,
-          ['medical_problems', 'lifestyle', 'allergic_information'],
-          {
-            patient_id: Number(patientIdStr),
-            tab_limits: {
-              medical_problems: 6,
-              lifestyle: 4,
-              allergic_information: 4,
-            },
-          }
-        );
-
-        const merged: any[] = [];
-        const tabCategoryMap: Record<string, string> = {
-          medical_problems: 'medical_problems',
-          lifestyle: 'lifestyle',
-          allergic_information: 'allergies',
-        };
-        Object.entries(suggestionsByTab).forEach(([tab, suggestions]) => {
-          (suggestions || []).forEach((s: any) => {
-            merged.push({
-              label: s.chip_label || s.label,
-              id: s.chip_id || s.id,
-              category_id: tabCategoryMap[tab] || tab,
-              confidence: s.confidence || 0,
-            });
-          });
-        });
-
-        if (merged.length > 0) {
-          merged.sort((a, b) => b.confidence - a.confidence);
-          setMlSuggestions(merged.slice(0, 10));
-        }
-      } catch (err) {
-        console.warn('Could not load smart suggestions:', err);
-      } finally {
-        setIsLoadingMlSuggestions(false);
-      }
 
       // 3. Category chip options for modals
       //    Try ML on-section-open API first (returns catalog_data with ML-ranked chips)
@@ -315,8 +203,8 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
   // ── Trigger search ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (debouncedQuery.length >= 2 && doctorIdStr) runSearch(debouncedQuery);
-    else setSearchResults([]);
+    if (doctorIdStr) runSearch(debouncedQuery);
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQuery, doctorIdStr]);
 
@@ -324,6 +212,33 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   const runSearch = useCallback(async (query: string) => {
     try {
       setIsSearching(true);
+
+      const selectedLabels = new Set(
+        (previewItems || []).map(item => 
+          (typeof item === 'string' ? item : (item?.label || item?.name || '')).toLowerCase().trim()
+        )
+      );
+
+      // Empty query: show default suggestions from on-section-open data without hitting the API
+      if (!query.trim()) {
+        const defaultSuggestions: any[] = [];
+        finalModalCategories.forEach(cat => {
+          (cat.options || []).forEach((opt: string) => {
+            if (!selectedLabels.has(opt.toLowerCase().trim())) {
+              defaultSuggestions.push({
+                id: `default-${opt.replace(/\s+/g, '_').toLowerCase()}`,
+                label: opt,
+                category_id: cat.key,
+                category_display: cat.label,
+              });
+            }
+          });
+        });
+        setSearchResults(defaultSuggestions.slice(0, 10));
+        setIsSearching(false);
+        return;
+      }
+
       let res: any = null;
       
       try {
@@ -348,11 +263,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       }
 
       const flat: any[] = [];
-      const selectedLabels = new Set(
-        (previewItems || []).map(item => 
-          (typeof item === 'string' ? item : (item?.label || item?.name || '')).toLowerCase().trim()
-        )
-      );
 
       if (res && Array.isArray(res.results)) {
         res.results.forEach((item: any) => {
@@ -388,24 +298,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         }
       }
 
-      // Merge with local matches
-      const seen = new Set(flat.map(x => x.label.toLowerCase().trim()));
-      const localMatches = COMMON_ITEMS.filter(item =>
-        item.label.toLowerCase().includes(query.toLowerCase()) &&
-        !selectedLabels.has(item.label.toLowerCase().trim())
-      ).map(item => ({
-        id: `local-${item.label.replace(/\s+/g, '_').toLowerCase()}`,
-        label: item.label,
-        category_id: item.category_id,
-        category_display: CATEGORIES.find(c => c.id === item.category_id)?.label || '',
-      }));
-
-      localMatches.forEach(item => {
-        if (!seen.has(item.label.toLowerCase().trim())) {
-          flat.push(item);
-          seen.add(item.label.toLowerCase().trim());
-        }
-      });
 
       // Allow adding custom history if exact match not found
       if (query && query.trim().length > 0) {
@@ -449,7 +341,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   // ── Remove chip  DELETE /apiV1/medical-history/items/{id}/ ───────────────
   const handleChipRemove = useCallback(async (item: any) => {
     const id = typeof item === 'string' ? null : item?.id;
-    if (id) {
+    if (id && !String(id).startsWith('local-') && !String(id).startsWith('default-') && !String(id).startsWith('custom-')) {
       try { await medicalHistoryService.deleteItem(id); }
       catch (err) { console.error('Failed to delete item:', err); }
     }
@@ -557,64 +449,12 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     ));
   }, [selectedItems]);
 
-  const visibleMlSuggestions = React.useMemo(() => {
-    return mlSuggestions.filter((item: any) => {
-      const label = item.label || 'Unknown';
-      return !selectedLabels.has(label);
-    });
-  }, [mlSuggestions, selectedLabels]);
-
   if (!isOpen) return null;
 
   return (
     <div ref={ref} className="medical-history-open-panel">
       <div className="medical-history-open-panel-main">
 
-
-
-        {/* ── Smart Suggestions (ML/Common Suggestions) ────────────────────── */}
-        {visibleMlSuggestions.length > 0 && (
-          <div className="medical-history-most-used-section">
-            <div className="medical-history-section-header" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>Suggestions</span>
-              {isLoadingMlSuggestions && <Spin size="small" />}
-            </div>
-            <div className="medical-history-chip-list">
-              {visibleMlSuggestions.map((item: any, idx: number) => {
-                const label = item.label || 'Unknown';
-                const pct = item.confidence ? `${(item.confidence * 100).toFixed(0)}%` : '';
-                return (
-                  <span
-                    key={`ml-sug-${label}-${idx}`}
-                    className="medical-history-chip ml-suggestion-chip"
-                    onClick={() => handleSuggestionClick(item)}
-                    style={{
-                      border: '1px solid #d3e3fd',
-                      backgroundColor: '#f8fafd',
-                      color: '#0b57d0',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px'
-                    }}
-                  >
-                    <span>{label}</span>
-                    {pct && (
-                      <span style={{
-                        fontSize: '10px',
-                        color: '#0b57d0',
-                        opacity: 0.8,
-                        fontWeight: 500
-                      }}>
-                        ({pct})
-                      </span>
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
 
         {/* ── Selected chips (user-selected items) ───────────────────────── */}
@@ -652,39 +492,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
               setSearchValue(val);
               setShowSuggestions(true);
               setActiveIndex(-1);
-              
-              if (val.trim().length >= 1) {
-                const queryLower = val.trim().toLowerCase();
-                const selectedLabels = new Set(
-                  (previewItems || []).map(item => 
-                    (typeof item === 'string' ? item : (item?.label || item?.name || '')).toLowerCase().trim()
-                  )
-                );
-                
-                const matched = COMMON_ITEMS.filter(item =>
-                  item.label.toLowerCase().includes(queryLower) && 
-                  !selectedLabels.has(item.label.toLowerCase().trim())
-                ).map(item => ({
-                  id: `local-${item.label.replace(/\s+/g, '_').toLowerCase()}`,
-                  label: item.label,
-                  category_id: item.category_id,
-                  category_display: CATEGORIES.find(c => c.id === item.category_id)?.label || '',
-                }));
-
-                const exactMatch = matched.some(s => s.label.toLowerCase() === val.trim().toLowerCase()) || 
-                                   selectedLabels.has(val.trim().toLowerCase());
-                if (!exactMatch) {
-                  matched.push({
-                    id: 'custom-' + Date.now(),
-                    label: val.trim(),
-                    category_id: 'custom_questions',
-                    category_display: 'Add as custom item',
-                  });
-                }
-                setSearchResults(matched);
-              } else {
-                setSearchResults([]);
-              }
             }}
             onKeyDown={handleKeyDown}
             onFocus={() => setShowSuggestions(true)}

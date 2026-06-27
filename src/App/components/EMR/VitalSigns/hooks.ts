@@ -202,11 +202,13 @@ export const useVitalSignsAutoSave = (
   );
 
   // Auto-save debounced effect
+  const dataString = JSON.stringify(data);
   useEffect(() => {
     if (!isLoading && hasPendingChangesRef.current) {
-      debouncedSave(data);
+      debouncedSave(JSON.parse(dataString));
     }
-  }, [data, isLoading, debouncedSave]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataString, isLoading, debouncedSave]);
 
   // Immediate save on close
   const saveImmediately = useCallback(

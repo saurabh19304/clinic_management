@@ -169,9 +169,11 @@ export const useComplaintsAutoSave = (
     }
   }, 500);
 
+  const dataString = JSON.stringify(data);
   useEffect(() => {
-    debouncedSave(data);
-  }, [data, debouncedSave]);
+    debouncedSave(JSON.parse(dataString));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataString, debouncedSave]);
 
   return { lastSaved, isSaving, saveError };
 };
