@@ -7646,22 +7646,39 @@ function PrescriptionModel() {
     const mlSuggestions = emrSuggestions?.['diagnostic-tests'] || [];
     const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (diagnosticTestsDefaultsRef.current || []);
 
-    const top10 = sourceList
-      .filter(s => {
-        const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
-        return lbl && !selectedLabels.has(lbl.toLowerCase());
-      })
-      .slice(0, 10)
-      .map(s => {
-        const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
-        return {
-          value: lbl,
-          label: lbl,
-          data: s,
-        };
-      });
-    setDiagnosticSearchOptions(top10);
-  }, [diagnosticSearchField, labTest, emrSuggestions]);
+    if (sourceList.length > 0) {
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
+          return { value: lbl, label: lbl, data: s };
+        });
+      setDiagnosticSearchOptions(top10);
+      return;
+    }
+
+    // Fallback API call when no ML or cached defaults exist
+    try {
+      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      const params = {};
+      if (doctorId) params.doctor_id = doctorId;
+      if (branchId) params.branch = parseInt(branchId);
+      const res = await axios.get('/apiV1/lab-test-catlog/', { params });
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        const opts = res.data
+          .filter(t => t?.name && !selectedLabels.has(t.name.toLowerCase()))
+          .slice(0, 10)
+          .map(t => ({ value: t.name, label: t.name, data: t }));
+        diagnosticTestsDefaultsRef.current = opts;
+        setDiagnosticSearchOptions(opts);
+      }
+    } catch (_) { }
+  }, [diagnosticSearchField, labTest, emrSuggestions, selectedDoctor, dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedBranch]);
 
   const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     const diagnosisExistsById = selectedDiagnosis.some(
@@ -8628,10 +8645,9 @@ function PrescriptionModel() {
     // Debounce the search by 150ms
     investigationSearchDebounceRef.current = setTimeout(async () => {
       const branchId = dataValue?.dataState?.selectedBranch;
-      if (!branchId) {
-        return;
-      }
 
+      // Try intelligent / ML search first (needs branchId)
+      if (branchId) {
       try {
         const response = await fetchInvestigationsIntelligentSearchApi(selectedDoctor, {
           query: searchTerm,
@@ -8688,7 +8704,9 @@ function PrescriptionModel() {
       } catch (err) {
         console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
       }
+      } // end branchId block
 
+      // Always available local catalog fallback
       try {
         const searchLower = searchTerm.toLowerCase().trim();
         const filtered = allInvestigationTemplates
