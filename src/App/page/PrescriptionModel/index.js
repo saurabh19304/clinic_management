@@ -7429,10 +7429,38 @@ function PrescriptionModel() {
       return;
     }
 
-    if (!selectedDoctor || findingsDefaultsLoaded) return;
-    setFindingsDefaultsLoaded(true);
-    handleFindingsSearch("");
-  }, [isFindingsSynonymMode, findingsSearchField, selectedDoctor, findingsDefaultsLoaded, handleFindingsSearch, selectedSymptoms, selectedMedicalHistoryMostUsed, patient]);
+    // Empty search bar focused — show top 10 suggestions (no API call, instant)
+    if (!findingsSearchField) {
+      const selectedLabels = new Set(
+        (findings || []).map(f => (typeof f === 'string' ? f : (f?.label || f?.name || f?.value || '')).toLowerCase())
+      );
+      
+      const sourceList = (emrSuggestions['findings'] && emrSuggestions['findings'].length > 0)
+        ? emrSuggestions['findings']
+        : (findingsMlSuggestions && findingsMlSuggestions.length > 0)
+          ? findingsMlSuggestions
+          : (findingsDefaultsRef.current || []);
+
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+          return {
+            value: lbl,
+            label: lbl,
+            data: s,
+          };
+        });
+      setFindingsSearchOptions(top10);
+    }
+  }, [
+    isFindingsSynonymMode, findingsSearchField, selectedDoctor, selectedSymptoms,
+    selectedMedicalHistoryMostUsed, patient, findings, emrSuggestions, findingsMlSuggestions
+  ]);
 
   const loadDiagnosisOnFocus = useCallback(async () => {
     if (isDiagnosisSynonymMode && diagnosisField) {
@@ -7469,10 +7497,38 @@ function PrescriptionModel() {
       return;
     }
 
-    if (!selectedDoctor || diagnosisDefaultsLoaded) return;
-    setDiagnosisDefaultsLoaded(true);
-    handleDiagnosisSearch({ search: "" });
-  }, [isDiagnosisSynonymMode, diagnosisField, selectedDoctor, diagnosisDefaultsLoaded, handleDiagnosisSearch, findings, selectedSymptoms, selectedMedicalHistoryMostUsed, patient, selectedDoctorDetails]);
+    // Empty search bar focused — show top 10 suggestions (no API call, instant)
+    if (!diagnosisField) {
+      const selectedLabels = new Set(
+        (selectedDiagnosis || []).map(d => (d?.symptomes || d?.name || d?.label || (typeof d === 'string' ? d : '')).toLowerCase())
+      );
+      
+      const sourceList = (emrSuggestions['diagnosis'] && emrSuggestions['diagnosis'].length > 0)
+        ? emrSuggestions['diagnosis']
+        : (diagnosisMlSuggestions && diagnosisMlSuggestions.length > 0)
+          ? diagnosisMlSuggestions
+          : (diagnosisDefaultsRef.current || []);
+
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || s.symptomes || s.name || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.value || s.symptomes || s.name || (typeof s === 'string' ? s : '');
+          return {
+            value: lbl,
+            label: lbl,
+            data: s,
+          };
+        });
+      setDiagnosisOptions(top10);
+    }
+  }, [
+    isDiagnosisSynonymMode, diagnosisField, selectedDoctor, findings, selectedSymptoms,
+    selectedMedicalHistoryMostUsed, patient, selectedDoctorDetails, selectedDiagnosis, emrSuggestions, diagnosisMlSuggestions
+  ]);
 
   const loadDiagnosticTestsOnFocus = useCallback(async () => {
     if (!selectedDoctor || diagnosticTestsDefaultsLoaded) return;
