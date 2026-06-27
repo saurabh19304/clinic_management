@@ -5707,27 +5707,40 @@ function PrescriptionModel() {
     }
 
     try {
-      const res = await axios.get(`/apiV1/investigations/${selectedDoctor}/most-used/`);
-      const items = res?.data?.most_used || [];
+      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
+      if (!doctorId) return;
+
+      let items = [];
+      try {
+        const res = await axios.get(`/apiV1/investigations/${doctorId}/defaults/`);
+        items = res?.data?.defaults || [];
+      } catch (_) {
+        const res = await axios.get(`/apiV1/investigations/${doctorId}/most-used/`);
+        items = res?.data?.most_used || [];
+      }
+
       if (items.length > 0) {
         const opts = items
           .filter(item => {
-            const lbl = item.label || item.name;
+            const lbl = item.label || item.name || (typeof item === 'string' ? item : '');
             return lbl && !selectedLabels.has(lbl.toLowerCase());
           })
           .slice(0, 10)
-          .map(item => ({
-            value: item.label || item.name,
-            label: item.label || item.name,
-            data: item,
-          }));
+          .map(item => {
+            const lbl = item.label || item.name || (typeof item === 'string' ? item : '');
+            return {
+              value: lbl,
+              label: lbl,
+              data: typeof item === 'object' ? item : { parameter: lbl },
+            };
+          });
         setInvestigationOptions(opts);
         return;
       }
     } catch (_) { }
   }, [
     selectedDoctor, investigationSearchInput, emrSuggestions, investigations,
-    investigationDefaults, allInvestigationTemplates
+    investigationDefaults, allInvestigationTemplates, dataValue?.dataState?.selectedDoctor
   ]);
 
   const handleAdviceSearch = useCallback(async (searchText) => {
@@ -8709,7 +8722,7 @@ function PrescriptionModel() {
         const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
         const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
 
-        const options = items.slice(0, 15).map((item) => {
+        let options = items.slice(0, 15).map((item) => {
           const parameter = getInvestigationParameterName(item);
           const displayParameter = capitalizeFirstLetter(parameter);
           return {
@@ -8718,6 +8731,24 @@ function PrescriptionModel() {
             data: { ...item, parameter: displayParameter }
           };
         }).filter(o => o.value);
+
+        // Fallback to Master Catalog search if branch catalog is empty or has no matches
+        if (options.length === 0) {
+          try {
+            const masterRes = await axios.get('/apiV1/investigations/search/', { params: { query: searchTerm.trim() } });
+            const masterItems = masterRes.data?.results || [];
+            options = masterItems.slice(0, 15).map((item) => {
+              const displayParameter = capitalizeFirstLetter(item.name || item.label || '');
+              return {
+                value: displayParameter,
+                label: displayParameter,
+                data: { id: item.id, parameter: displayParameter, unit: '', ref_range: '', isNewParameter: true }
+              };
+            }).filter(o => o.value);
+          } catch (masterErr) {
+            console.warn('[Investigations Search] Master catalog search failed:', masterErr);
+          }
+        }
 
         setInvestigationOptions(options);
       } catch (err) {
