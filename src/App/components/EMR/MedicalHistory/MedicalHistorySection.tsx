@@ -75,6 +75,19 @@ const CATEGORIES = [
   { id: 'custom_questions',  label: 'Custom Questions' },
 ];
 
+const DEFAULT_MIXED_SUGGESTIONS = [
+  { id: 'ml_hypertension', label: 'Hypertension', category_id: 'medical_problems', confidence: 0.95 },
+  { id: 'ml_diabetes_mellitus', label: 'Diabetes Mellitus', category_id: 'medical_problems', confidence: 0.92 },
+  { id: 'ml_hypothyroidism', label: 'Hypothyroidism', category_id: 'medical_problems', confidence: 0.88 },
+  { id: 'ml_appendectomy', label: 'Appendectomy', category_id: 'surgical_history', confidence: 0.85 },
+  { id: 'ml_c_section', label: 'C-section', category_id: 'surgical_history', confidence: 0.82 },
+  { id: 'ml_family_history_of_diabetes', label: 'Family History of Diabetes', category_id: 'family_history', confidence: 0.80 },
+  { id: 'ml_smoking', label: 'Smoking', category_id: 'lifestyle', confidence: 0.78 },
+  { id: 'ml_alcohol_consumption', label: 'Alcohol Consumption', category_id: 'lifestyle', confidence: 0.75 },
+  { id: 'ml_obesity', label: 'Obesity', category_id: 'risk_factors', confidence: 0.72 },
+  { id: 'ml_penicillin_allergy', label: 'Penicillin Allergy', category_id: 'allergies', confidence: 0.70 },
+];
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export const MedicalHistorySection = React.forwardRef<any, any>(({
   isOpen, doctorId, patientId, appointmentId,
@@ -92,7 +105,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
 
   // ML suggestions loaded from API
-  const [mlSuggestions, setMlSuggestions]                 = useState<any[]>([]);
+  const [mlSuggestions, setMlSuggestions]                 = useState<any[]>(DEFAULT_MIXED_SUGGESTIONS);
   const [isLoadingMlSuggestions, setIsLoadingMlSuggestions] = useState(false);
 
   // Modal category options (from ML API or catalog API fallback)
@@ -153,8 +166,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       // 2. Smart Suggestions (ML/Common Suggestions from backend)
       try {
         if (!patientIdStr) {
-          // If patient_id is not available, do not make these ML API calls to avoid 400 errors and reduce API load
-          setMlSuggestions([]);
           setIsLoadingMlSuggestions(false);
           return;
         }
@@ -189,11 +200,12 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           });
         });
 
-        merged.sort((a, b) => b.confidence - a.confidence);
-        setMlSuggestions(merged);
+        if (merged.length > 0) {
+          merged.sort((a, b) => b.confidence - a.confidence);
+          setMlSuggestions(merged.slice(0, 10));
+        }
       } catch (err) {
         console.warn('Could not load smart suggestions:', err);
-        setMlSuggestions([]);
       } finally {
         setIsLoadingMlSuggestions(false);
       }
@@ -456,15 +468,11 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
 
         {/* ── Smart Suggestions (ML/Common Suggestions) ────────────────────── */}
-        {isLoadingMlSuggestions ? (
-          <div className="medical-history-section-header">
-            <Spin size="small" style={{ marginRight: 8 }} />
-            <span>Loading suggestions...</span>
-          </div>
-        ) : visibleMlSuggestions.length > 0 && (
+        {visibleMlSuggestions.length > 0 && (
           <div className="medical-history-most-used-section">
-            <div className="medical-history-section-header">
+            <div className="medical-history-section-header" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span>Suggestions</span>
+              {isLoadingMlSuggestions && <Spin size="small" />}
             </div>
             <div className="medical-history-chip-list">
               {visibleMlSuggestions.map((item: any, idx: number) => {
