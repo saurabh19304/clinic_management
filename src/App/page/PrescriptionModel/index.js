@@ -11256,10 +11256,15 @@ function PrescriptionModel() {
                               existingVals.add(mVal);
                             }
                           });
-                          return opts.map(opt => ({
-                            ...opt,
-                            isSelected: findings.some(sd => (sd?.label || sd?.name || sd?.value || sd || '').toLowerCase() === (opt.value || '').toLowerCase())
-                          }));
+                          const selectedLabels = new Set(
+                            findings.map(sd => (sd?.label || sd?.name || sd?.value || sd || '').toLowerCase().trim())
+                          );
+                          return opts
+                            .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                            .map(opt => ({
+                              ...opt,
+                              isSelected: false
+                            }));
                         })()}
                         searchLoading={_findingsSearchLoading}
                         synonymsLoading={findingsSynonymsLoading}
@@ -11395,10 +11400,15 @@ function PrescriptionModel() {
                               existingVals.add(mVal);
                             }
                           });
-                          return opts.map(opt => ({
-                            ...opt,
-                            isSelected: selectedDiagnosis.some(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase() === (opt.value || '').toLowerCase())
-                          }));
+                          const selectedLabels = new Set(
+                            selectedDiagnosis.map(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase().trim())
+                          );
+                          return opts
+                            .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                            .map(opt => ({
+                              ...opt,
+                              isSelected: false
+                            }));
                         })()}
                         searchLoading={diagnosisLoading}
                         synonymsLoading={diagnosisSynonymsLoading}
@@ -12379,10 +12389,12 @@ function PrescriptionModel() {
                             existingVals.add(m.value.toLowerCase());
                           }
                         });
-                        currentAdviceSearchOptions = currentAdviceSearchOptions.map(opt => ({
-                          ...opt,
-                          isSelected: advice.includes(opt.value)
-                        }));
+                        currentAdviceSearchOptions = currentAdviceSearchOptions
+                          .filter(opt => opt.value && !advice.includes(opt.value))
+                          .map(opt => ({
+                            ...opt,
+                            isSelected: false
+                          }));
 
                         return (
                           <EMRAdviceAccordion
@@ -12458,10 +12470,12 @@ function PrescriptionModel() {
                             existingVals.add(m.value.toLowerCase());
                           }
                         });
-                        currentInstructionSearchOptions = currentInstructionSearchOptions.map(opt => ({
-                          ...opt,
-                          isSelected: instruction.includes(opt.value)
-                        }));
+                        currentInstructionSearchOptions = currentInstructionSearchOptions
+                          .filter(opt => opt.value && !instruction.includes(opt.value))
+                          .map(opt => ({
+                            ...opt,
+                            isSelected: false
+                          }));
 
                         return (
                           <EMRInstructionsAccordion
@@ -12553,10 +12567,15 @@ function PrescriptionModel() {
                             }
                           });
                         }
-                        return opts.map(opt => ({
-                          ...opt,
-                          isSelected: labTest.some(test => test?.id === opt.data?.id || test?.name?.toLowerCase() === opt.value.toLowerCase())
-                        }));
+                        const selectedLabels = new Set(
+                          labTest.map(test => (test?.name || test?.label || test || '').toLowerCase().trim())
+                        );
+                        return opts
+                          .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                          .map(opt => ({
+                            ...opt,
+                            isSelected: false
+                          }));
                       })()}
                       onSearchSelect={(value, option) => {
                         const isDuplicate = labTest.some(
