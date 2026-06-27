@@ -12053,6 +12053,9 @@ function PrescriptionModel() {
                             };
                           }
                         });
+                        const selectedLabels = new Set(
+                          (investigations || []).map(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase().trim())
+                        );
                         const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
                         mlOpts.forEach(m => {
                           const mVal = (m.value || '').toLowerCase();
@@ -12064,10 +12067,12 @@ function PrescriptionModel() {
                             existingVals.add(mVal);
                           }
                         });
-                        return opts.map(opt => ({
-                          ...opt,
-                          isSelected: investigations.some(sd => (sd?.parameter || sd?.name || sd?.label || '').toLowerCase() === (opt.value || '').toLowerCase())
-                        }));
+                        return opts
+                          .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                          .map(opt => ({
+                            ...opt,
+                            isSelected: false
+                          }));
                       })()}
                       onSearchFocus={loadInvestigationsOnFocus}
                       onSearchSelect={handleHeaderInvestigationSelect}
