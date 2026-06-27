@@ -423,8 +423,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     else if (e.key === 'Escape')    { setShowSuggestions(false); setActiveIndex(-1); }
   };
 
-  if (!isOpen) return null;
-
   const selectedItems = (previewItems || []).reduce((acc: any[], item: any) => {
     const label = typeof item === 'string' ? item : (item?.label || item?.name || '');
     if (!label) return acc;
@@ -448,6 +446,8 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       return !selectedLabels.has(label);
     });
   }, [mlSuggestions, selectedLabels]);
+
+  if (!isOpen) return null;
 
   return (
     <div ref={ref} className="medical-history-open-panel">
