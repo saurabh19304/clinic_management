@@ -27,21 +27,32 @@ const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
     <div style={{
       display: 'inline-flex',
       alignItems: 'center',
-      gap: '6px',
-      background: isLinked ? "#d1fae5" : "#fee2e2",
-      color: isLinked ? "#059669" : "#DC2626",
-      padding: "4px 10px",
-      borderRadius: "20px",
-      fontSize: "12px",
-      fontWeight: 600
+      gap: '8px',
+      background: isLinked ? "#ECFDF5" : "#FEF2F2",
+      border: isLinked ? "1px solid #A7F3D0" : "1px solid #FCA5A5",
+      color: isLinked ? "#047857" : "#B91C1C",
+      padding: "6px 14px",
+      borderRadius: "100px",
+      fontSize: "13px",
+      fontWeight: 600,
+      boxSizing: 'border-box'
     }}>
-      <div style={{
-        width: "6px",
-        height: "6px",
-        borderRadius: "50%",
-        backgroundColor: isLinked ? "#059669" : "#DC2626"
-      }} />
-      {isLinked ? "Linked" : "Not Linked"}
+      <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </span>
+      {isLinked ? "ABHA Linked" : "Not Linked"}
+      <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '11px', marginLeft: '2px' }}>
+        {isLinked ? (
+          "✓"
+        ) : (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+            <path d="M10.59 10.59L9 12M14 14l-1.59 1.59M16.83 12c.46-.46.75-1.1.75-1.8 0-1.41-1.14-2.55-2.55-2.55h-3.82c-.7 0-1.34.29-1.8.75m.18 5.76c-.46.46-.75 1.1-.75 1.8 0 1.41 1.14 2.55 2.55 2.55h3.82c.7 0 1.34-.29 1.8-.75"></path>
+          </svg>
+        )}
+      </span>
     </div>
   );
 };
@@ -354,7 +365,15 @@ const PatientGrid = () => {
   ].filter(Boolean).join(" ");
 
   // Custom Segmented Control Item
-  const SegmentItem = ({ label, count, value, isActive, activeColor, inactiveColor, shadowColor }) => {
+  const SegmentItem = ({ label, count, value, isActive, activeColor, inactiveColor }) => {
+    const isDelay = value === "Delay";
+    const badgeColor = isActive 
+      ? activeColor 
+      : (isDelay ? "#EA580C" : "#94A3B8");
+    const textColor = isActive 
+      ? "#0F172A" 
+      : (isDelay ? "#EA580C" : "#64748B");
+
     return (
       <div
         onClick={() => setSelectedTab(value)}
@@ -363,34 +382,36 @@ const PatientGrid = () => {
           alignItems: "center",
           gap: "8px",
           padding: "8px 24px",
-          borderRadius: "30px",
+          borderRadius: "100px",
           cursor: "pointer",
           backgroundColor: isActive ? "#ffffff" : "transparent",
-          boxShadow: isActive ? `0px 1px 2px 0px ${shadowColor}` : "none",
+          boxShadow: isActive ? "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)" : "none",
           transition: "all 0.2s ease"
         }}
       >
         <span style={{ 
           fontSize: "14px", 
           fontWeight: isActive ? 600 : 500,
-          color: isActive ? activeColor : "#6B7280"
+          color: textColor
         }}>
           {label}
         </span>
-        <div style={{
-          backgroundColor: isActive ? activeColor : inactiveColor,
-          color: "#ffffff",
-          fontSize: "11px",
-          fontWeight: 700,
-          width: "20px",
-          height: "20px",
-          borderRadius: "50%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center"
-        }}>
-          {count || 0}
-        </div>
+        {count !== undefined && count > 0 && (
+          <div style={{
+            backgroundColor: badgeColor,
+            color: "#ffffff",
+            fontSize: "11px",
+            fontWeight: 700,
+            width: "20px",
+            height: "20px",
+            borderRadius: "50%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }}>
+            {count || 0}
+          </div>
+        )}
       </div>
     );
   };
@@ -430,7 +451,7 @@ const PatientGrid = () => {
       title: 'Token NO',
       key: 'token',
       render: (_, record, index) => (
-        <span style={{ color: "#3B82F6", fontWeight: 700 }}>
+        <span style={{ color: "#006cc7", fontWeight: 700, fontSize: "14px" }}>
           {record.waiting_no || (index + 1)}
         </span>
       ),
@@ -446,10 +467,14 @@ const PatientGrid = () => {
           record.patient__last_name
         ].filter(Boolean).join(" ");
         const age = record.patient__age ? calculateAge(record.patient__age) : "";
+        let ageFormatted = "";
+        if (age && age !== "N/A" && age !== "Invalid date") {
+          ageFormatted = age.replace(/yrs?/i, "Yrs").replace(/months?/i, "Months").replace(/days?/i, "Days");
+        }
         return (
           <div>
-            <span style={{ color: "#0284c7", fontWeight: 600 }}>{fullName}</span>
-            {age && <span style={{ color: "#9CA3AF", fontSize: "12px", marginLeft: "8px" }}>{age}</span>}
+            <span style={{ color: "#006cc7", fontWeight: 700, fontSize: "14px" }}>{fullName}</span>
+            {ageFormatted && <span style={{ color: "#64748B", fontSize: "13px", marginLeft: "8px", fontWeight: 500 }}>{ageFormatted}</span>}
           </div>
         );
       },
@@ -459,7 +484,7 @@ const PatientGrid = () => {
       title: 'Visit Type',
       key: 'visitType',
       render: (_, record) => (
-        <span style={{ color: "#374151" }}>
+        <span style={{ color: "#334155", fontWeight: 500, fontSize: "14px" }}>
           {record.is_first_visit === false ? "Follow Up" : "General Consultation"}
         </span>
       ),
@@ -468,17 +493,35 @@ const PatientGrid = () => {
     {
       title: 'Contact number',
       key: 'contact',
-      render: (_, record) => (
-        <span style={{ color: "#374151" }}>
-          {record.patient__contact || "N/A"}
-        </span>
-      ),
+      render: (_, record) => {
+        const num = record.patient__contact;
+        let formatted = "N/A";
+        if (num) {
+          const clean = num.replace(/\D/g, '');
+          if (clean.length === 10) {
+            formatted = `+91 ${clean}`;
+          } else if (clean.length === 12 && clean.startsWith('91')) {
+            formatted = `+91 ${clean.slice(2)}`;
+          } else {
+            formatted = num;
+          }
+        }
+        return (
+          <span style={{ color: "#334155", fontWeight: 500, fontSize: "14px" }}>
+            {formatted}
+          </span>
+        );
+      },
       width: '15%'
     },
     {
       title: 'ABHA ID',
       key: 'abhaId',
-      render: (_, record) => <DynamicAbhaTableText patientId={record.patient} initialAbha={record.patient__abha_number} />,
+      render: (_, record) => (
+        <span style={{ color: "#334155", fontWeight: 500, fontSize: "14px" }}>
+          <DynamicAbhaTableText patientId={record.patient} initialAbha={record.patient__abha_number} />
+        </span>
+      ),
       width: '15%'
     },
     {
@@ -492,19 +535,38 @@ const PatientGrid = () => {
       key: 'paymentStatus',
       render: (_, record) => {
         const isPaid = record.payment_status?.toLowerCase() === 'paid' || record.payment_status === 1 || record.payment_status === true;
-        const status = isPaid ? 'Paid' : 'Unpaid';
         return (
           <div style={{
             display: "inline-flex",
             alignItems: "center",
-            padding: "4px 12px",
-            borderRadius: "4px",
-            backgroundColor: isPaid ? "#d1fae5" : "#fee2e2",
-            color: isPaid ? "#059669" : "#DC2626",
-            fontSize: "12px",
-            fontWeight: 600
+            gap: "8px",
+            padding: "6px 14px",
+            borderRadius: "8px",
+            backgroundColor: isPaid ? "#ECFDF5" : "#FEF2F2",
+            border: isPaid ? "1px solid #A7F3D0" : "1px solid #FCA5A5",
+            color: isPaid ? "#047857" : "#B91C1C",
+            fontSize: "13px",
+            fontWeight: 600,
+            boxSizing: 'border-box'
           }}>
-            {status} <span style={{ marginLeft: "4px" }}>{isPaid ? "✓" : "×"}</span>
+            {!isPaid && (
+              <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                </svg>
+              </span>
+            )}
+            {isPaid ? "Paid" : "Unpaid"}
+            <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '11px' }}>
+              {isPaid ? (
+                "✓"
+              ) : (
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              )}
+            </span>
           </div>
         );
       },
@@ -514,6 +576,43 @@ const PatientGrid = () => {
 
   return (
     <div style={{ backgroundColor: "#f5f7fe", minHeight: "calc(100vh - 80px)", padding: "24px" }}>
+      <style>{`
+        /* Remove vertical header lines and style headers to match mock UI */
+        .patients-table.ant-table-wrapper .ant-table-thead > tr > th {
+          background-color: #F8FAFC !important;
+          color: #475569 !important;
+          font-weight: 600 !important;
+          font-size: 13px !important;
+          border-bottom: 1px solid #E2E8F0 !important;
+          border-top: none !important;
+          border-left: none !important;
+          border-right: none !important;
+          font-family: 'Inter', 'Roboto', sans-serif !important;
+          padding: 12px 16px !important;
+        }
+        .patients-table.ant-table-wrapper .ant-table-thead > tr > th::before {
+          display: none !important;
+        }
+        .patients-table.ant-table-wrapper .ant-table {
+          background: #ffffff !important;
+        }
+        .patients-table.ant-table-wrapper .ant-table-container {
+          border: none !important;
+        }
+        .patients-table.ant-table-wrapper .ant-table-tbody > tr > td {
+          border-bottom: 1px solid #F1F5F9 !important;
+          padding: 16px !important;
+          background: #ffffff !important;
+        }
+        .patients-table.ant-table-wrapper .ant-table-tbody > tr:hover > td {
+          background: #F8FAFC !important;
+        }
+        /* Custom scrollbar */
+        .patients-table.ant-table-wrapper .ant-table-body {
+          scrollbar-width: thin;
+        }
+      `}</style>
+
       {/* Top Header Card */}
       <div 
         style={{
@@ -547,10 +646,9 @@ const PatientGrid = () => {
         }}>
           <div style={{
             display: "inline-flex",
-            backgroundColor: "#F3F4F6",
+            backgroundColor: "#F1F5F9",
             padding: "4px",
-            borderRadius: "40px",
-            border: "1px solid #E5E7EB"
+            borderRadius: "100px",
           }}>
             <SegmentItem 
               label="Queue" 
@@ -559,7 +657,6 @@ const PatientGrid = () => {
               isActive={selectedTab === "Queue"} 
               activeColor="#006CC7" 
               inactiveColor="#9CA3AF"
-              shadowColor="#407BFF80"
             />
             <SegmentItem 
               label="Recent" 
@@ -568,7 +665,6 @@ const PatientGrid = () => {
               isActive={selectedTab === "Recent"} 
               activeColor="#006CC7" 
               inactiveColor="#9CA3AF"
-              shadowColor="#407BFF80"
             />
             <SegmentItem 
               label="Dealy" 
@@ -577,15 +673,13 @@ const PatientGrid = () => {
               isActive={selectedTab === "Delay"} 
               activeColor="#F97316" 
               inactiveColor="#F97316"
-              shadowColor="#F9731680"
             />
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "16px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
-          {/* Using a SearchOutlined in front of an unbordered looking input, or just standard ant design input */}
-          {/* The mockup shows search without a strong border but let's use AntD Input */}
-          <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div> {/* Spacer */}
+          {/* Spacer */}
+          <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div>
           
           <Dropdown overlay={viewMenu} trigger={['click']}>
             <div style={{
@@ -593,20 +687,21 @@ const PatientGrid = () => {
               alignItems: "center",
               gap: "8px",
               padding: "8px 16px",
-              border: "1px solid #E5E7EB",
-              borderRadius: "8px",
+              border: "1px solid #E2E8F0",
+              borderRadius: "10px",
               cursor: "pointer",
               fontSize: "14px",
-              color: "#374151",
-              backgroundColor: "#ffffff"
+              fontWeight: 500,
+              color: "#334155",
+              backgroundColor: "#F8FAFC"
             }}>
-              {viewMode === "details" ? <UnorderedListOutlined /> : <AppstoreOutlined />} View <DownOutlined style={{ fontSize: "10px" }} />
+              <AppstoreOutlined style={{ fontSize: "16px" }} /> View <DownOutlined style={{ fontSize: "10px" }} />
             </div>
           </Dropdown>
         </div>
       </div>
 
-      {/* Grid Content */}
+      {/* Grid/Table Content */}
       <Spin spinning={queueLoading}>
         {getFilteredPatientList.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 0", color: "#6B7280" }}>
@@ -616,6 +711,7 @@ const PatientGrid = () => {
           viewMode === "details" ? (
             <div style={{ backgroundColor: "#ffffff", borderRadius: "12px", padding: "16px", boxShadow: "0 1px 3px rgba(0,0,0,0.1)" }}>
               <Table 
+                className="patients-table"
                 columns={tableColumns} 
                 dataSource={getFilteredPatientList} 
                 rowKey={(record, index) => record?.id || index}
