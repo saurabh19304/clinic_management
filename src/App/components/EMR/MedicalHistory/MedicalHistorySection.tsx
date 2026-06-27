@@ -122,7 +122,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         const suggestions = mlChips.filter(s => !existingSet.has(s));
         return {
           ...cat,
-          options: [...suggestions, ...(cat.options || [])],
+          options: [...suggestions, ...(cat.options || [])].slice(0, 10),
         };
       }
       return cat;
@@ -235,15 +235,20 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         // ML API not live yet — fall through to catalog API
       }
 
-      // Fallback: load category list from catalog API
+      // Fallback: load category list from catalog API (structure only, no default chips)
       try {
         const catRes = await medicalHistoryService.getCategories(doctorIdStr);
         const cats = catRes?.data?.categories || catRes?.data || [];
         if (cats.length) {
-          setModalCategories(transformToModalCategories(cats));
+          const structureOnly = cats.map((c: any) => ({
+            ...c,
+            chips: [],
+            options: []
+          }));
+          setModalCategories(transformToModalCategories(structureOnly));
         }
       } catch (err) {
-        console.warn('Could not load modal category chips:', err);
+        console.warn('Could not load modal category structure:', err);
         setModalCategories([]); // AddNewQuestionModal will use its own FALLBACK_OPTIONS
       }
     };
@@ -609,28 +614,17 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                     const res = await fetchCommonSuggestions(doctorIdStr, {
                       tab: backendTab,
                       patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-                      limit: 20
+                      limit: 10
                     });
                     if (res?.suggestions?.length > 0) {
-                      mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label);
+                      mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label).slice(0, 10);
                     }
                   } catch (err) {
                     console.warn('Common suggestions failed, falling back to static catalog', err);
                   }
                 }
 
-                // 2. Fallback to static catalog if ML is unavailable or returned no suggestions
-                let finalOptions = mlOptions;
-                if (!finalOptions || finalOptions.length === 0) {
-                  try {
-                    const res = await medicalHistoryService.getChipsForCategory(doctorIdStr, cat.id, { limit: 20 });
-                    if (res?.chips?.length) {
-                      finalOptions = res.chips.map((c: any) => c.label);
-                    }
-                  } catch (err) {
-                    console.warn('Failed to fetch fallback chips', err);
-                  }
-                }
+                let finalOptions = mlOptions || [];
 
                 if (finalOptions && finalOptions.length > 0) {
                   setModalCategories(prev => {
@@ -714,27 +708,16 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
             const res = await fetchCommonSuggestions(doctorIdStr, {
               tab: backendTab,
               patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-              limit: 20
+              limit: 10
             });
             if (res?.suggestions?.length > 0) {
-              mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label);
+              mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label).slice(0, 10);
             }
           } catch (err) {
             console.warn('Common suggestions failed for sidebar selection, falling back to static catalog', err);
           }
 
-          // 2. Fallback to static catalog if ML is unavailable or returned no suggestions
-          let finalOptions = mlOptions;
-          if (!finalOptions || finalOptions.length === 0) {
-            try {
-              const res = await medicalHistoryService.getChipsForCategory(doctorIdStr, actualCatId, { limit: 20 });
-              if (res?.chips?.length) {
-                finalOptions = res.chips.map((c: any) => c.label);
-              }
-            } catch (err) {
-              console.warn('Failed to fetch fallback chips for sidebar selection', err);
-            }
-          }
+          let finalOptions = mlOptions || [];
 
           if (finalOptions && finalOptions.length > 0) {
             setModalCategories(prev => {
