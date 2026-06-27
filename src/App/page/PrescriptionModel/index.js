@@ -5105,7 +5105,18 @@ function PrescriptionModel() {
     const currentPayloadStr = JSON.stringify(payload);
     const lastSavedPayloadStr = lastSavedPayloadRef.current;
 
-    if (!options?.force && lastSavedPayloadStr && currentPayloadStr === lastSavedPayloadStr) {
+    let isSame = false;
+    if (lastSavedPayloadStr && currentPayloadStr === lastSavedPayloadStr) {
+      isSame = true;
+    } else if (lastSavedPayloadStr) {
+      try {
+        if (_.isEqual(payload, JSON.parse(lastSavedPayloadStr))) {
+          isSame = true;
+        }
+      } catch (e) {}
+    }
+
+    if (!options?.force && isSame) {
       console.info('[Draft] No changes detected compared to last saved state, skipping API call');
       return { ok: true, skipped: true };
     }
