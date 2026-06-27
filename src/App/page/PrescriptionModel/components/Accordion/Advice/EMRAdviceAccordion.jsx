@@ -157,6 +157,16 @@ const EMRAdviceAccordion = forwardRef(({
           </div>
         )}
 
+        {/* ML Suggestion Chips */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(s) => onAdviceSelect(s.label)}
+            selectedItems={selectedAdvice}
+            sectionLabel="Suggestions"
+          />
+        )}
+
         <div ref={searchRowRef} className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px', position: 'relative' }}>
           <Input
             className="advice-search-input"

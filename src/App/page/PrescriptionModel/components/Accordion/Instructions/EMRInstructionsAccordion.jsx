@@ -11,6 +11,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
+import EMRSuggestionChips from "../EMRSuggestionChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRInstructionsAccordion.css";
 
@@ -154,6 +155,16 @@ const EMRInstructionsAccordion = forwardRef(({
               );
             })}
           </div>
+        )}
+
+        {/* ML Suggestion Chips */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(s) => onInstructionSelect(s.label)}
+            selectedItems={selectedInstructions}
+            sectionLabel="Suggestions"
+          />
         )}
 
         <div ref={searchRowRef} className="instruction-input-row" style={{ marginBottom: 0, marginTop: '16px', position: 'relative' }}>

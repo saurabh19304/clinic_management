@@ -229,7 +229,7 @@ import { generateId } from "../../component/ReportReader";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
 import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
-import fetchEMRSuggestions from "../../services/emrSuggestionsService";
+import fetchEMRSuggestions, { fetchEMRPredictAll } from "../../services/emrSuggestionsService";
 import { generateDualSummary, fetchQuickSuggestions, saveSummarySectionState, collectMLFeedback } from "../../components/EMR/Summary/api";
 
 const capitalizeFirstLetter = (str) => {
@@ -917,6 +917,7 @@ function PrescriptionModel() {
   // Always-fresh ref to avoid stale closures in debounced re-prediction timeouts
   const fetchComplaintMlSuggestionsRef = useRef(null);
   const fetchFindingsMlSuggestionsRef = useRef(null);
+  const fetchDiagnosisMlSuggestionsRef = useRef(null);
   // Lazy-load section-specific data when accordion opens (load once per mount)
   const loadedOnceRef = useRef({});
   const lastSavedSectionStatesRef = useRef({});
@@ -1808,35 +1809,8 @@ function PrescriptionModel() {
   }, [selectedMedicalHistoryMostUsed, selectedSymptoms, symptomSeverityData, vitalSign, patient, findings]);
 
   const fetchFindingsMlSuggestions = useCallback(async () => {
-    if (!selectedDoctor) return;
-
-    try {
-      const response = await fetchFindingsContextualSuggestionsApi(selectedDoctor, buildFindingsContextPayload());
-      const suggestions = Array.isArray(response?.data?.suggested_findings)
-        ? response.data.suggested_findings.map((item) => ({
-          ...item,
-          id: item?.id || item?.label,
-          label: item?.label || item?.name || '',
-        })).filter((item) => item.label)
-        : [];
-
-      setFindingsMlSuggestions(suggestions);
-      setEmrSuggestions(prev => ({
-        ...prev,
-        findings: suggestions.map(s => ({
-          id: s.id || s.label,
-          label: s.label || s.name || '',
-          confidence: s.confidence ?? 0.7,
-          category: 'findings',
-          source: s.source || 'contextual',
-        })).filter(s => s.label),
-      }));
-    } catch (error) {
-      // Silently fall back
-      setFindingsMlSuggestions([]);
-    }
-  }, [buildFindingsContextPayload, selectedDoctor]);
-  fetchFindingsMlSuggestionsRef.current = fetchFindingsMlSuggestions;
+    return fetchFindingsMlSuggestionsRef.current?.();
+  }, []);
 
   const fetchFindingsGuidance = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -1926,36 +1900,8 @@ function PrescriptionModel() {
   }, [selectedMedicalHistoryMostUsed, selectedSymptoms, vitalSign, patient, findings]);
 
   const fetchComplaintMlSuggestions = useCallback(async () => {
-    if (!selectedDoctor) return;
-
-    try {
-      const response = await fetchComplaintContextualSuggestionsApi(selectedDoctor, buildComplaintContextPayload());
-      const suggestions = Array.isArray(response?.data?.suggested_complaints)
-        ? response.data.suggested_complaints.map((item) => ({
-          ...item,
-          id: item?.id || item?.label,
-          label: item?.label || item?.name || '',
-        })).filter((item) => item.label)
-        : [];
-
-      setComplaintMlSuggestions(suggestions);
-      setEmrSuggestions(prev => ({
-        ...prev,
-        complaints: suggestions.map(s => ({
-          id: s.id || s.label,
-          label: s.label || s.name || '',
-          confidence: s.confidence ?? 0.7,
-          category: 'complaints',
-          source: s.source || 'contextual',
-        })).filter(s => s.label),
-      }));
-    } catch (error) {
-      console.warn('Complaint contextual suggestions unavailable:', error);
-      setComplaintMlSuggestions([]);
-    }
-  }, [buildComplaintContextPayload, selectedDoctor]);
-  // Keep ref always pointing to the latest version (prevents stale closures in debounced timers)
-  fetchComplaintMlSuggestionsRef.current = fetchComplaintMlSuggestions;
+    return fetchComplaintMlSuggestionsRef.current?.();
+  }, []);
 
 
   const fetchComplaintPatternAnalysis = useCallback(async () => {
@@ -1981,82 +1927,8 @@ function PrescriptionModel() {
   }, [selectedDoctor, selectedSymptoms, selectedMedicalHistoryMostUsed, patient]);
 
   const fetchDiagnosisMlSuggestions = useCallback(async () => {
-    if (!selectedDoctor) return;
-
-    try {
-      const response = await fetchDiagnosisContextualSuggestionsApi(selectedDoctor, {
-        patient_id: patient?.id,
-        complaints: selectedSymptoms.map((item) => ({
-          id: item?.id,
-          label: item?.symptomes || item?.label || item?.name || '',
-          severity: symptomSeverityData?.[item?.id]?.severity,
-          duration: symptomSeverityData?.[item?.id]?.facing_since,
-        })).filter((item) => item.label),
-        findings: findings.map((item) => ({
-          id: item?.id || item,
-          label: typeof item === 'string' ? item : (item?.finding || item?.label || item?.name || item?.value || ''),
-          value: typeof item === 'string' ? item : (item?.value || ''),
-          clinical_significance: item?.is_abnormal ? 'moderate' : 'mild',
-        })).filter((item) => item.label),
-        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => ({
-          id: item?.id || item,
-          label: typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || ''),
-          category: item?.category || 'medical_problems',
-        })).filter((item) => item.label),
-        vital_signs: {
-          blood_pressure: [vitalSign?.low_bp, vitalSign?.high_bp].filter(Boolean).join('/'),
-          heart_rate: vitalSign?.pulse || null,
-          temperature: vitalSign?.temperature || null,
-        },
-        patient_context: {
-          age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
-          gender: patient?.gender || null,
-          bmi: vitalSign?.bmi || null,
-        },
-        previous_sections_data: {
-          complaints: selectedSymptoms,
-          findings,
-          medicalHistory: selectedMedicalHistoryMostUsed,
-        },
-      });
-
-      const suggestions = (response?.data?.suggested_diagnoses || []).map((item) => ({
-        ...item,
-        label: item?.label || item?.name || '',
-        symptomes: item?.label || item?.name || '',
-      })).filter((item) => item.label);
-      setDiagnosisMlSuggestions(suggestions);
-      setEmrSuggestions(prev => ({
-        ...prev,
-        diagnosis: suggestions.map(s => ({
-          id: s.id || s.label,
-          label: s.label,
-          confidence: s.confidence ?? 0.7,
-          category: 'diagnosis',
-          source: s.source || 'contextual',
-        })),
-      }));
-    } catch (error) {
-      console.warn('Diagnosis contextual suggestions not found, falling back:', error);
-      try {
-        const response = await fetchDiagnosisOnSectionOpenApi(selectedDoctor, {
-          patient_id: patient?.id,
-          appointment_id: patient?.appointment_id,
-          previous_sections_data: {
-            complaints: selectedSymptoms,
-            findings,
-            medicalHistory: selectedMedicalHistoryMostUsed,
-          },
-        });
-        const fallback = response?.data?.ml_suggestions || [];
-        setDiagnosisMlSuggestions(fallback);
-        setEmrSuggestions(prev => ({ ...prev, diagnosis: fallback }));
-      } catch (fallbackError) {
-        console.warn('Diagnosis ML suggestions not found, using empty list:', fallbackError);
-        setDiagnosisMlSuggestions([]);
-      }
-    }
-  }, [selectedDoctor, patient?.id, patient?.appointment_id, selectedSymptoms, findings, selectedMedicalHistoryMostUsed, symptomSeverityData, vitalSign, patient]);
+    return fetchDiagnosisMlSuggestionsRef.current?.();
+  }, []);
 
   const fetchMedicineTypes = useCallback(async () => {
     const defaultTypes = ["TAB", "CAP", "SYP", "INJ", "DROP", "OINT", "CREAM", "GEL", "LOTION", "POWDER", "SPRAY", "SOL", "SUSP", "CON", "OTHER"];
@@ -2394,20 +2266,10 @@ function PrescriptionModel() {
 
   // EMR Suggestions API - cached per-section suggestions
   const [emrSuggestions, setEmrSuggestions] = useState({});
+  const fetchSectionSuggestionsRef = useRef(null);
   const fetchSectionSuggestions = useCallback(async (section) => {
-    if (!selectedDoctor) return;
-    if (emrSuggestions[section]) return; // already cached this session
-    try {
-      const data = await fetchEMRSuggestions(
-        section,
-        selectedDoctor,
-        patient?.appointment_id || null
-      );
-      setEmrSuggestions(prev => ({ ...prev, [section]: data }));
-    } catch (err) {
-      console.warn('[EMR Suggestions] fetch failed for', section, err);
-    }
-  }, [selectedDoctor, emrSuggestions, patient?.appointment_id]);
+    return fetchSectionSuggestionsRef.current?.(section);
+  }, []);
 
   const isDiagnosisOpen = openSubSections.has('diagnosis');
   useEffect(() => {
@@ -2519,7 +2381,7 @@ function PrescriptionModel() {
       fetchDiagnosticTestsCatalog();
       fetchSectionSuggestions('diagnostic-tests');
     }
-  }, [openSubSections, selectedDoctor, fetchDiagnosticTestsCatalog]);
+  }, [openSubSections, selectedDoctor, fetchDiagnosticTestsCatalog, fetchSectionSuggestions]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -3184,6 +3046,253 @@ function PrescriptionModel() {
   const buildDraftPayloadRef = useRef(null);
 
   const doctorId = dataValue?.dataState?.selectedDoctor;
+
+  // Dynamic EMR State helpers
+  const getEMRKnownTabs = useCallback(() => {
+    const safeString = (val) => {
+      if (typeof val === 'string') return val.trim();
+      return '';
+    };
+
+    return {
+      complaint: (selectedSymptoms || [])
+        .map(s => safeString(s?.symptomes || s?.label || s?.name || s))
+        .filter(Boolean),
+      finding: (findings || [])
+        .map(f => safeString(typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || f?.value)))
+        .filter(Boolean),
+      diagnosis: (diagnosis || [])
+        .map(d => safeString(d?.label || d?.name || d))
+        .filter(Boolean),
+      medicine: (prescription || [])
+        .map(m => safeString(m?.drug_name || m?.name || m))
+        .filter(Boolean),
+      diagnostic_test: (labTest || [])
+        .map(l => safeString(l?.name || l?.label || l))
+        .filter(Boolean),
+      investigation: (investigations || [])
+        .map(i => safeString(i?.parameter || i?.name || i?.label || i))
+        .filter(Boolean),
+    };
+  }, [selectedSymptoms, findings, diagnosis, prescription, labTest, investigations]);
+
+  const getEMRVitalsPayload = useCallback(() => {
+    if (!vitalSign) return {};
+    return {
+      temperature_f: vitalSign.temperature ? Number(vitalSign.temperature) : null,
+      pulse_min: vitalSign.pulse ? Number(vitalSign.pulse) : null,
+      spo2_pct: vitalSign.spo2 ? Number(vitalSign.spo2) : null,
+      weight_kg: vitalSign.weight ? Number(vitalSign.weight) : null,
+      height_cm: vitalSign.height ? Number(vitalSign.height) : null,
+      bmi_kgm2: vitalSign.bmi ? Number(vitalSign.bmi) : null,
+      bp_systolic: vitalSign.high_bp ? Number(vitalSign.high_bp) : null,
+      bp_diastolic: vitalSign.low_bp ? Number(vitalSign.low_bp) : null,
+      glucose_mgdl: vitalSign.glucose_level ? Number(vitalSign.glucose_level) : null,
+    };
+  }, [vitalSign]);
+
+  // Global prefetch: Fetch suggestions for all sections at once on load
+  useEffect(() => {
+    if (patient?.id && selectedDoctor) {
+      const prefetchSuggestions = async () => {
+        try {
+          const allSuggestions = await fetchEMRPredictAll({
+            patientId: patient.id,
+            appointmentId: patient.appointment_id || null,
+            doctorId: selectedDoctor,
+            branchId: dataValue?.dataState?.selectedBranch || null,
+            knownTabs: getEMRKnownTabs(),
+            vitals: getEMRVitalsPayload(),
+            limit: 20
+          });
+          if (allSuggestions && Object.keys(allSuggestions).length > 0) {
+            setEmrSuggestions(prev => ({ ...prev, ...allSuggestions }));
+          }
+        } catch (err) {
+          console.warn('[EMR Suggestions] Global prefetch failed:', err);
+        }
+      };
+      prefetchSuggestions();
+    }
+  }, [patient?.id, selectedDoctor]);
+
+  // Actual implementation of fetchSectionSuggestions registered on the ref
+  useEffect(() => {
+    fetchSectionSuggestionsRef.current = async (section) => {
+      if (!selectedDoctor || !patient?.id) return;
+      if (emrSuggestions[section] && emrSuggestions[section].length > 0) return; // already cached
+      try {
+        const data = await fetchEMRSuggestions(
+          section,
+          selectedDoctor,
+          patient?.appointment_id || null,
+          20,
+          patient?.id,
+          getEMRKnownTabs(),
+          getEMRVitalsPayload(),
+          dataValue?.dataState?.selectedBranch || null
+        );
+        setEmrSuggestions(prev => ({ ...prev, [section]: data }));
+      } catch (err) {
+        console.warn('[EMR Suggestions] fetch failed for', section, err);
+      }
+    };
+
+    fetchComplaintMlSuggestionsRef.current = async () => {
+      if (!selectedDoctor || !patient?.id) return;
+      try {
+        const data = await fetchEMRSuggestions(
+          'complaints',
+          selectedDoctor,
+          patient?.appointment_id || null,
+          20,
+          patient?.id,
+          getEMRKnownTabs(),
+          getEMRVitalsPayload(),
+          dataValue?.dataState?.selectedBranch || null
+        );
+        const suggestions = data.map((item, idx) => ({
+          id: item.id || `complaint-${idx}`,
+          label: item.label,
+          symptomes: item.label,
+          confidence: item.confidence,
+        }));
+        setComplaintMlSuggestions(suggestions);
+        setEmrSuggestions(prev => ({ ...prev, complaints: data }));
+      } catch (err) {
+        setComplaintMlSuggestions([]);
+      }
+    };
+
+    fetchFindingsMlSuggestionsRef.current = async () => {
+      if (!selectedDoctor || !patient?.id) return;
+      try {
+        const data = await fetchEMRSuggestions(
+          'findings',
+          selectedDoctor,
+          patient?.appointment_id || null,
+          20,
+          patient?.id,
+          getEMRKnownTabs(),
+          getEMRVitalsPayload(),
+          dataValue?.dataState?.selectedBranch || null
+        );
+        const suggestions = data.map((item, idx) => ({
+          id: item.id || `finding-${idx}`,
+          label: item.label,
+          confidence: item.confidence,
+        }));
+        setFindingsMlSuggestions(suggestions);
+        setEmrSuggestions(prev => ({ ...prev, findings: data }));
+      } catch (err) {
+        setFindingsMlSuggestions([]);
+      }
+    };
+
+    fetchDiagnosisMlSuggestionsRef.current = async () => {
+      if (!selectedDoctor || !patient?.id) return;
+      try {
+        const data = await fetchEMRSuggestions(
+          'diagnosis',
+          selectedDoctor,
+          patient?.appointment_id || null,
+          20,
+          patient?.id,
+          getEMRKnownTabs(),
+          getEMRVitalsPayload(),
+          dataValue?.dataState?.selectedBranch || null
+        );
+        const suggestions = data.map((item, idx) => ({
+          id: item.id || `diag-${idx}`,
+          label: item.label,
+          symptomes: item.label,
+          confidence: item.confidence,
+        }));
+        setDiagnosisMlSuggestions(suggestions);
+        setEmrSuggestions(prev => ({ ...prev, diagnosis: data }));
+      } catch (err) {
+        setDiagnosisMlSuggestions([]);
+      }
+    };
+  }, [selectedDoctor, emrSuggestions, patient?.appointment_id, patient?.id, getEMRKnownTabs, getEMRVitalsPayload, dataValue?.dataState?.selectedBranch]);
+
+  const dirtySectionsRef = useRef({});
+  const isMountedRef = useRef(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Monitor state changes to mark sections as dirty
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['complaints'] = true;
+    }
+  }, [selectedSymptoms]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['findings'] = true;
+    }
+  }, [findings]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['diagnosis'] = true;
+    }
+  }, [selectedDiagnosis]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['medicines'] = true;
+    }
+  }, [prescription]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['investigations'] = true;
+    }
+  }, [investigations]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['diagnostic-tests'] = true;
+    }
+  }, [labTest]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['advice'] = true;
+    }
+  }, [advice]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['instructions'] = true;
+    }
+  }, [instruction]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['followup'] = true;
+    }
+  }, [selectedFollowUp, selectedDate, followupNote]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['vital-signs'] = true;
+    }
+  }, [vitalSign]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      dirtySectionsRef.current['medical-history'] = true;
+    }
+  }, [selectedMedicalHistoryMostUsed]);
+
   const safeJsonParse = (str, fallback = null) => {
     try {
       return str ? JSON.parse(str) : fallback;
@@ -3877,63 +3986,48 @@ function PrescriptionModel() {
 
     smartSuggestDebounceRef.current = setTimeout(async () => {
       try {
-        const cookieToken = document.cookie.replace(
-          /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
-          '$1'
-        );
-        const authToken = cookieToken || localStorage.getItem('authToken');
-        if (!authToken) return;
+        const patientId = patient?.id || patient?.patient_id;
+        if (!patientId) return;
 
-        const payload = {
-          appointment_id: patient?.appointment_id,
-          doctor_id: selectedDoctor,
-          branch_id: selectedBranchDetails?.id,
-          patient_id: patient?.id || patient?.patient_id,
-          top_n: 6,
-          current_state: {
-            symptoms: (selectedSymptoms || []).map(s => s?.symptomes || s?.label || s?.name || '').filter(Boolean),
-            observation: (findings || []),
-            diagnosis: (selectedDiagnosis || []).map(d => d?.symptomes || d?.label || d?.name || '').filter(Boolean),
-            medicines: (prescription || []).map(m => m?.drug_name || m?.product_name || '').filter(Boolean),
-            lab_test: (labTest || []).map(l => l?.name || '').filter(Boolean),
-            advice: (advice || []),
-            instructions: (instruction || []),
-          },
-        };
+        const allSuggestions = await fetchEMRPredictAll({
+          patientId: patientId,
+          appointmentId: patient?.appointment_id || null,
+          doctorId: selectedDoctor,
+          branchId: selectedBranchDetails?.id || null,
+          knownTabs: getEMRKnownTabs(),
+          vitals: getEMRVitalsPayload(),
+          limit: 20
+        });
 
-        const response = await axios.post(
-          '/apiV1/emr-smart-suggestions/',
-          payload,
-          { headers: { Authorization: `JWT ${authToken}` } }
-        );
+        if (allSuggestions && Object.keys(allSuggestions).length > 0) {
+          // 1. Update EMR Suggestions Cache
+          setEmrSuggestions(prev => ({ ...prev, ...allSuggestions }));
 
-        if (response?.data) {
-          _setSmartSuggestions(response.data);
-
-          if (Array.isArray(response.data.suggested_symptoms) && response.data.suggested_symptoms.length > 0) {
-            const newSymptomChips = response.data.suggested_symptoms.map((name, idx) => ({
-              value: name,
-              label: name,
-              data: { id: `smart-sym-${idx}`, symptomes: name, _isSmart: true },
+          // 2. Map complaints -> symptom chips
+          if (Array.isArray(allSuggestions.complaints) && allSuggestions.complaints.length > 0) {
+            const newSymptomChips = allSuggestions.complaints.map((item, idx) => ({
+              value: item.label,
+              label: item.label,
+              data: { id: `smart-sym-${idx}`, symptomes: item.label, _isSmart: true },
             }));
             setMostUsedSymptoms(newSymptomChips);
           }
 
-          if (Array.isArray(response.data.suggested_lab_test) && response.data.suggested_lab_test.length > 0) {
-            const newLabChips = response.data.suggested_lab_test.map((name, idx) => ({
-              value: name,
-              label: name,
-              data: { id: `smart-lab-${idx}`, name, _isSmart: true },
+          // 3. Map diagnostic-tests -> lab tests chips
+          if (Array.isArray(allSuggestions['diagnostic-tests']) && allSuggestions['diagnostic-tests'].length > 0) {
+            const newLabChips = allSuggestions['diagnostic-tests'].map((item, idx) => ({
+              value: item.label,
+              label: item.label,
+              data: { id: `smart-lab-${idx}`, name: item.label, _isSmart: true },
             }));
             setMostUsedLabTests(newLabChips);
           }
 
-
-
-          if (Array.isArray(response.data.suggested_diagnosis) && response.data.suggested_diagnosis.length > 0) {
-            const newDiagOptions = response.data.suggested_diagnosis.map((name, idx) => ({
-              value: name,
-              data: { id: `smart-diag-${idx}`, symptomes: name, _isSmart: true },
+          // 4. Map diagnosis -> diagnosis list options
+          if (Array.isArray(allSuggestions.diagnosis) && allSuggestions.diagnosis.length > 0) {
+            const newDiagOptions = allSuggestions.diagnosis.map((item, idx) => ({
+              value: item.label,
+              data: { id: `smart-diag-${idx}`, symptomes: item.label, _isSmart: true },
             }));
             setPrefilledDiagnosis(prev => {
               const nonSmart = (prev || []).filter(d => !d?.data?._isSmart);
@@ -3941,14 +4035,15 @@ function PrescriptionModel() {
             });
           }
 
-          if (Array.isArray(response.data.suggested_medicines) && response.data.suggested_medicines.length > 0) {
-            const newMedicineChips = response.data.suggested_medicines.map((name, idx) => ({
-              value: name,
-              label: name,
+          // 5. Map medicines -> medicine list suggestions
+          if (Array.isArray(allSuggestions.medicines) && allSuggestions.medicines.length > 0) {
+            const newMedicineChips = allSuggestions.medicines.map((item, idx) => ({
+              value: item.label,
+              label: item.label,
               data: {
                 id: `smart-med-${idx}`,
-                product_name: name,
-                drug_name: name,
+                product_name: item.label,
+                drug_name: item.label,
                 _isSmart: true
               },
             }));
@@ -3956,7 +4051,7 @@ function PrescriptionModel() {
           }
         }
       } catch (err) {
-        console.warn('[SmartSuggestions] Failed to fetch:', err?.response?.status, err?.message);
+        console.warn('[SmartSuggestions] predict-all prefetch failed:', err?.message || err);
       }
     }, 400);
   }, [
@@ -3965,13 +4060,8 @@ function PrescriptionModel() {
     patient?.patient_id,
     selectedDoctor,
     selectedBranchDetails?.id,
-    selectedSymptoms,
-    findings,
-    selectedDiagnosis,
-    prescription,
-    labTest,
-    advice,
-    instruction,
+    getEMRKnownTabs,
+    getEMRVitalsPayload,
   ]);
 
   useEffect(() => {
@@ -4002,7 +4092,7 @@ function PrescriptionModel() {
 
     if (!hasAnyOpenClinicalSection) return;
 
-    fetchSmartSuggestions();
+    // fetchSmartSuggestions();
     return () => {
       if (smartSuggestDebounceRef.current) clearTimeout(smartSuggestDebounceRef.current);
     };
@@ -4732,11 +4822,11 @@ function PrescriptionModel() {
 
     investigationsStateRef.current = investigations;
 
-    const isSectionTouched = (key) => Boolean(loadedOnceRef.current?.[key]);
+    const isSectionDirty = (sectionName) => Boolean(dirtySectionsRef.current?.[sectionName]);
     const sectionRequests = [];
 
     const queueSectionSave = (touchedKey, sectionName, payload, apiFunc) => {
-      if (!options?.forceAll && !isSectionTouched(touchedKey)) return;
+      if (!options?.forceAll && !isSectionDirty(sectionName)) return;
       const payloadStr = JSON.stringify(payload);
       if (!options?.forceAll && lastSavedSectionStatesRef.current[sectionName] === payloadStr) return;
       
@@ -4878,6 +4968,9 @@ function PrescriptionModel() {
         });
       } else {
         lastSavedSectionStatesRef.current[sectionObj.section] = sectionObj.payloadStr;
+        if (dirtySectionsRef.current) {
+          dirtySectionsRef.current[sectionObj.section] = false;
+        }
       }
     });
 
@@ -12134,6 +12227,7 @@ function PrescriptionModel() {
                       ] : []}
                       catalogCategories={diagnosticTestCategories}
                       catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
+                      emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
                       suggestedTests={mostUsedLabTests
                         .filter(item => item.data)
                         .map(item => item.data)

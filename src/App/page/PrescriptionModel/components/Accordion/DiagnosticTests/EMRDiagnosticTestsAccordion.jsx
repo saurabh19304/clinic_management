@@ -264,11 +264,15 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             </div>
           </div>
         )}
-
-          {/* EMR API Suggestions are now rendered directly via sourceTests in the main chip list above */}
-
-
-
+        {/* ML Suggestion Chips */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
+            selectedItems={(selectedTests || []).map(t => t.name)}
+            sectionLabel="Suggestions"
+          />
+        )}
         {/* Search at bottom */}
         <div ref={searchRowRef} className="diagnostic-search-row" style={{ position: 'relative' }}>
           <Input

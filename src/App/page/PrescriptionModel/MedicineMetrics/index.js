@@ -71,6 +71,23 @@ const mapPredictedType = (predictedType, options) => {
   return predictedType;
 };
 
+const mapPredictedInstruction = (inst, choices) => {
+  if (!inst || typeof inst !== 'string') return inst;
+  
+  const normalizedInst = inst.replace(/_/g, " ").toLowerCase().trim(); // "after_food" -> "after food"
+  const opts = Array.isArray(choices) ? choices : [];
+  
+  // 1. Direct matching in choices list (case-insensitive)
+  const matched = opts.find(c => typeof c?.title === 'string' && c.title.toLowerCase().trim() === normalizedInst);
+  if (matched) return matched.title;
+  
+  // 2. Default Title Case fallback
+  return inst
+    .split("_")
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" "); // "after_food" -> "After Food"
+};
+
 const normalizeDosageFrequencyLabel = (value) => {
   if (!value) return value;
   return value.toString().replace(/-{2,}/g, "-");
@@ -313,81 +330,64 @@ function MedicineMetrics({
     if (!medicine?.drug_name) return;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, 800);
+    const timeoutId = setTimeout(() => { controller.abort(); }, 15000);
 
     const fetchDrugPredictions = async () => {
       try {
-        const token = localStorage.getItem('jwt_token') || localStorage.getItem('authToken') || localStorage.getItem('token');
-        const customApi = axios.create({
-          baseURL: axios.defaults.baseURL || "",
-        });
-        const response = await customApi.post(
-          "/apiV1/medicines/predict-usage/",
+        const response = await axios.post(
+          "/apiV1/ml/dosage/",
           {
-            drug_name: medicine.drug_name,
+            product_name: medicine.drug_name,
+            composition: medicine.composition || medicine.drug_name,
+            patient_id: medicine.patient_id || undefined,
+            appointment_id: medicine.appointment_id || undefined,
           },
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-            signal: controller.signal
-          }
+          { signal: controller.signal }
         );
 
         clearTimeout(timeoutId);
 
-        const data = response.data;
+        const data = response.data?.data;
         if (data && data.ml_available) {
-          const { intake, frequency, route, type, duration_number, duration_unit } = data;
           const currentPrescription = prescriptionRef.current;
           const currentIndex = indexRef.current;
-          const currentDosageChoices = dosageChoicesRef.current;
-          const currentInstructionChoices = instructionChoicesRef.current;
-          const currentRouteChoices = routeChoicesRef.current;
 
-          const updateChoiceList = (setter, list, newItem) => {
-            if (newItem && !list.find((item) => item.id === newItem.id)) {
-              setter((prev) => [...prev, newItem]);
-            }
-          };
-
-
-          if (frequency && !currentPrescription[currentIndex].frequency) {
-            updateChoiceList(setDosageChoices, currentDosageChoices, frequency);
-            handlePropertyChange(currentIndex, "frequency", frequency.id, { obj: frequency });
+          // dosage: "1 - 0 - 1" → frequency field (plain string)
+          if (data.dosage && !currentPrescription[currentIndex].frequency) {
+            handlePropertyChange(currentIndex, "frequency", data.dosage);
           }
 
-
-          if (intake && !currentPrescription[currentIndex].Intake) {
-            updateChoiceList(setInstructionChoices, currentInstructionChoices, intake);
-            handlePropertyChange(currentIndex, "Intake", intake.id, { obj: intake });
+          // instruction: "after_food" → Intake field mapped to "After Food"
+          if (data.instruction && !currentPrescription[currentIndex].Intake) {
+            const mappedInstruction = mapPredictedInstruction(data.instruction, instructionChoicesRef.current);
+            handlePropertyChange(currentIndex, "Intake", mappedInstruction);
           }
 
-
-          if (route && !currentPrescription[currentIndex].route_of_administration) {
-            updateChoiceList(setRouteChoices, currentRouteChoices, route);
-            handlePropertyChange(currentIndex, "route_of_administration", route.id, { obj: route });
+          // route: "Oral" → route_of_administration
+          if (data.route && !currentPrescription[currentIndex].route_of_administration) {
+            handlePropertyChange(currentIndex, "route_of_administration", data.route);
           }
 
-          if (type && !currentPrescription[currentIndex].type) {
-            const mappedType = mapPredictedType(type, medicineTypeOptions);
+          // type: "Tablet" → mapped to existing options
+          if (data.type && !currentPrescription[currentIndex].type) {
+            const mappedType = mapPredictedType(data.type, medicineTypeOptions);
             handlePropertyChange(currentIndex, "type", mappedType);
           }
 
-          if (duration_number && !currentPrescription[currentIndex].durationNumber) {
-            handlePropertyChange(currentIndex, "durationNumber", duration_number);
+          // duration: int, duration_type: "days" / "ongoing"
+          if (data.duration && data.duration > 0 && !currentPrescription[currentIndex].durationNumber) {
+            handlePropertyChange(currentIndex, "durationNumber", data.duration);
           }
-
-          if (duration_unit && !currentPrescription[currentIndex].durationType) {
-            handlePropertyChange(currentIndex, "durationType", duration_unit.toLowerCase());
-            handlePropertyChange(currentIndex, "duration", duration_unit);
+          if (data.duration_type && data.duration_type !== 'ongoing' && !currentPrescription[currentIndex].durationType) {
+            handlePropertyChange(currentIndex, "durationType", data.duration_type.toLowerCase());
+            handlePropertyChange(currentIndex, "duration", data.duration_type);
           }
         }
       } catch (error) {
         if (axios.isCancel(error)) {
-          console.log("Model API took too long - Falling back to manual/default flow");
+          console.log("ML dosage API took too long - falling back to manual flow");
         } else {
-          console.log("Prediction API error:", error);
+          console.log("ML dosage prediction error:", error);
         }
       }
     };
@@ -398,7 +398,7 @@ function MedicineMetrics({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [medicine?.drug_name, handlePropertyChange, setDosageChoices, setInstructionChoices, setRouteChoices, medicineTypeOptions]); 
+  }, [medicine?.drug_name, handlePropertyChange, medicineTypeOptions]);
   
 
 
