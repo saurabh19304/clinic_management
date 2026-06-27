@@ -174,7 +174,6 @@ import {
   fetchComplaintContextualSuggestions as fetchComplaintContextualSuggestionsApi,
   fetchComplaintIntelligentSearch as fetchComplaintIntelligentSearchApi,
   fetchComplaintPatternAnalysis as fetchComplaintPatternAnalysisApi,
-  searchComplaints as searchComplaintsApi,
   saveComplaintsSectionState as saveComplaintSectionStateApi,
 } from "../../components/EMR/Complaints/api";
 import {
@@ -7002,7 +7001,7 @@ function PrescriptionModel() {
     }, 500);
   }, [findings]);
 
-  // Complaint search - intelligent first, legacy fallback second
+  // Complaint search - intelligent first
   const handleSymptomSearch = useCallback((searchText) => {
     if (!searchText || searchText.length < 1) {
       setSymptomOptions([]);
@@ -7036,58 +7035,12 @@ function PrescriptionModel() {
       })
       .catch((err) => {
         console.error('[Complaints Search] Intelligent search error:', err);
-        return searchComplaintsApi(selectedDoctor, searchText)
-          .then((results) => {
-            const apiSymptoms = (results || [])
-              .filter((e) => !e.is_diagnosis && !e.is_observation)
-              .map((each) => ({
-                value: each?.symptomes || each?.label || each?.name || each?.value || '',
-                data: each,
-              }))
-              .filter((each) => each.value);
-
-            const selectedSymptomIds = new Set(selectedSymptoms.map((s) => s.id));
-
-            const options = apiSymptoms.map((symptom) => ({
-              ...symptom,
-              isSelected: selectedSymptomIds.has(symptom.data.id),
-              isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
-            }));
-
-            setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
-          })
-          .catch((fallbackErr) => {
-            console.error('[Complaints Search] Fallback error:', fallbackErr);
-            return axios
-              .get(
-                `apiV1/symptomes-catlog/?search=${searchText}&branch=${dataValue?.dataState?.selectedBranch}&limit=10&ordering=symptomes`
-              )
-              .then((res) => {
-                const apiSymptoms = res?.data
-                  ?.filter((e) => !e.is_diagnosis && !e.is_observation)
-                  ?.map((each) => {
-                    return {
-                      value: each?.symptomes,
-                      data: each,
-                    };
-                  });
-
-                const selectedSymptomIds = new Set(selectedSymptoms.map((s) => s.id));
-
-                const options = apiSymptoms.map((symptom) => ({
-                  ...symptom,
-                  isSelected: selectedSymptomIds.has(symptom.data.id),
-                  isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
-                }));
-
-                setSymptomOptions(rankSearchOptions(options, searchText, complaintsDefaultsRef.current));
-              });
-          });
+        setSymptomOptions([]);
       })
       .finally(() => {
         setSymptomLoading(false);
       });
-  }, [buildComplaintContextPayload, dataValue?.dataState?.selectedBranch, selectedDoctor, selectedSymptoms]);
+  }, [buildComplaintContextPayload, selectedDoctor, selectedSymptoms]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
     if (selectedObj?.isSelected) {
