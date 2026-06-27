@@ -5741,18 +5741,15 @@ function PrescriptionModel() {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
-      if (!doctorId || !branchId) {
+      if (!doctorId) {
         setAdviceSearchOptions([]);
         return;
       }
 
-      const response = await axios.get(`/apiV1/advice-catlog/`, {
-        params: {
-          search: searchText.trim(),
-          doctor_id: doctorId,
-          branch: branchId
-        }
-      });
+      const params = { search: searchText.trim(), doctor_id: doctorId };
+      if (branchId) params.branch = branchId;
+
+      const response = await axios.get(`/apiV1/advice-catlog/`, { params });
 
       if (response.data && Array.isArray(response.data)) {
         const existingAdvice = new Set(advice.map(item => item.toLowerCase()));
@@ -5787,18 +5784,15 @@ function PrescriptionModel() {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
-      if (!doctorId || !branchId) {
+      if (!doctorId) {
         setInstructionSearchOptions([]);
         return;
       }
 
-      const response = await axios.get(`/apiV1/instruction-catlog/`, {
-        params: {
-          search: searchText.trim(),
-          doctor_id: doctorId,
-          branch: branchId
-        }
-      });
+      const params = { search: searchText.trim(), doctor_id: doctorId };
+      if (branchId) params.branch = branchId;
+
+      const response = await axios.get(`/apiV1/instruction-catlog/`, { params });
 
       if (response.data && Array.isArray(response.data)) {
         const existingInstructions = new Set(instruction.map(item => item.toLowerCase()));
@@ -8706,17 +8700,16 @@ function PrescriptionModel() {
       }
       } // end branchId block
 
-      // Always available local catalog fallback
+      // DB catalog fallback — always queries the database
       try {
-        const searchLower = searchTerm.toLowerCase().trim();
-        const filtered = allInvestigationTemplates
-          .filter(item => {
-            const paramName = getInvestigationParameterName(item);
-            return paramName && paramName.toLowerCase().includes(searchLower);
-          })
-          .slice(0, 10);
+        const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
+        const catalogParams = { search: searchTerm.trim() };
+        if (catalogBranchId) catalogParams.branch = parseInt(catalogBranchId);
 
-        const options = filtered.map((item) => {
+        const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
+        const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+
+        const options = items.slice(0, 15).map((item) => {
           const parameter = getInvestigationParameterName(item);
           const displayParameter = capitalizeFirstLetter(parameter);
           return {
@@ -8724,11 +8717,11 @@ function PrescriptionModel() {
             label: `${displayParameter}${item.unit ? ` (${item.unit})` : ''}${item.ref_range ? ` [${item.ref_range}]` : ''}`,
             data: { ...item, parameter: displayParameter }
           };
-        });
+        }).filter(o => o.value);
 
         setInvestigationOptions(options);
       } catch (err) {
-        console.warn('[Investigations Search] Client search failed:', err);
+        console.warn('[Investigations Search] DB catalog search failed:', err);
       }
     }, 150);
   }, [dataValue?.dataState?.selectedBranch, allInvestigationTemplates, selectedDoctor, diagnosis, selectedSymptoms, patient]);
