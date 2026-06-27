@@ -10467,6 +10467,7 @@ function PrescriptionModel() {
                           setSavedMedicalHistoryMostUsed([]);
                           message.success("Medical History cleared");
                         }}
+                        emrSuggestions={emrSuggestions}
                         medicalHistorySaving={medicalHistorySaving}
                       />
                     )}

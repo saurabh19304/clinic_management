@@ -76,10 +76,10 @@ const CATEGORIES = [
 ];
 
 // ── Component ─────────────────────────────────────────────────────────────────
-export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySectionProps>(({
+export const MedicalHistorySection = React.forwardRef<any, any>(({
   isOpen, doctorId, patientId, appointmentId,
   previewItems, onRemoveChip, onClearAll, onCategoryClick, onSelectChip,
-  onPastHistory, onDataChange, medicalHistorySaving,
+  onPastHistory, onDataChange, medicalHistorySaving, emrSuggestions,
 }, ref) => {
 
   const doctorIdStr =
@@ -99,6 +99,35 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
 
   // Modal category options (from ML API or catalog API fallback)
   const [modalCategories, setModalCategories]     = useState<any[]>([]);
+
+  // Merge EMR ML suggestions into modalCategories options
+  const finalModalCategories = React.useMemo(() => {
+    if (!emrSuggestions || Object.keys(emrSuggestions).length === 0) return modalCategories;
+    
+    // Map of Medical History modal keys to EMR ML backend keys
+    const modalKeyToMlTabMap: Record<string, string> = {
+      medicalProblems: 'medical_problem',
+      familyHistory: 'family_history',
+      lifestyle: 'lifestyle',
+      riskFactor: 'risk_factor',
+      allergies: 'allergy',
+    };
+
+    return modalCategories.map(cat => {
+      const mlTab = modalKeyToMlTabMap[cat.key];
+      if (mlTab && emrSuggestions[mlTab]) {
+        const mlChips = (emrSuggestions[mlTab] || []).map((s: any) => s.label || s).filter(Boolean);
+        // Combine keeping order (suggestions first)
+        const existingSet = new Set(cat.options || []);
+        const suggestions = mlChips.filter(s => !existingSet.has(s));
+        return {
+          ...cat,
+          options: [...suggestions, ...(cat.options || [])],
+        };
+      }
+      return cat;
+    });
+  }, [modalCategories, emrSuggestions]);
 
   // Search
   const [searchValue, setSearchValue]             = useState('');
@@ -640,7 +669,7 @@ export const MedicalHistorySection = React.forwardRef<any, MedicalHistorySection
       {/* ── Category Modal ─────────────────────────────────────────────────── */}
       <CategoryModal
         category={modalCategory}
-        categories={modalCategories}
+        categories={finalModalCategories}
         onSave={handleModalSave}
         onClose={() => setModalCategory(null)}
         onSearch={async (query: string, modalKey?: string) => {

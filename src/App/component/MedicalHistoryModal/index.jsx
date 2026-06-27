@@ -801,7 +801,12 @@ const AddNewQuestionModal = ({
 
   const renderAllergiesContent = () => {
     const config = getCategoryConfig("allergies");
-    const groups = config?.groups || [];
+    const rawGroups = config?.groups || [];
+    const groups = rawGroups.length > 0 ? rawGroups : (
+      (config?.options && config.options.length > 0)
+        ? [{ name: "Suggested Allergies", options: config.options }]
+        : []
+    );
 
     const getFilteredGroups = () => {
       if (!searchValue.trim()) return groups;

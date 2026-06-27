@@ -25,6 +25,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   onRemoveChip,
   onClearAll,
   medicalHistorySaving,
+  emrSuggestions,
   children,
 }, ref) => {
   const [sectionData, setSectionData] = useState(null);
@@ -179,6 +180,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
           onRemoveChip={onRemoveChip}
           onClearAll={onClearAll}
           medicalHistorySaving={medicalHistorySaving}
+          emrSuggestions={emrSuggestions}
         />
       ) : (
         <MedicalHistoryLoadingSkeleton />
@@ -210,6 +212,7 @@ EMRMedicalHistoryAccordionJSX.propTypes = {
   ])),
   children: PropTypes.node,
   medicalHistorySaving: PropTypes.bool,
+  emrSuggestions: PropTypes.object,
 };
 
 export default EMRMedicalHistoryAccordionJSX;
