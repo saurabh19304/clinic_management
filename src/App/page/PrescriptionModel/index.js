@@ -913,6 +913,7 @@ function PrescriptionModel() {
   const diagnosisDefaultsRef = useRef([]);
   const diagnosticTestsDefaultsRef = useRef([]);
   const adviceDefaultsRef = useRef([]);
+  const instructionDefaultsRef = useRef([]);
   // Always-fresh ref to avoid stale closures in debounced re-prediction timeouts
   const fetchComplaintMlSuggestionsRef = useRef(null);
   const fetchFindingsMlSuggestionsRef = useRef(null);
@@ -5563,66 +5564,171 @@ function PrescriptionModel() {
 
 
   const loadAdviceOnFocus = useCallback(async () => {
+    if (adviceSearchField) return;
+
+    const existingAdvice = new Set((advice || []).map(a => a.toLowerCase()));
+
+    // Instant: use emrSuggestions if available
+    const mlSuggestions = emrSuggestions?.['advice'] || [];
+    const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (adviceDefaultsRef.current || []);
+
+    if (sourceList.length > 0) {
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.text || s.value || (typeof s === 'string' ? s : '');
+          return lbl && !existingAdvice.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.text || s.value || (typeof s === 'string' ? s : '');
+          return { value: lbl, label: lbl, data: s };
+        });
+      setAdviceSearchOptions(top10);
+      return;
+    }
+
+    // Fallback: load from API once
+    if (adviceDefaultsLoaded) return;
     const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
-    if (!doctorId || adviceDefaultsLoaded || adviceSearchField) return;
+    if (!doctorId) return;
     try {
       const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
         params: { type: 'advice' },
       });
       const items = res?.data?.results || [];
-      const existingAdvice = new Set((advice || []).map(a => a.toLowerCase()));
       const opts = items
         .filter(item => item.text && !existingAdvice.has(item.text.toLowerCase()))
+        .slice(0, 10)
         .map(item => ({ value: item.text, label: item.text, data: item }));
       setAdviceSearchOptions(opts);
       adviceDefaultsRef.current = opts;
       setAdviceDefaultsLoaded(true);
     } catch (_) { }
-  }, [selectedDoctor, adviceDefaultsLoaded, adviceSearchField, advice, dataValue?.dataState?.selectedDoctor]);
+  }, [selectedDoctor, adviceDefaultsLoaded, adviceSearchField, advice, emrSuggestions, dataValue?.dataState?.selectedDoctor]);
 
   const loadInstructionOnFocus = useCallback(async () => {
-    if (instructionDefaultsLoaded || instructionSearchField) return;
+    if (instructionSearchField) return;
+
+    const existingInstructions = new Set((instruction || []).map(i => i.toLowerCase()));
+
+    // Instant: use emrSuggestions if available
+    const mlSuggestions = emrSuggestions?.['instructions'] || [];
+    const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (instructionDefaultsRef.current || []);
+
+    if (sourceList.length > 0) {
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.text || s.value || s.instruction || (typeof s === 'string' ? s : '');
+          return lbl && !existingInstructions.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.text || s.value || s.instruction || (typeof s === 'string' ? s : '');
+          return { value: lbl, label: lbl, data: s };
+        });
+      setInstructionSearchOptions(top10);
+      return;
+    }
+
+    // Fallback: load from API once
+    if (instructionDefaultsLoaded) return;
     try {
-      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor;
-      const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
-        params: { type: 'instruction' },
-      });
-      const items = res?.data?.results || [];
-      const existingInstructions = new Set((instruction || []).map(i => i.toLowerCase()));
+      const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
+      const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
+      if (!doctorId) return;
+      // Try instruction-catlog first (more reliable), fall back to advice-instructions
+      let items = [];
+      try {
+        const res = await axios.get(`/apiV1/instruction-catlog/`, {
+          params: { doctor_id: doctorId, ...(branchId ? { branch: branchId } : {}) }
+        });
+        items = Array.isArray(res.data) ? res.data.map(i => ({ text: i.instruction })) : [];
+      } catch (_) {
+        const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
+          params: { type: 'instruction' },
+        });
+        items = res?.data?.results || [];
+      }
       const opts = items
         .filter(item => item.text && !existingInstructions.has(item.text.toLowerCase()))
+        .slice(0, 10)
         .map(item => ({ value: item.text, label: item.text, data: item }));
       setInstructionSearchOptions(opts);
+      instructionDefaultsRef.current = opts;
       setInstructionDefaultsLoaded(true);
     } catch (_) { }
-  }, [selectedDoctor, instructionDefaultsLoaded, instructionSearchField, instruction, dataValue?.dataState?.selectedDoctor]);
+  }, [selectedDoctor, instructionDefaultsLoaded, instructionSearchField, instruction, emrSuggestions, dataValue?.dataState?.selectedDoctor, dataValue?.dataState?.selectedBranch]);
 
   const loadInvestigationsOnFocus = useCallback(async () => {
     if (investigationSearchInput) return;
+
+    // Empty search bar focused — show top 10 suggestions (no API call, instant)
+    const selectedLabels = new Set(
+      (investigations || []).map(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase())
+    );
+    
+    const mlSuggestions = emrSuggestions?.['investigations'] || emrSuggestions?.['lab_tests'] || emrSuggestions?.['lab_test'] || [];
+    
+    if (mlSuggestions.length > 0 || investigationDefaults.length > 0) {
+      const sourceList = mlSuggestions.length > 0 ? mlSuggestions : investigationDefaults;
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.investigation || s.parameter || s.name || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const actualLabel = (s.label || s.investigation || s.parameter || s.name || (typeof s === 'string' ? s : '')).toString();
+          const displayParameter = capitalizeFirstLetter(actualLabel);
+          
+          const template = allInvestigationTemplates.find(t => {
+            const paramName = getInvestigationParameterName(t) || '';
+            return paramName.toLowerCase().trim() === actualLabel.toLowerCase().trim();
+          });
+
+          if (template) {
+            const parameter = getInvestigationParameterName(template);
+            const disp = capitalizeFirstLetter(parameter);
+            return {
+              value: disp,
+              label: `${disp}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
+              data: { ...template, parameter: disp, is_intelligent: true, confidence: s.confidence }
+            };
+          }
+
+          return {
+            value: displayParameter,
+            label: displayParameter,
+            data: typeof s === 'object' ? { ...s, parameter: displayParameter } : { parameter: displayParameter }
+          };
+        });
+      setInvestigationOptions(top10);
+      return;
+    }
+
     try {
       const res = await axios.get(`/apiV1/investigations/${selectedDoctor}/most-used/`);
       const items = res?.data?.most_used || [];
       if (items.length > 0) {
-        const opts = items.map(item => ({
-          value: item.label || item.name,
-          label: item.label || item.name,
-          data: item,
-        }));
+        const opts = items
+          .filter(item => {
+            const lbl = item.label || item.name;
+            return lbl && !selectedLabels.has(lbl.toLowerCase());
+          })
+          .slice(0, 10)
+          .map(item => ({
+            value: item.label || item.name,
+            label: item.label || item.name,
+            data: item,
+          }));
         setInvestigationOptions(opts);
         return;
       }
     } catch (_) { }
-    // Fallback: use emrSuggestions chips as default dropdown options
-    const mlSuggestions = emrSuggestions?.['investigations'] || [];
-    if (mlSuggestions.length > 0) {
-      const opts = mlSuggestions.map(s => ({
-        value: capitalizeFirstLetter(s.label),
-        label: capitalizeFirstLetter(s.label),
-        data: { id: s.id, parameter: capitalizeFirstLetter(s.label), is_intelligent: true, confidence: s.confidence },
-      }));
-      setInvestigationOptions(opts);
-    }
-  }, [selectedDoctor, investigationSearchInput, emrSuggestions]);
+  }, [
+    selectedDoctor, investigationSearchInput, emrSuggestions, investigations,
+    investigationDefaults, allInvestigationTemplates
+  ]);
 
   const handleAdviceSearch = useCallback(async (searchText) => {
     if (!searchText || searchText.trim().length < 1) {
@@ -7531,10 +7637,31 @@ function PrescriptionModel() {
   ]);
 
   const loadDiagnosticTestsOnFocus = useCallback(async () => {
-    if (!selectedDoctor || diagnosticTestsDefaultsLoaded) return;
-    setDiagnosticTestsDefaultsLoaded(true);
-    handleDiagnosticSearch("");
-  }, [selectedDoctor, diagnosticTestsDefaultsLoaded, handleDiagnosticSearch]);
+    if (diagnosticSearchField) return;
+
+    const selectedLabels = new Set(
+      (labTest || []).map(lt => (lt?.label || lt?.name || lt?.value || lt || '').toLowerCase())
+    );
+
+    const mlSuggestions = emrSuggestions?.['diagnostic-tests'] || [];
+    const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (diagnosticTestsDefaultsRef.current || []);
+
+    const top10 = sourceList
+      .filter(s => {
+        const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
+        return lbl && !selectedLabels.has(lbl.toLowerCase());
+      })
+      .slice(0, 10)
+      .map(s => {
+        const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
+        return {
+          value: lbl,
+          label: lbl,
+          data: s,
+        };
+      });
+    setDiagnosticSearchOptions(top10);
+  }, [diagnosticSearchField, labTest, emrSuggestions]);
 
   const onDiagnosisSelect = useCallback((selectedValue, selectedObj) => {
     const diagnosisExistsById = selectedDiagnosis.some(
