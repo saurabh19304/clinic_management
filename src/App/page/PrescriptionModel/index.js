@@ -228,7 +228,7 @@ import { generateId } from "../../component/ReportReader";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
 import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
-import fetchEMRSuggestions, { fetchEMRPredictAll } from "../../services/emrSuggestionsService";
+import fetchEMRSuggestions, { fetchEMRPredictAll, fetchEMRContextUpdate, fetchEMRDosagePrediction } from "../../services/emrSuggestionsService";
 import { generateDualSummary, fetchQuickSuggestions, saveSummarySectionState, collectMLFeedback } from "../../components/EMR/Summary/api";
 
 const capitalizeFirstLetter = (str) => {
@@ -3114,6 +3114,100 @@ function PrescriptionModel() {
       prefetchSuggestions();
     }
   }, [patient?.id, selectedDoctor]);
+
+  // Map frontend states to ML API 'selected' payload format
+  const buildContextUpdateSelected = useCallback(() => {
+    const selected = {};
+
+    const complaint = (selectedSymptoms || []).map(s => s?.symptomes || s?.label || s?.name || '').filter(Boolean);
+    if (complaint.length > 0) selected.complaint = complaint;
+
+    const finding = (findings || []).map(f => f?.parameter || f?.name || f?.label || '').filter(Boolean);
+    if (finding.length > 0) selected.finding = finding;
+
+    const diagnosis = (selectedDiagnosis || []).map(d => d?.symptomes || d?.label || d?.name || '').filter(Boolean);
+    if (diagnosis.length > 0) selected.diagnosis = diagnosis;
+
+    const medicine = (prescription || []).map(m => m?.drug_name || m?.product_name || m?.name || '').filter(Boolean);
+    if (medicine.length > 0) selected.medicine = medicine;
+
+    const investigation = (investigations || []).filter(i => i?.parameter?.trim()).map(i => i.parameter.trim());
+    if (investigation.length > 0) selected.investigation = investigation;
+
+    const diagnostic_test = (labTest || []).map(t => t?.name || t?.label || '').filter(Boolean);
+    if (diagnostic_test.length > 0) selected.diagnostic_test = diagnostic_test;
+
+    if (advice && advice.length > 0) selected.advice = advice;
+    if (instruction && instruction.length > 0) selected.instruction = instruction;
+
+    const medicalProblems = [];
+    const familyHistory = [];
+    const riskFactors = [];
+    const lifestyle = [];
+    const allergies = [];
+
+    (selectedMedicalHistoryMostUsed || []).forEach(item => {
+      const label = typeof item === 'string' ? item : (item.label || item.name || '');
+      const categoryId = item.category_id || item.category || '';
+      if (!label) return;
+
+      if (categoryId === 'medical_problems') medicalProblems.push(label);
+      else if (categoryId === 'family_history') familyHistory.push(label);
+      else if (categoryId === 'risk_factors') riskFactors.push(label);
+      else if (categoryId === 'lifestyle') lifestyle.push(label);
+      else if (categoryId === 'allergies') allergies.push(label);
+    });
+
+    if (medicalProblems.length > 0) selected.medical_problem = medicalProblems;
+    if (familyHistory.length > 0) selected.family_history = familyHistory;
+    if (riskFactors.length > 0) selected.risk_factor = riskFactors;
+    if (lifestyle.length > 0) selected.lifestyle = lifestyle;
+    if (allergies.length > 0) selected.allergy = allergies;
+
+    return selected;
+  }, [
+    selectedSymptoms, findings, selectedDiagnosis, prescription, investigations,
+    labTest, advice, instruction, selectedMedicalHistoryMostUsed
+  ]);
+
+  // Dynamic Context Update (API 4): Run on every label selection change
+  useEffect(() => {
+    if (!patient?.id || !selectedDoctor) return;
+
+    const selectedState = buildContextUpdateSelected();
+    if (Object.keys(selectedState).length === 0) return; // No chips selected yet
+
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || null;
+        const updatedSuggestions = await fetchEMRContextUpdate({
+          patientId: patient.id,
+          appointmentId: patient.appointment_id || null,
+          selected: selectedState,
+          vitals: getEMRVitalsPayload(),
+          branchId,
+          limit: 10,
+          excludeTabs: [] // can populate if we want to freeze certain tabs
+        });
+
+        if (updatedSuggestions && Object.keys(updatedSuggestions).length > 0) {
+          setEmrSuggestions(prev => ({ ...prev, ...updatedSuggestions }));
+        }
+      } catch (err) {
+        console.warn('[EMR ML] Debounced context-update failed:', err);
+      }
+    }, 400); // 400ms debounce
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [
+    buildContextUpdateSelected, // this changes when any selection changes
+    patient?.id,
+    patient?.appointment_id,
+    selectedDoctor,
+    getEMRVitalsPayload,
+    dataValue?.dataState?.selectedBranch
+  ]);
+
 
   // Actual implementation of fetchSectionSuggestions registered on the ref
   useEffect(() => {
@@ -6575,15 +6669,39 @@ function PrescriptionModel() {
     setValue("");
     setOptions([]);
 
-    // Feedback logging disabled - backend endpoints not available yet
-    // if (feedbackLogger.current && selectedDrug?.data) {
-    //   feedbackLogger.current.logBatch('medicines', selectedDrug.data, selectedValue, false);
-    // }
-
     setOpenSubSections(prev => new Set([...prev, 'investigations']));
-
     triggerCascadingPredictionRef.current?.('medicines');
-  }, [isDrugDuplicate, prescription, prescriptionIds]);
+
+    // API 5: Non-blocking ML Dosage Prediction
+    if (patient?.id) {
+      fetchEMRDosagePrediction({
+        patientId: patient.id,
+        productName: cleanDrugName,
+        composition: selectedDrug?.data?.composition_name,
+        appointmentId: patient.appointment_id || null,
+      }).then(prediction => {
+        if (prediction) {
+          setPrescription(currentPrescriptions => currentPrescriptions.map(m => {
+            if (m.id === selId) {
+              return {
+                ...m,
+                frequency: prediction.dosage || m.frequency,
+                Intake: prediction.instruction || m.Intake,
+                durationNumber: prediction.duration || m.durationNumber,
+                durationType: prediction.duration_type || m.durationType,
+                duration: (prediction.duration && prediction.duration_type) 
+                          ? `${prediction.duration} ${prediction.duration_type}`
+                          : m.duration,
+                ml_note: prediction.note || ""
+              };
+            }
+            return m;
+          }));
+        }
+      });
+    }
+
+  }, [isDrugDuplicate, prescription, prescriptionIds, patient?.id, patient?.appointment_id]);
 
   const addDrugHandler = useCallback(async (values) => {
     const { selectedBranch } = dataValue?.dataState;
@@ -6644,10 +6762,40 @@ function PrescriptionModel() {
 
       message.success("Drug added successfully!");
       onAddNewDrugDrawerClose();
+      
+      // API 5: Non-blocking ML Dosage Prediction
+      if (patient?.id) {
+        fetchEMRDosagePrediction({
+          patientId: patient.id,
+          productName: res?.data?.product_name,
+          composition: res?.data?.composition_name,
+          appointmentId: patient.appointment_id || null,
+        }).then(prediction => {
+          if (prediction) {
+            setPrescription(currentPrescriptions => currentPrescriptions.map(m => {
+              if (m.id === res?.data?.id) {
+                return {
+                  ...m,
+                  frequency: prediction.dosage || m.frequency,
+                  Intake: prediction.instruction || m.Intake,
+                  durationNumber: prediction.duration || m.durationNumber,
+                  durationType: prediction.duration_type || m.durationType,
+                  duration: (prediction.duration && prediction.duration_type) 
+                            ? `${prediction.duration} ${prediction.duration_type}`
+                            : m.duration,
+                  ml_note: prediction.note || ""
+                };
+              }
+              return m;
+            }));
+          }
+        });
+      }
+      
     } catch (error) {
       message.error(error?.response?.data?.message ?? "Something went wrong!");
     }
-  }, [dataValue?.dataState, selectedDoctor, isDrugDuplicate, prescription, prescriptionIds]);
+  }, [dataValue?.dataState, selectedDoctor, isDrugDuplicate, prescription, prescriptionIds, patient?.id, patient?.appointment_id]);
   const handleMedicineDragStart = useCallback((fromIndex) => {
     medicineDragFromRef.current = fromIndex;
   }, []);

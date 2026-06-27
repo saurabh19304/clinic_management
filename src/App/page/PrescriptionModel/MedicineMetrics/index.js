@@ -844,6 +844,7 @@ function MedicineMetrics({
         style={medicine?.isTapering ? { gridRow: `span ${totalRows}` } : {}}
       >
         {medicine?.isTapering ? (
+          <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
             <div className="med-drug-badge-wrap med-drug-badge-wrap--taper">
               {editingMedicineName ? (
                 <Input
@@ -890,7 +891,14 @@ function MedicineMetrics({
                 Dose
               </span>
             </div>
+            {medicine?.ml_note && (
+              <div style={{ fontSize: '10px', color: '#059669', marginTop: '4px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                ✨ {medicine.ml_note}
+              </div>
+            )}
+          </div>
         ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
             <div className="med-drug-badge-wrap">
               <span
                 className="med-drug-edit-icon"
@@ -937,6 +945,12 @@ function MedicineMetrics({
                 Dose
               </span>
             </div>
+            {medicine?.ml_note && (
+              <div style={{ fontSize: '10px', color: '#059669', marginTop: '4px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                ✨ {medicine.ml_note}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
