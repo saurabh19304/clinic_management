@@ -193,10 +193,7 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
           <span style={{ fontSize: 13, color: '#64748B', fontFamily: 'Roboto, sans-serif' }}>
             ABHA is not linked to this patient.
           </span>
-          <Button
-            type='primary'
-            size='small'
-            icon={<LinkOutlined />}
+          <button
             onClick={() => {
               localStorage.setItem(
                 'abhaPatientLinkContext',
@@ -207,10 +204,11 @@ function AbhaHealthRecordsPanel({ patientId, patientDetails, abhaAddressOverride
               );
               navigate(`/abha?patientId=${patientId}`);
             }}
-            style={{ borderRadius: 8 }}
+            className="abdm-btn-primary"
           >
+            <LinkOutlined />
             Link ABHA
-          </Button>
+          </button>
         </div>
       )}
 
