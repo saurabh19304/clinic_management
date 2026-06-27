@@ -5530,22 +5530,35 @@ function PrescriptionModel() {
       return;
     }
 
-    // Case 2: Empty search bar focused — show top 10 ML suggestions (no API call)
+    // Case 2: Empty search bar focused — show top 10 suggestions (no API call, instant)
     if (!symptomFieldValue) {
       const selectedLabels = new Set(
         (selectedSymptoms || []).map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase())
       );
-      const top10 = (complaintMlSuggestions || [])
-        .filter(s => !selectedLabels.has((s.label || '').toLowerCase()))
+      
+      const sourceList = (emrSuggestions['complaints'] && emrSuggestions['complaints'].length > 0)
+        ? emrSuggestions['complaints']
+        : (complaintMlSuggestions && complaintMlSuggestions.length > 0)
+          ? complaintMlSuggestions
+          : (complaintsDefaultsRef.current || []);
+
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
         .slice(0, 10)
-        .map(s => ({
-          value: s.label,
-          label: s.label,
-          data: s,
-        }));
+        .map(s => {
+          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+          return {
+            value: lbl,
+            label: lbl,
+            data: s,
+          };
+        });
       setSymptomOptions(top10);
     }
-  }, [isSynonymMode, symptomFieldValue, selectedDoctor, selectedSymptoms, complaintMlSuggestions]);
+  }, [isSynonymMode, symptomFieldValue, selectedDoctor, selectedSymptoms, complaintMlSuggestions, emrSuggestions]);
 
 
 
