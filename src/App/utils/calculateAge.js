@@ -46,7 +46,7 @@ export default function calculateAge(dob) {
     if (str.includes('-')) {
       birthDate = dayjs(str);
     } else {
-      birthDate = dayjs(num);
+      birthDate = dayjs(Number(str));
     }
   } else {
     birthDate = dayjs(str);
@@ -66,11 +66,15 @@ export default function calculateAge(dob) {
 
   const today = now();
   
-  if (birthDate.isAfter(today)) {
+  if (birthDate.isAfter(today, 'day')) {
     return "Invalid date";
   }
 
   const years = today.diff(birthDate, 'year');
+  if (years > 150) {
+    return "Invalid date";
+  }
+  
   if (years > 0) {
     return `${years} yr${years > 1 ? 's' : ''}`;
   }

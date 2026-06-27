@@ -11877,7 +11877,16 @@ function PrescriptionModel() {
                             <div className="date-filters d-flex flex-wrap align-items-between">
                               {(emrSuggestions['followup']?.length > 0
                                 ? emrSuggestions['followup']
-                                : (followupOptions || []).map(opt => ({
+                                : [
+                                    { id: '3d', label: '3 Days', days: 3 },
+                                    { id: '5d', label: '5 Days', days: 5 },
+                                    { id: '1w', label: '1 Week', days: 7 },
+                                    { id: '2w', label: '2 Weeks', days: 14 },
+                                    { id: '1m', label: '1 Month', days: 30 },
+                                    { id: '3m', label: '3 Months', days: 90 },
+                                    { id: '6m', label: '6 Months', days: 180 },
+                                    ...(followupOptions || [])
+                                  ].map(opt => ({
                                     id: opt.id || opt.days || opt.label,
                                     label: opt.label || '',
                                     sublabel: opt.reason || '',
