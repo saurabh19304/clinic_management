@@ -436,6 +436,19 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     return acc;
   }, []);
 
+  const selectedLabels = React.useMemo(() => {
+    return new Set(selectedItems.map((item: any) => 
+      typeof item === 'string' ? item : (item?.label || item?.name || '')
+    ));
+  }, [selectedItems]);
+
+  const visibleMlSuggestions = React.useMemo(() => {
+    return mlSuggestions.filter((item: any) => {
+      const label = item.label || 'Unknown';
+      return !selectedLabels.has(label);
+    });
+  }, [mlSuggestions, selectedLabels]);
+
   return (
     <div ref={ref} className="medical-history-open-panel">
       <div className="medical-history-open-panel-main">
@@ -448,13 +461,13 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
             <Spin size="small" style={{ marginRight: 8 }} />
             <span>Loading suggestions...</span>
           </div>
-        ) : mlSuggestions.length > 0 && (
+        ) : visibleMlSuggestions.length > 0 && (
           <div className="medical-history-most-used-section">
             <div className="medical-history-section-header">
               <span>Suggestions</span>
             </div>
             <div className="medical-history-chip-list">
-              {mlSuggestions.map((item: any, idx: number) => {
+              {visibleMlSuggestions.map((item: any, idx: number) => {
                 const label = item.label || 'Unknown';
                 const pct = item.confidence ? `${(item.confidence * 100).toFixed(0)}%` : '';
                 return (
