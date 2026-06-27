@@ -89,9 +89,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   const appointmentIdStr =
     appointmentId == null || appointmentId === "" ? "" : String(appointmentId);
 
-  // Most-used items loaded from API
-  const [mostUsedItems, setMostUsedItems]         = useState<any[]>([]);
-  const [isLoadingMostUsed, setIsLoadingMostUsed] = useState(false);
+
 
   // ML suggestions loaded from API
   const [mlSuggestions, setMlSuggestions]                 = useState<any[]>([]);
@@ -150,20 +148,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     if (!isOpen || !doctorIdStr) return;
 
     const load = async () => {
-      setIsLoadingMostUsed(true);
       setIsLoadingMlSuggestions(true);
-
-      // 1. Most-used chips (always from real API)
-      try {
-        const res = await medicalHistoryService.getMostUsed(doctorIdStr);
-        const items = res?.data?.items || res?.data?.most_used || res?.data || [];
-        setMostUsedItems(Array.isArray(items) ? items : []);
-      } catch (err) {
-        console.warn('Could not load most-used medical history:', err);
-        setMostUsedItems([]);
-      } finally {
-        setIsLoadingMostUsed(false);
-      }
 
       // 2. Smart Suggestions (ML/Common Suggestions from backend)
       try {
@@ -345,12 +330,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   }, [doctorIdStr, onDataChange, onSelectChip]);
 
   // ── Remove chip  DELETE /apiV1/medical-history/items/{id}/ ───────────────
-  const handleChipRemove = useCallback(async (item: any, source: 'mostUsed' | 'preview') => {
-    if (source === 'mostUsed') {
-      // Keep Most used API-driven only; do not allow user-side mutation.
-      return;
-    }
-
+  const handleChipRemove = useCallback(async (item: any) => {
     const id = typeof item === 'string' ? null : item?.id;
     if (id) {
       try { await medicalHistoryService.deleteItem(id); }
@@ -460,34 +440,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     <div ref={ref} className="medical-history-open-panel">
       <div className="medical-history-open-panel-main">
 
-        {/* ── Most used suggestions (from API) ────────────────────────────── */}
-        {isLoadingMostUsed ? (
-          <div className="medical-history-section-header">
-            <Spin size="small" style={{ marginRight: 8 }} />
-            <span>Loading most used...</span>
-          </div>
-        ) : mostUsedItems.length > 0 && (
-          <div className="medical-history-most-used-section">
-            <div className="medical-history-section-header">
-              <i className="fas fa-lightbulb" />
-              <span>Most used</span>
-            </div>
-            <div className="medical-history-chip-list">
-              {mostUsedItems.map((item: any, idx: number) => {
-                const label = typeof item === 'string' ? item : (item?.label || item?.name || 'Unknown');
-                return (
-                  <span
-                    key={`${label}-${idx}`}
-                    className="medical-history-chip"
-                    onClick={() => handleSuggestionClick(item)}
-                  >
-                    {label}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        )}
+
 
         {/* ── Smart Suggestions (ML/Common Suggestions) ────────────────────── */}
         {isLoadingMlSuggestions ? (
@@ -552,7 +505,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                   <span
                     key={`selected-${label}-${idx}`}
                     className="medical-history-chip selected"
-                    onClick={() => handleChipRemove(item, 'preview')}
+                    onClick={() => handleChipRemove(item)}
                   >
                     {label}
                     <i className="fas fa-times chip-delete-icon" />
