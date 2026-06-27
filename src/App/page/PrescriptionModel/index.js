@@ -5447,7 +5447,7 @@ function PrescriptionModel() {
       // Use new diagnostic-tests search API; fall back to legacy lab-test-catlog
       let results = [];
       const searchRes = await searchDiagnosticTests(selectedDoctor, searchText.trim(), null, 15);
-      if (searchRes?.success && searchRes.data?.results) {
+      if (searchRes?.success && searchRes.data?.results && searchRes.data.results.length > 0) {
         results = searchRes.data.results;
       } else {
         // Legacy fallback
@@ -7181,9 +7181,13 @@ function PrescriptionModel() {
         data: each,
       })).filter((each) => each.value);
 
+      if (options.length === 0) {
+        throw new Error('Empty intelligent search results');
+      }
+
       setFindingsSearchOptions(rankSearchOptions(options, searchText, findingsDefaultsRef.current));
     } catch (err) {
-      console.error('[Findings Search] Intelligent search error:', err);
+      console.warn('[Findings Search] Intelligent search failed or empty, falling back:', err);
       try {
         const response = await searchFindingsApi(selectedDoctor, searchText);
 
@@ -7486,9 +7490,13 @@ function PrescriptionModel() {
         data: each,
       })) || [];
 
+      if (options.length === 0) {
+        throw new Error('Empty intelligent search results');
+      }
+
       setDiagnosisOptions(rankSearchOptions(options, searchText, diagnosisDefaultsRef.current));
     } catch (err) {
-      console.error('[Diagnosis Search] Error:', err);
+      console.warn('[Diagnosis Search] Intelligent search failed or empty, falling back:', err);
       try {
         const fallback = await searchDiagnoses(selectedDoctor, searchText);
         if (fallback.success && fallback.data) {
@@ -8667,7 +8675,7 @@ function PrescriptionModel() {
           limit: 15,
         });
 
-        if (response && response.success && response.data && Array.isArray(response.data.results)) {
+        if (response && response.success && response.data && Array.isArray(response.data.results) && response.data.results.length > 0) {
           const results = response.data.results;
 
           const options = results.map((result) => {
