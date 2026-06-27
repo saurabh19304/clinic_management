@@ -340,10 +340,10 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 8px 24px;
-          border-radius: 8px;
+          padding: 8px 20px;
+          border-radius: 10px;
           border: none;
-          background: #006CC7;
+          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%);
           color: #fff;
           font-family: 'Roboto', sans-serif;
           font-weight: 500;
@@ -359,7 +359,8 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
           box-sizing: border-box;
         }
         .abdm-btn-primary:hover:not(:disabled) {
-          background: #005BB0;
+          background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%);
+          color: #fff;
         }
         .abdm-btn-primary:disabled {
           background: #CBD5E1;
