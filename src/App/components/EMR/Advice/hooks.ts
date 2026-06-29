@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useDebouncedCallback } from '../shared/useDebounce';
 import { fetchAdviceOnSectionOpen, saveAdviceSectionState } from './api';
+import { fetchEMRMLSuggestions } from '../api';
 import { AdviceData, SelectedAdvice, AdviceItem, PersonalizedSuggestion } from './types';
 
 export const useAdviceSection = (
@@ -30,7 +31,28 @@ export const useAdviceSection = (
             previous_sections_data: previousSectionsData,
           });
           setAdviceCategories(response.data.advice_categories);
-          setPersonalizedSuggestions(response.data.personalized_suggestions);
+          try {
+            const mlResponse = await fetchEMRMLSuggestions('advice', doctorId, {
+              appointment_id: parseInt(appointmentId),
+              selected: previousSectionsData
+            });
+            if (mlResponse && Array.isArray(mlResponse.suggestions)) {
+              setPersonalizedSuggestions(mlResponse.suggestions.map((s: any) => ({
+                id: s.id,
+                advice: s.label,
+                category: s.category || 'general',
+                priority: s.metadata?.priority || 'medium',
+                reason: s.metadata?.reason || '',
+                based_on: s.metadata?.based_on || [],
+                confidence: s.confidence || 0,
+              })));
+            } else {
+              setPersonalizedSuggestions(response.data.personalized_suggestions || []);
+            }
+          } catch (mlErr) {
+            console.error("Advice ML fetch error:", mlErr);
+            setPersonalizedSuggestions(response.data.personalized_suggestions || []);
+          }
         } catch (err) {
           setError(err as Error);
         } finally {

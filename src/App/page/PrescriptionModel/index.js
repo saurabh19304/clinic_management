@@ -6823,7 +6823,7 @@ function PrescriptionModel() {
               return {
                 ...m,
                 frequency: prediction.dosage || m.frequency,
-                Intake: prediction.instruction || m.Intake,
+                Intake: prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake,
                 durationNumber: prediction.duration || m.durationNumber,
                 durationType: prediction.duration_type || m.durationType,
                 duration: (prediction.duration && prediction.duration_type) 
@@ -6914,7 +6914,7 @@ function PrescriptionModel() {
                 return {
                   ...m,
                   frequency: prediction.dosage || m.frequency,
-                  Intake: prediction.instruction || m.Intake,
+                  Intake: prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake,
                   durationNumber: prediction.duration || m.durationNumber,
                   durationType: prediction.duration_type || m.durationType,
                   duration: (prediction.duration && prediction.duration_type) 
@@ -8814,9 +8814,42 @@ function PrescriptionModel() {
 
   }, [findExistingTemplate]);
 
-  const handleInvestigationEnterKey = useCallback((currentId) => {
+  const handleInvestigationEnterKey = useCallback(async (currentId, currentParameter) => {
+    if (!currentParameter || !currentParameter.trim()) return currentId;
+    
+    // We only need to fetch if it's considered a new parameter and we don't have unit/ref_range yet.
+    // Instead of querying state directly which might be stale, we update functionally.
+    // But we need to fetch first.
+    try {
+      const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
+      const catalogParams = { search: currentParameter.trim() };
+      if (catalogBranchId) catalogParams.branch = parseInt(catalogBranchId, 10);
+
+      const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
+      const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+      
+      if (items.length > 0) {
+        // find exact match or take first
+        const match = items.find(item => 
+          (item.parameter || item.name || '').toLowerCase() === currentParameter.toLowerCase()
+        ) || items[0];
+        
+        if (match) {
+          setInvestigations(prev => prev.map(inv => 
+            (inv.id === currentId && !inv.ref_range && !inv.unit) ? {
+              ...inv,
+              unit: match.unit || '',
+              ref_range: match.ref_range || '',
+              isNewParameter: false
+            } : inv
+          ));
+        }
+      }
+    } catch (err) {
+      console.warn('[Investigations] Failed to fetch parameter details on blur/enter:', err);
+    }
     return currentId;
-  }, []);
+  }, [dataValue?.dataState?.selectedBranch]);
 
   const handleInvestigationSelect = useCallback((investigationId, selectedOption) => {
     const templateData = selectedOption.data;
@@ -8854,15 +8887,43 @@ function PrescriptionModel() {
   }, []);
 
   // Handler for header search - adds new investigation from template
-  const handleHeaderInvestigationSelect = useCallback((value, option) => {
+  const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
     const templateData = option.data;
     const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
+    
+    let finalUnit = templateData.unit || '';
+    let finalRefRange = templateData.ref_range || '';
+    
+    if (!finalUnit && !finalRefRange && templateData.parameter) {
+      try {
+        const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
+        const catalogParams = { search: templateData.parameter.trim() };
+        if (catalogBranchId) catalogParams.branch = parseInt(catalogBranchId, 10);
+        
+        const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
+        const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+        
+        if (items.length > 0) {
+          const match = items.find(item => 
+            (item.parameter || item.name || '').toLowerCase() === templateData.parameter.toLowerCase()
+          ) || items[0];
+          
+          if (match) {
+            finalUnit = match.unit || '';
+            finalRefRange = match.ref_range || '';
+          }
+        }
+      } catch (err) {
+        console.warn('[Investigations] Failed to fetch parameter details for suggestion:', err);
+      }
+    }
+
     const newInvestigation = {
       id: generateId(),
       parameter: capitalizeFirstLetter(templateData.parameter),
       result: '',
-      unit: templateData.unit || '',
-      ref_range: templateData.ref_range || '',
+      unit: finalUnit,
+      ref_range: finalRefRange,
       isNewParameter: false,
       templateId: templateData.id,
       backendId: null,
@@ -8879,7 +8940,7 @@ function PrescriptionModel() {
     });
     setInvestigationSearchInput('');
     message.success(`Added investigation: ${templateData.parameter}`);
-  }, [pastDateColumns]);
+  }, [pastDateColumns, dataValue?.dataState?.selectedBranch]);
 
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
@@ -8960,7 +9021,8 @@ function PrescriptionModel() {
               }}
               onSelect={(_value, option) => handleInvestigationSelect(investigation.id, option)}
               onChange={(value) => updateInvestigation(investigation.id, 'parameter', value)}
-              onKeyPress={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
+              onKeyPress={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id, investigation.parameter); }}
+              onBlur={() => handleInvestigationEnterKey(investigation.id, investigation.parameter)}
               placeholder="Search investigation..."
               style={{ width: '100%', height: '100%' }}
             />
@@ -12672,7 +12734,6 @@ function PrescriptionModel() {
                           !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
                         ));
                       }}
-                      emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
                     />
                   </div>
                   )}

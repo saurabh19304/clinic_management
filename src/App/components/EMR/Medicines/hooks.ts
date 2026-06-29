@@ -53,7 +53,9 @@ export const useMedicinesSection = (
               patient_id: patientId,
               appointment_id: appointmentId,
               diagnosis: snap.diagnosis?.final_diagnoses || [],
-              findings: snap.findings?.selected_findings || [],
+              findings: snap.findings?.selectedFindings || snap.findings?.selected_findings || [],
+              complaints: Array.isArray(snap.complaints) ? snap.complaints.map((c: any) => typeof c === 'string' ? c : (c?.label || c?.name || c?.symptomes || '')) : [],
+              medical_history: Array.isArray(snap.medicalHistory) ? snap.medicalHistory.map((m: any) => typeof m === 'string' ? m : (m?.label || m?.name || m?.medicalHistory || '')) : [],
               patient_context: {
                 age: Number(snap?.patientAge || snap?.age || 0),
                 gender: String(snap?.patientGender || snap?.gender || 'unknown'),

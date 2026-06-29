@@ -32,7 +32,15 @@ export const useInvestigationSection = (
               appointment_id: appointmentId,
               previous_sections_data: previousSectionsData,
             }),
-            fetchEMRMLSuggestions('investigations', doctorId, { appointment_id: parseInt(appointmentId) })
+            fetchEMRMLSuggestions('investigations', doctorId, { 
+              appointment_id: parseInt(appointmentId),
+              selected: {
+                medical_history: Array.isArray(previousSectionsData?.medicalHistory) ? previousSectionsData.medicalHistory.map((m: any) => typeof m === 'string' ? m : (m?.label || m?.name || m?.medicalHistory || '')) : [],
+                complaints: Array.isArray(previousSectionsData?.complaints) ? previousSectionsData.complaints.map((c: any) => typeof c === 'string' ? c : (c?.label || c?.name || c?.symptomes || '')) : [],
+                findings: Array.isArray(previousSectionsData?.findings) ? previousSectionsData.findings.map((f: any) => typeof f === 'string' ? f : (f?.label || f?.name || f?.finding || '')) : [],
+                diagnosis: Array.isArray(previousSectionsData?.diagnosis) ? previousSectionsData.diagnosis.map((d: any) => typeof d === 'string' ? d : (d?.label || d?.name || d?.diagnosis || '')) : [],
+              }
+            })
           ]);
           
           setCategories(response.data.categories);

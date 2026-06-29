@@ -891,11 +891,7 @@ function MedicineMetrics({
                 Dose
               </span>
             </div>
-            {medicine?.ml_note && (
-              <div style={{ fontSize: '10px', color: '#059669', marginTop: '4px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                ✨ {medicine.ml_note}
-              </div>
-            )}
+
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
@@ -945,11 +941,7 @@ function MedicineMetrics({
                 Dose
               </span>
             </div>
-            {medicine?.ml_note && (
-              <div style={{ fontSize: '10px', color: '#059669', marginTop: '4px', fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                ✨ {medicine.ml_note}
-              </div>
-            )}
+
           </div>
         )}
       </div>

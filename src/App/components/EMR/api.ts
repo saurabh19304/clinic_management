@@ -3,6 +3,7 @@ import axios from 'axios';
 export interface EMRSuggestionsRequest {
   appointment_id?: number;
   limit?: number;
+  [key: string]: any;
 }
 
 export interface EMRSuggestionItem {

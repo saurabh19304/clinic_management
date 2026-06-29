@@ -93,6 +93,8 @@ export interface ContextualSuggestionsRequest {
   appointment_id: string;
   diagnosis: any[];
   findings: any[];
+  complaints?: any[];
+  medical_history?: any[];
   patient_context: {
     age: number;
     gender: string;
