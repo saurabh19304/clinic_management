@@ -100,7 +100,7 @@ const SocialMedia = () => {
     formData.append("facebook", facebook || "");
     formData.append("instagram", instagram || "");
     formData.append("youtube", youtube || "");
-    formData.append("twitter", twitter || "");
+    formData.append("twitter", twitter || ""); //add
 
     setSubmitLoading(true);
     const apiCall = isPrefill
