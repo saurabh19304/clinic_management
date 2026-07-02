@@ -8,7 +8,7 @@ import {
   BankOutlined,
   ArrowRightOutlined,
   ShareAltOutlined,
-  HighlightOutlined, // Using HighlightOutlined instead of PaletteOutlined
+  HighlightOutlined, 
   BulbOutlined
 } from "@ant-design/icons";
 import BackButton from "../../../component/BackButton/BackButton";

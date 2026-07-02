@@ -7,7 +7,7 @@ import {
   MessageOutlined,
   EyeInvisibleTwoTone,
 } from "@ant-design/icons";
-import { Form, Button, Card, Col, Row, Typography, Input, message } from "antd";
+import { Form, Button, Card, Col, Row, Typography, Input,message } from "antd";
 import { useForm } from "antd/es/form/Form";
 import { useNavigate } from "react-router-dom";
 import MyTinyEditor from "../../../component/UtilComponents/MyTinyMCE";
@@ -25,12 +25,12 @@ const ClinicalDisplay = () => {
   const [selectedBranch] = useState(
     JSON.parse(localStorage.getItem("selectedBranchDetails"))
   );
-  const [isPreview, setIsPreview] = useState(false);
+  const [isPreview, setIsPreview] = useState(true);
   const [loading, setLoading] = useState(false);
   const [isPrefill, setIsPrefill] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [subject, setSubjct] = useState("");
-  const [message, setMessage] = useState("");
+  const [ismessage, setIsMessage] = useState(""); //  fixes
   const [statement, setStatement] = useState("");
   const [id, setId] = useState("");
   const [subjectError, setSubjectError] = useState("");
@@ -94,7 +94,7 @@ const ClinicalDisplay = () => {
 
     let formData = new FormData();
 
-    formData.append("display_message", message);
+    formData.append("display_message",ismessage); //fix
     formData.append("statement", statement);
     formData.append("subject", normalizedSubject);
     setSubmitLoading(true);
@@ -103,10 +103,14 @@ const ClinicalDisplay = () => {
         .put(`/apiV1/page-setup/${id}/`, formData)
         .then((res) => {
           getPageSetUpData();
-          // message.success("Submitted successfully");
+          message.success("Submitted successfully");
           navigate('/config/office-profile', { state: "3" });
         })
-        .catch((error) => console.log(error))
+        .catch((error) => {
+          console.log(error)
+          message.error(error)
+         
+        })
         .finally(() => {
           setSubmitLoading(false);
         });
@@ -115,7 +119,7 @@ const ClinicalDisplay = () => {
         .post(`/apiV1/page-setup/`, formData)
         .then((res) => {
           getPageSetUpData();
-          // message.success("Submitted successfully");
+          message.success("Submitted successfully");
           navigate('/config/office-profile', { state: "3" });
         })
         .catch((error) => console.log(error))
@@ -146,11 +150,11 @@ const ClinicalDisplay = () => {
 
   const prefillFormData = (data) => {
     form.setFieldsValue({
-      message: data?.display_message,
+      ismessage: data?.display_message, //fix
       statement: data?.statement,
     });
     setStatement(data?.statement ?? "");
-    setMessage(data?.display_message ?? "");
+    setIsMessage(data?.display_message ?? "");
     setSubjct(sanitizeSubjectInput(data?.subject ?? ""));
   };
 
@@ -163,9 +167,12 @@ const ClinicalDisplay = () => {
         return;
       }
       setIsPreview(true);
-    } else {
+    }
+    
+     else {
       setIsPreview(false);
     }
+    
   };
 
   const handleEditorChange = (content) => {
@@ -230,18 +237,18 @@ const ClinicalDisplay = () => {
                   </Button>,
                 ]}
               >
-                <Form.Item name="message">
+                <Form.Item name="ismessage">
                   <Input.TextArea
-                    value={message}
+                    value={ismessage}
                     rows={3}
                     placeholder="Message"
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => setIsMessage(e.target.value)}
                   />
                 </Form.Item>
                 <Col className="text-right">
                   <Button
                     onClick={() => {
-                      setMessage("");
+                     setIsMessage("");
                       setSubjct("");
                       setSubjectError("");
                       form.resetFields();
@@ -251,7 +258,7 @@ const ClinicalDisplay = () => {
                 </Col>
               </Card>
             </Col>
-            {isPreview && (
+            {isPreview === true && (
               <Col span={24} className="mt-3">
                 <Card
                   title="Preview"
@@ -261,6 +268,7 @@ const ClinicalDisplay = () => {
                       style={{ fontSize: "20px", color: "red" }}
                     />,
                   ]}
+
                 >
                   <Col style={{ margin: "0px", padding: "0px" }}>
                     <Title level={4}>{subject ? subject : "Subject"}</Title>
@@ -277,8 +285,9 @@ const ClinicalDisplay = () => {
                       level={5}
                     >
                       <MessageOutlined style={{ color: 'green' }} />
-                      &nbsp;&nbsp;{message ? message : "message"}
+                      &nbsp;&nbsp;{ismessage ? ismessage : "ismessage"}
                     </Typography>
+
                   </Col>
                 </Card>
               </Col>
