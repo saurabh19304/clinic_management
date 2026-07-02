@@ -9,6 +9,7 @@ const HI_TYPES = [
     'DiagnosticReport', 'ImmunizationRecord', 'HealthDocumentRecord', 'WellnessRecord'
 ];
 
+
 const PURPOSE_OPTIONS = [
     { text: 'Care Management', code: 'CAREMGT' },
     { text: 'Break the Glass', code: 'BTG' },
