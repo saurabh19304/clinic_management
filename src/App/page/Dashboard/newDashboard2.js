@@ -9,6 +9,7 @@ import {
   Badge,
   Avatar,
   Modal,
+  Image,
 } from 'antd';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
@@ -37,6 +38,7 @@ import ManagedFacilitiesCard from './ManagedFacilitiesCard';
 import TransferFacilityCard from './TransferFacilityCard';
 import TransferRequestsCard from './TransferRequestsCard';
 import RoleManagementCard from './RoleManagementCard';
+import { PrinterOutlined } from '@ant-design/icons';
 import Features from './Extras/Features';
 import Videos from './Extras/Videos';
 import WhatsNew from './Extras/WhatsNew';
@@ -61,6 +63,7 @@ import {
   Settings,
   Moon,
   Sun,
+  ExternalLink,
 } from 'lucide-react';
 
 const buildFacilityOptions = (selectedBranchDetails) => {
@@ -214,6 +217,109 @@ const NewDashboard2 = () => {
   const [festivalLoading, setFestivalLoading] = useState(true);
   const [showAddProfessional, setShowAddProfessional] = useState(false);
   const [showSoftwareLinkage, setShowSoftwareLinkage] = useState(false);
+  const [showQrModalOnOpen, setShowQrModalOnOpen] = useState(false);
+  const [launcherQrCodes, setLauncherQrCodes] = useState([]);
+  const [launcherQrLoading, setLauncherQrLoading] = useState(false);
+  const [modalWidth, setModalWidth] = useState(640);
+  const [previewQr, setPreviewQr] = useState(null);
+
+  const handlePrintQr = (record) => {
+    if (!record) return;
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Print QR Code</title>
+          <style>
+            body { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; font-family: sans-serif; }
+            img { width: 250px; height: 250px; }
+            h1 { margin-top: 20px; font-size: 24px; color: #1e293b; }
+            p { font-size: 16px; color: #64748b; margin-top: 4px; text-transform: uppercase; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <img src="data:image/png;base64,${record.qr_image_base64}" />
+          <h1>${/^counter/i.test(String(record.counter || '')) ? record.counter : 'Counter: ' + record.counter}</h1>
+          <p>${record.category || 'OPD'}</p>
+          <script>
+            window.onload = function() { window.print(); window.close(); }
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
+  useEffect(() => {
+    setModalWidth(showQrModalOnOpen ? 760 : 640);
+  }, [showQrModalOnOpen, showSoftwareLinkage]);
+
+  useEffect(() => {
+    const fetchLauncherQrData = async () => {
+      if (!selectedBranch) return;
+      setLauncherQrLoading(true);
+      try {
+        const branchId = String(selectedBranch).trim() || 'default-facility';
+        const listRes = await axios.get('/apiV1/abdm/bridge/list/', {
+          params: { branch_id: branchId },
+        });
+        const bridges = listRes?.data?.data || listRes?.data?.results || listRes?.data || [];
+        const bridgeArray = Array.isArray(bridges) ? bridges : [bridges];
+
+        const activeBridges = bridgeArray.filter(b => b && (b.id || b.bridge_linkage_id));
+
+        if (activeBridges.length > 0) {
+          const qrPromises = activeBridges.map(async (bridge) => {
+            const linkageId = bridge.id || bridge.bridge_linkage_id;
+            try {
+              const qrRes = await axios.get('/apiV1/abdm/bridge/qr/list/', {
+                params: { bridge_linkage_id: linkageId },
+              });
+              const codes = qrRes?.data?.data || qrRes?.data?.results || qrRes?.data || [];
+              return Array.isArray(codes) ? codes : [codes];
+            } catch (err) {
+              console.error("Error fetching QR codes for bridge", linkageId, err);
+              return [];
+            }
+          });
+
+          const qrResults = await Promise.all(qrPromises);
+          const allQrCodes = qrResults.flat().filter(Boolean);
+          setLauncherQrCodes(allQrCodes);
+        } else {
+          setLauncherQrCodes([]);
+        }
+      } catch (error) {
+        console.error('Error fetching launcher QR data:', error);
+        setLauncherQrCodes([]);
+      } finally {
+        setLauncherQrLoading(false);
+      }
+    };
+
+    fetchLauncherQrData();
+  }, [selectedBranch, showSoftwareLinkage]);
+
+  const getCategoryStyles = (category) => {
+    const normalized = String(category || '').trim().toLowerCase();
+    switch (normalized) {
+      case 'opd':
+        return { background: '#E6F4FF', color: '#1890FF' };
+      case 'ipd':
+        return { background: '#F6FFED', color: '#52C41A' };
+      case 'emergency':
+        return { background: '#FFF1F0', color: '#FF4D4F' };
+      case 'pharmacy':
+        return { background: '#FFFBE6', color: '#FA8C16' };
+      case 'lab':
+        return { background: '#F9F0FF', color: '#722ED1' };
+      case 'radiology':
+        return { background: '#E6FFFB', color: '#13C2C2' };
+      default:
+        return { background: '#F1F5F9', color: '#475569' };
+    }
+  };
+
   const [currentManager, setCurrentManager] = useState(
     getCurrentManagerSession(),
   );
@@ -403,10 +509,10 @@ const NewDashboard2 = () => {
     <div
       className={`festival-dashboard-container ${isFestivalTheme ? 'festival-active' : ''}`}
     >
-      {}
+      { }
       {renderDecorations()}
 
-      {}
+      { }
       <div className='festival-header'>
         <div className='header-content'>
           <div className='clinic-info'>
@@ -688,27 +794,184 @@ const NewDashboard2 = () => {
                 ? theme?.colors?.lightGradient
                 : '#ffffff',
               boxShadow: `0 10px 28px ${theme?.colors?.primary || '#01549A'}18`,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              minHeight: '280px',
+              height: '100%',
+              borderRadius: '16px',
+              border: '1px solid rgba(148, 163, 184, 0.18)',
+            }}
+            bodyStyle={{
+              display: 'flex',
+              flexDirection: 'column',
+              height: '100%',
+              padding: '20px',
+              justifyContent: 'space-between',
+              flex: 1,
             }}
           >
-            <div className='abd-card__header'>
-              <div>
-                <Typography.Title level={4} className='abd-card__title'>
-                  Software Linkage
-                </Typography.Title>
-                <Typography.Text className='abd-card__subtitle'>
-                  Link bridge software and manage QR setup for {facilityName}.
-                </Typography.Text>
+            <div className='software-linkage-launcher-content' style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Header */}
+              <div className='abd-card__header'>
+                <div>
+                  <Typography.Title level={4} className='abd-card__title'>
+                    Software Linkage
+                  </Typography.Title>
+                  <Typography.Text className='abd-card__subtitle'>
+                    Link bridge software and manage QR setup for {facilityName}.
+                  </Typography.Text>
+                </div>
+              </div>
+
+              {/* QR Preview Section */}
+              <div className='qr-preview-section' style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#94A3B8', letterSpacing: '0.05em' }}>
+                    QR CODES PREVIEW
+                  </span>
+                  {launcherQrCodes.length > 0 && (
+                    <span
+                      style={{ fontSize: '12px', fontWeight: 600, color: '#2563EB', cursor: 'pointer', textDecoration: 'underline' }}
+                      onClick={() => {
+                        setShowQrModalOnOpen(true);
+                        setShowSoftwareLinkage(true);
+                      }}
+                    >
+                      View All
+                    </span>
+                  )}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                  {launcherQrCodes.length > 0 ? (
+                    launcherQrCodes.slice(0, 2).map((qr, index) => {
+                      const badgeStyle = getCategoryStyles(qr.category);
+                      return (
+                        <div
+                          key={qr.id || index}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            background: '#FFFFFF',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '12px',
+                            padding: '8px 10px',
+                            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.02)'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px', flexShrink: 0 }}>
+                            {qr.qr_image_base64 ? (
+                              <Image
+                                src={`data:image/png;base64,${qr.qr_image_base64}`}
+                                alt="QR"
+                                preview={false}
+                                onClick={() => setPreviewQr(qr)}
+                                style={{ width: '100%', height: '100%', objectFit: 'contain', cursor: 'pointer' }}
+                              />
+                            ) : (
+                              <div style={{ width: '100%', height: '100%', background: '#F1F5F9', borderRadius: '6px' }} />
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', overflow: 'hidden' }}>
+                            <span
+                              style={{
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                color: '#1E293B',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              {(() => {
+                                const counterVal = String(qr.counter || '').trim();
+                                if (!counterVal) return 'Counter';
+                                if (/^counter/i.test(counterVal)) return counterVal;
+                                return `Counter: ${counterVal}`;
+                              })()}
+                            </span>
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                width: 'fit-content',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                textTransform: 'capitalize',
+                                ...badgeStyle
+                              }}
+                            >
+                              {qr.category || 'OPD'}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div
+                      style={{
+                        gridColumn: 'span 2',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '16px',
+                        border: '1px dashed #CBD5E1',
+                        borderRadius: '12px',
+                        background: 'rgba(248, 250, 252, 0.5)',
+                        textAlign: 'center',
+                        minHeight: '62px'
+                      }}
+                    >
+                      <span style={{ fontSize: '12px', color: '#64748B', fontWeight: 500 }}>
+                        No QR codes set up yet.
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-            <Space className='abd-card__actions'>
+
+            {/* Footer */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                borderTop: '1px solid #F1F5F9',
+                paddingTop: '14px',
+                marginTop: '16px'
+              }}
+            >
+              <span style={{ fontSize: '13px', color: '#64748B' }}>
+                <strong style={{ color: '#0F172A', fontWeight: 700 }}>{launcherQrCodes.length}</strong> QR code{launcherQrCodes.length !== 1 ? 's' : ''} generated
+              </span>
+
               <Button
                 type='primary'
                 size='large'
-                onClick={() => setShowSoftwareLinkage((prev) => !prev)}
+                style={{
+                  background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+                  border: 'none',
+                  borderRadius: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontWeight: 600,
+                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.2)'
+                }}
+                onClick={() => {
+                  setShowQrModalOnOpen(false);
+                  setShowSoftwareLinkage(true);
+                }}
               >
-                {showSoftwareLinkage ? 'Close' : 'Open'}
+                <ExternalLink size={16} />
+                Open
               </Button>
-            </Space>
+            </div>
           </Card>
         </Col>
 
@@ -815,7 +1078,7 @@ const NewDashboard2 = () => {
         open={showSoftwareLinkage}
         onCancel={() => setShowSoftwareLinkage(false)}
         footer={null}
-        width={640}
+        width={modalWidth}
         centered
         destroyOnHidden
         closable={false}
@@ -826,7 +1089,103 @@ const NewDashboard2 = () => {
           facilityId={selectedBranch || ''}
           facilityName={facilityName}
           onClose={() => setShowSoftwareLinkage(false)}
+          startWithQrOpen={showQrModalOnOpen}
+          onViewChange={(mode) => setModalWidth(mode === "qr" ? 760 : 640)}
         />
+      </Modal>
+
+      <Modal
+        open={!!previewQr}
+        onCancel={() => setPreviewQr(null)}
+        footer={null}
+        width={340}
+        centered
+        destroyOnHidden
+        bodyStyle={{ padding: 24, textAlign: 'center', background: '#F8FAFC', borderRadius: '16px' }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ fontSize: '16px', fontWeight: 700, color: '#1E293B', marginBottom: '16px' }}>
+            QR Code Scan Preview
+          </div>
+          {previewQr?.qr_image_base64 ? (
+            <div style={{ padding: '16px', background: '#ffffff', borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)', marginBottom: '16px' }}>
+              <img
+                src={`data:image/png;base64,${previewQr.qr_image_base64}`}
+                alt="QR"
+                style={{ width: '180px', height: '180px', objectFit: 'contain', display: 'block' }}
+              />
+            </div>
+          ) : null}
+          <div style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', margin: '0 0 6px 0' }}>
+            {(() => {
+              const counterVal = String(previewQr?.counter || '').trim();
+              if (!counterVal) return 'Counter';
+              if (/^counter/i.test(counterVal)) return counterVal;
+              return `Counter: ${counterVal}`;
+            })()}
+          </div>
+          {/* Category Tag */}
+          <span
+            style={{
+              fontFamily: "'Roboto', sans-serif",
+              fontWeight: 700,
+              fontSize: '12px',
+              padding: '4px 12px',
+              borderRadius: '999px',
+              background: (() => {
+                const cat = (previewQr?.category || "opd").toLowerCase().trim();
+                if (cat === "emergency") return "#FCEBEB";
+                if (cat === "opd") return "#E3F0FB";
+                if (cat === "ipd") return "#F6FFED";
+                if (cat === "pharmacy") return "#FFFBE6";
+                if (cat === "lab") return "#F9F0FF";
+                return "#F1F5F9";
+              })(),
+              color: (() => {
+                const cat = (previewQr?.category || "opd").toLowerCase().trim();
+                if (cat === "emergency") return "#FF4444";
+                if (cat === "opd") return "#1890FF";
+                if (cat === "ipd") return "#52C41A";
+                if (cat === "pharmacy") return "#FA8C16";
+                if (cat === "lab") return "#722ED1";
+                return "#475569";
+              })(),
+              marginBottom: '20px',
+              display: 'inline-block'
+            }}
+          >
+            {(() => {
+              const val = (previewQr?.category || "OPD").trim();
+              const lower = val.toLowerCase();
+              if (lower === "opd") return "OPD";
+              if (lower === "ipd") return "IPD";
+              if (lower === "lab") return "Lab";
+              return val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
+            })()}
+          </span>
+
+          <Button
+            type="primary"
+            size="large"
+            icon={<PrinterOutlined />}
+            onClick={() => handlePrintQr(previewQr)}
+            style={{
+              background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+              border: 'none',
+              borderRadius: '10px',
+              fontWeight: 600,
+              boxShadow: '0 4px 12px rgba(37, 99, 235, 0.15)',
+              width: '100%',
+              height: '42px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px'
+            }}
+          >
+            Print QR Code
+          </Button>
+        </div>
       </Modal>
     </div>
   );

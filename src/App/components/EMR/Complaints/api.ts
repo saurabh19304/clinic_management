@@ -1,0 +1,148 @@
+// Complaints API Integration
+import { createEMRAxiosInstance } from '../shared/emrApiClient';
+import {
+  ComplaintContextualSuggestionsRequest,
+  ComplaintContextualSuggestionsResponse,
+  ComplaintIntelligentSearchRequest,
+  ComplaintIntelligentSearchResponse,
+  ComplaintPatternAnalysisRequest,
+  ComplaintPatternAnalysisResponse,
+  OnSectionOpenRequest,
+  OnSectionOpenResponse,
+  SaveSectionStateRequest,
+} from './types';
+import complaintsService from '../../../services/complaints';
+
+const api = createEMRAxiosInstance();
+
+export const fetchComplaintsOnSectionOpen = async (
+  doctorId: string,
+  data: OnSectionOpenRequest
+): Promise<OnSectionOpenResponse> => {
+  try {
+    const response = await api.post<OnSectionOpenResponse>(
+      `/complaints/${doctorId}/on-section-open`,
+      { ...data, section_open_time: new Date().toISOString() }
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching complaints data:', error);
+    throw error;
+  }
+};
+
+export const saveComplaintsSectionState = async (
+  doctorId: string,
+  data: SaveSectionStateRequest
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const response = await api.post(`/complaints/${doctorId}/save-section-state`, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving complaints:', error);
+    throw error;
+  }
+};
+
+export const fetchComplaintContextualSuggestions = async (
+  doctorId: string,
+  data: ComplaintContextualSuggestionsRequest
+): Promise<ComplaintContextualSuggestionsResponse> => {
+  try {
+    const response = await api.post<ComplaintContextualSuggestionsResponse>(
+      `/complaints/${doctorId}/contextual-suggestions`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching complaint contextual suggestions:', error);
+    throw error;
+  }
+};
+
+export const fetchComplaintIntelligentSearch = async (
+  doctorId: string,
+  data: ComplaintIntelligentSearchRequest
+): Promise<ComplaintIntelligentSearchResponse> => {
+  try {
+    const response = await api.post<ComplaintIntelligentSearchResponse>(
+      `/complaints/${doctorId}/intelligent-search`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching complaint intelligent search:', error);
+    throw error;
+  }
+};
+
+export const fetchComplaintPatternAnalysis = async (
+  doctorId: string,
+  data: ComplaintPatternAnalysisRequest
+): Promise<ComplaintPatternAnalysisResponse> => {
+  try {
+    const response = await api.post<ComplaintPatternAnalysisResponse>(
+      `/complaints/${doctorId}/pattern-analysis`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching complaint pattern analysis:', error);
+    throw error;
+  }
+};
+
+export const fetchComplaintGroups = async (doctorId: string): Promise<any[]> => {
+  try {
+    const response = await api.get(`/complaint-groups/`, { params: { doctor: doctorId } });
+    return response.data.data || [];
+  } catch (error) {
+    console.error('Error fetching complaint groups:', error);
+    throw error;
+  }
+};
+
+export const createComplaintGroup = async (
+  doctorId: string,
+  groupData: { name: string; label?: string; complaints: string[] }
+): Promise<any> => {
+  try {
+    const response = await api.post(`/complaint-groups/create/`, { ...groupData, doctor: doctorId });
+    return response.data;
+  } catch (error) {
+    console.error('Error creating complaint group:', error);
+    throw error;
+  }
+};
+
+
+
+export const searchComplaints = async (doctorId: string, query: string): Promise<any> => {
+  try {
+    return await complaintsService.searchComplaints(doctorId, query);
+  } catch (error) {
+    console.error('Error searching complaints:', error);
+    return [];
+  }
+};
+
+export const logComplaintUsage = async (
+  doctorId: string,
+  patientId: string,
+  complaintId: string,
+  complaintLabel: string,
+  severity: string | null = null
+): Promise<any> => {
+  try {
+    return await complaintsService.logComplaintUsage(
+      doctorId,
+      patientId,
+      complaintId,
+      complaintLabel,
+      severity
+    );
+  } catch (error) {
+    console.error('Error logging complaint usage:', error);
+    return { success: false };
+  }
+};

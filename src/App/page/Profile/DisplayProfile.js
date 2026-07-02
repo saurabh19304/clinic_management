@@ -233,47 +233,73 @@ const DisplayProfile = () => {
   };
 
   const handleSubmitProfile = () => {
-    let formData = new FormData();
-
     if (profilePicture === null) {
-      formData.append("profile_picture", "");
       message.info("Deleting profile picture...");
+      if (prefillData && id) {
+        setPictureLoading(true);
+        axios
+          .delete(`/apiV1/registration/${id}/profile-picture/`)
+          .then((res) => {
+            message.success("Profile picture removed successfully");
+            getProfileData();
+            refetchCurrentUser();
+          })
+          .catch((error) => {
+            console.error("Error deleting profile picture:", error);
+            message.error("Failed to delete profile picture");
+          })
+          .finally(() => setPictureLoading(false));
+      }
     } else if (profilePicture instanceof File) {
+      let formData = new FormData();
       formData.append("profile_picture", profilePicture);
       message.info("Uploading new profile picture...");
+      
+      if (prefillData && id) {
+        setPictureLoading(true);
+        axios
+          .post(`/apiV1/registration/${id}/profile-picture/`, formData)
+          .then((res) => {
+            message.success("Profile picture updated successfully");
+            // Immediately update the displayed image with the full CDN URL
+            // returned by the upload endpoint. getProfileData() returns the
+            // relative path from the ImageField serializer which breaks the img src.
+            const fullUrl = res?.data?.profile_picture_url;
+            if (fullUrl) {
+              setDoctorData((prev) => ({ ...prev, profile_picture: fullUrl }));
+              setProfilePicture(fullUrl);
+            }
+            getProfileData();
+            refetchCurrentUser();
+          })
+          .catch((error) => {
+            console.error("Error updating profile picture:", error);
+            message.error("Failed to update profile picture");
+          })
+          .finally(() => setPictureLoading(false));
+      } else {
+        setPictureLoading(true);
+        axios
+          .post(`/apiV1/registration/`, formData)
+          .then((res) => {
+            message.success("Profile picture updated successfully");
+            const fullUrl = res?.data?.profile_picture_url;
+            if (fullUrl) {
+              setDoctorData((prev) => ({ ...prev, profile_picture: fullUrl }));
+              setProfilePicture(fullUrl);
+            }
+            getProfileData();
+            refetchCurrentUser();
+          })
+          .catch((error) => {
+            console.error("Error updating profile picture:", error);
+            message.error("Failed to update profile picture");
+          })
+          .finally(() => setPictureLoading(false));
+      }
     } else {
       message.info("No changes to profile picture.");
       return;
-    }
-    
-    if (prefillData && id) {
-      setPictureLoading(true);
-      axios
-        .put(`/apiV1/registration/${id}/`, formData)
-        .then((res) => {
-          message.success("Profile picture updated successfully");
-          getProfileData();
-          refetchCurrentUser();
-        })
-        .catch((error) => {
-          console.error("Error updating profile picture:", error);
-          message.error("Failed to update profile picture");
-        })
-        .finally(() => setPictureLoading(false));
-    } else {
-      setPictureLoading(true);
-      axios
-        .post(`/apiV1/registration/`, formData)
-        .then((res) => {
-          message.success("Profile picture updated successfully");
-          getProfileData();
-          refetchCurrentUser();
-        })
-        .catch((error) => {
-          console.error("Error updating profile picture:", error);
-          message.error("Failed to update profile picture");
-        })
-        .finally(() => setPictureLoading(false));
     }
   };
 

@@ -58,7 +58,7 @@
 
 .med-table-header {
   display: grid;
-  grid-template-columns: 35px 96px minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
+  grid-template-columns: 35px 112px minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
   gap: 0;
   align-items: stretch;
   padding: 0;
@@ -98,6 +98,7 @@
 .col-header:last-child {
   border-right: none;
 }
+
 
 .col-header.col-type {
   border-radius: 0;
@@ -145,26 +146,6 @@
   transform: translateY(-1px);
 }
 
-.med-table-header-add-btn:hover::after {
-  content: "Add Column";
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 10;
-  min-width: 86px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: #0f172a;
-  color: #ffffff;
-  font-family: 'Roboto', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 28px;
-  white-space: nowrap;
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
-}
-
 .med-table-header-add-btn:focus-visible {
   outline: 2px solid rgba(5, 150, 105, 0.28);
   outline-offset: 2px;
@@ -177,6 +158,25 @@
   opacity: 1;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+}
+
+.emr-med-table::-webkit-scrollbar {
+  height: 4px;
+}
+
+.emr-med-table::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emr-med-table::-webkit-scrollbar-thumb {
+  background: #bfdbfe;
+  border-radius: 2px;
+}
+
+.emr-med-table::-webkit-scrollbar-thumb:hover {
+  background: #93c5fd;
 }
 
 .med-table {
@@ -193,7 +193,7 @@
 
 .med-row {
   display: grid;
-  grid-template-columns: 35px 96px minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
+  grid-template-columns: 35px 112px minmax(184px, 1.25fr) minmax(220px, 1.5fr) minmax(184px, 1.25fr) minmax(184px, 1.25fr) minmax(236px, 1.45fr) 56px;
   grid-auto-rows: 56px;
   gap: 0;
   align-items: stretch;
@@ -425,12 +425,11 @@
   outline: none !important;
 }
 
-/* Placeholder typography */
 .cell .ant-select-selection-placeholder {
   font-family: 'Roboto', sans-serif;
   font-weight: 400;
   font-size: 16px;
-  color: #0F172A;
+  color: #9CA3AF;
   display: flex;
   align-items: center;
   width: 100%;
@@ -510,7 +509,7 @@
 }
 
 .col-type {
-  width: 64px;
+  width: 80px;
   height: 45px;
   gap: 10px;
   padding: 10px;
@@ -623,6 +622,12 @@
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+}
+
+.med-delete-btn:hover,
+.med-delete-btn:focus,
+.med-delete-btn:active {
+  background: #FFE4E6 !important;
 }
 
 .med-delete-btn .anticon {
@@ -861,9 +866,11 @@
   border-bottom: 1px solid #BFDBFE;
 }
 
-/* Remove right border for the last column in every row */
+/* Remove right border dynamically handled inline now */
+/*
 .med-preview-grid>div:nth-child(7n) {
   border-right: none;
 }
+*/
 
 /* We handle bottom borders individually for cells that span multiple rows */

@@ -1,5 +1,6 @@
 import ReactDOMServer from "react-dom/server";
 import PrescriptionPreview from "../page/PrescriptionModel/PrescriptionPreview";
+import { resolvePatientBarcodeRaw } from "./prescriptionBarcode";
 
 function printPrescription({
   appointment_number,
@@ -12,139 +13,172 @@ function printPrescription({
   callbackFunction,
 }) {
   const newWindow = window.open("", "_blank");
+  
+  const barcodeValue = resolvePatientBarcodeRaw(patient);
+  const pageSize = settings?.pageSize || "A4";
+  const isA5 = String(pageSize).toUpperCase() === "A5";
+  const paperWidth = isA5 ? "148mm" : "210mm";
+
+  const topMargin = settings?.topMargin ?? 0;
+  const bottomMargin = settings?.bottomMargin ?? 0;
+  const leftMargin = settings?.leftMargin ?? 0;
+  const rightMargin = settings?.rightMargin ?? 0;
+
+  // Extract all stylesheets and links from the parent head dynamically
+  const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
+    .map(el => el.outerHTML)
+    .join("\n");
+
   newWindow.document.write(`
+<!DOCTYPE html>
 <html>
   <head>
-    <title>Print Window</title>
-    <link rel="stylesheet" type="text/css" href="./PrescriptionPreview/index.css">
+    <meta charset="utf-8">
+    <title>Print Prescription</title>
+    <base href="${window.location.origin}/">
+    ${headElements}
     <style>
-      /* Apply print-specific styles here */
       @page {
-        size: ${settings?.pageSize};
-      }                      
+        size: ${pageSize} portrait;
+        margin: 0;
+      }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: #fff;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .prescription-container,
+      .clinical-rx-container,
+      .premium-rx-container,
+      .minimal-rx-container {
+        width: ${paperWidth} !important;
+        max-width: ${paperWidth} !important;
+        min-height: auto !important;
+        height: auto !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .classic-rx-container {
+        width: ${paperWidth} !important;
+        max-width: ${paperWidth} !important;
+        height: ${isA5 ? '210mm' : '297mm'} !important;
+        min-height: ${isA5 ? '210mm' : '297mm'} !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+        position: relative !important;
+        box-sizing: border-box !important;
+      }
       @media print {
         body {
           background-color: white;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
-        .container{
-          /* border: 1px solid black; */
-              width: 100%;
-              /* height: 100vh; */
-      
-      font-family: 'Inter', sans-serif;
-            }
-            .image-table {
-          border-collapse: collapse;
+        .prescription-container,
+        .clinical-rx-container,
+        .premium-rx-container,
+        .minimal-rx-container {
+          width: ${paperWidth} !important;
+          max-width: ${paperWidth} !important;
+          min-height: auto !important;
+          height: auto !important;
+          margin: 0 !important;
+          border: none !important;
+          box-shadow: none !important;
+          page-break-inside: auto !important;
+        }
+        .classic-rx-container {
+          width: ${paperWidth} !important;
+          max-width: ${paperWidth} !important;
+          height: ${isA5 ? '210mm' : '297mm'} !important;
+          min-height: ${isA5 ? '210mm' : '297mm'} !important;
+          margin: 0 !important;
+          border: none !important;
+          box-shadow: none !important;
+          page-break-inside: avoid !important;
+          position: relative !important;
+          box-sizing: border-box !important;
+        }
+        .classic-rx-container:not(:last-child) {
+          page-break-after: always !important;
+        }
+        .container {
           width: 100%;
-          padding: 5%;
+          font-family: 'Inter', sans-serif;
         }
-      
-        .image-table tr td {
-          padding: 10px;
-          text-align: -webkit-right;
-          vertical-align: bottom;
-        }
-      
-        .image-table tr td img {
-          display: block;
-          height: 100px;
-          src:url(https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png);
-        }
-      
-        .image-table tr td h1{
-            padding: 0;
-            margin: 0;
-        }
-
-        .bill-to-table{
-            width: 100%;
-            border: 1;
-        }
-      
-        .all-border{
-          border: 1px solid black;
-        }
-      
-        .no-border{
-          border: none;
-        }
-      
-        .left-border{
-          border-left: 1px solid black;
-        }
-      
-        .right-border{
-          border-right: 1px solid black;
-        }
-      
-        .bottom-border{
-          border-bottom: 1px solid black;
-        }
-      
-        .top-border{
-          border-top: 1px solid black;
-        }
-      
-        .no-left-border{
-          border-left: none;
-        }
-      
-        .no-right-border{
-          border-right: none;
-        }
-      
-        .no-top-border{
-          border-top: none;
-        }
-      
-        .no-bottom-border{
-          border-bottom: none;
-        }
-      
-        p{
+        p {
           margin-top: 0.5rem !important;
           margin: 0px;
           font-size: 14px !important;
         }
-      
-        .p-1{
+        .p-1 {
           padding: 0.3rem !important;
           padding-right: 1.5rem !important;
         }
-      
-        .bg-color{
-          background: #f4f4f4;
+        .bg-color {
+          background: white !important;
         }
-      
-        @media print {
-          .bg-color{
-          background: white;
+        .th-red-line {
+          background-color: #FE0000 !important;
+          height: 1.5px;
         }
-      
+        .th-blue-line {
+          background-color: #01549A !important;
+          height: 3px;
         }
-      
-        .th-red-line{
-        /* margin-top: 20px; */
-        background-color: #FE0000;
-        height: 1.5px;
-      }
-      .th-blue-line{
-        /* margin-bottom: 20px; */
-        background-color: #01549A;
-        height: 3px;
-      }
-      
-      .th-black-line{
-        margin-top: 15px;
-        margin-bottom: 15px;
-        background-color: #ABABAB;
-        height: 2px;
-      }
+        .th-black-line {
+          margin-top: 15px;
+          margin-bottom: 15px;
+          background-color: #ABABAB !important;
+          height: 2px;
+        }
+        .classic-rx-footer {
+          position: absolute !important;
+          bottom: ${bottomMargin}cm !important;
+          left: ${leftMargin}cm !important;
+          right: ${rightMargin}cm !important;
+        }
       }
     </style>
+    <!-- JsBarcode library for generating the barcode dynamically in the print window -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+    <script>
+      window.onload = function() {
+        const barcodeVal = "${barcodeValue}";
+        if (barcodeVal && barcodeVal !== "undefined" && barcodeVal !== "null" && barcodeVal.trim() !== "") {
+          const imgs = document.querySelectorAll(".barcode-img");
+          const canvas = document.createElement("canvas");
+          try {
+            JsBarcode(canvas, barcodeVal, {
+              format: "CODE128",
+              displayValue: false,
+              width: 2.0,
+              height: 60,
+              margin: 0,
+              lineColor: "#000000"
+            });
+            const dataUrl = canvas.toDataURL("image/png");
+            imgs.forEach(function(img) {
+              img.src = dataUrl;
+            });
+          } catch (e) {
+            console.error("Barcode generation failed in print window:", e);
+          }
+          window.print();
+        } else {
+          window.print();
+        }
+      };
+    </script>
   </head>
   <body>
-    <!-- Add the content you want to print here -->
     ${ReactDOMServer.renderToString(
       <PrescriptionPreview
         appointment_number={appointment_number}
@@ -175,14 +209,18 @@ function printPrescription({
   </body>
 </html>
 `);
+
   newWindow.document.close();
+  
+  // Print is triggered from the print window onload (after barcode render).
   setTimeout(() => {
-    newWindow.print();
-    newWindow.close();
+    if (!newWindow.closed) {
+      newWindow.close();
+    }
     if (callbackFunction) {
       callbackFunction();
     }
-  }, 200);
+  }, 1200);
 }
 
 export default printPrescription;

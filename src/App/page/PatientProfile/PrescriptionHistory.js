@@ -3,8 +3,10 @@ import {
   PlusCircleOutlined,
   PrinterOutlined,
   RightOutlined,
+  CloseOutlined,
+  TranslationOutlined,
 } from "@ant-design/icons";
-import { Button, Empty, Space, Spin, Tag, Image } from "antd";
+import { Button, Empty, Space, Spin, Tag, Image , Select } from "antd";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
@@ -59,7 +61,7 @@ const styles = {
     textAlign: "center",
   },
   contentContainer: {
-    height: "calc(100vh - 300px)",
+    height: "calc(85vh - 80px)",
     overflowY: "auto",
     overflowX: "hidden",
   },
@@ -72,7 +74,16 @@ const styles = {
   },
   previewWrapper: {
     width: "100%",
-    overflowX: "auto",
+    overflowX: "hidden",
+    display: "flex",
+    justifyContent: "center",
+    padding: "12px 0",
+  },
+  scaleWrapper: {
+    // Scale A4 (210mm ≈ 794px) to fit the modal width.
+    // transform-origin top-center so it anchors at the top.
+    transformOrigin: "top center",
+    display: "inline-block",
   },
   emptyState: {
     height: "100%",
@@ -129,6 +140,7 @@ function PrescriptionHistory({
   _templateModal,
   setTemplateModal,
   setTemplateDetails,
+  onClose,
 }) {
   const [responsiveStyles, setResponsiveStyles] = useState({});
   
@@ -156,7 +168,11 @@ function PrescriptionHistory({
   const { selectedDoctorDetails, selectedBranchDetails, settings } = storedData;
 
   useEffect(() => {
-    let prescriptionInitial = prescriptions[selectedIndex]?.prescription?.prescription || prescriptions[selectedIndex]?.prescription;
+    // prescriptions[selectedIndex].prescription is the full prescription object:
+    // { prescription: [...medicines], diagnosis: [...], advice: [...], ... }
+    // Do NOT use .prescription.prescription — that resolves to the medicines array
+    // and breaks all the downstream field accesses.
+    let prescriptionInitial = prescriptions[selectedIndex]?.prescription;
     if (prescriptionInitial && !prescriptions[selectedIndex]?.analog_prescription) {
       getPrescriptionDetails(prescriptionInitial);
     } else {
@@ -186,6 +202,8 @@ function PrescriptionHistory({
       });
     } catch (e) {
       console.log(e);
+      // Even if translation fails, still show the original data
+      setPrescriptionDetails(prescriptionInitial);
     } finally {
       setTranslating(false);
     }
@@ -228,53 +246,73 @@ function PrescriptionHistory({
   return (
     <div className="details_card" style={styles.container}>
       <Spin spinning={translating} style={{ width: "100%" }}>
-        <div style={mergedStyles.header}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "16px 24px", borderBottom: "1px solid #e2e8f0", backgroundColor: "#fff" }}>
           {history?.length > 0 ? (
-            <div style={mergedStyles.headerContent}>
-              <div style={mergedStyles.prescriptionDate}>
-                {dayjs(prescriptions[selectedIndex]?.created_at).format(
-                  "DD MMMM YYYY"
-                )}
+            <>
+              <div style={{ fontWeight: "700", fontSize: "16px", color: "#1e293b" }}>
+                {dayjs(prescriptions[selectedIndex]?.created_at).format("DD/M/YYYY")}
               </div>
-              <div style={mergedStyles.controlsContainer}>
-                <Tag
-                  className="th-14 py-1 th-pointer"
-                  color="magenta"
-                  icon={<PlusCircleOutlined />}
+              <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                <Select
+                  defaultValue="en"
+                  style={{ width: 160 }}
+                  options={[
+                    { value: 'en', label: <div style={{display:'flex', alignItems:'center', gap:'8px'}}><TranslationOutlined /><span>Select language</span></div> },
+                    { value: 'hi', label: 'Hindi' },
+                    { value: 'mr', label: 'Marathi' },
+                  ]}
+                />
+                
+                <Button 
+                  style={{ borderRadius: "8px", fontWeight: "600", color: "#475569", border: "1px solid #cbd5e1" }}
                   onClick={() => {
                     setTemplateModal(true);
                     setTemplateDetails(prescriptions[selectedIndex]);
                   }}
-                  style={{ whiteSpace: "nowrap", margin: 0 }}
                 >
-                  Template
-                </Tag>
+                  Use as template
+                </Button>
+
+                <Space align="center" style={{ gap: "4px" }}>
+                  <Button
+                    icon={<LeftOutlined style={{ fontSize: "12px", color: "#0ea5e9" }} />}
+                    shape="circle"
+                    type="text"
+                    disabled={selectedIndex === 0}
+                    onClick={() => setSelectedIndex((prev) => prev - 1)}
+                    style={{ border: "1px solid #e0f2fe", backgroundColor: "#f0f9ff" }}
+                  />
+                  <span style={{ fontSize: "14px", fontWeight: "600", padding: "0 8px", color: "#334155" }}>
+                    {selectedIndex + 1} of {prescriptions?.length}
+                  </span>
+                  <Button
+                    icon={<RightOutlined style={{ fontSize: "12px", color: "#0ea5e9" }} />}
+                    shape="circle"
+                    type="text"
+                    disabled={selectedIndex === prescriptions.length - 1}
+                    onClick={() => setSelectedIndex((prev) => prev + 1)}
+                    style={{ border: "1px solid #e0f2fe", backgroundColor: "#f0f9ff" }}
+                  />
+                </Space>
+
                 <Button
-                  icon={<PrinterOutlined />}
+                  icon={<PrinterOutlined style={{ color: "#64748b" }} />}
                   shape="circle"
-                  size="small"
-                  type="primary"
+                  type="text"
+                  style={{ border: "1px solid #cbd5e1" }}
                   onClick={() => {
                     if (prescriptions[selectedIndex]?.analog_prescription) {
-                      printImage(
-                        prescriptions[selectedIndex]?.analog_prescription
-                      );
+                      printImage(prescriptions[selectedIndex]?.analog_prescription);
                     } else {
                       printPrescription({
-                        appointment_number:
-                          prescriptions[selectedIndex]
-                            ?.appointment__appointment_number,
+                        appointment_number: prescriptions[selectedIndex]?.appointment__appointment_number,
                         patient: patient,
                         prescriptionDetails: {
                           ...prescriptionDetails,
-                          symptoms:
-                            prescriptionDetails?.symptom_with_severity ??
-                            prescriptionDetails?.symptoms,
+                          symptoms: prescriptionDetails?.symptom_with_severity ?? prescriptionDetails?.symptoms,
                           medicinalNote: prescriptionDetails?.medicinalNote,
                         },
-                        date: dayjs(
-                          prescriptions[selectedIndex]?.created_at
-                        ).format("D MMMM, YYYY"),
+                        date: dayjs(prescriptions[selectedIndex]?.created_at).format("D MMMM, YYYY"),
                         selectedDoctorDetails: selectedDoctorDetails,
                         selectedBranchDetails: selectedBranchDetails,
                         settings: settings,
@@ -282,38 +320,23 @@ function PrescriptionHistory({
                     }
                   }}
                 />
-                <Space align="center" style={mergedStyles.navigationContainer}>
-                  <Button
-                    icon={<LeftOutlined />}
-                    shape="circle"
-                    size="small"
-                    type="primary"
-                    disabled={selectedIndex === 0}
-                    onClick={() => {
-                      setSelectedIndex((prev) => prev - 1);
-                    }}
-                  />
-                  <p style={mergedStyles.navigationText}>
-                    {selectedIndex + 1} of {prescriptions?.length}
-                  </p>
-                  <Button
-                    icon={<RightOutlined />}
-                    shape="circle"
-                    size="small"
-                    type="primary"
-                    disabled={selectedIndex === prescriptions.length - 1}
-                    onClick={() => {
-                      setSelectedIndex((prev) => prev + 1);
-                    }}
-                  />
-                </Space>
+
+                <Button
+                  icon={<CloseOutlined style={{ color: "#0ea5e9" }} />}
+                  shape="circle"
+                  type="text"
+                  style={{ border: "1px solid #e0f2fe", backgroundColor: "#f0f9ff" }}
+                  onClick={onClose}
+                />
               </div>
-            </div>
+            </>
           ) : (
-            <p className="m-0 th-14 th-fw-500">Prescription History</p>
+            <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+              <p className="m-0 th-14 th-fw-500">Prescription History</p>
+              <Button icon={<CloseOutlined />} shape="circle" type="text" onClick={onClose} />
+            </div>
           )}
         </div>
-        <hr className="m-0" />
         <div style={mergedStyles.contentContainer}>
           {history?.length > 0 ? (
             prescriptions[selectedIndex]?.analog_prescription ? (
@@ -327,43 +350,53 @@ function PrescriptionHistory({
               </div>
             ) : (
               <div style={styles.previewWrapper}>
-                <PrescriptionPreview
-                  appointment_number={
-                    prescriptions[selectedIndex]?.appointment__appointment_number
-                  }
-                  patient={patient}
-                  doctor={selectedDoctorDetails}
-                  vitalSigns={prescriptionDetails?.vital_sign ?? {}}
-                  diagnosis={prescriptionDetails?.diagnosis}
-                  summary={prescriptionDetails?.summary}
-                  prescription={prescriptionDetails?.prescription ?? []}
-                  clinicDetails={selectedBranchDetails}
-                  instruction={
-                    Array.isArray(prescriptionDetails?.instruction)
-                      ? prescriptionDetails.instruction.filter((e) => e?.length > 0)
-                      : []
-                  }
-                  tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
-                  investigations={prescriptionDetails?.investigations || []}
-                  revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
-                  advice={
-                    Array.isArray(prescriptionDetails?.advice)
-                      ? prescriptionDetails.advice.filter((e) => e?.length > 0)
-                      : []
-                  }
-                  findings={prescriptionDetails?.findings}
-                  observations={prescriptionDetails?.observations}
-                  symptoms={
-                    prescriptionDetails?.symptom_with_severity ??
-                    prescriptionDetails?.symptoms
-                  }
-                  date={dayjs(prescriptions[selectedIndex]?.created_at).format(
-                    "D MMMM, YYYY"
-                  )}
-                  followupNote={prescriptionDetails?.followup_note}
-                  medicinalNote={prescriptionDetails?.medicinalNote}
-                  {...settings}
-                />
+                <div
+                  style={{
+                    ...styles.scaleWrapper,
+                    // 90vw modal minus ~48px padding; A4 ≈ 794px
+                    transform: `scale(${Math.min(1, (window.innerWidth * 0.9 - 48) / 794)})`,
+                    // Compensate height so the parent doesn't leave a gap
+                    marginBottom: `calc((${Math.min(1, (window.innerWidth * 0.9 - 48) / 794)} - 1) * 100%)`,
+                  }}
+                >
+                  <PrescriptionPreview
+                    appointment_number={
+                      prescriptions[selectedIndex]?.appointment__appointment_number
+                    }
+                    patient={patient}
+                    doctor={selectedDoctorDetails}
+                    vitalSigns={prescriptionDetails?.vital_sign ?? {}}
+                    diagnosis={prescriptionDetails?.diagnosis}
+                    summary={prescriptionDetails?.summary}
+                    prescription={prescriptionDetails?.prescription ?? []}
+                    clinicDetails={selectedBranchDetails}
+                    instruction={
+                      Array.isArray(prescriptionDetails?.instruction)
+                        ? prescriptionDetails.instruction.filter((e) => e?.length > 0)
+                        : []
+                    }
+                    tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+                    investigations={prescriptionDetails?.investigations || []}
+                    revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
+                    advice={
+                      Array.isArray(prescriptionDetails?.advice)
+                        ? prescriptionDetails.advice.filter((e) => e?.length > 0)
+                        : []
+                    }
+                    findings={prescriptionDetails?.findings}
+                    observations={prescriptionDetails?.observations}
+                    symptoms={
+                      prescriptionDetails?.symptom_with_severity ??
+                      prescriptionDetails?.symptoms
+                    }
+                    date={dayjs(prescriptions[selectedIndex]?.created_at).format(
+                      "D MMMM, YYYY"
+                    )}
+                    followupNote={prescriptionDetails?.followup_note}
+                    medicinalNote={prescriptionDetails?.medicinalNote}
+                    {...settings}
+                  />
+                </div>
               </div>
             )
           ) : (

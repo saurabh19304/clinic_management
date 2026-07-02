@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import axios from 'axios';
@@ -451,35 +452,22 @@ function CareContextsTab() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const TABS = ['Request Consent', 'Consent Status', 'Health Records', 'Care Contexts'];
+=======
+import ConsentList from './ConsentList';
+import './ConsentManagementV2.css';
+>>>>>>> 398387c3e226da018a8ffbda1c8cbcbb829c098b
 
+/**
+ * Main Consent Management page.
+ * Renders the Consent List which has buttons for registration modal + files modal.
+ */
 export default function ConsentManagement() {
-    const [activeTab, setActiveTab] = useState(0);
+  // In production, get facilityId from context/auth
+  const facilityId = '';
 
-    return (
-        <div className="consent-page">
-            <div className="consent-header">
-                <button className="back-button" onClick={() => window.history.back()}>
-                    <ArrowLeft size={18} />
-                </button>
-                <h1 className="consent-title">Consent Management</h1>
-            </div>
-
-            <div className="consent-tabs">
-                {TABS.map((tab, i) => (
-                    <button
-                        key={tab}
-                        className={`tab-btn ${activeTab === i ? 'active' : ''}`}
-                        onClick={() => setActiveTab(i)}
-                    >
-                        {tab}
-                    </button>
-                ))}
-            </div>
-
-            {activeTab === 0 && <RequestConsentTab />}
-            {activeTab === 1 && <ConsentStatusTab />}
-            {activeTab === 2 && <HealthRecordsTab />}
-            {activeTab === 3 && <CareContextsTab />}
-        </div>
-    );
+  return (
+    <div>
+      <ConsentList facilityId={facilityId} />
+    </div>
+  );
 }

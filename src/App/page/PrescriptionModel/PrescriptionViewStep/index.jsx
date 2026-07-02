@@ -1,21 +1,22 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
+import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
-import { Avatar, Button, Form, Input, Modal, Select, Space, Spin, Tag, Tooltip } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown } from "antd";
 import {
-  HeatMapOutlined,
+  GlobalOutlined,
   LeftOutlined,
-  PhoneOutlined,
-  PlusOutlined,
   PrinterOutlined,
   SaveOutlined,
   TranslationOutlined,
   YoutubeFilled,
   MobileOutlined,
   DesktopOutlined,
+  DeleteOutlined,
+  SearchOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
-import getRandomColor from "../../../component/UtilComponents/getRandomColor";
 import { useForm } from "antd/es/form/Form";
 import DoctorReferral from "../DoctorReferral";
 import {
@@ -37,6 +38,7 @@ function PrescriptionViewStep({
   observations, // Observations data from the new subsection
   findings, // Findings data (previously called observation)
   symptoms,
+  medicalHistory,
   revisit,
   advice,
   date,
@@ -55,26 +57,85 @@ function PrescriptionViewStep({
   setReferredDoctor,
   medicinalNote,
   investigations = [],
+  prescriptionId,
 }) {
   const [form] = useForm();
   const dataValue = useData();
   const { settings: config } = dataValue?.dataState;
+  const doctorId = dataValue?.dataState?.selectedDoctor;
+
+  useEffect(() => {
+    if (!config && doctorId) {
+      axios
+        .get("/apiV1/master-settings/", { params: { doctor: doctorId } })
+        .then((res) => {
+          if (res?.data?.length > 0) {
+            const data = res?.data[0];
+            const boundedFontSize = Math.min(
+              18,
+              Math.max(8, Number(data?.font_size) || 14)
+            );
+            const settingsObj = {
+              id: data?.id,
+              fontSize: boundedFontSize,
+              customLayout: data?.custom_layout,
+              pageSize: data?.page_size_type,
+              topMargin: data?.top_margin,
+              bottomMargin: data?.bottom_margin,
+              leftMargin: data?.left_margin,
+              rightMargin: data?.right_margin,
+              format: data?.prescription_format || data?.prescription_formate || "classic",
+              language: data?.communication_language,
+              showBackground: data?.show_background,
+              headerImage: data?.header_image,
+              footerImage: data?.footer_image,
+              backgroundGraphics: data?.background_graphics,
+              signature: data?.signature,
+              communicationLanguage: data?.communication_language,
+              prescription_type: data?.prescription_type,
+              analogImage: data?.analog_image,
+              analogDetails: data?.analog_details ?? {
+                height: 2000,
+                width: 1414,
+              },
+              headerHeight: data?.header_height,
+              useHeaderHeight: data?.use_header_height ?? false,
+              footerHeight: data?.footer_height,
+              useFooterHeight: data?.use_footer_height ?? false,
+              watermarkIntensity: data?.watermark_intensity ?? 50,
+              useCustomWatermark: data?.use_custom_watermark ?? true,
+            };
+            dataValue.dispatch({
+              type: "SET_STATE",
+              payload: {
+                key: "settings",
+                value: settingsObj,
+              },
+            });
+          }
+        })
+        .catch((err) => console.log(err, "err of master setting"));
+    }
+  }, [config, doctorId, dataValue]);
   const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
   const [isTranslating, setIsTranslating] = useState(false);
-  
+
+  const currentLanguage = config?.language ?? 'en';
+  const isEn = currentLanguage === 'en';
+
   // Cache localStorage preference check to avoid reading on every resize
   const hasViewPreferenceRef = useRef(
     typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
   );
-  
+
   // Canvas view state - auto-enable on mobile/tablet (< 1024px)
-  const [useCanvasView, setUseCanvasView] = useState(() => 
+  const [useCanvasView, setUseCanvasView] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 1024
   );
-  const [isMobile, setIsMobile] = useState(() => 
+  const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
   );
-  const [isTablet, setIsTablet] = useState(() => 
+  const [isTablet, setIsTablet] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
   );
 
@@ -86,7 +147,7 @@ function PrescriptionViewStep({
       const tablet = width >= 768 && width < 1024;
       setIsMobile(mobile);
       setIsTablet(tablet);
-      
+
       // Auto-switch to canvas on mobile/tablet, keep HTML on desktop
       // Only auto-switch if user hasn't manually toggled
       if (!hasViewPreferenceRef.current) {
@@ -129,6 +190,7 @@ function PrescriptionViewStep({
     findings: findings,
     observations: observations,
     summary: summary,
+    medicalHistory: medicalHistory,
   });
 
   const medicineHasBaseData = (medicine) => {
@@ -157,15 +219,19 @@ function PrescriptionViewStep({
 
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
-  // Comprehensive translation effect using new API
+  // Comprehensive translation effect — only fires when language changes, not on every render.
+  // Debounced 600ms to prevent rapid successive API calls when config updates propagate.
   useEffect(() => {
-    const fetchTranslations = async () => {
-      const targetLang = config?.language ?? "en";
+    const targetLang = config?.language ?? 'en';
+    let cancelled = false;
+
+    const timer = setTimeout(async () => {
+      if (cancelled) return;
 
       // Skip translation for English
-      if (targetLang === "en") {
+      if (targetLang === 'en') {
         setTranslatedData({
-          prescription: transformedPrescription,
+          prescription: transformPrescriptionForPreview(prescription),
           instruction,
           advice,
           symptoms,
@@ -173,6 +239,7 @@ function PrescriptionViewStep({
           findings,
           observations,
           summary,
+          medicalHistory,
         });
         return;
       }
@@ -181,7 +248,7 @@ function PrescriptionViewStep({
       try {
         const result = await translatePrescriptionForPreview(
           {
-            prescription: transformedPrescription,
+            prescription: transformPrescriptionForPreview(prescription),
             instruction: Array.isArray(instruction) ? instruction : [],
             advice: Array.isArray(advice) ? advice : [],
             symptoms: Array.isArray(symptoms) ? symptoms : [],
@@ -189,12 +256,16 @@ function PrescriptionViewStep({
             findings: Array.isArray(findings) ? findings : [],
             observations: Array.isArray(observations) ? observations : [],
             summary: typeof summary === 'string' ? [summary] : Array.isArray(summary) ? summary : [],
+            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : [],
           },
-          targetLang
+          targetLang,
+          prescriptionId
         );
 
+        if (cancelled) return;
+
         setTranslatedData({
-          prescription: result?.prescription || transformedPrescription,
+          prescription: result?.prescription || transformPrescriptionForPreview(prescription),
           instruction: result?.instruction || instruction,
           advice: result?.advice || advice,
           symptoms: result?.symptoms || symptoms,
@@ -202,12 +273,13 @@ function PrescriptionViewStep({
           findings: result?.findings || findings,
           observations: result?.observations || observations,
           summary: result?.summary || summary,
+          medicalHistory: result?.medicalHistory || medicalHistory,
         });
       } catch (err) {
-        console.error("Translation failed, using original data:", err);
-        // Fallback to original data
+        if (cancelled) return;
+        console.error('Translation failed, using original data:', err);
         setTranslatedData({
-          prescription: transformedPrescription,
+          prescription: transformPrescriptionForPreview(prescription),
           instruction,
           advice,
           symptoms,
@@ -215,14 +287,20 @@ function PrescriptionViewStep({
           findings,
           observations,
           summary,
+          medicalHistory,
         });
       } finally {
-        setIsTranslating(false);
+        if (!cancelled) setIsTranslating(false);
       }
-    };
+    }, 600);
 
-    fetchTranslations();
-  }, [config?.language, transformedPrescription, prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  // Only re-run when language or prescriptionId changes — NOT on every prop re-render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config?.language, prescriptionId]);
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
@@ -241,139 +319,176 @@ function PrescriptionViewStep({
     // Update ref so resize handler respects the new preference
     hasViewPreferenceRef.current = true;
   };
-  return (
-    <>
-      <div className="d-flex justify-content-between align-items-center px-2 py-1">
-        <Space className="">
-          <Button onClick={editAgain} icon={<LeftOutlined />}>
-            Edit Again
-          </Button>
-          {!templateAdded && (
-            <Button
-              onClick={() => {
-                setNameModal(true);
-              }}
-              icon={<SaveOutlined />}
-            >
-              Save as Template
-            </Button>
-          )}
-        </Space>
-        <Space align="center">
-          <TranslationOutlined style={{ fontSize: 16, color: '#1890ff' }} />
-          <span style={{ fontSize: 13, color: '#555', whiteSpace: 'nowrap' }}>Translate:</span>
-          <Select
-            value={previewLanguage}
-            onChange={handleLanguageChange}
-            options={LANGUAGE_OPTIONS}
-            size="small"
-            style={{ minWidth: 140 }}
-            popupMatchSelectWidth={false}
-          />
-          {isTranslating && <Spin size="small" />}
-          
-          {/* View toggle for mobile/tablet */}
-          {(isMobile || isTablet) && (
-            <Tooltip title={useCanvasView ? 'Switch to HTML view' : 'Switch to Canvas view (optimized for mobile)'}>
-              <Button
-                size="small"
-                icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
-                onClick={toggleCanvasView}
-                type={useCanvasView ? 'primary' : 'default'}
-              >
-                {useCanvasView ? 'HTML' : 'Canvas'}
-              </Button>
-            </Tooltip>
-          )}
-        </Space>
 
-        <Space className="">
-          <Button
-            className="prescription-primary-btn"
-            loading={submitLoading}
-            icon={<PrinterOutlined />}
-            type="primary"
-            onClick={() => {
-              onSubmit(false);
-            }}
-          >
-            Submit
-          </Button>
-          <Button
-            className="prescription-primary-btn"
-            icon={<PrinterOutlined />}
-            onClick={handlePrintAndSave}
-            type="primary"
-            loading={submitLoading}
-          >
-            Print &amp; Submit
-          </Button>
-        </Space>
-      </div>
-      <div className="row px-3">
-        <div className="col-md-8 p-2">
-          {useCanvasView ? (
-            // Canvas view for mobile/tablet
-            <PrescriptionCanvasView
-              doctor={doctor}
-              patient={patient}
-              appointment_number={appointment_number}
-              date={date}
-              vitalSigns={vitalSigns}
-              symptoms={translatedData.symptoms}
-              findings={translatedData.findings}
-              observations={translatedData.observations}
-              diagnosis={translatedData.diagnosis}
-              summary={translatedData.summary}
-              prescription={translatedData.prescription}
-              advice={translatedData.advice?.filter((each) => each?.length > 0)}
-              instruction={translatedData.instruction?.filter(
-                (each) => each?.length > 0
-              )}
-              revisit={revisit}
-              tests={tests}
-              investigations={investigations}
-              followupNote={followupNote}
-              clinicDetails={clinicDetails}
-              medicinalNote={medicinalNote}
-              onClose={editAgain}
-            />
-          ) : (
-            // Standard HTML view
-            <div
-              className="th-br-8 card th-hidden-scrollbar shadow-sm"
-              style={{ maxHeight: "77vh", overflowY: "scroll" }}
-            >
-              <PrescriptionPreview
-                appointment_number={appointment_number}
-                patient={patient}
-                doctor={doctor}
-                vitalSigns={vitalSigns}
-                diagnosis={translatedData.diagnosis}
-                summary={translatedData.summary}
-                prescription={translatedData.prescription}
-                medicinalNote={medicinalNote}
-                clinicDetails={clinicDetails}
-                instruction={translatedData.instruction?.filter(
-                  (each) => each?.length > 0
+  const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
+  const memoizedInstruction = React.useMemo(() => translatedData.instruction?.filter(
+    (each) => each?.length > 0
+  ), [translatedData.instruction]);
+
+  return (
+    <div className="prescription-preview-step">
+      <div className="prescription-preview-page-toolbar-wrap prescription-preview-step__toolbar">
+        <div className="prescription-preview-page-toolbar-figma">
+          <div className="prescription-preview-page-toolbar">
+            <div className="prescription-preview-page-toolbar__left-cluster">
+              <Space size={10} wrap>
+                <Button
+                  className="prescription-figma-toolbar-btn"
+                  onClick={editAgain}
+                  icon={
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: "inline-flex", alignItems: "center" }}>
+                      <path d="M5 4L2 7L5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M2 7H11C12.6569 7 14 8.34315 14 10C14 11.6569 12.6569 13 11 13H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  }
+                >
+                  Edit again
+                </Button>
+                {!templateAdded && (
+                  <Button
+                    className="prescription-figma-toolbar-btn"
+                    onClick={() => {
+                      setNameModal(true);
+                    }}
+                    icon={<SaveOutlined />}
+                    style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    Save as template
+                  </Button>
                 )}
+                <Dropdown
+                  menu={{
+                    items: LANGUAGE_OPTIONS.map(opt => ({
+                      key: opt.value,
+                      label: opt.label,
+                      onClick: () => handleLanguageChange(opt.value)
+                    })),
+                    selectedKeys: [previewLanguage]
+                  }}
+                  trigger={['click']}
+                >
+                  <Button
+                    className="prescription-figma-toolbar-btn"
+                    style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    icon={<GlobalOutlined />}
+                  >
+                    {LANGUAGE_OPTIONS.find(opt => opt.value === previewLanguage)?.label || 'Language'}
+                    <TranslationOutlined className="prescription-figma-lang-chevron" style={{ fontSize: '12px', marginLeft: '4px' }} />
+                  </Button>
+                </Dropdown>
+                {isTranslating && <Spin size="small" />}
+              </Space>
+              {(isMobile || isTablet) && (
+                <Space align="center" size={10} wrap style={{ marginLeft: 10 }}>
+                  <Tooltip
+                    title={
+                      useCanvasView
+                        ? "Switch to HTML view"
+                        : "Switch to Canvas view (optimized for mobile)"
+                    }
+                  >
+                    <Button
+                      size="small"
+                      icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
+                      onClick={toggleCanvasView}
+                      type={useCanvasView ? "primary" : "default"}
+                    >
+                      {useCanvasView ? "HTML" : "Canvas"}
+                    </Button>
+                  </Tooltip>
+                </Space>
+              )}
+            </div>
+
+            <Space size={10} wrap className="prescription-preview-page-toolbar__right">
+              <Button
+                className="prescription-figma-toolbar-btn"
+                loading={submitLoading}
+                onClick={() => onSubmit(false, false, previewLanguage)}
+                style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+              >
+                Submit
+              </Button>
+              <Button
+                className="prescription-figma-submit-print"
+                icon={<PrinterOutlined />}
+                type="primary"
+                loading={submitLoading}
+                onClick={() => handlePrintAndSave(previewLanguage)}
+              >
+                Submit &amp; Print
+              </Button>
+            </Space>
+          </div>
+        </div>
+      </div>
+
+      <div className="prescription-preview-step__main">
+        <div className="prescription-preview-step__pdf-column">
+          {useCanvasView ? (
+            <div className="prescription-preview-step__canvas-wrap">
+              <PrescriptionCanvasView
+                doctor={doctor}
+                patient={patient}
+                appointment_number={appointment_number}
+                date={date}
+                vitalSigns={vitalSigns}
+                symptoms={isEn ? symptoms : translatedData.symptoms}
+                findings={isEn ? findings : translatedData.findings}
+                observations={isEn ? observations : translatedData.observations}
+                diagnosis={isEn ? diagnosis : translatedData.diagnosis}
+                summary={isEn ? summary : translatedData.summary}
+                prescription={isEn ? transformedPrescription : translatedData.prescription}
+                medicalHistory={isEn ? medicalHistory : translatedData.medicalHistory}
+                advice={isEn ? memoizedAdvice : translatedData.advice}
+                instruction={isEn ? memoizedInstruction : translatedData.instruction}
+                revisit={revisit}
                 tests={tests}
                 investigations={investigations}
-                findings={translatedData.findings}
-                observations={translatedData.observations}
-                symptoms={translatedData.symptoms}
-                revisit={revisit}
-                advice={translatedData.advice?.filter((each) => each?.length > 0)}
-                date={date}
-                {...settings}
                 followupNote={followupNote}
+                clinicDetails={clinicDetails}
+                medicinalNote={medicinalNote}
+                onClose={editAgain}
               />
+            </div>
+          ) : (
+            <div className="prescription-preview-step__pdf-shell">
+              <div className="prescription-preview-step__pdf-heading">
+                <span className="prescription-preview-step__pdf-title">Preview</span>
+              </div>
+              <div className="prescription-preview-step__pdf-scroll">
+                <div className="prescription-preview-step__pdf-inner">
+                  <PrescriptionPreview
+                    appointment_number={appointment_number}
+                    patient={patient}
+                    doctor={doctor}
+                    vitalSigns={vitalSigns}
+                    diagnosis={isEn ? diagnosis : translatedData.diagnosis}
+                    summary={isEn ? summary : translatedData.summary}
+                    prescription={isEn ? transformedPrescription : translatedData.prescription}
+                    medicinalNote={medicinalNote}
+                    clinicDetails={clinicDetails}
+                    instruction={isEn ? memoizedInstruction : translatedData.instruction}
+                    tests={tests}
+                    investigations={investigations}
+                    findings={isEn ? findings : translatedData.findings}
+                    observations={isEn ? observations : translatedData.observations}
+                    symptoms={isEn ? symptoms : translatedData.symptoms}
+                    medicalHistory={isEn ? medicalHistory : translatedData.medicalHistory}
+                    revisit={revisit}
+                    advice={isEn ? memoizedAdvice : translatedData.advice}
+                    date={date}
+                    {...config}
+                    followupNote={followupNote}
+                  />
+                </div>
+              </div>
             </div>
           )}
         </div>
-        {/* Hide DoctorReferral on mobile when using Canvas view */}
+
         {!(useCanvasView && isMobile) && (
-          <div className="p-2 col-md-4">
+          <aside className="prescription-preview-step__referral-column">
             <DoctorReferral
               doctorName={`Dr. ${[
                 doctor?.first_name || "",
@@ -390,40 +505,26 @@ function PrescriptionViewStep({
               selectedCard={referredDoctor}
               setSelectedCard={setReferredDoctor}
             />
-          </div>
+          </aside>
         )}
       </div>
+
       <Modal
+        className="create-template-modal"
         open={nameModal}
-        onCancel={() => {
-          setNameModal(false);
-        }}
-        title={
-          <div className="pr-5 d-flex justify-content-between align-items-center">
-            <div className="mr-3">Save Template</div>
-            <div className="">
-              <a
-                href="https://www.youtube.com/watch?v=8h0RnWdvoeE"
-                target="__blank"
-                className=""
-                rel="noopener noreferrer"
-              >
-                <YoutubeFilled className="" style={{ color: "#FE0000" }} /> Need
-                Help?
-              </a>
-            </div>
+        onCancel={() => setNameModal(false)}
+        closeIcon={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', borderRadius: '50%', border: '1px solid #BFDBFE' }}>
+            <CloseOutlined style={{ color: '#006CC7', fontSize: '12px' }} />
           </div>
         }
-        okText="Save"
-        okButtonProps={{
-          htmlType: "submit",
-          form: "templateForm",
-          type: "primary",
-          loading: templateLoading,
-        }}
-        cancelButtonProps={{
-          disabled: templateLoading,
-        }}
+        title={
+          <div style={{ fontSize: '18px', fontWeight: 600, color: '#0F172A', marginBottom: '16px' }}>
+            Create Template
+          </div>
+        }
+        footer={null}
+        width={500}
       >
         <Form
           layout="vertical"
@@ -434,18 +535,84 @@ function PrescriptionViewStep({
         >
           <Form.Item
             name="title"
-            label="Save As"
             rules={[{ required: true, message: "Title is required" }]}
+            style={{ marginBottom: '16px' }}
           >
-            <Input 
-              placeholder="Name of the Complaint, Symptoms, Disease, Disorder" 
+            <Input
+              placeholder="Name of the Complaint, Symptoms, Disease, Disorder"
               className="w-100"
+              style={{ borderRadius: '8px', height: '44px', borderColor: '#BFDBFE' }}
               disabled={templateLoading}
             />
           </Form.Item>
         </Form>
+
+        <div style={{
+          background: '#F8FAFC',
+          border: '1px solid #E2E8F0',
+          borderRadius: '8px',
+          padding: '16px',
+          marginBottom: '24px'
+        }}>
+          <div style={{ fontWeight: 600, color: '#0F172A', marginBottom: '12px', fontSize: '14px' }}>
+            Template Summary
+          </div>
+          <div style={{ fontSize: '13px', color: '#334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {translatedData?.symptoms?.length > 0 && (
+              <div>
+                <strong>Complaint / Symptoms -</strong> {translatedData.symptoms.map(s => s?.symptom || s?.name || s).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {translatedData?.diagnosis?.length > 0 && (
+              <div>
+                <strong>Diagnosis -</strong> {translatedData.diagnosis.map(d => d?.diagnosis || d?.name || d).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {translatedData?.prescription?.length > 0 && (
+              <div>
+                <strong>Medicine -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {tests?.length > 0 && (
+              <div>
+                <strong>Diagnostic -</strong> {tests.map(t => t?.test_name || t?.name || t?.test || t).filter(Boolean).join(', ')}
+              </div>
+            )}
+            {translatedData?.instruction?.length > 0 && (
+              <div>
+                <strong>Instruction -</strong> {translatedData.instruction.map(i => i?.instruction || i?.name || i).filter(Boolean).join(', ')}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+          <Button 
+            className="template-cancel-btn"
+            onClick={() => setNameModal(false)}
+            disabled={templateLoading}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            Cancel
+          </Button>
+          <Button 
+            className="prescription-figma-submit-print"
+            htmlType="submit" 
+            form="templateForm"
+            loading={templateLoading}
+            style={{ 
+              borderRadius: '8px', 
+              height: '40px', 
+              padding: '0 32px',
+              fontWeight: 500,
+              color: '#ffffff'
+            }}
+          >
+            Submit
+          </Button>
+        </div>
       </Modal>
-    </>
+    </div>
   );
 }
 

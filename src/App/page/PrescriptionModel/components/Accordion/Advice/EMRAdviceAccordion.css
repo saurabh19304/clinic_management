@@ -184,13 +184,16 @@
 .advice-options-list::-webkit-scrollbar {
   width: 6px;
 }
+
 .advice-options-list::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .advice-options-list::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 10px;
 }
+
 .advice-options-list::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
@@ -199,6 +202,8 @@
   box-sizing: border-box;
   width: 100%;
   height: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
   padding: 0 16px;
   border: none;
   border-radius: 10px;
@@ -271,14 +276,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 8px 16px;
   background: #d1fae5;
-  border-radius: 20px;
+  border-radius: 10px;
   font-family: "Inter", sans-serif;
   font-style: normal;
   font-weight: 500;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   color: #064e3b;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -296,7 +301,7 @@
 }
 
 /* Override global CSS that hides collapsed content */
-#advice.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+#advice.clinic-notes-accordion:not(.is-open)>.accordion-collapsed-content {
   display: flex !important;
 }
 
@@ -340,4 +345,105 @@
 
 .advice-clear-all-btn:hover .fas {
   color: #7c3aed;
+}
+
+/* Search suggestions dropdown */
+.advice-search-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.advice-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.advice-suggestion-item:hover {
+  background: #f8fbff;
+}
+
+.advice-suggestion-text {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.advice-suggestion-badge {
+  font-size: 11px;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Selected Advice Chips */
+.advice-selected-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 16px;
+}
+
+.advice-chips-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.advice-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.advice-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  gap: 10px;
+  height: 38px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #64748b;
+  font-family: "Roboto", sans-serif;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.advice-chip:hover {
+  border-color: #01549A;
+  color: #01549A;
+  background: #ffffff;
+}
+
+.advice-chip.is-selected {
+  background: #d1fae5;
+  border: 1px solid #34d399;
+  color: #064e3b;
 }

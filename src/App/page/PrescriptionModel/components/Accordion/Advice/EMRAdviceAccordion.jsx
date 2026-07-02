@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { Button, Input } from "antd";
 import {
@@ -11,6 +11,8 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
+import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 import "./EMRAdviceAccordion.css";
 
 const EMRAdviceAccordion = forwardRef(({
@@ -30,7 +32,25 @@ const EMRAdviceAccordion = forwardRef(({
   onGroupChange,
   groupOptions,
   onClearAll,
+  emrSuggestions,
+  onSearchFocus,
+  searchOptions,
+  onSearchSelect,
 }, ref) => {
+  const searchRowRef = useRef(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // Click outside to close search suggestions
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const headerActions = (
     <>
       <Button type="button" className="advice-action-btn" onClick={onPastInvestigation}>
@@ -115,38 +135,82 @@ const EMRAdviceAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="advice-open-panel">
-        <div className="advice-section-label">
-          Select one from the below option
-        </div>
 
-        <div className="advice-options-list">
-          {adviceOptions?.map((option, index) => {
-            const isSelected = selectedAdvice?.includes(option);
-            return (
-              <button
-                key={index}
-                className={`advice-option-row ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => onAdviceSelect(option)}
-                type="button"
-              >
-                <span className={`advice-checkbox ${isSelected ? 'is-checked' : ''}`}>
-                  {isSelected && <span className="advice-check-icon">✓</span>}
-                </span>
-                <span className="advice-option-text">{option}</span>
-              </button>
-            );
-          })}
-        </div>
+        {adviceOptions?.length > 0 && (
+          <div className="advice-options-list">
+            {adviceOptions.map((option, index) => {
+              const isSelected = selectedAdvice?.includes(option);
+              return (
+                <button
+                  key={index}
+                  className={`advice-option-row ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => onAdviceSelect(option)}
+                  type="button"
+                >
+                  <span className={`advice-checkbox ${isSelected ? 'is-checked' : ''}`}>
+                    {isSelected && <span className="advice-check-icon">✓</span>}
+                  </span>
+                  <span className="advice-option-text">{option}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        <div className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px' }}>
+        {/* ML Suggestion Chips */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(s) => onAdviceSelect(s.label)}
+            selectedItems={selectedAdvice}
+            sectionLabel="Suggestions"
+          />
+        )}
+
+        <div ref={searchRowRef} className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px', position: 'relative' }}>
           <Input
             className="advice-search-input"
             value={inputValue}
-            onChange={(e) => onInputChange(e.target.value)}
+            onChange={(e) => {
+              onInputChange(e.target.value);
+              setShowSuggestions(true);
+            }}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onInputSave?.(e); }}
-            placeholder="Enter advice to save"
+            placeholder="Search Advice or enter new one"
             prefix={<SearchOutlined className="advice-search-icon" />}
           />
+          {/* Search suggestions dropdown */}
+          {showSuggestions && searchOptions?.length > 0 && (
+            <div className="advice-search-suggestions">
+              {searchOptions.map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
+                <div
+                  key={index}
+                  className="advice-suggestion-item"
+                  onClick={() => onSearchSelect?.(option.value, option)}
+                >
+                  <span className="advice-suggestion-text">
+                    <HighlightedText text={option.value} highlight={inputValue} />
+                  </span>
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
+                  {option.isSelected && (
+                    <span className="advice-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
+                  )}
+                </div>
+              )})}
+            </div>
+          )}
         </div>
       </div>
     </EMRAccordion>
@@ -170,6 +234,7 @@ EMRAdviceAccordion.propTypes = {
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onClearAll: PropTypes.func,
+  emrSuggestions: PropTypes.array,
 };
 
 EMRAdviceAccordion.defaultProps = {
@@ -182,6 +247,7 @@ EMRAdviceAccordion.defaultProps = {
     "Have only homemade food",
     "Avoid heavy, oily and spicy food",
   ],
+  emrSuggestions: [],
 };
 
 export default EMRAdviceAccordion;

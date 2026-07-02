@@ -13,6 +13,8 @@ import MyDesktop from "../../UtilComponents/MyDesktop";
 import MyMobile from "../../UtilComponents/MyMobile";
 // import NotificationBell from "../../../UtilComponents/NotificationBell";
 
+const PRESCRIPTION_PATH = "/prescription";
+
 const { Content } = Layout;
 const APPOINTMENT_MODAL_HISTORY_KEY = "appointmentModalOpen";
 
@@ -64,11 +66,16 @@ function ChatwootScript() {
 }
 
 const DashboardLayout = ({ children, visible }) => {
+  const location = useLocation();
   const authData = useAuth();
   // const currUserData = authData?.currUser;
   const dataValue = useData();
   const storedData = dataValue?.dataState;
-  const { openAppointmentModal } = storedData;
+  const { openAppointmentModal, prescriptionPreviewActive } = storedData ?? {};
+  const isPrescriptionPreview =
+    visible &&
+    location.pathname === PRESCRIPTION_PATH &&
+    Boolean(prescriptionPreviewActive);
   const [collapsed, setCollapsed] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const modalOpenRef = useRef(false);
@@ -158,17 +165,73 @@ const DashboardLayout = ({ children, visible }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!visible || !isPrescriptionPreview) {
+      return;
+    }
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+    };
+  }, [visible, isPrescriptionPreview]);
+
+  const shellLayoutStyle = isPrescriptionPreview
+    ? { height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }
+    : { height: "100vh" };
+
+  const innerLayoutStyle = isPrescriptionPreview
+    ? {
+      flex: 1,
+      minHeight: 0,
+      display: "flex",
+      flexDirection: "column",
+      overflow: "hidden",
+    }
+    : {
+      background: "#ffffff", // Ensures the corner cut-out shows white to match Topbar/Sidebar
+    };
+
+  const contentStyle = {
+    paddingLeft: 0,
+    paddingRight: isPrescriptionPreview ? 0 : undefined,
+    background: isPrescriptionPreview ? colorBgContainer : "#f5f7fe", // Matches the layout's light blue
+    borderTopLeftRadius: isPrescriptionPreview ? 0 : "24px", // Perfect structural curve
+    borderTop: isPrescriptionPreview ? "none" : "1px solid #f0f0f0", // Follows the curve
+    borderLeft: isPrescriptionPreview ? "none" : "1px solid #f0f0f0", // Matches sidebar border
+    height: "100%",
+    ...(isPrescriptionPreview
+      ? {
+        flex: 1,
+        minHeight: 0,
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+      }
+      : {
+        overflowY: "scroll",
+        overflow: "auto",
+      }),
+  };
+
   return visible ? (
-    <Layout style={{ height: "100vh" }}>
-      <Sidebar
-        collapsed={collapsed}
-        setCollapsed={setCollapsed}
-        colorBgContainer={colorBgContainer}
-      />
-      <Layout>
+    <Layout style={shellLayoutStyle}>
+      {!isPrescriptionPreview && (
+        <Sidebar
+          collapsed={collapsed}
+          setCollapsed={setCollapsed}
+          colorBgContainer={colorBgContainer}
+        />
+      )}
+      <Layout style={{ ...innerLayoutStyle, position: "relative" }}>
         <MyDesktop>
           <Topbar
-            style={{}}
+            style={{ borderBottom: "none" }} // Remove Topbar's sharp border so it blends perfectly
             colorBgContainer={colorBgContainer}
             setCollapsed={setCollapsed}
             collapsed={collapsed}
@@ -177,15 +240,14 @@ const DashboardLayout = ({ children, visible }) => {
             }}
           />
           <ChatwootScript />
+
           <Content
-            style={{
-              paddingLeft: 10,
-              overflowY: "scroll",
-              background: colorBgContainer,
-              overflow: "auto",
-              height: "100%",
-            }}
-            className="th-hidden-scrollbar"
+            style={contentStyle}
+            className={
+              isPrescriptionPreview
+                ? "th-prescription-preview-layout-content"
+                : "th-hidden-scrollbar"
+            }
           >
             <Outlet />
           </Content>
@@ -201,14 +263,12 @@ const DashboardLayout = ({ children, visible }) => {
           />
           <ChatwootScript />
           <Content
-            style={{
-              paddingLeft: 10,
-              overflowY: "scroll",
-              background: colorBgContainer,
-              overflow: "auto",
-              height: "100%",
-            }}
-            className="th-hidden-scrollbar"
+            style={contentStyle}
+            className={
+              isPrescriptionPreview
+                ? "th-prescription-preview-layout-content"
+                : "th-hidden-scrollbar"
+            }
           >
             <Outlet />
           </Content>

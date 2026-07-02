@@ -24,30 +24,11 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 
-// Fallback list used only when the backend catalog has not yet loaded
-const FALLBACK_DIAGNOSTIC_TESTS = [
-  { id: 'fb_001', name: 'Complete blood count (CBC)',  category_id: 'routine' },
-  { id: 'fb_002', name: 'Urine routine',               category_id: 'routine' },
-  { id: 'fb_003', name: 'Blood glucose',               category_id: 'routine' },
-  { id: 'fb_004', name: 'Kidney profile',              category_id: 'routine' },
-  { id: 'fb_005', name: 'ECG',                         category_id: 'cardiac' },
-  { id: 'fb_006', name: 'Echocardiography',            category_id: 'cardiac' },
-  { id: 'fb_007', name: 'X-ray - PA view of chest',   category_id: 'imaging' },
-  { id: 'fb_008', name: 'CT scan',                     category_id: 'imaging' },
-  { id: 'fb_009', name: 'Lipid profile',               category_id: 'biochemistry' },
-  { id: 'fb_010', name: 'Liver function test (LFT)',   category_id: 'biochemistry' },
-  { id: 'fb_011', name: 'Serum creatinine',            category_id: 'biochemistry' },
-  { id: 'fb_012', name: 'Thyroid function test',       category_id: 'endocrine' },
-  { id: 'fb_013', name: 'HbA1c',                       category_id: 'endocrine' },
-  { id: 'fb_014', name: 'Blood sugar, fasting',        category_id: 'endocrine' },
-  { id: 'fb_015', name: 'Blood sugar, postprandial',   category_id: 'endocrine' },
-  { id: 'fb_016', name: 'ALT/SGPT, serum',            category_id: 'biochemistry' },
-  { id: 'fb_017', name: 'Triglycerides, serum',        category_id: 'biochemistry' },
-  { id: 'fb_018', name: 'Lipid profile',               category_id: 'biochemistry' },
-  { id: 'fb_019', name: 'Abdominal aortic aneurysm',   category_id: 'endocrine' },
-  { id: 'fb_020', name: 'Apolipoprotein a1, serum',    category_id: 'biochemistry' },
-];
+// No fallback list used - we rely strictly on backend ML suggestions and catalog
+
 
 const DEFAULT_TEST_TYPES = [
   { id: 'requested',  name: 'Tests Requested' },
@@ -65,6 +46,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   selectedGroups,
   onGroupsChange,
   groupOptions,
+  onSearchFocus,
   testType,
   onTestTypeChange,
   testTypeOptions,
@@ -80,9 +62,10 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onSearchSubmit,
   onClearAll,
   onRemoveTest,
+  emrSuggestions,
 }, ref) => {
   const searchRowRef = useRef(null);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [hoveredChip, setHoveredChip] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -105,12 +88,13 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   // Resolve the test-type options (backend catalog or fallback)
   const resolvedTestTypes = testTypeOptions?.length > 0 ? testTypeOptions : DEFAULT_TEST_TYPES;
 
-  // Resolve the chip source: prefer suggestedTests → catalogTests → FALLBACK
+  // Resolve the chip source: prefer suggestedTests -> catalogTests -> emrSuggestions
   const sourceTests = useMemo(() => {
     if (suggestedTests?.length > 0) return suggestedTests;
     if (catalogTests?.length > 0) return catalogTests;
-    return FALLBACK_DIAGNOSTIC_TESTS;
-  }, [suggestedTests, catalogTests]);
+    if (emrSuggestions?.length > 0) return emrSuggestions.map(s => ({ id: s.id, name: s.label, category_id: s.category || 'other' }));
+    return [];
+  }, [suggestedTests, catalogTests, emrSuggestions]);
 
   // Build displayed chips: dedup against selected, apply category filter
   const displayedTests = useMemo(() => {
@@ -137,7 +121,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
     <>
       <Button
         className="diagnostic-action-btn diagnostic-action-btn--outline"
-        onClick={onPastHistory}
+        onClick={(e) => { e.stopPropagation(); onPastHistory?.(); }}
         icon={<HistoryOutlined />}
       >
         Past History
@@ -251,29 +235,6 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
           })}
         </div>
 
-        {/* Category Filter Bar — shown only when catalog has loaded */}
-        {catalogCategories?.length > 0 && (
-          <div className="diagnostic-category-filter">
-            <button
-              className={`diagnostic-category-btn ${selectedCategory === 'all' ? 'is-active' : ''}`}
-              onClick={() => setSelectedCategory('all')}
-              type="button"
-            >
-              All
-            </button>
-            {catalogCategories.map(cat => (
-              <button
-                key={cat.id}
-                className={`diagnostic-category-btn ${selectedCategory === cat.id ? 'is-active' : ''}`}
-                onClick={() => setSelectedCategory(cat.id)}
-                type="button"
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Selected Tests */}
         {selectedTests?.length > 0 && (
           <div className="diagnostic-selected-section">
@@ -303,30 +264,15 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             </div>
           </div>
         )}
-
-        {/* Common Tests Chip Grid */}
-        {catalogLoading ? (
-          <div className="diagnostic-catalog-loading">
-            <Spin size="small" />
-            <span style={{ marginLeft: 8, fontSize: 12, color: '#94a3b8' }}>Loading tests…</span>
-          </div>
-        ) : displayedTests.length > 0 ? (
-          <div className="diagnostic-chips-container">
-            <div className="diagnostic-chips-row">
-              {displayedTests.map((test, index) => (
-                <button
-                  key={test?.id ? `chip-${test.id}` : `chip-${index}-${test?.name || ''}`}
-                  className="diagnostic-chip"
-                  onClick={() => onToggleTest?.(test)}
-                  type="button"
-                >
-                  {test.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
+        {/* ML Suggestion Chips */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
+            selectedItems={(selectedTests || []).map(t => t.name)}
+            sectionLabel="Suggestions"
+          />
+        )}
         {/* Search at bottom */}
         <div ref={searchRowRef} className="diagnostic-search-row" style={{ position: 'relative' }}>
           <Input
@@ -336,15 +282,22 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               if (onSearchChange) onSearchChange(e.target.value);
               setShowSuggestions(true);
             }}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
             onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
             placeholder="Search for test"
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
           {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && searchValue && (
+          {showSuggestions && searchOptions?.length > 0 && (
             <div className="diagnostic-search-suggestions">
-              {searchOptions.map((option, index) => (
+              {searchOptions.map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
                 <div
                   key={index}
                   className="diagnostic-suggestion-item"
@@ -353,15 +306,22 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                     setShowSuggestions(false);
                   }}
                 >
-                  <span className="diagnostic-suggestion-text">{option.label || option.value}</span>
+                  <span className="diagnostic-suggestion-text">
+                    <HighlightedText text={option.label || option.value} highlight={searchValue} />
+                  </span>
                   {option.data?.category_name && (
                     <span className="diagnostic-suggestion-category">{option.data.category_name}</span>
                   )}
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                   {option.isSelected && (
-                    <span className="diagnostic-suggestion-badge">Added</span>
+                    <span className="diagnostic-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                   )}
                 </div>
-              ))}
+              )})}
             </div>
           )}
         </div>
@@ -406,6 +366,8 @@ EMRDiagnosticTestsAccordion.propTypes = {
   onSearchSubmit: PropTypes.func,
   onClearAll: PropTypes.func,
   onRemoveTest: PropTypes.func,
+  emrSuggestions: PropTypes.array,
+  onSearchFocus: PropTypes.func,
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {
@@ -419,6 +381,7 @@ EMRDiagnosticTestsAccordion.defaultProps = {
   catalogLoading: false,
   suggestedTests: [],
   selectedTests: [],
+  emrSuggestions: [],
 };
 
 export default EMRDiagnosticTestsAccordion;

@@ -173,7 +173,64 @@ const VisitHistoryModal = ({
   // Medicine table columns
   const medicineColumns = [
     { title: "Type", dataIndex: "type", key: "type", width: 60 },
-    { title: "Drug & Composition", dataIndex: "drug", key: "drug", render: (text) => <Text className="drug-name">{text}</Text> },
+    { 
+      title: "Drug & Composition", 
+      key: "drug", 
+      render: (_, record) => {
+        const nameStr = record.drug_name || record.name || '';
+        const compStr = record.composition_name || '';
+        
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div>
+              <Text style={{ fontWeight: 600 }} className="drug-name">{nameStr}</Text>
+              {record.isTapering && (
+                <Tag color="warning" style={{ marginLeft: 8, fontSize: '10px' }}>Tapering</Tag>
+              )}
+            </div>
+            {compStr && (
+              <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                {compStr}
+              </div>
+            )}
+            {(record.route_of_administration || record.quantity || record.unit || record.date_range || record.internal_notes || record.dose_unit_mapping) && (
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                {record.route_of_administration && (
+                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                    Route: {record.route_of_administration}
+                  </span>
+                )}
+                {record.quantity && (
+                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                    Qty: {record.quantity}
+                  </span>
+                )}
+                {record.unit && (
+                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                    Strength: {record.unit}
+                  </span>
+                )}
+                {record.date_range && (
+                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                    Dates: {record.date_range}
+                  </span>
+                )}
+                {record.dose_unit_mapping && (
+                  <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                    Dose Mapping: {record.dose_unit_mapping}
+                  </span>
+                )}
+                {record.internal_notes && (
+                  <span style={{ fontSize: '10px', background: '#FFF1F2', color: '#E11D48', border: '1px solid #FECDD3', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                    Note: {record.internal_notes}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      }
+    },
     { title: "Dosage frequency", dataIndex: "dosage", key: "dosage", width: 120 },
     { title: "Instruction", dataIndex: "instruction", key: "instruction", width: 100 },
     { title: "Duration", dataIndex: "duration", key: "duration", width: 80 },

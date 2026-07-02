@@ -1,3 +1,33 @@
 .selected-branch{
     background: #f0f6ff;
 }
+
+.topbar-branch-btn {
+    width: 156px !important;
+    height: 40px !important;
+    gap: 10px !important;
+    border-radius: 10px !important;
+    border: 1px solid #BFDBFE !important;
+    padding: 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+.topbar-branch-btn:hover, .topbar-branch-btn:focus, .topbar-branch-btn:active {
+    background-color: #F8FAFC !important;
+    border-color: #BFDBFE !important;
+}
+
+.topbar-branch-btn span {
+    font-family: "Roboto", sans-serif !important;
+    font-weight: 400 !important;
+    font-size: 16px !important;
+    line-height: 100% !important;
+    letter-spacing: -0.02em !important;
+    color: #0F172A !important;
+    transition: all 0.2s ease-in-out !important;
+}

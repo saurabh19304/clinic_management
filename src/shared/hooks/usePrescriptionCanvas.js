@@ -266,6 +266,15 @@ export const usePrescriptionCanvas = (options = {}) => {
   const drawMedicines = useCallback((ctx, prescription, y) => {
     if (!prescription || prescription.length === 0) return y;
 
+    const formatFrequencyStr = (freq) => {
+      if (!freq) return '';
+      const str = String(freq).trim().replace(/-/g, '—');
+      if (str.startsWith('(') && str.endsWith(')')) {
+        return str;
+      }
+      return `(${str})`;
+    };
+
     const { margin, colors, fontSize, width: layoutWidth } = PRESCRIPTION_LAYOUT;
     let currentY = y;
 
@@ -329,10 +338,32 @@ export const usePrescriptionCanvas = (options = {}) => {
       }
 
       // Instruction
-      const frequency = med.frequency_obj?.title || med.frequency || '';
+      const frequency = med.frequency_obj?.title || med.frequency || '—';
+      ctx.font = `bold ${fontSize.normal}px Arial`;
+      ctx.fillText(frequency, layoutWidth / 2, currentY);
+      ctx.font = `${fontSize.normal}px Arial`;
+
       const intake = med.Intake_obj?.title || med.Intake || '';
-      const instruction = frequency || intake ? `(${String(frequency).replace(/-/g, '—')}) ${intake}` : '--';
-      ctx.fillText(instruction, layoutWidth / 2, currentY);
+      const notes = med.instructions || '';
+      const timingParts = [
+        intake,
+        notes && notes !== intake ? notes : ''
+      ].filter(Boolean);
+      
+      let timingText = '';
+      if (timingParts.length === 1) {
+        timingText = `Timing: ${timingParts[0]}`;
+      } else if (timingParts.length === 2) {
+        timingText = `Timing: ${timingParts[0]} (${timingParts[1]})`;
+      }
+      
+      if (timingText) {
+        ctx.font = `${fontSize.small}px Arial`;
+        ctx.fillStyle = colors.lightText;
+        ctx.fillText(timingText, layoutWidth / 2, currentY + 14);
+        ctx.font = `${fontSize.normal}px Arial`;
+        ctx.fillStyle = colors.text;
+      }
 
       // Days
       const duration = med.durationNumber && med.duration
@@ -353,10 +384,33 @@ export const usePrescriptionCanvas = (options = {}) => {
           ctx.font = `${fontSize.normal}px Arial`;
           ctx.fillStyle = colors.lightText;
 
-          const stepFreq = step.frequency_obj?.title || step.frequency || '';
+          const stepFreq = step.frequency_obj?.title || step.frequency || '—';
+          ctx.font = `bold ${fontSize.small}px Arial`;
+          ctx.fillStyle = colors.text;
+          ctx.fillText(stepFreq, layoutWidth / 2, currentY);
+          ctx.font = `${fontSize.normal}px Arial`;
+
           const stepIntake = step.Intake_obj?.title || step.Intake || '';
-          const stepInstruction = stepFreq || stepIntake ? `(${String(stepFreq).replace(/-/g, '—')}) ${stepIntake}` : '--';
-          ctx.fillText(stepInstruction, layoutWidth / 2, currentY);
+          const stepNotes = step.instructions || '';
+          const stepTimingParts = [
+            stepIntake,
+            stepNotes && stepNotes !== stepIntake ? stepNotes : ''
+          ].filter(Boolean);
+
+          let stepTimingText = '';
+          if (stepTimingParts.length === 1) {
+            stepTimingText = `Timing: ${stepTimingParts[0]}`;
+          } else if (stepTimingParts.length === 2) {
+            stepTimingText = `Timing: ${stepTimingParts[0]} (${stepTimingParts[1]})`;
+          }
+
+          if (stepTimingText) {
+            ctx.font = `${fontSize.small}px Arial`;
+            ctx.fillStyle = colors.lightText;
+            ctx.fillText(stepTimingText, layoutWidth / 2, currentY + 12);
+            ctx.font = `${fontSize.normal}px Arial`;
+            ctx.fillStyle = colors.text;
+          }
 
           const stepDuration = step.durationNumber && step.duration
             ? `${step.durationNumber} ${step.duration}`

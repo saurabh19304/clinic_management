@@ -1,0 +1,231 @@
+// Medicines API Integration
+import { createEMRAxiosInstance } from '../shared/emrApiClient';
+import {
+  ContextualSuggestionsRequest,
+  ContextualSuggestionsResponse,
+  SaveSectionStateRequest,
+  SelectedMedicine,
+  DrugInteractionCheckRequest,
+  DrugInteractionCheckResponse,
+} from './types';
+
+const api = createEMRAxiosInstance();
+
+type MedicineRow = Record<string, unknown>;
+
+function medicineRowLabel(med: MedicineRow): string {
+  if (!med || typeof med !== 'object') return '';
+  for (const key of ['label', 'drug_name', 'product_name', 'name', 'value']) {
+    const value = med[key];
+    if (value != null && String(value).trim() !== '') {
+      return String(value).trim();
+    }
+  }
+  return '';
+}
+
+/** Staging backend requires `label`; prescription rows use drug_name/product_name. */
+function normalizeMedicineRowForSectionSave(med: MedicineRow): MedicineRow {
+  const label = medicineRowLabel(med);
+  return label ? { ...med, label } : med;
+}
+
+function normalizeMedicinesSectionSavePayload(data: SaveSectionStateRequest): SaveSectionStateRequest {
+  if (!data?.medicines_data) return data;
+  const medicinesData = data.medicines_data;
+  const normalizeList = (list: unknown[] | undefined) =>
+    Array.isArray(list)
+      ? list
+          .map((item) => normalizeMedicineRowForSectionSave(item as MedicineRow))
+          .filter((item) => Boolean(medicineRowLabel(item)))
+      : [];
+
+  return {
+    ...data,
+    medicines_data: {
+      ...medicinesData,
+      selected_medicines: normalizeList(medicinesData.selected_medicines as unknown[]) as unknown as SelectedMedicine[],
+      custom_medicines: normalizeList(medicinesData.custom_medicines as unknown[]),
+    },
+  };
+}
+
+export const fetchMedicineSuggestions = async (
+  doctorId: string,
+  data: ContextualSuggestionsRequest
+): Promise<ContextualSuggestionsResponse> => {
+  try {
+    const response = await api.post<ContextualSuggestionsResponse>(
+      `/medicines/${doctorId}/contextual-suggestions`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching medicine suggestions:', error);
+    throw error;
+  }
+};
+
+export const saveMedicinesSectionState = async (
+  doctorId: string,
+  data: SaveSectionStateRequest
+): Promise<{ success: boolean; message: string }> => {
+  try {
+    const payload = normalizeMedicinesSectionSavePayload(data);
+    const response = await api.post(`/medicines/${doctorId}/save-section-state`, payload);
+    return response.data;
+  } catch (error) {
+    console.error('Error saving medicines:', error);
+    throw error;
+  }
+};
+
+export const checkDrugInteractions = async (
+  doctorId: string,
+  data: DrugInteractionCheckRequest
+): Promise<DrugInteractionCheckResponse> => {
+  try {
+    const response = await api.post<DrugInteractionCheckResponse>(
+      `/medicines/${doctorId}/drug-interactions`,
+      data
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error checking drug interactions:', error);
+    throw error;
+  }
+};
+
+export const fetchMedicineGroups = async (doctorId: string): Promise<any[]> => {
+  try {
+    const response = await api.get(`/medicine-groups/`, { params: { doctor: doctorId } });
+    return response.data.data || [];
+  } catch (error: any) {
+    if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
+      console.error('Error fetching medicine groups:', error);
+    }
+    throw error;
+  }
+};
+
+export const createMedicineGroup = async (doctorId: string, group: any): Promise<any> => {
+  try {
+    const response = await api.post('/medicine-groups/create/', { ...group, doctor: doctorId });
+    return response.data;
+  } catch (error) {
+    console.error('Error creating medicine group:', error);
+    throw error;
+  }
+};
+
+export const deleteMedicineGroup = async (doctorId: string, groupId: string): Promise<void> => {
+  try {
+    await api.delete(`/medicine-groups/${groupId}/`, { params: { doctor: doctorId } });
+  } catch (error) {
+    console.error('Error deleting medicine group:', error);
+    throw error;
+  }
+};
+
+export const getMedicineTypes = async (): Promise<any> => {
+  try {
+    const response = await api.get('/medicines/types');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching medicine types:', error);
+    throw error;
+  }
+};
+
+export const getDurationConfig = async (): Promise<any> => {
+  try {
+    const response = await api.get('/medicines/duration-config');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching duration config:', error);
+    throw error;
+  }
+};
+
+export const getMedicineInstructions = async (doctorId: string): Promise<any> => {
+  try {
+    const response = await api.get('/medicines/instructions', { params: { doctor: doctorId } });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching medicine instructions:', error);
+    throw error;
+  }
+};
+
+export const getMedicineColumnConfig = async (doctorId: string): Promise<any> => {
+  try {
+    const response = await api.get(`/medicine-column-config/${doctorId}/`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching medicine column config:', error);
+    throw error;
+  }
+};
+
+export const saveMedicineColumnConfig = async (doctorId: string, columns: any[]): Promise<any> => {
+  try {
+    const response = await api.post(`/medicine-column-config/${doctorId}/`, { columns });
+    return response.data;
+  } catch (error) {
+    console.error('Error saving medicine column config:', error);
+    throw error;
+  }
+};
+
+export const getDoctorMedicineSettings = async (doctorId: string): Promise<any> => {
+  try {
+    const response = await api.get(`/doctor-medicine-setting/${doctorId}/full-config`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching doctor medicine settings:', error);
+    throw error;
+  }
+};
+
+export const predictMedicineUsage = async (doctorId: string, context: any): Promise<any> => {
+  try {
+    const response = await api.post('/medicines/predict-usage', { doctor: doctorId, context });
+    return response.data;
+  } catch (error) {
+    console.error('Error predicting medicine usage:', error);
+    throw error;
+  }
+};
+
+export const searchMedicines = async (doctorId: string, query: string): Promise<any[]> => {
+  try {
+    const response = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(query)}`);
+    return response.data.data || [];
+  } catch (error) {
+    console.error('Error searching medicines:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch ML medicine details
+ * Predicts dosage, route, duration, and instructions for a medicine
+ */
+export const fetchMedicineDetailsML = async (
+  medicineName: string,
+  patientId?: string | number,
+  knownTabs?: Record<string, any>
+): Promise<any> => {
+  try {
+    const response = await api.post('/ml/medicine-details/', {
+      medicine_name: medicineName,
+      patient_id: patientId,
+      known_tabs: knownTabs,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching ML medicine details:', error);
+    throw error;
+  }
+};
+

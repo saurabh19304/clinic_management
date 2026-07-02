@@ -32,6 +32,7 @@ import {
   isBefore,
 } from '../../../../utils/timeProvider';
 import { useForm } from 'antd/es/form/Form';
+import { fuzzyFilterOption } from '../../../../utils/stringFunctions';
 
 function EqueueModal() {
   const [formRef] = useForm();
@@ -304,9 +305,7 @@ function EqueueModal() {
                 })}
                 showSearch
                 optionFilterProp='children'
-                filterOption={(input, option) =>
-                  (option?.label?.toLowerCase() ?? '').includes(input)
-                }
+                filterOption={fuzzyFilterOption}
               />
             </Form.Item>
           </Col>

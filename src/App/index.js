@@ -28,7 +28,7 @@ import Profile from "./page/ABHA/Profile";
 import Login from "./page/ABHA/Login";
 import ScanRedirect from "./page/ManageDevices/ScanRedirect";
 import DoctorProfile from "./page/Profile";
-import { DoctorPublicProfile, ClinicPublicProfile } from "./page/PublicProfile";
+import { DoctorPublicProfile, ClinicPublicProfile, PatientPublicProfile } from "./page/PublicProfile";
 import "./page/PublicProfile/PublicProfile.css";
 
 import { LoginProvider } from "../context/LoginContext";
@@ -109,6 +109,13 @@ const routes = [
 
 
   {
+  path: "/abha/consent-management",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/ConsentManagement")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+  {
     path: "/equeue",
     exact: true,
     Component: lazy(() => import("./page/Equeue")),
@@ -123,7 +130,19 @@ const routes = [
   {
     path: "/patient-profile",
     exact: true,
-    Component: lazy(() => import("./page/PatientProfile/newPatientProfile")),
+    Component: lazy(() => import("./page/PatientProfile/WelcomeScreen")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/patient-profile/patients",
+    exact: true,
+    Component: lazy(() => import("./page/PatientProfile/PatientGrid")),
+    roles: [1, 4, 7, 8],
+  },
+  {
+    path: "/patient-profile/details",
+    exact: true,
+    Component: lazy(() => import("./page/PatientProfile")),
     roles: [1, 4, 7, 8],
   },
   {
@@ -502,8 +521,6 @@ function App() {
 
   const currUserData = authData?.currUser;
 
-  const [displayLocation, setDisplayLocation] = useState(location);
-  const [transitionStage, setTransistionStage] = useState("fadeIn");
   const { globalLoading } = dataValue?.dataState;
 
 
@@ -521,11 +538,13 @@ function App() {
   // ======== REMOVED SECTION START ========
   // This useEffect hook that called fetchMasterSetting has been removed.
 
+  /*
   useEffect(() => {
     if (dataValue?.dataState?.selectedDoctor) {
       fetchMasterSetting({ doctor: dataValue?.dataState?.selectedDoctor });
     }
   }, [dataValue?.dataState?.selectedDoctor]);
+  */
 
   const fetchMasterSetting = (params = {}) => {
     axios
@@ -533,14 +552,20 @@ function App() {
       .then((res) => {
         if (res?.data?.length > 0) {
           const data = res?.data[0];
+          const boundedFontSize = Math.min(
+            18,
+            Math.max(8, Number(data?.font_size) || 14)
+          );
           const settingsObj = {
             id: data?.id,
-            fontSize: data?.font_size,
+            fontSize: boundedFontSize,
             customLayout: data?.custom_layout,
             pageSize: data?.page_size_type,
             topMargin: data?.top_margin,
             bottomMargin: data?.bottom_margin,
-            format: data?.prescription_formate,
+            leftMargin: data?.left_margin,
+            rightMargin: data?.right_margin,
+            format: data?.prescription_format || data?.prescription_formate || "classic",
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,
@@ -550,7 +575,16 @@ function App() {
             communicationLanguage: data?.communication_language,
             prescription_type: data?.prescription_type,
             analogImage: data?.analog_image,
-            analogDetails: data?.analog_details,
+            analogDetails: data?.analog_details ?? {
+              height: 2000,
+              width: 1414,
+            },
+            headerHeight: data?.header_height,
+            useHeaderHeight: data?.use_header_height ?? false,
+            footerHeight: data?.footer_height,
+            useFooterHeight: data?.use_footer_height ?? false,
+            watermarkIntensity: data?.watermark_intensity ?? 50,
+            useCustomWatermark: data?.use_custom_watermark ?? true,
           };
           dataValue.dispatch({
             type: "SET_STATE",
@@ -567,14 +601,12 @@ function App() {
   // ======== REMOVED SECTION END ========
 
 
-  useEffect(() => {
-    if (location !== displayLocation) setTransistionStage("fadseOut");
-  }, [location, displayLocation]);
+
 
   let dashboardLinks = routes
     ?.filter(
       (each) =>
-        !each?.path.includes(["/tv"]) &&
+        !each?.path.includes("/tv") &&
         !each.path.includes("/select-office") &&
         !each.path.includes("/anatomy")
     )
@@ -599,6 +631,11 @@ function App() {
               path="clinic/:slug"
               element={<ClinicPublicProfile />}
             />
+            <Route
+              exact
+              path="patient/:patientId"
+              element={<PatientPublicProfile />}
+            />
             {/* Booking routes referenced in schema ReserveAction */}
             <Route
               exact
@@ -617,7 +654,7 @@ function App() {
             <Route
               element={
                 <DashboardLayout
-                  visible={dashboardLinks?.includes(window.location.pathname)}
+                  visible={dashboardLinks?.includes(location.pathname)}
                 ></DashboardLayout>
               }
             >

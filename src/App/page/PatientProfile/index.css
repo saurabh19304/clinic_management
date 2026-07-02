@@ -87,3 +87,252 @@
 .highlighted-file:hover {
   background-color: #f0f8ff !important;
 }
+
+/* Adjust View Popover */
+.adjust-view-popover {
+  width: 280px;
+  font-family: "Roboto", sans-serif;
+}
+
+.adjust-view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.adjust-view-header h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.adjust-view-header p {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.adjust-view-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.adjust-view-radio-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 0;
+}
+
+.adjust-view-radio-item > span:last-child {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.adjust-view-radio-item span span {
+  font-size: 14px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.adjust-view-btn {
+  transition: background-color 0.2s ease, border-color 0.2s ease !important;
+}
+
+.adjust-view-btn:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+}
+
+/* Welcome Screen Styles */
+/* Welcome Screen Styles */
+.welcome-page-container {
+  width: 100%;
+  height: calc(100vh - 84px); /* Account for 80px topbar and 1px content border to eliminate 1px scrollbar */
+  background-color: #f5f7fe; /* Matches the layout's light blue background */
+  display: flex;
+  flex-direction: column;
+  padding: 20px; /* Exact 20px margins on all four sides */
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.welcome-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 20px; /* 20px padding on all four sides */
+  box-shadow: 0px 4px 20px 0px #0000000F;
+  width: 100%;
+  flex: 1; /* Automatically stretch to fill parent height minus margins */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center; /* Centers elements vertically inside the card */
+  text-align: center;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.welcome-card-help {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+}
+
+.welcome-card-help a {
+  font-size: 14px;
+  color: #5A5D62;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.welcome-card-help a:hover {
+  color: #FE0000;
+}
+
+.welcome-title {
+  font-family: 'Roboto', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 32px !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%);
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  text-fill-color: transparent !important;
+  width: 100%;
+  max-width: 1211px;
+  height: auto;
+  margin: 10px auto 0 auto !important;
+  opacity: 1 !important;
+}
+
+.welcome-subtext {
+  font-family: 'Roboto', sans-serif !important;
+  font-weight: 400 !important;
+  font-size: 20px !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  color: #64748B !important;
+  width: 100%;
+  max-width: 739px;
+  height: auto;
+  margin: 8px auto 0 auto !important;
+  opacity: 1 !important;
+}
+
+.welcome-illustration-container {
+  margin: 16px 0;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.welcome-illustration {
+  height: 100%;
+  max-height: 280px;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none; /* Disable all mouse/touch interactions to prevent dragging */
+  user-select: none; /* Prevent text/image selection */
+  -webkit-user-drag: none; /* Disable WebKit drag & drop for images */
+}
+
+.welcome-start-btn {
+  background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #FFFFFF !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  width: 153px !important;
+  height: 40px !important;
+  padding: 10px 20px !important;
+  font-family: 'Roboto', sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 100% !important;
+  letter-spacing: -0.02em !important;
+  text-align: center !important;
+  margin-top: 15px !important;
+  box-shadow: none !important;
+  transition: all 0.3s ease !important;
+}
+
+.welcome-start-btn:hover, .welcome-start-btn:focus {
+  background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+}
+
+/* Tablet Responsiveness */
+@media (max-width: 768px) {
+  .welcome-page-container {
+    padding: 16px;
+    height: 100%;
+  }
+
+  .welcome-card {
+    flex: 1;
+    padding: 20px;
+  }
+
+  .welcome-card-help {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+  }
+
+  .welcome-illustration {
+    height: 280px;
+  }
+  
+  .welcome-title {
+    font-size: 20px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .welcome-page-container {
+    padding: 12px;
+    height: 100%;
+  }
+
+  .welcome-card {
+    flex: 1;
+  }
+
+  .welcome-card-help {
+    position: relative;
+    top: 0;
+    right: 0;
+    align-self: flex-end;
+    margin-bottom: 8px;
+  }
+
+  .welcome-illustration {
+    height: 200px;
+  }
+  .welcome-title {
+    font-size: 18px !important;
+  }
+}
+

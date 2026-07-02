@@ -99,7 +99,13 @@ export default function AadhaarForm() {
         txnId: txnId,
         otp: otpValue,
       });
-      localStorage.setItem('token', response.data.token);
+      // ✅ Backend returns abhaToken not token
+      const abhaToken = response.data.abhaToken || response.data.token;
+      if (!abhaToken) {
+        alert('Could not retrieve ABHA token. Please try again.');
+        return;
+      }
+      localStorage.setItem('token', abhaToken);
 
       if (response.data.authResult === 'success') {
         notifyABHAVerificationUpdate();

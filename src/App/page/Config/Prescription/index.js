@@ -76,11 +76,26 @@ function PrescriptionConfig() {
             settingResponseInContext(response?.data);
           }
         })
-        .catch((error) =>
-          message.error(
-            error?.response?.data?.message ?? "Something went wrong!"
-          )
-        );
+        .catch((error) => {
+          if (error?.response?.status === 404) {
+            axios
+              .post("/apiV1/master-settings/", formData)
+              .then((response) => {
+                message?.success("Edit successfully");
+                setFile(null);
+                settingResponseInContext(response?.data);
+              })
+              .catch((err) =>
+                message.error(
+                  err?.response?.data?.message ?? "Something went wrong!"
+                )
+              );
+          } else {
+            message.error(
+              error?.response?.data?.message ?? "Something went wrong!"
+            );
+          }
+        });
     } else {
       axios
         .post("/apiV1/master-settings/", formData)

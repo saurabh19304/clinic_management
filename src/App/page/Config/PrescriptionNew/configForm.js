@@ -11,81 +11,33 @@ import {
 } from "antd";
 import React from "react";
 import UploadImage from "../../../component/UploadImage";
+import { pageSizeMarginPresets } from "./constants";
 
 const languages = [
-  {
-    label: "English",
-    value: "en",
-  },
-  {
-    label: "हिन्दी",
-    value: "hi",
-  },
-  {
-    label: "मराठी",
-    value: "mr",
-  },
-  {
-    label: "ಕನ್ನಡ",
-    value: "kn",
-  },
-  {
-    label: "বাংলা",
-    value: "bn",
-  },
+  { label: "English", value: "en" },
+  { label: "हिन्दी", value: "hi" },
+  { label: "मराठी", value: "mr" },
+  { label: "ಕನ್ನಡ", value: "kn" },
+  { label: "বাংলা", value: "bn" },
 ];
 
 const templates = [
-  {
-    label: "General Practitioner",
-    value: "general",
-  },
-  {
-    label: "Specialist",
-    value: "specialist",
-  },
-];
-
-const prescriptionTypeOptions = [
-  { label: "Digital Prescription", value: "digital" },
-  { label: "Analog Prescription", value: "analog" },
+  { label: "Classic", value: "classic" },
+  { label: "Modern", value: "modern" },
+  { label: "Clinical", value: "clinical" },
+  { label: "Premium", value: "premium" },
+  { label: "Minimal", value: "minimal" },
 ];
 
 function ConfigForm({ settings, handleChangeSettings }) {
-  const languageOptions = languages.map(({ value, label }) => (
-    <Select.Option value={value} key={value}>
-      {label}
-    </Select.Option>
-  ));
-
-  const fontOptions = Array.from({ length: 10 }, (_, index) => index + 1)?.map(
-    (each) => (
-      <Select.Option value={each + 10} key={each + 10}>
-        {`${each + 10} px`}
-      </Select.Option>
-    )
-  );
-
-  const templateOptions = templates?.map(({ label, value }) => (
-    <Select.Option value={value} key={value}>
-      {label}
-    </Select.Option>
-  ));
-
-  const prescriptionTypeSelectOptions = prescriptionTypeOptions.map(
-    ({ label, value }) => (
-      <Select.Option value={value} key={value}>
-        {label}
-      </Select.Option>
-    )
-  );
-
   const {
     pageSize,
     customLayout,
     showBackground,
     topMargin,
     bottomMargin,
+    leftMargin = 1.5,
+    rightMargin = 1.5,
     format,
     fontSize,
     headerImage = null,
@@ -94,7 +46,20 @@ function ConfigForm({ settings, handleChangeSettings }) {
     signature = null,
     prescription_type,
     analogImage,
-  } = settings;
+    communicationLanguage,
+    headerHeight = 0,
+    useHeaderHeight = false,
+    footerHeight = 0,
+    useFooterHeight = false,
+    watermarkIntensity = 50,
+    useCustomWatermark = true,
+  } = settings || {};
+
+  const languageOptions = languages.map(({ value, label }) => (
+    <Select.Option value={value} key={value}>
+      {label}
+    </Select.Option>
+  ));
 
   const handleImageLoad = (file) => {
     const img = new Image();
@@ -106,245 +71,413 @@ function ConfigForm({ settings, handleChangeSettings }) {
       });
     };
   };
-  return (
-    <Form layout="vertical">
-      <div className="row">
-        <div className="col-md-6">
-          <Form.Item
-            label="Default Language"
-            initialValue={settings?.communicationLanguage}
-          >
-            <Select
-              placeholder="Select Default Language"
-              value={settings?.communicationLanguage}
-              onChange={(e) => handleChangeSettings("communicationLanguage", e)}
-            >
-              {languageOptions}
-            </Select>
-          </Form.Item>
-        </div>
-        <div className="col-md-6">
-         <Form.Item label="Font Size" initialValue={settings?.fontSize}>
-  <Select
-    value={fontSize}
-    onChange={(e) => handleChangeSettings("fontSize", e)}
-    placeholder="Select Font Sizes"
-    showSearch
-    filterOption={(input, option) =>
-      option.children.toLowerCase().includes(input.toLowerCase())
-    }
-  >
-    {fontOptions}
-  </Select>
-</Form.Item>
-        </div>
-        <div className="col-md-12">
-          <Form.Item label="Prescription Template">
-            <Select
-              value={format}
-              onChange={(e) => handleChangeSettings("format", e)}
-              placeholder="Select Template"
-            >
-              {templateOptions}
-            </Select>
-          </Form.Item>
-        </div>
-        <div className="col-md-12">
-          <Form.Item label="Prescription Type">
-            <Select
-              value={prescription_type}
-              onChange={(e) => handleChangeSettings("prescription_type", e)}
-              placeholder="Select Prescription Type"
-              disabled
-            >
-              {prescriptionTypeSelectOptions}
-            </Select>
-          </Form.Item>
-        </div>
-        {prescription_type === "analog" && (
-          <>
-            <div className="col-md-12">
-              <UploadImage
-                value={analogImage}
-                handleDeleteImage={() => {
-                  handleChangeSettings("analogImage", null);
-                  handleChangeSettings("analog_details", {
-                    height: "",
-                    width: "",
-                  });
-                }}
-                maxSizeInMB={2}
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    handleImageLoad(file);
-                    handleChangeSettings("analogImage", file);
-                  }
-                }}
-                viewOnly
-              />
-            </div>
-          </>
-        )}
-      </div>
 
-      <hr className="m-0" />
-      <Row gutter={24} className="mt-3">
-        <Col md={24}>
-          <Form.Item label="Paper Size">
+  return (
+    <Form layout="vertical" className="rx-config-form">
+      <style>{`
+        .default-language-select .ant-select-selector {
+          height: 44px !important;
+          border: 1px solid #BFDBFE !important;
+          border-radius: 10px !important;
+          padding: 10px !important;
+          background: #FFFFFF !important;
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+        }
+
+        .default-language-select .ant-select-selection-item,
+        .default-language-select .ant-select-selection-placeholder,
+        .default-language-select .ant-select-selection-search-input {
+          width: 100% !important;
+          height: 44px !important;
+          margin: 0 !important;
+          padding: 0 12px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: flex-start !important;
+          font-family: "Roboto", sans-serif !important;
+          font-weight: 400 !important;
+          font-size: 16px !important;
+          line-height: 20px !important;
+          color: #0F172A !important;
+        }
+
+        .margin-input {
+          border: 1px solid #BFDBFE !important;
+          height: 44px !important;
+          display: flex !important;
+          align-items: center !important;
+        }
+
+        .margin-input .ant-input-number-input {
+          height: 44px !important;
+          font-family: "Roboto", sans-serif !important;
+          font-weight: 400 !important;
+          font-size: 16px !important;
+          color: #0F172A !important;
+        }
+        .rx-config-form .ant-switch {
+          width: 50px !important;
+          height: 26px !important;
+          background-color: #FFFFFF !important;
+          border: 1px solid #BFDBFE !important;
+          border-radius: 50px !important;
+          display: flex !important;
+          align-items: center !important;
+          transition: all 0.2s ease !important;
+        }
+
+        .rx-config-form .ant-switch-inner {
+          color: #1E293B !important;
+          font-family: "Roboto", sans-serif !important;
+          font-weight: 500 !important;
+          font-size: 10px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: flex-end !important;
+          padding-right: 6px !important;
+          padding-left: 0 !important;
+          transition: all 0.2s ease !important;
+        }
+
+        .rx-config-form .ant-switch-checked {
+          background-color: #3B82F6 !important;
+          border-color: #3B82F6 !important;
+        }
+
+        .rx-config-form .ant-switch-checked .ant-switch-inner {
+          color: #FFFFFF !important;
+          justify-content: flex-start !important;
+          padding-left: 6px !important;
+          padding-right: 0 !important;
+        }
+
+        .rx-config-form .ant-switch-handle {
+          width: 20px !important;
+          height: 20px !important;
+          top: 2px !important;
+          left: 2px !important;
+          transition: all 0.2s ease !important;
+        }
+
+        .rx-config-form .ant-switch-checked .ant-switch-handle {
+          left: calc(100% - 23px) !important;
+        }
+
+        .rx-config-form .ant-switch-handle::before {
+          background-color: #3B82F6 !important;
+          border-radius: 50% !important;
+          transition: all 0.2s ease !important;
+        }
+
+        .rx-config-form .ant-switch-checked .ant-switch-handle::before {
+          background-color: #FFFFFF !important;
+        }
+      `}</style>
+
+      <div style={{ marginBottom: "24px" }}>
+        <Form.Item
+          label={
+            <span
+              style={{
+                width: 326,
+                height: 19,
+                display: "inline-block",
+                fontFamily: "Roboto",
+                fontWeight: 500,
+                fontSize: 16,
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                color: "#000000",
+              }}
+            >
+              Default Language
+            </span>
+          }
+        >
+          <Select
+            placeholder="Select Default Language"
+            value={communicationLanguage}
+            onChange={(e) => handleChangeSettings("communicationLanguage", e)}
+            className="default-language-select"
+            style={{ width: 306, height: 44 }}
+          >
+            {languageOptions}
+          </Select>
+        </Form.Item>
+
+        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Base Font Size</span>} style={{ marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <Slider
+              style={{ flex: 1 }}
+              min={8}
+              max={18}
+              value={fontSize}
+              onChange={(e) => handleChangeSettings("fontSize", e)}
+            />
+            <div style={{
+              padding: '6px 12px',
+              background: '#F1F5F9',
+              borderRadius: '6px',
+              fontWeight: 600,
+              minWidth: '60px',
+              textAlign: 'center'
+            }}>
+              {fontSize} px
+            </div>
+          </div>
+        </Form.Item>
+        <p style={{ fontSize: '12px', color: '#64748B', marginTop: '-4px', marginBottom: '24px' }}>
+          Controls overall prescription text scaling.
+        </p>
+
+        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Paper Size</span>}>
+          <div style={{ marginTop: 8 }}>
             <Radio.Group
               value={pageSize}
               onChange={(e) => handleChangeSettings("pageSize", e.target.value)}
+              style={{ display: 'flex', gap: 40, alignItems: 'center' }}
             >
-              <Radio value={"A4"}>A4</Radio>
-              <Radio value={"A5"}>A5</Radio>
+              <Radio value={"A4"} style={{ fontWeight: 500, display: 'flex', alignItems: 'center' }}>A4</Radio>
+              <Radio value={"A5"} disabled style={{ fontWeight: 500, display: 'flex', alignItems: 'center', opacity: 0.4, cursor: 'not-allowed' }}>A5</Radio>
             </Radio.Group>
-          </Form.Item>
-        </Col>
-      </Row>
-      <hr className="m-0" />
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <Row justify={"space-between"} align={"middle"}>
-            <h6 className="m-0">Headers and Footers</h6>
-            <Switch
-              size="small"
-              key={customLayout}
-              defaultChecked={customLayout ? true : false}
-              onChange={(e) => handleChangeSettings("customLayout", e)}
-            />
+          </div>
+        </Form.Item>
+
+        <div style={{ marginTop: '24px' }}>
+          <span style={{ display: 'block', marginBottom: '12px', fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Page Margins (in cm)</span>
+          <Row gutter={[16, 16]}>
+            <Col span={12}>
+              <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 400, fontSize: "16px", lineHeight: "100%", color: "#000000", textAlign: "center", display: "block" }}>Left Margin</span>} style={{ marginBottom: 0 }}>
+                <InputNumber
+                  className="margin-input"
+                  style={{ width: '100%', borderRadius: '10px' }}
+                  value={leftMargin}
+                  onChange={(v) => handleChangeSettings("leftMargin", v)}
+                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.leftMargin ?? 1.5}`}
+                  step={0.1}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 400, fontSize: "16px", lineHeight: "100%", color: "#000000", textAlign: "center", display: "block" }}>Right Margin</span>} style={{ marginBottom: 0 }}>
+                <InputNumber
+                  className="margin-input"
+                  style={{ width: '100%', borderRadius: '10px' }}
+                  value={rightMargin}
+                  onChange={(v) => handleChangeSettings("rightMargin", v)}
+                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.rightMargin ?? 1.5}`}
+                  step={0.1}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={[16, 16]} style={{ marginTop: 12 }}>
+            <Col span={12}>
+              <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 400, fontSize: "16px", lineHeight: "100%", color: "#000000", textAlign: "center", display: "block" }}>Top Margin</span>} style={{ marginBottom: 0 }}>
+                <InputNumber
+                  className="margin-input"
+                  style={{ width: '100%', borderRadius: '10px' }}
+                  value={topMargin}
+                  onChange={(v) => handleChangeSettings("topMargin", v)}
+                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.topMargin ?? 0}`}
+                  step={0.1}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 400, fontSize: "16px", lineHeight: "100%", color: "#000000", textAlign: "center", display: "block" }}>Bottom Margin</span>} style={{ marginBottom: 0 }}>
+                <InputNumber
+                  className="margin-input"
+                  style={{ width: '100%', borderRadius: '10px' }}
+                  value={bottomMargin}
+                  onChange={(v) => handleChangeSettings("bottomMargin", v)}
+                  placeholder={`e.g. ${(pageSizeMarginPresets || {})[pageSize || "A4"]?.bottomMargin ?? 0}`}
+                  step={0.1}
+                />
+              </Form.Item>
+            </Col>
           </Row>
         </div>
-        <div className="col-md-12 mt-3">
-          <Row
-            style={{ padding: "0 0 8px", margin: 0 }}
-            justify={"space-between"}
+
+        <Form.Item
+          label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Prescription Template</span>}
+          style={{ marginTop: '24px' }}
+        >
+          <Select
+            value={format}
+            onChange={(v) => handleChangeSettings("format", v)}
+            className="default-language-select"
+            style={{ width: 306, height: 44 }}
           >
-            <div>Header Height (in cm)</div>
-            <InputNumber
-              value={topMargin}
-              onChange={(e) => handleChangeSettings("topMargin", e)}
-              max={4}
-              min={0}
-              placeholder="Height"
-              step={0.1}
+            {templates.map(t => (
+              <Select.Option value={t.value} key={t.value}>
+                {t.label}
+              </Select.Option>
+            ))}
+          </Select>
+        </Form.Item>
+
+        <Form.Item
+          label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Prescription Type</span>}
+          style={{ marginTop: '24px' }}
+        >
+          <Select
+            value={prescription_type}
+            onChange={(v) => handleChangeSettings("prescription_type", v)}
+            className="default-language-select"
+            style={{ width: 306, height: 44 }}
+          >
+            <Select.Option value="digital">Digital</Select.Option>
+            <Select.Option value="analog">Analog</Select.Option>
+          </Select>
+        </Form.Item>
+
+
+
+
+
+
+        <Divider />
+
+        {format !== 'minimal' && <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Height (in cm)</span>
+            <Switch
+              checked={useHeaderHeight}
+              onChange={(v) => handleChangeSettings("useHeaderHeight", v)}
+              checkedChildren="ON"
+              unCheckedChildren="OFF"
             />
-          </Row>
-          <Form.Item label="">
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', opacity: useHeaderHeight ? 1 : 0.5, pointerEvents: useHeaderHeight ? 'all' : 'none' }}>
             <Slider
-              value={topMargin}
-              onChange={(e) => handleChangeSettings("topMargin", e)}
-              step={0.1}
-              max={4}
+              style={{ flex: 1 }}
               min={0}
+              max={4}
+              step={0.1}
+              value={headerHeight}
+              onChange={(e) => handleChangeSettings("headerHeight", e)}
             />
-          </Form.Item>
-        </div>
-        <div className="col-md-12 ">
+            <div style={{
+              padding: '6px 12px',
+              background: '#F1F5F9',
+              borderRadius: '10px',
+              fontWeight: 600,
+              minWidth: '60px',
+              textAlign: 'center',
+              fontFamily: "Roboto"
+            }}>
+              {headerHeight}cm
+            </div>
+          </div>
+        </div>}
+
+        {format !== 'minimal' && <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Header Image</span>}>
           <UploadImage
             value={headerImage}
-            handleDeleteImage={() => {
-              handleChangeSettings("headerImage", null);
-            }}
-            maxSizeInMB={2}
-            onChange={(e) => {
-              handleChangeSettings("headerImage", e.target.files[0]);
-            }}
+            onChange={(e) => handleChangeSettings("headerImage", e?.target?.files?.[0] ?? null)}
+            handleDeleteImage={() => handleChangeSettings("headerImage", null)}
           />
-        </div>
-      </div>
-      <Divider className="m-0 mt-3" />
-      <div className="row mt-3">
-        <div className="col-md-12 mt-3">
-          <Row
-            style={{ padding: "0 0 8px", margin: 0 }}
-            justify={"space-between"}
-          >
-            <div>Footer Height (in cm)</div>
-            <InputNumber
-              value={bottomMargin}
-              onChange={(e) => handleChangeSettings("bottomMargin", e)}
-              max={4}
-              min={0}
-              placeholder="Height"
-              step={0.1}
+        </Form.Item>}
+
+        {format !== 'minimal' && <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Height (in cm)</span>
+            <Switch
+              checked={useFooterHeight}
+              onChange={(v) => handleChangeSettings("useFooterHeight", v)}
+              checkedChildren="ON"
+              unCheckedChildren="OFF"
             />
-          </Row>
-          <Form.Item label="">
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', opacity: useFooterHeight ? 1 : 0.5, pointerEvents: useFooterHeight ? 'all' : 'none' }}>
             <Slider
-              value={bottomMargin}
-              onChange={(e) => handleChangeSettings("bottomMargin", e)}
-              step={0.1}
-              max={4}
+              style={{ flex: 1 }}
               min={0}
+              max={4}
+              step={0.1}
+              value={footerHeight}
+              onChange={(e) => handleChangeSettings("footerHeight", e)}
             />
-          </Form.Item>
-        </div>
-        <div className="col-md-12">
+            <div style={{
+              padding: '6px 12px',
+              background: '#F1F5F9',
+              borderRadius: '10px',
+              fontWeight: 600,
+              minWidth: '60px',
+              textAlign: 'center',
+              fontFamily: "Roboto"
+            }}>
+              {footerHeight}cm
+            </div>
+          </div>
+        </div>}
+
+        {format !== 'minimal' && <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Footer Image</span>}>
           <UploadImage
             value={footerImage}
-            handleDeleteImage={() => {
-              handleChangeSettings("footerImage", null);
-            }}
-            maxSizeInMB={2}
-            onChange={(e) => {
-              console.log(e);
-              handleChangeSettings("footerImage", e.target.files[0]);
-            }}
+            onChange={(e) => handleChangeSettings("footerImage", e?.target?.files?.[0] ?? null)}
+            handleDeleteImage={() => handleChangeSettings("footerImage", null)}
           />
-        </div>
-      </div>
-      <Divider className="m-0 mt-3" />
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <Row className="mb-2" justify={"space-between"} align={"middle"}>
-            <h6 className="m-0">Background Graphics</h6>
-            <Switch
-              size="small"
-              key={showBackground}
-              defaultChecked={showBackground ? true : false}
-              onChange={(e) => handleChangeSettings("showBackground", e)}
-            />
-          </Row>
-        </div>
-        <div className="col-md-12">
-          <UploadImage
-            showDescription={false}
-            style={{ maxWidth: "250px" }}
-            value={backgroundGraphics}
-            handleDeleteImage={() => {
-              handleChangeSettings("backgroundGraphics", null);
-            }}
-            maxSizeInMB={2}
-            onChange={(e) => {
-              console.log(e);
-              handleChangeSettings("backgroundGraphics", e.target.files[0]);
-            }}
-          />
-        </div>
-      </div>
+        </Form.Item>}
 
-      <Divider className="m-0 mt-4" />
-      <div className="row mt-3">
-        <div className="col-md-12">
-          <Row className="mb-2" justify={"space-between"} align={"middle"}>
-            <h6 className="m-0">Signature</h6>
-          </Row>
-        </div>
-        <div className="col-md-12">
+        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Watermark</span>}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <UploadImage
+              value={backgroundGraphics}
+              onChange={(e) => handleChangeSettings("backgroundGraphics", e?.target?.files?.[0] ?? null)}
+              handleDeleteImage={() => handleChangeSettings("backgroundGraphics", null)}
+            />
+            {backgroundGraphics && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px' }}>
+                <Switch size="small" checked={useCustomWatermark} onChange={(v) => handleChangeSettings("useCustomWatermark", v)} checkedChildren="ON" unCheckedChildren="OFF" />
+                <span style={{ fontFamily: "Roboto", fontSize: 13, color: "#111827" }}>Use uploaded watermark</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <Switch checked={showBackground} onChange={(v) => handleChangeSettings("showBackground", v)} checkedChildren="ON" unCheckedChildren="OFF" />
+              <span style={{ fontFamily: "Roboto", fontSize: 14, color: "#6B7280" }}>Show watermark on prescription</span>
+            </div>
+
+            <div style={{ marginTop: '8px' }}>
+              <span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 14, color: "#111827", display: 'block', marginBottom: '8px' }}>Watermark Intensity</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <Slider
+                  min={0}
+                  max={100}
+                  value={watermarkIntensity}
+                  onChange={(v) => handleChangeSettings("watermarkIntensity", v)}
+                  style={{ flex: 1 }}
+                  tooltip={{ open: false }}
+                />
+                <div style={{
+                  padding: '6px 12px',
+                  background: '#F1F5F9',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  minWidth: '60px',
+                  textAlign: 'center',
+                  fontFamily: "Roboto"
+                }}>
+                  {watermarkIntensity}%
+                </div>
+              </div>
+            </div>
+          </div>
+        </Form.Item>
+
+        <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Signature</span>}>
           <UploadImage
-            showDescription={false}
-            style={{ maxWidth: "250px" }}
             value={signature}
-            handleDeleteImage={() => {
-              handleChangeSettings("signature", null);
-            }}
-            maxSizeInMB={2}
-            onChange={(e) => {
-              handleChangeSettings("signature", e.target.files[0]);
-            }}
+            onChange={(e) => handleChangeSettings("signature", e?.target?.files?.[0] ?? null)}
+            handleDeleteImage={() => handleChangeSettings("signature", null)}
           />
-        </div>
+        </Form.Item>
+
+
+
       </div>
     </Form>
   );

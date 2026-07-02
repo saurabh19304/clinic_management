@@ -16,6 +16,80 @@
     border: 1px solid #f0f0f0 !important;
 }
 
+.th-sidebar-icon {
+    display: block;
+    flex-shrink: 0;
+    color: #005da8;
+    stroke-width: 1.8;
+}
+
+.ant-menu .ant-menu-item-icon,
+.ant-menu .ant-menu-submenu-title .ant-menu-item-icon {
+    min-width: 20px;
+    line-height: 0;
+}
+
+.ant-layout-sider:not(.ant-layout-sider-collapsed) .ant-menu-title-content {
+    margin-inline-start: 16px !important;
+}
+
+.ant-menu-inline-collapsed .ant-menu-item,
+.ant-menu-inline-collapsed .ant-menu-submenu-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0 !important;
+    overflow: hidden;
+}
+
+.ant-layout-sider-collapsed .ant-menu-title-content,
+.ant-layout-sider-collapsed .ant-menu-submenu-arrow {
+    display: none !important;
+    margin-inline-start: 0 !important;
+}
+
+.ant-layout-sider-collapsed .ant-menu-item-icon,
+.ant-layout-sider-collapsed .ant-menu-submenu-title .ant-menu-item-icon,
+.ant-menu-inline-collapsed .ant-menu-item-icon,
+.ant-menu-inline-collapsed .ant-menu-submenu-title .ant-menu-item-icon {
+    margin-inline-end: 0 !important;
+}
+
+.ant-layout-sider-collapsed .ant-menu-item,
+.ant-layout-sider-collapsed .ant-menu-submenu-title {
+    padding-inline: 0 !important;
+}
+
+.ant-layout-sider-collapsed .ant-menu {
+    overflow: hidden;
+}
+
+.ant-menu-submenu-popup {
+    min-width: 200px !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item {
+    display: flex !important;
+    align-items: center !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    padding-inline: 16px !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 20px;
+    margin-inline-end: 14px !important;
+    line-height: 0;
+}
+
+.ant-menu-submenu-popup .ant-menu-title-content {
+    margin-inline-start: 12px !important;
+    line-height: 20px !important;
+}
+
 /* Light theme menu customizations */
 .ant-menu-light .ant-menu-item-selected {
     background-color: #e6f7ff !important;
@@ -28,6 +102,11 @@
 
 .ant-menu-light .ant-menu-submenu-title:hover {
     color: #1890ff !important;
+}
+
+.sidebar-settings-btn:hover {
+    background-color: #F1F5F9 !important;
+    color: #0F172A !important;
 }
 
 .th-hidden-scrollbar::-webkit-scrollbar {
@@ -46,4 +125,3 @@
 .th-hidden-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #a1a1a1;
 }
-

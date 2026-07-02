@@ -52,6 +52,7 @@ import generateQR from '../../utils/generateQr';
 import generateInvoiceNo from '../../utils/generateInvoiceNo';
 import { useForm } from 'antd/es/form/Form';
 import calculateAge from '../../utils/calculateAge';
+import { fuzzyFilterOption } from '../../utils/stringFunctions';
 
 const { Title, Text } = Typography;
 
@@ -348,6 +349,9 @@ function OPDRegister() {
     });
   }
 
+
+// Here the option of Downloading the invoice has been fixed
+
   const createInvoicePdf = async (data) => {
     let params = { appointment: data?.id };
     setInvoiceStates((prev) => ({
@@ -403,6 +407,8 @@ function OPDRegister() {
     }
   };
 
+    // Here the option of Downloading the invoice has been fixed
+
   const downloadInvoice = async (data) => {
     const pdfBlob = await createInvoicePdf(data);
     if (!pdfBlob) return;
@@ -443,6 +449,8 @@ function OPDRegister() {
       disabled: invoiceStates?.loading && invoiceStates?.id === data?.id,
     },
   ];
+
+    // here is the handeling invoice fixed 
 
   const handleInvoiceMenuClick = ({ key }, data) => {
     if (key === 'view-invoice') {
@@ -1320,9 +1328,7 @@ function OPDRegister() {
             })}
             onChange={(e) => setSelectedDoctor(e)}
             showSearch
-            filterOption={(input, option) =>
-              (option?.label?.toLowerCase() ?? '').includes(input)
-            }
+            filterOption={fuzzyFilterOption}
             style={{ minWidth: '200px' }}
             allowClear
             onClear={() => {

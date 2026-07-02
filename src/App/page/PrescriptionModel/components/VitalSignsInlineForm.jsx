@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback, useState } from "react";
 import { InputNumber, Select, DatePicker, Spin, message } from "antd";
 import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -11,6 +11,11 @@ import { calculateQuicki } from "../../../utils/calculateQuicki";
 import { calculateMeld } from "../../../utils/calculateMeld";
 import { calculateEGFR } from "../../../utils/calculateEGFR";
 import VitalSignsLoadingSkeleton from "../../../components/LoadingStates/VitalSignsLoadingSkeleton";
+import {
+  fetchVitalSignsOnSectionOpen,
+  checkAbnormalities,
+  fetchVitalSignsHistory,
+} from "../../../components/EMR/VitalSigns/api";
 
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
@@ -267,14 +272,15 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <span className="vs-value-unit__divider" aria-hidden />
             <Select
               className="vs-value-unit__unit bp-position-select"
-              value={d("bp_position") || row.mode}
+              value={d("bp_position") || undefined}
+              placeholder="Position"
               onChange={(v) => patch({ bp_position: v })}
               popupMatchSelectWidth={false}
               suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
             >
-              {row.modeOptions?.map(opt => (
-                <Select.Option key={opt} value={opt}>{opt}</Select.Option>
-              ))}
+              <Select.Option value="sitting">Sitting</Select.Option>
+              <Select.Option value="standing">Standing</Select.Option>
+              <Select.Option value="lying">Lying</Select.Option>
             </Select>
           </div>
         </div>
@@ -511,9 +517,92 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   );
 }
 
-export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSettingRows, calculatorConfigs = [], loading, error, onRetry }) {
+export default function VitalSignsInlineForm({
+  vitalSign,
+  setVitalSign,
+  vitalSettingRows,
+  calculatorConfigs = [],
+  loading,
+  error,
+  onRetry,
+  doctorId,
+  patientId,
+  appointmentId,
+  previousSectionsData,
+  onMlRecommendationsChange,
+}) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
-  
+
+
+  const [contextualSuggestions, setContextualSuggestions] = useState([]);
+  const [clinicalAlerts, setClinicalAlerts] = useState([]);
+
+  const vitalSignRef = useRef(vitalSign);
+  useEffect(() => {
+    vitalSignRef.current = vitalSign;
+  }, [vitalSign]);
+
+  const previousSectionsDataRef = useRef(previousSectionsData);
+  useEffect(() => {
+    previousSectionsDataRef.current = previousSectionsData;
+  }, [previousSectionsData]);
+
+  const buildVitalSignsPayload = useCallback(() => {
+    const vitalEntries = [
+      { vital_sign_id: 'weight', label: 'Weight', value: vitalSign?.weight, unit: vitalSign?.weight_unit || 'kg' },
+      { vital_sign_id: 'height', label: 'Height', value: vitalSign?.height, unit: vitalSign?.height_unit || 'cm' },
+      { vital_sign_id: 'temperature', label: 'Temperature', value: vitalSign?.temperature, unit: vitalSign?.temperature_unit || '°F' },
+      { vital_sign_id: 'pulse', label: 'Pulse', value: vitalSign?.pulse, unit: 'bpm' },
+      { vital_sign_id: 'respiratory_rate', label: 'Respiratory Rate', value: vitalSign?.respiratory_rate, unit: '/min' },
+      { vital_sign_id: 'spo2', label: 'SpO2', value: vitalSign?.spo2, unit: '%' },
+      { vital_sign_id: 'high_bp', label: 'Systolic BP', value: vitalSign?.high_bp, unit: 'mmHg' },
+      { vital_sign_id: 'low_bp', label: 'Diastolic BP', value: vitalSign?.low_bp, unit: 'mmHg' },
+      { vital_sign_id: 'glucose_level', label: 'Glucose', value: vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose, unit: vitalSign?.glucose_unit || 'mg/dL' },
+      { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
+      { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
+      { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
+      { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
+      { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+    ];
+
+    return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
+  }, [vitalSign]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadMlSuggestions = async () => {
+      if (!doctorId || !patientId || !appointmentId) return;
+
+      try {
+        const response = await fetchVitalSignsOnSectionOpen(doctorId, {
+          patient_id: patientId,
+          appointment_id: appointmentId,
+          previous_sections_data: {
+            vital_signs: vitalSignRef.current,
+          },
+          session_context: {
+            time_of_day: new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening',
+            day_of_week: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date().getDay()],
+          },
+        });
+
+        if (!cancelled) {
+          setClinicalAlerts(response?.data?.clinical_alerts || []);
+        }
+      } catch (fetchError) {
+        console.error("Error fetching context for vitals:", fetchError);
+      }
+    };
+
+    loadMlSuggestions();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [doctorId, patientId, appointmentId]);
+
+
 
   const manualEditsRef = useRef(new Set());
   
@@ -732,6 +821,11 @@ export default function VitalSignsInlineForm({ vitalSign, setVitalSign, vitalSet
 
   return (
     <div className="vs-form-card">
+
+
+
+
+
       {}
       <div className="vs-form-grid vs-form-grid--r1">
         {manualRows.slice(0, 5).map(row => (

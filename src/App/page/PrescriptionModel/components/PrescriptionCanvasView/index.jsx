@@ -64,77 +64,6 @@ const PrescriptionCanvasView = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Attach touch events with passive: false for proper pinch zoom
-  useEffect(() => {
-    const container = touchContainerRef.current;
-    if (!container) return;
-
-    // Store stable references to handlers
-    const touchStartHandler = (e) => handleTouchStart(e);
-    const touchMoveHandler = (e) => handleTouchMove(e);
-    const touchEndHandler = (e) => handleTouchEnd(e);
-
-    container.addEventListener('touchstart', touchStartHandler, { passive: true });
-    container.addEventListener('touchmove', touchMoveHandler, { passive: false });
-    container.addEventListener('touchend', touchEndHandler, { passive: true });
-    container.addEventListener('touchcancel', touchEndHandler, { passive: true });
-
-    return () => {
-      container.removeEventListener('touchstart', touchStartHandler);
-      container.removeEventListener('touchmove', touchMoveHandler);
-      container.removeEventListener('touchend', touchEndHandler);
-      container.removeEventListener('touchcancel', touchEndHandler);
-    };
-  }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
-
-  // Memoize data object to prevent excessive re-renders
-  const prescriptionData = useMemo(() => ({
-    doctor,
-    patient,
-    appointment_number,
-    date,
-    vitalSigns,
-    symptoms,
-    findings,
-    observations,
-    diagnosis,
-    summary,
-    prescription,
-    advice,
-    instruction,
-    revisit,
-    tests,
-    investigations,
-    followupNote,
-    clinicDetails,
-    medicinalNote,
-  }), [
-    doctor,
-    patient,
-    appointment_number,
-    date,
-    vitalSigns,
-    symptoms,
-    findings,
-    observations,
-    diagnosis,
-    summary,
-    prescription,
-    advice,
-    instruction,
-    revisit,
-    tests,
-    investigations,
-    followupNote,
-    clinicDetails,
-    medicinalNote,
-  ]);
-
-  // Render prescription when data changes
-  useEffect(() => {
-    renderPrescription(prescriptionData);
-  }, [prescriptionData, renderPrescription]);
-
   // Touch handlers for pinch zoom
   const getDistance = useCallback((touch1, touch2) => {
     const dx = touch1.clientX - touch2.clientX;
@@ -166,6 +95,78 @@ const PrescriptionCanvasView = ({
   const handleTouchEnd = useCallback(() => {
     setPinchDistance(null);
   }, []);
+
+  // Attach touch events with passive: false for proper pinch zoom
+  useEffect(() => {
+    const container = touchContainerRef.current;
+    if (!container) return;
+
+    // Store stable references to handlers
+    const touchStartHandler = (e) => handleTouchStart(e);
+    const touchMoveHandler = (e) => handleTouchMove(e);
+    const touchEndHandler = (e) => handleTouchEnd(e);
+
+    container.addEventListener('touchstart', touchStartHandler, { passive: true });
+    container.addEventListener('touchmove', touchMoveHandler, { passive: false });
+    container.addEventListener('touchend', touchEndHandler, { passive: true });
+    container.addEventListener('touchcancel', touchEndHandler, { passive: true });
+
+    return () => {
+      container.removeEventListener('touchstart', touchStartHandler);
+      container.removeEventListener('touchmove', touchMoveHandler);
+      container.removeEventListener('touchend', touchEndHandler);
+      container.removeEventListener('touchcancel', touchEndHandler);
+    };
+  }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
+
+  // Deeply compare props to prevent new object references from triggering infinite loops
+  const serializedData = useMemo(() => {
+    try {
+      return JSON.stringify({
+        doctor,
+        patient,
+        appointment_number,
+        date,
+        vitalSigns,
+        symptoms,
+        findings,
+        observations,
+        diagnosis,
+        summary,
+        prescription,
+        advice,
+        instruction,
+        revisit,
+        tests,
+        investigations,
+        followupNote,
+        clinicDetails,
+        medicinalNote,
+      });
+    } catch (e) {
+      console.warn("Failed to stringify prescription data", e);
+      return ""; // Fallback to stable string
+    }
+  }, [
+    doctor, patient, appointment_number, date, vitalSigns, symptoms, findings, 
+    observations, diagnosis, summary, prescription, advice, instruction, revisit, 
+    tests, investigations, followupNote, clinicDetails, medicinalNote
+  ]);
+
+  const prescriptionData = useMemo(() => {
+    try {
+      return JSON.parse(serializedData);
+    } catch (e) {
+      return {};
+    }
+  }, [serializedData]);
+
+  // Render prescription when data changes
+  useEffect(() => {
+    renderPrescription(prescriptionData);
+  }, [prescriptionData, renderPrescription]);
+
+
 
   const handleZoomIn = () => {
     setScale(prev => Math.min(3, prev + 0.25));

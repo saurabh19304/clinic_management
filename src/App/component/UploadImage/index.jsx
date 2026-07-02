@@ -25,7 +25,7 @@ const UploadImage = ({
 
   return (
     <div
-      className='w-100 upload-image grid-center th-pointer position-relative'
+      className='upload-image grid-center th-pointer position-relative'
       onClick={handleImageClick}
       style={{ ...style }}
     >

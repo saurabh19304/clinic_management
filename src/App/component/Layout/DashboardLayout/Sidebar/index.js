@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Layout, Menu, Drawer, Space, Modal, Button } from "antd";
 import { useLocation, useNavigate } from "react-router-dom";
 import MyDesktop from "../../../UtilComponents/MyDesktop";
@@ -7,7 +7,9 @@ import "./index.css";
 import Logo from "../../../../assest/images/favIcon.png";
 import { menu, settingsMenu } from "../DashbordMenu";
 import { useAuth } from "../../../../../context/auth-context";
-import { SettingOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { Icon } from "@iconify/react";
+import { useData } from "../../../../../context/data-context";
 const { Sider } = Layout;
 
 const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
@@ -16,22 +18,75 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
   const authData = useAuth();
   const [warningModal, setWarningModal] = useState(false);
   const [nextRoute, setNextRoute] = useState();
+  const nextRouteRef = useRef(null);
   const [defaultSelectedMenu, setDefaultSelectedMenu] = useState(["/"]);
 
   const currUserData = authData?.currUser;
   const role = currUserData?.roles?.id;
-  const isConfigPage = location.pathname?.includes("config");
+  // BasicDetails sub-pages are routed at top-level (not under /config/) but
+  // should still show the settings sidebar nav.
+  const BASIC_DETAIL_ROUTES = [
+    '/location', '/timings', '/pricing', '/clinic-premises',
+    '/linked-ids-hmis', '/e-sign-submission-certificate',
+    '/pan-gst-details', '/bank-details',
+  ];
+  const isConfigPage = location.pathname?.includes("config")
+    || BASIC_DETAIL_ROUTES.some(r => location.pathname === r || location.pathname?.startsWith(r + '/'));
   const menuToShow = isConfigPage ? settingsMenu : menu;
 
+  const dataValue = useData();
+  const { prescriptionHasUnsavedChanges } = dataValue?.dataState ?? {};
+  const hasPushedDummyRef = useRef(false);
+  const isNavigatingRef = useRef(false);
+
+  // Block back navigation for prescription page
+  useEffect(() => {
+    if (location.pathname !== "/prescription") {
+      hasPushedDummyRef.current = false;
+      return;
+    }
+
+    if (!prescriptionHasUnsavedChanges) {
+      if (hasPushedDummyRef.current) {
+        hasPushedDummyRef.current = false;
+        window.history.back();
+      }
+      return;
+    }
+
+    const handlePopState = (e) => {
+      if (isNavigatingRef.current) return;
+      e.preventDefault();
+      setWarningModal(true);
+      nextRouteRef.current = "BACK";
+      
+      // Push state again so we stay on this page while showing the modal
+      window.history.pushState(null, "", window.location.href);
+      hasPushedDummyRef.current = true;
+    };
+
+    if (!hasPushedDummyRef.current) {
+      window.history.pushState(null, "", window.location.href);
+      hasPushedDummyRef.current = true;
+    }
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [location.pathname, prescriptionHasUnsavedChanges]);
+
   // Handle navigation with prescription warning
-  const handleNavigation = (route) => {
-    if (location.pathname === "/prescription") {
+  // Memoize handleNavigation so useMemo closures always reference the latest version
+  const handleNavigation = useCallback((route) => {
+    if (location.pathname === "/prescription" && prescriptionHasUnsavedChanges) {
       setWarningModal(true);
       setNextRoute(route);
+      nextRouteRef.current = route;
     } else {
       navigate(route);
     }
-  };
+  }, [location.pathname, navigate, prescriptionHasUnsavedChanges]);
 
   // Handle logo click navigation
   const handleLogoClick = () => {
@@ -82,7 +137,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
     return menuToShow
       .map(transformMenuItem)
       .filter(Boolean); // Remove null items
-  }, [menuToShow, role, location.pathname]);
+  }, [menuToShow, role, location.pathname, handleNavigation]);
 
   // Find selected menu keys based on current pathname
   const findSelectedMenuKeys = (pathname) => {
@@ -130,7 +185,7 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
           onCollapse={() => setCollapsed(!collapsed)}
           style={{
             background: "rgb(255, 255, 255)",
-            maxHeight: "98vh",
+            height: "100vh",
             overflowY: "scroll",
             overflowX: "hidden",
             borderRadius: 0,
@@ -178,7 +233,6 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
                   display: 'flex',
                   justifyContent: 'center',
                   padding: '4px 8px 8px',
-                  borderBottom: '1px solid #f0f0f0',
                   marginBottom: '4px',
                 }}
               >
@@ -214,30 +268,35 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
             </div>
 
             {/* Settings Section */}
-            <div>
+            <div style={{ padding: "8px 12px", borderTop: "1px solid #f0f0f0" }}>
               {!isConfigPage && [4, 6, 7, 8]?.includes(role) && (
                 <div
-                  className="d-flex gap-3 px-4 py-3 th-pointer"
+                  onClick={handleSettingsClick}
+                  className="sidebar-settings-btn"
                   style={{
-                    borderTop: "1px solid #f0f0f0",
-                    marginTop: "8px"
+                    display: "flex",
+                    alignItems: "center",
+                    padding: collapsed ? "10px 0" : "10px 16px",
+                    justifyContent: collapsed ? "center" : "flex-start",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                    transition: "all 0.2s ease-in-out",
+                    color: "#64748B",
+                    fontSize: "14px",
+                    fontWeight: "500",
+                    fontFamily: "Roboto, sans-serif"
                   }}
                 >
-                  <div
-                    onClick={handleSettingsClick}
-                    className="p-auto m-auto d-flex align-items-center"
-                    style={{
-                      color: "#666666",
-                      fontSize: "14px",
-                      cursor: "pointer",
-                      transition: "color 0.3s"
-                    }}
-                    onMouseEnter={(e) => e.target.style.color = "#1890ff"}
-                    onMouseLeave={(e) => e.target.style.color = "#666666"}
-                  >
-                    <SettingOutlined className="th-16" />
-                    {!collapsed && <span className="px-2">Settings</span>}
-                  </div>
+                  <Icon 
+                    icon="ph:gear" 
+                    width={20} 
+                    height={20} 
+                    style={{ 
+                      color: "inherit",
+                      transition: "color 0.2s ease" 
+                    }} 
+                  />
+                  {!collapsed && <span style={{ marginLeft: "12px" }}>Settings</span>}
                 </div>
               )}
             </div>
@@ -292,22 +351,38 @@ const Sidebar = ({ collapsed, setCollapsed, colorBgContainer }) => {
       <Modal
         title="Warning"
         open={warningModal}
-        closable={null}
+        onCancel={() => setWarningModal(false)}
         footer={[
           <Button
             key="cancel"
             onClick={() => setWarningModal(false)}
-            type="primary"
+            onMouseDown={(e) => e.preventDefault()}
           >
             Cancel
           </Button>,
           <Button
             key="confirm"
+            type="primary"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              navigate(nextRoute);
+              const targetRoute = nextRouteRef.current;
               setWarningModal(false);
+              // Set flag to bypass beforeunload warnings when the user explicitly confirms
+              window.__bypassBeforeUnload = true;
+              isNavigatingRef.current = true;
+              
+              if (targetRoute === "BACK") {
+                // If they clicked the browser back button, we go back 2 steps 
+                // because we pushed a dummy state to trap them.
+                hasPushedDummyRef.current = false;
+                window.history.go(-2);
+              } else {
+                // Use React Router's navigate for a smooth SPA transition.
+                // We use replace: true to overwrite the dummy state so history is clean.
+                hasPushedDummyRef.current = false;
+                navigate(targetRoute, { replace: true });
+              }
             }}
-            danger
           >
             Sure
           </Button>,

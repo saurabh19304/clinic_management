@@ -9,6 +9,8 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
+import EMRSuggestionChips from "../EMRSuggestionChips";
+import HighlightedText from "../../HighlightedText";
 import "./EMRDiagnosisAccordion.css";
 
 // Default diagnoses are now loaded from backend via getDiagnosisDefaults()
@@ -28,20 +30,32 @@ const EMRDiagnosisAccordion = forwardRef(({
   onSearchSelect,
   onPastDiagnosis,
   onCreateGroup,
+  onSearchFocus,
   createGroupButtonRef,
   selectedGroup,
   onGroupChange,
   groupOptions,
   diagnosisOptions,
+  mlSuggestions,
   onEditItem,
+  emrSuggestions,
+  synonymsLoading = false,
+  isSynonymMode = false,
 }, ref) => {
   const searchRowRef = useRef(null);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Hover/edit states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
   const [editingChip, setEditingChip] = useState(null);
   const [editValue, setEditValue] = useState('');
+
+  // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
+  useEffect(() => {
+    if (isSynonymMode || synonymsLoading) {
+      setShowSuggestions(true);
+    }
+  }, [isSynonymMode, synonymsLoading]);
 
   // Click outside to close search suggestions
   useEffect(() => {
@@ -120,6 +134,8 @@ const EMRDiagnosisAccordion = forwardRef(({
       Clear all
     </Button>
   ) : null;
+
+
 
   const collapsedSummary = selectedDiagnosis?.length > 0 ? (
     <div className="diagnosis-collapsed-content">
@@ -245,25 +261,49 @@ const EMRDiagnosisAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Default/Common Diagnosis */}
-        {displayedDiagnosis?.length > 0 && (
-          <div className="diagnosis-chips-container">
-            <div className="diagnosis-chips-row">
-              {displayedDiagnosis?.map((each, index) => {
-                const label = typeof each === 'string' ? each : (each?.symptomes || each?.name || each?.label || '');
-                return (
-                  <button
-                    key={index}
-                    className="diagnosis-chip"
-                    onClick={() => onDiagnosisToggle?.(each)}
-                    type="button"
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Default/Common Diagnosis - Removed as per user request */}
+        {/* {displayedDiagnosis?.length > 0 && (
+          <div className="diagnosis-chips-container" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {Object.entries(
+              displayedDiagnosis.reduce((acc, each) => {
+                const category = each?.category || 'System Defaults';
+                if (!acc[category]) acc[category] = [];
+                acc[category].push(each);
+                return acc;
+              }, {})
+            ).map(([category, items]) => (
+              <div key={category}>
+                <div className="diagnosis-section-label" style={{ marginBottom: '8px', fontSize: '12px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {category}
+                </div>
+                <div className="diagnosis-chips-row">
+                  {items.map((each, index) => {
+                    const label = typeof each === 'string' ? each : (each?.symptomes || each?.name || each?.label || '');
+                    return (
+                      <button
+                        key={index}
+                        className="diagnosis-chip"
+                        onClick={() => onDiagnosisToggle?.(each)}
+                        type="button"
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
+        )} */}
+
+        {/* EMR API Suggestions */}
+        {emrSuggestions?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={emrSuggestions}
+            onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
+            selectedItems={selectedDiagnosis}
+            sectionLabel="Suggestions"
+          />
         )}
 
         {/* Search at bottom - full width */}
@@ -275,26 +315,63 @@ const EMRDiagnosisAccordion = forwardRef(({
               onSearchChange(e.target.value);
               setShowSuggestions(true);
             }}
-            onFocus={() => setShowSuggestions(true)}
-            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
+            onFocus={() => {
+              setShowSuggestions(true);
+              onSearchFocus?.();
+            }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { onSearchSubmit?.(e.target.value); setShowSuggestions(false); } }}
             placeholder="Search Diagnosis or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
-          {/* Search suggestions dropdown */}
-          {showSuggestions && searchOptions?.length > 0 && searchValue && (
+          {/* Synonyms loading indicator */}
+          {showSuggestions && synonymsLoading && (
             <div className="diagnosis-search-suggestions">
-              {searchOptions.map((option, index) => (
+              <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default' }}>
+                <span className="diagnosis-suggestion-text">Loading synonyms…</span>
+              </div>
+            </div>
+          )}
+          {/* Search suggestions dropdown */}
+          {showSuggestions && !synonymsLoading && searchOptions?.filter(opt => !opt.isSelected).length > 0 && (
+            <div className="diagnosis-search-suggestions">
+              {isSynonymMode && (
+                <div className="diagnosis-suggestion-item diagnosis-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>
+                  Related terms
+                </div>
+              )}
+              {searchOptions.filter(opt => !opt.isSelected).map((option, index) => {
+                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
+                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                  : null;
+                return (
                 <div
                   key={index}
                   className="diagnosis-suggestion-item"
-                  onClick={() => onSearchSelect?.(option.value, option)}
+                  onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                 >
-                  <span className="diagnosis-suggestion-text">{option.label || option.value}</span>
+                  <span className="diagnosis-suggestion-text">
+                    <HighlightedText text={option.label || option.value} highlight={searchValue} />
+                  </span>
+                  {confPercent && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {confPercent}
+                    </span>
+                  )}
                   {option.isSelected && (
-                    <span className="diagnosis-suggestion-badge">Added</span>
+                    <span className="diagnosis-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
                   )}
                 </div>
-              ))}
+              )})}
+            </div>
+          )}
+          {/* Empty state — shown when no results and not loading */}
+          {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
+            <div className="diagnosis-search-suggestions">
+              <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                <span className="diagnosis-suggestion-text">
+                  {isSynonymMode ? 'No related terms found' : 'No results found'}
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -317,12 +394,17 @@ EMRDiagnosisAccordion.propTypes = {
   onSearchSelect: PropTypes.func,
   onPastDiagnosis: PropTypes.func,
   onCreateGroup: PropTypes.func,
+  onSearchFocus: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   diagnosisOptions: PropTypes.array,
+  mlSuggestions: PropTypes.array,
   onEditItem: PropTypes.func,
+  emrSuggestions: PropTypes.array,
+  synonymsLoading: PropTypes.bool,
+  isSynonymMode: PropTypes.bool,
 };
 
 EMRDiagnosisAccordion.defaultProps = {
@@ -331,6 +413,10 @@ EMRDiagnosisAccordion.defaultProps = {
   groupOptions: [],
   selectedDiagnosis: [],
   diagnosisOptions: [],
+  mlSuggestions: [],
+  emrSuggestions: [],
+  synonymsLoading: false,
+  isSynonymMode: false,
 };
 
 EMRDiagnosisAccordion.displayName = "EMRDiagnosisAccordion";

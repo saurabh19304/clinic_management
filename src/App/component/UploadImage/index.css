@@ -1,6 +1,14 @@
-.upload-image{
-    min-height: 120px;
-    background: #FAFAFA;
-    border: 1px solid #c2c2c2;
-    border-radius: 5px;
+.upload-image {
+  width: 326px;
+  height: 175px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  background: #F0F7FF;
+  border: 1px dashed #01549A;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }

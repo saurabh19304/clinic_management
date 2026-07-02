@@ -3,10 +3,12 @@ import axios from 'axios';
 const DRAFT_BASE = '/apiV1/prescription-draft/';
 
 // Returns a single draft object or null if not found
-export async function getPrescriptionDraft(doctor, patient) {
+export async function getPrescriptionDraft(doctor, patient, appointment) {
   if (!doctor || !patient) return null;
   try {
-    const { data } = await axios.get(DRAFT_BASE, { params: { doctor, patient } });
+    const params = { doctor, patient };
+    if (appointment) params.appointment = appointment;
+    const { data } = await axios.get(DRAFT_BASE, { params });
     // Some backends return an array; normalize to single object
     if (Array.isArray(data)) return data[0] || null;
     return data || null;

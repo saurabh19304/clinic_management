@@ -135,32 +135,13 @@ function Branch({ width }) {
   return (
     <>
       <Button
-        className='mr-3 th-pointer'
+        className='mr-3 th-pointer topbar-branch-btn'
         onClick={() => {
           setBranchDrawer(true);
         }}
-        icon={<SwapOutlined />}
-        style={{
-          width: "156px",
-          height: "40px",
-          gap: "10px",
-          borderRadius: "10px",
-          border: "1px solid #BFDBFE",
-          padding: "10px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#FFFFFF",
-        }}
+        icon={<SwapOutlined style={{ transition: "color 0.2s ease" }} />}
       >
-        <span style={{
-          fontFamily: "Roboto, sans-serif",
-          fontWeight: 400,
-          fontSize: "16px",
-          lineHeight: "100%",
-          letterSpacing: "-0.02em",
-          color: "#0F172A",
-        }}>
+        <span>
           {selectedBranchDetails?.establishment_name}
         </span>
       </Button>

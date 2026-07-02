@@ -12,9 +12,16 @@ import {
   RightOutlined,
   UploadOutlined,
   YoutubeFilled,
+  AppstoreOutlined,
+  LeftOutlined,
+  ScanOutlined,
+  PlusOutlined,
+  CloseOutlined,
+  FullscreenOutlined,
 } from "@ant-design/icons";
 import {
   Avatar,
+  Popover,
   Button,
   Empty,
   Form,
@@ -28,8 +35,15 @@ import {
   Typography,
   message,
   notification,
+  Radio,
+  Row,
+  Col,
+  Table,
 } from "antd";
 import React, { useEffect, useState, useCallback } from "react";
+import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
+import Highcharts from "highcharts";
+import HighchartsReact from "highcharts-react-official";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 
@@ -39,11 +53,9 @@ import dayjs from "dayjs";
 import { now, format, isSame } from "../../utils/timeProvider";
 import isPdfLink from "../../utils/checkPdf";
 import TemplateDrawer from "../../component/TemplateDrawer";
-import { useForm } from "antd/es/form/Form";
 import AnatomyDrawer from "../../component/AnatomyDrawer";
 import VitalModal from "../../component/VitalModal";
-import SkeletonAvatar from "antd/es/skeleton/Avatar";
-import SkeletonInput from "antd/es/skeleton/Input";
+import { Skeleton } from "antd";
 import PaymentModal from "../../component/PaymentModal";
 import VitalTrendsTable from "./vitalTrendsTable";
 import InvestigationsTable from "./investigationsTable";
@@ -53,44 +65,148 @@ import EditPatientModal from "../../component/EditPatientModal";
 import { mapPatientPrefix } from "../../utils/constants";
 import { useData } from "../../../context/data-context";
 import AbhaHealthRecordsPanel from "./AbhaHealthRecordsPanel";
+import CreateConsentModal from "./CreateConsentModal";
+import ABHALinkedLogo from "../../assest/abhalogos/abha_linked_logo.svg";
+import AutoIcon from "./adjust_view_icons/auto.svg";
+import TiledIcon from "./adjust_view_icons/tiled.svg";
+import SpotlightIcon from "./adjust_view_icons/spotlight.svg";
+import SidebarIcon from "./adjust_view_icons/sidebar.svg";
+import calculateAge from "../../utils/calculateAge";
 
-const calculateAge = (dob) => {
-  if (!dob) return null;
-  
-  try {
-    const birthDate = new Date(dob);
-    const today = new Date();
-    
-    let years = today.getFullYear() - birthDate.getFullYear();
-    let months = today.getMonth() - birthDate.getMonth();
-    
-    if (months < 0 || (months === 0 && today.getDate() < birthDate.getDate())) {
-      years--;
-      months += 12;
+const SkeletonAvatar = Skeleton.Avatar;
+const SkeletonInput = Skeleton.Input;
+
+const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onCreateConsent, onClose }) => {
+  const [prescriptionCount, setPrescriptionCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (patientId) {
+      setLoading(true);
+      axios.get('/apiV1/prescription/', { params: { patient: patientId } })
+        .then(res => {
+          if (Array.isArray(res.data)) {
+            setPrescriptionCount(res.data.length);
+          } else if (res.data?.count !== undefined) {
+            setPrescriptionCount(res.data.count);
+          } else if (res.data?.results) {
+            setPrescriptionCount(res.data.results.length);
+          }
+        })
+        .catch(err => console.error("Error fetching prescriptions:", err))
+        .finally(() => setLoading(false));
     }
-    if (today.getDate() < birthDate.getDate()) {
-      months--;
-      if (months < 0) {
-        years--;
-        months += 12;
-      }
-    }
-    
-    return { years, months };
-  } catch (error) {
-    console.error("Error calculating age:", error);
-    return null;
-  }
+  }, [patientId]);
+
+  return (
+    <div style={{ width: "320px", padding: "4px", fontFamily: "Roboto, sans-serif" }}>
+      {/* HEADER */}
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "20px" }}>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+          <img 
+            src={ABHALinkedLogo} 
+            alt="ABHA Logo" 
+            draggable="false"
+            onContextMenu={e => e.preventDefault()}
+            style={{ width: "32px", height: "32px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+          />
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontSize: "15px", fontWeight: 500, color: "#475569", textTransform: "capitalize" }}>
+              {`${vitals?.first_name || ''} ${vitals?.last_name || ''}`.trim().toLowerCase()} | {vitals?.gender?.[0]?.toUpperCase()} | {vitals?.dob ? calculateAge(vitals.dob) : (vitals?.age ? `${vitals.age} yr` : 'N/A')}
+            </span>
+            <span style={{ fontSize: "14px", fontWeight: 400, color: "#64748B" }}>
+              {abhaAddress || "No ABHA linked"}
+            </span>
+          </div>
+        </div>
+        <Button
+          shape="circle"
+          icon={<CloseOutlined style={{ fontSize: "12px", color: "#0F75BC" }} />}
+          size="small"
+          onClick={onClose}
+          style={{ border: "1px solid #BFDBFE", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center" }}
+        />
+      </div>
+
+      {/* VIEW COUNT */}
+      <div style={{ background: "#EFF6FF", borderRadius: "8px", padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+        <span style={{ color: "#0F75BC", fontSize: "14px", fontWeight: 500 }}>View Count</span>
+        <span style={{ color: "#0F75BC", fontSize: "16px", fontWeight: 700 }}>
+          {loading ? <LoadingOutlined /> : prescriptionCount}
+        </span>
+      </div>
+
+      <div style={{ fontSize: "14px", color: "#1E293B", marginBottom: "12px" }}>Records you can link :</div>
+
+      {/* ACTION LIST */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "#E2E8F0", padding: "12px 16px", borderRadius: "8px", opacity: 0.8 }}>
+          <span style={{ color: "#94A3B8", fontSize: "18px" }}>✓</span>
+          <span style={{ color: "#94A3B8", fontSize: "14px", fontWeight: 500 }}>Patient Visit / RX</span>
+        </div>
+
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
+          onClick={() => { onAddMedicalRecords(); onClose(); }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <UploadOutlined style={{ color: "#64748B", fontSize: "18px" }} />
+            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>Add medical records</span>
+          </div>
+          <RightOutlined style={{ color: "#64748B" }} />
+        </div>
+
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: "8px", border: "1px solid #CBD5E1", cursor: "pointer" }}
+          onClick={() => { onCreateConsent(); onClose(); }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <EditOutlined style={{ color: "#64748B", fontSize: "18px" }} />
+            <span style={{ color: "#475569", fontSize: "14px", fontWeight: 500 }}>Create Consent Form</span>
+          </div>
+          <RightOutlined style={{ color: "#64748B" }} />
+        </div>
+      </div>
+    </div>
+  );
 };
 
-const formatAgeDisplay = (age) => {
-  if (!age || (age.years === undefined && age.months === undefined)) return "N/A";
-  
-  const parts = [];
-  if (age.years > 0) parts.push(`${age.years} year${age.years > 1 ? 's' : ''}`);
-  if (age.months > 0) parts.push(`${age.months} month${age.months > 1 ? 's' : ''}`);
-  
-  return parts.length > 0 ? parts.join(', ') : "0 months";
+const AdjustViewPopoverContent = ({ viewLayout, setViewLayout, onClose }) => {
+  return (
+    <div className="adjust-view-popover">
+      <div className="adjust-view-header">
+        <div>
+          <h4>Adjust View</h4>
+          <p>Selection is saved for future patients</p>
+        </div>
+        <Button
+          shape="circle"
+          icon={<CloseOutlined style={{ fontSize: "12px", color: "#0F75BC" }} />}
+          size="small"
+          onClick={onClose}
+          style={{ border: "1px solid #BFDBFE", color: "#0F75BC", display: "flex", alignItems: "center", justifyContent: "center" }}
+        />
+      </div>
+      <Radio.Group onChange={(e) => setViewLayout(e.target.value)} value={viewLayout} className="adjust-view-radio-group">
+        <Radio value="auto" className="adjust-view-radio-item">
+          <span>Auto (Dynamic)</span>
+          <img src={AutoIcon} alt="Auto" draggable="false" style={{ width: "50px", height: "41px", opacity: 1, userSelect: "none" }} />
+        </Radio>
+        <Radio value="tiled" className="adjust-view-radio-item">
+          <span>Tiled</span>
+          <img src={TiledIcon} alt="Tiled" draggable="false" style={{ width: "50px", height: "41px", opacity: 1, userSelect: "none" }} />
+        </Radio>
+        <Radio value="spotlight" className="adjust-view-radio-item">
+          <span>Spotlight</span>
+          <img src={SpotlightIcon} alt="Spotlight" draggable="false" style={{ width: "50px", height: "41px", opacity: 1, userSelect: "none" }} />
+        </Radio>
+        <Radio value="sidebar" className="adjust-view-radio-item">
+          <span>Side Bar</span>
+          <img src={SidebarIcon} alt="Side Bar" draggable="false" style={{ width: "50px", height: "41px", opacity: 1, userSelect: "none" }} />
+        </Radio>
+      </Radio.Group>
+    </div>
+  );
 };
 
 function PatientDetails({
@@ -106,6 +222,7 @@ function PatientDetails({
   fetchExtraFiles,
   handleCanvas,
 }) {
+  const dynamicAbha = useDynamicAbha(details?.patient, details?.patient__abha_number);
   let delayed = false;
   let delayedBy = 0;
   if (prescriptionHistory?.length > 0) {
@@ -122,11 +239,15 @@ function PatientDetails({
   const [visible, setVisible] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [templateModal, setTemplateModal] = useState(false);
+  const [showPrescriptionHistory, setShowPrescriptionHistory] = useState(false);
+  const [showVitalTrendsModal, setShowVitalTrendsModal] = useState(false);
   const [templateDetails, setTemplateDetails] = useState();
   const [templateLoading, setTemplateLoading] = useState(false);
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [vitals, setVitals] = useState();
   const [vitalLoading, setVitalLoading] = useState(true);
+  const [abhaPopoverVisible, setAbhaPopoverVisible] = useState(false);
+  const [activeTrendTab, setActiveTrendTab] = useState("vitals");
   const [paymentModal, setPaymentModal] = useState(false);
   const [editPatientModal, setEditPatientModal] = useState(false);
   const [skipOption, setSkipOption] = useState({
@@ -135,16 +256,32 @@ function PatientDetails({
   });
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
+  const [createConsentModalOpen, setCreateConsentModalOpen] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
+  const [viewLayout, setViewLayout] = useState('auto');
+  const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
+  const [exportLoading, setExportLoading] = useState(false);
+  const [exportingFileId, setExportingFileId] = useState(null);
   
   const [viewedFiles, setViewedFiles] = useState(new Set());
+  const [isCardDragActive, setIsCardDragActive] = useState(false);
+  const [prescriptionCardHover, setPrescriptionCardHover] = useState(false);
+  const [droppedFile, setDroppedFile] = useState(null);
   const [loadingLastCase, setLoadingLastCase] = useState(false);
+  const [directUploadLoading, setDirectUploadLoading] = useState(false);
   
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
 
-  const hasDraft = (details?.has_prescription_draft) || (details?.has_draft);
+  const doctorId = storedData?.selectedDoctor || localStorage.getItem('selectedDoctor');
+  const patientId = details?.patient;
+  const appointmentId = details?.id || details?.appointment_id || details?.appointment;
+  const draftStorageKey = doctorId && patientId
+    ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`
+    : null;
+  const hasLocalDraft = draftStorageKey ? !!localStorage.getItem(draftStorageKey) : false;
+  const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
 
   const fetchVitals = useCallback(() => {
     setVitalLoading(true);
@@ -379,201 +516,211 @@ function PatientDetails({
   }
 
   function handleRepeatLastCase() {
-  if (!prescriptionHistory || prescriptionHistory.length === 0) {
-    message.error('No previous prescription history found');
-    return;
+    if (!prescriptionHistory || prescriptionHistory.length === 0) {
+      message.error('No previous prescription history found');
+      return;
+    }
+    handleNewCase(null, { isNewCase: true, source: 'last-case' });
   }
+  const handleCardDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsCardDragActive(true);
+  };
 
-  setLoadingLastCase(true);
+  const handleCardDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsCardDragActive(false);
+  };
 
-  try {
-    let lastPrescription = prescriptionHistory[0]?.prescription?.prescription || prescriptionHistory[0]?.prescription;
-    
-    if (!lastPrescription) {
-      message.error('No prescription data found in last case');
-      setLoadingLastCase(false);
+  const handleDirectUpload = async (file) => {
+    const isAllowed = file.type === 'application/pdf' || file.type.includes('image/');
+    if (!isAllowed) {
+      message.error("You can only upload PDF, JPG, PNG, or JPEG files!");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      message.error("Enter file with size less than 5MB");
       return;
     }
 
-    console.log('Last prescription data:', lastPrescription);
-    let medicineList = [];
-    if (Array.isArray(lastPrescription?.prescription)) {
-      medicineList = lastPrescription.prescription.map((each) => {
-        const isTapering = each?.isTapering || each?.is_tapering;
-        const taperingSteps = each?.taperingSteps || each?.taper_schedule;
-        
-        return {
-          id: each?.id,
-          product_name: each?.drug_name || each?.product_name,
-          composition_name: each?.composition_name,
-          drug_form: each?.type || each?.drug_form,
-          additional: {
-            Intake: each?.Intake,
-            Intake_obj: each?.Intake_obj,
-            frequency: each?.frequency,
-            frequency_obj: each?.frequency_obj,
-            durationNumber: each?.durationNumber,
-            duration: each?.duration ?? "Days",
-          },
+    setDirectUploadLoading(true);
+    const hideLoading = message.loading(`Uploading "${file.name}"...`, 0);
 
-          isTapering: isTapering || false,
-          taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
-            frequency: step.frequency,
-            frequency_obj: step.frequency_obj,
-            Intake: step.Intake,
-            Intake_obj: step.Intake_obj,
-            durationNumber: step.durationNumber,
-            duration: step.duration || "Days"
-          })) : []
-        };
-      });
-    } else if (Array.isArray(lastPrescription?.medicine_details)) {
-      medicineList = lastPrescription.medicine_details.map((each) => {
-        const isTapering = each?.isTapering || each?.is_tapering;
-        const taperingSteps = each?.taperingSteps || each?.taper_schedule;
-        
-        return {
-          id: each?.id,
-          product_name: each?.drug_name || each?.product_name,
-          composition_name: each?.composition_name,
-          drug_form: each?.type || each?.drug_form,
-          additional: {
-            Intake: each?.Intake,
-            Intake_obj: each?.Intake_obj,
-            frequency: each?.frequency,
-            frequency_obj: each?.frequency_obj,
-            durationNumber: each?.durationNumber,
-            duration: each?.duration ?? "Days",
-          },
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("folder", "prescription");
 
-          isTapering: isTapering || false,
-          taperingSteps: isTapering && taperingSteps ? taperingSteps.map(step => ({
-            frequency: step.frequency,
-            frequency_obj: step.frequency_obj,
-            Intake: step.Intake,
-            Intake_obj: step.Intake_obj,
-            durationNumber: step.durationNumber,
-            duration: step.duration || "Days"
-          })) : []
+    try {
+      const response = await axios.post("apiV1/upload-to-aws/", formData);
+      const responseData = response.data;
+      let normalizedFile = null;
+
+      if (typeof responseData === 'string') {
+        normalizedFile = { file_url: responseData };
+      } else if (responseData && typeof responseData === 'object' && responseData.file_url) {
+        normalizedFile = responseData;
+      }
+
+      if (normalizedFile) {
+        const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const fileEntry = {
+          id: fileId,
+          file: normalizedFile,
+          date: dayjs().format("YYYY-MM-DD"),
+          extracted_data: null,
+          document_type: 'prescription'
         };
-      });
+
+        const updatedFileList = [fileEntry, ...(extraFileList || [])];
+        const savePayload = { files: updatedFileList };
+
+        let savePromise;
+        if (extraFileList && extraFileList.length > 0) {
+          savePromise = axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, savePayload);
+        } else {
+          savePayload.patient = details?.patient;
+          savePromise = axios.post(`/apiV1/electronics-health-record/`, savePayload);
+        }
+
+        await savePromise;
+        message.success(`"${file.name}" uploaded successfully.`);
+        fetchExtraFiles();
+      } else {
+        message.error("Invalid response from server during upload");
+      }
+    } catch (err) {
+      console.error(err);
+      message.error(`Failed to upload "${file.name}"`);
+    } finally {
+      hideLoading();
+      setDirectUploadLoading(false);
+    }
+  };
+
+  const handleFileInputChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      handleDirectUpload(file);
+      e.target.value = '';
+    }
+  };
+
+  const handleCardDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsCardDragActive(false);
+
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      handleDirectUpload(file);
+    }
+  };
+
+
+
+  const handleExportFile = async (each) => {
+    // 1. If each already has extracted_data, use it directly!
+    if (each.extracted_data && each.extracted_data.investigations) {
+      const pendingData = {
+        patientId: details?.patient,
+        timestamp: Date.now(),
+        data: each.extracted_data.investigations.map(inv => ({
+          parameter: inv.type || inv.parameter,
+          result: inv.result,
+          unit: inv.unit,
+          reference_range: inv.reference || inv.reference_range,
+        }))
+      };
+      localStorage.setItem('pendingInvestigations', JSON.stringify(pendingData));
+      message.success("Investigations successfully prepared for autofill!");
+      return;
     }
 
-    let symptom_data = [];
-    if (Array.isArray(lastPrescription?.symptoms_data)) {
-      symptom_data = lastPrescription.symptoms_data.map(symptom => ({
-        id: symptom?.id,
-        symptoms: symptom?.symptoms || symptom?.symptomes || symptom?.label,
-        formattedDisplay: formatSymptomDisplay(symptom?.symptoms || symptom?.symptomes || symptom?.label)
+    // 2. If not, trigger extraction
+    const fileId = each.id || each.file_id;
+    if (!fileId) {
+      message.error("File ID not found. Cannot export investigations.");
+      return;
+    }
+
+    setExportLoading(true);
+    setExportingFileId(fileId);
+    message.loading({ content: "Extracting investigations from file...", key: "export-extract" });
+
+    try {
+      // First, get/generate the extracted text using Gemini on the backend
+      const genRes = await axios.post(`/apiV1/electronics-health-record/${extraFileId}/files/${fileId}/generate-text/`);
+      const generatedText = genRes.data?.generated_text;
+
+      if (!generatedText) {
+        throw new Error("No text could be extracted from this document.");
+      }
+
+      // Next, parse the generated text using the parser API
+      const parseRes = await axios.post('/apiV1/parse-lab-report/', {
+        text: generatedText
+      });
+
+      const parsedRows = parseRes.data;
+      if (!parsedRows || parsedRows.length === 0) {
+        throw new Error("No investigations found in the extracted text.");
+      }
+
+      // Map and save to localStorage
+      const pendingData = {
+        patientId: details?.patient,
+        timestamp: Date.now(),
+        data: parsedRows.map(row => ({
+          parameter: row.parameter,
+          result: row.result,
+          unit: row.unit,
+          reference_range: row.reference_range || row.ref_range,
+        }))
+      };
+      localStorage.setItem('pendingInvestigations', JSON.stringify(pendingData));
+
+      // Also save the extracted_data back to the file entry in the database so we don't have to extract again!
+      const updatedInvestigations = parsedRows.map(row => ({
+        type: row.parameter,
+        result: row.result,
+        unit: row.unit,
+        reference: row.reference_range || row.ref_range,
       }));
-    } else if (Array.isArray(lastPrescription?.symptom_ids)) {
-      for (let i = 0; i < lastPrescription.symptom_ids?.length; i++) {
-        const symptomText = lastPrescription.symptoms?.[i] || 'Unknown Symptom';
-        symptom_data.push({
-          id: lastPrescription.symptom_ids[i],
-          symptoms: symptomText,
-          formattedDisplay: formatSymptomDisplay(symptomText)
-        });
-      }
-    }
+      
+      const newExtractedData = {
+        medications: "",
+        investigations: updatedInvestigations
+      };
 
-    let diagnosis_data = [];
-    if (Array.isArray(lastPrescription?.diagnosis_data)) {
-      diagnosis_data = lastPrescription.diagnosis_data;
-    } else if (Array.isArray(lastPrescription?.diagnosis_ids)) {
-      for (let i = 0; i < lastPrescription.diagnosis_ids?.length; i++) {
-        diagnosis_data.push({
-          id: lastPrescription.diagnosis_ids[i],
-          symptoms: lastPrescription.diagnosis?.[i],
-        });
-      }
-    }
-
-    let lab_test_data = [];
-    if (Array.isArray(lastPrescription?.lab_test_data)) {
-      lab_test_data = lastPrescription.lab_test_data;
-    } else if (Array.isArray(lastPrescription?.lab_test)) {
-      lab_test_data = lastPrescription.lab_test.map((each) => {
-        return {
-          id: each?.id,
-          name: each?.name,
-          synonyms: each?.synonyms,
-        };
+      const updatedExtraFiles = extraFileList.map(f => {
+        const fid = f.id || f.file_id;
+        if (fid && String(fid) === String(fileId)) {
+          return {
+            ...f,
+            extracted_data: newExtractedData
+          };
+        }
+        return f;
       });
-    }
 
-    let findings_data = [];
-    let observations_data = [];
-    if (Array.isArray(lastPrescription?.findings)) {
-      findings_data = lastPrescription.findings;
-    } else if (Array.isArray(lastPrescription?.observation_str)) {
-      findings_data = lastPrescription.observation_str.flat().filter(Boolean);
-    } else if (lastPrescription?.observation) {
-      findings_data = Array.isArray(lastPrescription.observation) 
-        ? lastPrescription.observation 
-        : [lastPrescription.observation];
-    }
-    if (Array.isArray(lastPrescription?.observations)) {
-      observations_data = lastPrescription.observations;
-    }
+      await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, { files: updatedExtraFiles });
+      
+      if (typeof fetchExtraFiles === 'function') {
+        fetchExtraFiles(); // Refresh state
+      }
 
-    let summary_data = '';
-    if (lastPrescription?.summary) {
-      summary_data = Array.isArray(lastPrescription.summary) 
-        ? lastPrescription.summary.join(",") 
-        : lastPrescription.summary;
+      message.success({ content: "Investigations exported successfully! Start a new prescription to see them.", key: "export-extract", duration: 4 });
+    } catch (err) {
+      console.error("Export failed:", err);
+      message.error({ content: err.message || "Failed to export investigations from file.", key: "export-extract", duration: 4 });
+    } finally {
+      setExportLoading(false);
+      setExportingFileId(null);
     }
+  };
 
-    let advice_data = '';
-    let instruction_data = '';
-    
-    if (lastPrescription?.advice) {
-      advice_data = Array.isArray(lastPrescription.advice) 
-        ? lastPrescription.advice.join(",") 
-        : lastPrescription.advice;
-    }
-    
-    if (lastPrescription?.instruction) {
-      instruction_data = Array.isArray(lastPrescription.instruction) 
-        ? lastPrescription.instruction.join(",") 
-        : lastPrescription.instruction;
-    }
-
-    let investigations_data = [];
-    if (Array.isArray(lastPrescription?.investigations)) {
-      investigations_data = lastPrescription.investigations;
-    }
-
-    const template = {
-      id: 'last-case-' + Date.now(), // Unique ID for last case
-      medicine_data: medicineList,
-      symptoms_data: symptom_data,
-      lab_test_data: lab_test_data,
-      diagnosis_data: diagnosis_data,
-      findings_data: findings_data, // Use findings instead of observation_str
-      observations_data: observations_data, // Separate observations
-      summary: summary_data,
-      advice: advice_data,
-      instruction: instruction_data,
-      symptom_severity_data: lastPrescription?.symptom_severity_data || {},
-      investigations_data: investigations_data,
-      vital_sign: lastPrescription?.vital_sign || {},
-      followup_note: lastPrescription?.followup_note || '',
-      medicinalNote: lastPrescription?.medicinalNote || '',
-    };
-
-    console.log('Processed template for last case:', template);
-    message.success('Last case data loaded successfully!');
-    
-    handleSelectTemplate(template);
-    
-  } catch (error) {
-    console.error('Error loading last case:', error);
-    message.error('Failed to load last case data. Please check console for details.');
-  } finally {
-    setLoadingLastCase(false);
-  }
-}
   const handleSubmitFiles = (files) => {
     const fileList = files?.map((each) => {
       let obj = {
@@ -636,7 +783,7 @@ function PatientDetails({
   };
 
   let scaleStep = 1;
-  const [form] = useForm();
+  const [form] = Form.useForm();
   const isToday = dayjs(details?.appointment_date).isSame(now(), "day");
   const lastVisited = dayjs(prescriptionHistory[0]?.created_at);
   var lastVisitedText = "";
@@ -654,6 +801,18 @@ function PatientDetails({
 
   const handleCaseStudyAction = (e) => {
     e.preventDefault();
+    if (hasDraft) {
+      if (settings?.prescription_type === "analog") {
+        handleCanvas({
+          analogImage: settings?.analogImage,
+          analogDetails: settings?.analogDetails,
+        });
+      } else {
+        handleNewCase(null, { isNewCase: false });
+      }
+      return;
+    }
+
     if (!details?.is_paid) {
       setPaymentModal(true);
       setSkipOption({
@@ -664,7 +823,7 @@ function PatientDetails({
               analogImage: settings?.analogImage,
               analogDetails: settings?.analogDetails,
             });
-          } else handleNewCase();
+          } else handleNewCase(undefined, { isNewCase: true });
         },
       });
       return notification.error({
@@ -676,7 +835,7 @@ function PatientDetails({
           analogImage: settings?.analogImage,
           analogDetails: settings?.analogDetails,
         });
-      } else handleNewCase();
+      } else handleNewCase(undefined, { isNewCase: true });
     }
   };
 
@@ -684,633 +843,1151 @@ function PatientDetails({
     <div className=""
       style={{
         width: "100%",
+        padding: "20px",
+        height: "100%",
+        backgroundColor: "#F4F7FE",
+        overflowY: "auto",
       }}
     >
-      <div className=" th-br-8 py-2 px-3  mb-2 details_card position-relative"
-        style={{ width: "100%" }}
-      >
-        <div className="position-absolute details_card__edit">
-          <Button
-            shape="circle"
-            type="primary"
-            size="large"
-            icon={<EditOutlined />}
-            onClick={() => setVitalModal(true)}
-          />
-        </div>
-        <div className="d-flex align-items-start">
-          <div className="">
-            <div style={{ width: "max-content" }}>
-              {vitalLoading ? (
-                <Space>
-                  <SkeletonAvatar size={"large"} />
-                  <div>
-                    <h5 className="mt-1 text-capitalize">
-                      <SkeletonInput />
-                    </h5>
-                    <div className="d-flex flex-column mt-1  alilgn-items-center ">
-                      <div className="m-0 pb-1 th-12">
-                        <SkeletonInput size="small" />
-                      </div>
-                    </div>
-                  </div>
-                </Space>
-              ) : (
-                <Space>
-                  {vitals?.avatar ? (
-                    <Avatar size={60} src={vitals?.avatar} />
-                  ) : (
-                    <Avatar size={40} className="text-capitalize">
-                      {[
-                        vitals?.first_name?.substring(0, 1) ?? "",
-                        vitals?.last_name?.substring(0, 1) ?? "",
-                      ]?.join("")}
-                    </Avatar>
-                  )}
-                  <div>
-                    <h5 className="mt-1 text-capitalize">
-                      {[
-                        vitals?.prefix
-                          ? mapPatientPrefix[vitals?.prefix?.toString()]
-                          : "",
-                        vitals?.first_name ?? "",
-                        vitals?.last_name ?? "",
-                      ]?.join(" ")}
-                      <EditOutlined
-                        className="pl-2 th-pointer"
-                        onClick={() => {
-                          setEditPatientModal(true);
-                        }}
-                      />
-                    </h5>
-                    <div className="d-flex flex-column  alilgn-items-center ">
-                      <p className="m-0  th-12">
-                        Age :{" "}
-                        {(() => {
-                          const age = vitals?.dob ? calculateAge(vitals?.dob) : null;
-                          if (age && age.years !== undefined && age.months !== undefined) {
-                            return formatAgeDisplay(age);
-                          }
-                          return vitals?.age || 'N/A';
-                        })()}{" "}
-                        | Sex : {vitals?.gender}
-                      </p>
-                    </div>
-                    <div className="">
-                      {details?.patient__contact && (
-                        <p className="m-0 pb-1 th-12">
-                          Contact : {details?.patient__contact}
-                        </p>
-                      )}
-                    </div>
-                    {details?.paid_amount && (
-                      <div
-                        className="d-flex "
-                        onClick={() => {
-                          setPaymentModal(true);
-                        }}
-                      >
-                        <div
-                          className="bg-white border th-br-5 px-2 th-pointer d-flex align-items-center"
-                          style={{ gap: "5px" }}
-                        >
-                          <div className="th-12">
-                            ₹ {details?.paid_amount} Paid
-                          </div>
-                          <div className="">|</div>
-                          <div className="th-primary th-12">
-                            {" "}
-                            View Details <RightOutlined />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </Space>
-              )}
-            </div>
-            <div className="my-1">
-              {delayed && (
-                <Tag
-                  className="th-14 py-1 th-br-5 th-pointer"
-                  color="red"
-                  icon={<InfoCircleOutlined />}
-                >{`Follow up date missed by ${delayedBy} days.`}</Tag>
-              )}
-              <div>Last Visited : {lastVisitedText}</div>
-            </div>
+      <style>{`
+        .gradient-btn {
+          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+          color: #FFFFFF !important;
+          border: none !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .gradient-btn:hover, .gradient-btn:focus, .gradient-btn:active {
+          background: linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%) !important;
+          opacity: 0.9 !important;
+          color: #FFFFFF !important;
+          box-shadow: none !important;
+        }
+        .open-draft-btn {
+          background: linear-gradient(202.72deg, #10B981 14.76%, #059669 103.57%, #10B981 192.39%) !important;
+          color: #FFFFFF !important;
+          border: none !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .open-draft-btn:hover, .open-draft-btn:focus, .open-draft-btn:active {
+          background: linear-gradient(202.72deg, #059669 14.76%, #047857 103.57%, #059669 192.39%) !important;
+          opacity: 0.9 !important;
+          color: #FFFFFF !important;
+          box-shadow: none !important;
+        }
+        .view-more-trends-btn {
+          background-color: #EFF6FF !important;
+          color: #004E90 !important;
+          transition: all 0.2s ease !important;
+        }
+        .view-more-trends-btn:hover {
+          background-color: #DBEAFE !important;
+        }
+        .trends-plus-btn {
+          width: 36px !important;
+          height: 36px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          border: 1px solid #BFDBFE !important;
+          background-color: transparent !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .trends-plus-btn:hover {
+          background-color: #EFF6FF !important;
+          border-color: #3B82F6 !important;
+        }
+        .secondary-outline-btn {
+          border: 1px solid #01549A !important;
+          color: #01549A !important;
+          font-family: 'Roboto', sans-serif !important;
+          font-weight: 500 !important;
+          font-size: 16px !important;
+          line-height: 100% !important;
+          letter-spacing: -0.02em !important;
+          text-align: center !important;
+          background-color: #ffffff !important;
+          box-shadow: none !important;
+          transition: all 0.2s ease !important;
+        }
+        .secondary-outline-btn:hover, .secondary-outline-btn:focus, .secondary-outline-btn:active {
+          background-color: #EFF6FF !important;
+          color: #01549A !important;
+          border-color: #01549A !important;
+        }
+      `}</style>
+      {/* HEADER SECTION */}
+      <div className="th-br-8 py-3 px-4 mb-4"
+        style={{ 
+          width: "100%", 
+          backgroundColor: "#fff", 
+          borderRadius: "12px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          boxShadow: "0px 4px 20px 0px #0000000F"
+        }}
+      >        <div className="d-flex align-items-center">
+          <div
+            onClick={() => {
+              sessionStorage.removeItem("appointmentDetails");
+              window.location.href = "/patient-profile/patients";
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.backgroundColor = '#eff6ff';
+              e.currentTarget.style.borderColor = '#93c5fd';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.backgroundColor = '#fff';
+              e.currentTarget.style.borderColor = '#bfdbfe';
+            }}
+            style={{ 
+              marginRight: "12px", 
+              border: "1px solid #bfdbfe",
+              backgroundColor: "#fff",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              borderRadius: "50%",
+              width: "40px",
+              height: "40px",
+              cursor: "pointer",
+              transition: "all 0.2s"
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#003893" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="9 16 5 12 9 8" />
+              <line x1="5" y1="12" x2="13" y2="12" />
+            </svg>
           </div>
-
-          <MyDesktop>
-            <Space className="w-100 mx-3 mr-4" wrap>
-              {vitals?.weight && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1 "
-                >
-                  <span>
-                    <i className="th-grey fas fa-weight mx-2"></i>
-                    {typeof vitals?.weight === 'object' ? vitals?.weight?.value || vitals?.weight?.amount || JSON.stringify(vitals?.weight) : vitals?.weight}kg
+          <Space size={10}>
+            <div style={{ width: "50px", height: "50px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+              {details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar ? (
+                <img 
+                  src={details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar} 
+                  alt="Profile" 
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+                />
+              ) : (
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {vitals?.first_name ? vitals?.first_name.charAt(0).toUpperCase() : ""}{vitals?.last_name ? vitals?.last_name.charAt(0).toUpperCase() : ""}
+                </span>
+              )}
+            </div>
+            <div>
+              <h5 className="m-0 d-flex align-items-center" style={{ 
+                color: "#003893", 
+                fontFamily: "Roboto, sans-serif",
+                fontWeight: "600", 
+                fontSize: "16px", 
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                height: "20px"
+              }}>
+                {[
+                  vitals?.first_name ?? "",
+                  vitals?.last_name ?? "",
+                ]?.join(" ")}
+                <EditOutlined
+                  className="ml-2 th-pointer"
+                  style={{ color: "#f59e0b", fontSize: "14px" }}
+                  onClick={() => setEditPatientModal(true)}
+                />
+              </h5>
+              <div className="d-flex align-items-center" style={{ gap: "12px", color: "#64748b", fontSize: "14px", marginTop: "2px" }}>
+                <span>
+                  {vitals?.gender?.[0]?.toUpperCase() ?? ''} | {vitals?.dob ? calculateAge(vitals.dob) : (vitals?.age ? calculateAge(vitals.age) : 'N/A')}
+                </span>
+                {dynamicAbha && (
+                  <span style={{ color: "#0ea5e9" }}>
+                    ABHA: {dynamicAbha}
                   </span>
-                </Tag>
-              )}
-              {vitals?.temperature && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <i className="th-grey fas fa-temperature-high mx-2"></i>
-                    {vitals?.temperature}° F
-                  </span>
-                </Tag>
-              )}
-              {vitals?.menstrual && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/4080/4080345.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.menstrual}M/c
-                  </span>
-                </Tag>
-              )}
-              {vitals?.low_bp && vitals?.high_bp && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/811/811932.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.low_bp}/{vitals?.high_bp} mm/hg
-                  </span>
-                </Tag>
-              )}
-              {vitals?.respiratory_rate && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/2833/2833035.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.respiratory_rate}/min
-                  </span>
-                </Tag>
-              )}
-              {vitals?.glucose_level && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/3209/3209174.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.glucose_level} mg/DL
-                  </span>
-                </Tag>
-              )}
-              {vitals?.pulse && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/8226/8226674.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.pulse}/min
-                  </span>
-                </Tag>
-              )}
-              {vitals?.height && vitals?.height_unit && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/2330/2330995.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {typeof vitals?.height === 'object' ? vitals?.height?.value || vitals?.height?.amount || JSON.stringify(vitals?.height) : vitals?.height}
-                    {vitals?.height_unit}
-                  </span>
-                </Tag>
-              )}
-              {vitals?.blood_group && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span style={{ textTransform: "uppercase" }}>
-                    <img
-                      src="https://cdn-icons-png.flaticon.com/128/8879/8879089.png"
-                      height={20}
-                      className="mx-2"
-                      alt="periods"
-                    />
-                    {vitals?.blood_group}
-                  </span>
-                </Tag>
-              )}
-              {vitals?.referred_by && (
-                <Tag
-                  color="white"
-                  style={{ color: "#747474" }}
-                  className="mt-1 py-1"
-                >
-                  <span>Referred By : {vitals?.referred_by}</span>
-                </Tag>
-              )}
-              {vitals?.medical_history?.length > 0 &&
-                vitals?.medical_history?.split(",")?.map((item) => (
-                  <Tooltip title="Medical History">
-                    <Tag
-                      color="white"
-                      style={{ color: "#747474" }}
-                      className="mt-1 py-1"
-                    >
-                      <HistoryOutlined className="" />
-                      <span>{item}</span>
-                    </Tag>
-                  </Tooltip>
-                ))}
-              {vitals?.allergy && (
-                <Tooltip title="Allergy">
-                  <Tag
-                    color="white"
-                    style={{ color: "red" }}
-                    className="mt-1 py-1 blinking-border"
-                  >
-                    {vitals?.allergy}
-                  </Tag>
-                </Tooltip>
-              )}
-            </Space>
-          </MyDesktop>
-        </div>
-      </div>
-
-      <Space className="mt-1" wrap>
-        {isToday && (
-          <>
-            {}
-            {hasDraft && (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="success"
-                icon={<PlusCircleOutlined />}
-                onClick={handleCaseStudyAction}
-              >
-                Open Draft
-              </Tag>
-            )}
-            
-            {}
-            {!hasDraft && (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="blue-inverse"
-                icon={<PlusCircleOutlined />}
-                onClick={handleCaseStudyAction}
-              >
-                New Case Study
-              </Tag>
-            )}
-            
-            {prescriptionHistory?.length > 0 &&
-              settings?.prescription_type !== "analog" && (
-                <Tag
-                  className="th-14 py-1 th-br-5 th-pointer"
-                  color="geekblue"
-                  onClick={() => {
-                    handleRepeatLastCase();
-                  }}
-                  icon={loadingLastCase ? <LoadingOutlined /> : <ReloadOutlined />}
-                >
-                  {loadingLastCase ? 'Loading Last Case...' : 'Last Case Follow-up/Repeat'}
-                </Tag>
-              )}
-            {settings?.prescription_type !== "analog" && (
-              <Tag
-                className="th-14 py-1 th-br-5 th-pointer"
-                color="volcano"
-                icon={<FilePdfOutlined />}
-                onClick={() => {
-                  setTemplateDrawer(true);
+                )}
+              </div>
+            </div>
+          </Space>
+          <div className="d-flex align-items-center" style={{ marginLeft: "32px", gap: "12px" }}>
+            {details?.is_paid ? (
+              /* PAID TAG — no click action */
+              <div
+                style={{
+                  display: "flex", alignItems: "center", gap: "8px",
+                  height: "30px",
+                  background: "linear-gradient(90deg, #D1FAE5 0%, #A7F3D0 100%)",
+                  borderRadius: "8px", padding: "4px 12px",
+                  boxSizing: "border-box",
+                  cursor: "default",
                 }}
               >
-                Use Template
-              </Tag>
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#065F46", whiteSpace: "nowrap" }}>
+                  Paid
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065F46" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            ) : (
+              /* UNPAID TAG — opens payment modal */
+              <div
+                style={{
+                  display: "flex", alignItems: "center", gap: "8px",
+                  height: "30px",
+                  background: "linear-gradient(90deg, #FEE2E2 0%, #FECACA 100%)",
+                  borderRadius: "8px", padding: "4px 12px",
+                  boxSizing: "border-box",
+                  cursor: "pointer",
+                }}
+                onClick={() => setPaymentModal(true)}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#991B1B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#991B1B", whiteSpace: "nowrap" }}>
+                  Unpaid
+                </span>
+                <svg width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M0.5 0.5L5.5 4L0.5 7.5V0.5Z" fill="#991B1B" stroke="#991B1B" strokeWidth="1" strokeLinejoin="round" />
+                </svg>
+              </div>
             )}
-          </>
-        )}
-        <Tag
-          className="th-14 py-1 th-br-5 th-pointer"
-          icon={<DollarCircleOutlined />}
-          onClick={() => {
-            setPaymentModal(true);
-          }}
-        >
-          Payment
-        </Tag>
-        <Tag
-          className="th-14 py-1 th-br-5 th-pointer"
-          color="purple"
-          icon={<i className="fas fa-skull-crossbones pr-2"></i>}
-          onClick={() => {
-            setShowAnatomyDrawer(true);
-          }}
-        >
-          Anatomy
-        </Tag>
-        <Popconfirm
-          title="Are you sure to shift this patient to IPD?"
-          onConfirm={() => {
-            if (!shiftLoading) {
-              handleCloseAppointment();
-            }
-          }}
-        >
-          <Tag
-            className="th-14 py-1 th-br-5 th-pointer"
-            color="magenta"
-            icon={
-              shiftLoading ? (
-                <LoadingOutlined />
-              ) : (
-                <i className="fas fa-angle-double-right pr-2"></i>
-              )
-            }
-          >
-            IPD
-          </Tag>
-        </Popconfirm>
-      </Space>
 
-      <AbhaHealthRecordsPanel
-        patientId={details?.patient}
-        patientDetails={{
-          ...details,
-          ...vitals,
-        }}
-      />
-
-      <div className="mt-3 row"
-        style={{
-          width: "100%",
-        }}
-      >
-        <div className="col-md-4">
-          <div className="w-100 details_card  th-br-8 files_trend th-hidden-scrollbar">
-            <div
-              className="d-flex justify-content-between align-items-center  p-2"
-              style={{
-                position: "absolute",
-                width: "-webkit-fill-available",
-                marginRight: "20px",
-                zIndex: "200",
-                background: "#F5F5F5",
-              }}
-            >
-              <p className="m-0 th-fw-500 th-14">Electronic Health Record (EHR)</p>
-              <Tooltip title="Upload Old Rx, Reports, files">
-                <Button
-                  onClick={() => {
-                    setFileUploadModal(true);
-                  }}
-                  size="small"
-                  icon={<UploadOutlined />}
+            {dynamicAbha ? (
+              <Popover
+                content={
+                  <AbhaCountPopoverContent
+                    patientId={details?.patient}
+                    vitals={vitals}
+                    abhaAddress={dynamicAbha}
+                    onAddMedicalRecords={() => setFileUploadModal(true)}
+                    onCreateConsent={() => setCreateConsentModalOpen(true)}
+                    onClose={() => setAbhaPopoverVisible(false)}
+                  />
+                }
+                title={null}
+                trigger="click"
+                open={abhaPopoverVisible}
+                onOpenChange={setAbhaPopoverVisible}
+                placement="bottomRight"
+                overlayStyle={{ borderRadius: "16px" }}
+                styles={{ body: { borderRadius: "16px", padding: "16px" } }}
+              >
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #9DF2C7 0%, #FDF4A6 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box", cursor: "pointer" }}
+                  onClick={() => setAbhaPopoverVisible(true)}
+                >
+                  <img 
+                    src={ABHALinkedLogo} 
+                    alt="ABHA Linked Logo" 
+                    draggable="false"
+                    onContextMenu={e => e.preventDefault()}
+                    style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+                  />
+                  <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0F172A", whiteSpace: "nowrap" }}>
+                    {prescriptionHistory?.length || 0} Count
+                  </span>
+                  <svg width="6" height="8" viewBox="0 0 6 8" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0, transform: "rotate(90deg)" }}>
+                    <path d="M0.5 0.5L5.5 4L0.5 7.5V0.5Z" fill="#0F172A" stroke="#0F172A" strokeWidth="1" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              </Popover>
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #FEE2E2 0%, #FECACA 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box" }}>
+                <img 
+                  src={ABHALinkedLogo} 
+                  alt="ABHA Logo" 
+                  draggable="false"
+                  onContextMenu={e => e.preventDefault()}
+                  style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
                 />
-              </Tooltip>
-            </div>
-            <hr className="m-0 " style={{ marginTop: "40px !important" }} />
-            <div className="mt-5">
-              {fileHistory?.length > 0 || extraFileList?.length > 0 ? (
-                <>
-                  {[...fileHistory, ...extraFileList]?.map((each, index) => {
-                    const fileIdentifier = getFileIdentifier(each, index);
-                    const isViewed = isFileViewed(fileIdentifier);
-                    
-
-                    const fileUrl = extractFileUrl(each);
-                    
-
-                    const getFileName = () => {
-
-                      if (each.file_name) return each.file_name;
-                      
-
-                      if (each.file && each.file.file_name) return each.file.file_name;
-                      
-
-                      if (fileUrl && typeof fileUrl === 'string') {
-                        const urlParts = fileUrl.split('/');
-                        const fileName = urlParts[urlParts.length - 1];
-                        return fileName || 'No file name';
-                      }
-                      
-                      return 'No file name';
-                    };
-                    
-                    return (
-                      <React.Fragment key={fileIdentifier}>
-                        <div 
-                          className={`p-2 d-flex justify-content-between align-items-center ${each.highlight ? 'highlighted-file' : ''}`}
-                          style={{
-                            backgroundColor: each.highlight ? '#e6f7ff' : 'transparent',
-                            borderLeft: each.highlight ? '3px solid #1890ff' : 'none',
-                            transition: 'all 0.3s ease'
-                          }}
-                        >
-                          <div>
-                            <Typography.Paragraph
-                              style={{ 
-                                width: 120,
-                                fontWeight: isViewed || each.is_opened ? 'normal' : 'bold',
-                                color: isViewed || each.is_opened ? '#666' : '#000'
-                              }}
-                              ellipsis={{
-                                tooltip: getFileName(),
-                              }}
-                              className="m-0 th-fw-400 th-12 "
-                            >
-                              {getFileName()}
-                            </Typography.Paragraph>
-                          </div>
-                          <Space className=" " align="center">
-                            <p className="th-12 m-0 mx-2">{each?.date}</p>
-                            <>
-                              <Tag
-                                onClick={async () => {
-                                  if (fileUrl) {
-                                    markFileAsViewed(fileIdentifier);
-                                    
-
-                                    await handleMarkFileAsOpened(index, fileIdentifier);
-                                    
-                                    if (isPdfLink(fileUrl)) {
-                                      let link = document.createElement("a");
-                                      link.href = fileUrl;
-                                      link.target = "_blank";
-                                      link.click();
-                                      link.remove();
-                                    } else {
-                                      setImage(fileUrl);
-                                      setVisible(true);
-                                    }
-                                  } else {
-                                    console.warn('No valid file URL found:', each);
-                                    message.error('Unable to view file: Invalid file URL');
-                                  }
-                                }}
-                                color="blue"
-                                icon={<EyeOutlined />}
-                                className="th-12 th-pointer m-0"
-                              >
-                                View
-                              </Tag>
-                              <Image
-                                style={{
-                                  display: "none",
-                                }}
-                                src={image}
-                                preview={{
-                                  visible,
-                                  scaleStep,
-                                  src: image,
-                                  onVisibleChange: (value) => {
-                                    setVisible(value);
-                                    if (!value) {
-                                      setImage(null);
-                                    }
-                                  },
-                                }}
-                              />
-                            </>
-                          </Space>
-                        </div>
-                        <hr className="m-0 " />
-                      </React.Fragment>
-                    );
-                  })}
-                </>
-              ) : (
-                <Empty className="mt-2" description="No files" />
-              )}
-            </div>
-            
-            {/* Report Reader for Lab Report Extraction */}
-            {details?.patient && (
-              <div className="report-reader-section" style={{ padding: '10px', borderTop: '1px solid #e8e8e8' }}>
-                <ReportReader
-                  patientId={details?.patient}
-                  onSaveToInvestigations={(extractedData) => {
-                    // Store extracted data in localStorage for use in prescription model
-                    localStorage.setItem('pendingInvestigations', JSON.stringify({
-                      patientId: details?.patient,
-                      data: extractedData,
-                      timestamp: Date.now()
-                    }));
-                    message.success(`${extractedData.length} investigations extracted and ready for prescription`);
-                  }}
-                />
+                <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#991B1B", whiteSpace: "nowrap" }}>
+                  Not Linked
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#991B1B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  <line x1="2" y1="2" x2="22" y2="22"></line>
+                </svg>
               </div>
             )}
           </div>
-          <div className="w-100 details_card  th-br-8 mt-3 ">
-            <div className="d-flex justify-content-between align-items-center  p-2">
-              <p className="m-0 th-fw-500 th-14">Past Vital Trends</p>
-            </div>
-            <hr className="m-0 " />
-            <VitalTrendsTable vitalTrends={vitalTrends} />
-          </div>
-          <div className="w-100 details_card  th-br-8 mt-3 ">
-            <div className="d-flex justify-content-between align-items-center  p-2">
-              <p className="m-0 th-fw-500 th-14">Past Investigation Trends</p>
-            </div>
-            <hr className="m-0 " />
-            <InvestigationsTable investigationsData={investigationsTrends} />
-          </div>
         </div>
-        <div className="col-md-8"
-          style={{
-            width: "100%",
-            padding: "0px 0px",
-          }}
-        >
-          <PrescriptionHistory
-            history={prescriptionHistory}
-            patient={{
-              appointment_id: details?.id,
-              id: details?.patient,
-              first_name: details?.patient__first_name,
-              middle_name: details?.patient__middle_name,
-              last_name: details?.patient__last_name,
-              gender: details?.patient__gender,
-              age: (() => {
-                const age = details?.patient__dob ? calculateAge(details?.patient__dob) : null;
-                if (age && age.years !== undefined && age.months !== undefined) {
-                  return formatAgeDisplay(age);
-                }
-                return details?.patient__age || 'N/A';
-              })(),
-              dob: details?.patient__dob,
-              blood_group: details?.patient__blood_group,
-              weight: details?.patient__weight,
-              glucose_level: details?.patient__glucose_level,
-              height: details?.patient__height,
-              height_unit: details?.patient__height_unit,
-              high_bp: details?.patient__high_bp,
-              low_bp: details?.patient__low_bp,
-              menstrual: details?.patient__menstrual,
-              pulse: details?.patient__pulse,
-              respiratory_rate: details?.patient__respiratory_rate,
-              temperature: details?.patient__temperature,
-              contact: details?.patient__contact,
-              prefix: details?.patient__prefix,
-            }}
-            templateModal={templateModal}
-            setTemplateModal={setTemplateModal}
-            setTemplateDetails={setTemplateDetails}
-            formatSymptomDisplay={formatSymptomDisplay} // Pass the formatting function
-          />
+        <div className="d-flex align-items-center">
+          <Popover
+            content={
+              <AdjustViewPopoverContent 
+                viewLayout={viewLayout} 
+                setViewLayout={setViewLayout} 
+                onClose={() => setAdjustViewPopoverVisible(false)} 
+              />
+            }
+            title={null}
+            trigger="click"
+            open={adjustViewPopoverVisible}
+            onOpenChange={setAdjustViewPopoverVisible}
+            placement="bottomRight"
+            overlayStyle={{ borderRadius: "16px" }}
+            styles={{ body: { borderRadius: "16px", padding: "16px" } }}
+          >
+            <Button 
+              className="adjust-view-btn"
+              icon={<AppstoreOutlined style={{ fontSize: "18px", color: "#0F172A" }} />} 
+              style={{ 
+                width: "135px",
+                height: "42px",
+                gap: "10px",
+                borderRadius: "10px", 
+                backgroundColor: "#ffffff", 
+                border: "1px solid #BFDBFE",
+                color: "#0F172A",
+                fontFamily: "Roboto, sans-serif",
+                fontWeight: "400",
+                fontSize: "16px",
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "10px",
+                boxSizing: "border-box"
+              }}
+            >
+              Adjust View
+            </Button>
+          </Popover>
         </div>
       </div>
+      {/* MAIN GRID LAYOUT */}
+      <div style={(() => {
+        if (viewLayout === 'spotlight') return {
+          display: "grid",
+          gridTemplateColumns: "1fr 2fr",
+          gap: "20px",
+          width: "100%",
+          boxSizing: "border-box"
+        };
+        if (viewLayout === 'sidebar') return {
+          display: "grid",
+          gridTemplateColumns: "240px 1fr",
+          gap: "20px",
+          width: "100%",
+          boxSizing: "border-box"
+        };
+        if (viewLayout === 'auto') return {
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gap: "20px",
+          width: "100%",
+          boxSizing: "border-box"
+        };
+        // tiled (default)
+        return {
+          display: "grid",
+          gridTemplateColumns: "1fr 1.5fr 1.2fr",
+          gap: "20px",
+          width: "100%",
+          boxSizing: "border-box"
+        };
+      })()}>
+        
+        {/* COLUMN 1 */}
+        <div className="d-flex flex-column" style={{ gap: "20px", minWidth: "280px" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F" }}>
+            {hasDraft ? (
+              <Button 
+                className="open-draft-btn"
+                block 
+                size="large"
+                style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
+                onClick={handleCaseStudyAction}
+              >
+                Open Draft
+              </Button>
+            ) : (
+              <Button 
+                className="gradient-btn"
+                block 
+                size="large"
+                style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
+                onClick={handleCaseStudyAction}
+              >
+                + New case study
+              </Button>
+            )}
+            
+            {prescriptionHistory?.length > 0 && (
+              <Button 
+                block 
+                size="large"
+                className="secondary-outline-btn"
+                style={{ height: "48px", borderRadius: "10px", marginBottom: "12px" }}
+                onClick={handleRepeatLastCase}
+                loading={loadingLastCase}
+              >
+                Last Case follow up
+              </Button>
+            )}
+            <Button 
+              block 
+              size="large"
+              className="secondary-outline-btn"
+              style={{ height: "48px", borderRadius: "10px" }}
+            >
+              Vaccination Chart
+            </Button>
+          </div>
+          
+          {/* LAST PRESCRIPTION PREVIEW CARD */}
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 1, display: "flex", flexDirection: "column" }}>
+            <div style={{ marginBottom: "16px", textAlign: "center" }}>
+              <h6 style={{ 
+                margin: 0, 
+                color: "#0F172A", 
+                fontSize: "18px", 
+                fontWeight: "500", 
+                fontFamily: "Roboto",
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                textAlign: "center"
+              }}>Check last record</h6>
+              {prescriptionHistory?.length > 0 && (
+                <div style={{ 
+                  color: "#64748B", 
+                  fontSize: "16px", 
+                  fontWeight: "400", 
+                  fontFamily: "Roboto",
+                  lineHeight: "100%",
+                  letterSpacing: "-0.02em",
+                  marginTop: "8px" 
+                }}>
+                  {dayjs(prescriptionHistory[0]?.created_at).format("D/M/YYYY")}
+                </div>
+              )}
+            </div>
+            
+            {prescriptionHistory?.length > 0 ? (
+              <div 
+                style={{ 
+                  width: "100%", 
+                  flex: 1,
+                  borderRadius: "8px",
+                  border: "1px solid #e2e8f0",
+                  overflow: "hidden",
+                  cursor: "pointer",
+                  position: "relative",
+                  display: "flex",
+                  flexDirection: "column",
+                  backgroundColor: "#fff",
+                  minHeight: "220px",
+                  transition: "box-shadow 0.2s",
+                }}
+                onClick={() => setShowPrescriptionHistory(true)}
+                onMouseEnter={() => setPrescriptionCardHover(true)}
+                onMouseLeave={() => setPrescriptionCardHover(false)}
+              >
+                {/* Rx Header */}
+                <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px", backgroundColor: "#fafafa" }}>
+                  <div style={{ fontWeight: "700", fontSize: "13px", color: "#1e3a8a" }}>
+                    Dr. {prescriptionHistory[0]?.prescription?.doctor_name || "Doctor"}
+                  </div>
+                  <div style={{ fontSize: "10px", color: "#64748b" }}>
+                    REG NO: {prescriptionHistory[0]?.prescription?.doctor_reg_no || "N/A"}
+                  </div>
+                </div>
+                
+                {/* Rx Content */}
+                <div style={{ padding: "12px", flex: 1, fontSize: "11px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ color: "#64748b", width: "70px", padding: "2px 0" }}>Date</td>
+                        <td style={{ color: "#0f172a", fontWeight: "500" }}>: {dayjs(prescriptionHistory[0]?.created_at).format("DD MMM YYYY")}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ color: "#64748b", padding: "2px 0" }}>Diagnosis</td>
+                        <td style={{ color: "#0f172a", fontWeight: "600" }}>: {prescriptionHistory[0]?.prescription?.diagnosis?.length > 0 ? prescriptionHistory[0].prescription.diagnosis.join(", ") : "General Consultation"}</td>
+                      </tr>
+                      {prescriptionHistory[0]?.prescription?.prescription?.length > 0 && (
+                        <tr>
+                          <td style={{ color: "#64748b", padding: "2px 0", verticalAlign: "top" }}>Medicines</td>
+                          <td style={{ color: "#0f172a" }}>
+                            : {prescriptionHistory[0].prescription.prescription.slice(0, 2).map((m, idx) => (
+                              <div key={idx} style={{ fontSize: "10px" }}>• {m.drug_name || m.product_name}</div>
+                            ))}
+                            {prescriptionHistory[0].prescription.prescription.length > 2 && (
+                              <div style={{ fontSize: "9px", color: "#0ea5e9", fontStyle: "italic", marginLeft: "6px" }}>
+                                + {prescriptionHistory[0].prescription.prescription.length - 2} more
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                  
+                  {prescriptionHistory[0]?.prescription?.vital_sign && (
+                    <div style={{ marginTop: "4px", borderTop: "1px dashed #e2e8f0", paddingTop: "8px" }}>
+                      <span style={{ fontWeight: "700", color: "#475569", fontSize: "10px" }}>VITALS: </span>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px", color: "#64748b" }}>
+                        {prescriptionHistory[0].prescription.vital_sign.weight && <span>Wt: {prescriptionHistory[0].prescription.vital_sign.weight}kg</span>}
+                        {prescriptionHistory[0].prescription.vital_sign.high_bp && <span>BP: {prescriptionHistory[0].prescription.vital_sign.high_bp}/{prescriptionHistory[0].prescription.vital_sign.low_bp}</span>}
+                        {prescriptionHistory[0].prescription.vital_sign.pulse && <span>Pulse: {prescriptionHistory[0].prescription.vital_sign.pulse}</span>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Hover overlay mask */}
+                <div 
+                  style={{ 
+                    position: "absolute", 
+                    inset: 0, 
+                    background: "rgba(0,0,0,0.5)", 
+                    color: "#fff", 
+                    display: "flex", 
+                    flexDirection: "column", 
+                    alignItems: "center", 
+                    justifyContent: "center", 
+                    opacity: prescriptionCardHover ? 1 : 0, 
+                    transition: "opacity 0.3s ease-in-out",
+                    pointerEvents: "none"
+                  }}
+                >
+                  <FullscreenOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
+                  <span style={{ fontSize: '14px', fontWeight: 500 }}>View In Full Size</span>
+                </div>
+                
+                {loadingLastCase && (
+                  <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <LoadingOutlined style={{ fontSize: 24, color: "#0ea5e9" }} />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ flex: 1, backgroundColor: "#f8fafc", border: "1px dashed #cbd5e1", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", minHeight: "200px", fontSize: "13px" }}>
+                No previous records
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* COLUMN 2 — ABHA Health Records */}
+        <div style={{ 
+          display: "flex", flexDirection: "column", minWidth: "380px",
+          gridColumn: viewLayout === 'spotlight' ? "2" : undefined
+        }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", boxShadow: "0px 4px 20px 0px #0000000F", overflow: "hidden", flex: 1 }}>
+            <AbhaHealthRecordsPanel
+              patientId={details?.patient}
+              patientDetails={{ ...details, ...vitals }}
+              abhaAddressOverride={dynamicAbha}
+            />
+          </div>
+        </div>
+
+        {/* COLUMN 3 — EHR Documents */}
+        {(viewLayout !== 'spotlight') && (
+        <div style={{ display: "flex", flexDirection: "column", minWidth: "280px" }}>
+          <div 
+            style={{ 
+              backgroundColor: isCardDragActive ? "#eff6ff" : "#fff", 
+              borderRadius: "12px", 
+              padding: "20px", 
+              boxShadow: "0px 4px 20px 0px #0000000F", 
+              flex: 1,
+              position: "relative",
+              border: isCardDragActive ? "2px dashed #3b82f6" : "2px solid transparent",
+              transition: "all 0.2s ease"
+            }}
+            onDragOver={handleCardDragOver}
+            onDragLeave={handleCardDragLeave}
+            onDrop={handleCardDrop}
+          >
+            {isCardDragActive && (
+              <div 
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: "rgba(239, 246, 255, 0.95)",
+                  border: "2px dashed #3b82f6",
+                  borderRadius: "12px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  zIndex: 10,
+                  pointerEvents: "none"
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", pointerEvents: "none" }}>
+                  <UploadOutlined style={{ fontSize: "32px", color: "#3b82f6" }} />
+                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d4ed8" }}>Drop file here to upload</span>
+                </div>
+              </div>
+            )}
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <h6 style={{ 
+                margin: 0, 
+                color: "#0F172A", 
+                fontSize: "18px", 
+                fontWeight: "500", 
+                fontFamily: "Roboto",
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                textAlign: "center"
+              }}>EHR Documents</h6>
+              <div
+                onClick={() => setFileUploadModal(true)}
+                onMouseEnter={e => {
+                  e.currentTarget.style.backgroundColor = '#dbeafe';
+                  e.currentTarget.style.borderColor = '#93c5fd';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.backgroundColor = '#eff6ff';
+                  e.currentTarget.style.borderColor = '#bfdbfe';
+                }}
+                style={{
+                  width: "34px",
+                  height: "34px",
+                  borderRadius: "50%",
+                  border: "1px solid #bfdbfe",
+                  backgroundColor: "#eff6ff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                  transition: "background-color 0.2s, border-color 0.2s"
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 16V4" />
+                  <path d="M8 8l4-4 4 4" />
+                  <path d="M20 21H4" />
+                  <path d="M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+                </svg>
+              </div>
+            </div>
+            {/* Direct click-to-upload box */}
+            <div 
+              onClick={() => !directUploadLoading && document.getElementById('ehr-card-file-input').click()}
+              onMouseEnter={e => {
+                if (!directUploadLoading) {
+                  e.currentTarget.style.backgroundColor = '#eff6ff';
+                  e.currentTarget.style.borderColor = '#3b82f6';
+                }
+              }}
+              onMouseLeave={e => {
+                if (!directUploadLoading) {
+                  e.currentTarget.style.backgroundColor = '#F8F9FA';
+                  e.currentTarget.style.borderColor = '#BFDBFE';
+                }
+              }}
+              style={{
+                border: "1px dashed #BFDBFE",
+                borderRadius: "8px",
+                padding: "16px",
+                textAlign: "center",
+                backgroundColor: "#F8F9FA",
+                cursor: directUploadLoading ? "not-allowed" : "pointer",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+                marginTop: "8px",
+                marginBottom: "16px",
+                transition: "all 0.2s ease",
+                position: "relative"
+              }}
+            >
+              <input 
+                type="file" 
+                id="ehr-card-file-input" 
+                style={{ display: "none" }} 
+                accept="application/pdf,image/*"
+                onChange={handleFileInputChange}
+                disabled={directUploadLoading}
+              />
+              {directUploadLoading ? (
+                <>
+                  <LoadingOutlined style={{ fontSize: "24px", color: "#3b82f6" }} spin />
+                  <div style={{ color: "#3b82f6", fontSize: "13px", fontWeight: "500" }}>
+                    Uploading document...
+                  </div>
+                </>
+              ) : (
+                <>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <div style={{ color: "#0f172a", fontSize: "13px", fontWeight: "500" }}>
+                    Drop files here or click to browse
+                  </div>
+                  <div style={{ color: "#94a3b8", fontSize: "11px" }}>
+                    Supports PDF, JPG, PNG, JPEG (Max 5MB)
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div style={{ 
+              fontFamily: "Roboto, sans-serif",
+              fontWeight: "500",
+              fontSize: "14px",
+              lineHeight: "100%",
+              letterSpacing: "-0.02em",
+              textAlign: "center",
+              color: "#64748B",
+              width: "106px",
+              height: "16px",
+              opacity: 1,
+              marginBottom: "8px", 
+              marginTop: "4px" 
+            }}>
+              Uploaded Files
+            </div>
+            <div className="d-flex flex-column" style={{ gap: "10px" }}>
+              {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
+                const getFileName = () => {
+                  if (each.file_name) return each.file_name;
+                  if (each.file && each.file.file_name) return each.file.file_name;
+                  const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null);
+                  if (fileUrl && typeof fileUrl === 'string') {
+                    const parts = fileUrl.split('/');
+                    return parts[parts.length - 1] || 'Document';
+                  }
+                  return 'Document';
+                };
+                const isPdf = getFileName().toLowerCase().endsWith('.pdf');
+                const getDocTypeLabel = () => {
+                  const type = each.document_type;
+                  if (type === 'prescription') return 'RX';
+                  if (type === 'lab_report') return 'Lab Report';
+                  if (type === 'dental_report') return 'Dental Report';
+                  if (type === 'x_ray') return 'X-Ray';
+                  return isPdf ? "Lab Report" : "RX";
+                };
+                const docType = each.document_type;
+                const canExport = docType === 'prescription' || docType === 'lab_report' || !docType;
+
+                return (
+                  <div key={index} className="d-flex align-items-center justify-content-between p-2" style={{ border: "1px solid #f1f5f9", borderRadius: "8px", backgroundColor: "#fafafa" }}>
+                    <div 
+                      className="d-flex align-items-center" 
+                      style={{ gap: "10px", flex: 1, minWidth: 0, cursor: "pointer" }}
+                      onClick={() => {
+                        const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+                        if (url) window.open(url, "_blank");
+                      }}
+                    >
+                      <div style={{ width: "34px", height: "34px", borderRadius: "8px", flexShrink: 0, backgroundColor: isPdf ? "#fee2e2" : "#e0f2fe", color: isPdf ? "#ef4444" : "#0ea5e9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15px" }}>
+                        {isPdf ? <FilePdfOutlined /> : <i className="fas fa-image" />}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ color: "#0f172a", fontSize: "12px", fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "130px" }}>{getFileName()}</div>
+                        <div style={{ color: "#94a3b8", fontSize: "10px" }}>{each.date || dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel()}</div>
+                      </div>
+                    </div>
+                    {canExport ? (
+                      <Button
+                        size="small"
+                        loading={exportLoading && exportingFileId === (each.id || each.file_id)}
+                        onClick={() => handleExportFile(each)}
+                        style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "10px", flexShrink: 0 }}
+                      >
+                        Export
+                      </Button>
+                    ) : (
+                      <Button
+                        size="small"
+                        onClick={() => {
+                          const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+                          if (url) window.open(url, "_blank");
+                        }}
+                        style={{ color: "#64748B", fontWeight: "600", borderColor: "#CBD5E1", backgroundColor: "#F1F5F9", fontSize: "10px", flexShrink: 0 }}
+                      >
+                        View
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+              {([...(fileHistory || []), ...(extraFileList || [])]?.length === 0) && (
+                <div className="text-center" style={{ color: "#94a3b8", padding: "20px 0", fontSize: "13px" }}>No files uploaded</div>
+              )}
+            </div>
+          </div>
+        </div>
+        )}
+
+        {/* BOTTOM LEFT (SPAN 2 COLUMNS) — Patient Health Trends */}
+        <div style={{ gridColumn: viewLayout === 'spotlight' ? "1 / -1" : viewLayout === 'sidebar' ? "2" : "1 / span 2" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%" }}>
+            <div className="d-flex justify-content-between align-items-center mb-4">
+              <h6 style={{ 
+                margin: 0, 
+                color: "#0F172A", 
+                fontSize: "18px", 
+                fontWeight: "500", 
+                fontFamily: "Roboto",
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                textAlign: "center"
+              }}>Patient Health Trends</h6>
+              <div className="d-flex align-items-center" style={{ gap: "12px" }}>
+                <div 
+                  className="view-more-trends-btn"
+                  style={{ 
+                    fontSize: "14px", 
+                    fontWeight: "500", 
+                    fontFamily: "Roboto",
+                    cursor: "pointer", 
+                    display: "inline-flex", 
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "8px 16px",
+                    borderRadius: "8px"
+                  }} 
+                  onClick={() => setShowVitalTrendsModal(true)}
+                >
+                  <EyeOutlined style={{ color: "#004E90", fontSize: "16px" }} /> View more
+                </div>
+                <Button 
+                  shape="circle" 
+                  icon={<PlusOutlined style={{ color: "#004E90", fontSize: "16px" }} />} 
+                  className="trends-plus-btn"
+                  onClick={() => setVitalModal(true)}
+                />
+              </div>
+            </div>
+            
+            <div className="d-flex align-items-center justify-content-between mb-4">
+              <div className="d-flex" style={{ padding: "4px" }}>
+                <div 
+                  onClick={() => setActiveTrendTab("vitals")}
+                  style={{ 
+                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                    background: activeTrendTab === "vitals" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
+                    color: activeTrendTab === "vitals" ? "#fff" : "#64748b",
+                    border: activeTrendTab === "vitals" ? "1px solid transparent" : "1px solid #e2e8f0"
+                  }}
+                >
+                  Vitals
+                </div>
+                <div 
+                  onClick={() => setActiveTrendTab("cbc")}
+                  style={{ 
+                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                    background: activeTrendTab === "cbc" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
+                    color: activeTrendTab === "cbc" ? "#fff" : "#64748b",
+                    border: activeTrendTab === "cbc" ? "1px solid transparent" : "1px solid #e2e8f0"
+                  }}
+                >
+                  Investigations (CBC)
+                </div>
+                <div 
+                  onClick={() => setActiveTrendTab("sugar")}
+                  style={{ 
+                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
+                    background: activeTrendTab === "sugar" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
+                    color: activeTrendTab === "sugar" ? "#fff" : "#64748b",
+                    border: activeTrendTab === "sugar" ? "1px solid transparent" : "1px solid #e2e8f0"
+                  }}
+                >
+                  Blood Sugar
+                </div>
+              </div>
+              
+              <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", justifyContent: "flex-end", flex: 1, marginLeft: "16px" }}>
+                {activeTrendTab === "vitals" && (
+                  <>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Systolic</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#06b6d4", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Diastolic</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#fca5a5", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Pulse</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#16a34a", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Weight (kg)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#f59e0b", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Temp (°F)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#8b5cf6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>SPO2 (%)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#ec4899", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>RR</span></div>
+                  </>
+                )}
+                {activeTrendTab === "cbc" && (
+                  <>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#8b5cf6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Hemoglobin (g/dl)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#f59e0b", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>WBC (X10^9/l)</span></div>
+                  </>
+                )}
+                {activeTrendTab === "sugar" && (
+                  <>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#10b981", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Fasting (Lab)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#059669", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Postprandial (Lab)</span></div>
+                    <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Sugar (Vitals)</span></div>
+                  </>
+                )}
+              </div>
+            </div>
+            
+            <div style={{ width: "100%", height: "250px" }}>
+              {(() => {
+                const parseFloatOrNull = (val) => {
+                  if (val === undefined || val === null || val === "" || val === "NA") return null;
+                  const parsed = parseFloat(val);
+                  return isNaN(parsed) ? null : parsed;
+                };
+
+                let filteredHistory = (prescriptionHistory || []);
+                if (activeTrendTab === "vitals") {
+                  filteredHistory = filteredHistory.filter(record => {
+                    const v = record?.prescription?.vital_sign || {};
+                    return (
+                      (v.weight && v.weight !== "NA" && v.weight !== "") ||
+                      (v.pulse && v.pulse !== "NA" && v.pulse !== "") ||
+                      (v.high_bp && v.high_bp !== "NA" && v.high_bp !== "") ||
+                      (v.low_bp && v.low_bp !== "NA" && v.low_bp !== "") ||
+                      (v.temperature && v.temperature !== "NA" && v.temperature !== "") ||
+                      (v.spo2 && v.spo2 !== "NA" && v.spo2 !== "") ||
+                      (v.respiratory_rate && v.respiratory_rate !== "NA" && v.respiratory_rate !== "")
+                    );
+                  });
+                } else if (activeTrendTab === "cbc") {
+                  filteredHistory = filteredHistory.filter(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    return invs.some(i => /hemoglobin|hb|wbc|white blood/i.test(i.parameter));
+                  });
+                } else if (activeTrendTab === "sugar") {
+                  filteredHistory = filteredHistory.filter(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    const hasSugarInv = invs.some(i => /fasting|fbs|postprandial|pp/i.test(i.parameter));
+                    const v = record?.prescription?.vital_sign || {};
+                    const hasSugarVital = v.glucose_level && v.glucose_level !== "NA" && v.glucose_level !== "";
+                    return hasSugarInv || hasSugarVital;
+                  });
+                }
+
+                const chartData = filteredHistory.slice(0, 10).reverse();
+                if (chartData.length === 0) return <div className="w-100 h-100 d-flex align-items-center justify-content-center text-muted">No data available to trend</div>;
+
+                const categories = chartData.map(record => dayjs(record.created_at || record.date).format("DD MMM"));
+                let series = [];
+                let yAxisMax = 180;
+
+                if (activeTrendTab === "vitals") {
+                  const sysData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.high_bp));
+                  const diaData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.low_bp));
+                  const pulseData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.pulse));
+                  const weightData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.weight));
+                  const tempData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.temperature));
+                  const spo2Data = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.spo2));
+                  const rrData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.respiratory_rate));
+                  yAxisMax = 180;
+                  series = [
+                    { name: 'Systolic', data: sysData, color: '#3b82f6', lineWidth: 2, marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Diastolic', data: diaData, color: '#06b6d4', lineWidth: 2, marker: { fillColor: '#06b6d4', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Pulse', data: pulseData, color: '#fca5a5', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#fca5a5', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Weight (kg)', data: weightData, color: '#16a34a', lineWidth: 2, marker: { fillColor: '#16a34a', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'Temp (°F)', data: tempData, color: '#f59e0b', lineWidth: 2, marker: { fillColor: '#f59e0b', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'SPO2 (%)', data: spo2Data, color: '#8b5cf6', lineWidth: 2, marker: { fillColor: '#8b5cf6', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'RR', data: rrData, color: '#ec4899', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#ec4899', lineWidth: 2, lineColor: '#fff' } }
+                  ];
+                }
+                else if (activeTrendTab === "cbc") {
+                  const hbData = chartData.map(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    const found = invs.find(i => /hemoglobin|hb/i.test(i.parameter));
+                    return found ? parseFloat(found.result) : null;
+                  });
+                  const wbcData = chartData.map(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    const found = invs.find(i => /wbc|white blood/i.test(i.parameter));
+                    return found ? parseFloat(found.result) : null;
+                  });
+                  yAxisMax = 140;
+                  series = [
+                    { name: 'Hemoglobin (g/dl)', data: hbData, color: '#8b5cf6', lineWidth: 2, marker: { fillColor: '#8b5cf6', lineWidth: 2, lineColor: '#fff' } },
+                    { name: 'WBC (X10^9/l)', data: wbcData, color: '#f59e0b', lineWidth: 2, dashStyle: 'ShortDash', marker: { fillColor: '#f59e0b', lineWidth: 2, lineColor: '#fff' } }
+                  ];
+                }
+                else if (activeTrendTab === "sugar") {
+                  const fastingData = chartData.map(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    const found = invs.find(i => /fasting|fbs/i.test(i.parameter));
+                    return found ? parseFloat(found.result) : null;
+                  });
+                  const ppData = chartData.map(record => {
+                    const invs = record?.prescription?.investigations || [];
+                    const found = invs.find(i => /postprandial|pp/i.test(i.parameter));
+                    return found ? parseFloat(found.result) : null;
+                  });
+                  const vitalSugarData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.glucose_level));
+                  yAxisMax = 200; // Sugar can be higher
+                  series = [
+                    { 
+                      name: 'Fasting (Lab)', 
+                      data: fastingData, 
+                      color: '#10b981', 
+                      lineWidth: 2, 
+                      marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' } 
+                    },
+                    { 
+                      name: 'Postprandial (Lab)', 
+                      data: ppData, 
+                      color: '#059669', 
+                      lineWidth: 2, 
+                      dashStyle: 'ShortDash', 
+                      marker: { fillColor: '#059669', lineWidth: 2, lineColor: '#fff' } 
+                    },
+                    {
+                      name: 'Sugar (Vitals)',
+                      data: vitalSugarData,
+                      color: '#3b82f6',
+                      lineWidth: 2,
+                      marker: { fillColor: '#3b82f6', lineWidth: 2, lineColor: '#fff' }
+                    }
+                  ];
+                }
+
+                const options = {
+                  chart: { type: 'spline', height: 250, style: { fontFamily: 'inherit' } },
+                  title: { text: '' },
+                  xAxis: { 
+                    categories, 
+                    gridLineWidth: 1, 
+                    gridLineColor: '#f1f5f9',
+                    lineColor: '#e2e8f0',
+                    tickColor: '#e2e8f0',
+                    labels: { style: { color: '#64748b' } }
+                  },
+                  yAxis: { 
+                    title: { text: '' }, 
+                    min: 0, 
+                    max: yAxisMax, 
+                    tickInterval: 20,
+                    gridLineColor: '#f1f5f9',
+                    labels: { style: { color: '#94a3b8' } }
+                  },
+                  legend: { enabled: false },
+                  credits: { enabled: false },
+                  tooltip: { shared: true, crosshairs: true },
+                  plotOptions: {
+                    spline: { marker: { radius: 5, symbol: 'circle' }, connectNulls: true },
+                    areaspline: { marker: { radius: 5, symbol: 'circle' }, connectNulls: true }
+                  },
+                  series: series
+                };
+
+                return <HighchartsReact highcharts={Highcharts} options={options} />;
+              })()}
+            </div>
+          </div>
+        </div>
+
+        {/* BOTTOM RIGHT (COLUMN 3) - Vaccinations */}
+        <div style={{ gridColumn: viewLayout === 'sidebar' ? "2" : viewLayout === 'spotlight' ? "1 / -1" : "3" }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%", display: "flex", flexDirection: "column" }}>
+            {/* Card Header */}
+            <div className="d-flex align-items-center mb-3" style={{ gap: "8px" }}>
+              <div style={{ width: "28px", height: "28px", borderRadius: "8px", backgroundColor: "#f0fdf4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {/* Syringe Icon */}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m18 2 4 4" />
+                  <path d="m17 7 3-3" />
+                  <path d="M19 9 8.7 19.3c-.2.2-.5.3-.7.3H5v-3c0-.3.1-.5.3-.7L15.6 5" />
+                  <path d="m9 11 4 4" />
+                  <path d="m5 19-3 3" />
+                  <path d="m14 4 6 6" />
+                </svg>
+              </div>
+              <h6 style={{ 
+                margin: 0, 
+                color: "#0F172A", 
+                fontSize: "18px", 
+                fontWeight: "500", 
+                fontFamily: "Roboto",
+                lineHeight: "100%",
+                letterSpacing: "-0.02em",
+                textAlign: "center"
+              }}>Vaccinations</h6>
+            </div>
+
+            {prescriptionHistory?.length > 0 ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                {/* Section label */}
+                <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px" }}>
+                  Last Vaccination
+                </div>
+
+                {/* Last Vaccinated Row */}
+                <div style={{ marginBottom: "12px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {prescriptionHistory[0]?.prescription?.diagnosis?.[0] || "General Visit"}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                        {dayjs(prescriptionHistory[0]?.created_at).format("DD MMM YYYY")}
+                      </div>
+                    </div>
+                    <span style={{ backgroundColor: "#dcfce7", color: "#16a34a", fontSize: "12px", fontWeight: "500", padding: "2px 8px", borderRadius: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      Completed
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ borderTop: "1px solid #f1f5f9", margin: "12px 0" }} />
+
+                {/* Next Due Row */}
+                <div>
+                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px" }}>
+                    Next Due
+                  </div>
+                  {prescriptionHistory[0]?.prescription?.next_follow_up ? (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a" }}>Follow-up Visit</div>
+                        <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                          {dayjs(prescriptionHistory[0].prescription.next_follow_up).format("DD MMM YYYY")}
+                        </div>
+                      </div>
+                      <span style={{ backgroundColor: "#fef9c3", color: "#ca8a04", fontSize: "12px", fontWeight: "500", padding: "2px 8px", borderRadius: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>
+                        Upcoming
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: "13px", color: "#64748b" }}>No upcoming visit scheduled</div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div style={{ textAlign: "center", padding: "20px 0", color: "#94a3b8", fontSize: "13px", flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                No vaccination history found
+              </div>
+            )}
+
+            {/* View Full History Button */}
+            <Button
+              className="gradient-btn"
+              block
+              icon={<HistoryOutlined />}
+              onClick={() => setShowPrescriptionHistory(true)}
+              style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
+            >
+              View full history
+            </Button>
+          </div>
+        </div>
+
+      </div>
+
+      
       <VitalModal
         open={vitalModal}
         onClose={() => {
@@ -1425,8 +2102,16 @@ function PatientDetails({
       {fileUploadModal && (
         <FileUploadModal
           open={fileUploadModal}
-          onClose={() => setFileUploadModal(false)}
+          onClose={() => {
+            setFileUploadModal(false);
+            setDroppedFile(null);
+          }}
           handleSubmit={handleSubmitFiles}
+          patientId={details?.patient}
+          extraFileId={extraFileId}
+          extraFileList={extraFileList}
+          fetchExtraFiles={fetchExtraFiles}
+          initialFile={droppedFile}
         />
       )}
       {editPatientModal && (
@@ -1438,13 +2123,464 @@ function PatientDetails({
           isClinicBooking={details?.is_clinic_booking}
         />
       )}
+      {createConsentModalOpen && (
+        <CreateConsentModal
+          open={createConsentModalOpen}
+          onClose={() => setCreateConsentModalOpen(false)}
+          patientId={details?.patient}
+          patientName={[vitals?.first_name ?? "", vitals?.last_name ?? ""].join(" ")}
+        />
+      )}
+
+      <Modal
+        open={showPrescriptionHistory}
+        onCancel={() => setShowPrescriptionHistory(false)}
+        footer={null}
+        width="90vw"
+        closable={false}
+        styles={{
+          body: { padding: 0, borderRadius: "12px", overflow: "hidden", height: "85vh" },
+          content: { padding: 0 },
+        }}
+        destroyOnHidden
+      >
+        <PrescriptionHistory
+          history={prescriptionHistory}
+          patient={{
+            id: details?.patient,
+            first_name: details?.patient__first_name,
+            last_name: details?.patient__last_name,
+            middle_name: details?.patient__middle_name,
+            age: details?.patient__age,
+            gender: details?.patient__gender,
+            contact: details?.patient__contact,
+            address: [
+              details?.patient__address,
+              details?.patient__city,
+              details?.patient__state,
+              details?.patient__pincode,
+            ].filter(Boolean).join(', ') || details?.patient__address,
+            blood_group: details?.patient__blood_group,
+            referred_by: details?.patient__referred_by,
+            uhid: details?.patient__uhid,
+            abha_number: details?.patient__abha_number,
+            avatar: details?.patient__avatar,
+            prefix: details?.patient__prefix,
+          }}
+          setTemplateModal={setTemplateModal}
+          setTemplateDetails={setTemplateDetails}
+          onClose={() => setShowPrescriptionHistory(false)}
+        />
+      </Modal>
+
+      <Modal
+        title={
+          <div style={{
+            fontFamily: "Roboto, sans-serif",
+            fontWeight: 500,
+            fontSize: "20px",
+            lineHeight: "100%",
+            letterSpacing: "-0.02em",
+            color: "#0F172A",
+            marginBottom: "8px"
+          }}>
+            {`Past vital trend - ${[vitals?.first_name ?? "", vitals?.last_name ?? ""].join(" ").trim()}`}
+          </div>
+        }
+        open={showVitalTrendsModal}
+        onCancel={() => setShowVitalTrendsModal(false)}
+        footer={null}
+        width={1100}
+        centered
+        destroyOnHidden
+        className="vital-trends-modal"
+      >
+        <style>{`
+          .vital-trends-modal .ant-modal-content {
+            border-radius: 12px !important;
+            padding: 24px !important;
+          }
+          .vital-trends-modal .ant-modal-close {
+            width: 36px !important;
+            height: 36px !important;
+            border: 1px solid #BFDBFE !important;
+            border-radius: 50px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: transparent !important;
+            transition: all 0.2s ease !important;
+            top: 20px !important;
+            right: 24px !important;
+            padding: 0 !important;
+          }
+          .vital-trends-modal .ant-modal-close:hover {
+            background: #EFF6FF !important;
+            border-color: #3B82F6 !important;
+          }
+          .vital-trends-modal .ant-modal-close .ant-modal-close-x {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 14px !important;
+            color: #004E90 !important;
+          }
+          .vital-trends-modal .ant-modal-close:hover .ant-modal-close-x {
+            color: #006CC7 !important;
+          }
+          
+          .vital-card {
+            background: #F8FAFC !important;
+            border: 1px solid #E2E8F0 !important;
+            border-radius: 12px !important;
+            padding: 16px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            min-height: 120px !important;
+            height: 100% !important;
+          }
+          .vital-card-title {
+            font-family: 'Roboto', sans-serif !important;
+            font-size: 11px !important;
+            font-weight: 500 !important;
+            color: #64748B !important;
+            letter-spacing: 0.05em !important;
+            text-transform: uppercase !important;
+            margin-bottom: 8px !important;
+          }
+          .vital-card-value {
+            font-family: 'Roboto', sans-serif !important;
+            font-size: 24px !important;
+            font-weight: 700 !important;
+            color: #0F172A !important;
+            line-height: 1.2 !important;
+          }
+          .vital-card-unit {
+            font-family: 'Roboto', sans-serif !important;
+            font-size: 11px !important;
+            font-weight: 500 !important;
+            color: #64748B !important;
+            text-transform: uppercase !important;
+            margin-top: 2px !important;
+          }
+          .vital-card-diff {
+            font-family: 'Roboto', sans-serif !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            color: #16A34A !important;
+            margin-top: 8px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+          }
+
+          .vital-trends-modal .ant-table-thead > tr > th {
+            background: #F1F5F9 !important;
+            font-family: 'Roboto', sans-serif !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            color: #475569 !important;
+            border-bottom: 1px solid #CBD5E1 !important;
+            padding: 12px 8px !important;
+          }
+          .vital-trends-modal .ant-table-tbody > tr > td {
+            font-family: 'Roboto', sans-serif !important;
+            font-size: 13px !important;
+            padding: 12px 8px !important;
+            border-bottom: 1px solid #E2E8F0 !important;
+          }
+        `}</style>
+        
+        <div style={{ marginBottom: "20px" }}>
+          <div style={{ fontSize: "14px", fontWeight: "600", color: "#1E293B", marginBottom: "16px" }}>Recent values</div>
+          
+          {(() => {
+            const getVitalValues = (vitalKey) => {
+              let currentVal = null;
+              let prevVal = null;
+              
+              for (let i = 0; i < prescriptionHistory.length; i++) {
+                const v = prescriptionHistory[i]?.prescription?.vital_sign || {};
+                if (v[vitalKey] !== undefined && v[vitalKey] !== null && v[vitalKey] !== "NA" && v[vitalKey] !== "") {
+                  currentVal = v[vitalKey];
+                  for (let j = i + 1; j < prescriptionHistory.length; j++) {
+                    const pv = prescriptionHistory[j]?.prescription?.vital_sign || {};
+                    if (pv[vitalKey] !== undefined && pv[vitalKey] !== null && pv[vitalKey] !== "NA" && pv[vitalKey] !== "") {
+                      prevVal = pv[vitalKey];
+                      break;
+                    }
+                  }
+                  break;
+                }
+              }
+              return { currentVal, prevVal };
+            };
+
+            const bpSystolic = getVitalValues("high_bp");
+            const bpDiastolic = getVitalValues("low_bp");
+            const pulse = getVitalValues("pulse");
+            const temp = getVitalValues("temperature");
+            const weight = getVitalValues("weight");
+            const spo2 = getVitalValues("spo2");
+            const sugar = getVitalValues("glucose_level");
+
+            // Format BP
+            const bpCurrent = (bpSystolic.currentVal && bpDiastolic.currentVal) ? `${bpSystolic.currentVal}/${bpDiastolic.currentVal}` : null;
+            const bpPrev = (bpSystolic.prevVal && bpDiastolic.prevVal) ? `${bpSystolic.prevVal}/${bpDiastolic.prevVal}` : null;
+            const bpDiff = (bpSystolic.currentVal && bpSystolic.prevVal) ? Math.abs(parseFloat(bpSystolic.currentVal) - parseFloat(bpSystolic.prevVal)) : null;
+
+            const formatDiff = (curr, prev) => {
+              if (curr === null || prev === null) return null;
+              const val = parseFloat(curr) - parseFloat(prev);
+              if (isNaN(val)) return null;
+              const diffVal = Math.abs(val);
+              const diffFormatted = Number(diffVal.toFixed(1)).toString();
+              return `${diffFormatted} from last visit`;
+            };
+
+            const vitalsGridData = [
+              { title: "BLOOD PRESSURE", val: bpCurrent, unit: "MMHG", diff: bpDiff ? `${bpDiff} from last visit` : null },
+              { title: "PULSE RATE", val: pulse.currentVal, unit: "BPM", diff: formatDiff(pulse.currentVal, pulse.prevVal) },
+              { title: "BODY TEMPERATURE", val: temp.currentVal, unit: "°F", diff: formatDiff(temp.currentVal, temp.prevVal) },
+              { title: "WEIGHT", val: weight.currentVal, unit: "KG", diff: formatDiff(weight.currentVal, weight.prevVal) },
+              { title: "SPO2", val: spo2.currentVal, unit: "%", diff: formatDiff(spo2.currentVal, spo2.prevVal) },
+              { title: "BLOOD SUGAR", val: sugar.currentVal, unit: "MG/DL", diff: formatDiff(sugar.currentVal, sugar.prevVal) },
+            ];
+
+            return (
+              <Row gutter={[16, 16]}>
+                {vitalsGridData.map((item, idx) => (
+                  <Col span={6} key={idx} style={{ marginBottom: "16px" }}>
+                    <div className="vital-card">
+                      <div>
+                        <div className="vital-card-title">{item.title}</div>
+                        <div className="vital-card-value">{item.val || "NA"}</div>
+                        {item.val && <div className="vital-card-unit">{item.unit}</div>}
+                      </div>
+                      {item.val && item.diff && (
+                        <div className="vital-card-diff">
+                          {item.diff}
+                        </div>
+                      )}
+                    </div>
+                  </Col>
+                ))}
+              </Row>
+            );
+          })()}
+        </div>
+
+        <div style={{ borderTop: "1px solid #E2E8F0", paddingTop: "24px", marginTop: "16px" }}>
+          {(() => {
+            const isSystolicElevated = (val) => val && parseFloat(val) >= 130;
+            const isDiastolicElevated = (val) => val && parseFloat(val) >= 86;
+            const isPulseElevated = (val) => val && (parseFloat(val) > 100 || parseFloat(val) < 60);
+            const isTempElevated = (val) => val && parseFloat(val) >= 99.0;
+            const isSpo2Elevated = (val) => val && parseFloat(val) < 94;
+            const isRrElevated = (val) => val && parseFloat(val) >= 18;
+            const isSugarElevated = (val) => val && parseFloat(val) > 100;
+
+            const getStatus = (row) => {
+              if (
+                isSystolicElevated(row.systolic) ||
+                isDiastolicElevated(row.diastolic) ||
+                isPulseElevated(row.pulse) ||
+                isTempElevated(row.temp) ||
+                isSpo2Elevated(row.spo2) ||
+                isRrElevated(row.rr) ||
+                isSugarElevated(row.sugar)
+              ) {
+                return "Elevate";
+              }
+              return "Normal";
+            };
+
+            const capitalizeFirstLetter = (string) => {
+              if (!string) return "-";
+              return string.charAt(0).toUpperCase() + string.slice(1);
+            };
+
+            const columns = [
+              {
+                title: "No of Visit's",
+                dataIndex: "visitIndex",
+                align: "center",
+                render: (text) => <span style={{ fontWeight: 600, color: "#1E293B" }}>{text}</span>,
+              },
+              {
+                title: "Date & Time",
+                dataIndex: "dateTime",
+                align: "center",
+                render: (text) => <span style={{ color: "#334155" }}>{text}</span>,
+              },
+              {
+                title: "Weight (kg)",
+                dataIndex: "weight",
+                align: "center",
+                render: (val) => val && val !== "NA" ? <span style={{ color: "#16A34A", fontWeight: 600 }}>{val}</span> : "-",
+              },
+              {
+                title: "Pulse (BPM)",
+                dataIndex: "pulse",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isPulseElevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "Systolic (BP)",
+                dataIndex: "systolic",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isSystolicElevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "Diastolic (BP)",
+                dataIndex: "diastolic",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isDiastolicElevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "BP Position",
+                dataIndex: "bpPosition",
+                align: "center",
+                render: (text) => <span style={{ color: "#1E293B", fontWeight: 500 }}>{capitalizeFirstLetter(text)}</span>,
+              },
+              {
+                title: "Temp (°F)",
+                dataIndex: "temp",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isTempElevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "SPO2(%)",
+                dataIndex: "spo2",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isSpo2Elevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "RR",
+                dataIndex: "rr",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isRrElevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "Sugar (MG/DL)",
+                dataIndex: "sugar",
+                align: "center",
+                render: (val) => {
+                  if (!val || val === "NA") return "-";
+                  const elevated = isSugarElevated(val);
+                  return <span style={{ color: elevated ? "#EF4444" : "#16A34A", fontWeight: 600 }}>{val}</span>;
+                },
+              },
+              {
+                title: "Status",
+                align: "center",
+                render: (_, record) => {
+                  const status = getStatus(record);
+                  if (status === "Elevate") {
+                    return (
+                      <span style={{
+                        background: "#FEE2E2",
+                        color: "#B91C1C",
+                        borderRadius: "12px",
+                        padding: "4px 12px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        display: "inline-block"
+                      }}>
+                        Elevate
+                      </span>
+                    );
+                  }
+                  return (
+                    <span style={{
+                      background: "#DCFCE7",
+                      color: "#15803D",
+                      borderRadius: "12px",
+                      padding: "4px 12px",
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      display: "inline-block"
+                    }}>
+                      Normal
+                    </span>
+                  );
+                },
+              },
+            ];
+
+            const tableData = (prescriptionHistory || [])
+              .map((record, index, arr) => {
+                const vitals = record?.prescription?.vital_sign || {};
+                const dateStr = record.created_at || record.date;
+                const formattedDate = dateStr ? dayjs(dateStr).format("YYYY-MM-DD HH:mm") : "NA";
+                
+                return {
+                  key: record.id || index,
+                  visitIndex: arr.length - index,
+                  dateTime: formattedDate,
+                  weight: vitals.weight,
+                  pulse: vitals.pulse,
+                  systolic: vitals.high_bp,
+                  diastolic: vitals.low_bp,
+                  bpPosition: vitals.bp_position || "Sitting",
+                  temp: vitals.temperature,
+                  spo2: vitals.spo2,
+                  rr: vitals.respiratory_rate,
+                  sugar: vitals.glucose_level,
+                };
+              })
+              .filter(row => {
+                return (
+                  (row.weight && row.weight !== "NA") ||
+                  (row.pulse && row.pulse !== "NA") ||
+                  (row.systolic && row.systolic !== "NA") ||
+                  (row.diastolic && row.diastolic !== "NA") ||
+                  (row.temp && row.temp !== "NA") ||
+                  (row.spo2 && row.spo2 !== "NA") ||
+                  (row.rr && row.rr !== "NA") ||
+                  (row.sugar && row.sugar !== "NA")
+                );
+              });
+
+            return (
+              <Table
+                size="small"
+                columns={columns}
+                dataSource={tableData}
+                pagination={false}
+                scroll={{ x: "max-content", y: 300 }}
+              />
+            );
+          })()}
+        </div>
+      </Modal>
     </div>
   );
 }
 
 export default PatientDetails;
-
-
-
-
-

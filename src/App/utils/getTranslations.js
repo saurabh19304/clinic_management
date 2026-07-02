@@ -16,12 +16,14 @@ const LANGUAGE_MAP = {
 };
 
 /**
- * Translate prescription data for preview (no prescription_id needed)
- * Uses: POST /apiV1/prescription/translate/
+ * Translate prescription data for preview.
+ * - With prescriptionId: POST /apiV1/prescription/<id>/translate/   (preferred, uses saved DB record)
+ * - Without prescriptionId: POST /apiV1/prescription/translate/     (inline, sends prescription_data in body)
  */
-export const translatePrescriptionForPreview = async (prescriptionData, targetLanguage) => {
+export const translatePrescriptionForPreview = async (prescriptionData, targetLanguage, prescriptionId = null) => {
   const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
-  if (apiLanguage === "english" || !apiLanguage) {
+
+  if (!apiLanguage || apiLanguage === "english" || targetLanguage === "en") {
     return {
       prescription: prescriptionData?.prescription,
       symptoms: prescriptionData?.symptoms,
@@ -35,9 +37,14 @@ export const translatePrescriptionForPreview = async (prescriptionData, targetLa
   }
 
   try {
-    const response = await axios.post("/apiV1/prescription/translate/", {
-      target_language: apiLanguage,
-      prescription_data: {
+    const url = prescriptionId
+      ? `/apiV1/prescription/${prescriptionId}/translate/`
+      : `/apiV1/prescription/translate/`;
+
+    const body = { target_language: apiLanguage };
+
+    if (!prescriptionId) {
+      body.prescription_data = {
         prescription: prescriptionData?.prescription || [],
         symptoms: prescriptionData?.symptoms || [],
         diagnosis: prescriptionData?.diagnosis || [],
@@ -46,10 +53,12 @@ export const translatePrescriptionForPreview = async (prescriptionData, targetLa
         findings: prescriptionData?.findings || [],
         observations: prescriptionData?.observations || [],
         summary: prescriptionData?.summary || [],
-      },
-    });
+      };
+    }
 
-    return response.data?.translated_prescription || {
+    const response = await axios.post(url, body);
+
+    return response.data?.translated_prescription || response.data || {
       prescription: prescriptionData?.prescription,
       symptoms: prescriptionData?.symptoms,
       diagnosis: prescriptionData?.diagnosis,
@@ -236,10 +245,11 @@ export const getAllTranslated = async (
   instruction,
   advice,
   targetLanguage,
-  additionalData = {}
+  additionalData = {},
+  prescriptionId = null
 ) => {
   const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
-  if (apiLanguage === "english" || !apiLanguage) {
+  if (!apiLanguage || apiLanguage === "english" || targetLanguage === "en") {
     return {
       prescription,
       advice,
@@ -264,7 +274,8 @@ export const getAllTranslated = async (
         observations: additionalData?.observations,
         summary: additionalData?.summary,
       },
-      targetLanguage
+      targetLanguage,
+      prescriptionId
     );
 
     return {

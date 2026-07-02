@@ -11,8 +11,12 @@ const MobileNumber = () => {
     const [otp, setOtp] = useState(Array(6).fill(''));
     const [timer, setTimer] = useState(90);
     const [resendEnabled, setResendEnabled] = useState(false);
-    const [sendingOtp, setSendingOtp] = useState(false); // New state for OTP sending
+    const [sendingOtp, setSendingOtp] = useState(false);
     const [verifying, setVerifying] = useState(false);
+    const [accounts, setAccounts] = useState([]);
+    const [selectedAccount, setSelectedAccount] = useState(null);
+    const [xTokenStore, setXTokenStore] = useState('');
+    const [viewMode, setViewMode] = useState('input-mobile');
     const inputsRef = useRef([]);
     const navigate = useNavigate();
 
@@ -75,12 +79,48 @@ const MobileNumber = () => {
             setMessage(res.data.message);
             setResendEnabled(false);
             setTimer(90);
+            setViewMode('input-otp');
         } catch (err) {
             alert('User not found with this mobile number');
             console.error('Error in mobile number OTP generation:', err);
         } finally {
             setSendingOtp(false);
         }
+    };
+
+    const finalizeUserVerification = async (currentTxnId, abhaNumber, xToken) => {
+        setVerifying(true);
+        try {
+            const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
+                txnId: currentTxnId,
+                abhaNumber: abhaNumber,
+                Ttoken: xToken
+            });
+
+            const abhaToken = newResponse.data.abhaToken || newResponse.data.token;
+            if (!abhaToken) {
+                alert('Could not retrieve ABHA token. Please try again.');
+                return;
+            }
+            localStorage.setItem('token', abhaToken);
+
+            if (newResponse.data.profile) {
+                localStorage.setItem('abha_profile', JSON.stringify(newResponse.data.profile));
+            }
+
+            notifyABHAVerificationUpdate();
+            navigate('/abha/profile');
+        } catch (error) {
+            console.error('Error in user verification:', error);
+            alert('Error in user verification. Please try again later.');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handleAccountConfirm = () => {
+        if (!selectedAccount) return;
+        finalizeUserVerification(txnId, selectedAccount.ABHANumber, xTokenStore);
     };
 
     const verifyOTP = async () => {
@@ -99,24 +139,35 @@ const MobileNumber = () => {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
-            setTxnId(res.data.txnId);
+
+            const updatedTxnId = res.data.txnId;
+            setTxnId(updatedTxnId);
 
             if (res.data.authResult === 'success') {
-                try {
-                    const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
-                        txnId: txnId,
-                        abhaNumber: res.data.accounts[0].ABHANumber,
-                        Ttoken: res.data.token
-                    });
-                    localStorage.setItem('token', newResponse.data.token);
-                    notifyABHAVerificationUpdate();
-                    navigate('/abha/profile');
-                } catch (error) {
-                    console.error('Error in user verification:', error);
-                    alert('Error in user verification. Please try again later.');
+                const xToken = res.data.abhaToken || res.data.token;
+                const accountsList = res.data.accounts || [];
+
+                if (accountsList.length === 0) {
+                    if (res.data.profile) {
+                        localStorage.setItem('token', xToken);
+                        localStorage.setItem('abha_profile', JSON.stringify(res.data.profile));
+                        notifyABHAVerificationUpdate();
+                        navigate('/abha/profile');
+                    } else {
+                        alert('No ABHA accounts found linked to this mobile number.');
+                    }
+                    return;
+                }
+
+                if (accountsList.length === 1) {
+                    await finalizeUserVerification(updatedTxnId, accountsList[0].ABHANumber, xToken);
+                } else {
+                    setAccounts(accountsList);
+                    setXTokenStore(xToken);
+                    setViewMode('select-account');
                 }
             } else {
-                alert(res.data.message);
+                alert(res.data.message || 'OTP verification failed. Please try again.');
             }
         } catch (err) {
             console.error('Error in OTP verification:', err);
@@ -146,7 +197,7 @@ const MobileNumber = () => {
 
     return (
         <div className="mobile-number-container">
-            {!txnId ? (
+            {viewMode === 'input-mobile' && (
                 <div className="mobile-input-form">
                     <label>Mobile number*</label>
                     <div className="mobile-input">
@@ -177,7 +228,9 @@ const MobileNumber = () => {
                         {sendingOtp ? 'Sending...' : 'Next'}
                     </button>
                 </div>
-            ) : (
+            )}
+
+            {viewMode === 'input-otp' && (
                 <div className="otp-verification">
                     <h2>Confirm OTP</h2>
                     <p>{message}</p>
@@ -216,6 +269,49 @@ const MobileNumber = () => {
                         }}
                         disabled={!validateOtp() || verifying}
                         onClick={verifyOTP}
+                        className="verify-btn"
+                    >
+                        {verifying ? 'Verifying...' : 'Next'}
+                    </button>
+                </div>
+            )}
+
+            {viewMode === 'select-account' && (
+                <div className="profile-selection">
+                    <h2>Select your ABHA Account</h2>
+                    <p>Multiple ABHA numbers are linked to this mobile. Please select one to proceed.</p>
+                    <div className="profile-list">
+                        {accounts.map((account, idx) => (
+                            <div
+                                key={idx}
+                                className={`profile-card ${selectedAccount?.ABHANumber === account.ABHANumber ? 'selected' : ''}`}
+                                onClick={() => setSelectedAccount(account)}
+                            >
+                                <div className="profile-content">
+                                    <div className="placeholder">
+                                        {account.name ? account.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'A'}
+                                    </div>
+                                    <div className="profile-info">
+                                        <div className="profile-header">
+                                            <h3>{account.name}</h3>
+                                        </div>
+                                        <div className="profile-details">
+                                            <p><strong>ABHA Number:</strong> {account.ABHANumber}</p>
+                                            <p><strong>ABHA Address:</strong> {account.preferredAbhaAddress || account.abhaAddress || 'N/A'}</p>
+                                            <p><strong>Gender:</strong> {account.gender === 'M' ? 'Male' : account.gender === 'F' ? 'Female' : 'Other'}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <button
+                        style={{
+                            backgroundColor: `${!selectedAccount || verifying ? "#afd6ff" : "#007bff"}`,
+                            cursor: (!selectedAccount || verifying) ? 'not-allowed' : 'pointer'
+                        }}
+                        disabled={!selectedAccount || verifying}
+                        onClick={handleAccountConfirm}
                         className="verify-btn"
                     >
                         {verifying ? 'Verifying...' : 'Next'}

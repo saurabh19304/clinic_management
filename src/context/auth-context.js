@@ -123,6 +123,11 @@ const AuthProvider = ({ children }) => {
       if (loginResponse?.data?.access && currUserResponse) {
         setCrossPlatformCookie('token', loginResponse?.data?.access);
         localStorage.setItem('authToken', loginResponse?.data?.access);
+        localStorage.setItem('jwt_token', loginResponse?.data?.access);
+        
+        if (loginResponse?.data?.refresh) {
+          localStorage.setItem('refreshToken', loginResponse?.data?.refresh);
+        }
 
 
         const expiryTime = getNext1AMTimestamp();
@@ -188,6 +193,7 @@ const AuthProvider = ({ children }) => {
       if (accessToken) {
         setCrossPlatformCookie('token', accessToken);
         localStorage.setItem('authToken', accessToken);
+        localStorage.setItem('jwt_token', accessToken);
       }
       if (currUserResponse?.data) {
         localStorage.setItem("user", JSON.stringify(currUserResponse?.data));
@@ -268,6 +274,7 @@ const AuthProvider = ({ children }) => {
       }
       setCrossPlatformCookie('token', value);
       localStorage.setItem('authToken', value);
+      localStorage.setItem('jwt_token', value);
 
 
       const expiryTime = getNext1AMTimestamp();
@@ -355,11 +362,10 @@ const AuthProvider = ({ children }) => {
         try {
           const decodedToken = jwtDecode(token);
           if (decodedToken.exp * 1000 < getTimestamp()) {
-            clearTokenAndRedirect();
+            // Token is expired. The interceptor will handle refreshing it when an API is called.
+            // We no longer automatically clear and redirect here, to allow background refreshes.
           } else {
-            const timeUntilExpiry = decodedToken.exp * 1000 - getTimestamp();
-            const timeoutId = setTimeout(clearTokenAndRedirect, timeUntilExpiry);
-            return () => clearTimeout(timeoutId);
+            // Let the interceptor handle it upon next request instead of eagerly logging out
           }
         } catch (error) {
 

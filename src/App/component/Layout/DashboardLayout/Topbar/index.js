@@ -32,6 +32,18 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
 
   return (
     <React.Fragment>
+      <style>{`
+        .add-appointment-btn:hover {
+          background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+          color: #FFFFFF !important;
+        }
+        .abha-link:hover span {
+          color: #003366 !important;
+        }
+        .abha-link:hover img {
+          opacity: 1 !important;
+        }
+      `}</style>
       <Header
         className="d-flex justify-content-end align-items-center px-3"
         style={{
@@ -66,6 +78,7 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
               <>
                 <div className="d-none d-md-block">
                   <Button
+                    className="add-appointment-btn"
                     onClick={modalOpen}
                     type="default"
                     icon={<CalendarOutlined style={{ color: '#FFFFFF' }} />}
@@ -101,7 +114,8 @@ const Topbar = ({ colorBgContainer, setCollapsed, collapsed, modalOpen, style })
                 </div>
               </>
             )}
-            <a
+                <a
+                  className="abha-link"
               style={{
                 display: "flex",
                 alignItems: "center",

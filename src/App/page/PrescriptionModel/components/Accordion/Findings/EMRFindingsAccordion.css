@@ -272,11 +272,6 @@
   color: #01549a;
 }
 
-.findings-chip.is-selected:hover {
-  background: #ffffff;
-  border-color: #c3d4ea;
-  color: #01549a;
-}
 
 /* Selected Findings Section */
 .findings-selected-section {
@@ -284,7 +279,6 @@
   flex-direction: column;
   gap: 8px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #e2e8f0;
 }
 
 .findings-section-label {
@@ -314,7 +308,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 0;
+  padding: 0 0 10px 0;
   gap: 10px;
   flex: 1;
   overflow-x: auto;
