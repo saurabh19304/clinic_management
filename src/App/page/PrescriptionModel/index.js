@@ -12015,7 +12015,7 @@ function PrescriptionModel() {
                             <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
                               {/* EMR API Suggestions */}
                               <EMRCrossRecommendChips
-                                {...getCrossRecProps('medicines')}
+                                recommended={getCrossRecProps('medicines').crossRecommended}
                                 onSelect={(suggestion) => {
                                   const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
                                   if (existingIndex !== -1) {
@@ -12042,6 +12042,37 @@ function PrescriptionModel() {
                                 }}
                                 selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                               />
+                              {getCrossRecProps('medicines').crossOthers?.length > 0 && (
+                                <EMRSuggestionChips
+                                  suggestions={getCrossRecProps('medicines').crossOthers}
+                                  onSelect={(suggestion) => {
+                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
+                                    if (existingIndex !== -1) {
+                                      handleRemovePrescrip(existingIndex);
+                                    } else {
+                                      const mockDrug = {
+                                        data: {
+                                          id: suggestion.id,
+                                          name: suggestion.label,
+                                          brand_name: suggestion.label,
+                                          drug_form: suggestion.metadata?.drug_form || "",
+                                          composition_name: suggestion.metadata?.composition_name || "",
+                                          additional: {
+                                            frequency_obj: suggestion.metadata?.frequency_obj,
+                                            Intake_obj: suggestion.metadata?.Intake_obj,
+                                            durationNumber: suggestion.metadata?.durationNumber,
+                                            duration: suggestion.metadata?.duration,
+                                            is_tapering: suggestion.metadata?.is_tapering,
+                                          }
+                                        }
+                                      };
+                                      onMedicineSelect(suggestion.label, mockDrug);
+                                    }
+                                  }}
+                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
+                                  sectionLabel="All Options"
+                                />
+                              )}
                               {emrSuggestions['medicines']?.length > 0 && (
                                 <EMRSuggestionChips
                                   suggestions={emrSuggestions['medicines']}

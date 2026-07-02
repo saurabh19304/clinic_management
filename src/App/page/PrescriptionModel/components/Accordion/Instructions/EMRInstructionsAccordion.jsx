@@ -139,9 +139,10 @@ const EMRInstructionsAccordion = forwardRef(({
     >
       <div className="instruction-open-panel">
 
-        {instructionOptions?.length > 0 && (
+        {(crossOthers?.length > 0 ? crossOthers : (instructionOptions || []))?.length > 0 && (
           <div className="instruction-options-list">
-            {instructionOptions.map((option, index) => {
+            {(crossOthers?.length > 0 ? crossOthers : (instructionOptions || [])).map((opt, index) => {
+              const option = typeof opt === 'string' ? opt : (opt?.label || opt?.name || '');
               const isSelected = selectedInstructions?.includes(option);
               return (
                 <button
@@ -162,7 +163,6 @@ const EMRInstructionsAccordion = forwardRef(({
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(s) => onInstructionSelect(s.label)}
           selectedItems={selectedInstructions}
         />

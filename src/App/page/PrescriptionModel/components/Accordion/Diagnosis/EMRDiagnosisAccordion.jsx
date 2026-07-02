@@ -72,7 +72,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   }, []);
   // Show limited default diagnosis (excluding already selected)
   const displayedDiagnosis = useMemo(() => {
-    const allOptions = diagnosisOptions || [];
+    const allOptions = crossOthers?.length > 0 ? crossOthers : (diagnosisOptions || []);
     const selectedIds = new Set((selectedDiagnosis || []).map(d => d?.id).filter(Boolean));
     const selectedNames = new Set((selectedDiagnosis || []).map(d => {
       const name = d?.symptomes || d?.name || d?.label || '';
@@ -99,7 +99,7 @@ const EMRDiagnosisAccordion = forwardRef(({
       .slice(0, 15); // Limit to 15 for better UX
 
     return availableOptions;
-  }, [diagnosisOptions, selectedDiagnosis]);
+  }, [diagnosisOptions, selectedDiagnosis, crossOthers]);
 
   const headerActions = (
     <>
@@ -264,8 +264,8 @@ const EMRDiagnosisAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Default/Common Diagnosis - Removed as per user request */}
-        {/* {displayedDiagnosis?.length > 0 && (
+        {/* Default/Common Diagnosis */}
+        {displayedDiagnosis?.length > 0 && (
           <div className="diagnosis-chips-container" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {Object.entries(
               displayedDiagnosis.reduce((acc, each) => {
@@ -297,11 +297,10 @@ const EMRDiagnosisAccordion = forwardRef(({
               </div>
             ))}
           </div>
-        )} */}
+        )}
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
           selectedItems={selectedDiagnosis}
         />

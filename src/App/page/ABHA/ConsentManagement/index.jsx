@@ -1,8 +1,7 @@
-<<<<<<< HEAD
 import { useState } from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import axios from 'axios';
-import { BASE_URL } from '../../../../utils/apiConfig';
+import { BASE_URL } from '../../../utils/apiConfig';
 import './ConsentManagement.css';
 
 const HI_TYPES = [
@@ -452,22 +451,43 @@ function CareContextsTab() {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const TABS = ['Request Consent', 'Consent Status', 'Health Records', 'Care Contexts'];
-=======
-import ConsentList from './ConsentList';
-import './ConsentManagementV2.css';
->>>>>>> 398387c3e226da018a8ffbda1c8cbcbb829c098b
 
-/**
- * Main Consent Management page.
- * Renders the Consent List which has buttons for registration modal + files modal.
- */
-export default function ConsentManagement() {
-  // In production, get facilityId from context/auth
-  const facilityId = '';
+export default function ConsentManagement({ facilityId, onBack }) {
+    const [activeTab, setActiveTab] = useState(0);
 
-  return (
-    <div>
-      <ConsentList facilityId={facilityId} />
-    </div>
-  );
+    return (
+        <div className="consent-management">
+            <div className="consent-header">
+                {onBack && (
+                    <button className="back-btn" onClick={onBack}>
+                        <ArrowLeft size={16} />
+                        Back
+                    </button>
+                )}
+                <h1>Consent Management</h1>
+                <button className="refresh-btn" onClick={() => setActiveTab(t => t)}>
+                    <RefreshCw size={16} />
+                </button>
+            </div>
+
+            <div className="consent-tabs">
+                {TABS.map((tab, i) => (
+                    <button
+                        key={tab}
+                        className={`consent-tab ${activeTab === i ? 'active' : ''}`}
+                        onClick={() => setActiveTab(i)}
+                    >
+                        {tab}
+                    </button>
+                ))}
+            </div>
+
+            <div className="consent-content">
+                {activeTab === 0 && <RequestConsentTab facilityId={facilityId} />}
+                {activeTab === 1 && <ConsentStatusTab />}
+                {activeTab === 2 && <HealthRecordsTab />}
+                {activeTab === 3 && <CareContextsTab />}
+            </div>
+        </div>
+    );
 }

@@ -8,7 +8,7 @@ const EMRCrossRecommendChips = ({
   onSelect,
   selectedItems = [],
 }) => {
-  if (!recommended?.length && !others?.length) return null;
+  if (!recommended?.length) return null;
   return (
     <>
       {recommended?.length > 0 && (
@@ -17,14 +17,6 @@ const EMRCrossRecommendChips = ({
           onSelect={onSelect}
           selectedItems={selectedItems}
           sectionLabel="Suggested for you ★"
-        />
-      )}
-      {others?.length > 0 && (
-        <EMRSuggestionChips
-          suggestions={others}
-          onSelect={onSelect}
-          selectedItems={selectedItems}
-          sectionLabel="All Options"
         />
       )}
     </>

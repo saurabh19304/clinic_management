@@ -74,7 +74,7 @@ const EMRComplaintsAccordion = forwardRef(({
   }, [isSynonymMode, synonymsLoading]);
   // Show limited default complaints (excluding already selected)
   const displayedComplaints = useMemo(() => {
-    const allOptions = complaintOptions || [];
+    const allOptions = crossOthers?.length > 0 ? crossOthers : (complaintOptions || []);
     const selectedSet = new Set((selectedComplaints || []).map(c => typeof c === 'string' ? c.toLowerCase() : ''));
 
     // Helper to safely get string value from option (string or object)
@@ -92,7 +92,7 @@ const EMRComplaintsAccordion = forwardRef(({
       .slice(0, 15); // Limit to 15 for better UX
 
     return availableOptions;
-  }, [complaintOptions, selectedComplaints]);
+  }, [complaintOptions, selectedComplaints, crossOthers]);
 
   const headerActions = (
     <>
@@ -258,23 +258,26 @@ const EMRComplaintsAccordion = forwardRef(({
         {displayedComplaints?.length > 0 && (
           <div className="complaints-chips-container">
             <div className="complaints-chips-row">
-              {displayedComplaints?.map((complaint, index) => (
-                <button
-                  key={index}
-                  className="complaints-chip"
-                  onClick={() => onComplaintToggle(complaint)}
-                  type="button"
-                >
-                  {complaint}
-                </button>
-              ))}
+              {displayedComplaints?.map((complaint, index) => {
+                const label = typeof complaint === 'string' ? complaint : (complaint?.label || complaint?.name || complaint?.symptomes || '');
+                if (!label) return null;
+                return (
+                  <button
+                    key={index}
+                    className="complaints-chip"
+                    onClick={() => onComplaintToggle(label)}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
           selectedItems={selectedComplaints}
         />

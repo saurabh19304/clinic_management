@@ -139,9 +139,10 @@ const EMRAdviceAccordion = forwardRef(({
     >
       <div className="advice-open-panel">
 
-        {adviceOptions?.length > 0 && (
+        {(crossOthers?.length > 0 ? crossOthers : (adviceOptions || []))?.length > 0 && (
           <div className="advice-options-list">
-            {adviceOptions.map((option, index) => {
+            {(crossOthers?.length > 0 ? crossOthers : (adviceOptions || [])).map((opt, index) => {
+              const option = typeof opt === 'string' ? opt : (opt?.label || opt?.name || '');
               const isSelected = selectedAdvice?.includes(option);
               return (
                 <button
@@ -162,7 +163,6 @@ const EMRAdviceAccordion = forwardRef(({
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(s) => onAdviceSelect(s.label)}
           selectedItems={selectedAdvice}
         />

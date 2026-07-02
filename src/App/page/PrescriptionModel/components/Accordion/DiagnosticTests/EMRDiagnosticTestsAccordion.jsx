@@ -269,10 +269,17 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
         )}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
           selectedItems={(selectedTests || []).map(t => t.name)}
         />
+        {crossOthers?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={crossOthers}
+            onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
+            selectedItems={(selectedTests || []).map(t => t.name)}
+            sectionLabel="All Options"
+          />
+        )}
         {/* ML Suggestion Chips */}
         {emrSuggestions?.length > 0 && (
           <EMRSuggestionChips

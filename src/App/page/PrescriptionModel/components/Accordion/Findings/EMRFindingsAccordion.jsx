@@ -75,7 +75,7 @@ const EMRFindingsAccordion = forwardRef(({
   }, []);
   // Show limited default findings (excluding already selected)
   const displayedFindings = useMemo(() => {
-    const allOptions = findingOptions || [];
+    const allOptions = crossOthers?.length > 0 ? crossOthers : (findingOptions || []);
     const selectedSet = new Set((selectedFindings || []).map(f => typeof f === 'string' ? f.toLowerCase() : ''));
 
     // Helper to safely get string value from option (string or object)
@@ -93,7 +93,7 @@ const EMRFindingsAccordion = forwardRef(({
       .slice(0, 15); // Limit to 15 for better UX
 
     return availableOptions;
-  }, [findingOptions, selectedFindings]);
+  }, [findingOptions, selectedFindings, crossOthers]);
 
   const headerActions = (
     <>
@@ -263,23 +263,26 @@ const EMRFindingsAccordion = forwardRef(({
         {displayedFindings?.length > 0 && (
           <div className="findings-chips-container">
             <div className="findings-chips-row">
-              {displayedFindings?.map((finding, index) => (
-                <button
-                  key={index}
-                  className="findings-chip"
-                  onClick={() => onFindingToggle(finding)}
-                  type="button"
-                >
-                  {finding}
-                </button>
-              ))}
+              {displayedFindings?.map((finding, index) => {
+                const label = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.symptomes || '');
+                if (!label) return null;
+                return (
+                  <button
+                    key={index}
+                    className="findings-chip"
+                    onClick={() => onFindingToggle(label)}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(suggestion) => onFindingToggle(suggestion.label)}
           selectedItems={selectedFindings}
         />

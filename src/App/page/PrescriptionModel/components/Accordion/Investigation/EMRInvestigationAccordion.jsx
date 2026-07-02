@@ -265,12 +265,22 @@ const EMRInvestigationAccordion = forwardRef(({
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          others={crossOthers}
           onSelect={(suggestion) => {
             onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, parameter: suggestion.label } });
           }}
           selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
         />
+
+        {crossOthers?.length > 0 && (
+          <EMRSuggestionChips
+            suggestions={crossOthers}
+            onSelect={(suggestion) => {
+              onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, parameter: suggestion.label } });
+            }}
+            selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
+            sectionLabel="All Options"
+          />
+        )}
 
         {/* EMR API Suggestions */}
         {emrSuggestions?.length > 0 && (
