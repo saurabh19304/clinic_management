@@ -11,6 +11,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRFindingsAccordion.css";
 
@@ -44,6 +45,8 @@ const EMRFindingsAccordion = forwardRef(({
   onClearAll,
   onEditItem,
   emrSuggestions,
+  crossRecommended = [],
+  crossOthers = [],
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -273,6 +276,13 @@ const EMRFindingsAccordion = forwardRef(({
             </div>
           </div>
         )}
+
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          others={crossOthers}
+          onSelect={(suggestion) => onFindingToggle(suggestion.label)}
+          selectedItems={selectedFindings}
+        />
 
         {/* Suggestions Wrapper Section — ML suggestions (primary), emrSuggestions (fallback when ML empty) */}
         {(findingSuggestions?.length > 0 || emrSuggestions?.length > 0) && (

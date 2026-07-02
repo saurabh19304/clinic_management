@@ -25,6 +25,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 
 // No fallback list used - we rely strictly on backend ML suggestions and catalog
@@ -63,6 +64,8 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onClearAll,
   onRemoveTest,
   emrSuggestions,
+  crossRecommended = [],
+  crossOthers = [],
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -264,6 +267,12 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             </div>
           </div>
         )}
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          others={crossOthers}
+          onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
+          selectedItems={(selectedTests || []).map(t => t.name)}
+        />
         {/* ML Suggestion Chips */}
         {emrSuggestions?.length > 0 && (
           <EMRSuggestionChips

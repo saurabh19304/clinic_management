@@ -12,6 +12,7 @@ import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRCloseButton from "../EMRAccordion/EMRCloseButton";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRInstructionsAccordion.css";
 
@@ -28,6 +29,8 @@ const EMRInstructionsAccordion = forwardRef(({
   onPastInvestigation,
   onClearAll,
   emrSuggestions,
+  crossRecommended = [],
+  crossOthers = [],
   onSearchFocus,
   searchOptions,
   onSearchSelect,
@@ -156,6 +159,13 @@ const EMRInstructionsAccordion = forwardRef(({
             })}
           </div>
         )}
+
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          others={crossOthers}
+          onSelect={(s) => onInstructionSelect(s.label)}
+          selectedItems={selectedInstructions}
+        />
 
         {/* ML Suggestion Chips */}
         {emrSuggestions?.length > 0 && (

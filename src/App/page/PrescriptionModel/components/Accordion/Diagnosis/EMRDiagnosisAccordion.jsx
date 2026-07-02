@@ -10,6 +10,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRDiagnosisAccordion.css";
 
@@ -39,6 +40,8 @@ const EMRDiagnosisAccordion = forwardRef(({
   mlSuggestions,
   onEditItem,
   emrSuggestions,
+  crossRecommended = [],
+  crossOthers = [],
   synonymsLoading = false,
   isSynonymMode = false,
 }, ref) => {
@@ -295,6 +298,13 @@ const EMRDiagnosisAccordion = forwardRef(({
             ))}
           </div>
         )} */}
+
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          others={crossOthers}
+          onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
+          selectedItems={selectedDiagnosis}
+        />
 
         {/* EMR API Suggestions */}
         {emrSuggestions?.length > 0 && (

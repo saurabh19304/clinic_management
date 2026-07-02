@@ -39,6 +39,7 @@ import {
   WhatsAppOutlined,
   LikeOutlined,
   DislikeOutlined,
+  ArrowUpOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -106,6 +107,7 @@ import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
 import EMRSuggestionChips from "./components/Accordion/EMRSuggestionChips";
+import EMRCrossRecommendChips from "./components/Accordion/EMRCrossRecommendChips";
 import {
   fetchMedicineGroups as fetchMedicineGroupsApi,
   createMedicineGroup as createMedicineGroupApi,
@@ -228,7 +230,8 @@ import { generateId } from "../../component/ReportReader";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import patientVitalsService from "../../services/patientVitalsService";
 import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api";
-import fetchEMRSuggestions, { fetchEMRPredictAll, fetchEMRContextUpdate, fetchEMRDosagePrediction } from "../../services/emrSuggestionsService";
+import fetchEMRSuggestions, { fetchEMRPredictAll, fetchEMRContextUpdate, fetchEMRDosagePrediction, SECTION_TO_ML_TAB_MAP } from "../../services/emrSuggestionsService";
+import { fetchCrossRecommend, fetchSectionRecommendations, fetchMedicalHistoryRecommendations } from "../../services/crossRecommendService";
 import { generateDualSummary, fetchQuickSuggestions, saveSummarySectionState, collectMLFeedback } from "../../components/EMR/Summary/api";
 
 const capitalizeFirstLetter = (str) => {
@@ -2266,6 +2269,11 @@ function PrescriptionModel() {
 
   // EMR Suggestions API - cached per-section suggestions
   const [emrSuggestions, setEmrSuggestions] = useState({});
+  const [crossRecommendations, setCrossRecommendations] = useState({});
+  const getCrossRecProps = useCallback((section) => ({
+    crossRecommended: crossRecommendations[section]?.recommended || [],
+    crossOthers: crossRecommendations[section]?.others || [],
+  }), [crossRecommendations]);
   const fetchSectionSuggestionsRef = useRef(null);
   const fetchSectionSuggestions = useCallback(async (section) => {
     return fetchSectionSuggestionsRef.current?.(section);
@@ -3171,37 +3179,58 @@ function PrescriptionModel() {
     labTest, advice, instruction, selectedMedicalHistoryMostUsed
   ]);
 
-  // Dynamic Context Update (API 4): Run on every label selection change
+  const loadCrossRecommendForSection = useCallback(async (section) => {
+    if (!selectedDoctor || !patient?.id) return;
+    const selected = buildContextUpdateSelected();
+    const excludeKey = SECTION_TO_ML_TAB_MAP[section];
+    if (excludeKey) delete selected[excludeKey];
+    const result = await fetchSectionRecommendations(section, selectedDoctor, {
+      patient_id: patient.id,
+      appointment_id: patient.appointment_id || null,
+      selected,
+    });
+    setCrossRecommendations((prev) => ({ ...prev, [section]: result }));
+  }, [selectedDoctor, patient?.id, patient?.appointment_id, buildContextUpdateSelected]);
+
+  // Dynamic Context Update (API 4) + cross-recommend on selection change
   useEffect(() => {
     if (!patient?.id || !selectedDoctor) return;
 
     const selectedState = buildContextUpdateSelected();
-    if (Object.keys(selectedState).length === 0) return; // No chips selected yet
+    if (Object.keys(selectedState).length === 0) return;
 
     const delayDebounceFn = setTimeout(async () => {
       try {
         const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || null;
-        const updatedSuggestions = await fetchEMRContextUpdate({
-          patientId: patient.id,
-          appointmentId: patient.appointment_id || null,
-          selected: selectedState,
-          vitals: getEMRVitalsPayload(),
-          branchId,
-          limit: 10,
-          excludeTabs: [] // can populate if we want to freeze certain tabs
-        });
+        const [updatedSuggestions, crossRecs, medRecs] = await Promise.all([
+          fetchEMRContextUpdate({
+            patientId: patient.id,
+            appointmentId: patient.appointment_id || null,
+            selected: selectedState,
+            vitals: getEMRVitalsPayload(),
+            branchId,
+            limit: 10,
+            excludeTabs: [],
+          }),
+          fetchCrossRecommend(selectedDoctor, { selected: selectedState, limit: 10 }),
+          fetchMedicalHistoryRecommendations(selectedDoctor, { selected: selectedState }),
+        ]);
 
         if (updatedSuggestions && Object.keys(updatedSuggestions).length > 0) {
-          setEmrSuggestions(prev => ({ ...prev, ...updatedSuggestions }));
+          setEmrSuggestions((prev) => ({ ...prev, ...updatedSuggestions }));
+        }
+        const merged = { ...crossRecs, ...medRecs };
+        if (Object.keys(merged).length > 0) {
+          setCrossRecommendations((prev) => ({ ...prev, ...merged }));
         }
       } catch (err) {
-        console.warn('[EMR ML] Debounced context-update failed:', err);
+        console.warn('[EMR] Debounced suggestions update failed:', err);
       }
-    }, 400); // 400ms debounce
+    }, 500);
 
     return () => clearTimeout(delayDebounceFn);
   }, [
-    buildContextUpdateSelected, // this changes when any selection changes
+    buildContextUpdateSelected,
     patient?.id,
     patient?.appointment_id,
     selectedDoctor,
@@ -3214,7 +3243,8 @@ function PrescriptionModel() {
   useEffect(() => {
     fetchSectionSuggestionsRef.current = async (section) => {
       if (!selectedDoctor || !patient?.id) return;
-      if (emrSuggestions[section] && emrSuggestions[section].length > 0) return; // already cached
+      loadCrossRecommendForSection(section);
+      if (emrSuggestions[section] && emrSuggestions[section].length > 0) return;
       try {
         const data = await fetchEMRSuggestions(
           section,
@@ -3234,6 +3264,7 @@ function PrescriptionModel() {
 
     fetchComplaintMlSuggestionsRef.current = async () => {
       if (!selectedDoctor || !patient?.id) return;
+      loadCrossRecommendForSection('complaints');
       try {
         const data = await fetchEMRSuggestions(
           'complaints',
@@ -3260,6 +3291,7 @@ function PrescriptionModel() {
 
     fetchFindingsMlSuggestionsRef.current = async () => {
       if (!selectedDoctor || !patient?.id) return;
+      loadCrossRecommendForSection('findings');
       try {
         const data = await fetchEMRSuggestions(
           'findings',
@@ -3285,6 +3317,7 @@ function PrescriptionModel() {
 
     fetchDiagnosisMlSuggestionsRef.current = async () => {
       if (!selectedDoctor || !patient?.id) return;
+      loadCrossRecommendForSection('diagnosis');
       try {
         const data = await fetchEMRSuggestions(
           'diagnosis',
@@ -3308,7 +3341,7 @@ function PrescriptionModel() {
         setDiagnosisMlSuggestions([]);
       }
     };
-  }, [selectedDoctor, emrSuggestions, patient?.appointment_id, patient?.id, getEMRKnownTabs, getEMRVitalsPayload, dataValue?.dataState?.selectedBranch]);
+  }, [selectedDoctor, emrSuggestions, patient?.appointment_id, patient?.id, getEMRKnownTabs, getEMRVitalsPayload, dataValue?.dataState?.selectedBranch, loadCrossRecommendForSection]);
 
   const dirtySectionsRef = useRef({});
   const isMountedRef = useRef(false);
@@ -4162,7 +4195,7 @@ function PrescriptionModel() {
     if (!patient?.appointment_id) return;
 
     // Do not trigger on page load when EMR context is completely empty
-    const hasContext = 
+    const hasContext =
       (selectedSymptoms && selectedSymptoms.length > 0) ||
       (findings && findings.length > 0) ||
       (selectedDiagnosis && selectedDiagnosis.length > 0) ||
@@ -4237,75 +4270,75 @@ function PrescriptionModel() {
           : []),
         medicine_details: (Array.isArray(prescription)
           ? prescription.map(m => {
-              const sanitized = { ...m };
-              sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-              sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
-              sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-              sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-              sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
+            const sanitized = { ...m };
+            sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+            sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+            sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
 
-              sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-              sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-              sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-              sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
-              sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
-              sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
+            sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+            sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+            sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
+            sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
+            sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
 
-              if (Array.isArray(sanitized.taperingSteps)) {
-                sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
-                  const s = { ...step };
-                  s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
-                  s.instructions = s.Intake === undefined ? "" : s.Intake;
-                  s.intake = s.Intake === undefined ? "" : s.Intake;
-                  s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
-                  s.duration_display = s.duration === undefined ? "Days" : s.duration;
+            if (Array.isArray(sanitized.taperingSteps)) {
+              sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
+                const s = { ...step };
+                s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
+                s.instructions = s.Intake === undefined ? "" : s.Intake;
+                s.intake = s.Intake === undefined ? "" : s.Intake;
+                s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
+                s.duration_display = s.duration === undefined ? "Days" : s.duration;
 
-                  s.frequency = s.frequency === undefined ? "" : s.frequency;
-                  s.Intake = s.Intake === undefined ? "" : s.Intake;
-                  s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
-                  s.duration = s.duration === undefined ? "Days" : s.duration;
-                  s.durationType = s.durationType === undefined ? "days" : s.durationType;
-                  return s;
-                });
-              }
-              return sanitized;
-            })
+                s.frequency = s.frequency === undefined ? "" : s.frequency;
+                s.Intake = s.Intake === undefined ? "" : s.Intake;
+                s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
+                s.duration = s.duration === undefined ? "Days" : s.duration;
+                s.durationType = s.durationType === undefined ? "days" : s.durationType;
+                return s;
+              });
+            }
+            return sanitized;
+          })
           : []),
         medicine_data: (Array.isArray(prescription)
           ? prescription.map(m => {
-              const sanitized = { ...m };
-              sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-              sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
-              sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-              sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-              sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
+            const sanitized = { ...m };
+            sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+            sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+            sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
 
-              sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
-              sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
-              sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
-              sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
-              sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
-              sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
+            sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+            sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+            sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
+            sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
+            sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
 
-              if (Array.isArray(sanitized.taperingSteps)) {
-                sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
-                  const s = { ...step };
-                  s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
-                  s.instructions = s.Intake === undefined ? "" : s.Intake;
-                  s.intake = s.Intake === undefined ? "" : s.Intake;
-                  s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
-                  s.duration_display = s.duration === undefined ? "Days" : s.duration;
+            if (Array.isArray(sanitized.taperingSteps)) {
+              sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
+                const s = { ...step };
+                s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
+                s.instructions = s.Intake === undefined ? "" : s.Intake;
+                s.intake = s.Intake === undefined ? "" : s.Intake;
+                s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
+                s.duration_display = s.duration === undefined ? "Days" : s.duration;
 
-                  s.frequency = s.frequency === undefined ? "" : s.frequency;
-                  s.Intake = s.Intake === undefined ? "" : s.Intake;
-                  s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
-                  s.duration = s.duration === undefined ? "Days" : s.duration;
-                  s.durationType = s.durationType === undefined ? "days" : s.durationType;
-                  return s;
-                });
-              }
-              return sanitized;
-            })
+                s.frequency = s.frequency === undefined ? "" : s.frequency;
+                s.Intake = s.Intake === undefined ? "" : s.Intake;
+                s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
+                s.duration = s.duration === undefined ? "Days" : s.duration;
+                s.durationType = s.durationType === undefined ? "days" : s.durationType;
+                return s;
+              });
+            }
+            return sanitized;
+          })
           : []),
         medical_note: medicinalNote?.note || '',
         symptoms: (selectedSymptoms || [])
@@ -4507,7 +4540,7 @@ function PrescriptionModel() {
             duration: durationVal,
             durationType: m?.durationType ?? m?.additional?.durationType ?? (
               durationVal.toLowerCase().includes('week') ? 'weeks' :
-              durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+                durationVal.toLowerCase().includes('month') ? 'months' : 'days'
             ),
             new_dosage: m?.new_dosage ?? '',
             new_route: m?.new_route ?? '',
@@ -4808,7 +4841,7 @@ function PrescriptionModel() {
         const state = { ...location.state };
         delete state.isNewCase;
         navigate(location.pathname, { state, replace: true });
-        
+
         setTimeout(() => {
           if (buildDraftPayloadRef.current) {
             const payload = buildDraftPayloadRef.current();
@@ -4923,7 +4956,7 @@ function PrescriptionModel() {
       if (!options?.forceAll && !isSectionDirty(sectionName)) return;
       const payloadStr = JSON.stringify(payload);
       if (!options?.forceAll && lastSavedSectionStatesRef.current[sectionName] === payloadStr) return;
-      
+
       sectionRequests.push({
         section: sectionName,
         payloadStr,
@@ -5113,7 +5146,7 @@ function PrescriptionModel() {
         if (_.isEqual(payload, JSON.parse(lastSavedPayloadStr))) {
           isSame = true;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (!options?.force && isSame) {
@@ -5547,7 +5580,7 @@ function PrescriptionModel() {
       const selectedLabels = new Set(
         (selectedSymptoms || []).map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase())
       );
-      
+
       const sourceList = (emrSuggestions['complaints'] && emrSuggestions['complaints'].length > 0)
         ? emrSuggestions['complaints']
         : (complaintMlSuggestions && complaintMlSuggestions.length > 0)
@@ -5677,9 +5710,9 @@ function PrescriptionModel() {
     const selectedLabels = new Set(
       (investigations || []).map(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase())
     );
-    
+
     const mlSuggestions = emrSuggestions?.['investigations'] || emrSuggestions?.['lab_tests'] || emrSuggestions?.['lab_test'] || [];
-    
+
     if (mlSuggestions.length > 0 || investigationDefaults.length > 0) {
       const sourceList = mlSuggestions.length > 0 ? mlSuggestions : investigationDefaults;
       const top10 = sourceList
@@ -5691,7 +5724,7 @@ function PrescriptionModel() {
         .map(s => {
           const actualLabel = (s.label || s.investigation || s.parameter || s.name || (typeof s === 'string' ? s : '')).toString();
           const displayParameter = capitalizeFirstLetter(actualLabel);
-          
+
           const template = allInvestigationTemplates.find(t => {
             const paramName = getInvestigationParameterName(t) || '';
             return paramName.toLowerCase().trim() === actualLabel.toLowerCase().trim();
@@ -6577,7 +6610,7 @@ function PrescriptionModel() {
         duration: durationVal,
         durationType: each?.additional?.durationType ?? (
           durationVal.toLowerCase().includes('week') ? 'weeks' :
-          durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+            durationVal.toLowerCase().includes('month') ? 'months' : 'days'
         ),
         new_dosage: "",
         new_route: "",
@@ -6620,7 +6653,7 @@ function PrescriptionModel() {
         duration: durationVal,
         durationType: each?.additional?.durationType ?? (
           durationVal.toLowerCase().includes('week') ? 'weeks' :
-          durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+            durationVal.toLowerCase().includes('month') ? 'months' : 'days'
         ),
         new_dosage: "",
         new_route: "",
@@ -6774,7 +6807,7 @@ function PrescriptionModel() {
       duration: durationVal,
       durationType: selectedDrug?.data?.additional?.durationType ?? (
         durationVal.toLowerCase().includes('week') ? 'weeks' :
-        durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+          durationVal.toLowerCase().includes('month') ? 'months' : 'days'
       ),
       new_dosage: "",
       new_route: "",
@@ -6826,9 +6859,9 @@ function PrescriptionModel() {
                 Intake: prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake,
                 durationNumber: prediction.duration || m.durationNumber,
                 durationType: prediction.duration_type || m.durationType,
-                duration: (prediction.duration && prediction.duration_type) 
-                          ? `${prediction.duration} ${prediction.duration_type}`
-                          : m.duration,
+                duration: (prediction.duration && prediction.duration_type)
+                  ? `${prediction.duration} ${prediction.duration_type}`
+                  : m.duration,
                 ml_note: prediction.note || ""
               };
             }
@@ -6876,7 +6909,7 @@ function PrescriptionModel() {
         duration: durationVal,
         durationType: res?.data?.additional?.durationType ?? (
           durationVal.toLowerCase().includes('week') ? 'weeks' :
-          durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+            durationVal.toLowerCase().includes('month') ? 'months' : 'days'
         ),
         new_dosage: "",
         new_route: "",
@@ -6899,7 +6932,7 @@ function PrescriptionModel() {
 
       message.success("Drug added successfully!");
       onAddNewDrugDrawerClose();
-      
+
       // API 5: Non-blocking ML Dosage Prediction
       if (patient?.id) {
         fetchEMRDosagePrediction({
@@ -6917,9 +6950,9 @@ function PrescriptionModel() {
                   Intake: prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake,
                   durationNumber: prediction.duration || m.durationNumber,
                   durationType: prediction.duration_type || m.durationType,
-                  duration: (prediction.duration && prediction.duration_type) 
-                            ? `${prediction.duration} ${prediction.duration_type}`
-                            : m.duration,
+                  duration: (prediction.duration && prediction.duration_type)
+                    ? `${prediction.duration} ${prediction.duration_type}`
+                    : m.duration,
                   ml_note: prediction.note || ""
                 };
               }
@@ -6928,7 +6961,7 @@ function PrescriptionModel() {
           }
         });
       }
-      
+
     } catch (error) {
       message.error(error?.response?.data?.message ?? "Something went wrong!");
     }
@@ -7566,7 +7599,7 @@ function PrescriptionModel() {
       const selectedLabels = new Set(
         (findings || []).map(f => (typeof f === 'string' ? f : (f?.label || f?.name || f?.value || '')).toLowerCase())
       );
-      
+
       const sourceList = (emrSuggestions['findings'] && emrSuggestions['findings'].length > 0)
         ? emrSuggestions['findings']
         : (findingsMlSuggestions && findingsMlSuggestions.length > 0)
@@ -7634,7 +7667,7 @@ function PrescriptionModel() {
       const selectedLabels = new Set(
         (selectedDiagnosis || []).map(d => (d?.symptomes || d?.name || d?.label || (typeof d === 'string' ? d : '')).toLowerCase())
       );
-      
+
       const sourceList = (emrSuggestions['diagnosis'] && emrSuggestions['diagnosis'].length > 0)
         ? emrSuggestions['diagnosis']
         : (diagnosisMlSuggestions && diagnosisMlSuggestions.length > 0)
@@ -8343,8 +8376,8 @@ function PrescriptionModel() {
       } else {
         message.error(
           formatPrescriptionApiError(err?.response?.data)
-            ?? err?.response?.data?.message
-            ?? "Something went wrong while creating prescription!"
+          ?? err?.response?.data?.message
+          ?? "Something went wrong while creating prescription!"
         );
       }
     } finally {
@@ -8449,7 +8482,7 @@ function PrescriptionModel() {
             duration: durationVal,
             durationType: m?.durationType ?? m?.additional?.durationType ?? (
               durationVal.toLowerCase().includes('week') ? 'weeks' :
-              durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+                durationVal.toLowerCase().includes('month') ? 'months' : 'days'
             ),
             new_dosage: m?.new_dosage ?? '',
             new_route: m?.new_route ?? '',
@@ -8674,62 +8707,62 @@ function PrescriptionModel() {
 
       // Try intelligent / ML search first (needs branchId)
       if (branchId) {
-      try {
-        const response = await fetchInvestigationsIntelligentSearchApi(selectedDoctor, {
-          query: searchTerm,
-          context: {
-            diagnosis: (diagnosis || []).map(d => d?.label || d?.name || d?.diagnosis || '').filter(Boolean),
-            complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
-            patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
-            urgency_level: 'routine',
-          },
-          limit: 15,
-        });
+        try {
+          const response = await fetchInvestigationsIntelligentSearchApi(selectedDoctor, {
+            query: searchTerm,
+            context: {
+              diagnosis: (diagnosis || []).map(d => d?.label || d?.name || d?.diagnosis || '').filter(Boolean),
+              complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
+              patient_age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
+              urgency_level: 'routine',
+            },
+            limit: 15,
+          });
 
-        if (response && response.success && response.data && Array.isArray(response.data.results) && response.data.results.length > 0) {
-          const results = response.data.results;
+          if (response && response.success && response.data && Array.isArray(response.data.results) && response.data.results.length > 0) {
+            const results = response.data.results;
 
-          const options = results.map((result) => {
-            const resultLabel = result.label || '';
-            const normalizedResultLabel = resultLabel.toLowerCase().trim();
+            const options = results.map((result) => {
+              const resultLabel = result.label || '';
+              const normalizedResultLabel = resultLabel.toLowerCase().trim();
 
-            const template = allInvestigationTemplates.find(t => {
-              const paramName = getInvestigationParameterName(t) || '';
-              return paramName.toLowerCase().trim() === normalizedResultLabel;
-            });
+              const template = allInvestigationTemplates.find(t => {
+                const paramName = getInvestigationParameterName(t) || '';
+                return paramName.toLowerCase().trim() === normalizedResultLabel;
+              });
 
-            if (template) {
-              const parameter = getInvestigationParameterName(template);
-              const displayParameter = capitalizeFirstLetter(parameter);
-              return {
-                value: displayParameter,
-                label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
-                data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: result.relevance_score || result.confidence || 0.7 }
-              };
-            } else {
-              const displayParameter = capitalizeFirstLetter(resultLabel);
-              return {
-                value: displayParameter,
-                label: displayParameter,
-                data: {
-                  id: result.id,
-                  parameter: displayParameter,
-                  unit: '',
-                  ref_range: '',
-                  isNewParameter: true,
-                  is_intelligent: true,
-                  confidence: result.relevance_score || result.confidence || 0.7
-                }
-              };
-            }
-          }).filter(Boolean);
+              if (template) {
+                const parameter = getInvestigationParameterName(template);
+                const displayParameter = capitalizeFirstLetter(parameter);
+                return {
+                  value: displayParameter,
+                  label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
+                  data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: result.relevance_score || result.confidence || 0.7 }
+                };
+              } else {
+                const displayParameter = capitalizeFirstLetter(resultLabel);
+                return {
+                  value: displayParameter,
+                  label: displayParameter,
+                  data: {
+                    id: result.id,
+                    parameter: displayParameter,
+                    unit: '',
+                    ref_range: '',
+                    isNewParameter: true,
+                    is_intelligent: true,
+                    confidence: result.relevance_score || result.confidence || 0.7
+                  }
+                };
+              }
+            }).filter(Boolean);
 
-          setInvestigationOptions(options);
-          return;
+            setInvestigationOptions(options);
+            return;
+          }
+        } catch (err) {
+          console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
         }
-      } catch (err) {
-        console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
-      }
       } // end branchId block
 
       // DB catalog fallback — always queries the database
@@ -8816,7 +8849,7 @@ function PrescriptionModel() {
 
   const handleInvestigationEnterKey = useCallback(async (currentId, currentParameter) => {
     if (!currentParameter || !currentParameter.trim()) return currentId;
-    
+
     // We only need to fetch if it's considered a new parameter and we don't have unit/ref_range yet.
     // Instead of querying state directly which might be stale, we update functionally.
     // But we need to fetch first.
@@ -8827,15 +8860,15 @@ function PrescriptionModel() {
 
       const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
       const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
-      
+
       if (items.length > 0) {
         // find exact match or take first
-        const match = items.find(item => 
+        const match = items.find(item =>
           (item.parameter || item.name || '').toLowerCase() === currentParameter.toLowerCase()
         ) || items[0];
-        
+
         if (match) {
-          setInvestigations(prev => prev.map(inv => 
+          setInvestigations(prev => prev.map(inv =>
             (inv.id === currentId && !inv.ref_range && !inv.unit) ? {
               ...inv,
               unit: match.unit || '',
@@ -8890,24 +8923,24 @@ function PrescriptionModel() {
   const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
     const templateData = option.data;
     const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
-    
+
     let finalUnit = templateData.unit || '';
     let finalRefRange = templateData.ref_range || '';
-    
+
     if (!finalUnit && !finalRefRange && templateData.parameter) {
       try {
         const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
         const catalogParams = { search: templateData.parameter.trim() };
         if (catalogBranchId) catalogParams.branch = parseInt(catalogBranchId, 10);
-        
+
         const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
         const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
-        
+
         if (items.length > 0) {
-          const match = items.find(item => 
+          const match = items.find(item =>
             (item.parameter || item.name || '').toLowerCase() === templateData.parameter.toLowerCase()
           ) || items[0];
-          
+
           if (match) {
             finalUnit = match.unit || '';
             finalRefRange = match.ref_range || '';
@@ -10718,8 +10751,8 @@ function PrescriptionModel() {
       ) : (
         <div className="position-relative prescrpition-main-container" style={{ height: '100%', overflow: 'visible', display: 'flex', flexDirection: 'column', background: '#F1F5F9' }}>
           {/* Main Header Card Container */}
-          <div className="prescription-sticky-patient-toolbar" style={{ width: "100%", height: "113px", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box" }}>
-            <div className="prescription-sticky-patient-toolbar__card d-flex justify-content-between align-items-center" style={{ width: "100%", height: "100%", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '8px' }}>
+          <div className="prescription-sticky-patient-toolbar" style={{ width: "100%", minHeight: "113px", height: "auto", padding: "20px 20px 10px 20px", background: "#F1F5F9", flexShrink: 0, boxSizing: "border-box" }}>
+            <div className="prescription-sticky-patient-toolbar__card d-flex justify-content-between align-items-center" style={{ width: "100%", minHeight: "83px", height: "auto", background: '#FFFFFF', borderRadius: '12px', padding: '12px 16px', boxSizing: 'border-box', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', gap: '12px', flexWrap: 'nowrap' }}>
               <div className="emr-header-patient-info" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                   {/* Circular Avatar */}
@@ -10764,8 +10797,8 @@ function PrescriptionModel() {
                 <AbhaLinkedBadge patient={patient} />
               </div>
 
-              <div className="emr-header-toolbar prescription-toolbar-scroll-container" style={{ flexShrink: 0, maxWidth: '100%', overflowX: 'auto', paddingBottom: '4px' }}>
-                <Space size="middle" style={{ display: 'flex', flexWrap: 'nowrap', width: 'max-content' }}>
+              <div className="emr-header-toolbar prescription-toolbar-scroll-container" style={{ flexShrink: 0, maxWidth: '100%', paddingBottom: '4px' }}>
+                <Space size="middle" wrap style={{ display: 'flex', flexWrap: 'wrap' }}>
                   <Popconfirm
                     title="Save changes as draft before exiting?"
                     okText="Yes, Save Draft"
@@ -10889,6 +10922,7 @@ function PrescriptionModel() {
                         }}
                         emrSuggestions={emrSuggestions}
                         medicalHistorySaving={medicalHistorySaving}
+                        {...getCrossRecProps('medical-history')}
                       />
                     )}
 
@@ -11279,6 +11313,7 @@ function PrescriptionModel() {
                           }));
                         }}
                         emrSuggestions={emrSuggestions['complaints'] || []}
+                        {...getCrossRecProps('complaints')}
                       />
                     )}
                     {getEmrSetting('findings', 'show') && (
@@ -11381,11 +11416,11 @@ function PrescriptionModel() {
                                 doctor: r.doctor?.name || null,
                                 items: Array.isArray(r.findings) ? r.findings
                                   : Array.isArray(r.finding) ? r.finding
-                                  : Array.isArray(r.observation) ? r.observation
-                                  : Array.isArray(r.prescription?.findings) ? r.prescription.findings
-                                  : Array.isArray(r.prescription?.finding) ? r.prescription.finding
-                                  : Array.isArray(r.prescription?.observation) ? r.prescription.observation
-                                  : [],
+                                    : Array.isArray(r.observation) ? r.observation
+                                      : Array.isArray(r.prescription?.findings) ? r.prescription.findings
+                                        : Array.isArray(r.prescription?.finding) ? r.prescription.finding
+                                          : Array.isArray(r.prescription?.observation) ? r.prescription.observation
+                                            : [],
                               })).filter(r => r.items.length > 0);
                               setPastSectionModal(s => ({ ...s, data, loading: false }));
                             })
@@ -11400,6 +11435,7 @@ function PrescriptionModel() {
                           setFindings(updatedFindings);
                         }}
                         emrSuggestions={emrSuggestions['findings'] || []}
+                        {...getCrossRecProps('findings')}
                       />
                     )}
                     {getEmrSetting('diagnosis', 'show') && (
@@ -11515,6 +11551,7 @@ function PrescriptionModel() {
                           }));
                         }}
                         emrSuggestions={emrSuggestions['diagnosis'] || []}
+                        {...getCrossRecProps('diagnosis')}
                       />
                     )}
 
@@ -11619,367 +11656,366 @@ function PrescriptionModel() {
                   {getEmrSetting('medicines', 'show') && (
                     <div id="medicines" ref={medicinesRef} className="section-container section-container-compact">
 
-                    <div
-                      ref={medicineListRef}
-                      id="medicine-list"
-                      className={`clinic-notes-accordion w-100 ${openSubSections.has("medicine-list") ? "is-open" : ""} ${!openSubSections.has("medicine-list") && prescription?.length > 0 ? 'has-items-closed' : ''}`}
-                    >
                       <div
-                        className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => toggleSubSection('medicine-list')}
+                        ref={medicineListRef}
+                        id="medicine-list"
+                        className={`clinic-notes-accordion w-100 ${openSubSections.has("medicine-list") ? "is-open" : ""} ${!openSubSections.has("medicine-list") && prescription?.length > 0 ? 'has-items-closed' : ''}`}
                       >
-                        {!openSubSections.has("medicine-list") ? (
-                          <div className="findings-open-heading d-flex align-items-center">
-                            <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
-                            <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
-                          </div>
-                        ) : (
-                          <div className="findings-open-heading d-flex align-items-center">
-                            <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
-                            <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
-                          </div>
-                        )}
                         <div
-                          className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
-                          style={{ gap: '8px' }}
-                          onClick={(e) => e.stopPropagation()}
+                          className="clinic-notes-accordion-header d-flex justify-content-between align-items-center"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => toggleSubSection('medicine-list')}
                         >
-                          {openSubSections.has("medicine-list") ? (
-                            <>
-                              <Button
-                                type="button"
-                                className="findings-open-action-btn"
-                                icon={<FileTextOutlined />}
-                                onClick={() => {
-                                  setPastMedsModal(true);
-                                  _fetchPastMedicines();
-                                }}
-                              >
-                                Past RX
-                              </Button>
-                              <Button
-                                ref={createGroupBtnRefs.Medicines}
-                                type="button"
-                                className="findings-open-action-btn"
-                                icon={<PlusOutlined />}
-                                onClick={(e) => openCreateGroupModal("Medicines", e.currentTarget)}
-                              >
-                                Create Group
-                              </Button>
-                              <EMRGroupDropdown
-                                options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                                selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
-                                onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
-                              />
-                              <Button
-                                type="button"
-                                className="findings-open-close-btn"
-                                shape="circle"
-                                icon={<MinusOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />}
-                                onClick={(e) => closeSubSection(e, 'medicine-list')}
-                                aria-label="Close medicines section"
-                                style={{ background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-                              />
-                            </>
+                          {!openSubSections.has("medicine-list") ? (
+                            <div className="findings-open-heading d-flex align-items-center">
+                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
+                              <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
+                            </div>
                           ) : (
-                            <div className="d-flex align-items-center gap-2">
-                              {prescription && prescription.length > 0 && (
-                                <Button
-                                  icon={<i className="fas fa-eraser" />}
-                                  style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 14px', boxShadow: 'none' }}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setPrescription([]);
-                                  }}
-                                >
-                                  Clear all
-                                </Button>
-                              )}
-                              {(!prescription || prescription.length === 0) && (
-                                <span className="clinic-notes-empty-label">Empty</span>
-                              )}
-                              {renderAccordionToggle("medicine-list", "Close medicines section")}
+                            <div className="findings-open-heading d-flex align-items-center">
+                              <span className="findings-open-heading-accent" style={{ backgroundColor: "#c026d3" }} />
+                              <h5 className="findings-open-heading-title" style={{ margin: 0, fontWeight: 600, color: '#1f2937' }}>Medicines</h5>
                             </div>
                           )}
-                        </div>
-                      </div>
-
-                      {!openSubSections.has('medicine-list') ? (
-                        <>
-                          {prescription && prescription.length > 0 ? (() => {
-                            const getActivePreviewColumns = () => {
-                              const defaultCols = [
-                                { id: "type", label: "Type", visible: true, sequence: 0 },
-                                { id: "drug", label: "Drug", visible: true, sequence: 1 },
-                                { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2 },
-                                { id: "instructions", label: "Instructions", visible: true, sequence: 3 },
-                                { id: "duration_type", label: "Duration Type", visible: true, sequence: 4 },
-                                { id: "duration", label: "Duration", visible: true, sequence: 5 },
-                                { id: "date_range", label: "Date Range", visible: false, sequence: 6 },
-                                { id: "unit", label: "Unit", visible: false, sequence: 7 },
-                                { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
-                                { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
-                                { id: "route", label: "Route of Administration", visible: false, sequence: 11 }
-                              ];
-
-                              const cols = medicineColumns && medicineColumns.length > 0 ? medicineColumns : defaultCols;
-                              return cols.filter(c => c.visible).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
-                            };
-
-                            const activePreviewCols = getActivePreviewColumns();
-                            const colIndexMap = {};
-                            activePreviewCols.forEach((col, idx) => {
-                              colIndexMap[col.id] = idx + 2;
-                            });
-
-                            const gridTemplateColumns = [
-                              "35px",
-                              ...activePreviewCols.map(col => {
-                                if (col.id === "drug") return "minmax(184px, 1.25fr)";
-                                if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
-                                if (col.id === "type") return "80px";
-                                if (col.id === "duration_type") return "minmax(120px, 1fr)";
-                                if (col.id === "duration") return "minmax(120px, 1fr)";
-                                if (col.id === "quantity") return "minmax(100px, 0.8fr)";
-                                return "minmax(150px, 1.2fr)";
-                              })
-                            ].join(" ");
-
-                            return (
-                              <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'auto' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
-                                <div className="med-preview-grid" style={{ gridTemplateColumns, minWidth: 'max-content', width: '100%' }}>
-                                  {/* Header */}
-                                  <div className="med-preview-header" style={{ justifyContent: 'center', borderRight: '1px solid #BFDBFE' }}></div>
-                                  {activePreviewCols.map((col, colIndex) => {
-                                    const isLast = colIndex === activePreviewCols.length - 1;
-                                    return (
-                                      <div key={col.id} className="med-preview-header" style={{ justifyContent: 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
-                                        {col.label}
-                                      </div>
-                                    );
-                                  })}
-
-                                  {/* Rows */}
-                                  {prescription.map((med, index) => {
-                                    const getSanitizedDuration = (rawDuration, rawNum) => {
-                                      let num = String(rawNum || '').trim();
-                                      let unit = rawDuration ? String(rawDuration).trim() : '';
-
-                                      const match = unit.match(/^(\d+)\s*(.*)$/);
-                                      if (match) {
-                                        if (!num) num = match[1];
-                                        unit = (match[2] || '').trim();
-                                      }
-
-                                      // Strip any leftover leading numbers to ensure a clean unit type (e.g. Month(s) instead of 4 Month(s))
-                                      unit = unit.replace(/^\d+\s*/, '');
-
-                                      return { num, unit };
-                                    };
-
-                                    const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
-                                    const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
-                                    const steps = [
-                                      {
-                                        frequency: med.frequency,
-                                        Intake: med.Intake,
-                                        duration: baseDur.unit,
-                                        durationNumber: baseDur.num
-                                      },
-                                      ...taperSteps.map(s => {
-                                        const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
-                                        return {
-                                          ...s,
-                                          duration: stepDur.unit,
-                                          durationNumber: stepDur.num
-                                        };
-                                      })
-                                    ];
-                                    const isLastMed = index === prescription.length - 1;
-
-                                    return steps.map((step, stepIndex) => {
-                                      const isLastStep = stepIndex === steps.length - 1;
-                                      const bottomBorder = (isLastMed && isLastStep) ? 'none' : '1px solid #BFDBFE';
-                                      const rightBorder = '1px solid #BFDBFE';
-
-                                      return (
-                                        <Fragment key={`${index}-${stepIndex}`}>
-                                          {stepIndex === 0 && (
-                                            <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: rightBorder }}>
-                                              <HolderOutlined style={{ color: '#9CA3AF' }} />
-                                            </div>
-                                          )}
-
-                                          {activePreviewCols.map(col => {
-                                            const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
-
-                                            if (!isStepLevel) {
-                                              if (stepIndex !== 0) return null;
-
-                                              let content = '-';
-                                              if (col.id === "type") content = med.type || '-';
-                                              else if (col.id === "drug") content = med.drug_name || '-';
-                                              else if (col.id === "route") content = med.route_of_administration || '-';
-                                              else if (col.id === "quantity") content = med.quantity || '-';
-                                              else if (col.id === "unit") content = med.unit || '-';
-                                              else if (col.id === "date_range") content = med.date_range || '-';
-                                              else if (col.id === "internal_notes") content = med.internal_notes || '-';
-                                              else if (col.id === "dose_unit_mapping") content = med.dose_unit_mapping || '-';
-
-                                              const colIndex = colIndexMap[col.id];
-                                              const isLastCol = colIndex === activePreviewCols.length + 1;
-
-                                              return (
-                                                <div
-                                                  key={col.id}
-                                                  style={{
-                                                    gridRow: `span ${steps.length}`,
-                                                    gridColumn: colIndex,
-                                                    justifyContent: col.id === 'drug' ? 'flex-start' : 'center',
-                                                    borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
-                                                    borderRight: isLastCol ? 'none' : rightBorder
-                                                  }}
-                                                >
-                                                  {col.id === "type" && med.type ? (
-                                                    <>
-                                                      {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
-                                                    </>
-                                                  ) : content}
-                                                </div>
-                                              );
-                                            } else {
-                                              let content = '-';
-                                              if (col.id === "dosage_frequency") content = step.frequency || '-';
-                                              else if (col.id === "instructions") content = step.Intake || '-';
-                                              else if (col.id === "duration_type") {
-                                                const rawUnit = step.duration || '';
-                                                let displayUnit = '-';
-                                                if (rawUnit) {
-                                                  const lower = rawUnit.toLowerCase();
-                                                  if (lower === 'days') displayUnit = 'Days';
-                                                  else if (lower === 'weeks') displayUnit = 'Weeks';
-                                                  else if (lower === 'months') displayUnit = 'Months';
-                                                  else displayUnit = rawUnit.charAt(0).toUpperCase() + rawUnit.slice(1);
-                                                }
-                                                content = displayUnit;
-                                              }
-                                              else if (col.id === "duration") {
-                                                const cleanNum = String(step.durationNumber || '').trim();
-                                                let cleanUnit = String(step.duration || '').trim().replace('(s)', '').replace(/^\d+\s*/, '');
-                                                if (cleanUnit) {
-                                                  const lower = cleanUnit.toLowerCase();
-                                                  if (lower === 'days') cleanUnit = 'Days';
-                                                  else if (lower === 'weeks') cleanUnit = 'Weeks';
-                                                  else if (lower === 'months') cleanUnit = 'Months';
-                                                  else cleanUnit = cleanUnit.charAt(0).toUpperCase() + cleanUnit.slice(1);
-                                                }
-                                                content = cleanNum ? `${cleanNum} ${cleanUnit}`.trim() : '-';
-                                              }
-
-                                              const colIndex = colIndexMap[col.id];
-                                              const isLastCol = colIndex === activePreviewCols.length + 1;
-
-                                              return (
-                                                <div
-                                                  key={col.id}
-                                                  style={{
-                                                    gridColumn: colIndex,
-                                                    justifyContent: 'center',
-                                                    borderBottom: bottomBorder,
-                                                    borderRight: isLastCol ? 'none' : rightBorder
-                                                  }}
-                                                >
-                                                  {content}
-                                                </div>
-                                              );
-                                            }
-                                          })}
-                                        </Fragment>
-                                      );
-                                    });
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })() : null}
-                        </>
-                      ) : null}
-
-                      <div
-                        style={{
-                          overflowX: "auto",
-                        }}
-                      >
-                        {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                          <div className="medicine-list-open-chips">
-                            <div className="medicine-list-open-chip-row">
-                              {visiblePrescriptionEntries.map(({ medicine: med }, index) => {
-                                const medicineName = med?.drug_name || 'Unnamed Medicine';
-                                return (
-                                  <Tooltip
-                                    key={med?.id || med?.drug_name || index}
-                                    title={medicineName}
-                                    placement="top"
-                                    mouseEnterDelay={0.25}
-                                  >
-                                    <Tag
-                                      className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
-                                      closable={false}
-                                    >
-                                      {medicineName}
-                                    </Tag>
-                                  </Tooltip>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                        {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                          <div className="w-100 emr-med-table">
-                            <MedicineTableHeader
-                              setPrescription={setPrescription}
-                              prescription={prescription}
-                              setRefreshMedicineCounter={
-                                setRefreshMedicineCounter
-                              }
-                              onAddMedicine={openMedicineSettingsModal}
-                              visibleOptionalColumns={visibleOptionalMedicineColumns}
-                              tableMinWidth={medicineTableMinWidth}
-                            />
-                            <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
-                              {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
-                                <MedicineMetrics
-                                  setPrescription={setPrescription}
-                                  prescription={prescription}
-                                  key={each?.id || each?._tempId || originalIndex}
-                                  index={originalIndex}
-                                  medicine={each}
-                                  handleRemovePrescrip={handleRemovePrescrip}
-                                  refreshMedicineCounter={refreshMedicineCounter}
-                                  focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
-                                  onDragReorder={() => { }}
-                                  onDragStart={handleMedicineDragStart}
-                                  onDragOver={handleMedicineDragOver}
-                                  onDrop={handleMedicineDrop}
-                                  isDragOver={medicineDragOver === originalIndex}
-                                  medicineTypeOptions={medicineTypeOptions}
-                                  durationTypes={durationTypes}
-                                  defaultDuration={defaultDuration}
-                                  instructionOptions={instructionOptions}
-                                  visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                  tableMinWidth={medicineTableMinWidth}
+                          <div
+                            className="clinic-notes-accordion-header-right complaints-open-top-actions ms-auto d-flex align-items-center"
+                            style={{ gap: '8px' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {openSubSections.has("medicine-list") ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  className="findings-open-action-btn"
+                                  icon={<FileTextOutlined />}
+                                  onClick={() => {
+                                    setPastMedsModal(true);
+                                    _fetchPastMedicines();
+                                  }}
+                                >
+                                  Past RX
+                                </Button>
+                                <Button
+                                  ref={createGroupBtnRefs.Medicines}
+                                  type="button"
+                                  className="findings-open-action-btn"
+                                  icon={<PlusOutlined />}
+                                  onClick={(e) => openCreateGroupModal("Medicines", e.currentTarget)}
+                                >
+                                  Create Group
+                                </Button>
+                                <EMRGroupDropdown
+                                  options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                                  selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
+                                  onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
                                 />
-                              ))}
-                            </div>
+                                <Button
+                                  type="button"
+                                  className="findings-open-close-btn"
+                                  shape="circle"
+                                  icon={<MinusOutlined style={{ fontSize: '14px', fontWeight: 'bold' }} />}
+                                  onClick={(e) => closeSubSection(e, 'medicine-list')}
+                                  aria-label="Close medicines section"
+                                  style={{ background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)', color: '#fff', border: 'none', height: '32px', width: '32px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
+                                />
+                              </>
+                            ) : (
+                              <div className="d-flex align-items-center gap-2">
+                                {prescription && prescription.length > 0 && (
+                                  <Button
+                                    icon={<i className="fas fa-eraser" />}
+                                    style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 14px', boxShadow: 'none' }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPrescription([]);
+                                    }}
+                                  >
+                                    Clear all
+                                  </Button>
+                                )}
+                                {(!prescription || prescription.length === 0) && (
+                                  <span className="clinic-notes-empty-label">Empty</span>
+                                )}
+                                {renderAccordionToggle("medicine-list", "Close medicines section")}
+                              </div>
+                            )}
                           </div>
-                        )}
-                        {openSubSections.has('medicine-list') && (
-                          <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
-                            {/* EMR API Suggestions */}
-                            {emrSuggestions['medicines']?.length > 0 && (
-                              <EMRSuggestionChips
-                                suggestions={emrSuggestions['medicines']}
+                        </div>
+
+                        {!openSubSections.has('medicine-list') ? (
+                          <>
+                            {prescription && prescription.length > 0 ? (() => {
+                              const getActivePreviewColumns = () => {
+                                const defaultCols = [
+                                  { id: "type", label: "Type", visible: true, sequence: 0 },
+                                  { id: "drug", label: "Drug", visible: true, sequence: 1 },
+                                  { id: "dosage_frequency", label: "Dosage Frequency", visible: true, sequence: 2 },
+                                  { id: "instructions", label: "Instructions", visible: true, sequence: 3 },
+                                  { id: "duration_type", label: "Duration Type", visible: true, sequence: 4 },
+                                  { id: "duration", label: "Duration", visible: true, sequence: 5 },
+                                  { id: "date_range", label: "Date Range", visible: false, sequence: 6 },
+                                  { id: "unit", label: "Unit", visible: false, sequence: 7 },
+                                  { id: "quantity", label: "Quantity", visible: false, sequence: 8 },
+                                  { id: "internal_notes", label: "Internal Notes", visible: false, sequence: 9 },
+                                  { id: "route", label: "Route of Administration", visible: false, sequence: 11 }
+                                ];
+
+                                const cols = medicineColumns && medicineColumns.length > 0 ? medicineColumns : defaultCols;
+                                return cols.filter(c => c.visible).sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+                              };
+
+                              const activePreviewCols = getActivePreviewColumns();
+                              const colIndexMap = {};
+                              activePreviewCols.forEach((col, idx) => {
+                                colIndexMap[col.id] = idx + 2;
+                              });
+
+                              const gridTemplateColumns = [
+                                "35px",
+                                ...activePreviewCols.map(col => {
+                                  if (col.id === "drug") return "minmax(184px, 1.25fr)";
+                                  if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
+                                  if (col.id === "type") return "80px";
+                                  if (col.id === "duration_type") return "minmax(120px, 1fr)";
+                                  if (col.id === "duration") return "minmax(120px, 1fr)";
+                                  if (col.id === "quantity") return "minmax(100px, 0.8fr)";
+                                  return "minmax(150px, 1.2fr)";
+                                })
+                              ].join(" ");
+
+                              return (
+                                <div className="medicine-list-collapsed-preview" style={{ marginTop: '12px', padding: '0 8px 8px 8px', overflowX: 'auto' }} onClick={(e) => { e.stopPropagation(); toggleSubSection('medicine-list'); }}>
+                                  <div className="med-preview-grid" style={{ gridTemplateColumns, minWidth: 'max-content', width: '100%' }}>
+                                    {/* Header */}
+                                    <div className="med-preview-header" style={{ justifyContent: 'center', borderRight: '1px solid #BFDBFE' }}></div>
+                                    {activePreviewCols.map((col, colIndex) => {
+                                      const isLast = colIndex === activePreviewCols.length - 1;
+                                      return (
+                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
+                                          {col.label}
+                                        </div>
+                                      );
+                                    })}
+
+                                    {/* Rows */}
+                                    {prescription.map((med, index) => {
+                                      const getSanitizedDuration = (rawDuration, rawNum) => {
+                                        let num = String(rawNum || '').trim();
+                                        let unit = rawDuration ? String(rawDuration).trim() : '';
+
+                                        const match = unit.match(/^(\d+)\s*(.*)$/);
+                                        if (match) {
+                                          if (!num) num = match[1];
+                                          unit = (match[2] || '').trim();
+                                        }
+
+                                        // Strip any leftover leading numbers to ensure a clean unit type (e.g. Month(s) instead of 4 Month(s))
+                                        unit = unit.replace(/^\d+\s*/, '');
+
+                                        return { num, unit };
+                                      };
+
+                                      const baseDur = getSanitizedDuration(med.duration, med.durationNumber);
+                                      const taperSteps = med.isTapering && med.taperingSteps?.length > 0 ? med.taperingSteps : [];
+                                      const steps = [
+                                        {
+                                          frequency: med.frequency,
+                                          Intake: med.Intake,
+                                          duration: baseDur.unit,
+                                          durationNumber: baseDur.num
+                                        },
+                                        ...taperSteps.map(s => {
+                                          const stepDur = getSanitizedDuration(s.duration, s.durationNumber);
+                                          return {
+                                            ...s,
+                                            duration: stepDur.unit,
+                                            durationNumber: stepDur.num
+                                          };
+                                        })
+                                      ];
+                                      const isLastMed = index === prescription.length - 1;
+
+                                      return steps.map((step, stepIndex) => {
+                                        const isLastStep = stepIndex === steps.length - 1;
+                                        const bottomBorder = (isLastMed && isLastStep) ? 'none' : '1px solid #BFDBFE';
+                                        const rightBorder = '1px solid #BFDBFE';
+
+                                        return (
+                                          <Fragment key={`${index}-${stepIndex}`}>
+                                            {stepIndex === 0 && (
+                                              <div style={{ gridRow: `span ${steps.length}`, gridColumn: 1, justifyContent: 'center', borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE', borderRight: rightBorder }}>
+                                                <HolderOutlined style={{ color: '#9CA3AF' }} />
+                                              </div>
+                                            )}
+
+                                            {activePreviewCols.map(col => {
+                                              const isStepLevel = ["dosage_frequency", "instructions", "duration_type", "duration"].includes(col.id);
+
+                                              if (!isStepLevel) {
+                                                if (stepIndex !== 0) return null;
+
+                                                let content = '-';
+                                                if (col.id === "type") content = med.type || '-';
+                                                else if (col.id === "drug") content = med.drug_name || '-';
+                                                else if (col.id === "route") content = med.route_of_administration || '-';
+                                                else if (col.id === "quantity") content = med.quantity || '-';
+                                                else if (col.id === "unit") content = med.unit || '-';
+                                                else if (col.id === "date_range") content = med.date_range || '-';
+                                                else if (col.id === "internal_notes") content = med.internal_notes || '-';
+                                                else if (col.id === "dose_unit_mapping") content = med.dose_unit_mapping || '-';
+
+                                                const colIndex = colIndexMap[col.id];
+                                                const isLastCol = colIndex === activePreviewCols.length + 1;
+
+                                                return (
+                                                  <div
+                                                    key={col.id}
+                                                    style={{
+                                                      gridRow: `span ${steps.length}`,
+                                                      gridColumn: colIndex,
+                                                      justifyContent: col.id === 'drug' ? 'flex-start' : 'center',
+                                                      borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
+                                                      borderRight: isLastCol ? 'none' : rightBorder
+                                                    }}
+                                                  >
+                                                    {col.id === "type" && med.type ? (
+                                                      <>
+                                                        {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
+                                                      </>
+                                                    ) : content}
+                                                  </div>
+                                                );
+                                              } else {
+                                                let content = '-';
+                                                if (col.id === "dosage_frequency") content = step.frequency || '-';
+                                                else if (col.id === "instructions") content = step.Intake || '-';
+                                                else if (col.id === "duration_type") {
+                                                  const rawUnit = step.duration || '';
+                                                  let displayUnit = '-';
+                                                  if (rawUnit) {
+                                                    const lower = rawUnit.toLowerCase();
+                                                    if (lower === 'days') displayUnit = 'Days';
+                                                    else if (lower === 'weeks') displayUnit = 'Weeks';
+                                                    else if (lower === 'months') displayUnit = 'Months';
+                                                    else displayUnit = rawUnit.charAt(0).toUpperCase() + rawUnit.slice(1);
+                                                  }
+                                                  content = displayUnit;
+                                                }
+                                                else if (col.id === "duration") {
+                                                  const cleanNum = String(step.durationNumber || '').trim();
+                                                  let cleanUnit = String(step.duration || '').trim().replace('(s)', '').replace(/^\d+\s*/, '');
+                                                  if (cleanUnit) {
+                                                    const lower = cleanUnit.toLowerCase();
+                                                    if (lower === 'days') cleanUnit = 'Days';
+                                                    else if (lower === 'weeks') cleanUnit = 'Weeks';
+                                                    else if (lower === 'months') cleanUnit = 'Months';
+                                                    else cleanUnit = cleanUnit.charAt(0).toUpperCase() + cleanUnit.slice(1);
+                                                  }
+                                                  content = cleanNum ? `${cleanNum} ${cleanUnit}`.trim() : '-';
+                                                }
+
+                                                const colIndex = colIndexMap[col.id];
+                                                const isLastCol = colIndex === activePreviewCols.length + 1;
+
+                                                return (
+                                                  <div
+                                                    key={col.id}
+                                                    style={{
+                                                      gridColumn: colIndex,
+                                                      justifyContent: 'center',
+                                                      borderBottom: bottomBorder,
+                                                      borderRight: isLastCol ? 'none' : rightBorder
+                                                    }}
+                                                  >
+                                                    {content}
+                                                  </div>
+                                                );
+                                              }
+                                            })}
+                                          </Fragment>
+                                        );
+                                      });
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })() : null}
+                          </>
+                        ) : null}
+
+                        <div
+                          style={{
+                            overflowX: "auto",
+                          }}
+                        >
+                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                            <div className="medicine-list-open-chips">
+                              <div className="medicine-list-open-chip-row">
+                                {visiblePrescriptionEntries.map(({ medicine: med }, index) => {
+                                  const medicineName = med?.drug_name || 'Unnamed Medicine';
+                                  return (
+                                    <Tooltip
+                                      key={med?.id || med?.drug_name || index}
+                                      title={medicineName}
+                                      placement="top"
+                                      mouseEnterDelay={0.25}
+                                    >
+                                      <Tag
+                                        className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
+                                        closable={false}
+                                      >
+                                        {medicineName}
+                                      </Tag>
+                                    </Tooltip>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                            <div className="w-100 emr-med-table">
+                              <MedicineTableHeader
+                                setPrescription={setPrescription}
+                                prescription={prescription}
+                                setRefreshMedicineCounter={
+                                  setRefreshMedicineCounter
+                                }
+                                onAddMedicine={openMedicineSettingsModal}
+                                visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                tableMinWidth={medicineTableMinWidth}
+                              />
+                              <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
+                                {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
+                                  <MedicineMetrics
+                                    setPrescription={setPrescription}
+                                    prescription={prescription}
+                                    key={each?.id || each?._tempId || originalIndex}
+                                    index={originalIndex}
+                                    medicine={each}
+                                    handleRemovePrescrip={handleRemovePrescrip}
+                                    refreshMedicineCounter={refreshMedicineCounter}
+                                    focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
+                                    onDragReorder={() => { }}
+                                    onDragStart={handleMedicineDragStart}
+                                    onDragOver={handleMedicineDragOver}
+                                    onDrop={handleMedicineDrop}
+                                    isDragOver={medicineDragOver === originalIndex}
+                                    medicineTypeOptions={medicineTypeOptions}
+                                    durationTypes={durationTypes}
+                                    defaultDuration={defaultDuration}
+                                    instructionOptions={instructionOptions}
+                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                    tableMinWidth={medicineTableMinWidth}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {openSubSections.has('medicine-list') && (
+                            <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
+                              {/* EMR API Suggestions */}
+                              <EMRCrossRecommendChips
+                                {...getCrossRecProps('medicines')}
                                 onSelect={(suggestion) => {
                                   const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
                                   if (existingIndex !== -1) {
@@ -12005,91 +12041,120 @@ function PrescriptionModel() {
                                   }
                                 }}
                                 selectedItems={prescription?.map(med => med?.drug_name || '') || []}
-                                sectionLabel="Suggestions"
                               />
-                            )}
-                            <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
-                              <AutoComplete
-                                ref={medicineSearchRef}
-                                style={{ flex: 1, height: 40 }}
-                                options={medicineOptions}
-                                onSelect={onMedicineSelect}
-                                backfill={true}
-                                value={medicineSerchValue}
-                                defaultActiveFirstOption={true}
-                                getPopupContainer={(triggerNode) => triggerNode.parentNode}
-                                onChange={(newValue) => {
-                                  setMedicineSerchValue(newValue);
-                                  setValue(newValue.trim());
-                                  if (medicineOptions && medicineOptions.length > 0) {
-                                    setFirstSuggestion(medicineOptions[0]);
-                                  } else {
-                                    setFirstSuggestion(null);
-                                  }
-                                }}
-                                onKeyDown={(e) => {
-                                  if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                    e.preventDefault();
-                                    const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                    if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                      setValue(suggestionText);
-                                      setMedicineSerchValue(suggestionText);
+                              {emrSuggestions['medicines']?.length > 0 && (
+                                <EMRSuggestionChips
+                                  suggestions={emrSuggestions['medicines']}
+                                  onSelect={(suggestion) => {
+                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
+                                    if (existingIndex !== -1) {
+                                      handleRemovePrescrip(existingIndex);
+                                    } else {
+                                      const mockDrug = {
+                                        data: {
+                                          id: suggestion.id,
+                                          name: suggestion.label,
+                                          brand_name: suggestion.label,
+                                          drug_form: suggestion.metadata?.drug_form || "",
+                                          composition_name: suggestion.metadata?.composition_name || "",
+                                          additional: {
+                                            frequency_obj: suggestion.metadata?.frequency_obj,
+                                            Intake_obj: suggestion.metadata?.Intake_obj,
+                                            durationNumber: suggestion.metadata?.durationNumber,
+                                            duration: suggestion.metadata?.duration,
+                                            is_tapering: suggestion.metadata?.is_tapering,
+                                          }
+                                        }
+                                      };
+                                      onMedicineSelect(suggestion.label, mockDrug);
                                     }
-                                  }
-                                }}
-                                onKeyPress={(e) => {
-                                  if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
-                                    setOpenDrawer(true);
-                                    addNewDrugForm.setFieldValue("product_name", value);
-                                    setMedicineSerchValue("");
-                                  }
-                                }}
-                              >
-                                <Input
-                                  prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
-                                  placeholder="Add Medicines"
-                                  style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
+                                  }}
+                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
+                                  sectionLabel="AI Suggestions"
                                 />
-                              </AutoComplete>
-                              <Button
-                                type="button"
-                                onClick={() => setOpenDrawer(true)}
-                                style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
-                              >
-                                <LinkOutlined />
-                                Add Drug
-                              </Button>
-                              <Button
-                                type="button"
-                                onClick={() => setMedicinalNote({ show: true, note: "" })}
-                                style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
-                              >
-                                <EditOutlined />
-                                Add Notes
-                              </Button>
+                              )}
+                              <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
+                                <AutoComplete
+                                  ref={medicineSearchRef}
+                                  style={{ flex: 1, height: 40 }}
+                                  options={medicineOptions}
+                                  onSelect={onMedicineSelect}
+                                  backfill={true}
+                                  value={medicineSerchValue}
+                                  defaultActiveFirstOption={true}
+                                  getPopupContainer={(triggerNode) => triggerNode.parentNode}
+                                  onChange={(newValue) => {
+                                    setMedicineSerchValue(newValue);
+                                    setValue(newValue.trim());
+                                    if (medicineOptions && medicineOptions.length > 0) {
+                                      setFirstSuggestion(medicineOptions[0]);
+                                    } else {
+                                      setFirstSuggestion(null);
+                                    }
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                      e.preventDefault();
+                                      const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                        setValue(suggestionText);
+                                        setMedicineSerchValue(suggestionText);
+                                      }
+                                    }
+                                  }}
+                                  onKeyPress={(e) => {
+                                    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+                                      setOpenDrawer(true);
+                                      addNewDrugForm.setFieldValue("product_name", value);
+                                      setMedicineSerchValue("");
+                                    }
+                                  }}
+                                >
+                                  <Input
+                                    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
+                                    placeholder="Add Medicines"
+                                    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
+                                  />
+                                </AutoComplete>
+                                <Button
+                                  type="button"
+                                  onClick={() => setOpenDrawer(true)}
+                                  style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
+                                >
+                                  <LinkOutlined />
+                                  Add Drug
+                                </Button>
+                                <Button
+                                  type="button"
+                                  onClick={() => setMedicinalNote({ show: true, note: "" })}
+                                  style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
+                                >
+                                  <EditOutlined />
+                                  Add Notes
+                                </Button>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                        {openSubSections.has('medicine-list') && (
-                          <div className="d-flex justify-content-end mt-2 mb-2">
-                            {medicinalNote.show ? (
-                              <TextArea
-                                allowClear={{
-                                  clearIcon: (
-                                    <CloseCircleFilled onClick={() => setMedicinalNote({ show: false, note: "" })} />
-                                  ),
-                                }}
-                                value={medicinalNote.note}
-                                onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
-                                placeholder="Medicinal Note"
-                                style={{ borderColor: '#BFDBFE' }}
-                              />
-                            ) : null}
-                          </div>
-                        )}
+                          )}
+                          {openSubSections.has('medicine-list') && (
+                            <div className="d-flex justify-content-end mt-2 mb-2">
+                              {medicinalNote.show ? (
+                                <TextArea
+                                  allowClear={{
+                                    clearIcon: (
+                                      <CloseCircleFilled onClick={() => setMedicinalNote({ show: false, note: "" })} />
+                                    ),
+                                  }}
+                                  value={medicinalNote.note}
+                                  onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
+                                  placeholder="Medicinal Note"
+                                  style={{ borderColor: '#BFDBFE' }}
+                                />
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
                   )}
                   <div id="investigations" ref={investigationsRef} className="section-container section-container-compact">
 
@@ -12235,6 +12300,7 @@ function PrescriptionModel() {
                       removeInvestigation={removeInvestigation}
                       onOpenGroupModal={() => { }}
                       emrSuggestions={emrSuggestions['investigations'] || emrSuggestions['lab_tests'] || emrSuggestions['lab_test'] || []}
+                      {...getCrossRecProps('investigations')}
                     />
                   </div>
 
@@ -12313,21 +12379,21 @@ function PrescriptionModel() {
                               {(emrSuggestions['followup']?.length > 0
                                 ? emrSuggestions['followup']
                                 : [
-                                    { id: '3d', label: '3 Days', days: 3 },
-                                    { id: '5d', label: '5 Days', days: 5 },
-                                    { id: '1w', label: '1 Week', days: 7 },
-                                    { id: '2w', label: '2 Weeks', days: 14 },
-                                    { id: '1m', label: '1 Month', days: 30 },
-                                    { id: '3m', label: '3 Months', days: 90 },
-                                    { id: '6m', label: '6 Months', days: 180 },
-                                    ...(followupOptions || [])
-                                  ].map(opt => ({
-                                    id: opt.id || opt.days || opt.label,
-                                    label: opt.label || '',
-                                    sublabel: opt.reason || '',
-                                    metadata: { days: opt.days },
-                                    confidence: null,
-                                  }))
+                                  { id: '3d', label: '3 Days', days: 3 },
+                                  { id: '5d', label: '5 Days', days: 5 },
+                                  { id: '1w', label: '1 Week', days: 7 },
+                                  { id: '2w', label: '2 Weeks', days: 14 },
+                                  { id: '1m', label: '1 Month', days: 30 },
+                                  { id: '3m', label: '3 Months', days: 90 },
+                                  { id: '6m', label: '6 Months', days: 180 },
+                                  ...(followupOptions || [])
+                                ].map(opt => ({
+                                  id: opt.id || opt.days || opt.label,
+                                  label: opt.label || '',
+                                  sublabel: opt.reason || '',
+                                  metadata: { days: opt.days },
+                                  confidence: null,
+                                }))
                               ).map((suggestion) => {
                                 const days = suggestion.metadata?.days;
                                 let isDisabledOption = false;
@@ -12523,6 +12589,7 @@ function PrescriptionModel() {
                                 .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                             }}
                             emrSuggestions={emrSuggestions['advice'] || []}
+                            {...getCrossRecProps('advice')}
                           />
                         );
                       })()}
@@ -12599,15 +12666,16 @@ function PrescriptionModel() {
                                     doctor: r.doctor?.name || null,
                                     items: Array.isArray(r.instruction) ? r.instruction
                                       : Array.isArray(r.instructions) ? r.instructions
-                                      : Array.isArray(r.prescription?.instruction) ? r.prescription.instruction
-                                      : Array.isArray(r.prescription?.instructions) ? r.prescription.instructions
-                                      : [],
+                                        : Array.isArray(r.prescription?.instruction) ? r.prescription.instruction
+                                          : Array.isArray(r.prescription?.instructions) ? r.prescription.instructions
+                                            : [],
                                   })).filter(r => r.items.length > 0);
                                   setPastSectionModal(s => ({ ...s, data, loading: false }));
                                 })
                                 .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                             }}
                             emrSuggestions={emrSuggestions['instructions'] || []}
+                            {...getCrossRecProps('instructions')}
                           />
                         );
                       })()}
@@ -12616,126 +12684,127 @@ function PrescriptionModel() {
 
                   {getEmrSetting('diagnostics', 'show') && (
                     <div id="diagnostic" ref={diagnosticRef} className="section-container section-container-compact">
-                    <EMRDiagnosticTestsAccordion
-                      ref={diagnosticTestsRef}
-                      isOpen={openSubSections.has("diagnostic-tests")}
-                      onToggle={() => toggleSubSection('diagnostic-tests')}
-                      onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
-                      searchValue={diagnosticSearchField}
-                      onSearchChange={handleDiagnosticSearchChange}
-                      onSearchFocus={loadDiagnosticTestsOnFocus}
-                      searchOptions={(() => {
-                        let opts = [...diagnosticSearchOptions];
-                        if (!diagnosticSearchField) {
-                          const mlOpts = (emrSuggestions['diagnostic-tests'] || []).map(s => ({
-                            value: s.label,
-                            label: s.label,
-                            data: s,
-                          }));
-                          const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
-                          mlOpts.forEach(m => {
-                            if (!existingVals.has(m.value.toLowerCase())) {
-                              opts.unshift(m);
-                              existingVals.add(m.value.toLowerCase());
-                            }
-                          });
-                        }
-                        const selectedLabels = new Set(
-                          labTest.map(test => (test?.name || test?.label || test || '').toLowerCase().trim())
-                        );
-                        return opts
-                          .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
-                          .map(opt => ({
-                            ...opt,
-                            isSelected: false
-                          }));
-                      })()}
-                      onSearchSelect={(value, option) => {
-                        const isDuplicate = labTest.some(
-                          test => test?.id === option.data?.id ||
-                            test?.name?.toLowerCase() === value?.toLowerCase()
-                        );
+                      <EMRDiagnosticTestsAccordion
+                        ref={diagnosticTestsRef}
+                        isOpen={openSubSections.has("diagnostic-tests")}
+                        onToggle={() => toggleSubSection('diagnostic-tests')}
+                        onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
+                        searchValue={diagnosticSearchField}
+                        onSearchChange={handleDiagnosticSearchChange}
+                        onSearchFocus={loadDiagnosticTestsOnFocus}
+                        searchOptions={(() => {
+                          let opts = [...diagnosticSearchOptions];
+                          if (!diagnosticSearchField) {
+                            const mlOpts = (emrSuggestions['diagnostic-tests'] || []).map(s => ({
+                              value: s.label,
+                              label: s.label,
+                              data: s,
+                            }));
+                            const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
+                            mlOpts.forEach(m => {
+                              if (!existingVals.has(m.value.toLowerCase())) {
+                                opts.unshift(m);
+                                existingVals.add(m.value.toLowerCase());
+                              }
+                            });
+                          }
+                          const selectedLabels = new Set(
+                            labTest.map(test => (test?.name || test?.label || test || '').toLowerCase().trim())
+                          );
+                          return opts
+                            .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                            .map(opt => ({
+                              ...opt,
+                              isSelected: false
+                            }));
+                        })()}
+                        onSearchSelect={(value, option) => {
+                          const isDuplicate = labTest.some(
+                            test => test?.id === option.data?.id ||
+                              test?.name?.toLowerCase() === value?.toLowerCase()
+                          );
 
-                        if (isDuplicate) {
-                          message.info('This diagnostic test is already added');
+                          if (isDuplicate) {
+                            message.info('This diagnostic test is already added');
+                            setDiagnosticSearchField("");
+                            return;
+                          }
+
+                          setLabTest(prev => [...prev, option.data]);
                           setDiagnosticSearchField("");
-                          return;
+                          setDiagnosticSearchOptions([]);
+                          message.success('Diagnostic test added successfully!');
+                        }}
+                        selectedGroups={selectedDiagnosticGroups}
+                        onGroupsChange={(groups) => toggleDiagnosticGroupSelection(groups[0] || null)}
+                        groupOptions={[...(diagnosticGroups || []), ...customDiagnosticGroups].map(g => ({ value: g.name || g.value, label: g.name || g.label })) || []}
+                        testType={diagnosticTestType}
+                        onTestTypeChange={setDiagnosticTestType}
+                        testTypeOptions={diagnosticTestTypes}
+                        catalogTests={diagnosticTestsCatalog ? [
+                          ...(diagnosticTestsCatalog.recent_tests || []),
+                          ...(diagnosticTestsCatalog.most_used || []),
+                          ...(diagnosticTestsCatalog.doctor_custom || []),
+                          ...(diagnosticTestsCatalog.categories?.flatMap(c => c.tests || []) || [])
+                        ] : []}
+                        catalogCategories={diagnosticTestCategories}
+                        catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
+                        emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
+                        {...getCrossRecProps('diagnostic-tests')}
+                        suggestedTests={mostUsedLabTests
+                          .filter(item => item.data)
+                          .map(item => item.data)
                         }
+                        onToggleTest={(test) => {
+                          const isDuplicate = labTest.some(
+                            t => t.id === test.id ||
+                              t.name?.toLowerCase() === test.name?.toLowerCase()
+                          );
 
-                        setLabTest(prev => [...prev, option.data]);
-                        setDiagnosticSearchField("");
-                        setDiagnosticSearchOptions([]);
-                        message.success('Diagnostic test added successfully!');
-                      }}
-                      selectedGroups={selectedDiagnosticGroups}
-                      onGroupsChange={(groups) => toggleDiagnosticGroupSelection(groups[0] || null)}
-                      groupOptions={[...(diagnosticGroups || []), ...customDiagnosticGroups].map(g => ({ value: g.name || g.value, label: g.name || g.label })) || []}
-                      testType={diagnosticTestType}
-                      onTestTypeChange={setDiagnosticTestType}
-                      testTypeOptions={diagnosticTestTypes}
-                      catalogTests={diagnosticTestsCatalog ? [
-                        ...(diagnosticTestsCatalog.recent_tests || []),
-                        ...(diagnosticTestsCatalog.most_used || []),
-                        ...(diagnosticTestsCatalog.doctor_custom || []),
-                        ...(diagnosticTestsCatalog.categories?.flatMap(c => c.tests || []) || [])
-                      ] : []}
-                      catalogCategories={diagnosticTestCategories}
-                      catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
-                      emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
-                      suggestedTests={mostUsedLabTests
-                        .filter(item => item.data)
-                        .map(item => item.data)
-                      }
-                      onToggleTest={(test) => {
-                        const isDuplicate = labTest.some(
-                          t => t.id === test.id ||
-                            t.name?.toLowerCase() === test.name?.toLowerCase()
-                        );
-
-                        if (!isDuplicate) {
-                          setLabTest(prev => [...prev, test]);
-                          message.success('Diagnostic added!');
-                        } else {
+                          if (!isDuplicate) {
+                            setLabTest(prev => [...prev, test]);
+                            message.success('Diagnostic added!');
+                          } else {
+                            setLabTest(prev => prev.filter(t =>
+                              !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
+                            ));
+                          }
+                        }}
+                        selectedTests={labTest}
+                        onPastHistory={(e) => {
+                          if (e) e.stopPropagation();
+                          setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
+                          fetchHistoryData()
+                            .then(res => {
+                              const data = (res || []).map(r => {
+                                const pBlob = r?.prescription || {};
+                                const fromLabTest = Array.isArray(pBlob?.lab_test)
+                                  ? pBlob.lab_test.map(t => (typeof t === 'string' ? t : (t?.name || JSON.stringify(t))))
+                                  : [];
+                                const fromNext = Array.isArray(r?.tests_for_next_visit)
+                                  ? r.tests_for_next_visit.map(t => (typeof t === 'string' ? t : (t?.name || t?.label || JSON.stringify(t))))
+                                  : [];
+                                const items = [...new Set([...fromLabTest, ...fromNext])];
+                                return {
+                                  date: moment(r.created_at).format('D MMMM YYYY'),
+                                  doctor: r.doctor?.name || null,
+                                  items,
+                                };
+                              }).filter(r => r.items.length > 0);
+                              setPastSectionModal(s => ({ ...s, data, loading: false }));
+                            })
+                            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+                        }}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
+                        onClearAll={() => setLabTest([])}
+                        onRemoveTest={(test) => {
                           setLabTest(prev => prev.filter(t =>
                             !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
                           ));
-                        }
-                      }}
-                      selectedTests={labTest}
-                      onPastHistory={(e) => {
-                        if (e) e.stopPropagation();
-                        setPastSectionModal({ open: true, section: 'diagnostic-tests', title: 'Diagnostic Tests', data: [], loading: true });
-                        fetchHistoryData()
-                          .then(res => {
-                            const data = (res || []).map(r => {
-                              const pBlob = r?.prescription || {};
-                              const fromLabTest = Array.isArray(pBlob?.lab_test)
-                                ? pBlob.lab_test.map(t => (typeof t === 'string' ? t : (t?.name || JSON.stringify(t))))
-                                : [];
-                              const fromNext = Array.isArray(r?.tests_for_next_visit)
-                                ? r.tests_for_next_visit.map(t => (typeof t === 'string' ? t : (t?.name || t?.label || JSON.stringify(t))))
-                                : [];
-                              const items = [...new Set([...fromLabTest, ...fromNext])];
-                              return {
-                                date: moment(r.created_at).format('D MMMM YYYY'),
-                                doctor: r.doctor?.name || null,
-                                items,
-                              };
-                            }).filter(r => r.items.length > 0);
-                            setPastSectionModal(s => ({ ...s, data, loading: false }));
-                          })
-                          .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
-                      }}
-                      onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
-                      createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
-                      onClearAll={() => setLabTest([])}
-                      onRemoveTest={(test) => {
-                        setLabTest(prev => prev.filter(t =>
-                          !(t.id === test.id || t.name?.toLowerCase() === test.name?.toLowerCase())
-                        ));
-                      }}
-                    />
-                  </div>
+                        }}
+                      />
+                    </div>
                   )}
 
                   {/* Timeline / Visit History Section - After all accordions */}
@@ -12750,7 +12819,26 @@ function PrescriptionModel() {
                       {/* Timeline Container with left sidebar */}
                       <div style={{ display: 'flex', gap: '16px', position: 'relative', alignItems: 'stretch' }}>
                         {/* Left Timeline Sidebar */}
-                        <div style={{ width: '60px', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingBottom: '20px' }}>
+                        <div 
+                          id="timeline-scroll-container" 
+                          className="hide-scrollbar"
+                          style={{ 
+                            width: '60px', 
+                            flexShrink: 0, 
+                            display: 'flex', 
+                            flexDirection: 'column', 
+                            alignItems: 'center', 
+                            paddingBottom: '20px', 
+                            maxHeight: '600px', 
+                            overflowY: 'auto', 
+                            position: 'relative',
+                            scrollbarWidth: 'none',
+                            msOverflowStyle: 'none'
+                          }}
+                        >
+                          <style>
+                            {`#timeline-scroll-container::-webkit-scrollbar { display: none; }`}
+                          </style>
                           {visiblePatientVisitHistory.map((visit, index) => (
                             <React.Fragment key={`timeline-fragment-${visit.id || index}`}>
                               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', position: 'relative' }}>
@@ -12761,7 +12849,18 @@ function PrescriptionModel() {
 
                                 {/* Date Circle */}
                                 <div
-                                  onClick={() => setActiveVisitIndex(index)}
+                                  id={`timeline-circle-${index}`}
+                                  onClick={() => {
+                                    setActiveVisitIndex(index);
+                                    const element = document.getElementById(`visit-card-${index}`);
+                                    const container = document.getElementById('visit-cards-scroll-container');
+                                    if (element && container) {
+                                      container.scrollTo({
+                                        top: element.offsetTop - container.offsetTop,
+                                        behavior: 'smooth'
+                                      });
+                                    }
+                                  }}
                                   className={`emr-timeline-circle ${activeVisitIndex === index ? 'active' : ''}`}
                                 >
                                   <div className="emr-timeline-date-content">
@@ -12812,10 +12911,46 @@ function PrescriptionModel() {
                         </div>
 
                         {/* Visit Cards Container */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          {!visitHistoryLoading && visiblePatientVisitHistory.map((visit, index) => (
-                            activeVisitIndex === index && (
-                              <div key={visit.id || `visit-${index}`} className="emr-visit-card-container" style={{ background: '#EFF6FF', borderRadius: '12px', marginBottom: '16px', border: '1px solid #BFDBFE', animation: 'fadeIn 0.4s ease', padding: '20px' }}>
+                        <div 
+                          id="visit-cards-scroll-container" 
+                          style={{ flex: 1, minWidth: 0, maxHeight: '600px', overflowY: 'auto', paddingRight: '10px' }}
+                          onScroll={(e) => {
+                            const container = e.target;
+                            const containerTop = container.getBoundingClientRect().top;
+                            const visitEls = container.querySelectorAll('[id^="visit-card-"]');
+                            
+                            let nextActiveIndex = activeVisitIndex;
+                            let bestTop = Number.POSITIVE_INFINITY;
+                      
+                            visitEls.forEach((el) => {
+                              const rect = el.getBoundingClientRect();
+                              // Find card closest to top of container
+                              const topDist = Math.abs((rect.top - containerTop) - 20);
+                              
+                              if (topDist < bestTop) {
+                                bestTop = topDist;
+                                const idStr = el.id.replace("visit-card-", "");
+                                const parsed = Number(idStr);
+                                if (!Number.isNaN(parsed)) {
+                                  nextActiveIndex = parsed;
+                                }
+                              }
+                            });
+                      
+                            if (nextActiveIndex !== activeVisitIndex) {
+                              setActiveVisitIndex(nextActiveIndex);
+                              const timelineContainer = document.getElementById('timeline-scroll-container');
+                              const activeTimelineEl = document.getElementById(`timeline-circle-${nextActiveIndex}`);
+                              if (timelineContainer && activeTimelineEl) {
+                                const scrollPos = activeTimelineEl.getBoundingClientRect().top - timelineContainer.getBoundingClientRect().top + timelineContainer.scrollTop - (timelineContainer.clientHeight / 2) + (activeTimelineEl.clientHeight / 2);
+                                timelineContainer.scrollTo({ top: scrollPos, behavior: 'smooth' });
+                              }
+                            }
+                          }}
+                        >
+                          {!visitHistoryLoading && visiblePatientVisitHistory.map((visit, index) => {
+                            return (
+                              <div id={`visit-card-${index}`} key={visit.id || `visit-${index}`} className="emr-visit-card-container" style={{ background: '#EFF6FF', borderRadius: '12px', marginBottom: '16px', border: '1px solid #BFDBFE', animation: 'fadeIn 0.4s ease', padding: '20px' }}>
                                 {/* Visit Date Header (Top Left) */}
                                 <div style={{ marginBottom: '16px', paddingLeft: '4px' }}>
                                   <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontFamily: 'Roboto, sans-serif' }}>
@@ -12832,12 +12967,14 @@ function PrescriptionModel() {
                                   display: 'flex',
                                   justifyContent: 'space-between',
                                   alignItems: 'center',
-                                  gap: '20px',
+                                  flexWrap: 'wrap',
+                                  gap: '10px',
                                   border: '1px solid #BFDBFE',
                                   boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
                                   margin: '0 0 10px 0',
                                   width: '100%',
-                                  height: '65px',
+                                  minHeight: '65px',
+                                  height: 'auto',
                                   opacity: 1
                                 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
@@ -12859,7 +12996,7 @@ function PrescriptionModel() {
                                       </span>
                                     </Typography.Text>
                                   </div>
-                                  <Space style={{ gap: '15px' }}>
+                                  <Space style={{ gap: '15px', flexWrap: 'wrap' }}>
                                     <Button className="visit-action-btn"
                                       onClick={() => handleUseAsTemplate(visit)}
 
@@ -13261,11 +13398,48 @@ function PrescriptionModel() {
                                   )}
                                 </div>
                               </div>
-                            )
-                          ))}
+                            );
+                          })}
 
                           {/* bottom duplicate 'View More' removed - keep the timeline indicator above */}
+                          
                         </div>
+
+                        {/* Scroll to Top Button */}
+                        {!visitHistoryLoading && visiblePatientVisitHistory.length > 0 && (
+                          <Button 
+                            type="primary" 
+                            shape="round" 
+                            icon={<ArrowUpOutlined />}
+                            style={{ 
+                              position: 'absolute',
+                              bottom: '20px',
+                              right: '20px',
+                              zIndex: 10,
+                              background: '#1E40AF', 
+                              borderColor: '#1E40AF',
+                              boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                            }}
+                            onClick={() => {
+                              const container = document.getElementById('visit-cards-scroll-container');
+                              if (container) {
+                                container.scrollTo({ top: 0, behavior: 'smooth' });
+                              }
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                              
+                              let parent = container?.parentElement;
+                              while (parent) {
+                                const style = window.getComputedStyle(parent);
+                                if (style.overflowY === 'auto' || style.overflowY === 'scroll' || parent.classList.contains('ant-modal-wrap')) {
+                                  parent.scrollTo({ top: 0, behavior: 'smooth' });
+                                }
+                                parent = parent.parentElement;
+                              }
+                            }}
+                          >
+                            Top
+                          </Button>
+                        )}
                       </div>
                     </div>
                   )}

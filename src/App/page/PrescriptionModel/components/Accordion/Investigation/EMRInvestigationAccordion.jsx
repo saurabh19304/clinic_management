@@ -14,6 +14,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
 import EMRSuggestionChips from "../EMRSuggestionChips";
+import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRInvestigationAccordion.css";
 
@@ -41,6 +42,8 @@ const EMRInvestigationAccordion = forwardRef(({
   onAddPastColumn,
   onRemovePastColumn,
   emrSuggestions,
+  crossRecommended = [],
+  crossOthers = [],
   onSearchFocus,
 }, ref) => {
   const searchRowRef = useRef(null);
@@ -259,6 +262,15 @@ const EMRInvestigationAccordion = forwardRef(({
           </div>
 
         </div>
+
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          others={crossOthers}
+          onSelect={(suggestion) => {
+            onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, parameter: suggestion.label } });
+          }}
+          selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
+        />
 
         {/* EMR API Suggestions */}
         {emrSuggestions?.length > 0 && (

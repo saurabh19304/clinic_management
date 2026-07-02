@@ -5,6 +5,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
 import { Button } from "antd";
+import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import "./EMRMedicalHistoryAccordion.css";
 
 /**
@@ -26,6 +27,8 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   onClearAll,
   medicalHistorySaving,
   emrSuggestions,
+  crossRecommended,
+  crossOthers,
   children,
 }, ref) => {
   const [sectionData, setSectionData] = useState(null);
@@ -167,10 +170,29 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       {doctorId && patientId ? (
-        <MedicalHistorySection
-          doctorId={doctorId}
-          patientId={patientId}
-          appointmentId={appointmentId}
+        <>
+          <EMRCrossRecommendChips
+            crossRecommended={crossRecommended}
+            crossOthers={crossOthers}
+            onSelect={(suggestion) => {
+              if (onSelectChip) {
+                // Determine a fallback category if needed.
+                // Usually suggestions will just be a label/id object.
+                onSelectChip({
+                  id: suggestion.id || suggestion.label,
+                  label: suggestion.label,
+                  name: suggestion.label,
+                  text: suggestion.label,
+                  category: 'medical_problems', // default fallback for suggestions
+                  category_id: 'medical_problems'
+                });
+              }
+            }}
+          />
+          <MedicalHistorySection
+            doctorId={doctorId}
+            patientId={patientId}
+            appointmentId={appointmentId}
           isOpen={isOpen}
           onClose={onClose}
           onDataChange={handleDataChange}
@@ -182,6 +204,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
           medicalHistorySaving={medicalHistorySaving}
           emrSuggestions={emrSuggestions}
         />
+        </>
       ) : (
         <MedicalHistoryLoadingSkeleton />
       )}
@@ -213,6 +236,8 @@ EMRMedicalHistoryAccordionJSX.propTypes = {
   children: PropTypes.node,
   medicalHistorySaving: PropTypes.bool,
   emrSuggestions: PropTypes.object,
+  crossRecommended: PropTypes.array,
+  crossOthers: PropTypes.array,
 };
 
 export default EMRMedicalHistoryAccordionJSX;
