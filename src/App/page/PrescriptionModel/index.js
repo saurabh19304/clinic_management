@@ -2899,7 +2899,9 @@ function PrescriptionModel() {
   const [complaintPatternAnalysis, setComplaintPatternAnalysis] = useState(null);
   const [_findingsConfig, setFindingsConfig] = useState(null);
   const [_findingsConfigLoading, setFindingsConfigLoading] = useState(false);
-  const [findingOptions, setFindingOptions] = useState([]);
+  const [findingOptions, setFindingOptions] = useState([
+    'Normal', 'Pallor', 'Icterus', 'Cyanosis', 'Clubbing', 'Edema', 'Lymphadenopathy'
+  ]);
   const [findingsMlSuggestions, setFindingsMlSuggestions] = useState([]);
   const [findingsExaminationGuidance, setFindingsExaminationGuidance] = useState(null);
   const [_diagnosisConfig, setDiagnosisConfig] = useState(null);
@@ -12042,7 +12044,7 @@ function PrescriptionModel() {
                                 }}
                                 selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                               />
-                              {getCrossRecProps('medicines').crossOthers?.length > 0 && (
+                              {getCrossRecProps('medicines').crossOthers?.length > 0 ? (
                                 <EMRSuggestionChips
                                   suggestions={getCrossRecProps('medicines').crossOthers}
                                   onSelect={(suggestion) => {
@@ -12072,8 +12074,7 @@ function PrescriptionModel() {
                                   selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                                   sectionLabel="All Options"
                                 />
-                              )}
-                              {emrSuggestions['medicines']?.length > 0 && (
+                              ) : emrSuggestions['medicines']?.length > 0 ? (
                                 <EMRSuggestionChips
                                   suggestions={emrSuggestions['medicines']}
                                   onSelect={(suggestion) => {
@@ -12101,7 +12102,38 @@ function PrescriptionModel() {
                                     }
                                   }}
                                   selectedItems={prescription?.map(med => med?.drug_name || '') || []}
-                                  sectionLabel="AI Suggestions"
+                                  sectionLabel="All Options"
+                                />
+                              ) : (
+                                <EMRSuggestionChips
+                                  suggestions={[
+                                    { id: '1', label: 'Paracetamol' },
+                                    { id: '2', label: 'Amoxicillin' },
+                                    { id: '3', label: 'Ibuprofen' },
+                                    { id: '4', label: 'Pantoprazole' },
+                                    { id: '5', label: 'Cetirizine' },
+                                    { id: '6', label: 'Azithromycin' }
+                                  ]}
+                                  onSelect={(suggestion) => {
+                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
+                                    if (existingIndex !== -1) {
+                                      handleRemovePrescrip(existingIndex);
+                                    } else {
+                                      const mockDrug = {
+                                        data: {
+                                          id: suggestion.id,
+                                          name: suggestion.label,
+                                          brand_name: suggestion.label,
+                                          drug_form: "",
+                                          composition_name: "",
+                                          additional: {}
+                                        }
+                                      };
+                                      onMedicineSelect(suggestion.label, mockDrug);
+                                    }
+                                  }}
+                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
+                                  sectionLabel="All Options"
                                 />
                               )}
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
