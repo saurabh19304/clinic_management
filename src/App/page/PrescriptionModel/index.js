@@ -13014,13 +13014,6 @@ function PrescriptionModel() {
                           {!visitHistoryLoading && visiblePatientVisitHistory.map((visit, index) => {
                             return (
                               <div id={`visit-card-${index}`} key={visit.id || `visit-${index}`} className="emr-visit-card-container" style={{ background: '#EFF6FF', borderRadius: '12px', marginBottom: '16px', border: '1px solid #BFDBFE', animation: 'fadeIn 0.4s ease', padding: '20px' }}>
-                                {/* Visit Date Header (Top Left) */}
-                                <div style={{ marginBottom: '16px', paddingLeft: '4px' }}>
-                                  <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontFamily: 'Roboto, sans-serif' }}>
-                                    {visit.date ? dayjs(visit.date).format('DD MMM YYYY') : '-- --- ----'}
-                                  </Typography.Text>
-                                </div>
-
                                 {/* Visit Header Card */}
                                 <div style={{
                                   background: '#FFFFFF',
