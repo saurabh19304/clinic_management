@@ -79,13 +79,14 @@ const SocialMedia = () => {
       instagram: data?.instagram,
       youtube: data?.youtube,
       twitter: data?.twitter,
+      linkedin: data?.linkedin,
     });
     setAnnouncementImg(data?.announcement ?? "");
   };
 
 
   const handleSubmit = () => {
-    const { website, google_business, facebook, instagram, twitter, youtube } =
+    const { website, google_business, facebook, instagram, twitter, youtube,   linkedin} =
       form.getFieldsValue();
     let formData = new FormData();
     formData.append("website", website);
@@ -100,7 +101,8 @@ const SocialMedia = () => {
     formData.append("facebook", facebook || "");
     formData.append("instagram", instagram || "");
     formData.append("youtube", youtube || "");
-    formData.append("twitter", twitter || ""); //add
+    formData.append("twitter", twitter || ""); 
+      formData.append("linkedin",   linkedin || ""); //add
 
     setSubmitLoading(true);
     const apiCall = isPrefill
