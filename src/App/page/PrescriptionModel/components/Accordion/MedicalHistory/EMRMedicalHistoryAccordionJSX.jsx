@@ -29,6 +29,8 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   emrSuggestions,
   crossRecommended,
   crossOthers,
+  selectedSymptoms,
+  selectedDiagnosis,
   children,
 }, ref) => {
   const [sectionData, setSectionData] = useState(null);
@@ -193,17 +195,19 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
             doctorId={doctorId}
             patientId={patientId}
             appointmentId={appointmentId}
-          isOpen={isOpen}
-          onClose={onClose}
-          onDataChange={handleDataChange}
-          onSelectChip={onSelectChip}
-          onEditChip={onEditChip}
-          previewItems={previewItems}
-          onRemoveChip={onRemoveChip}
-          onClearAll={onClearAll}
-          medicalHistorySaving={medicalHistorySaving}
-          emrSuggestions={emrSuggestions}
-        />
+            isOpen={isOpen}
+            onClose={onClose}
+            onDataChange={handleDataChange}
+            onSelectChip={onSelectChip}
+            onEditChip={onEditChip}
+            previewItems={previewItems}
+            onRemoveChip={onRemoveChip}
+            onClearAll={onClearAll}
+            medicalHistorySaving={medicalHistorySaving}
+            emrSuggestions={emrSuggestions}
+            selectedSymptoms={selectedSymptoms}
+            selectedDiagnosis={selectedDiagnosis}
+          />
         </>
       ) : (
         <MedicalHistoryLoadingSkeleton />
@@ -238,6 +242,8 @@ EMRMedicalHistoryAccordionJSX.propTypes = {
   emrSuggestions: PropTypes.object,
   crossRecommended: PropTypes.array,
   crossOthers: PropTypes.array,
+  selectedSymptoms: PropTypes.array,
+  selectedDiagnosis: PropTypes.array,
 };
 
 export default EMRMedicalHistoryAccordionJSX;

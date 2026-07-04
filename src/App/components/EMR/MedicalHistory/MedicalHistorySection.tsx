@@ -24,12 +24,12 @@ const mapFrontendToBackendTab = (catId: string): string => {
 const MODAL_KEY_MAP: Record<string, string> = {
   medical_problems: 'medicalProblems',
   surgical_history: 'surgicalHistory',
-  family_history:   'familyHistory',
-  lifestyle:        'lifestyle',
-  risk_factors:     'riskFactor',
-  allergies:        'allergies',
-  procedures:       'procedure',
-  other_history:    'other',
+  family_history: 'familyHistory',
+  lifestyle: 'lifestyle',
+  risk_factors: 'riskFactor',
+  allergies: 'allergies',
+  procedures: 'procedure',
+  other_history: 'other',
   custom_questions: 'custom',
 };
 
@@ -38,9 +38,9 @@ const transformToModalCategories = (data: any): any[] => {
   // Array of category objects  e.g. [{ id, name, chips: [{label}] }]
   if (Array.isArray(data)) {
     return data.map((cat: any) => ({
-      key:     MODAL_KEY_MAP[cat.id] || cat.key || cat.id,
-      label:   cat.name  || cat.label,
-      type:    cat.type  || 'chip_selection',
+      key: MODAL_KEY_MAP[cat.id] || cat.key || cat.id,
+      label: cat.name || cat.label,
+      type: cat.type || 'chip_selection',
       options: (cat.chips || cat.options || cat.items || []).map((c: any) =>
         typeof c === 'string' ? c : (c.label || c.name || c.text || '')
       ).filter(Boolean),
@@ -49,9 +49,9 @@ const transformToModalCategories = (data: any): any[] => {
   // results_by_category object  e.g. { medical_problems: { results: [{name}] } }
   if (data && typeof data === 'object') {
     return Object.entries(data).map(([id, catData]: [string, any]) => ({
-      key:     MODAL_KEY_MAP[id] || id,
-      label:   id.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-      type:    'chip_selection',
+      key: MODAL_KEY_MAP[id] || id,
+      label: id.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+      type: 'chip_selection',
       options: (catData?.results || catData?.chips || []).map((c: any) =>
         typeof c === 'string' ? c : (c.label || c.name || c.text || '')
       ).filter(Boolean),
@@ -64,15 +64,15 @@ const transformToModalCategories = (data: any): any[] => {
 
 // ── Hardcoded categories ──────────────────────────────────────────────────────
 const CATEGORIES = [
-  { id: 'medical_problems',  label: 'Medical Problems' },
-  { id: 'surgical_history',  label: 'Surgical History' },
-  { id: 'family_history',    label: 'Family History' },
-  { id: 'lifestyle',         label: 'Life Style' },
-  { id: 'risk_factors',      label: 'Risk Factors' },
-  { id: 'allergies',         label: 'Allergic Information' },
-  { id: 'procedures',        label: 'Procedure' },
-  { id: 'other_history',     label: 'Other Medical History' },
-  { id: 'custom_questions',  label: 'Custom Questions' },
+  { id: 'medical_problems', label: 'Medical Problems' },
+  { id: 'surgical_history', label: 'Surgical History' },
+  { id: 'family_history', label: 'Family History' },
+  { id: 'lifestyle', label: 'Life Style' },
+  { id: 'risk_factors', label: 'Risk Factors' },
+  { id: 'allergies', label: 'Allergic Information' },
+  { id: 'procedures', label: 'Procedure' },
+  { id: 'other_history', label: 'Other Medical History' },
+  { id: 'custom_questions', label: 'Custom Questions' },
 ];
 
 
@@ -81,7 +81,8 @@ const CATEGORIES = [
 export const MedicalHistorySection = React.forwardRef<any, any>(({
   isOpen, doctorId, patientId, appointmentId,
   previewItems, onRemoveChip, onClearAll, onCategoryClick, onSelectChip,
-  onPastHistory, onDataChange, medicalHistorySaving, emrSuggestions,
+  onPastHistory, onDataChange, medicalHistorySaving, emrSuggestions, selectedSymptoms,
+  selectedDiagnosis,
 }, ref) => {
 
   const doctorIdStr =
@@ -94,12 +95,12 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
 
   // Modal category options (from ML API or catalog API fallback)
-  const [modalCategories, setModalCategories]     = useState<any[]>([]);
+  const [modalCategories, setModalCategories] = useState<any[]>([]);
 
   // Merge EMR ML suggestions into modalCategories options
   const finalModalCategories = React.useMemo(() => {
     if (!emrSuggestions || Object.keys(emrSuggestions).length === 0) return modalCategories;
-    
+
     // Map of Medical History modal keys to EMR ML backend keys
     const modalKeyToMlTabMap: Record<string, string> = {
       medicalProblems: 'medical_problem',
@@ -126,19 +127,19 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   }, [modalCategories, emrSuggestions]);
 
   // Search
-  const [searchValue, setSearchValue]             = useState('');
-  const [searchResults, setSearchResults]         = useState<any[]>([]);
-  const [showSuggestions, setShowSuggestions]     = useState(false);
-  const [activeIndex, setActiveIndex]             = useState(-1);
-  const [isSearching, setIsSearching]             = useState(false);
+  const [searchValue, setSearchValue] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [isSearching, setIsSearching] = useState(false);
 
   // Modal
-  const [modalCategory, setModalCategory]         = useState<{ id: string; label: string } | null>(null);
+  const [modalCategory, setModalCategory] = useState<{ id: string; label: string } | null>(null);
 
   // Chip hover
-  const [hoveredChip, setHoveredChip]             = useState<number | null>(null);
+  const [hoveredChip, setHoveredChip] = useState<number | null>(null);
 
-  const searchRowRef   = useRef<HTMLDivElement>(null);
+  const searchRowRef = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebouncedValue(searchValue, 300);
 
   // ── Load modal catalog options when section opens ────────────────────────
@@ -152,11 +153,11 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       //    Fallback → catalog API
       try {
         const mlRes = await fetchMedicalHistoryOnSectionOpen(doctorIdStr, {
-          patient_id:    patientIdStr,
+          patient_id: patientIdStr,
           appointment_id: appointmentIdStr,
           session_context: {
-            time_of_day:   new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening',
-            day_of_week:   ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][new Date().getDay()],
+            time_of_day: new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening',
+            day_of_week: ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date().getDay()],
             clinic_location: 'main',
           },
         });
@@ -205,7 +206,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   useEffect(() => {
     if (doctorIdStr) runSearch(debouncedQuery);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQuery, doctorIdStr]);
 
   // ── Search API  POST /apiV1/medical-history/{doctorId}/intelligent-search/ ──
@@ -214,7 +215,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       setIsSearching(true);
 
       const selectedLabels = new Set(
-        (previewItems || []).map(item => 
+        (previewItems || []).map(item =>
           (typeof item === 'string' ? item : (item?.label || item?.name || '')).toLowerCase().trim()
         )
       );
@@ -240,7 +241,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       }
 
       let res: any = null;
-      
+
       try {
         res = await searchMedicalHistory(doctorIdStr, {
           query,
@@ -287,9 +288,9 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
               if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
                 flat.push({
                   ...item,
-                  label:            lbl,
-                  id:               item.id   || item._id  || item.name,
-                  category_id:      item.category_id || cat || null,
+                  label: lbl,
+                  id: item.id || item._id || item.name,
+                  category_id: item.category_id || cat || null,
                   category_display: cat.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
                 });
               }
@@ -302,7 +303,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       // Allow adding custom history if exact match not found
       if (query && query.trim().length > 0) {
         const exactMatch = flat.some(s => s.label?.toLowerCase() === query.trim().toLowerCase()) ||
-                           selectedLabels.has(query.trim().toLowerCase());
+          selectedLabels.has(query.trim().toLowerCase());
         if (!exactMatch) {
           flat.push({
             id: 'custom-' + Date.now(),
@@ -375,12 +376,12 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         // Save each selected item separately
         for (const itemLabel of data.selectedItems) {
           const res = await medicalHistoryService.createItem(doctorIdStr, {
-            name:        itemLabel,
+            name: itemLabel,
             category_id: categoryId,
-            notes:       data.notes   || '',
-            severity:    data.severity || null,
-            duration:    data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
-            secondary:   data.secondaryYesNo || null,
+            notes: data.notes || '',
+            severity: data.severity || null,
+            duration: data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
+            secondary: data.secondaryYesNo || null,
           });
           if (res?.success && res.data) {
             onSelectChip?.({
@@ -398,12 +399,12 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           : (data.label || categoryLabelMap[categoryId] || 'Unknown'));
 
         const res = await medicalHistoryService.createItem(doctorIdStr, {
-          name:        displayLabel,
+          name: displayLabel,
           category_id: categoryId,
-          notes:       data.notes   || '',
-          severity:    data.severity || null,
-          duration:    data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
-          secondary:   data.secondaryYesNo || null,
+          notes: data.notes || '',
+          severity: data.severity || null,
+          duration: data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
+          secondary: data.secondaryYesNo || null,
         });
         if (res?.success && res.data) {
           onSelectChip?.({
@@ -426,10 +427,10 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
   // ── Keyboard nav ──────────────────────────────────────────────────────────
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if      (e.key === 'ArrowDown') { e.preventDefault(); setActiveIndex(i => Math.min(i + 1, searchResults.length - 1)); }
-    else if (e.key === 'ArrowUp')   { e.preventDefault(); setActiveIndex(i => Math.max(i - 1, 0)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActiveIndex(i => Math.min(i + 1, searchResults.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveIndex(i => Math.max(i - 1, 0)); }
     else if (e.key === 'Enter' && activeIndex >= 0) { e.preventDefault(); handleSuggestionClick(searchResults[activeIndex]); }
-    else if (e.key === 'Escape')    { setShowSuggestions(false); setActiveIndex(-1); }
+    else if (e.key === 'Escape') { setShowSuggestions(false); setActiveIndex(-1); }
   };
 
   const selectedItems = (previewItems || []).reduce((acc: any[], item: any) => {
@@ -444,7 +445,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   }, []);
 
   const selectedLabels = React.useMemo(() => {
-    return new Set(selectedItems.map((item: any) => 
+    return new Set(selectedItems.map((item: any) =>
       typeof item === 'string' ? item : (item?.label || item?.name || '')
     ));
   }, [selectedItems]);
@@ -529,7 +530,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
               className="medical-history-category-chip"
               onClick={async () => {
                 const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
-                
+
                 // 1. Try Common/ML Suggestions API
                 let mlOptions: string[] | null = null;
                 if (patientIdStr) {
@@ -575,7 +576,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
               <span>{cat.label}</span>
               <span>
                 <svg width="14" height="14" viewBox="0 0 20 20" fill="none">
-                  <path d="M10 5V15M5 10H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M10 5V15M5 10H15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
             </div>
@@ -590,12 +591,16 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         categories={finalModalCategories}
         onSave={handleModalSave}
         onClose={() => setModalCategory(null)}
+        doctorId={doctorId}
+        patientId={patientId}
+        selectedSymptoms={selectedSymptoms}
+        selectedDiagnosis={selectedDiagnosis}
         onSearch={async (query: string, modalKey?: string) => {
           const actualCatId = modalKey
             ? (Object.keys(MODAL_KEY_MAP).find(k => MODAL_KEY_MAP[k] === modalKey) || modalKey)
             : undefined;
           const backendTab = actualCatId ? mapFrontendToBackendTab(actualCatId) : undefined;
-          
+
           try {
             const res: any = await searchMedicalHistory(doctorIdStr, {
               query,
@@ -624,7 +629,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         }}
         onCategorySelect={async (modalKey: string) => {
           const actualCatId = Object.keys(MODAL_KEY_MAP).find(k => MODAL_KEY_MAP[k] === modalKey) || modalKey;
-          
+
           // 1. Try Common Suggestions API
           let mlOptions: string[] | null = null;
           try {

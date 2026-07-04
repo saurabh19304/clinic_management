@@ -20,6 +20,7 @@ import {
 } from "@ant-design/icons";
 import { SearchOutlined } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { fetchCommonSuggestions } from "../../components/EMR/MedicalHistory/api";
 import "./index.css";
 
 const FALLBACK_CATEGORIES = [
@@ -89,6 +90,10 @@ const AddNewQuestionModal = ({
   chipLabel = "",
   categories = null,
   loading = false,
+  doctorId,
+  patientId,
+  selectedSymptoms,
+  selectedDiagnosis,
 }) => {
 
   const validBackendCategories = useMemo(
@@ -233,25 +238,66 @@ const AddNewQuestionModal = ({
 
   useEffect(() => {
     if (selectedCategory && selectedCategory !== "custom") {
-      const categoryOptions = getCategoryOptions(selectedCategory);
-      console.log(
-        `[Medical History] Loading options for ${selectedCategory}:`,
-        categoryOptions,
-      );
-      if (categoryOptions && categoryOptions.length > 0) {
-        setOptions(
-          categoryOptions.map((opt) =>
-            typeof opt === "object" && typeof opt.label === "string" ? opt.label : opt,
-          ).filter((opt) => typeof opt === "string"),
-        );
-      } else {
-        console.log(
-          `[Medical History] No options found for ${selectedCategory}, using empty array`,
-        );
-        setOptions([]);
-      }
+
+      const fetchDynamicOptions = async () => {
+        if (!doctorId || !patientId) return false;
+
+        const validDynamicTabs = ["medical_problems", "family_history", "risk_factors", "lifestyle", "allergies"];
+        const mapping = {
+          "medical-problems": "medical_problems",
+          "familyHistory": "family_history",
+          "risk-factors": "risk_factors",
+          "lifestyle": "lifestyle",
+          "allergies": "allergies",
+        };
+        const tabKey = mapping[selectedCategory];
+
+        if (!tabKey || !validDynamicTabs.includes(tabKey)) return false;
+        setIsSearchingBackend(true);
+        try {
+          const suggestions = await fetchCommonSuggestions(doctorId, {
+            tab: tabKey,
+            patient_id: patientId,
+            selected: {
+              complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
+              diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || []
+            }
+          });
+
+          if (suggestions && Array.isArray(suggestions)) {
+            setOptions(suggestions.map(s => typeof s === "object" ? s.name || s.label || s.id : s));
+            return true;
+          }
+        } catch (e) {
+          console.error("Failed to fetch common suggestions:", e);
+        } finally {
+          setIsSearchingBackend(false);
+        }
+        return false;
+      };
+      fetchDynamicOptions().then(fetched => {
+        if (!fetched) {
+          const categoryOptions = getCategoryOptions(selectedCategory);
+          console.log(
+            `[Medical History] Loading fallback options for ${selectedCategory}:`,
+            categoryOptions,
+          );
+          if (categoryOptions && categoryOptions.length > 0) {
+            setOptions(
+              categoryOptions.map((opt) =>
+                typeof opt === "object" && typeof opt.label === "string" ? opt.label : opt,
+              ).filter((opt) => typeof opt === "string"),
+            );
+          } else {
+            console.log(
+              `[Medical History] No fallback options found for ${selectedCategory}, using empty array`,
+            );
+            setOptions([]);
+          }
+        }
+      });
     }
-  }, [selectedCategory]);
+  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis]);
 
   const handleAddOption = () => {
     setOptions([...options, `Option ${options.length + 1}`]);
@@ -454,7 +500,7 @@ const AddNewQuestionModal = ({
 
   const renderGoogleFormCustomContent = () => (
     <div className="google-form-custom">
-      {}
+      { }
       <div className="gf-question-section">
         <div className="gf-question-label">Question</div>
         <Input.TextArea
@@ -471,7 +517,7 @@ const AddNewQuestionModal = ({
         />
       </div>
 
-      {}
+      { }
       <div className="gf-answer-type-section">
         <div className="gf-section-label">Answer type</div>
         <Select
@@ -490,52 +536,52 @@ const AddNewQuestionModal = ({
         />
       </div>
 
-      {}
+      { }
       {(answerType === "yes_no" ||
         answerType === "single_choice" ||
         answerType === "multiple_choice") && (
-        <div className="gf-options-section">
-          <div className="gf-section-label">Options</div>
-          <div className="gf-options-list">
-            {options.map((opt, index) => (
-              <div key={index} className="gf-option-row">
-                <span className="gf-option-bullet">
-                  {answerType === "multiple_choice" ? "☐" : "◯"}
-                </span>
-                <Input
-                  className="gf-option-input"
-                  value={opt}
-                  placeholder={`Option ${index + 1}`}
-                  onChange={(e) =>
-                    handleOptionChange(index, validateOption(e.target.value))
-                  }
-                  maxLength={100}
-                />
-                {options.length > 1 && (
-                  <Button
-                    type="text"
-                    className="gf-option-delete"
-                    icon={<DeleteOutlined />}
-                    onClick={() => handleRemoveOption(index)}
+          <div className="gf-options-section">
+            <div className="gf-section-label">Options</div>
+            <div className="gf-options-list">
+              {options.map((opt, index) => (
+                <div key={index} className="gf-option-row">
+                  <span className="gf-option-bullet">
+                    {answerType === "multiple_choice" ? "☐" : "◯"}
+                  </span>
+                  <Input
+                    className="gf-option-input"
+                    value={opt}
+                    placeholder={`Option ${index + 1}`}
+                    onChange={(e) =>
+                      handleOptionChange(index, validateOption(e.target.value))
+                    }
+                    maxLength={100}
                   />
-                )}
-              </div>
-            ))}
-            {options.filter((opt) => opt && opt.trim()).length < 10 && (
-              <Button
-                type="dashed"
-                className="gf-add-option-btn"
-                icon={<PlusOutlined />}
-                onClick={handleAddOption}
-              >
-                Add option
-              </Button>
-            )}
+                  {options.length > 1 && (
+                    <Button
+                      type="text"
+                      className="gf-option-delete"
+                      icon={<DeleteOutlined />}
+                      onClick={() => handleRemoveOption(index)}
+                    />
+                  )}
+                </div>
+              ))}
+              {options.filter((opt) => opt && opt.trim()).length < 10 && (
+                <Button
+                  type="dashed"
+                  className="gf-add-option-btn"
+                  icon={<PlusOutlined />}
+                  onClick={handleAddOption}
+                >
+                  Add option
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {}
+      { }
       {answerType === "short_answer" && (
         <div className="gf-text-answer-preview">
           <div className="gf-section-label">Short answer text</div>
@@ -553,7 +599,7 @@ const AddNewQuestionModal = ({
         </div>
       )}
 
-      {}
+      { }
       <div className="gf-required-section">
         <span className="gf-required-label">Required</span>
         <Switch
@@ -563,14 +609,14 @@ const AddNewQuestionModal = ({
         />
       </div>
 
-      {}
+      { }
       {hasDuplicateOptions() && (
         <div className="gf-warning-message">
           ⚠️ Duplicate options detected. Please make all options unique.
         </div>
       )}
 
-      {}
+      { }
       <div className="gf-preview-section">
         <div className="gf-preview-label">
           <span className="gf-preview-icon">👁</span>

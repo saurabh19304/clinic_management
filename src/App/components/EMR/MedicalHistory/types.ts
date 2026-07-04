@@ -106,6 +106,8 @@ export interface MedicalHistorySectionProps {
   onCategoryClick?: (category: { id: string; name: string; modalType?: string }) => void;
   onPastHistory?: () => void;
   medicalHistorySaving?: boolean;
+  selectedSymptoms?: any[];
+  selectedDiagnosis?: any[];
 }
 
 export interface MedicalHistoryState {

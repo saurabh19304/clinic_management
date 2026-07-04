@@ -17,15 +17,15 @@ import MedicalHistoryAllergicInformationModal from '../../../../page/Prescriptio
 
 // Maps the 9 category button IDs → the key expected by AddNewQuestionModal
 const CATEGORY_KEY_MAP: Record<string, string> = {
-  medical_problems:  'medicalProblems',
-  surgical_history:  'surgicalHistory',
-  family_history:    'familyHistory',
-  lifestyle:         'lifestyle',
-  risk_factors:      'riskFactor',
-  allergies:         'allergies',
-  procedures:        'procedure',
-  other_history:     'other',
-  custom_questions:  'custom',
+  medical_problems: 'medicalProblems',
+  surgical_history: 'surgicalHistory',
+  family_history: 'familyHistory',
+  lifestyle: 'lifestyle',
+  risk_factors: 'riskFactor',
+  allergies: 'allergies',
+  procedures: 'procedure',
+  other_history: 'other',
+  custom_questions: 'custom',
 };
 
 // Some chips inside the open panel have their own dedicated detail modals.
@@ -40,7 +40,11 @@ interface CategoryModalProps {
   /** Optional: backend-driven category list passed to AddNewQuestionModal */
   categories?: any[];
   /** Optional: search handler for AddNewQuestionModal */
-  onSearch?: (query: string, category: string) => Promise<any>;
+  onSearch: (query: string, modalKey?: string) => Promise<Array<{ id: string; name: string }>>;
+  doctorId?: string | number;
+  patientId?: string | number;
+  selectedSymptoms?: any[];
+  selectedDiagnosis?: any[];
   onCategorySelect?: (categoryKey: string) => void;
 }
 
@@ -77,7 +81,7 @@ export const ChipDetailModal: React.FC<ChipDetailModalProps> = ({
 
 /** Category-level modal: opened when clicking a category button (+) */
 export const CategoryModal: React.FC<CategoryModalProps> = ({
-  category, onSave, onClose, categories, onSearch, onCategorySelect
+  category, onSave, onClose, categories, onSearch, onCategorySelect, doctorId, patientId, selectedSymptoms, selectedDiagnosis
 }) => {
   if (!category) return null;
 
@@ -100,6 +104,10 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       onClose={onClose}
       onSubmit={handleSubmit}
       onSearch={onSearch}
+      doctorId={doctorId}
+      patientId={patientId}
+      selectedSymptoms={selectedSymptoms}
+      selectedDiagnosis={selectedDiagnosis}
       onCategorySelect={onCategorySelect}
       initialCategory={initialCategory}
       chipLabel=""

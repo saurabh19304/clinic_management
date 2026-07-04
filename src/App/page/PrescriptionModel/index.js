@@ -10924,6 +10924,8 @@ function PrescriptionModel() {
                         }}
                         emrSuggestions={emrSuggestions}
                         medicalHistorySaving={medicalHistorySaving}
+                        selectedSymptoms={selectedSymptoms}
+                        selectedDiagnosis={selectedDiagnosis}
                         {...getCrossRecProps('medical-history')}
                       />
                     )}
@@ -12882,18 +12884,18 @@ function PrescriptionModel() {
                       {/* Timeline Container with left sidebar */}
                       <div style={{ display: 'flex', gap: '16px', position: 'relative', alignItems: 'stretch' }}>
                         {/* Left Timeline Sidebar */}
-                        <div 
-                          id="timeline-scroll-container" 
+                        <div
+                          id="timeline-scroll-container"
                           className="hide-scrollbar"
-                          style={{ 
-                            width: '60px', 
-                            flexShrink: 0, 
-                            display: 'flex', 
-                            flexDirection: 'column', 
-                            alignItems: 'center', 
-                            paddingBottom: '20px', 
-                            maxHeight: '600px', 
-                            overflowY: 'auto', 
+                          style={{
+                            width: '60px',
+                            flexShrink: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            paddingBottom: '20px',
+                            maxHeight: '600px',
+                            overflowY: 'auto',
                             position: 'relative',
                             scrollbarWidth: 'none',
                             msOverflowStyle: 'none'
@@ -12974,22 +12976,22 @@ function PrescriptionModel() {
                         </div>
 
                         {/* Visit Cards Container */}
-                        <div 
-                          id="visit-cards-scroll-container" 
+                        <div
+                          id="visit-cards-scroll-container"
                           style={{ flex: 1, minWidth: 0, maxHeight: '600px', overflowY: 'auto', paddingRight: '10px' }}
                           onScroll={(e) => {
                             const container = e.target;
                             const containerTop = container.getBoundingClientRect().top;
                             const visitEls = container.querySelectorAll('[id^="visit-card-"]');
-                            
+
                             let nextActiveIndex = activeVisitIndex;
                             let bestTop = Number.POSITIVE_INFINITY;
-                      
+
                             visitEls.forEach((el) => {
                               const rect = el.getBoundingClientRect();
                               // Find card closest to top of container
                               const topDist = Math.abs((rect.top - containerTop) - 20);
-                              
+
                               if (topDist < bestTop) {
                                 bestTop = topDist;
                                 const idStr = el.id.replace("visit-card-", "");
@@ -12999,7 +13001,7 @@ function PrescriptionModel() {
                                 }
                               }
                             });
-                      
+
                             if (nextActiveIndex !== activeVisitIndex) {
                               setActiveVisitIndex(nextActiveIndex);
                               const timelineContainer = document.getElementById('timeline-scroll-container');
@@ -13458,21 +13460,21 @@ function PrescriptionModel() {
                           })}
 
                           {/* bottom duplicate 'View More' removed - keep the timeline indicator above */}
-                          
+
                         </div>
 
                         {/* Scroll to Top Button */}
                         {!visitHistoryLoading && visiblePatientVisitHistory.length > 0 && (
-                          <Button 
-                            type="primary" 
-                            shape="round" 
+                          <Button
+                            type="primary"
+                            shape="round"
                             icon={<ArrowUpOutlined />}
-                            style={{ 
+                            style={{
                               position: 'absolute',
                               bottom: '20px',
                               right: '20px',
                               zIndex: 10,
-                              background: '#1E40AF', 
+                              background: '#1E40AF',
                               borderColor: '#1E40AF',
                               boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
                             }}
@@ -13482,7 +13484,7 @@ function PrescriptionModel() {
                                 container.scrollTo({ top: 0, behavior: 'smooth' });
                               }
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                              
+
                               let parent = container?.parentElement;
                               while (parent) {
                                 const style = window.getComputedStyle(parent);
