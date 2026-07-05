@@ -15,7 +15,6 @@ import { useNavigate } from "react-router-dom";
 import BackButton from "../../../component/BackButton/BackButton";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
-import dayjs from "dayjs";
 
 const Owner = () => {
   const { Title } = Typography;
@@ -24,6 +23,8 @@ const Owner = () => {
   const [form] = useForm();
   const [checkboxForm] = useForm();
   const [stateList, setStateList] = useState([]);
+  const [districtList, setDistrictList] = useState([]);
+  const [districtLoading, setDistrictLoading] = useState(false);
   const [registrationData, setRegistrationData] = useState("");
   const [ownerDetails, setOwnerDetails] = useState("");
   const [isPrefill, setIsPrefill] = useState(false);
@@ -38,6 +39,8 @@ const Owner = () => {
   const [isSameAsClinicalEstablishment, setIsSameAsClinicalEstablishment] =
     useState(false);
   const [id, setId] = useState("");
+
+  const selectedState = Form.useWatch("state", form);
 
   const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
   const alphaNumericUpper = (value = "") =>
@@ -110,8 +113,8 @@ const Owner = () => {
         .put(`/apiV1/owner-details/${id}/`, values)
         .then((res) => {
           getRegistrationData();
+          message.success("Successfully Submitted");
           navigate("/config/office-details", { state: "4" });
-              message.success("Successfully Submitted");
         })
         .catch((error) => console.log(error))
         .finally(() => {
@@ -122,7 +125,7 @@ const Owner = () => {
         .post(`/apiV1/owner-details/`, values)
         .then((res) => {
           getRegistrationData();
-              message.success("Successfully Submitted");
+          message.success("Successfully Submitted");
           navigate("/config/office-details", { state: "4" });
         })
         .catch((error) => console.log(error))
@@ -143,21 +146,60 @@ const Owner = () => {
       prefillData(registrationData);
     } else {
       form.resetFields();
+      setDistrictList([]);
     }
   }, [isSameAsClinicalEstablishment]);
+
+const getDistrictList = (stateId) => {
+  if (!stateId) {
+    setDistrictList([]);
+    return;
+  }
+  setDistrictLoading(true);
+  axios
+    .get(`/apiV1/district`, { params: { state: stateId } })
+    .then((res) => {
+      // Handles both raw array and paginated {results: [...]} shapes
+
+      const data = Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.data?.results)
+        ? res.data.results
+        : [];
+
+      if (data.length === 0) {
+        console.warn(
+          'District API returned no usable array. Raw response:',
+          res?.data,
+        );
+      }
+      setDistrictList(data);
+    })
+    .catch((error) => {
+      console.error('District fetch failed:', error?.response?.status, error?.response?.data || error.message);
+      message.error('Failed to load districts. Please check the district API.');
+      setDistrictList([]);
+    })
+    .finally(() => {
+      setDistrictLoading(false);
+    });
+};
 
   const prefillData = (data) => {
     form.setFieldsValue({
       name: data?.establishment_name,
       address: data?.address,
       state: data?.state,
-      district: data?.district,
       city: data?.city,
       pincode: digitsOnly(data?.pincode).slice(0, 6),
       std_code: digitsOnly(data?.std_code).slice(0, 6),
       telephone: digitsOnly(data?.telephone).slice(0, 12),
       email: data?.email,
     });
+    if (data?.state) {
+      getDistrictList(data.state);
+      form.setFieldsValue({ district: data?.district });
+    }
   };
 
   const prefillOwnerData = (data) => {
@@ -165,7 +207,6 @@ const Owner = () => {
       name: data?.name,
       address: data?.address,
       state: data?.state,
-      district: data?.district,
       city: data?.city,
       pincode: digitsOnly(data?.pincode).slice(0, 6),
       phone: digitsOnly(data?.phone).slice(0, 10),
@@ -175,6 +216,10 @@ const Owner = () => {
       id_proff: data?.id_proff,
       id_number: alphaNumericUpper(data?.id_number).slice(0, 20),
     });
+    if (data?.state) {
+      getDistrictList(data.state);
+      form.setFieldsValue({ district: data?.district });
+    }
   };
 
   const getRegistrationData = () => {
@@ -219,15 +264,10 @@ const Owner = () => {
       .catch((error) => console.log(error));
   };
 
-  const stateOptions = stateList?.map((each) => (
-    <option id={each.id} value={each?.id}>
-      {each?.name}
-    </option>
-  ));
   const idProofOptions = idProofOptionsList?.map((each) => (
-    <option id={each.id} value={each?.value}>
+    <Select.Option key={each.value} value={each?.value}>
       {each?.name}
-    </option>
+    </Select.Option>
   ));
 
   return (
@@ -275,7 +315,7 @@ const Owner = () => {
                 name={"name"}
                 label="Name of the Owner"
                 rules={[
-                  { required: "true", message: "Please enter owner name" },
+                  { required: true, message: "Please enter owner name" },
                 ]}
               >
                 <Input placeholder="Name of the owner" />
@@ -286,7 +326,7 @@ const Owner = () => {
               <Form.Item
                 name="address"
                 label="Address"
-                rules={[{ required: "true", message: "Please enter address" }]}
+                rules={[{ required: true, message: "Please enter address" }]}
               >
                 <Input placeholder="Enter address" />
               </Form.Item>
@@ -294,35 +334,59 @@ const Owner = () => {
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-  name={"state"}
-  label="State"
-  rules={[{ required: "true", message: "Please select state" }]}
->
-  <Select
-    placeholder="Select State"
-    showSearch
-    filterOption={(input, option) =>
-      option.children.toLowerCase().includes(input.toLowerCase())
-    }
-  >
-    {stateList?.map((each) => (
-      <Select.Option key={each.id} value={each.id}>
-        {each.name}
-      </Select.Option>
-    ))}
-  </Select>
-</Form.Item>
+                name={"state"}
+                label="State"
+                rules={[{ required: true, message: "Please select state" }]}
+              >
+                <Select
+                  placeholder="Select State"
+                  showSearch
+                  filterOption={(input, option) =>
+                    option.children.toLowerCase().includes(input.toLowerCase())
+                  }
+                  onChange={(value) => {
+                    form.setFieldsValue({ district: undefined });
+                    getDistrictList(value);
+                  }}
+                >
+                  {stateList?.map((each) => (
+                    <Select.Option key={each.id} value={each.id}>
+                      {each.name}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name={"district"}
                 label="District"
+                dependencies={["state"]}
                 rules={[
-                  { required: "true", message: "Please select district" },
+                  { required: true, message: "Please select district" },
                 ]}
               >
-                <Input placeholder="Enter district" />
+                <Select
+                  placeholder={
+                    selectedState ? "Select District" : "Select a state first"
+                  }
+                  showSearch
+                  loading={districtLoading}
+                  disabled={!selectedState}
+                  notFoundContent={
+                    districtLoading ? "Loading..." : "No districts found"
+                  }
+                  filterOption={(input, option) =>
+                    option.children.toLowerCase().includes(input.toLowerCase())
+                  }
+                >
+                  {districtList?.map((each) => (
+                    <Select.Option key={each.id} value={each.id}>
+                      {each.name}
+                    </Select.Option>
+                  ))}
+                </Select>
               </Form.Item>
             </Col>
 
@@ -330,7 +394,7 @@ const Owner = () => {
               <Form.Item
                 name="city"
                 label="Village / Town / City"
-                rules={[{ required: "true", message: "Please enter city" }]}
+                rules={[{ required: true, message: "Please enter city" }]}
               >
                 <Input placeholder="Enter city" />
               </Form.Item>
@@ -357,6 +421,7 @@ const Owner = () => {
                 />
               </Form.Item>
             </Col>
+
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name="phone"
@@ -425,7 +490,7 @@ const Owner = () => {
               <Form.Item
                 name="email"
                 label="Email"
-                rules={[{ required: "true", message: "Please enter email" }]}
+                rules={[{ required: true, message: "Please enter email" }]}
               >
                 <Input type="email" placeholder="Enter email" />
               </Form.Item>
@@ -437,13 +502,13 @@ const Owner = () => {
                 label="ID Proof"
                 rules={[
                   {
-                    required: "true",
+                    required: true,
                     message: "Please select id-proof option",
                   },
                 ]}
               >
                 <Select
-                  placeholder={"Selecet ID Proof"}
+                  placeholder={"Select ID Proof"}
                   onChange={() => {
                     form.setFieldsValue({ id_number: "" });
                     form.validateFields(["id_number"]);
@@ -460,9 +525,7 @@ const Owner = () => {
                 label="Proof No."
                 dependencies={["id_proff"]}
                 validateTrigger={["onChange", "onBlur"]}
-                rules={[
-                  { validator: validateIdProofNumber },
-                ]}
+                rules={[{ validator: validateIdProofNumber }]}
                 normalize={(value) =>
                   sanitizeProofNumber(value, form.getFieldValue("id_proff"))
                 }
@@ -477,7 +540,12 @@ const Owner = () => {
 
           <div className="d-flex justify-content-end mt-4">
             <Form.Item>
-              <Button type="primary" htmlType="submit" form={"form"}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                form={"form"}
+                loading={submitLoading}
+              >
                 Submit
               </Button>
             </Form.Item>
