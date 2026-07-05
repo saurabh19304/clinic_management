@@ -351,7 +351,9 @@ const ClinicPremises = () => {
     const formData = new FormData();
     formData.append('branch_id', selectedBranch);
     formData.append('upload_type', 'address_proof');
+    formData.append('address_proof_type', uploads.addressProofType)   // address proof type  is missing
     formData.append('file', uploads.addressProofFile.originFileObj);
+
 
     axios
       .post(`/apiV1/abdm/hfr/facility/upload/`, formData, {
