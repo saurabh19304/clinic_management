@@ -19,11 +19,28 @@ import BackButton from "../../../component/BackButton/BackButton";
 const { TextArea } = Input;
 const { Title, Text } = Typography;
 
+// Validates that the embed code is a real iframe with a Google Maps src
+const extractGoogleMapsSrc = (embedCode = "") => {
+  if (!embedCode || typeof embedCode !== "string") return "";
+
+  const iframeMatch = embedCode.match(/<iframe[^>]*src\s*=\s*"([^"]+)"[^>]*>/i);
+  if (!iframeMatch) return "";
+
+  const src = iframeMatch[1];
+
+  // Must be an actual Google Maps embed URL
+  const isValidGoogleMapsEmbed =
+    /^https:\/\/www\.google\.com\/maps\/embed/i.test(src);
+
+  return isValidGoogleMapsEmbed ? src : "";
+};
+
 const MapComponent = () => {
   const [form] = Form.useForm();
   const [embedLink, setEmbedLink] = useState("");
   const [iframeSrc, setIframeSrc] = useState("");
   const [iframeLoading, setIframeLoading] = useState(false);
+  const [iframeError, setIframeError] = useState(false);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -35,16 +52,20 @@ const MapComponent = () => {
   }, []);
 
   useEffect(() => {
-    const extractSrcFromEmbed = (embedCode) => {
-      const srcMatch = embedCode.match(/src\s*=\s*"([^"]+)"/);
-      return srcMatch ? srcMatch[1] : "";
-    };
+    const newIframeSrc = extractGoogleMapsSrc(embedLink);
 
-    const newIframeSrc = extractSrcFromEmbed(embedLink);
-    if (newIframeSrc && newIframeSrc !== iframeSrc) {
-      setIframeLoading(true);
-      setIframeSrc(newIframeSrc);
+    if (newIframeSrc) {
+      if (newIframeSrc !== iframeSrc) {
+        setIframeLoading(true);
+        setIframeError(false);
+        setIframeSrc(newIframeSrc);
+      }
+    } else {
+      // No valid src found — clear preview and stop any spinner
+      setIframeSrc("");
+      setIframeLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedLink]);
 
   const getMapSettingsData = () => {
@@ -72,33 +93,53 @@ const MapComponent = () => {
     form.setFieldsValue({
       embedLink: data?.iframe,
     });
-    setEmbedLink(data?.iframe);
+    setEmbedLink(data?.iframe || "");
   };
 
   const handleLinkChange = (event) => {
     const nextValue = event.target.value;
-    if (/<iframe|src\s*=/.test(nextValue)) {
-      setIframeLoading(true);
-    }
-    setEmbedLink(event.target.value);
-  };
-
-  const handleLinkPaste = () => {
-    setIframeLoading(true);
+    setEmbedLink(nextValue);
+    // re-trigger AntD validation live as the user types/pastes
+    form.setFieldsValue({ embedLink: nextValue });
+    form.validateFields(["embedLink"]);
   };
 
   const handleIframeLoad = () => {
     setIframeLoading(false);
+    setIframeError(false);
   };
 
   const handleIframeError = () => {
     setIframeLoading(false);
+    setIframeError(true);
+    setIframeSrc("");
     message.error("Failed to load the map. Please check the embed link.");
   };
 
+  // Validator: required AND must be a real Google Maps iframe embed
+  const validateEmbedLink = (_, value) => {
+    if (!value || value.trim() === "") {
+      return Promise.reject(new Error("Please paste the embedded map link."));
+    }
+
+    const validSrc = extractGoogleMapsSrc(value);
+    if (!validSrc) {
+      return Promise.reject(
+        new Error(
+          "Invalid embed link. Please paste the full HTML <iframe> embed code copied from Google Maps.",
+        ),
+      );
+    }
+
+    return Promise.resolve();
+  };
+
   const handleSubmit = async () => {
-    if (embedLink.trim() === "") {
-      message.error("Please paste the embedded map link.");
+    const validSrc = extractGoogleMapsSrc(embedLink);
+    if (!validSrc) {
+      message.error(
+        "Please paste a valid Google Maps embed link before submitting.",
+      );
       return;
     }
 
@@ -111,16 +152,15 @@ const MapComponent = () => {
         branch: branch.id,
       };
 
-      let response;
       if (isPrefill) {
-        response = await axios.put(`/apiV1/map-setting/${id}/`, data);
+        await axios.put(`/apiV1/map-setting/${id}/`, data);
       } else {
-        response = await axios.post("/apiV1/map-setting/", data);
+        await axios.post("/apiV1/map-setting/", data);
       }
 
       message.success("Map settings saved successfully");
       getMapSettingsData();
-      navigate("/config/basic-details") 
+      navigate("/config/basic-details");
     } catch (error) {
       console.error("Error submitting map settings:", error);
       message.error("Failed to save map settings");
@@ -163,22 +203,16 @@ const MapComponent = () => {
 
               <Form.Item
                 name="embedLink"
-                rules={[
-                  {
-                    required: true,
-                    message: "Please paste the embedded map link",
-                  },
-                ]}
+                validateTrigger={["onChange", "onBlur"]}
+                rules={[{ validator: validateEmbedLink }]}
               >
                 <div style={{ position: "relative" }}>
                   <TextArea
                     placeholder="Paste your embedded map link"
                     value={embedLink}
                     onChange={handleLinkChange}
-                    onPaste={handleLinkPaste}
                     autoSize={{ minRows: 2, maxRows: 4 }}
                     style={{ marginBottom: "20px" }}
-                    disabled={iframeLoading}
                   />
                   {iframeLoading && (
                     <div
@@ -209,7 +243,7 @@ const MapComponent = () => {
                       width="100%"
                       height="400"
                       loading="eager"
-                      style={{ 
+                      style={{
                         border: 0,
                         display: iframeLoading ? "none" : "block",
                       }}
@@ -223,14 +257,17 @@ const MapComponent = () => {
                 </Card>
               )}
 
+              {!iframeSrc && !iframeLoading && embedLink?.trim() && (
+                <Text type="danger" style={{ display: "block", marginBottom: "20px" }}>
+                  No valid map preview could be generated from this link.
+                </Text>
+              )}
+
               <Card style={{ marginBottom: "20px", padding: "20px" }}>
                 <Space direction="vertical" size="small">
                   <Row justify="space-between" align="middle" gutter={[12, 12]}>
                     <Col>
-                      <Title
-                        level={4}
-                        style={{ margin: 0 }}
-                      >
+                      <Title level={4} style={{ margin: 0 }}>
                         Instructions:
                       </Title>
                     </Col>
