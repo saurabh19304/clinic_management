@@ -75,7 +75,7 @@ const EMRFindingsAccordion = forwardRef(({
   }, []);
   // Show limited default findings (excluding already selected)
   const displayedFindings = useMemo(() => {
-    const allOptions = crossOthers?.length > 0 ? crossOthers : (findingOptions || []);
+    const allOptions = crossOthers || [];
     const selectedSet = new Set((selectedFindings || []).map(f => typeof f === 'string' ? f.toLowerCase() : ''));
 
     // Helper to safely get string value from option (string or object)
@@ -281,20 +281,15 @@ const EMRFindingsAccordion = forwardRef(({
           </div>
         )}
 
+        {/* Primary Suggestions from context-update (or fallback emrSuggestions) */}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
           onSelect={(suggestion) => onFindingToggle(suggestion.label)}
           selectedItems={selectedFindings}
         />
-
-        {/* Suggestions Wrapper Section — ML suggestions (primary), emrSuggestions (fallback when ML empty) */}
-        {(findingSuggestions?.length > 0 || emrSuggestions?.length > 0) && (
+        {findingSuggestions?.length > 0 && (
           <EMRSuggestionChips
-            suggestions={
-              findingSuggestions?.length > 0
-                ? findingSuggestions.slice(0, 10)
-                : (emrSuggestions || [])
-            }
+            suggestions={findingSuggestions.slice(0, 10)}
             onSelect={(suggestion) => onFindingToggle(suggestion.label)}
             selectedItems={selectedFindings}
             sectionLabel="Suggestions"

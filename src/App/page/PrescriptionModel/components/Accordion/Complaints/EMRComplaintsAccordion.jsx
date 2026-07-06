@@ -276,20 +276,15 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
+        {/* Primary Suggestions from context-update (or fallback emrSuggestions) */}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
           onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
           selectedItems={selectedComplaints}
         />
-
-        {/* Suggestions Section — ML suggestions (primary), emrSuggestions (fallback when ML is empty) */}
-        {(complaintSuggestions?.length > 0 || emrSuggestions?.length > 0) && (
+        {complaintSuggestions?.length > 0 && (
           <EMRSuggestionChips
-            suggestions={
-              complaintSuggestions?.length > 0
-                ? complaintSuggestions.slice(0, 10)
-                : (emrSuggestions || [])
-            }
+            suggestions={complaintSuggestions.slice(0, 10)}
             onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
             selectedItems={selectedComplaints}
             sectionLabel="Suggestions"

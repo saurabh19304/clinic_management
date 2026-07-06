@@ -139,33 +139,7 @@ const EMRAdviceAccordion = forwardRef(({
     >
       <div className="advice-open-panel">
 
-        {(crossOthers?.length > 0 ? crossOthers : (adviceOptions || []))?.length > 0 && (
-          <div className="advice-options-list">
-            {(crossOthers?.length > 0 ? crossOthers : (adviceOptions || [])).map((opt, index) => {
-              const option = typeof opt === 'string' ? opt : (opt?.label || opt?.name || '');
-              const isSelected = selectedAdvice?.includes(option);
-              return (
-                <button
-                  key={index}
-                  className={`advice-option-row ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => onAdviceSelect(option)}
-                  type="button"
-                >
-                  <span className={`advice-checkbox ${isSelected ? 'is-checked' : ''}`}>
-                    {isSelected && <span className="advice-check-icon">✓</span>}
-                  </span>
-                  <span className="advice-option-text">{option}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
-        <EMRCrossRecommendChips
-          recommended={crossRecommended}
-          onSelect={(s) => onAdviceSelect(s.label)}
-          selectedItems={selectedAdvice}
-        />
 
         {/* ML Suggestion Chips */}
         {emrSuggestions?.length > 0 && (
@@ -251,12 +225,7 @@ EMRAdviceAccordion.defaultProps = {
   inputValue: "",
   selectedAdvice: [],
   groupOptions: [],
-  adviceOptions: [
-    "Avoid cold water or cool drink",
-    "Avoid exposure to dust and pollen",
-    "Have only homemade food",
-    "Avoid heavy, oily and spicy food",
-  ],
+  adviceOptions: [],
   emrSuggestions: [],
 };
 
