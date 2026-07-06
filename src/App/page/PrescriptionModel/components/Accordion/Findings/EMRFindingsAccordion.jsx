@@ -282,6 +282,11 @@ const EMRFindingsAccordion = forwardRef(({
         )}
 
         {/* Primary Suggestions from context-update (or fallback emrSuggestions) */}
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          onSelect={(suggestion) => onFindingToggle(suggestion.label)}
+          selectedItems={selectedFindings}
+        />
         {findingSuggestions?.length > 0 && (
           <EMRSuggestionChips
             suggestions={findingSuggestions.slice(0, 10)}

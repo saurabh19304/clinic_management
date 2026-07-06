@@ -12456,22 +12456,23 @@ function PrescriptionModel() {
                                   confidence: null,
                                 }))
                               ).map((suggestion) => {
-                                const days = suggestion.metadata?.days;
+                                let days = suggestion.metadata?.days;
                                 let isDisabledOption = false;
                                 let disabledReason = "";
 
                                 if (days !== undefined && days !== null) {
-                                  const futureDate = dayjs().add(days, 'day');
-                                  const dayName = futureDate.format('dddd');
-
-                                  if (futureDate.day() === 0) {
-                                    isDisabledOption = true;
-                                    disabledReason = "Clinic is closed on Sundays";
-                                  } else {
+                                  let futureDate = dayjs().add(days, 'day');
+                                  for (let i = 0; i < 7; i++) {
+                                    const dayName = futureDate.format('dddd');
+                                    const isSunday = futureDate.day() === 0;
                                     const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                    if (dayTiming && dayTiming.is_open === false) {
-                                      isDisabledOption = true;
-                                      disabledReason = `Clinic is closed on ${dayName}s`;
+                                    const isClosed = dayTiming && dayTiming.is_open === false;
+                                    
+                                    if (isSunday || isClosed) {
+                                      futureDate = futureDate.add(1, 'day');
+                                      days++;
+                                    } else {
+                                      break;
                                     }
                                   }
                                 }
