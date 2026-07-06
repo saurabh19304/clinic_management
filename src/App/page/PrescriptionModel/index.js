@@ -3218,8 +3218,25 @@ function PrescriptionModel() {
           fetchMedicalHistoryRecommendations(selectedDoctor, { selected: selectedState }),
         ]);
 
-        if (updatedSuggestions && Object.keys(updatedSuggestions).length > 0) {
-          setEmrSuggestions((prev) => ({ ...prev, ...updatedSuggestions }));
+        let finalSuggestions = updatedSuggestions;
+        if (!updatedSuggestions || Object.keys(updatedSuggestions).length === 0) {
+          try {
+            const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || null;
+            const [fallbackFindings, fallbackComplaints] = await Promise.all([
+              fetchEMRSuggestions('findings', selectedDoctor, patient?.appointment_id, 20, patient?.id, getEMRKnownTabs(), getEMRVitalsPayload(), branchId),
+              fetchEMRSuggestions('complaints', selectedDoctor, patient?.appointment_id, 20, patient?.id, getEMRKnownTabs(), getEMRVitalsPayload(), branchId)
+            ]);
+            finalSuggestions = {
+              findings: fallbackFindings,
+              complaints: fallbackComplaints
+            };
+          } catch (err) {
+            console.warn('[EMR] Fallback suggestions fetch failed', err);
+          }
+        }
+
+        if (finalSuggestions && Object.keys(finalSuggestions).length > 0) {
+          setEmrSuggestions((prev) => ({ ...prev, ...finalSuggestions }));
         }
         const merged = { ...crossRecs, ...medRecs };
         if (Object.keys(merged).length > 0) {
@@ -11253,7 +11270,7 @@ function PrescriptionModel() {
                         selectedGroup={selectedComplaintGroups[0] || null}
                         onGroupChange={(group) => toggleComplaintGroupSelection(group)}
                         groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
-                        mlSuggestions={complaintMlSuggestions.filter(s => {
+                        mlSuggestions={(emrSuggestions['complaints'] || []).filter(s => {
                           const label = (s.label || '').toLowerCase();
                           return !selectedSymptoms.some(sd =>
                             (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase() === label
@@ -11282,11 +11299,7 @@ function PrescriptionModel() {
                             setIsSynonymMode(true);
                             setSymptomOptions([]);
                           }
-                          // Debounced re-prediction: refresh complaint ML suggestions
-                          if (repredictDebounceRef.current) clearTimeout(repredictDebounceRef.current);
-                          repredictDebounceRef.current = setTimeout(() => {
-                            fetchComplaintMlSuggestionsRef.current?.();
-                          }, 500);
+                          // context-update globally handles predictions automatically
                         }}
                         onPastComplaints={(e) => {
                           if (e) e.stopPropagation();
@@ -11316,7 +11329,6 @@ function PrescriptionModel() {
                             return { ...s, symptomes: newValue, label: newValue, name: newValue };
                           }));
                         }}
-                        emrSuggestions={emrSuggestions['complaints'] || []}
                         {...getCrossRecProps('complaints')}
                       />
                     )}
@@ -11384,7 +11396,7 @@ function PrescriptionModel() {
                         selectedGroup={selectedFindingGroups[0] || null}
                         onGroupChange={(group) => toggleFindingGroupSelection(group)}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                        mlSuggestions={findingsMlSuggestions}
+                        mlSuggestions={emrSuggestions['findings'] || []}
                         examinationGuidance={findingsExaminationGuidance}
                         selectedFindings={findings}
                         findingOptions={findingOptions}
@@ -11404,11 +11416,7 @@ function PrescriptionModel() {
                             setIsFindingsSynonymMode(true);
                             setFindingsSearchOptions([]);
                           }
-                          // Debounced re-prediction: refresh findings ML suggestions
-                          if (findingsRepredictDebounceRef.current) clearTimeout(findingsRepredictDebounceRef.current);
-                          findingsRepredictDebounceRef.current = setTimeout(() => {
-                            fetchFindingsMlSuggestionsRef.current?.();
-                          }, 500);
+                          // context-update globally handles predictions automatically
                         }}
                         onPastFindings={(e) => {
                           if (e) e.stopPropagation();
@@ -11438,7 +11446,6 @@ function PrescriptionModel() {
                           updatedFindings[index] = newValue;
                           setFindings(updatedFindings);
                         }}
-                        emrSuggestions={emrSuggestions['findings'] || []}
                         {...getCrossRecProps('findings')}
                       />
                     )}

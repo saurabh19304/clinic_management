@@ -12,6 +12,7 @@ import {
 } from '@ant-design/icons';
 import {
   Avatar,
+  AutoComplete,
   Button,
   Col,
   DatePicker,
@@ -44,13 +45,13 @@ export default function PatientForm({
   setPatientDetails,
   contact,
   searchContact = '',
-  setSearchContact = () => {},
+  setSearchContact = () => { },
   searchName = '',
-  setSearchName = () => {},
+  setSearchName = () => { },
   patientList = [],
-  setPatientList = () => {},
+  setPatientList = () => { },
   patientLoading = false,
-  setPatientLoading = () => {},
+  setPatientLoading = () => { },
 }) {
   const [formRef] = Form.useForm();
   const [avatar, setAvatar] = useState();
@@ -296,12 +297,12 @@ export default function PatientForm({
     // 1. If it contains letters (i.e. name search): numbers are invalid (strip them)
     if (/[a-zA-Z]/.test(cleaned)) {
       cleaned = cleaned.replace(/\d/g, ''); // strip all numbers
-    } 
+    }
     // 2. If it contains hyphens (UHID formatting with dashes): restrict to max 12 characters (e.g. 1234-567-890)
     else if (cleaned.includes('-')) {
       cleaned = cleaned.replace(/[^0-9-]/g, ''); // keep only digits and hyphens
       cleaned = cleaned.slice(0, 12);
-    } 
+    }
     // 3. Otherwise (purely numeric or empty) -> Mobile: restrict to max 10 digits
     else {
       cleaned = cleaned.replace(/\D/g, ''); // keep only digits
@@ -325,7 +326,7 @@ export default function PatientForm({
       setSearchContact('');
       setSearchUhid('');
       setSearchMode('name');
-    } 
+    }
     // Check if it contains hyphens or has length > 10 -> UHID search
     else if (trimmed.includes('-')) {
       setSearchUhid(trimmed);
@@ -336,7 +337,7 @@ export default function PatientForm({
       if (numericUhid.length < 10) {
         setPatientList([]);
       }
-    } 
+    }
     // Purely numeric and length <= 10 -> Mobile
     else {
       setSearchContact(trimmed);
@@ -380,7 +381,7 @@ export default function PatientForm({
         .get(`/apiV1/patient-basic-info/`, { params: searchParams })
         .then((res) => {
           const results = res?.data?.result || [];
-          
+
           if (results.length === 0 && searchParams.contact && searchContact?.length === 10) {
             // Fallback: If 10-digit mobile search returned 0 results, try UHID search
             axios
@@ -388,7 +389,7 @@ export default function PatientForm({
               .then((resUhid) => {
                 const resultsUhid = resUhid?.data?.result || [];
                 setPatientList(resultsUhid);
-                
+
                 if (resultsUhid.length === 1) {
                   const singlePatient = resultsUhid[0];
                   setPatientDetails({
@@ -484,7 +485,19 @@ export default function PatientForm({
       setLoadingCities(true);
       try {
         const response = await axios.get('/apiV1/clinic-patient-city/');
-        setCityOptions(response.data?.result || []);
+        const apiCities = response.data?.result || [];
+        if (apiCities.length > 0) {
+          setCityOptions(apiCities);
+        } else {
+          // Fallback: fetch states list when no clinic-specific cities exist yet
+          try {
+            const stateRes = await axios.get('/apiV1/state/');
+            const states = (stateRes?.data ?? []).map((s, i) => ({ id: `state-${i}`, name: s?.name ?? '' })).filter(s => s.name);
+            setCityOptions(states);
+          } catch {
+            setCityOptions([]);
+          }
+        }
       } catch (error) {
         message.error({
           content: 'Failed to fetch cities',
@@ -757,7 +770,7 @@ export default function PatientForm({
                 </Col>
 
                 <Col xs={24} sm={12} md={8}>
-                  {}
+                  { }
                   <Form.Item
                     name='age'
                     rules={[
@@ -968,26 +981,33 @@ export default function PatientForm({
 
               <Row gutter={[8, 12]}>
                 <Col xs={24} md={12}>
+                  <Form.Item name='city' hidden>
+                    <Input />
+                  </Form.Item>
                   <Form.Item
                     label='City'
-                    name='city'
                     className='compact-form-item'
                     rules={[
                       {
                         pattern: /^[\p{L}\p{M}\s.'-]+$/u,
-                        message:
-                          'Only letters, spaces, and special characters are allowed!',
+                        message: 'Only letters, spaces, and special characters are allowed!',
                       },
                     ]}
                   >
-                    <Input
+                    <AutoComplete
                       style={{ width: '100%' }}
                       placeholder='City'
                       size='middle'
                       value={selectedCity}
-                      onChange={(e) => {
-                        setSelectedCity(e.target.value);
-                        formRef.setFieldsValue({ city: e.target.value });
+                      notFoundContent={<span style={{ color: '#999' }}>No existing cities match</span>}
+                      options={cityOptions.map(city => ({ value: city.name || '', label: city.name || '' }))}
+                      filterOption={(inputValue, option) =>
+                        option.value.toLowerCase().includes(inputValue.toLowerCase())
+                      }
+                      getPopupContainer={(triggerNode) => triggerNode.parentNode}
+                      onChange={(val) => {
+                        setSelectedCity(val);
+                        formRef.setFieldsValue({ city: val });
                       }}
                     />
                     <div className='city-tags-container'>
@@ -995,7 +1015,12 @@ export default function PatientForm({
                         <Spin size='small' />
                       ) : (
                         <div className='city-tags'>
-                          {cityOptions.slice(0, 6).map((city) => (
+                          {(selectedCity && selectedCity.trim().length > 0
+                            ? cityOptions.filter(city =>
+                              city.name?.toLowerCase().includes(selectedCity.toLowerCase())
+                            ).slice(0, 6)
+                            : cityOptions.slice(0, 6)
+                          ).map((city) => (
                             <Tag
                               key={city.id}
                               color={
@@ -1077,14 +1102,14 @@ export default function PatientForm({
                 allowClear
                 onPressEnter={(e) => e.preventDefault()}
               />
-              <div 
-                style={{ 
-                  fontSize: '12px', 
-                  color: '#64748b', 
-                  marginTop: '8px', 
-                  backgroundColor: '#f8fafc', 
-                  padding: '8px 12px', 
-                  borderRadius: '6px', 
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: '#64748b',
+                  marginTop: '8px',
+                  backgroundColor: '#f8fafc',
+                  padding: '8px 12px',
+                  borderRadius: '6px',
                   border: '1px solid #e2e8f0',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1196,10 +1221,10 @@ export default function PatientForm({
                 <Empty
                   description={
                     (searchMode === 'contact' && searchContact.length === 10) ||
-                    (searchMode === 'name' && searchName.length > 0) ||
-                    (searchMode === 'uhid' && searchUhid.length > 0) ||
-                    (searchMode === 'both' &&
-                      (searchContact.length === 10 || searchName.length > 0))
+                      (searchMode === 'name' && searchName.length > 0) ||
+                      (searchMode === 'uhid' && searchUhid.length > 0) ||
+                      (searchMode === 'both' &&
+                        (searchContact.length === 10 || searchName.length > 0))
                       ? 'No patients found'
                       : `Enter ${searchMode === 'contact' ? 'mobile number' : searchMode === 'name' ? 'patient name' : searchMode === 'uhid' ? 'UHID' : 'mobile number or patient name'}`
                   }
@@ -1210,31 +1235,31 @@ export default function PatientForm({
                   (searchMode === 'both' &&
                     (searchContact.length === 10 ||
                       searchName.length > 0))) && (
-                  <div className='text-center mt-2'>
-                    <Button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setNewPatientForm(true);
+                    <div className='text-center mt-2'>
+                      <Button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setNewPatientForm(true);
 
-                        const nameComponents = splitFullName(searchName);
+                          const nameComponents = splitFullName(searchName);
 
-                        // Set form values with split name components
-                        formRef.setFieldsValue({
-                          contact: searchContact,
-                          age: 0,
-                          ...nameComponents,
-                        });
-                        setAgeDisplayValue('0');
-                      }}
-                      type='primary'
-                      size='middle'
-                      icon={<UserAddOutlined />}
-                      className='create-patient-button'
-                    >
-                      <span className='create-patient-text'>New Patient</span>
-                    </Button>
-                  </div>
-                )}
+                          // Set form values with split name components
+                          formRef.setFieldsValue({
+                            contact: searchContact,
+                            age: 0,
+                            ...nameComponents,
+                          });
+                          setAgeDisplayValue('0');
+                        }}
+                        type='primary'
+                        size='middle'
+                        icon={<UserAddOutlined />}
+                        className='create-patient-button'
+                      >
+                        <span className='create-patient-text'>New Patient</span>
+                      </Button>
+                    </div>
+                  )}
               </div>
             )}
 

@@ -281,20 +281,10 @@ const EMRFindingsAccordion = forwardRef(({
           </div>
         )}
 
-        <EMRCrossRecommendChips
-          recommended={crossRecommended}
-          onSelect={(suggestion) => onFindingToggle(suggestion.label)}
-          selectedItems={selectedFindings}
-        />
-
-        {/* Suggestions Wrapper Section — ML suggestions (primary), emrSuggestions (fallback when ML empty) */}
-        {(findingSuggestions?.length > 0 || emrSuggestions?.length > 0) && (
+        {/* Primary Suggestions from context-update (or fallback emrSuggestions) */}
+        {findingSuggestions?.length > 0 && (
           <EMRSuggestionChips
-            suggestions={
-              findingSuggestions?.length > 0
-                ? findingSuggestions.slice(0, 10)
-                : (emrSuggestions || [])
-            }
+            suggestions={findingSuggestions.slice(0, 10)}
             onSelect={(suggestion) => onFindingToggle(suggestion.label)}
             selectedItems={selectedFindings}
             sectionLabel="Suggestions"
