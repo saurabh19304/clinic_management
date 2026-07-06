@@ -75,7 +75,7 @@ const EMRFindingsAccordion = forwardRef(({
   }, []);
   // Show limited default findings (excluding already selected)
   const displayedFindings = useMemo(() => {
-    const allOptions = crossOthers?.length > 0 ? crossOthers : (findingOptions || []);
+    const allOptions = crossOthers || [];
     const selectedSet = new Set((selectedFindings || []).map(f => typeof f === 'string' ? f.toLowerCase() : ''));
 
     // Helper to safely get string value from option (string or object)

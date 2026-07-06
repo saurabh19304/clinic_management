@@ -139,33 +139,7 @@ const EMRInstructionsAccordion = forwardRef(({
     >
       <div className="instruction-open-panel">
 
-        {(crossOthers?.length > 0 ? crossOthers : (instructionOptions || []))?.length > 0 && (
-          <div className="instruction-options-list">
-            {(crossOthers?.length > 0 ? crossOthers : (instructionOptions || [])).map((opt, index) => {
-              const option = typeof opt === 'string' ? opt : (opt?.label || opt?.name || '');
-              const isSelected = selectedInstructions?.includes(option);
-              return (
-                <button
-                  key={index}
-                  className={`instruction-option-row ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => onInstructionSelect(option)}
-                  type="button"
-                >
-                  <span className={`instruction-checkbox ${isSelected ? 'is-checked' : ''}`}>
-                    {isSelected && <span className="instruction-check-icon">✓</span>}
-                  </span>
-                  <span className="instruction-option-text">{option}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
-        <EMRCrossRecommendChips
-          recommended={crossRecommended}
-          onSelect={(s) => onInstructionSelect(s.label)}
-          selectedItems={selectedInstructions}
-        />
 
         {/* ML Suggestion Chips */}
         {emrSuggestions?.length > 0 && (

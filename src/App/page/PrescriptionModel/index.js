@@ -5631,12 +5631,11 @@ function PrescriptionModel() {
 
     const existingAdvice = new Set((advice || []).map(a => a.toLowerCase()));
 
-    // Instant: use emrSuggestions if available
+    // Only show ML suggestions — do not fall back to DB history
     const mlSuggestions = emrSuggestions?.['advice'] || [];
-    const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (adviceDefaultsRef.current || []);
 
-    if (sourceList.length > 0) {
-      const top10 = sourceList
+    if (mlSuggestions.length > 0) {
+      const top10 = mlSuggestions
         .filter(s => {
           const lbl = s.label || s.text || s.value || (typeof s === 'string' ? s : '');
           return lbl && !existingAdvice.has(lbl.toLowerCase());
@@ -5647,26 +5646,9 @@ function PrescriptionModel() {
           return { value: lbl, label: lbl, data: s };
         });
       setAdviceSearchOptions(top10);
-      return;
+    } else {
+      setAdviceSearchOptions([]);
     }
-
-    // Fallback: load from API once
-    if (adviceDefaultsLoaded) return;
-    const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
-    if (!doctorId) return;
-    try {
-      const res = await axios.get(`/apiV1/advice-instructions/${doctorId}/search`, {
-        params: { type: 'advice' },
-      });
-      const items = res?.data?.results || [];
-      const opts = items
-        .filter(item => item.text && !existingAdvice.has(item.text.toLowerCase()))
-        .slice(0, 10)
-        .map(item => ({ value: item.text, label: item.text, data: item }));
-      setAdviceSearchOptions(opts);
-      adviceDefaultsRef.current = opts;
-      setAdviceDefaultsLoaded(true);
-    } catch (_) { }
   }, [selectedDoctor, adviceDefaultsLoaded, adviceSearchField, advice, emrSuggestions, dataValue?.dataState?.selectedDoctor]);
 
   const loadInstructionOnFocus = useCallback(async () => {
@@ -5977,7 +5959,14 @@ function PrescriptionModel() {
 
       setAdviceSearchTimeout(newTimeout);
     } else {
-      setAdviceSearchOptions(adviceDefaultsRef.current || []);
+      // ML-only mode: show nothing when field is empty
+      setAdviceSearchOptions(emrSuggestions?.['advice']?.length > 0
+        ? emrSuggestions['advice'].slice(0, 10).map(s => {
+            const lbl = s.label || s.text || s.value || (typeof s === 'string' ? s : '');
+            return { value: lbl, label: lbl, data: s };
+          })
+        : []
+      );
     }
   }, [adviceSearchTimeout, handleAdviceSearch]);
 

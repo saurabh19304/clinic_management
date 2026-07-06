@@ -218,68 +218,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       collapsedContent={collapsedContent}
     >
       <div className="diagnostic-open-panel">
-        {/* Test Type Options — from backend or fallback */}
-        <div className="diagnostic-options-list">
-          {resolvedTestTypes.map((option) => {
-            const isSelected = testType === option.id;
-            return (
-              <button
-                key={option.id}
-                className={`diagnostic-option-row ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => onTestTypeChange(option.id)}
-                type="button"
-              >
-                <span className={`diagnostic-checkbox ${isSelected ? 'is-checked' : ''}`}>
-                  {isSelected && <span className="diagnostic-check-icon">✓</span>}
-                </span>
-                <span className="diagnostic-option-text">{option.name}</span>
-              </button>
-            );
-          })}
-        </div>
 
-        {/* Selected Tests */}
-        {selectedTests?.length > 0 && (
-          <div className="diagnostic-selected-section">
-            <div className="diagnostic-section-label">Selected</div>
-            <div className="diagnostic-selected-chips-row">
-              {selectedTests.map((test, index) => (
-                <span
-                  key={test.id || test.name || index}
-                  className="diagnostic-selected-chip"
-                  onMouseEnter={() => setHoveredChip(`sel-${index}`)}
-                  onMouseLeave={() => setHoveredChip(null)}
-                >
-                  {test.name}
-                  {hoveredChip === `sel-${index}` && (
-                    <i
-                      className="fas fa-times chip-delete-icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (onRemoveTest) onRemoveTest(test);
-                        else if (onToggleTest) onToggleTest(test);
-                      }}
-                      title="Remove"
-                    />
-                  )}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-        <EMRCrossRecommendChips
-          recommended={crossRecommended}
-          onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
-          selectedItems={(selectedTests || []).map(t => t.name)}
-        />
-        {crossOthers?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={crossOthers}
-            onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
-            selectedItems={(selectedTests || []).map(t => t.name)}
-            sectionLabel="All Options"
-          />
-        )}
         {/* ML Suggestion Chips */}
         {emrSuggestions?.length > 0 && (
           <EMRSuggestionChips
