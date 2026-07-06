@@ -28,6 +28,7 @@ const BankDetails = () => {
     const [selectedBranchDetails] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
     );
+
     useEffect(() => {
         fetchBankDetails();
     }, []);
@@ -146,10 +147,12 @@ const BankDetails = () => {
         }
     };
 
+    // ---- FIXED VERIFICATION LOGIC ----
     const verifyIfscCode = () => {
         const ifscCodeRaw = form.getFieldValue('ifsc_code');
         const ifscCode = ifscCodeRaw?.trim()?.toUpperCase();
         form.setFieldValue('ifsc_code', ifscCode);
+
         if (!ifscCode) {
             messageApi.open({
                 key: MESSAGE_KEYS.IFSC_REQUIRED,
@@ -169,21 +172,27 @@ const BankDetails = () => {
         }
 
         setIsVerifying(true);
-        const formData = new FormData();
-        formData.append('ifsc_code', ifscCode);
 
-        axios.post('/apiV1/ifsc/', formData)
+        // Sending JSON instead of FormData — safer default for most DRF/Node backends.
+        // If your backend genuinely expects multipart/form-data, revert this to FormData.
+        axios.post('/apiV1/ifsc/', { ifsc_code: ifscCode })
             .then((response) => {
+                // TEMP DEBUG: check your browser console to see the exact shape
+                // your backend returns, then tighten the check below accordingly.
+                console.log('IFSC verify raw response:', response?.data);
+
                 const apiData = response?.data || {};
-                const apiMessage = apiData?.message || '';
-                const status = apiData?.status;
-                const explicitlyFailed =
-                    status === false ||
-                    status === 400 ||
-                    status === 404 ||
-                    status === 422 ||
-                    /fail|invalid|not\s*found|incorrect/i.test(String(apiMessage));
-                const verificationPassed = response?.status === 200 && !explicitlyFailed;
+
+                // Only treat it as failed if the backend gives an EXPLICIT error signal.
+                // Adjust `hasExplicitError` to match your backend's real error contract
+                // (e.g. apiData.error, apiData.success === false, etc.) once you've
+                // confirmed it from the console.log above.
+                const hasExplicitError =
+                    apiData?.error === true ||
+                    apiData?.success === false ||
+                    (typeof apiData?.status === 'boolean' && apiData.status === false);
+
+                const verificationPassed = response?.status === 200 && !hasExplicitError;
 
                 if (verificationPassed) {
                     setIsIFSCVerified(true);
@@ -192,25 +201,31 @@ const BankDetails = () => {
                         type: 'success',
                         content: 'IFSC code is verified successfully',
                     });
-                    setResMessage(apiMessage || null);
+                    // Show whatever human-readable info the backend gave back
+                    // (bank name / branch / address), not just a "message" field.
+                    const info = apiData?.message
+                        || [apiData?.BANK || apiData?.bank_name, apiData?.BRANCH || apiData?.branch, apiData?.ADDRESS || apiData?.address]
+                            .filter(Boolean)
+                            .join(', ');
+                    setResMessage(info || null);
                 } else {
                     setIsIFSCVerified(false);
                     messageApi.open({
                         key: MESSAGE_KEYS.IFSC_VERIFY,
                         type: 'error',
-                        content: 'IFSC code verification failed',
+                        content: apiData?.message || 'IFSC code verification failed',
                     });
                     setResMessage(null);
                 }
             })
             .catch((error) => {
-                console.error('IFSC verification error:', error);
+                console.error('IFSC verification error:', error?.response?.data || error);
                 setIsIFSCVerified(false);
                 setResMessage(null);
                 messageApi.open({
                     key: MESSAGE_KEYS.IFSC_VERIFY,
                     type: 'error',
-                    content: 'IFSC verification failed due to an internal error.',
+                    content: error?.response?.data?.message || 'IFSC verification failed due to an internal error.',
                 });
             })
             .finally(() => {
