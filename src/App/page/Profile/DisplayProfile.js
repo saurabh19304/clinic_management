@@ -37,6 +37,7 @@ import BackButton from "../../component/BackButton/BackButton";
 
 const DisplayProfile = () => {
   const [form] = Form.useForm();
+  const add_addressRef = useRef()
   const [id] = useState(JSON.parse(localStorage.getItem("selectedDoctor")));
   const [addressForm] = Form.useForm();
   const navigate = useNavigate();
@@ -1045,7 +1046,19 @@ const DisplayProfile = () => {
                     <div style={{ marginTop: address?.length > 0 ? "4px" : 0 }}>
                       <Button
                         icon={<PlusOutlined />}
-                        onClick={() => setIsNewAddress(true)}
+                        onClick={() => {
+                          setIsNewAddress(true)
+                                     setTimeout(() => {
+              add_addressRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }, 400);
+                 
+          }
+
+
+                        }
                         style={commonButtonStyle}
                       >
                         Add New Address
@@ -1186,6 +1199,8 @@ const DisplayProfile = () => {
             <Card
               className="mt-4"
               title={"Add New Address"}
+              ref={add_addressRef}
+            
               actions={[
                 <Button onClick={() => setIsNewAddress(false)}>Cancel</Button>,
                 <Button
@@ -1200,7 +1215,9 @@ const DisplayProfile = () => {
               ]}
               style={{ border: "1px solid #d9d9d9" }}
             >
-              <Row gutter={18}>
+              <Row 
+                
+              gutter={18}>
                 <Col xs={24} sm={12} md={12} lg={8} xl={6}>
                   <Form.Item
                     name={"apartment"}
