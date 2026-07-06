@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef} from 'react';
 import {
   Alert,
   Button,
@@ -54,6 +54,8 @@ const extractErrorMessage = (error, fallbackMessage) =>
 
 const LinkedIdsAndHmis = () => {
   const navigate = useNavigate();
+  const preview_cardRef = useRef(null);
+  const display_config_cardref = useRef(null)
   const selectedBranch = localStorage.getItem('selectedBranch');
   const [linkedProgramType, setLinkedProgramType] = useState('');
   const [linkedProgramId, setLinkedProgramId] = useState('');
@@ -396,7 +398,18 @@ const LinkedIdsAndHmis = () => {
           <Button
             type='link'
             style={{ padding: 0, color: '#1677ff', fontWeight: 600 }}
-            onClick={() => setShowPreview((prev) => !prev)}
+            onClick={() => {
+              setShowPreview((prev) => !prev)
+               setTimeout(() => {
+              preview_cardRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }, 100);
+
+            }}
+           
+           
           >
             click here
           </Button>
@@ -407,7 +420,15 @@ const LinkedIdsAndHmis = () => {
           <Button
             type='link'
             style={{ padding: 0, color: '#cf1322', fontWeight: 600 }}
-            onClick={() => setShowPublicDisplaySettings((prev) => !prev)}
+            onClick={() => {
+              setShowPublicDisplaySettings((prev) => !prev)
+               setTimeout(() => {
+              display_config_cardref.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }, 100);
+            }}
           >
             click here
           </Button>
@@ -520,12 +541,14 @@ const LinkedIdsAndHmis = () => {
       {showPreview ? (
         <Card
           title='Preview Details'
+          ref={preview_cardRef}
           style={{ borderRadius: 14, marginTop: 24 }}
           extra={
             <Button type='link' onClick={() => setShowPreview(false)}>
               Hide Preview
             </Button>
           }
+          className='#show_preview'
         >
           <Row gutter={[16, 16]}>
             {previewRows.map((item) => (
@@ -553,6 +576,7 @@ const LinkedIdsAndHmis = () => {
       {showPublicDisplaySettings ? (
         <Card
           title='Public Display Settings'
+          ref={display_config_cardref}
           style={{ borderRadius: 14, marginTop: 24 }}
           extra={
             <Button
