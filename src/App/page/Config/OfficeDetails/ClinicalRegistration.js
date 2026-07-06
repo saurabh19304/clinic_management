@@ -1,561 +1,3 @@
-// import React, { useEffect, useState } from "react";
-// import {
-
-
-
-
-
-
-
-
-
-
-
-
-// } from "antd";
-// import { useNavigate } from "react-router-dom";
-// import {
-
-
-
-
-
-
-// } from "@ant-design/icons";
-// import { useForm } from "antd/es/form/Form";
-// import axios from "axios";
-// import dayjs from "dayjs";
-// import styles from './clinicalRegistration.scss'
-
-// const ClinicalRegistration = () => {
-//   const { Title, Text } = Typography;
-//   const [loading, setLoading] = useState(false);
-//   const [form] = useForm();
-//   const navigate = useNavigate();
-//   const [isPrefill, setIsPrefill] = useState(false);
-//   const [stateList, setStateList] = useState([]);
-//   const [submitLoading, setSubmitLoading] = useState(false);
-//   const [id, setId] = useState(null);
-//   const [selectedBranchDetails] = useState(
-//     JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
-
-//   const [isPreview, setIsPreview] = useState(false);
-//   const [previewData, setPreviewData] = useState({});
-//   const [registrationTypes, setRegistrationTypes] = useState([]);
-//   const [branchValues, setBranchValues] = useState({
-//     establishment_name: "",
-//     branch_name: "",
-//     address: "",
-//     state: "",
-//     district: "",
-//     city: "",
-//     pincode: "",
-//   });
-
-//   const handleBranchValues = (name, value) => {
-//     setBranchValues((prev) => ({
-
-//       [name]: value,
-//     }));
-//   };
-
-//   useEffect(() => {
-//     getRegistrationData();
-//     getStateList();
-//     getRegistrationList();
-//     // form.setFieldsValue({ branch: selectedBranchDetails?.branch });
-//   }, []);
-
-//   const handlePreviewClick = () => {
-//     let values = form.getFieldsValue();
-//     setBranchValues(values);
-//     setIsPreview(true);
-//   };
-
-//   const closePreview = () => {
-//     setIsPreview(false);
-//   };
-
-//   const getStateList = () => {
-
-
-
-//         setStateList(res?.data);
-//       })
-
-//   };
-
-//   const getRegistrationList = () => {
-
-
-
-//         setRegistrationTypes(res?.data);
-//       })
-
-//   };
-
-//   const getRegistrationData = () => {
-//     setLoading(true);
-
-
-
-//         if (res.status === 200) {
-//           prefillFormData(res?.data[0]);
-//           setId(res?.data[0]?.id);
-//           setIsPrefill(true);
-//         } else {
-//           setIsPrefill(false);
-//         }
-//       })
-
-
-//         setLoading(false);
-//       });
-//   };
-
-//   const prefillFormData = (data) => {
-//     form.setFieldsValue({
-//       certificate_number: data?.certificate_number,
-//       establishment_name: data?.establishment_name,
-//       branch_name: data?.branch_name,
-//       address: data?.address,
-//       state: data?.state,
-//       district: data?.district,
-//       phone: data?.phone,
-//       city: data?.city,
-//       pincode: data?.pincode,
-//       std_code: data?.std_code,
-//       telephone: data?.telephone,
-//       email: data?.email,
-//       registration_type: data?.registration_type,
-//       working_area: data?.non_muncipal_corporation
-
-
-//     });
-//     if (data?.expiry_date) {
-//       form.setFieldsValue({
-//         expiry_date: dayjs(data?.expiry_date)
-//       })
-//     }
-//   };
-
-//   const handleSubmitDetails = () => {
-//     const {
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-//     } = form.getFieldsValue();
-
-//     let obj = {
-
-
-
-
-
-
-
-
-
-
-
-//       branch: selectedBranchDetails?.id,
-
-
-//     };
-//     if (expiry_date && dayjs(expiry_date).isValid()) {
-//       obj.expiry_date = dayjs(expiry_date).format("YYYY-MM-DD");
-//     } else {
-//       obj.expiry_date = null
-//     }
-//     if (working_area == "Municipal Corporation") {
-//       obj.muncipal_corporation = true;
-//       obj.non_muncipal_corporation = false;
-//     }
-//     if (working_area == "Non-Municipal Corporation") {
-//       obj.non_muncipal_corporation = true;
-//       obj.muncipal_corporation = false;
-//     }
-
-//     setSubmitLoading(true);
-//     if (isPrefill && id) {
-
-//         .put(`/apiV1/government/${id}/`, obj)
-
-//           getRegistrationData();
-//           message.success("Successfully Submitted");
-//           navigate('/config/office-details', { state: "4" });
-//         })
-
-
-//           setSubmitLoading(false);
-//         });
-//     } else {
-
-
-
-//           getRegistrationData();
-//               message.success("Successfully Submitted"); 
-//           navigate('/config/office-details', { state: "4" });
-//         })
-
-
-//           setSubmitLoading(false);
-//         });
-//     }
-//   };
-
-//   const getBranchPreview = () => {
-//     return (
-
-//         className="th-br-8 p-2 m-4"
-//         style={{
-//           background: "#F5F5F5",
-//           border: "1px solid #e5e2e2",
-//         }}
-
-//         <div className="w-full d-flex" style={{ justifyContent: "space-between" }}>
-//           <div className="th-primary th-14 th-fw-500">Preview :</div>
-
-//             onClick={closePreview}
-//             icon={<CloseOutlined />}
-//             size="small"
-
-//         </div>
-//         {branchValues?.establishment_name && branchValues?.branch_name && (
-//           <div className="th-fw-600 th-grey">
-//             {branchValues?.establishment_name}, {branchValues?.branch_name}
-//           </div>
-//         )}
-//         {branchValues?.address && (
-//           <div className="">
-//             {branchValues?.address}, {branchValues?.city},{" "}
-//             {branchValues?.district}, {branchValues?.state} -{" "}
-//             {branchValues.pincode}
-//           </div>
-//         )}
-//       </div>
-
-//   };
-
-//   const stateOptions = stateList?.map((each) => (
-//     <option id={each.id} value={each?.id}>
-//       {each?.name}
-//     </option>
-
-//   const registrationOptions = registrationTypes?.map((each) => (
-//     <option id={each.id} value={each?.id}>
-//       {each?.registration_type}
-//     </option>
-
-
-//   const user = JSON.parse(localStorage.getItem("user")) || {};
-//   const role = user?.roles?.id;
-
-//   return (
-
-//       <Row className="text-center m-2">
-//         <Col span={24} className="d-flex justify-content-end">
-
-//             className="ml-4 my-2"
-//             type={"primary"}
-//             onClick={() => {
-//               navigate('/config/office-details', { state: "4" });
-//             }}
-
-//             <ArrowLeftOutlined />
-//           </Button>
-//         </Col>
-//         <Col span={24}>
-//           <Title level={4}>
-//             Clinical Establishments (Registration and Regulation) Act, 2010{" "}
-//           </Title>
-//         </Col>
-//         <Col span={24}>
-//           <Typography>
-//             (Ministry of Health and Family Welfare, Government of India){" "}
-//           </Typography>
-//         </Col>
-//         <Col span={24}>
-//           <Typography>And</Typography>
-//         </Col>
-//         <Col span={24}>
-//           <Title level={4}>
-//             Act under Clause (1) of Article 252 of the Constitution{" "}
-//           </Title>
-//         </Col>
-//         <Col span={24}>
-//           <Typography>(All states of India) (Follow This) </Typography>
-//         </Col>
-//       </Row>
-
-//         form={form}
-//         id="form"
-//         layout="vertical"
-//         onFinish={handleSubmitDetails}
-//         loading={submitLoading}
-
-
-//           className="m-4"
-//           loading={loading}
-//           style={{ backgroundColor: "#FAFAFA" }}
-//           title="Clinical Registration"
-
-//           <Row gutter={12}>
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name={"certificate_number"}
-//                 label="Certificate of Registration Number"
-
-//                 <Input placeholder="MMC Reg no." />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item name="registration_type" label="Type of Registration">
-//                 <Select placeholder={"Selecet Type of Registration"}>
-//                   {registrationOptions}
-//                 </Select>
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item name="expiry_date" label="Expiry Date of Registration">
-//                 <DatePicker style={{ width: "100%" }} />
-//               </Form.Item>
-//             </Col>
-//             <Col xs={24} sm={24} md={18} lg={8} xl={8}>
-//               <Form.Item name="working_area" label="Working Area">
-
-//                   block={true}
-//                   layout={"vertical"}
-//                   options={[
-
-
-//                   ]}
-
-//               </Form.Item>
-//             </Col>
-//           </Row>
-//         </Card>
-
-//           className="m-4"
-//           loading={loading}
-//           style={{ backgroundColor: "#FAFAFA" }}
-//           title="Office Details"
-
-//           <Row gutter={12}>
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name={"establishment_name"}
-//                 label="Establishment Name"
-//                 rules={[
-//                   {
-//                     required: "true",
-//                     message: "Please enter establishment name",
-//                   },
-//                 ]}
-
-
-//                   onChange={(e) => handleBranchValues("establishment_name", e.target.value)} />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name="branch_name"
-//                 label="Branch"
-//                 rules={[{ required: "true", message: "Please enter branch" }]}
-
-//                 <Input placeholder="Enter area name or city name" onChange={(e) => handleBranchValues("branch_name", e.target.value)} />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name="address"
-//                 label="Address"
-//                 rules={[{ required: "true", message: "Please enter address" }]}
-
-//                 <Input placeholder="Enter address" onChange={(e) => handleBranchValues("address", e.target.value)} />
-//               </Form.Item>
-//             </Col>
-
-//           <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//     name={"state"}
-//     label="State"
-//     rules={[{ required: "true", message: "Please select state" }]}
-
-
-//       placeholder="Select State"
-
-//       filterOption={(input, option) =>
-//         option.children.toLowerCase().includes(input.toLowerCase())
-//       }
-//       onChange={(e) => handleBranchValues("state", e)}
-
-//       {stateList?.map((each) => (
-//         <Select.Option key={each.id} value={each.id}>
-//           {each.name}
-//         </Select.Option>
-//       ))}
-//     </Select>
-//   </Form.Item>
-// </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name={"district"}
-//                 label="District"
-//                 rules={[
-//                   { required: "true", message: "Please select district" },
-//                 ]}
-
-//                 <Input placeholder="District" onChange={(e) => handleBranchValues("district", e.target.value)} />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name="city"
-//                 label="Village / Town / City"
-//                 rules={[{ required: "true", message: "Please enter city" }]}
-
-//                 <Input placeholder="Enter city" onChange={(e) => handleBranchValues("city", e.target.value)} />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name="pincode"
-//                 label="Pin code"
-//                 rules={[{ required: "true", message: "Please enter pincode" }]}
-
-//                 <Input placeholder="Enter pincode" onChange={(e) => handleBranchValues("pincode", e.target.value)} />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item name="std_code" label="STD code">
-//                 <Input placeholder="Enter STD code" />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-//               <Form.Item name="telephone" label="Telephone">
-//                 <Input placeholder="Enter telephone" />
-//               </Form.Item>
-//             </Col>
-
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name="email"
-//                 label="Email"
-//                 rules={[{ required: role===1, message: "Please enter email" }]}
-
-//                 <Input type="email" placeholder="Enter email" />
-//               </Form.Item>
-//             </Col>
-//             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-
-//                 name="phone"
-//                 label="Mobile (Public Contact Number)"
-//                 rules={[
-//                   { required: "true", message: "Please enter mobile number" },
-//                 ]}
-
-//                 <Input placeholder="Enter mobile number" />
-//               </Form.Item>
-//             </Col>
-
-
-//               xs={24}
-//               sm={12}
-//               md={12}
-//               lg={8}
-//               xl={8}
-//               style={{ display: "flex", alignItems: "center" }}
-
-//               <Button type="primary" onClick={handlePreviewClick}>
-
-//               </Button>
-//             </Col>
-//           </Row>
-//         </Card>
-//         {/* {isPreview && (
-
-//             className="preview-card"
-//             title={
-//               <Space>
-//                 <Text strong>PREVIEW</Text>
-
-//                   onClick={() => setIsPreview(false)}
-//                   className="close-icon"
-
-//               </Space>
-//             }
-//             loading={loading}
-
-//             <Space direction="vertical" size="small" className="preview-content">
-//               <Title level={4} className="establishment-name">
-//                 {previewData?.establishment_name || "Establishment Name"}{' '}
-//                 {previewData?.branch || "Branch"}
-//               </Title>
-//               <Space className="address-line">
-//                 <EnvironmentOutlined />
-//                 <Text>
-//                   {previewData?.address || "Address"},{' '}
-//                   {previewData?.city || "City"},{' '}
-//                   {previewData?.district || "District"} - {' '}
-//                   {previewData?.pincode || "Pincode"}
-//                 </Text>
-//               </Space>
-//               <Space className="phone-line">
-//                 <PhoneOutlined />
-//                 <Text>{previewData?.phone || "Mobile No."}</Text>
-//               </Space>
-//             </Space>
-//           </Card>
-//         )} */}
-//         {isPreview && getBranchPreview()}
-//         <div className="d-flex justify-content-end m-4">
-//           <Form.Item>
-
-//               type="primary"
-//               htmlType="submit"
-//               form={"form"}
-//               loading={submitLoading}
-
-
-//             </Button>
-//           </Form.Item>
-//         </div>
-//         <Typography>
-//           <span style={{ color: "red" }}>Important Note : </span>
-
-
-
-//         </Typography>
-//       </Form >
-
-
-// };
-
-// export default ClinicalRegistration;
-
-
 import React, { useEffect, useState } from "react";
 import {
   Card,
@@ -573,6 +15,7 @@ import {
   Checkbox,
   Alert,
   Tag,
+  Divider,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
@@ -637,6 +80,12 @@ const DAYS_OF_OPERATION_OPTIONS = [
   { label: "Friday", value: "friday" },
   { label: "Saturday", value: "saturday" },
   { label: "Sunday", value: "sunday" },
+];
+
+const LINKED_PROGRAM_OPTIONS = [
+  { label: "Ayushman Bharat - PMJAY", value: "pmjay" },
+  { label: "ABHA Health ID", value: "abha" },
+  { label: "State Health Scheme", value: "state_scheme" },
 ];
 
 const HFR_STATUS_COLORS = {
@@ -769,57 +218,47 @@ const ClinicalRegistration = () => {
     branch_name: "",
     address: "",
     state: "",
-    state_name: "", // Add state_name to store the display name
+    state_name: "",
     district: "",
     city: "",
-      pincode: "",
+    pincode: "",
   });
   const branchId =
     selectedBranchDetails?.id ||
     selectedBranchDetails?.branch_id ||
     selectedBranchDetails?.branch;
 
-
   const handleNumericInput = (e, fieldName, maxLength) => {
     const value = e.target.value;
-
     const numericValue = value.replace(/[^0-9]/g, '');
-
     const limitedValue = numericValue.substring(0, maxLength);
-    
 
     form.setFieldsValue({
       [fieldName]: limitedValue
     });
-    
 
     if (fieldName === 'pincode') {
       handleBranchValues(fieldName, limitedValue);
       handlePincodeLookup(limitedValue);
     }
-    
+
     return limitedValue;
   };
 
-
   const handleTextInput = (e, fieldName) => {
     const value = e.target.value;
-
     const textValue = value.replace(/[0-9]/g, '');
-    
 
     form.setFieldsValue({
       [fieldName]: textValue
     });
-    
 
     if (fieldName === 'district' || fieldName === 'city') {
       handleBranchValues(fieldName, textValue);
     }
-    
+
     return textValue;
   };
-
 
   const handleNumericKeyPress = (e) => {
     const charCode = e.which ? e.which : e.keyCode;
@@ -834,7 +273,6 @@ const ClinicalRegistration = () => {
 
     e.preventDefault();
   };
-
 
   const handleTextKeyPress = (e) => {
     const charCode = e.which ? e.which : e.keyCode;
@@ -854,28 +292,22 @@ const ClinicalRegistration = () => {
     e.preventDefault();
   };
 
-
   const handleNumericPaste = (e, maxLength) => {
     e.preventDefault();
 
     const pastedData = e.clipboardData.getData('text/plain');
-
     const numericData = pastedData.replace(/[^0-9]/g, '');
-
     const limitedData = numericData.substring(0, maxLength);
 
     const input = e.target;
-
     const startPos = input.selectionStart;
     const endPos = input.selectionEnd;
-
     const currentValue = input.value;
 
     const remainingLength = maxLength - currentValue.length + (endPos - startPos);
     const finalData = limitedData.substring(0, remainingLength);
 
     const newValue = currentValue.substring(0, startPos) + finalData + currentValue.substring(endPos);
-
     input.value = newValue;
 
     const fieldName = input.getAttribute('data-field-name');
@@ -894,23 +326,18 @@ const ClinicalRegistration = () => {
     }, 0);
   };
 
-
   const handleTextPaste = (e) => {
     e.preventDefault();
 
     const pastedData = e.clipboardData.getData('text/plain');
-
     const textData = pastedData.replace(/[0-9]/g, '');
 
     const input = e.target;
-
     const startPos = input.selectionStart;
     const endPos = input.selectionEnd;
-
     const currentValue = input.value;
 
     const newValue = currentValue.substring(0, startPos) + textData + currentValue.substring(endPos);
-
     input.value = newValue;
 
     const fieldName = input.getAttribute('data-field-name');
@@ -929,6 +356,22 @@ const ClinicalRegistration = () => {
     }, 0);
   };
 
+  // --- Numeric-only handlers for the fields that previously had NO input wired to them ---
+  const handleBedsInput = (e, setter) => {
+    const value = e.target.value.replace(/[^0-9]/g, '');
+    setter(value);
+  };
+
+  const handleAadhaarInput = (e) => {
+    const value = e.target.value.replace(/[^0-9]/g, '').substring(0, 12);
+    setAadhaarNumber(value);
+  };
+
+  const handleOtpInput = (e) => {
+    const value = e.target.value.replace(/[^0-9]/g, '').substring(0, 6);
+    setOtp(value);
+  };
+
   const handleBranchValues = (name, value) => {
     setBranchValues((prev) => ({
       ...prev,
@@ -936,10 +379,9 @@ const ClinicalRegistration = () => {
     }));
   };
 
-
   const getStateNameById = (stateId) => {
     const state = stateList.find(item => item.id === stateId);
-    return state ? state.name : stateId; // Return name if found, otherwise return the ID
+    return state ? state.name : stateId;
   };
 
   useEffect(() => {
@@ -954,14 +396,12 @@ const ClinicalRegistration = () => {
 
   const handlePreviewClick = () => {
     let values = form.getFieldsValue();
-    
-
     const stateName = getStateNameById(values.state);
-    
+
     setBranchValues(prev => ({
       ...prev,
       ...values,
-      state_name: stateName // Store the state name for display
+      state_name: stateName
     }));
     setIsPreview(true);
   };
@@ -1058,6 +498,9 @@ const ClinicalRegistration = () => {
         }
       );
 
+      const stateName = getStateNameById(stateValue);
+      handleBranchValues("state_name", stateName);
+
       updateWorkflowState({
         detailsSaved: true,
         facilityId: draft?.facility_id || draft?.hfr_id || "",
@@ -1076,6 +519,7 @@ const ClinicalRegistration = () => {
       const res = await axios.get(`/apiV1/abdm/hfr/facility/status/`, {
         params: { branch_id: branchId },
       });
+
       const statusData = res?.data?.data || res?.data || {};
       const facilityStatus = (statusData?.status || "").toLowerCase();
       updateWorkflowState({
@@ -1136,6 +580,7 @@ const ClinicalRegistration = () => {
           program_type: linkedProgramType,
           program_id: linkedProgramId.trim(),
         },
+
       });
 
       const lookup = res?.data?.data || res?.data || {};
@@ -1179,6 +624,7 @@ const ClinicalRegistration = () => {
       event.target.value = "";
       return;
     }
+
 
     setName(file.name);
     setFile(file);
@@ -1253,6 +699,31 @@ const ClinicalRegistration = () => {
       return false;
     }
 
+    if (!facilityOwnership) {
+      message.error("Please select the facility ownership type.");
+      return false;
+    }
+
+    if (!facilityType) {
+      message.error("Please select the facility type.");
+      return false;
+    }
+
+    if (!totalBeds || Number(totalBeds) < 0) {
+      message.error("Please enter the total number of beds.");
+      return false;
+    }
+
+    if (!daysOfOperation.length) {
+      message.error("Please select at least one day of operation.");
+      return false;
+    }
+
+    if (!consentChecked) {
+      message.error("Please accept the declaration before submitting.");
+      return false;
+    }
+
     return true;
   };
 
@@ -1317,7 +788,6 @@ const ClinicalRegistration = () => {
         expiry_date: dayjs(data?.expiry_date)
       })
     }
-    
 
     const stateName = getStateNameById(data?.state);
     setBranchValues(prev => ({
@@ -1411,12 +881,12 @@ const ClinicalRegistration = () => {
   };
 
   const handleSubmitDetails = async () => {
-    if (!validateAdvancedWorkflow()) {
+    if (!branchId) {
+      message.error("Branch information is missing. Please reselect the facility branch.");
       return;
     }
 
-    if (!branchId) {
-      message.error("Branch information is missing. Please reselect the facility branch.");
+    if (!validateAdvancedWorkflow()) {
       return;
     }
 
@@ -1499,6 +969,7 @@ const ClinicalRegistration = () => {
       }
 
       await axios.post(`/apiV1/abdm/hfr/facility/public-display/`, {
+
         branch_id: branchId,
         public_display_settings: publicDisplaySettings,
         declaration_accepted: consentChecked,
@@ -1699,6 +1170,17 @@ const ClinicalRegistration = () => {
         <Col span={24}>
           <Typography>(All states of India) (Follow This) </Typography>
         </Col>
+        <Col span={24} style={{ marginTop: 8 }}>
+          <Space>
+            <Text strong>HFR Facility Status:</Text>
+            <Tag color={HFR_STATUS_COLORS[facilityWorkflow.facilityStatus] || "default"}>
+              {toTitleCase(facilityWorkflow.facilityStatus || "Not Submitted")}
+            </Tag>
+            <Button size="small" onClick={() => fetchFacilityStatus(true)}>
+              Refresh Status
+            </Button>
+          </Space>
+        </Col>
       </Row>
       <Form
         form={form}
@@ -1725,7 +1207,7 @@ const ClinicalRegistration = () => {
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item name="registration_type" label="Type of Registration">
-                <Select placeholder={"Selecet Type of Registration"}>
+                <Select placeholder={"Select Type of Registration"}>
                   {registrationOptions}
                 </Select>
               </Form.Item>
@@ -1763,7 +1245,7 @@ const ClinicalRegistration = () => {
                 label="Establishment Name"
                 rules={[
                   {
-                    required: "true",
+                    required: true,
                     message: "Please enter establishment name",
                   },
                 ]}
@@ -1777,7 +1259,7 @@ const ClinicalRegistration = () => {
               <Form.Item
                 name="branch_name"
                 label="Branch"
-                rules={[{ required: "true", message: "Please enter branch" }]}
+                rules={[{ required: true, message: "Please enter branch" }]}
               >
                 <Input placeholder="Enter area name or city name" onChange={(e) => handleBranchValues("branch_name", e.target.value)} />
               </Form.Item>
@@ -1787,7 +1269,7 @@ const ClinicalRegistration = () => {
               <Form.Item
                 name="address"
                 label="Address"
-                rules={[{ required: "true", message: "Please enter address" }]}
+                rules={[{ required: true, message: "Please enter address" }]}
               >
                 <Input placeholder="Enter address" onChange={(e) => handleBranchValues("address", e.target.value)} />
               </Form.Item>
@@ -1797,7 +1279,7 @@ const ClinicalRegistration = () => {
               <Form.Item
                 name={"state"}
                 label="State"
-                rules={[{ required: "true", message: "Please select state" }]}
+                rules={[{ required: true, message: "Please select state" }]}
               >
                 <Select
                   placeholder="Select State"
@@ -1807,7 +1289,6 @@ const ClinicalRegistration = () => {
                   }
                   onChange={(value) => {
                     handleBranchValues("state", value);
-
                     const stateName = getStateNameById(value);
                     handleBranchValues("state_name", stateName);
                   }}
@@ -1822,18 +1303,18 @@ const ClinicalRegistration = () => {
                 name={"district"}
                 label="District"
                 rules={[
-                  { required: "true", message: "Please select district" },
+                  { required: true, message: "Please select district" },
                   {
                     pattern: /^[a-zA-Z\s\-']*$/,
                     message: "Please enter text only (no numbers)."
                   }
                 ]}
               >
-                <Input 
-                  placeholder="District" 
+                <Input
+                  placeholder="District"
                   data-field-name="district"
                   onChange={(e) => handleTextInput(e, "district")}
-                  onKeyPress={handleTextKeyPress}
+                  onKeyDown={handleTextKeyPress}
                   onPaste={handleTextPaste}
                 />
               </Form.Item>
@@ -1844,18 +1325,18 @@ const ClinicalRegistration = () => {
                 name="city"
                 label="Village / Town / City"
                 rules={[
-                  { required: "true", message: "Please enter city" },
+                  { required: true, message: "Please enter city" },
                   {
                     pattern: /^[a-zA-Z\s\-']*$/,
                     message: "Please enter text only (no numbers)."
                   }
                 ]}
               >
-                <Input 
-                  placeholder="Enter city" 
+                <Input
+                  placeholder="Enter city"
                   data-field-name="city"
                   onChange={(e) => handleTextInput(e, "city")}
-                  onKeyPress={handleTextKeyPress}
+                  onKeyDown={handleTextKeyPress}
                   onPaste={handleTextPaste}
                 />
               </Form.Item>
@@ -1866,27 +1347,27 @@ const ClinicalRegistration = () => {
                 name="pincode"
                 label="Pin code"
                 rules={[
-                  { required: "true", message: "Please enter pincode" },
+                  { required: true, message: "Please enter pincode" },
                   {
                     pattern: /^[0-9]{6}$/,
                     message: "Please enter a valid 6-digit pin code."
                   }
                 ]}
               >
-                <Input 
-                  placeholder="Enter pincode" 
+                <Input
+                  placeholder="Enter pincode"
                   maxLength={6}
                   data-field-name="pincode"
                   onChange={(e) => handleNumericInput(e, "pincode", 6)}
-                  onKeyPress={handleNumericKeyPress}
+                  onKeyDown={handleNumericKeyPress}
                   onPaste={(e) => handleNumericPaste(e, 6)}
                 />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item 
-                name="std_code" 
+              <Form.Item
+                name="std_code"
                 label="STD code"
                 rules={[
                   {
@@ -1895,19 +1376,19 @@ const ClinicalRegistration = () => {
                   }
                 ]}
               >
-                <Input 
-                  placeholder="Enter STD code" 
+                <Input
+                  placeholder="Enter STD code"
                   data-field-name="std_code"
-                  onChange={(e) => handleNumericInput(e, "std_code", 10)}
-                  onKeyPress={handleNumericKeyPress}
-                  onPaste={(e) => handleNumericPaste(e, 10)}
+                  onChange={(e) => handleNumericInput(e, "std_code", 6)}
+                  onKeyDown={handleNumericKeyPress}
+                  onPaste={(e) => handleNumericPaste(e, 6)}
                 />
               </Form.Item>
             </Col>
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item 
-                name="telephone" 
+              <Form.Item
+                name="telephone"
                 label="Telephone"
                 rules={[
                   {
@@ -1916,11 +1397,11 @@ const ClinicalRegistration = () => {
                   }
                 ]}
               >
-                <Input 
-                  placeholder="Enter telephone" 
+                <Input
+                  placeholder="Enter telephone"
                   data-field-name="telephone"
                   onChange={(e) => handleNumericInput(e, "telephone", 15)}
-                  onKeyPress={handleNumericKeyPress}
+                  onKeyDown={handleNumericKeyPress}
                   onPaste={(e) => handleNumericPaste(e, 15)}
                 />
               </Form.Item>
@@ -1930,7 +1411,10 @@ const ClinicalRegistration = () => {
               <Form.Item
                 name="email"
                 label="Email"
-                rules={[{ required: role===1, message: "Please enter email" }]}
+                rules={[
+                  { required: role === 1, message: "Please enter email" },
+                  { type: "email", message: "Please enter a valid email address." },
+                ]}
               >
                 <Input type="email" placeholder="Enter email" />
               </Form.Item>
@@ -1940,19 +1424,19 @@ const ClinicalRegistration = () => {
                 name="phone"
                 label="Mobile (Public Contact Number)"
                 rules={[
-                  { required: "true", message: "Please enter mobile number" },
+                  { required: true, message: "Please enter mobile number" },
                   {
                     pattern: /^[0-9]{10}$/,
                     message: "Please enter a valid 10-digit mobile number."
                   }
                 ]}
               >
-                <Input 
-                  placeholder="Enter mobile number" 
+                <Input
+                  placeholder="Enter mobile number"
                   maxLength={10}
                   data-field-name="phone"
                   onChange={(e) => handleNumericInput(e, "phone", 10)}
-                  onKeyPress={handleNumericKeyPress}
+                  onKeyDown={handleNumericKeyPress}
                   onPaste={(e) => handleNumericPaste(e, 10)}
                 />
               </Form.Item>
@@ -1972,6 +1456,355 @@ const ClinicalRegistration = () => {
             </Col>
           </Row>
         </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Ownership & Facility Classification"
+        >
+          <Row gutter={[12, 12]}>
+            <Col xs={24} md={12}>
+              <div style={{ marginBottom: 8 }}><Text strong>Ownership *</Text></div>
+              <Segmented
+                block
+                options={OWNERSHIP_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+                value={facilityOwnership}
+                onChange={(value) => {
+                  setFacilityOwnership(value);
+                  if (value !== "government") {
+                    setOwnershipSubtype("");
+                    setOwnershipSubtypeTwo("");
+                  }
+                }}
+              />
+            </Col>
+
+            {facilityOwnership === "government" && (
+              <>
+                <Col xs={24} sm={12} md={6}>
+                  <div style={{ marginBottom: 8 }}><Text strong>Ownership Subtype</Text></div>
+                  <Select
+                    style={{ width: "100%" }}
+                    placeholder="Select Subtype"
+                    allowClear
+                    value={ownershipSubtype || undefined}
+                    onChange={(value) => setOwnershipSubtype(value)}
+                    options={OWNERSHIP_SUBTYPE_OPTIONS}
+                  />
+                </Col>
+                {(ownershipSubtype === "central" || ownershipSubtype === "state") && (
+                  <Col xs={24} sm={12} md={6}>
+                    <div style={{ marginBottom: 8 }}><Text strong>Governing Body</Text></div>
+                    <Select
+                      style={{ width: "100%" }}
+                      placeholder="Select Governing Body"
+                      allowClear
+                      value={ownershipSubtypeTwo || undefined}
+                      onChange={(value) => setOwnershipSubtypeTwo(value)}
+                      options={OWNERSHIP_SUBTYPE_TWO_OPTIONS}
+                    />
+                  </Col>
+                )}
+              </>
+            )}
+
+            <Col xs={24} sm={12} md={12}>
+              <div style={{ marginBottom: 8 }}><Text strong>Facility Type *</Text></div>
+              <Select
+                style={{ width: "100%" }}
+                placeholder="Select Facility Type"
+                value={facilityType || undefined}
+                onChange={(value) => setFacilityType(value)}
+                options={FACILITY_TYPE_OPTIONS}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={12}>
+              <div style={{ marginBottom: 8 }}><Text strong>System of Medicine</Text></div>
+              <Checkbox.Group
+                options={SYSTEM_OF_MEDICINE_OPTIONS}
+                value={systemsOfMedicine}
+                onChange={(values) => setSystemsOfMedicine(values)}
+              />
+            </Col>
+
+            <Col xs={24} sm={12} md={12}>
+              <div style={{ marginBottom: 8 }}><Text strong>Type of Service</Text></div>
+              <Checkbox.Group
+                options={SERVICE_TYPE_OPTIONS}
+                value={serviceTypes}
+                onChange={(values) => setServiceTypes(values)}
+              />
+            </Col>
+
+            <Col xs={24}>
+              <div style={{ marginBottom: 8 }}><Text strong>Specializations</Text></div>
+              <Checkbox.Group
+                options={SPECIALIZATION_OPTIONS}
+                value={specializationServices}
+                onChange={(values) => setSpecializationServices(values)}
+              />
+            </Col>
+          </Row>
+        </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Bed Capacity"
+        >
+          <Row gutter={12}>
+            <Col xs={24} sm={12} md={8}>
+              <div style={{ marginBottom: 8 }}><Text strong>Total Beds *</Text></div>
+              <Input
+                placeholder="Enter total number of beds"
+                value={totalBeds}
+                onChange={(e) => handleBedsInput(e, setTotalBeds)}
+                onKeyDown={handleNumericKeyPress}
+              />
+            </Col>
+            <Col xs={24} sm={12} md={8}>
+              <div style={{ marginBottom: 8 }}><Text strong>ICU Beds</Text></div>
+              <Input
+                placeholder="Enter number of ICU beds"
+                value={icuBeds}
+                onChange={(e) => handleBedsInput(e, setIcuBeds)}
+                onKeyUp={handleNumericKeyPress}
+              />
+            </Col>
+          </Row>
+        </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Operational Details"
+        >
+          <Row gutter={[12, 12]}>
+            <Col xs={24}>
+              <div style={{ marginBottom: 8 }}><Text strong>Days of Operation *</Text></div>
+              <Checkbox.Group
+                options={DAYS_OF_OPERATION_OPTIONS}
+                value={daysOfOperation}
+                onChange={(values) => setDaysOfOperation(values)}
+              />
+            </Col>
+            <Col xs={24} md={12}>
+              <div style={{ marginBottom: 8 }}><Text strong>Shift Timings</Text></div>
+              <Input
+                placeholder="eg. 9:00 AM - 6:00 PM"
+                value={shiftTimings}
+                onChange={(e) => setShiftTimings(e.target.value)}
+              />
+            </Col>
+          </Row>
+        </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Facility Documents"
+        >
+          <Row gutter={[16, 16]}>
+            <Col xs={24} md={8}>
+              {renderUploadInput({
+                title: "Facility Building Photograph *",
+                hint: "PNG or JPG up to 5MB",
+                accept: FACILITY_IMAGE_ACCEPT,
+                fileName: buildingPhotoName,
+                onChange: (e) =>
+                  handleMockFileChange(e, setBuildingPhotoName, setBuildingPhotoFile, [".png", ".jpg", ".jpeg"]),
+              })}
+            </Col>
+            <Col xs={24} md={8}>
+              {renderUploadInput({
+                title: "Facility Name Board Photograph *",
+                hint: "PNG or JPG up to 5MB",
+                accept: FACILITY_IMAGE_ACCEPT,
+                fileName: boardPhotoName,
+                onChange: (e) =>
+                  handleMockFileChange(e, setBoardPhotoName, setBoardPhotoFile, [".png", ".jpg", ".jpeg"]),
+              })}
+            </Col>
+            <Col xs={24} md={8}>
+              <div style={{ marginBottom: 8 }}><Text strong>Address Proof Type *</Text></div>
+              <Select
+                style={{ width: "100%", marginBottom: 14 }}
+                placeholder="Select Address Proof Type"
+                value={addressProofType || undefined}
+                onChange={(value) => setAddressProofType(value)}
+                options={ADDRESS_PROOF_OPTIONS}
+              />
+              {renderUploadInput({
+                title: "Address Proof Document *",
+                hint: "PNG, JPG or PDF up to 5MB",
+                accept: ADDRESS_PROOF_ACCEPT,
+                fileName: addressProofName,
+                onChange: (e) =>
+                  handleMockFileChange(e, setAddressProofName, setAddressProofFile, [".png", ".jpg", ".jpeg", ".pdf"]),
+              })}
+            </Col>
+          </Row>
+        </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Linked Program & HMIS"
+        >
+          <Row gutter={[12, 12]} align="bottom">
+            <Col xs={24} sm={8}>
+              <div style={{ marginBottom: 8 }}><Text strong>Linked Program</Text></div>
+              <Select
+                style={{ width: "100%" }}
+                placeholder="Select Linked Program"
+                allowClear
+                value={linkedProgramType || undefined}
+                onChange={(value) => setLinkedProgramType(value)}
+                options={LINKED_PROGRAM_OPTIONS}
+              />
+            </Col>
+            <Col xs={24} sm={10}>
+              <div style={{ marginBottom: 8 }}><Text strong>Registration ID</Text></div>
+              <Input
+                placeholder="Enter linked program registration ID"
+                value={linkedProgramId}
+                onChange={(e) => setLinkedProgramId(e.target.value)}
+              />
+            </Col>
+            <Col xs={24} sm={6}>
+              <Button block onClick={handleLinkedProgramSearch}>
+                Verify / Fetch
+              </Button>
+            </Col>
+            {programLookupMessage && (
+              <Col xs={24}>
+                <Alert
+                  type={programLookupMessage.toLowerCase().includes("found") ? "success" : "warning"}
+                  message={programLookupMessage}
+                  showIcon
+                />
+              </Col>
+            )}
+
+            <Col xs={24}><Divider style={{ margin: "8px 0" }} /></Col>
+
+            <Col xs={24} sm={8}>
+              <div style={{ marginBottom: 8 }}><Text strong>Uses HMIS?</Text></div>
+              <Segmented
+                options={[
+                  { label: "Yes", value: "yes" },
+                  { label: "No", value: "no" },
+                ]}
+                value={usesHmis}
+                onChange={(value) => setUsesHmis(value)}
+              />
+            </Col>
+            {usesHmis === "yes" && (
+              <Col xs={24} sm={16}>
+                <div style={{ marginBottom: 8 }}><Text strong>HMIS Name *</Text></div>
+                <Input
+                  placeholder="Enter HMIS software name"
+                  value={hmisName}
+                  onChange={(e) => setHmisName(e.target.value)}
+                />
+              </Col>
+            )}
+          </Row>
+        </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Public Display Settings"
+        >
+          <Row gutter={[12, 12]}>
+            {Object.keys(publicDisplaySettings).map((key) => (
+              <Col xs={12} sm={8} md={4} key={key}>
+                <Checkbox
+                  checked={publicDisplaySettings[key]}
+                  onChange={(e) =>
+                    setPublicDisplaySettings((prev) => ({
+                      ...prev,
+                      [key]: e.target.checked,
+                    }))
+                  }
+                >
+                  {toTitleCase(key)}
+                </Checkbox>
+              </Col>
+            ))}
+          </Row>
+        </Card>
+
+        <Card
+          className="m-4"
+          style={{ backgroundColor: "#FAFAFA" }}
+          title="Declaration & e-Sign"
+        >
+          <Row gutter={[12, 12]}>
+            <Col xs={24}>
+              <Checkbox
+                checked={consentChecked}
+                onChange={(e) => setConsentChecked(e.target.checked)}
+              >
+                I hereby declare that the information provided is true and accurate to the best of my knowledge.
+              </Checkbox>
+            </Col>
+
+            <Col xs={24} sm={12} md={8}>
+              <div style={{ marginBottom: 8 }}><Text strong>Aadhaar Number</Text></div>
+              <Input
+                placeholder="Enter 12-digit Aadhaar number"
+                maxLength={12}
+                value={aadhaarNumber}
+                onChange={handleAadhaarInput}
+                onKeyDown={handleNumericKeyPress}
+                disabled={facilityWorkflow.otpVerified}
+              />
+            </Col>
+            <Col xs={24} sm={12} md={8} style={{ display: "flex", alignItems: "flex-end" }}>
+              <Button
+                type="primary"
+                loading={workflowLoading}
+                disabled={!facilityWorkflow.detailsSaved || facilityWorkflow.otpVerified}
+                onClick={handleESignSubmit}
+              >
+                Send OTP for e-Sign
+              </Button>
+            </Col>
+
+            {facilityWorkflow.eSignInitiated && !facilityWorkflow.otpVerified && (
+              <>
+                <Col xs={24} sm={12} md={8}>
+                  <div style={{ marginBottom: 8 }}><Text strong>OTP</Text></div>
+                  <Input
+                    placeholder="Enter 6-digit OTP"
+                    maxLength={6}
+                    value={otp}
+                    onChange={handleOtpInput}
+                    onKeyDown={handleNumericKeyPress}
+                  />
+                </Col>
+                <Col xs={24} sm={12} md={8} style={{ display: "flex", alignItems: "flex-end" }}>
+                  <Button type="primary" loading={workflowLoading} onClick={handleVerifyOtp}>
+                    Verify OTP
+                  </Button>
+                </Col>
+              </>
+            )}
+
+            {facilityWorkflow.certificateReady && (
+              <Col xs={24}>
+                <Button onClick={handleDownloadCertificate}>
+                  Download Certificate
+                </Button>
+              </Col>
+
+            )}
+          </Row>
+        </Card>
+
         {isPreview && getBranchPreview()}
         <div className="d-flex justify-content-end m-4">
           <Form.Item>
