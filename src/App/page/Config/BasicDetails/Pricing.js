@@ -19,7 +19,7 @@ const Pricing = () => {
     const [editingItem, setEditingItem] = useState(null);
     const [editServiceName, setEditServiceName] = useState('');
     const [editChargeValue, setEditChargeValue] = useState('');
-    // const [editGSTValue, setEditGSTValue] = useState('');
+    const [editGSTValue, setEditGSTValue] = useState('');
     const [selectedBranch] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails"))
     );
@@ -77,12 +77,11 @@ const Pricing = () => {
         setLoading(true);
         try {
             const response = await axios.post('/apiV1/service-charge/', {
-                service: newService,
-                charge: parseInt(normalizedCharge),
-                // gst: newGST ? parseFloat(newGST) : undefined,
-                gst: 1,
-                branch: selectedBranch?.id,
-            });
+    service: newService,
+    charge: parseInt(normalizedCharge),
+    gst: newGST ? parseFloat(newGST) : 0,
+    branch: selectedBranch?.id,
+});
 
             setServices([...services, response.data]);
             setNewService('');
@@ -158,7 +157,7 @@ const Pricing = () => {
         const updatedService = {
             service: editServiceName,
             charge: parseInt(normalizedEditCharge),
-            // gst: editGSTValue ? parseFloat(editGSTValue) : 1,
+            gst: editGSTValue ? parseFloat(editGSTValue) : 1,
         };
 
         await editService(editingItem, updatedService);
@@ -275,6 +274,7 @@ const Pricing = () => {
                                     value={newService}
                                     onChange={(e) => setNewService(e.target.value)}
                                     style={{ marginBottom: '8px' }}
+                                    maxLength={20}
                                 />
                             </Col>
                             <Col xs={24} sm={12} md={6}>
@@ -291,15 +291,14 @@ const Pricing = () => {
                                 />
                             </Col>
                             <Col xs={24} sm={12} md={6}>
-                                <Input
-                                    placeholder="Enter GST (%)"
-                                    defaultValue={'0 %'}
-                                    disabled={true}
-                                    // value={newGST}
-                                    // onChange={(e) => setNewGST(e.target.value)}
-                                    style={{ marginBottom: '8px' }}
-                                />
-                            </Col>
+                              <Input
+                                placeholder="Enter GST (%)"
+                                value={newGST}
+                                onChange={(e) =>
+                                    setNewGST(e.target.value.replace(/[^0-9.]/g, ''))
+                                }
+                            />
+                                                        </Col>
                             <Col xs={24} sm={24} md={4}>
                                 <Button 
                                     type="primary" 
