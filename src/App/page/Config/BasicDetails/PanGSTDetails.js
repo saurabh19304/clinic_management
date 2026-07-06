@@ -157,21 +157,22 @@ const PanGSTDetails = () => {
       return;
     }
 
-    setIsVerifying(true);
-    const panHolderName = form.getFieldValue('pan_holder_name');
+   
+   const panHolderName = form.getFieldValue('pan_holder_name');
 
-    const formData = new FormData();
-    formData.append('pan_number', panNumber);
-    formData.append('name', panHolderName);
+if (!panHolderName) {
+  message.warning({
+    content: 'Please enter PAN holder name before verification',
+    key: 'name-warning',
+  });
+  return;
+}
 
-    if (!panHolderName) {
-      message.warning({
-        content: 'Please enter PAN holder name before verification',
-        key: 'name-warning',
-      });
-      return;
-    }
+setIsVerifying(true);
 
+const formData = new FormData();
+formData.append('pan_number', panNumber);
+formData.append('name', panHolderName);
     axios
       .post('/apiV1/pan/', formData)
       .then((response) => {
