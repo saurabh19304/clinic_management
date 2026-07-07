@@ -25,9 +25,17 @@ const BankDetails = () => {
     const [isVerifying, setIsVerifying] = useState(false);
     const [submitLoading, setSubmitLoading] = useState(false);
     const [resMessage, setResMessage] = useState(null);
-    const [selectedBranchDetails] = useState(
-        JSON.parse(localStorage.getItem("selectedBranchDetails")) ?? {}
-    );
+   const getSelectedBranchDetails = () => {
+    try {
+        const raw = localStorage.getItem("selectedBranchDetails");
+        return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+        console.error("Corrupted selectedBranchDetails in localStorage:", e);
+        return {};
+    }
+};
+
+const [selectedBranchDetails] = useState(getSelectedBranchDetails);
 
     useEffect(() => {
         fetchBankDetails();
@@ -173,20 +181,16 @@ const BankDetails = () => {
 
         setIsVerifying(true);
 
-        // Sending JSON instead of FormData — safer default for most DRF/Node backends.
-        // If your backend genuinely expects multipart/form-data, revert this to FormData.
+       
         axios.post('/apiV1/ifsc/', { ifsc_code: ifscCode })
             .then((response) => {
-                // TEMP DEBUG: check your browser console to see the exact shape
-                // your backend returns, then tighten the check below accordingly.
+               
                 console.log('IFSC verify raw response:', response?.data);
+                setResMessage(response?.data)
 
                 const apiData = response?.data || {};
 
-                // Only treat it as failed if the backend gives an EXPLICIT error signal.
-                // Adjust `hasExplicitError` to match your backend's real error contract
-                // (e.g. apiData.error, apiData.success === false, etc.) once you've
-                // confirmed it from the console.log above.
+                
                 const hasExplicitError =
                     apiData?.error === true ||
                     apiData?.success === false ||
@@ -203,10 +207,11 @@ const BankDetails = () => {
                     });
                     // Show whatever human-readable info the backend gave back
                     // (bank name / branch / address), not just a "message" field.
-                    const info = apiData?.message
-                        || [apiData?.BANK || apiData?.bank_name, apiData?.BRANCH || apiData?.branch, apiData?.ADDRESS || apiData?.address]
-                            .filter(Boolean)
-                            .join(', ');
+                  
+                     const payload = apiData?.data || apiData;
+                    const info = [payload?.BANK || payload?.bank_name, payload?.BRANCH || payload?.branch, payload?.ADDRESS || payload?.address]
+                        .filter(Boolean)
+                        .join(', ') || null;
                     setResMessage(info || null);
                 } else {
                     setIsIFSCVerified(false);
@@ -410,10 +415,11 @@ const BankDetails = () => {
                         </Form.Item>
                         {
                             resMessage ?
-                                <p className='mb-2 px-4' style={{ marginTop: '-20px', fontSize: '12px', color: 'grey' }}>
+                                <p className='mb-2 px-4' style={{ marginTop: '-20px', fontSize: '12px', color: 'red'  }}>
                                     {resMessage}
+
                                 </p> : <></>
-                        }
+                        } 
                     </>
                     <Form.Item
                         name="account_type"

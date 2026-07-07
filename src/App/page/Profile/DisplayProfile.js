@@ -18,7 +18,9 @@ import {
   Slider,
   Popconfirm,
 } from "antd";
+
 import { useNavigate } from "react-router-dom";
+
 import {
   BulbOutlined,
   PlusOutlined,
@@ -56,6 +58,10 @@ const DisplayProfile = () => {
   const { refetchCurrentUser } = authData;
 
   // Cropping modal state
+
+
+
+
   const [croppingModalVisible, setCroppingModalVisible] = useState(false);
   const [imageSrc, setImageSrc] = useState(null);
   const [cropType, setCropType] = useState("rect");
@@ -69,6 +75,8 @@ const DisplayProfile = () => {
   const imageRef = useRef(null);
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
+
+
 
   const [countryList, setCountryList] = useState([
     { id: 1, value: "India", label: "India" },
