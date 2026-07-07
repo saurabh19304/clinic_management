@@ -254,28 +254,6 @@ const EMRComplaintsAccordion = forwardRef(({
           </div>
         )}
 
-        {/* Default/Common Complaints */}
-        {displayedComplaints?.length > 0 && (
-          <div className="complaints-chips-container">
-            <div className="complaints-chips-row">
-              {displayedComplaints?.map((complaint, index) => {
-                const label = typeof complaint === 'string' ? complaint : (complaint?.label || complaint?.name || complaint?.symptomes || '');
-                if (!label) return null;
-                return (
-                  <button
-                    key={index}
-                    className="complaints-chip"
-                    onClick={() => onComplaintToggle(label)}
-                    type="button"
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Primary Suggestions from context-update (or fallback emrSuggestions) */}
         <EMRCrossRecommendChips
           recommended={crossRecommended}

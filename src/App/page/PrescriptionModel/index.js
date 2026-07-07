@@ -607,9 +607,10 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
   };
 
   (options || []).forEach(opt => processOption(opt, true));
-  if (defaultOptions && Array.isArray(defaultOptions)) {
-    defaultOptions.forEach(opt => processOption(opt, false));
-  }
+  // Default fallback data removed to ensure ONLY ML results appear
+  // if (defaultOptions && Array.isArray(defaultOptions)) {
+  //   defaultOptions.forEach(opt => processOption(opt, false));
+  // }
 
   return Array.from(optionsMap.values()).sort((a, b) => {
     const aVal = (a.value || a.label || '').toLowerCase();
@@ -5809,9 +5810,10 @@ function PrescriptionModel() {
 
       const response = await axios.get(`/apiV1/advice-catlog/`, { params });
 
-      if (response.data && Array.isArray(response.data)) {
+      const results = response.data?.data || response.data;
+      if (results && Array.isArray(results)) {
         const existingAdvice = new Set(advice.map(item => item.toLowerCase()));
-        const options = response.data
+        const options = results
           .filter(item => item.advice && !existingAdvice.has(item.advice.toLowerCase()))
           .map(item => ({
             value: item.advice,
@@ -5819,7 +5821,7 @@ function PrescriptionModel() {
             data: item
           }));
 
-        setAdviceSearchOptions(rankSearchOptions(options, searchText, adviceDefaultsRef.current));
+        setAdviceSearchOptions(rankSearchOptions(options, searchText, []));
       } else {
         setAdviceSearchOptions([]);
       }
@@ -5852,9 +5854,10 @@ function PrescriptionModel() {
 
       const response = await axios.get(`/apiV1/instruction-catlog/`, { params });
 
-      if (response.data && Array.isArray(response.data)) {
+      const results = response.data?.data || response.data;
+      if (results && Array.isArray(results)) {
         const existingInstructions = new Set(instruction.map(item => item.toLowerCase()));
-        const options = response.data
+        const options = results
           .filter(item => item.instruction && !existingInstructions.has(item.instruction.toLowerCase()))
           .map(item => ({
             value: item.instruction,

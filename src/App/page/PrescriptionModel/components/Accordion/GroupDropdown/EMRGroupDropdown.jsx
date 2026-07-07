@@ -57,15 +57,16 @@ const EMRGroupDropdown = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleScroll = () => {
-      // Close dropdown on scroll instead of repositioning
+    const handleScroll = (e) => {
+      // Don't close if scrolling inside the dropdown menu itself
+      if (menuRef.current && menuRef.current.contains(e.target)) return;
       setIsOpen(false);
     };
     window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", handleScroll);
+    window.addEventListener("resize", () => setIsOpen(false));
     return () => {
       window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", handleScroll);
+      window.removeEventListener("resize", () => setIsOpen(false));
     };
   }, [isOpen]);
 
