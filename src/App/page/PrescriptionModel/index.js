@@ -607,9 +607,10 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
   };
 
   (options || []).forEach(opt => processOption(opt, true));
-  if (defaultOptions && Array.isArray(defaultOptions)) {
-    defaultOptions.forEach(opt => processOption(opt, false));
-  }
+  // Default fallback data removed to ensure ONLY ML results appear
+  // if (defaultOptions && Array.isArray(defaultOptions)) {
+  //   defaultOptions.forEach(opt => processOption(opt, false));
+  // }
 
   return Array.from(optionsMap.values()).sort((a, b) => {
     const aVal = (a.value || a.label || '').toLowerCase();
@@ -5809,9 +5810,10 @@ function PrescriptionModel() {
 
       const response = await axios.get(`/apiV1/advice-catlog/`, { params });
 
-      if (response.data && Array.isArray(response.data)) {
+      const results = response.data?.data || response.data;
+      if (results && Array.isArray(results)) {
         const existingAdvice = new Set(advice.map(item => item.toLowerCase()));
-        const options = response.data
+        const options = results
           .filter(item => item.advice && !existingAdvice.has(item.advice.toLowerCase()))
           .map(item => ({
             value: item.advice,
@@ -5819,7 +5821,7 @@ function PrescriptionModel() {
             data: item
           }));
 
-        setAdviceSearchOptions(rankSearchOptions(options, searchText, adviceDefaultsRef.current));
+        setAdviceSearchOptions(rankSearchOptions(options, searchText, []));
       } else {
         setAdviceSearchOptions([]);
       }
@@ -5852,9 +5854,10 @@ function PrescriptionModel() {
 
       const response = await axios.get(`/apiV1/instruction-catlog/`, { params });
 
-      if (response.data && Array.isArray(response.data)) {
+      const results = response.data?.data || response.data;
+      if (results && Array.isArray(results)) {
         const existingInstructions = new Set(instruction.map(item => item.toLowerCase()));
-        const options = response.data
+        const options = results
           .filter(item => item.instruction && !existingInstructions.has(item.instruction.toLowerCase()))
           .map(item => ({
             value: item.instruction,
@@ -7227,7 +7230,10 @@ function PrescriptionModel() {
         limit: 15,
       });
 
-      const options = (response?.data?.results || []).map((each) => ({
+      const results = response?.data?.data?.results || response?.data?.results || [];
+      console.log('Findings search response:', JSON.stringify(response?.data));
+
+      const options = results.map((each) => ({
         value: each?.label || each?.name || each?.value || '',
         label: each?.label || each?.name || each?.value || '',
         data: each,
@@ -7536,7 +7542,8 @@ function PrescriptionModel() {
         include_evidence: true,
       });
 
-      const options = response?.data?.results?.map(each => ({
+      const results = response?.data?.data?.results || response?.data?.results || [];
+      const options = results.map(each => ({
         value: each.label,
         label: each.label,
         data: each,
@@ -8727,8 +8734,9 @@ function PrescriptionModel() {
             limit: 15,
           });
 
-          if (response && response.success && response.data && Array.isArray(response.data.results) && response.data.results.length > 0) {
-            const results = response.data.results;
+          if (response && response.success && response.data) {
+            const results = response.data.data?.results || response.data.results;
+            if (Array.isArray(results) && results.length > 0) {
 
             const options = results.map((result) => {
               const resultLabel = result.label || '';
@@ -8767,6 +8775,7 @@ function PrescriptionModel() {
 
             setInvestigationOptions(options);
             return;
+          }
           }
         } catch (err) {
           console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
