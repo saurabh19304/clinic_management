@@ -7227,7 +7227,10 @@ function PrescriptionModel() {
         limit: 15,
       });
 
-      const options = (response?.data?.results || []).map((each) => ({
+      const results = response?.data?.data?.results || response?.data?.results || [];
+      console.log('Findings search response:', JSON.stringify(response?.data));
+
+      const options = results.map((each) => ({
         value: each?.label || each?.name || each?.value || '',
         label: each?.label || each?.name || each?.value || '',
         data: each,
@@ -7536,7 +7539,8 @@ function PrescriptionModel() {
         include_evidence: true,
       });
 
-      const options = response?.data?.results?.map(each => ({
+      const results = response?.data?.data?.results || response?.data?.results || [];
+      const options = results.map(each => ({
         value: each.label,
         label: each.label,
         data: each,
@@ -8727,8 +8731,9 @@ function PrescriptionModel() {
             limit: 15,
           });
 
-          if (response && response.success && response.data && Array.isArray(response.data.results) && response.data.results.length > 0) {
-            const results = response.data.results;
+          if (response && response.success && response.data) {
+            const results = response.data.data?.results || response.data.results;
+            if (Array.isArray(results) && results.length > 0) {
 
             const options = results.map((result) => {
               const resultLabel = result.label || '';
@@ -8767,6 +8772,7 @@ function PrescriptionModel() {
 
             setInvestigationOptions(options);
             return;
+          }
           }
         } catch (err) {
           console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
