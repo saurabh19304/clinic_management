@@ -36,7 +36,8 @@ const ADDRESS_PROOF_OPTIONS = [
   'Rent Agreement',
 ];
 
-
+// FIX: backendType values must match what the API validates:
+// "Must be one of: building_photo, board_photo, address_proof"
 const UPLOAD_META = {
   buildingPhoto: {
     title: 'Facility Building Photograph',
@@ -44,16 +45,15 @@ const UPLOAD_META = {
     icon: <HomeOutlined />,
     accept: IMAGE_ACCEPT,
     helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG',
-    backendType: 'outdoor',
+    backendType: 'building_photo', // was 'outdoor'
   },
   boardPhoto: {
     title: 'Facility Board Photograph',
     description: 'Upload the facility board or nameplate image.',
     icon: <EnvironmentOutlined />,
     accept: IMAGE_ACCEPT,
-    
     helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG',
-    backendType: 'indoor',
+    backendType: 'board_photo', // was 'indoor'
   },
   addressProofFile: {
     title: 'Address Proof Upload',
@@ -61,6 +61,7 @@ const UPLOAD_META = {
     icon: <FileTextOutlined />,
     accept: ADDRESS_PROOF_ACCEPT,
     helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG/PDF',
+    backendType: 'address_proof', // was missing entirely
   },
 };
 
@@ -87,7 +88,7 @@ const getSelectedBranchId = () => {
 const ClinicPremises = () => {
   const navigate = useNavigate();
   const [pageSetupId, setPageSetupId] = useState(null);
-  const [facilityId, setFacilityId] = useState(null); // NEW
+  const [facilityId, setFacilityId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [uploadingField, setUploadingField] = useState('');
   const [uploads, setUploads] = useState({
@@ -96,9 +97,13 @@ const ClinicPremises = () => {
     addressProofType: '',
     addressProofFile: null,
   });
+  
+
+
 
   useEffect(() => {
     fetchClinicImages();
+    
   }, []);
 
   const addressProofReady = useMemo(
@@ -156,7 +161,7 @@ const ClinicPremises = () => {
             status: 'done',
             url: outdoorImage.image,
             id: outdoorImage.id,
-            image_type: 'outdoor',
+            image_type: 'building_photo',
           });
         }
 
@@ -167,65 +172,37 @@ const ClinicPremises = () => {
             status: 'done',
             url: indoorImage.image,
             id: indoorImage.id,
-            image_type: 'indoor',
+            image_type: 'board_photo',
           });
         }
       } else {
         setPageSetupId(null);
       }
 
-     const draftData = draftResponse?.data;
-if (draftData?.id) {
-  setFacilityId(draftData.id); // NEW — capture the facility record's own id
-}
-if (
-  draftData?.address_proof_type ||
-  draftData?.address_proof_name ||
-  draftData?.address_proof
-) {
-  updateUpload('addressProofType', draftData?.address_proof_type || '');
-  updateUpload('addressProofFile', {
-    uid: `address-proof-${selectedBranch}`,
-    name: draftData?.address_proof_name || 'Uploaded address proof',
-    status: 'done',
-    url: draftData?.address_proof || null,
-    uploaded: true,
-  });
-}
+      const draftData = draftResponse?.data;
+      if (draftData?.id) {
+        setFacilityId(draftData.id);
+      }
+      if (
+        draftData?.address_proof_type ||
+        draftData?.address_proof_name ||
+        draftData?.address_proof
+      ) {
+        updateUpload('addressProofType', draftData?.address_proof_type || '');
+        updateUpload('addressProofFile', {
+          uid: `address-proof-${selectedBranch}`,
+          name: draftData?.address_proof_name || 'Uploaded address proof',
+          status: 'done',
+          url: draftData?.address_proof || null,
+          uploaded: true,
+        });
+      }
     } catch (error) {
       console.error('Error fetching clinic images:', error);
       message.error('Failed to fetch facility uploads');
     } finally {
       setLoading(false);
     }
-  };
-
-  const ensurePageSetupId = async () => {
-    if (pageSetupId) {
-      return pageSetupId;
-    }
-
-    const selectedBranch = getSelectedBranchId();
-    if (!selectedBranch) {
-      throw new Error('No branch selected. Please select a branch first.');
-    }
-
-    const formData = new FormData();
-    formData.append('branch', selectedBranch);
-
-    const response = await axios.post('/apiV1/page-setup/', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-
-    const createdPageSetupId = response?.data?.id;
-    if (!createdPageSetupId) {
-      throw new Error('Page setup could not be created.');
-    }
-
-    setPageSetupId(createdPageSetupId);
-    return createdPageSetupId;
   };
 
   const uploadToBackend = async (file, fieldKey) => {
@@ -241,15 +218,13 @@ if (
     }
 
     setUploadingField(fieldKey);
+
     const formData = new FormData();
-    formData.append('page_setup', pageSetupId);
-    formData.append('image_type', meta.backendType);
-    formData.append('images', file);
+    formData.append('branch_id', selectedBranch);
+    formData.append('upload_type', meta.backendType); // 'building_photo' | 'board_photo'
+    formData.append('file', file);
 
     try {
-      const resolvedPageSetupId = await ensurePageSetupId();
-      formData.set('page_setup', resolvedPageSetupId);
-
       const existing = uploads[fieldKey];
       if (existing?.id) {
         try {
@@ -261,17 +236,17 @@ if (
         }
       }
 
-      // const response = await axios.post('/apiV1/page-setup-images/', formData, {
-      //   headers: {
-      //     'Content-Type': 'multipart/form-data',
-      //   },
-      // });
+      const response = await axios.post(
+        `/apiV1/abdm/hfr/facility/upload/`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
 
-    const response = await  axios
-  .post(`/apiV1/abdm/hfr/facility/${facilityId}/upload/`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
-
+      if (response?.data?.facility_id) {
+  setFacilityId(response.data.facility_id);
+} else if (response?.data?.id) {
+  setFacilityId(response.data.id);
+}
       updateUpload(fieldKey, {
         uid: response?.data?.id || Date.now(),
         name: file.name,
@@ -361,10 +336,9 @@ if (
 
     const formData = new FormData();
     formData.append('branch_id', selectedBranch);
-    formData.append('upload_type', 'address_proof');
-    formData.append('address_proof_type', uploads.addressProofType)   // address proof type  is missing
+    formData.append('upload_type', UPLOAD_META.addressProofFile.backendType); // 'address_proof'
+    formData.append('address_proof_type', uploads.addressProofType);
     formData.append('file', uploads.addressProofFile.originFileObj);
-
 
     axios
       .post(`/apiV1/abdm/hfr/facility/upload/`, formData, {
@@ -373,6 +347,11 @@ if (
         },
       })
       .then((response) => {
+        if (response?.data?.facility_id) {
+          setFacilityId(response.data.facility_id);
+        } else if (response?.data?.id) {
+          setFacilityId(response.data.id);
+        }
         updateUpload('addressProofFile', {
           uid: response?.data?.id || `address-proof-${selectedBranch}`,
           name: uploads.addressProofFile?.name || 'Uploaded address proof',
@@ -393,26 +372,40 @@ if (
       });
   };
 
-const handleSave = async (isDraft) => {
-  try {
-    const selectedBranch = getSelectedBranchId();
+  const handleSave = async (isDraft) => {
+    try {
+      const selectedBranch = getSelectedBranchId();
 
-    if (!facilityId) {
-      message.error('Facility draft not found. Please upload facility documents first.');
-      return;
-    }
+      if (!facilityId) {
+        message.error('Facility draft not found. Please upload facility documents first.');
+        return;
+      }
 
-    await axios.post(`/apiV1/abdm/hfr/facility/${facilityId}/publish/`, {
-      branch_id: selectedBranch,
-      is_draft: isDraft,
-    });
-
-    message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
-  } catch (err) {
-    console.error('Error saving facility:', err);
-    message.error(err?.response?.data?.message || 'Failed to save');
-  }
+   const payload = {
+  building: uploads.buildingPhoto?.id,
+  board: uploads.boardPhoto?.id,
+  address: uploads.addressProofFile?.id,
+  address_type: uploads.addressProofType,
+  isDraft,
 };
+
+
+   await axios.post(`/hfr/facility-documents/${selectedBranch}/`,{
+    payload,
+    isDraft
+   });
+
+     
+
+
+
+      message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
+    } catch (err) {
+      console.error('Error saving facility:', err);
+      message.error(err?.response?.data?.message || 'Failed to save');
+    }
+  };
+
   const renderUploadBox = (fieldKey) => {
     const meta = UPLOAD_META[fieldKey];
     const currentFile = uploads[fieldKey];
