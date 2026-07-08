@@ -5965,9 +5965,9 @@ function PrescriptionModel() {
       // ML-only mode: show nothing when field is empty
       setAdviceSearchOptions(emrSuggestions?.['advice']?.length > 0
         ? emrSuggestions['advice'].slice(0, 10).map(s => {
-            const lbl = s.label || s.text || s.value || (typeof s === 'string' ? s : '');
-            return { value: lbl, label: lbl, data: s };
-          })
+          const lbl = s.label || s.text || s.value || (typeof s === 'string' ? s : '');
+          return { value: lbl, label: lbl, data: s };
+        })
         : []
       );
     }
@@ -8738,44 +8738,44 @@ function PrescriptionModel() {
             const results = response.data.data?.results || response.data.results;
             if (Array.isArray(results) && results.length > 0) {
 
-            const options = results.map((result) => {
-              const resultLabel = result.label || '';
-              const normalizedResultLabel = resultLabel.toLowerCase().trim();
+              const options = results.map((result) => {
+                const resultLabel = result.label || '';
+                const normalizedResultLabel = resultLabel.toLowerCase().trim();
 
-              const template = allInvestigationTemplates.find(t => {
-                const paramName = getInvestigationParameterName(t) || '';
-                return paramName.toLowerCase().trim() === normalizedResultLabel;
-              });
+                const template = allInvestigationTemplates.find(t => {
+                  const paramName = getInvestigationParameterName(t) || '';
+                  return paramName.toLowerCase().trim() === normalizedResultLabel;
+                });
 
-              if (template) {
-                const parameter = getInvestigationParameterName(template);
-                const displayParameter = capitalizeFirstLetter(parameter);
-                return {
-                  value: displayParameter,
-                  label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
-                  data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: result.relevance_score || result.confidence || 0.7 }
-                };
-              } else {
-                const displayParameter = capitalizeFirstLetter(resultLabel);
-                return {
-                  value: displayParameter,
-                  label: displayParameter,
-                  data: {
-                    id: result.id,
-                    parameter: displayParameter,
-                    unit: '',
-                    ref_range: '',
-                    isNewParameter: true,
-                    is_intelligent: true,
-                    confidence: result.relevance_score || result.confidence || 0.7
-                  }
-                };
-              }
-            }).filter(Boolean);
+                if (template) {
+                  const parameter = getInvestigationParameterName(template);
+                  const displayParameter = capitalizeFirstLetter(parameter);
+                  return {
+                    value: displayParameter,
+                    label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
+                    data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: result.relevance_score || result.confidence || 0.7 }
+                  };
+                } else {
+                  const displayParameter = capitalizeFirstLetter(resultLabel);
+                  return {
+                    value: displayParameter,
+                    label: displayParameter,
+                    data: {
+                      id: result.id,
+                      parameter: displayParameter,
+                      unit: '',
+                      ref_range: '',
+                      isNewParameter: true,
+                      is_intelligent: true,
+                      confidence: result.relevance_score || result.confidence || 0.7
+                    }
+                  };
+                }
+              }).filter(Boolean);
 
-            setInvestigationOptions(options);
-            return;
-          }
+              setInvestigationOptions(options);
+              return;
+            }
           }
         } catch (err) {
           console.warn('[Investigations Search] Intelligent search failed, falling back to catalog search:', err);
@@ -8989,16 +8989,19 @@ function PrescriptionModel() {
       return [...nonEmptyRows, newInvestigation];
     });
     setInvestigationSearchInput('');
-    message.success(`Added investigation: ${templateData.parameter}`);
+    message.success({
+      content: `Added investigation: ${templateData.parameter}`,
+      key: "inv-add",
+    });
   }, [pastDateColumns, dataValue?.dataState?.selectedBranch]);
 
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
       if (prev.length <= 1) {
-        message.info('Investigation cleared');
+        message.info({ content: 'Investigation cleared', key: 'inv-delete' });
         return [];
       }
-      message.success('Investigation removed');
+      message.success({ content: 'Investigation removed', key: 'inv-delete' });
       return prev.filter(inv => inv.id !== id);
     });
   }, []);
@@ -12476,7 +12479,7 @@ function PrescriptionModel() {
                                     const isSunday = futureDate.day() === 0;
                                     const dayTiming = clinicTimings.find(timing => timing.day === dayName);
                                     const isClosed = dayTiming && dayTiming.is_open === false;
-                                    
+
                                     if (isSunday || isClosed) {
                                       futureDate = futureDate.add(1, 'day');
                                       days++;
