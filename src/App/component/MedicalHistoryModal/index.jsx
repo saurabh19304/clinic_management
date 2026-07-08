@@ -584,18 +584,21 @@ const AddNewQuestionModal = ({
       { }
       {answerType === "short_answer" && (
         <div className="gf-text-answer-preview">
-          <div className="gf-section-label">Short answer text</div>
-          <div className="gf-text-placeholder">▭</div>
+          <Input
+            className="gf-short-answer-input"
+            placeholder="Short answer text"
+            disabled
+          />
         </div>
       )}
       {answerType === "paragraph" && (
         <div className="gf-text-answer-preview">
-          <div className="gf-section-label">Long answer text</div>
-          <div className="gf-paragraph-placeholder">
-            <div className="gf-line" />
-            <div className="gf-line" />
-            <div className="gf-line short" />
-          </div>
+          <Input.TextArea
+            className="gf-paragraph-input"
+            placeholder="Long answer text"
+            autoSize={{ minRows: 3, maxRows: 6 }}
+            disabled
+          />
         </div>
       )}
 
@@ -629,34 +632,38 @@ const AddNewQuestionModal = ({
           </div>
           <div className="gf-preview-answers">
             {(answerType === "yes_no" || answerType === "single_choice") && (
-              <div className="gf-preview-radio-group">
+              <Radio.Group className="gf-preview-radio-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {options.filter(Boolean).map((opt, i) => (
-                  <label key={i} className="gf-preview-radio">
-                    <span className="gf-radio-circle">◯</span>
-                    <span className="gf-radio-label">{opt}</span>
-                  </label>
+                  <Radio key={i} value={opt} className="gf-preview-radio-live">
+                    {opt}
+                  </Radio>
                 ))}
-              </div>
+              </Radio.Group>
             )}
             {answerType === "multiple_choice" && (
-              <div className="gf-preview-checkbox-group">
+              <div className="gf-preview-checkbox-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {options.filter(Boolean).map((opt, i) => (
-                  <label key={i} className="gf-preview-checkbox">
-                    <span className="gf-checkbox-box">☐</span>
-                    <span className="gf-checkbox-label">{opt}</span>
+                  <label key={i} className="gf-preview-checkbox-live" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
+                    <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#673ab7' }} />
+                    <span>{opt}</span>
                   </label>
                 ))}
               </div>
             )}
             {answerType === "short_answer" && (
-              <div className="gf-preview-short">▭</div>
+              <Input
+                className="gf-preview-short-input"
+                placeholder="Your answer"
+                style={{ maxWidth: '50%', borderTop: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14 }}
+              />
             )}
             {answerType === "paragraph" && (
-              <div className="gf-preview-paragraph">
-                <div className="gf-line" />
-                <div className="gf-line" />
-                <div className="gf-line short" />
-              </div>
+              <Input.TextArea
+                className="gf-preview-paragraph-input"
+                placeholder="Your answer"
+                autoSize={{ minRows: 3, maxRows: 6 }}
+                style={{ border: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14, resize: 'none' }}
+              />
             )}
           </div>
         </div>
