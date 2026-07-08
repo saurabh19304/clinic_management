@@ -85,25 +85,42 @@ const getSelectedBranchId = () => {
   return selectedBranchDetails?.id || selectedBranch || null;
 };
 
+// FIX: response id shape isn't guaranteed to be `data.id`.
+// This tries the common shapes backends use so upload/save doesn't
+// silently store `undefined` if the key name differs.
+// Once you confirm the exact key from the Network tab, you can simplify
+// this back down to `response?.data?.id`.
+const extractRecordId = (responseData) => {
+  if (!responseData) return undefined;
+  return (
+    responseData.id ??
+    responseData.data?.id ??
+    responseData.document_id ??
+    responseData.file_id ??
+    responseData.image_id ??
+    responseData.facility_document_id ??
+    undefined
+  );
+};
+
 const ClinicPremises = () => {
   const navigate = useNavigate();
   const [pageSetupId, setPageSetupId] = useState(null);
   const [facilityId, setFacilityId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [uploadingField, setUploadingField] = useState('');
+  const [branch_id, setBranchId] = useState([]);
+  
+
   const [uploads, setUploads] = useState({
     buildingPhoto: null,
     boardPhoto: null,
     addressProofType: '',
     addressProofFile: null,
   });
-  
-
-
 
   useEffect(() => {
     fetchClinicImages();
-    
   }, []);
 
   const addressProofReady = useMemo(
@@ -190,7 +207,10 @@ const ClinicPremises = () => {
       ) {
         updateUpload('addressProofType', draftData?.address_proof_type || '');
         updateUpload('addressProofFile', {
-          uid: `address-proof-${selectedBranch}`,
+          uid: `address-proof-${pageSetupId}`,
+          // FIX: prefilled draft data also needs an `id` so a later save
+          // doesn't send `undefined` if the user doesn't re-upload.
+          id: draftData?.address_proof_id || draftData?.id,
           name: draftData?.address_proof_name || 'Uploaded address proof',
           status: 'done',
           url: draftData?.address_proof || null,
@@ -207,6 +227,7 @@ const ClinicPremises = () => {
 
   const uploadToBackend = async (file, fieldKey) => {
     const selectedBranch = getSelectedBranchId();
+
     if (!selectedBranch) {
       message.error('No branch selected. Please select a branch first.');
       return Upload.LIST_IGNORE;
@@ -236,25 +257,36 @@ const ClinicPremises = () => {
         }
       }
 
+    
       const response = await axios.post(
         `/apiV1/abdm/hfr/facility/upload/`,
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } },
       );
 
+
+    
+    
+      
+
+      // DEBUG: keep this until you've confirmed the real key name, then remove.
+      console.log(`[uploadToBackend:${fieldKey}] response.data =`, response?.data);
+
+      const recordId = extractRecordId(response?.data);
+
       if (response?.data?.facility_id) {
-  setFacilityId(response.data.facility_id);
-} else if (response?.data?.id) {
-  setFacilityId(response.data.id);
-}
-      updateUpload(fieldKey, {
-        uid: response?.data?.id || Date.now(),
-        name: file.name,
-        status: 'done',
-        url: URL.createObjectURL(file),
-        id: response?.data?.id,
-        image_type: meta.backendType,
-      });
+        setFacilityId(response.data.facility_id);
+      } else if (response?.data?.id) {
+        setFacilityId(response.data.id);
+      }
+
+    updateUpload(fieldKey, {
+  uid: Date.now(),
+  name: file.name,
+  status: 'done',
+  url: response?.data?.url,   // use the real returned S3 url
+  image_type: meta.backendType,
+});
       message.success(`${meta.title} uploaded successfully`);
     } catch (error) {
       console.error('Error uploading file:', error);
@@ -347,13 +379,20 @@ const ClinicPremises = () => {
         },
       })
       .then((response) => {
+        // DEBUG: keep this until you've confirmed the real key name, then remove.
+        console.log('[handleAddAddressProof] response.data =', response?.data);
+
+        const recordId = extractRecordId(response?.data);
+
         if (response?.data?.facility_id) {
           setFacilityId(response.data.facility_id);
         } else if (response?.data?.id) {
           setFacilityId(response.data.id);
         }
+
         updateUpload('addressProofFile', {
-          uid: response?.data?.id || `address-proof-${selectedBranch}`,
+          uid: recordId || `address-proof-${selectedBranch}`,
+          id: recordId, // FIX: this was completely missing before — root cause of `address` being undefined
           name: uploads.addressProofFile?.name || 'Uploaded address proof',
           status: 'done',
           url: response?.data?.file || response?.data?.url || null,
@@ -381,23 +420,28 @@ const ClinicPremises = () => {
         return;
       }
 
-   const payload = {
-  building: uploads.buildingPhoto?.id,
-  board: uploads.boardPhoto?.id,
-  address: uploads.addressProofFile?.id,
-  address_type: uploads.addressProofType,
+      if (!selectedBranch) {
+        message.error('No branch selected. Please select a branch first.');
+        return;
+      }
+
+      const building = uploads.buildingPhoto?.url;
+const board = uploads.boardPhoto?.url;
+const address = uploads.addressProofFile?.url;
+const address_type = uploads.addressProofType;
+
+if (!building || !board || !address) {
+  message.error('One or more documents are missing. Please re-upload before saving.');
+  return;
+}
+
+await axios.post(`/hfr/facility-documents/${selectedBranch}/`, {
+  building_url: building,
+  board_url: board,
+  address_url: address,
+  address_type,
   isDraft,
-};
-
-
-   await axios.post(`/hfr/facility-documents/${selectedBranch}/`,{
-    payload,
-    isDraft
-   });
-
-     
-
-
+});
 
       message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
     } catch (err) {
@@ -412,7 +456,7 @@ const ClinicPremises = () => {
     const isUploading = uploadingField === fieldKey;
 
     return (
-      <Card className='facility-upload-card' bordered={false}>
+      <Card className='facility-upload-card' variant={false}>
         <Space className='facility-upload-header' size={12}>
           <div className='facility-upload-icon'>{meta.icon}</div>
           <div>
