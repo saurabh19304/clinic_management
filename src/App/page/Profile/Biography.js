@@ -13,7 +13,8 @@ import {
   Radio,
   Space,
   Divider,
-  Tooltip
+  Tooltip,
+  Select
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
@@ -46,6 +47,9 @@ const Biography = () => {
   const [skillsList, setSkillsList] = useState([]);
   const [selectedLanguage, setSelectedLanguage] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [speciality, setSpeciality] = useState([]);
+  const [language_proficientcy, setLanguageProficientcy] = useState([]);
+  const [treatmentarea, setTreatmentarea] = useState([]);
   const [id] = useState(
     JSON.parse(localStorage.getItem("selectedDoctor"))
   );
@@ -70,6 +74,8 @@ const Biography = () => {
 
   useEffect(() => {
     getBiographyData();
+    getDataSpeciality();
+    getDatalanguage();
   }, []);
 
   // This effect will sync the React state with the editor's DOM content
@@ -82,28 +88,183 @@ const Biography = () => {
       }
     }
   }, [biographyHtml]);
+ 
 
-  const getBiographyData = () => {
+  const getDataSpeciality = async () =>{
+    try {
+      setLoading(true)
+      const speciality_data = await axios.get('/apiV1/practice-specialty/')
+      
+
+      const normalizedData = await speciality_data.data.map((item) => ({
+
+        id:item.id,
+        label:item.specialty
+      }))
+
+        
+      setSpeciality(normalizedData)
+    
+
+
+      
+
+      
+    } catch (error) {
+      console.log(error);
+      message.error(error)
+      setLoading(false)
+      
+      
+    }
+    finally{
+      message.success("Data fetch sucessfull!")
+      setLoading(false)
+
+    }
+
+  }
+
+  const getDatalanguage = async() =>{
+    try {
+      setLoading(true)
+      // const res = await axios.get('/apiV1/language/')
+      const res = [
+  {
+    id: 1,
+    code: "en",
+    label: "English",
+  },
+  {
+    id: 2,
+    code: "hi",
+    label: "Hindi",
+  },
+  {
+    id: 3,
+    code: "mr",
+    label: "Marathi",
+  },
+  {
+    id: 4,
+    code: "gu",
+    label: "Gujarati",
+  },
+  {
+    id: 5,
+    code: "te",
+    label: "Telugu",
+  },
+  {
+    id: 6,
+    code: "ta",
+    label: "Tamil",
+  },
+  {
+    id: 7,
+    code: "kn",
+    label: "Kannada",
+  },
+  {
+    id: 8,
+    code: "ml",
+    label: "Malayalam",
+  },
+  {
+    id: 9,
+    code: "bn",
+    label: "Bengali",
+  },
+  {
+    id: 10,
+    code: "pa",
+    label: "Punjabi",
+  },
+  {
+    id: 11,
+    code: "ur",
+    label: "Urdu",
+  },
+];
+       setLanguageProficientcy(res)
+      
+
+      
+    } catch (error) {
+      console.log(error);
+      message.error(error)
+      setLoading(false)
+
+      
+    }
+    finally{
+      message.success("Data fetch sucessfull!")
+      setLoading(false)
+    }
+    
+    
+
+    
+    
+  }
+
+   const getDataskill = async() =>{
+    try {
+      setLoading(true)
+      const res = await axios.get('/apiV1/skills/')
+
+      setSkillsList(res.data)
+      console.log("skill is",skillsList);
+      
+
+     
+      
+    } catch (error) {
+      console.log(error);
+      message.error(error)
+      setLoading(false)
+
+      
+    }
+    finally{
+      message.success("Data fetch sucessfull!")
+      setLoading(false)
+    }
+    
+    
+
+    
+    
+  }
+
+
+
+  const getBiographyData = async() => {
     if (!id) {
       message.error("Doctor ID not found");
       return;
     }
-    
+    try{
     setLoading(true);
-    axios
-      .get(`/apiV1/registration/${id}/`)
-      .then((res) => {
+    const res = await axios.get(`/apiV1/registration/${id}/`)
+      
         setBiographyData(res?.data);
+       
+        
         prefillFormData(res?.data);
-      })
-      .catch((error) => {
+        
+        
+        
+    } catch(error)  {
         console.error("Error fetching biography data:", error);
         message.error("Failed to fetch biography data");
-      })
-      .finally(() => {
+      }
+      finally{
         setLoading(false);
-      });
+      };
   };
+
+
 
   const prefillFormData = (profileData) => {
     const sanitizedBio = sanitizeHtml(profileData?.biography);
@@ -363,11 +524,22 @@ const Biography = () => {
                 name={"specialty_treatment"}
                 label="Specialty Treatment Areas"
               >
-                <Input
-                  ref={inputRef}
-                  placeholder="Add Specialty Treatment Areas"
-                  onPressEnter={handleAddSpecialty}
-                />
+               <Select
+                placeholder="Select Specialty Treatment Area"
+                allowClear
+                showSearch
+
+               >
+                {speciality.map((item)=>(
+                  <Select.Option
+                  key={item.id}
+                  value={item.label}
+                  >
+                    {item.label}
+                  </Select.Option>
+                ))}
+          
+               </Select>
               </Form.Item>
             </Col>
             <Col
@@ -425,11 +597,22 @@ const Biography = () => {
                 name={"language"}
                 label="Language Proficiency"
               >
-                <Input 
-                  ref={inputRef3} 
-                  placeholder="Add Language" 
-                  onPressEnter={handleAddLanguage}
-                />
+                <Select
+                placeholder="Language Proficiency"
+                allowClear
+                showSearch
+
+               >
+                {language_proficientcy.map((item)=>(
+                  <Select.Option
+                  key={item.id}
+                  value={item.label}
+                  >
+                    {item.label}
+                  </Select.Option>
+                ))}
+          
+               </Select>
               </Form.Item>
             </Col>
             <Col
