@@ -12425,7 +12425,7 @@ function PrescriptionModel() {
                             onToggle={() => toggleSubSection('advice')}
                             onClose={(e) => closeSubSection(e, 'advice')}
                             inputValue={adviceSearchField}
-                            onInputChange={setAdviceSearchField}
+                            onInputChange={_handleAdviceSearchChange}
                             onSearchFocus={loadAdviceOnFocus}
                             searchOptions={currentAdviceSearchOptions}
                             onSearchSelect={(value) => {
