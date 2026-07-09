@@ -205,7 +205,7 @@ const fetchEducation = async()=>{
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name={"city"}
-                label="City with State"
+                label="Location"
                 rules={[{ required: "true", message: "Please enter state" }]}
               >
                  <Select
