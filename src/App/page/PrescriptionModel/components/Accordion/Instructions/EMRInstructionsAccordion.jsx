@@ -164,8 +164,9 @@ const EMRInstructionsAccordion = forwardRef(({
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="instruction-search-suggestions">
               {searchOptions.map((option, index) => {
-                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
-                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                const confidence = option.data?.confidence ?? option.confidence;
+                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
+                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
                 return (
                   <div

@@ -5533,7 +5533,7 @@ function PrescriptionModel() {
     const existingAdvice = new Set((advice || []).map(a => a.toLowerCase()));
 
     // Only show ML suggestions — do not fall back to DB history
-    const mlSuggestions = emrSuggestions?.['advice'] || [];
+    const mlSuggestions = crossRecommendations?.['advice']?.recommended || [];
 
     if (mlSuggestions.length > 0) {
       const top10 = mlSuggestions
@@ -5557,8 +5557,8 @@ function PrescriptionModel() {
 
     const existingInstructions = new Set((instruction || []).map(i => i.toLowerCase()));
 
-    // Instant: use emrSuggestions if available
-    const mlSuggestions = emrSuggestions?.['instructions'] || [];
+    // Instant: use crossRecommendations if available
+    const mlSuggestions = crossRecommendations?.['instructions']?.recommended || [];
     const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (instructionDefaultsRef.current || []);
 
     if (sourceList.length > 0) {
@@ -5713,13 +5713,21 @@ function PrescriptionModel() {
       const results = response.data?.data || response.data;
       if (results && Array.isArray(results)) {
         const existingAdvice = new Set(advice.map(item => item.toLowerCase()));
+        // Enrich with confidence from crossRecommendations where available
+        const adviceRecs = crossRecommendations?.['advice']?.recommended || [];
+        const adviceConfMap = {};
+        adviceRecs.forEach(r => { adviceConfMap[(r.label || '').toLowerCase()] = r.confidence; });
+
         const options = results
           .filter(item => item.advice && !existingAdvice.has(item.advice.toLowerCase()))
-          .map(item => ({
-            value: item.advice,
-            label: item.advice,
-            data: item
-          }));
+          .map(item => {
+            const conf = adviceConfMap[(item.advice || '').toLowerCase()];
+            return {
+              value: item.advice,
+              label: item.advice,
+              data: { ...item, confidence: conf !== undefined ? conf : item.confidence }
+            };
+          });
 
         setAdviceSearchOptions(rankSearchOptions(options, searchText, []));
       } else {
@@ -5731,7 +5739,7 @@ function PrescriptionModel() {
     } finally {
       setAdviceSearchLoading(false);
     }
-  }, [advice, dataValue?.dataState?.selectedBranch]);
+  }, [advice, crossRecommendations, dataValue?.dataState?.selectedBranch]);
 
   const handleInstructionSearch = useCallback(async (searchText) => {
     if (!searchText || searchText.trim().length < 1) {
@@ -5757,13 +5765,21 @@ function PrescriptionModel() {
       const results = response.data?.data || response.data;
       if (results && Array.isArray(results)) {
         const existingInstructions = new Set(instruction.map(item => item.toLowerCase()));
+        // Enrich with confidence from crossRecommendations where available
+        const instrRecs = crossRecommendations?.['instructions']?.recommended || [];
+        const instrConfMap = {};
+        instrRecs.forEach(r => { instrConfMap[(r.label || '').toLowerCase()] = r.confidence; });
+
         const options = results
           .filter(item => item.instruction && !existingInstructions.has(item.instruction.toLowerCase()))
-          .map(item => ({
-            value: item.instruction,
-            label: item.instruction,
-            data: item
-          }));
+          .map(item => {
+            const conf = instrConfMap[(item.instruction || '').toLowerCase()];
+            return {
+              value: item.instruction,
+              label: item.instruction,
+              data: { ...item, confidence: conf !== undefined ? conf : item.confidence }
+            };
+          });
 
         setInstructionSearchOptions(options);
       } else {
@@ -5775,7 +5791,7 @@ function PrescriptionModel() {
     } finally {
       setInstructionSearchLoading(false);
     }
-  }, [instruction, dataValue?.dataState?.selectedBranch]);
+  }, [instruction, crossRecommendations, dataValue?.dataState?.selectedBranch]);
 
   const saveAdvice = useCallback(async (e) => {
     if (e) e.preventDefault();
@@ -6616,10 +6632,14 @@ function PrescriptionModel() {
     axios
       .get(`/apiV1/medicine-catlog/`, { params: { ...params } })
       .then((res) => {
+        const medRecs = crossRecommendations?.['medicines']?.recommended || [];
+        const medConfMap = {};
+        medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
         const options = res?.data?.map((each) => {
+          const conf = medConfMap[(each?.product_name || '').toLowerCase()];
           return {
             value: each?.product_name,
-            data: each,
+            data: { ...each, confidence: conf !== undefined ? conf : each.confidence },
           };
         });
         setOptions(options);
@@ -10396,11 +10416,24 @@ function PrescriptionModel() {
     );
   }
 
-  const medicineOptions = options.map((opt) => ({
-    value: opt.value,
-    label: highlightMatch(opt.value, value),
-    data: opt.data,
-  }));
+  const medicineOptions = options.map((opt) => {
+    const conf = opt.data?.confidence;
+    const confFormatted = (conf !== undefined && conf !== null && !isNaN(conf))
+      ? `${Math.round(conf > 1 ? conf : conf * 100)}%`
+      : null;
+    return {
+      value: opt.value,
+      label: (
+        <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          {highlightMatch(opt.value, value)}
+          {confFormatted && (
+            <span className="emr-suggestion-confidence" style={{ marginLeft: 8, flexShrink: 0 }}>{confFormatted}</span>
+          )}
+        </span>
+      ),
+      data: opt.data,
+    };
+  });
 
   const areAllEmrSettingsDisabled = useCallback(() => {
     if (emrSettingsLoading || !emrSettings || Object.keys(emrSettings).length === 0) {
@@ -12397,7 +12430,7 @@ function PrescriptionModel() {
 
                       {getEmrSetting('advice', 'show') && (() => {
                         let currentAdviceSearchOptions = [...adviceSearchOptions];
-                        const mlOpts = (emrSuggestions['advice'] || [])
+                        const mlOpts = (crossRecommendations['advice']?.recommended || [])
                           .filter(s => !adviceSearchField || (s.label || '').toLowerCase().includes(adviceSearchField.toLowerCase()))
                           .map(s => ({
                             value: s.label,
@@ -12479,7 +12512,7 @@ function PrescriptionModel() {
 
                       {getEmrSetting('instructions', 'show') && (() => {
                         let currentInstructionSearchOptions = [...instructionSearchOptions];
-                        const mlOpts = (emrSuggestions['instructions'] || [])
+                        const mlOpts = (crossRecommendations['instructions']?.recommended || [])
                           .filter(s => !instructionSearchField || (s.label || '').toLowerCase().includes(instructionSearchField.toLowerCase()))
                           .map(s => ({
                             value: s.label,

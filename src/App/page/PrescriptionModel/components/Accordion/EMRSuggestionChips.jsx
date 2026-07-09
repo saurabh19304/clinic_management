@@ -60,7 +60,8 @@ const EMRSuggestionChips = ({
             .filter((suggestion) => !selectedSet.has((suggestion.label || "").toLowerCase()))
             .slice(0, 10)
             .map((suggestion) => {
-            const confPercent = formatConfidence(suggestion.confidence);
+            const confValue = suggestion.data?.confidence ?? suggestion.confidence;
+            const confPercent = formatConfidence(confValue);
             const tooltipTitle = suggestion.sublabel
               ? `${suggestion.label} - ${suggestion.sublabel}`
               : suggestion.label;
