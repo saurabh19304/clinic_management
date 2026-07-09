@@ -271,28 +271,7 @@ const EMRInvestigationAccordion = forwardRef(({
           selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
         />
 
-        {crossOthers?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={crossOthers}
-            onSelect={(suggestion) => {
-              onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, parameter: suggestion.label } });
-            }}
-            selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
-            sectionLabel="All Options"
-          />
-        )}
 
-        {/* EMR API Suggestions */}
-        {emrSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={emrSuggestions}
-            onSelect={(suggestion) => {
-              onSearchSelect?.(suggestion.label, { value: suggestion.label, data: { id: suggestion.id, name: suggestion.label, parameter: suggestion.label } });
-            }}
-            selectedItems={investigations?.map(inv => inv?.parameter || inv?.name || inv?.label || '') || []}
-            sectionLabel="Suggestions"
-          />
-        )}
 
         {/* ── Search bar at bottom ── */}
         <div ref={searchRowRef} className="investigation-search-row" style={{ position: 'relative' }}>

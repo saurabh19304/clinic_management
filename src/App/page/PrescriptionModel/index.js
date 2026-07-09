@@ -3206,35 +3206,12 @@ function PrescriptionModel() {
       try {
         const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || null;
         const [updatedSuggestions, crossRecs, medRecs] = await Promise.all([
-          fetchEMRContextUpdate({
-            patientId: patient.id,
-            appointmentId: patient.appointment_id || null,
-            selected: selectedState,
-            vitals: getEMRVitalsPayload(),
-            branchId,
-            limit: 10,
-            excludeTabs: [],
-          }),
+          Promise.resolve({}), // fetchEMRContextUpdate disabled
           fetchCrossRecommend(selectedDoctor, { selected: selectedState, limit: 10 }),
           fetchMedicalHistoryRecommendations(selectedDoctor, { selected: selectedState }),
         ]);
 
-        let finalSuggestions = updatedSuggestions;
-        if (!updatedSuggestions || Object.keys(updatedSuggestions).length === 0) {
-          try {
-            const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || null;
-            const [fallbackFindings, fallbackComplaints] = await Promise.all([
-              fetchEMRSuggestions('findings', selectedDoctor, patient?.appointment_id, 20, patient?.id, getEMRKnownTabs(), getEMRVitalsPayload(), branchId),
-              fetchEMRSuggestions('complaints', selectedDoctor, patient?.appointment_id, 20, patient?.id, getEMRKnownTabs(), getEMRVitalsPayload(), branchId)
-            ]);
-            finalSuggestions = {
-              findings: fallbackFindings,
-              complaints: fallbackComplaints
-            };
-          } catch (err) {
-            console.warn('[EMR] Fallback suggestions fetch failed', err);
-          }
-        }
+        let finalSuggestions = {};
 
         if (finalSuggestions && Object.keys(finalSuggestions).length > 0) {
           setEmrSuggestions((prev) => ({ ...prev, ...finalSuggestions }));
@@ -3260,108 +3237,31 @@ function PrescriptionModel() {
 
 
   // Actual implementation of fetchSectionSuggestions registered on the ref
+  // Actual implementation of fetchSectionSuggestions registered on the ref
   useEffect(() => {
     fetchSectionSuggestionsRef.current = async (section) => {
       if (!selectedDoctor || !patient?.id) return;
       loadCrossRecommendForSection(section);
-      if (emrSuggestions[section] && emrSuggestions[section].length > 0) return;
-      try {
-        const data = await fetchEMRSuggestions(
-          section,
-          selectedDoctor,
-          patient?.appointment_id || null,
-          20,
-          patient?.id,
-          getEMRKnownTabs(),
-          getEMRVitalsPayload(),
-          dataValue?.dataState?.selectedBranch || null
-        );
-        setEmrSuggestions(prev => ({ ...prev, [section]: data }));
-      } catch (err) {
-        console.warn('[EMR Suggestions] fetch failed for', section, err);
-      }
     };
 
     fetchComplaintMlSuggestionsRef.current = async () => {
       if (!selectedDoctor || !patient?.id) return;
       loadCrossRecommendForSection('complaints');
-      try {
-        const data = await fetchEMRSuggestions(
-          'complaints',
-          selectedDoctor,
-          patient?.appointment_id || null,
-          20,
-          patient?.id,
-          getEMRKnownTabs(),
-          getEMRVitalsPayload(),
-          dataValue?.dataState?.selectedBranch || null
-        );
-        const suggestions = data.map((item, idx) => ({
-          id: item.id || `complaint-${idx}`,
-          label: item.label,
-          symptomes: item.label,
-          confidence: item.confidence,
-        }));
-        setComplaintMlSuggestions(suggestions);
-        setEmrSuggestions(prev => ({ ...prev, complaints: data }));
-      } catch (err) {
-        setComplaintMlSuggestions([]);
-      }
+      setComplaintMlSuggestions([]);
     };
 
     fetchFindingsMlSuggestionsRef.current = async () => {
       if (!selectedDoctor || !patient?.id) return;
       loadCrossRecommendForSection('findings');
-      try {
-        const data = await fetchEMRSuggestions(
-          'findings',
-          selectedDoctor,
-          patient?.appointment_id || null,
-          20,
-          patient?.id,
-          getEMRKnownTabs(),
-          getEMRVitalsPayload(),
-          dataValue?.dataState?.selectedBranch || null
-        );
-        const suggestions = data.map((item, idx) => ({
-          id: item.id || `finding-${idx}`,
-          label: item.label,
-          confidence: item.confidence,
-        }));
-        setFindingsMlSuggestions(suggestions);
-        setEmrSuggestions(prev => ({ ...prev, findings: data }));
-      } catch (err) {
-        setFindingsMlSuggestions([]);
-      }
+      setFindingsMlSuggestions([]);
     };
 
     fetchDiagnosisMlSuggestionsRef.current = async () => {
       if (!selectedDoctor || !patient?.id) return;
       loadCrossRecommendForSection('diagnosis');
-      try {
-        const data = await fetchEMRSuggestions(
-          'diagnosis',
-          selectedDoctor,
-          patient?.appointment_id || null,
-          20,
-          patient?.id,
-          getEMRKnownTabs(),
-          getEMRVitalsPayload(),
-          dataValue?.dataState?.selectedBranch || null
-        );
-        const suggestions = data.map((item, idx) => ({
-          id: item.id || `diag-${idx}`,
-          label: item.label,
-          symptomes: item.label,
-          confidence: item.confidence,
-        }));
-        setDiagnosisMlSuggestions(suggestions);
-        setEmrSuggestions(prev => ({ ...prev, diagnosis: data }));
-      } catch (err) {
-        setDiagnosisMlSuggestions([]);
-      }
+      setDiagnosisMlSuggestions([]);
     };
-  }, [selectedDoctor, emrSuggestions, patient?.appointment_id, patient?.id, getEMRKnownTabs, getEMRVitalsPayload, dataValue?.dataState?.selectedBranch, loadCrossRecommendForSection]);
+  }, [selectedDoctor, loadCrossRecommendForSection, patient?.id]);
 
   const dirtySectionsRef = useRef({});
   const isMountedRef = useRef(false);
@@ -12054,98 +11954,7 @@ function PrescriptionModel() {
                                 }}
                                 selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                               />
-                              {getCrossRecProps('medicines').crossOthers?.length > 0 ? (
-                                <EMRSuggestionChips
-                                  suggestions={getCrossRecProps('medicines').crossOthers}
-                                  onSelect={(suggestion) => {
-                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
-                                    if (existingIndex !== -1) {
-                                      handleRemovePrescrip(existingIndex);
-                                    } else {
-                                      const mockDrug = {
-                                        data: {
-                                          id: suggestion.id,
-                                          name: suggestion.label,
-                                          brand_name: suggestion.label,
-                                          drug_form: suggestion.metadata?.drug_form || "",
-                                          composition_name: suggestion.metadata?.composition_name || "",
-                                          additional: {
-                                            frequency_obj: suggestion.metadata?.frequency_obj,
-                                            Intake_obj: suggestion.metadata?.Intake_obj,
-                                            durationNumber: suggestion.metadata?.durationNumber,
-                                            duration: suggestion.metadata?.duration,
-                                            is_tapering: suggestion.metadata?.is_tapering,
-                                          }
-                                        }
-                                      };
-                                      onMedicineSelect(suggestion.label, mockDrug);
-                                    }
-                                  }}
-                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
-                                  sectionLabel="All Options"
-                                />
-                              ) : emrSuggestions['medicines']?.length > 0 ? (
-                                <EMRSuggestionChips
-                                  suggestions={emrSuggestions['medicines']}
-                                  onSelect={(suggestion) => {
-                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
-                                    if (existingIndex !== -1) {
-                                      handleRemovePrescrip(existingIndex);
-                                    } else {
-                                      const mockDrug = {
-                                        data: {
-                                          id: suggestion.id,
-                                          name: suggestion.label,
-                                          brand_name: suggestion.label,
-                                          drug_form: suggestion.metadata?.drug_form || "",
-                                          composition_name: suggestion.metadata?.composition_name || "",
-                                          additional: {
-                                            frequency_obj: suggestion.metadata?.frequency_obj,
-                                            Intake_obj: suggestion.metadata?.Intake_obj,
-                                            durationNumber: suggestion.metadata?.durationNumber,
-                                            duration: suggestion.metadata?.duration,
-                                            is_tapering: suggestion.metadata?.is_tapering,
-                                          }
-                                        }
-                                      };
-                                      onMedicineSelect(suggestion.label, mockDrug);
-                                    }
-                                  }}
-                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
-                                  sectionLabel="All Options"
-                                />
-                              ) : (
-                                <EMRSuggestionChips
-                                  suggestions={[
-                                    { id: '1', label: 'Paracetamol' },
-                                    { id: '2', label: 'Amoxicillin' },
-                                    { id: '3', label: 'Ibuprofen' },
-                                    { id: '4', label: 'Pantoprazole' },
-                                    { id: '5', label: 'Cetirizine' },
-                                    { id: '6', label: 'Azithromycin' }
-                                  ]}
-                                  onSelect={(suggestion) => {
-                                    const existingIndex = prescription.findIndex(med => med?.drug_name?.toLowerCase() === suggestion.label.toLowerCase());
-                                    if (existingIndex !== -1) {
-                                      handleRemovePrescrip(existingIndex);
-                                    } else {
-                                      const mockDrug = {
-                                        data: {
-                                          id: suggestion.id,
-                                          name: suggestion.label,
-                                          brand_name: suggestion.label,
-                                          drug_form: "",
-                                          composition_name: "",
-                                          additional: {}
-                                        }
-                                      };
-                                      onMedicineSelect(suggestion.label, mockDrug);
-                                    }
-                                  }}
-                                  selectedItems={prescription?.map(med => med?.drug_name || '') || []}
-                                  sectionLabel="All Options"
-                                />
-                              )}
+
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
                                 <AutoComplete
                                   ref={medicineSearchRef}

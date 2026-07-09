@@ -174,8 +174,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
       {doctorId && patientId ? (
         <>
           <EMRCrossRecommendChips
-            crossRecommended={crossRecommended}
-            crossOthers={crossOthers}
+            recommended={crossRecommended}
             onSelect={(suggestion) => {
               if (onSelectChip) {
                 // Determine a fallback category if needed.

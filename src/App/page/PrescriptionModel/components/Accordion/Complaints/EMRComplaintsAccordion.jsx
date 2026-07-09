@@ -260,14 +260,7 @@ const EMRComplaintsAccordion = forwardRef(({
           onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
           selectedItems={selectedComplaints}
         />
-        {complaintSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={complaintSuggestions.slice(0, 10)}
-            onSelect={(suggestion) => onComplaintToggle(suggestion.label)}
-            selectedItems={selectedComplaints}
-            sectionLabel="Suggestions"
-          />
-        )}
+
 
         <div ref={searchRowRef} className="complaints-search-row" style={{ position: 'relative' }}>
           <Input

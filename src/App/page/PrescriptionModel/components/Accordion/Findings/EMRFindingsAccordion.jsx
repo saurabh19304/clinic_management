@@ -287,14 +287,7 @@ const EMRFindingsAccordion = forwardRef(({
           onSelect={(suggestion) => onFindingToggle(suggestion.label)}
           selectedItems={selectedFindings}
         />
-        {findingSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={findingSuggestions.slice(0, 10)}
-            onSelect={(suggestion) => onFindingToggle(suggestion.label)}
-            selectedItems={selectedFindings}
-            sectionLabel="Suggestions"
-          />
-        )}
+
 
         {/* Search Row */}
         <div ref={searchRowRef} className="findings-search-row" style={{ position: 'relative' }}>

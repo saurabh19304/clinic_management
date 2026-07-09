@@ -270,15 +270,7 @@ const EMRDiagnosisAccordion = forwardRef(({
           selectedItems={selectedDiagnosis}
         />
 
-        {/* EMR API Suggestions */}
-        {emrSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={emrSuggestions}
-            onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
-            selectedItems={selectedDiagnosis}
-            sectionLabel="Suggestions"
-          />
-        )}
+
 
         {/* Search at bottom - full width */}
         <div ref={searchRowRef} className="diagnosis-search-row" style={{ position: 'relative' }}>

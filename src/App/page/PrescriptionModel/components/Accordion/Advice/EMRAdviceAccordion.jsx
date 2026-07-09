@@ -138,18 +138,11 @@ const EMRAdviceAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="advice-open-panel">
-
-
-
-        {/* ML Suggestion Chips */}
-        {emrSuggestions?.length > 0 && (
-          <EMRSuggestionChips
-            suggestions={emrSuggestions}
-            onSelect={(s) => onAdviceSelect(s.label)}
-            selectedItems={selectedAdvice}
-            sectionLabel="Suggestions"
-          />
-        )}
+        <EMRCrossRecommendChips
+          recommended={crossRecommended}
+          onSelect={(s) => onAdviceSelect(s.label)}
+          selectedItems={selectedAdvice}
+        />
 
         <div ref={searchRowRef} className="advice-input-row" style={{ marginBottom: 0, marginTop: '16px', position: 'relative' }}>
           <Input
