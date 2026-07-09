@@ -302,7 +302,7 @@ const EMRInvestigationAccordion = forwardRef(({
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="investigation-search-suggestions">
               {searchOptions.map((option, index) => {
-                const confidence = option.data?.confidence;
+                const confidence = option.data?.confidence ?? option.confidence;
                 const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
                   ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;

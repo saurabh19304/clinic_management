@@ -323,8 +323,9 @@ const EMRFindingsAccordion = forwardRef(({
                 </div>
               )}
               {searchOptions.filter(opt => !opt.isSelected).map((option, index) => {
-                const confPercent = option.confidence !== undefined && option.confidence !== null && !isNaN(option.confidence)
-                  ? `${Math.round(option.confidence > 1 ? option.confidence : option.confidence * 100)}%`
+                const confidence = option.data?.confidence ?? option.confidence;
+                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
+                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
                 return (
                 <div
