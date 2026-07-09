@@ -32,6 +32,8 @@ export const Qualification = () => {
   const [currentCard, setCurrentCard] = useState();
   const [loading, setLoading] = useState(false);
   const [qualificationList, setQualificationList] = useState([]);
+   const [statelist, setStatelist] = useState([]);
+    const [searchValue, setSearchValue] = useState("");
   const [registration] = useState(
     JSON.parse(localStorage.getItem("selectedDoctor"))
   );
@@ -40,6 +42,25 @@ export const Qualification = () => {
     getQualificationData();
   }, []);
 
+  const getStatelist = async (value) => {
+  if (!value) return;
+  const location = await axios.get('/apiV1/location-search/', {
+    params: { query: value },
+  });
+  const location_normalize = location.data.map((item) => ({
+    id: item.id,
+    state: item.state_name,
+    district: item.district,
+    pincode: item.pincode,
+    office_name: item.office_name,
+  }));
+  setStatelist(location_normalize);
+};
+const fetchEducation = async()=>{
+
+  const res = axios.get
+
+}
   const handleRemoveQualification = (id) => {
     axios
       .delete(`/apiV1/education-background/${id}/`)
@@ -187,7 +208,41 @@ export const Qualification = () => {
                 label="City with State"
                 rules={[{ required: "true", message: "Please enter state" }]}
               >
-                <Input placeholder="Ex- Mumbai, Maharashtra" />
+                 <Select
+                               style={{
+                                width:"20rem",
+                                
+                               }}
+                     
+                               placeholder= "Enter pincode/state/organization name"
+                                
+                                          onSearch={(value) => {
+                                            
+                              setSearchValue(value);
+                              getStatelist(value);
+                            }}
+                            filterOption={false}
+                            showSearch
+                            optionFilterProp="children"
+                            
+                          >
+                  {statelist.map((item) => (
+                    <Select.Option
+                      key={item.id}
+                        value={`${item.state},${item.district},${item.pincode},${item.office_name}`}
+                    >
+                      <div style={{ whiteSpace: "normal", lineHeight: "20px" , paddingTop:"10px", paddingBottom:"10px"}}>
+                        <div  style={{ fontWeight: 600 }}>
+                          {item.office_name}, {item.district}
+                        </div>
+                
+                        <div style={{ color: "#888", fontSize: 12 }}>
+                          {item.state.toUpperCase()} • {item.pincode}
+                        </div>
+                      </div>
+                    </Select.Option>
+                  ))}
+                </Select>
               </Form.Item>
             </Col>
 
