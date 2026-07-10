@@ -11217,7 +11217,11 @@ function PrescriptionModel() {
                               existingVals.add(mVal);
                             }
                           });
-                          return opts;
+                          return opts.sort((a, b) => {
+                            const confA = a.data?.confidence ?? a.confidence ?? -1;
+                            const confB = b.data?.confidence ?? b.confidence ?? -1;
+                            return confB - confA;
+                          });
                         })()}
                         synonymsLoading={synonymsLoading}
                         isSynonymMode={isSynonymMode}
@@ -11343,7 +11347,12 @@ function PrescriptionModel() {
                             .map(opt => ({
                               ...opt,
                               isSelected: false
-                            }));
+                            }))
+                            .sort((a, b) => {
+                              const confA = a.data?.confidence ?? a.confidence ?? -1;
+                              const confB = b.data?.confidence ?? b.confidence ?? -1;
+                              return confB - confA;
+                            });
                         })()}
                         searchLoading={_findingsSearchLoading}
                         synonymsLoading={findingsSynonymsLoading}
@@ -12169,7 +12178,12 @@ function PrescriptionModel() {
                           .map(opt => ({
                             ...opt,
                             isSelected: false
-                          }));
+                          }))
+                          .sort((a, b) => {
+                            const confA = a.data?.confidence ?? a.confidence ?? -1;
+                            const confB = b.data?.confidence ?? b.confidence ?? -1;
+                            return confB - confA;
+                          });
                       })()}
                       onSearchFocus={loadInvestigationsOnFocus}
                       onSearchSelect={handleHeaderInvestigationSelect}
@@ -12475,7 +12489,12 @@ function PrescriptionModel() {
                           .map(opt => ({
                             ...opt,
                             isSelected: false
-                          }));
+                          }))
+                          .sort((a, b) => {
+                            const confA = a.data?.confidence ?? a.confidence ?? -1;
+                            const confB = b.data?.confidence ?? b.confidence ?? -1;
+                            return confB - confA;
+                          });
 
                         return (
                           <EMRAdviceAccordion
@@ -12557,7 +12576,12 @@ function PrescriptionModel() {
                           .map(opt => ({
                             ...opt,
                             isSelected: false
-                          }));
+                          }))
+                          .sort((a, b) => {
+                            const confA = a.data?.confidence ?? a.confidence ?? -1;
+                            const confB = b.data?.confidence ?? b.confidence ?? -1;
+                            return confB - confA;
+                          });
 
                         return (
                           <EMRInstructionsAccordion
