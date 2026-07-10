@@ -1,23 +1,38 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Card,
-  Table,
-  Typography,
+  Layout,
+  Input,
   Button,
-  message,
-  Space,
-  Spin,
-  Tag,
+  Select,
+  Segmented,
+  Card,
+  Statistic,
+  Table,
   Row,
   Col,
-  Statistic,
-} from 'antd';
+  Typography,
+  Empty,
+  Space,
+  message,
+  Tag,
+  DatePicker,
+} from "antd";
+
+import {
+  SearchOutlined,
+  FilePdfOutlined,
+} from "@ant-design/icons";
 import { useNavigate } from 'react-router-dom';
 import { DashboardOutlined, ReloadOutlined } from '@ant-design/icons';
 import axios from 'axios';
+import dayjs from 'dayjs';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { useData } from '../../../context/data-context';
 
-const { Title, Text } = Typography;
+const { Content } = Layout;
+const { Text, Title } = Typography;
+const { RangePicker } = DatePicker;
 
 const statusColorMap = {
   completed: 'green',
@@ -31,12 +46,10 @@ const statusColorMap = {
   pending: 'orange',
   processing: 'blue',
 };
-
 const toNumber = (value) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
 };
-
 const pickFirstValue = (record, keys = []) => {
   for (const key of keys) {
     const value = record?.[key];
@@ -46,7 +59,6 @@ const pickFirstValue = (record, keys = []) => {
   }
   return null;
 };
-
 const formatCurrency = (value) => `₹${toNumber(value).toFixed(2)}`;
 
 const normalizeStatus = (record) => {
@@ -89,6 +101,7 @@ const normalizeStatus = (record) => {
     : 'Completed';
 };
 
+
 const normalizeType = (record) => {
   const explicitType = String(
     pickFirstValue(record, ['transaction_type', 'type', 'payment_type']) || '',
@@ -109,6 +122,7 @@ const normalizeType = (record) => {
 
   return 'Payment';
 };
+
 
 const normalizePaymentMethod = (record) => {
   const rawMethod = pickFirstValue(record, [
@@ -153,6 +167,21 @@ const normalizeAmount = (record, normalizedType) => {
   );
 };
 
+// ---- helpers to classify a payment method into one of the stat buckets ----
+const isOnlineMethod = (methodLabel) => {
+  const m = String(methodLabel || '').toLowerCase();
+  return (
+    m.includes('phonepe') ||
+    m.includes('gpay') ||
+    m.includes('google pay') ||
+    m.includes('upi') ||
+    m.includes('card') ||
+    m.includes('online') ||
+    m.includes('net banking') ||
+    m.includes('netbanking')
+  );
+};
+
 const normalizeTransaction = (record, index) => {
   const type = normalizeType(record);
   const status = normalizeStatus(record);
@@ -165,6 +194,14 @@ const normalizeTransaction = (record, index) => {
     'id',
   ]);
 
+  const dateValue = pickFirstValue(record, [
+    'date',
+    'appointment_date',
+    'appointmentDate',
+    'created_at',
+    'updated_at',
+  ]);
+
   return {
     ...record,
     key: record.id ?? `${orderId || 'transaction'}-${index}`,
@@ -172,26 +209,110 @@ const normalizeTransaction = (record, index) => {
     normalizedStatus: status,
     normalizedAmount: amount,
     normalizedPaymentMethod: normalizePaymentMethod(record),
-    normalizedDate: pickFirstValue(record, [
-      'date',
-      'created_at',
-      'updated_at',
-    ]),
+    normalizedDate: dateValue,
     normalizedReference: orderId || '—',
+    normalizedAppointmentNo: pickFirstValue(record, [
+      'appointment_no',
+      'appointmentNo',
+      'appointment_number',
+    ]) || '—',
+    normalizedAppointmentMode: pickFirstValue(record, [
+      'appointment_mode',
+      'appointmentMode',
+      'mode_of_appointment',
+    ]) || '—',
+    normalizedDoctorName: pickFirstValue(record, [
+      'doctor_name',
+      'doctorName',
+      'doctor',
+    ]) || '—',
+    normalizedPatientName: pickFirstValue(record, [
+      'patient_name',
+      'patientName',
+      'patient',
+    ]) || '—',
+    normalizedPatientNumber: pickFirstValue(record, [
+      'patient_number',
+      'patientNumber',
+      'patient_phone',
+      'phone',
+    ]) || '—',
+    normalizedService: pickFirstValue(record, [
+      'service',
+      'service_name',
+      'serviceName',
+    ]) || '—',
+    normalizedAppointmentType: pickFirstValue(record, [
+      'appointment_type',
+      'appointmentType',
+    ]) || '—',
   };
 };
 
-const Billing = () => {
+// ---- Static option data (swap for real API data) ----
+const doctorOptions = [
+  { value: "dr_sharma", label: "Dr. Dummy 1" },
+  { value: "dr_verma", label: "Dr. Dummy 2" },
+];
+
+const dateFilterOptions = [
+  { value: "all", label: "All" },
+  { value: "today", label: "Today" },
+  { value: "yesterday", label: "Yesterday" },
+  { value: "this_week", label: "This Week" },
+  { value: "this_month", label: "This Month" },
+  { value: "custom", label: "Custom Range" },
+];
+
+// Reusable stat card matching the flat bordered style in the screenshot
+export const StatCard = ({ label, value }) => (
+  <Card
+    bordered
+    style={{
+      borderRadius: 10,
+      textAlign: "center",
+    }}
+    bodyStyle={{ padding: "20px 16px" }}
+  >
+    <Text type="secondary" style={{ fontSize: 14 }}>
+      {label}
+    </Text>
+    <div style={{ marginTop: 6 }}>
+      <Statistic
+        value={value}
+        prefix="₹"
+        precision={2}
+        valueStyle={{
+          color: "#16a34a",
+          fontWeight: 600,
+          fontSize: 20,
+        }}
+      />
+    </div>
+  </Card>
+);
+
+export default function Billing() {
   const navigate = useNavigate();
   const dataValue = useData();
   const storedData = dataValue?.dataState || {};
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [dateFilter, setDateFilter] = useState("all");
+  const [customRange, setCustomRange] = useState(null);
+  const [doctor, setDoctor] = useState(undefined);
+  const [paymentMethod, setPaymentMethod] = useState("All");
+  const [transactionType, setTransactionType] = useState("All");
+  const [appointmentStatus, setAppointmentStatus] = useState("All");
+  const [appointmentType, setAppointmentType] = useState("All");
+  const [searchValue, setSearchValue] = useState("");
+
   const selectedBranch =
     storedData?.selectedBranch ||
     JSON.parse(localStorage.getItem('selectedBranch')) ||
     JSON.parse(localStorage.getItem('selectedBranchDetails'))?.id ||
     JSON.parse(localStorage.getItem('selectedBranchDetails'))?.branch;
+
   const selectedDoctor =
     storedData?.selectedDoctor ||
     JSON.parse(localStorage.getItem('selectedDoctor'));
@@ -204,14 +325,6 @@ const Billing = () => {
         ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
       };
       const response = await axios.get('/apiV1/dashboard/', { params });
-
-      // logs to check the response
-      console.log('FULL API RESPONSE:', response);
-      console.log('RAW payment_over_view:', response?.data?.payment_over_view);
-      console.log('TOTAL COUNT (if exists):', response?.data?.count);
-      console.log('NEXT PAGE:', response?.data?.next);
-      console.log('PREVIOUS PAGE:', response?.data?.previous);
-
       const normalizedTransactions = (
         response?.data?.payment_over_view || []
       ).map(normalizeTransaction);
@@ -251,11 +364,130 @@ const Billing = () => {
     };
   }, [fetchTransactions]);
 
+  // ---------------- FILTERING ----------------
+  const isWithinDateFilter = useCallback(
+    (dateValue) => {
+      if (dateFilter === 'all') return true;
+      if (!dateValue) return false;
+      const d = dayjs(dateValue);
+      if (!d.isValid()) return false;
+
+      if (dateFilter === 'today') {
+        return d.isSame(dayjs(), 'day');
+      }
+      if (dateFilter === 'yesterday') {
+        return d.isSame(dayjs().subtract(1, 'day'), 'day');
+      }
+      if (dateFilter === 'this_week') {
+        return d.isSame(dayjs(), 'week');
+      }
+      if (dateFilter === 'this_month') {
+        return d.isSame(dayjs(), 'month');
+      }
+      if (dateFilter === 'custom') {
+        if (!customRange || !customRange[0] || !customRange[1]) return true;
+        return (
+          d.isAfter(customRange[0].startOf('day').subtract(1, 'millisecond')) &&
+          d.isBefore(customRange[1].endOf('day').add(1, 'millisecond'))
+        );
+      }
+      return true;
+    },
+    [dateFilter, customRange],
+  );
+
+  const filteredTransactions = useMemo(() => {
+    const search = searchValue.trim().toLowerCase();
+
+    return transactions.filter((t) => {
+      // Date
+      if (!isWithinDateFilter(t.normalizedDate)) return false;
+
+      // Doctor
+      if (doctor) {
+        const doctorLabel =
+          doctorOptions.find((d) => d.value === doctor)?.label || doctor;
+        const recordDoctor = String(t.normalizedDoctorName || '').toLowerCase();
+        if (
+          !recordDoctor.includes(String(doctorLabel).toLowerCase()) &&
+          !recordDoctor.includes(String(doctor).toLowerCase())
+        ) {
+          return false;
+        }
+      }
+
+   
+      if (paymentMethod !== 'All') {
+        const method = String(t.normalizedPaymentMethod || '').toLowerCase();
+        if (!method.includes(paymentMethod.toLowerCase())) return false;
+      }
+
+      // Transaction type (Payments / Refunds)
+      if (transactionType === 'Payments' && t.normalizedType === 'Refund') {
+        return false;
+      }
+      if (transactionType === 'Refunds' && t.normalizedType !== 'Refund') {
+        return false;
+      }
+
+      // Appointment status
+      if (
+        appointmentStatus !== 'All' &&
+        t.normalizedStatus !== appointmentStatus
+      ) {
+        return false;
+      }
+
+      // Appointment type
+      if (
+        appointmentType !== 'All' &&
+        t.normalizedAppointmentType !== appointmentType
+      ) {
+        return false;
+      }
+
+      // Search
+      if (search) {
+        const haystack = [
+          t.normalizedReference,
+          t.normalizedAppointmentNo,
+          t.normalizedDoctorName,
+          t.normalizedPatientName,
+          t.normalizedPatientNumber,
+          t.normalizedPaymentMethod,
+          t.normalizedType,
+          t.normalizedStatus,
+          t.normalizedService,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+
+      return true;
+    });
+  }, [
+    transactions,
+    isWithinDateFilter,
+    doctor,
+    paymentMethod,
+    transactionType,
+    appointmentStatus,
+    appointmentType,
+    searchValue,
+  ]);
+
   const tableColumns = [
     {
-      title: 'Date',
+      title: 'Appointment No.',
+      dataIndex: 'normalizedAppointmentNo',
+      key: 'appointmentNo',
+      width: 150,
+    },
+    {
+      title: 'Appointment Date',
       dataIndex: 'normalizedDate',
-      key: 'date',
+      key: 'appointmentDate',
       render: (value) =>
         value ? new Date(value).toLocaleString() : 'Not specified',
       width: 180,
@@ -268,11 +500,48 @@ const Billing = () => {
       width: 170,
     },
     {
-      title: 'Type',
+      title: 'Transaction Type',
       dataIndex: 'normalizedType',
       key: 'type',
       render: (value) => <Text strong>{value}</Text>,
-      width: 130,
+      width: 140,
+    },
+    {
+      title: 'Appointment Mode',
+      dataIndex: 'normalizedAppointmentMode',
+      key: 'appointmentMode',
+      width: 150,
+    },
+    {
+      title: 'Doctor Name',
+      dataIndex: 'normalizedDoctorName',
+      key: 'doctorName',
+      width: 150,
+    },
+    {
+      title: 'Patient Name',
+      dataIndex: 'normalizedPatientName',
+      key: 'patientName',
+      width: 150,
+    },
+    {
+      title: 'Patient Number',
+      dataIndex: 'normalizedPatientNumber',
+      key: 'patientNumber',
+      width: 150,
+    },
+    {
+      title: 'Service',
+      dataIndex: 'normalizedService',
+      key: 'service',
+      width: 150,
+    },
+    {
+      title: 'Payment Method',
+      dataIndex: 'normalizedPaymentMethod',
+      key: 'paymentMethod',
+      render: (value) => value || 'Not specified',
+      width: 160,
     },
     {
       title: 'Status',
@@ -282,20 +551,14 @@ const Billing = () => {
         const color = statusColorMap[String(value).toLowerCase()] || 'default';
         return <Tag color={color}>{value}</Tag>;
       },
-      width: 140,
-    },
-    {
-      title: 'Payment Method',
-      dataIndex: 'normalizedPaymentMethod',
-      key: 'paymentMethod',
-      render: (value) => value || 'Not specified',
-      width: 180,
+      width: 130,
     },
     {
       title: 'Amount',
       dataIndex: 'normalizedAmount',
       key: 'amount',
       align: 'right',
+      fixed: 'right',
       render: (value, record) => {
         const isRefund = record.normalizedType === 'Refund';
         return (
@@ -309,129 +572,284 @@ const Billing = () => {
     },
   ];
 
+ 
   const totals = useMemo(() => {
-    return transactions.reduce(
-      (acc, transaction) => {
-        const amount = toNumber(transaction.normalizedAmount);
+    return filteredTransactions.reduce(
+      (acc, t) => {
+        const amount = toNumber(t.normalizedAmount);
+        const method = String(t.normalizedPaymentMethod || '').toLowerCase();
 
-        if (transaction.normalizedType === 'Refund') {
+        if (t.normalizedType === 'Refund') {
           acc.refundAmount += amount;
-        } else {
-          acc.netAmount += amount;
+          return acc;
         }
 
-        if (transaction.normalizedType === 'Subscription') {
-          acc.subscriptionAmount += amount;
+        acc.netAmount += amount;
+
+        if (isOnlineMethod(method)) {
+          acc.onlineAmount += amount;
+        } else if (method.includes('cash')) {
+          acc.cashAmount += amount;
+        }
+
+        if (method.includes('card')) {
+          acc.cardAmount += amount;
+        }
+        if (method.includes('phonepe')) {
+          acc.phonePeAmount += amount;
+        }
+        if (method.includes('gpay') || method.includes('google pay')) {
+          acc.gpayAmount += amount;
         }
 
         return acc;
       },
-      { netAmount: 0, refundAmount: 0, subscriptionAmount: 0 },
+      {
+        netAmount: 0,
+        onlineAmount: 0,
+        refundAmount: 0,
+        cashAmount: 0,
+        cardAmount: 0,
+        phonePeAmount: 0,
+        gpayAmount: 0,
+      },
     );
-  }, [transactions]);
+  }, [filteredTransactions]);
+
+  const stats = [
+    { label: "Net Transaction Amount", value: totals.netAmount },
+    { label: "Online Transaction Amount", value: totals.onlineAmount },
+    { label: "Refund Amount", value: totals.refundAmount },
+    { label: "Cash Counter Amount", value: totals.cashAmount },
+    { label: "Card Payment Amount", value: totals.cardAmount },
+    { label: "PhonePe Payment Amount", value: totals.phonePeAmount },
+    { label: "Gpay Payment Amount", value: totals.gpayAmount },
+  ];
+
+  // ---------------- PDF DOWNLOAD ----------------
+  const handleDownloadPDF = useCallback(() => {
+    if (!filteredTransactions.length) {
+      message.warning('No data available to export.');
+      return;
+    }
+
+    try {
+      const doc = new jsPDF({ orientation: 'landscape' });
+
+      doc.setFontSize(14);
+      doc.text('Transactions History', 14, 15);
+      doc.setFontSize(9);
+      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 21);
+
+      const head = [
+        [
+          'Appointment No.',
+          'Appointment Date',
+          'Reference',
+          'Type',
+          'Doctor',
+          'Patient',
+          'Payment Method',
+          'Status',
+          'Amount',
+        ],
+      ];
+
+      const body = filteredTransactions.map((t) => [
+        t.normalizedAppointmentNo,
+        t.normalizedDate ? new Date(t.normalizedDate).toLocaleString() : 'Not specified',
+        t.normalizedReference,
+        t.normalizedType,
+        t.normalizedDoctorName,
+        t.normalizedPatientName,
+        t.normalizedPaymentMethod,
+        t.normalizedStatus,
+        `${t.normalizedType === 'Refund' ? '-' : '+'}${formatCurrency(Math.abs(t.normalizedAmount))}`,
+      ]);
+
+      autoTable(doc, {
+        head,
+        body,
+        startY: 26,
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [30, 58, 138] },
+      });
+
+      doc.save(`transactions-history-${dayjs().format('YYYY-MM-DD')}.pdf`);
+    } catch (error) {
+      console.error('Failed to generate PDF:', error);
+      message.error('Unable to generate PDF. Please try again.');
+    }
+  }, [filteredTransactions]);
 
   return (
-    <div style={{ padding: '24px' }}>
-      <Card
-        title={
-          <div style={{ width: '100%' }}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '12px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <Space direction='vertical' size='small'>
-                <Title level={3} style={{ margin: 0 }}>
-                  Transaction History
-                </Title>
-                <Text type='secondary'>
-                  View payments, subscriptions, refunds, and reverted
-                  transaction updates for the active doctor and branch.
-                </Text>
-              </Space>
-              <Space>
-                <Button
-                  icon={<ReloadOutlined />}
-                  onClick={fetchTransactions}
-                  loading={loading}
-                >
-                  Refresh
-                </Button>
-                <Button
-                  type='primary'
-                  size='large'
-                  icon={<DashboardOutlined />}
-                  onClick={() => navigate('/dashboard')}
-                  style={{
-                    borderRadius: '8px',
-                    height: '40px',
-                    padding: '0 16px',
-                    background:
-                      'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
-                    border: 'none',
-                    boxShadow: '0 2px 8px rgba(24, 144, 255, 0.4)',
-                  }}
-                >
-                  Go to Dashboard
-                </Button>
-              </Space>
-            </div>
-          </div>
-        }
-      >
-        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-          <Col xs={24} md={8}>
-            <Card size='small'>
-              <Statistic
-                title='Net Amount'
-                value={totals.netAmount}
-                precision={2}
-                prefix='₹'
-              />
-            </Card>
+    <Layout style={{ background: "#fff", minHeight: "100%" }}>
+      <Content style={{ padding: 24 }}>
+        {/* Header row */}
+        <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
+          <Col>
+            <Title level={4} style={{ margin: 0 }}>
+              Transactions History
+            </Title>
           </Col>
-          <Col xs={24} md={8}>
-            <Card size='small'>
-              <Statistic
-                title='Refund Amount'
-                value={totals.refundAmount}
-                precision={2}
-                prefix='₹'
-                valueStyle={{ color: '#D80808' }}
+          <Col>
+            <Space size={12}>
+              <Input
+                placeholder="Search by Appointment, Doctor, Patient..."
+                prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                style={{ width: 280 }}
+                allowClear
               />
-            </Card>
-          </Col>
-          <Col xs={24} md={8}>
-            <Card size='small'>
-              <Statistic
-                title='Subscription Amount'
-                value={totals.subscriptionAmount}
-                precision={2}
-                prefix='₹'
-              />
-            </Card>
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={fetchTransactions}
+                loading={loading}
+              >
+                Refresh
+              </Button>
+              <Button
+                type="primary"
+                icon={<FilePdfOutlined />}
+                onClick={handleDownloadPDF}
+              >
+                Download PDF
+              </Button>
+            </Space>
           </Col>
         </Row>
 
-        <Spin spinning={loading}>
-          <Table
-            rowKey='key'
-            columns={tableColumns}
-            dataSource={transactions}
-            pagination={{ pageSize: 8 }}
-            locale={{
-              emptyText: 'No transactions available yet.',
-            }}
-            scroll={{ x: 980 }}
-          />
-        </Spin>
-      </Card>
-    </div>
-  );
-};
+        {/* Filter row 1 */}
+        <Row gutter={[32, 16]} style={{ marginBottom: 20 }}>
+          <Col flex="220px">
+            <Text strong style={{ display: "block", marginBottom: 8 }}>
+              Date Filter
+            </Text>
+            <Select
+              value={dateFilter}
+              onChange={setDateFilter}
+              options={dateFilterOptions}
+              style={{ width: "100%" }}
+            />
+          </Col>
 
-export default Billing;
+          {dateFilter === 'custom' && (
+            <Col flex="280px">
+              <Text strong style={{ display: "block", marginBottom: 8 }}>
+                Custom Range
+              </Text>
+              <RangePicker
+                value={customRange}
+                onChange={setCustomRange}
+                style={{ width: "100%" }}
+              />
+            </Col>
+          )}
+
+          <Col flex="260px">
+            <Text strong style={{ display: "block", marginBottom: 8 }}>
+              Select Doctor
+            </Text>
+            <Select
+              value={doctor}
+              onChange={setDoctor}
+              options={doctorOptions}
+              placeholder="Select Doctor"
+              allowClear
+              style={{ width: "100%" }}
+            />
+          </Col>
+
+          <Col flex="auto">
+            <Text strong style={{ display: "block", marginBottom: 8 }}>
+              Payment Method
+            </Text>
+            <Segmented
+              value={paymentMethod}
+              onChange={setPaymentMethod}
+              options={["All", "Cash", "Card", "PhonePe", "Gpay"]}
+            />
+          </Col>
+
+          <Col>
+            <Text strong style={{ display: "block", marginBottom: 8 }}>
+              Transaction Type
+            </Text>
+            <Segmented
+              value={transactionType}
+              onChange={setTransactionType}
+              options={["All", "Payments", "Refunds"]}
+            />
+          </Col>
+        </Row>
+
+        {/* Filter row 2 */}
+        <Row gutter={32} style={{ marginBottom: 28 }}>
+          <Col>
+            <Text strong style={{ display: "block", marginBottom: 8 }}>
+              Appointment Status
+            </Text>
+            <Segmented
+              value={appointmentStatus}
+              onChange={setAppointmentStatus}
+              options={["All", "Completed", "Pending", "Failed"]}
+            />
+          </Col>
+
+          <Col>
+            <Text strong style={{ display: "block", marginBottom: 8 }}>
+              Appointment Type
+            </Text>
+            <Segmented
+              value={appointmentType}
+              onChange={setAppointmentType}
+              options={["All", "Patient-to-clinic", "Patient-to-Welldone-to-clinic"]}
+            />
+          </Col>
+        </Row>
+
+        {/* Stat cards */}
+        <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+          {stats.map((s) => (
+            <Col xs={24} sm={12} md={6} key={s.label}>
+              <StatCard label={s.label} value={s.value} />
+            </Col>
+          ))}
+        </Row>
+
+        {/* Table */}
+        <Table
+        size='small'
+          columns={tableColumns}
+          dataSource={filteredTransactions}
+          loading={loading}
+          pagination={{ pageSize: 10, showSizeChanger: true }}
+          bordered={true}
+          locale={{
+            emptyText: <Empty description="No data" image={Empty.PRESENTED_IMAGE_SIMPLE} />,
+          }}
+          components={{
+        
+            header: {
+              cell: (props) => (
+                <th
+                
+                  {...props}
+                  style={{
+                    ...props.style,
+                    background: "#1e3a8a",
+                    color: "#fff",
+                    fontWeight: 600,
+                    borderBottom: "none",
+                  }}
+                />
+              ),
+            },
+          }}
+          scroll={{ x: "max-content" }}
+        />
+      </Content>
+    </Layout>
+  );
+}
