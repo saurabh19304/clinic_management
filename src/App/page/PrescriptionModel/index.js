@@ -638,6 +638,12 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
       return aMinDist - bMinDist;
     }
 
+    const confA = a.data?.confidence ?? a.confidence ?? -1;
+    const confB = b.data?.confidence ?? b.confidence ?? -1;
+    if (confA !== confB) {
+      return confB - confA;
+    }
+
     return 0;
   });
 };
@@ -5429,7 +5435,12 @@ function PrescriptionModel() {
 
       const options = results
         .filter(t => t && !existingIds.has(t.id) && !existingNames.has(t.name?.toLowerCase()))
-        .map(t => ({ value: t.name, label: t.name, data: t }));
+        .map(t => ({ value: t.name, label: t.name, data: t }))
+        .sort((a, b) => {
+          const confA = a.data?.confidence ?? a.confidence ?? -1;
+          const confB = b.data?.confidence ?? b.confidence ?? -1;
+          return confB - confA;
+        });
 
       setDiagnosticSearchOptions(options);
     } catch (err) {
@@ -7622,6 +7633,11 @@ function PrescriptionModel() {
             label: lbl,
             data: s,
           };
+        })
+        .sort((a, b) => {
+          const confA = a.data?.confidence ?? a.confidence ?? -1;
+          const confB = b.data?.confidence ?? b.confidence ?? -1;
+          return confB - confA;
         });
       setDiagnosisOptions(top10);
     }
@@ -7650,6 +7666,11 @@ function PrescriptionModel() {
         .map(s => {
           const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
           return { value: lbl, label: lbl, data: s };
+        })
+        .sort((a, b) => {
+          const confA = a.data?.confidence ?? a.confidence ?? -1;
+          const confB = b.data?.confidence ?? b.confidence ?? -1;
+          return confB - confA;
         });
       setDiagnosticSearchOptions(top10);
       return;
@@ -11462,7 +11483,12 @@ function PrescriptionModel() {
                             .map(opt => ({
                               ...opt,
                               isSelected: false
-                            }));
+                            }))
+                            .sort((a, b) => {
+                              const confA = a.data?.confidence ?? a.confidence ?? -1;
+                              const confB = b.data?.confidence ?? b.confidence ?? -1;
+                              return confB - confA;
+                            });
                         })()}
                         searchLoading={diagnosisLoading}
                         synonymsLoading={diagnosisSynonymsLoading}
@@ -12632,7 +12658,12 @@ function PrescriptionModel() {
                             .map(opt => ({
                               ...opt,
                               isSelected: false
-                            }));
+                            }))
+                            .sort((a, b) => {
+                              const confA = a.data?.confidence ?? a.confidence ?? -1;
+                              const confB = b.data?.confidence ?? b.confidence ?? -1;
+                              return confB - confA;
+                            });
                         })()}
                         onSearchSelect={(value, option) => {
                           const isDuplicate = labTest.some(
@@ -12657,12 +12688,7 @@ function PrescriptionModel() {
                         testType={diagnosticTestType}
                         onTestTypeChange={setDiagnosticTestType}
                         testTypeOptions={diagnosticTestTypes}
-                        catalogTests={diagnosticTestsCatalog ? [
-                          ...(diagnosticTestsCatalog.recent_tests || []),
-                          ...(diagnosticTestsCatalog.most_used || []),
-                          ...(diagnosticTestsCatalog.doctor_custom || []),
-                          ...(diagnosticTestsCatalog.categories?.flatMap(c => c.tests || []) || [])
-                        ] : []}
+                        catalogTests={diagnosticTestsCatalog?.tests_flat || []}
                         catalogCategories={diagnosticTestCategories}
                         catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
                         emrSuggestions={emrSuggestions['diagnostic-tests'] || []}
