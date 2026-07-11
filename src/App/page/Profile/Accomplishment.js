@@ -234,9 +234,10 @@ const Accomplishment = () => {
                 ]}
               >
                <Select
+             
                style={{
                 width:"24rem",
-                height:"3rem"
+                height:"2.5rem"
                }}
      
                placeholder= "Enter pincode/state/organization name"
