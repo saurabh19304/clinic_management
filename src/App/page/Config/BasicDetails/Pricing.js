@@ -1,25 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Input, Button, List, Typography, message, Row, Col, Tag, Spin } from 'antd';
+import { Card, Input, Button, List, Typography, message, Row, Col, Tag, Spin, Select } from 'antd';
 import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import BackButton from "../../../component/BackButton/BackButton";
+import { getValue } from '@testing-library/user-event/dist/utils';
 
 const { Text } = Typography;
 const MESSAGE_KEYS = {
     CHARGE_WARNING: 'pricing-charge-warning',
 };
 
+// gst is a plain string field on ServiceCharge (not a related object,
+// not a separate id) — backend returns e.g. gst: "cgst/sgst" directly.
+const TAX_TYPE_OPTIONS = [
+    { value: 'igst', label: 'IGST' },
+    { value: 'cgst/sgst', label: 'CGST/SGST' },
+    { value: 'other', label: 'Other' },
+];
+
 const Pricing = () => {
     const [services, setServices] = useState([]);
     const [newService, setNewService] = useState('');
     const [newCharge, setNewCharge] = useState('');
-    const [newGST, setNewGST] = useState('1');
+    const [newGST, setNewGST] = useState(undefined); // holds selected tax type string
+    const [newGSTPercentage, setNewGSTPercentage] = useState('');
     const [loading, setLoading] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [editServiceName, setEditServiceName] = useState('');
     const [editChargeValue, setEditChargeValue] = useState('');
-    const [editGSTValue, setEditGSTValue] = useState('');
+    const [editGST, setEditGST] = useState(undefined); // holds selected tax type string
+    const [editGSTPercentage, setEditGSTPercentage] = useState('');
     const [selectedBranch] = useState(
         JSON.parse(localStorage.getItem("selectedBranchDetails"))
     );
@@ -35,6 +46,7 @@ const Pricing = () => {
             const response = await axios.get(`/apiV1/service-charge/`, {
                 params: { branch: selectedBranch?.id }
             });
+
             if (response.status === 200) {
                 setServices(response.data);
             }
@@ -62,7 +74,12 @@ const Pricing = () => {
             event.preventDefault();
         }
     };
+     const gstNormalize = [{
+        label: editGST,
+        percentage: newGST,
+        tax_type: newGSTPercentage,
 
+    }]
     const addService = async () => {
         const normalizedCharge = sanitizeChargeInput(newCharge);
         if (!newService || !normalizedCharge) {
@@ -75,18 +92,28 @@ const Pricing = () => {
         }
 
         setLoading(true);
-        try {
-            const response = await axios.post('/apiV1/service-charge/', {
-    service: newService,
-    charge: parseInt(normalizedCharge),
-    gst: newGST ? parseFloat(newGST) : 0,
-    branch: selectedBranch?.id,
-});
+        try {       const gstvalue12 = await axios.get('/apiV1/service-charge')
+                const response = await axios.post('/apiV1/service-charge/', {
+                    branch: selectedBranch?.id,
+                    service: newService,
+                    charge: parseInt(normalizedCharge),
+                    gst:{
+        // id:newGSTPercentage,
+        label:newGST,
+        percentage: newGSTPercentage,
+        tax_type:newGST,
+
+    }            
+                });
+
 
             setServices([...services, response.data]);
             setNewService('');
             setNewCharge('');
-            setNewGST('');
+            setNewGST(undefined);
+            setNewGSTPercentage('');
+            console.log(gstvalue12.data );
+            
             message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
             message.success('Service added successfully');
         } catch (error) {
@@ -133,14 +160,16 @@ const Pricing = () => {
         setEditingItem(item.id);
         setEditServiceName(item.service);
         setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
-        // setEditGSTValue(item.gst ? item.gst.toString().slice(0, -1) : '');
+        setEditGST(item.gst ?? undefined);
+        setEditGSTPercentage(item.gst_percentage != null ? String(item.gst_percentage) : '');
     };
 
     const cancelEdit = () => {
         setEditingItem(null);
         setEditServiceName('');
         setEditChargeValue('');
-        // setEditGSTValue('');
+        setEditGST(undefined);
+        setEditGSTPercentage('');
     };
 
     const saveEdit = async () => {
@@ -155,9 +184,14 @@ const Pricing = () => {
         }
 
         const updatedService = {
+            id: editingItem,
             service: editServiceName,
             charge: parseInt(normalizedEditCharge),
-            gst: editGSTValue ? parseFloat(editGSTValue) : 1,
+            gst:{ 
+                gst_type:
+                editGST ?? null,
+            gst_percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
+            }
         };
 
         await editService(editingItem, updatedService);
@@ -189,40 +223,40 @@ const Pricing = () => {
                                 <List.Item
                                     style={{ backgroundColor: 'white', padding: '8px 16px', borderRadius: '4px', width: '100%', marginBottom: '8px' }}
                                     actions={editingItem === item.id ? [
-                                        <SaveOutlined 
-                                            onClick={saveEdit} 
-                                            style={{ color: 'green', cursor: 'pointer' }} 
+                                        <SaveOutlined
+                                            onClick={saveEdit}
+                                            style={{ color: 'green', cursor: 'pointer' }}
                                             title="Save changes"
                                         />,
-                                        <CloseOutlined 
-                                            onClick={cancelEdit} 
-                                            style={{ color: 'gray', cursor: 'pointer' }} 
+                                        <CloseOutlined
+                                            onClick={cancelEdit}
+                                            style={{ color: 'gray', cursor: 'pointer' }}
                                             title="Cancel edit"
                                         />
                                     ] : [
-                                        <EditOutlined 
-                                            onClick={() => startEdit(item)} 
-                                            style={{ 
-                                                color: editingItem ? 'lightgray' : 'blue', 
-                                                cursor: editingItem ? 'not-allowed' : 'pointer' 
-                                            }} 
+                                        <EditOutlined
+                                            onClick={() => startEdit(item)}
+                                            style={{
+                                                color: editingItem ? 'lightgray' : 'blue',
+                                                cursor: editingItem ? 'not-allowed' : 'pointer'
+                                            }}
                                             title={editingItem ? "Finish editing current item first" : "Edit service"}
                                             disabled={editingItem && editingItem !== item.id}
                                         />,
-                                        <DeleteOutlined 
-                                            onClick={() => removeService(item.id)} 
-                                            style={{ color: 'red', cursor: 'pointer' }} 
+                                        <DeleteOutlined
+                                            onClick={() => removeService(item.id)}
+                                            style={{ color: 'red', cursor: 'pointer' }}
                                             title="Delete service"
                                         />
                                     ]}
                                 >
                                     {editingItem === item.id ? (
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: '8px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: '8px', flexWrap: 'wrap' }}>
                                             <Input
                                                 value={editServiceName}
                                                 onChange={(e) => setEditServiceName(e.target.value)}
                                                 placeholder="Service name"
-                                                style={{ flex: 1 }}
+                                                style={{ flex: 1, minWidth: '140px' }}
                                             />
                                             <Input
                                                 value={editChargeValue}
@@ -236,16 +270,27 @@ const Pricing = () => {
                                                 prefix="₹"
                                                 style={{ width: '120px' }}
                                             />
-                                            {/* <Input
-                                                value={editGSTValue}
-                                                onChange={(e) => setEditGSTValue(e.target.value)}
+                                            <Select
+                                                value={editGST}
+                                                onChange={setEditGST}
+                                                options={TAX_TYPE_OPTIONS}
+                                                style={{ width: '180px' }}
+                                                placeholder="Select GST"
+                                                allowClear
+                                            />
+                                            <Input
+                                                value={editGSTPercentage}
+                                                onChange={(e) => setEditGSTPercentage(sanitizeChargeInput(e.target.value))}
+                                                inputMode="numeric"
+                                                pattern="[0-9]*"
+                                                maxLength={6}
                                                 placeholder="GST %"
                                                 suffix="%"
                                                 style={{ width: '100px' }}
-                                            /> */}
+                                            />
                                         </div>
                                     ) : (
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                                             <Text style={{ fontSize: '14px' }}>
                                                 <strong>{item.service}</strong>
                                             </Text>
@@ -254,8 +299,9 @@ const Pricing = () => {
                                                     ₹ {item.charge}
                                                 </Tag>
                                                 {item.gst && (
-                                                    <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center' }} color='blue'>
-                                                        GST: {item.gst}
+                                                    <Tag style={{ fontSize: '14px', textAlign: 'center' }} color='purple'>
+                                                        {item.gst}
+                                                        {item.gst_percentage != null ? ` (${item.gst_percentage}%)` : ''}
                                                     </Tag>
                                                 )}
                                             </div>
@@ -268,7 +314,7 @@ const Pricing = () => {
 
                     <div style={{ marginTop: 16 }}>
                         <Row gutter={16}>
-                            <Col xs={24} sm={24} md={8}>
+                            <Col xs={24} sm={24} md={7}>
                                 <Input
                                     placeholder="Enter Service Name"
                                     value={newService}
@@ -277,7 +323,7 @@ const Pricing = () => {
                                     maxLength={20}
                                 />
                             </Col>
-                            <Col xs={24} sm={12} md={6}>
+                            <Col xs={24} sm={12} md={5}>
                                 <Input
                                     placeholder="Enter Charge (₹)"
                                     value={newCharge}
@@ -290,20 +336,33 @@ const Pricing = () => {
                                     style={{ marginBottom: '8px' }}
                                 />
                             </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <Input
-                                placeholder="Enter GST (%)"
-                                value={newGST}
-                                onChange={(e) =>
-                                    setNewGST(e.target.value.replace(/[^0-9.]/g, ''))
-                                }
-                            />
-                                                        </Col>
+                            <Col xs={24} sm={12} md={5}>
+                                <Select
+                                    value={newGST}
+                                    onChange={setNewGST}
+                                    options={TAX_TYPE_OPTIONS}
+                                    placeholder="Select GST"
+                                    style={{ width: '100%', marginBottom: '8px' }}
+                                    allowClear
+                                />
+                            </Col>
+                            <Col xs={24} sm={12} md={3}>
+                                <Input
+                                    placeholder="GST %"
+                                    value={newGSTPercentage}
+                                    onChange={(e) => setNewGSTPercentage(sanitizeChargeInput(e.target.value))}
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    maxLength={6}
+                                    suffix="%"
+                                    style={{ marginBottom: '8px' }}
+                                />
+                            </Col>
                             <Col xs={24} sm={24} md={4}>
-                                <Button 
-                                    type="primary" 
-                                    icon={<PlusOutlined />} 
-                                    onClick={addService} 
+                                <Button
+                                    type="primary"
+                                    icon={<PlusOutlined />}
+                                    onClick={addService}
                                     style={{ width: '100%' }}
                                     disabled={editingItem}
                                     title={editingItem ? "Finish editing current item first" : "Add new service"}
