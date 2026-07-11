@@ -4,7 +4,7 @@ import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import BackButton from "../../../component/BackButton/BackButton";
-import { getValue } from '@testing-library/user-event/dist/utils';
+// import { getValue } from '@testing-library/user-event/dist/utils';
 
 const { Text } = Typography;
 const MESSAGE_KEYS = {
@@ -74,55 +74,51 @@ const Pricing = () => {
             event.preventDefault();
         }
     };
-     const gstNormalize = [{
-        label: editGST,
-        percentage: newGST,
-        tax_type: newGSTPercentage,
+    //  const gstNormalize = [{
+    //     label: editGST,
+    //     percentage: newGST,
+    //     tax_type: newGSTPercentage,
 
-    }]
-    const addService = async () => {
-        const normalizedCharge = sanitizeChargeInput(newCharge);
-        if (!newService || !normalizedCharge) {
-            message.open({
-                key: MESSAGE_KEYS.CHARGE_WARNING,
-                type: 'warning',
-                content: 'Please enter both service name and charge',
-            });
-            return;
-        }
+    // }]
+   
+const addService = async () => {
+    const normalizedCharge = sanitizeChargeInput(newCharge);
+    if (!newService || !normalizedCharge) {
+        message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'Please enter both service name and charge' });
+        return;
+    }
 
-        setLoading(true);
-        try {       const gstvalue12 = await axios.get('/apiV1/service-charge')
-                const response = await axios.post('/apiV1/service-charge/', {
-                    branch: selectedBranch?.id,
-                    service: newService,
-                    charge: parseInt(normalizedCharge),
-                    gst:{
-        // id:newGSTPercentage,
-        label:newGST,
-        percentage: newGSTPercentage,
-        tax_type:newGST,
+    setLoading(true);
+    try {
+        // DELETE the extra gstvalue12 GET call
+        const response = await axios.post('/apiV1/service-charge/', {
+            branch: selectedBranch?.id,
+            service: newService,
+            charge: parseInt(normalizedCharge),
+            gst: {
+                label:newGST,
+                tax_type: newGST ?? null,
+                percentage: newGSTPercentage ? parseFloat(newGSTPercentage) : null,
+            },
+        });
 
-    }            
-                });
+        setServices([...services, response.data]);
+        setNewService('');
+        setNewCharge('');
+        setNewGST(undefined);
+        setNewGSTPercentage('');
+        // DELETE console.log(gstvalue12.data)
 
+        message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
+        message.success('Service added successfully');
+    } catch (error) {
+        console.error('Failed to add service:', error);
+        message.error('Failed to add service');
+    } finally {
+        setLoading(false);
+    }
+};
 
-            setServices([...services, response.data]);
-            setNewService('');
-            setNewCharge('');
-            setNewGST(undefined);
-            setNewGSTPercentage('');
-            console.log(gstvalue12.data );
-            
-            message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
-            message.success('Service added successfully');
-        } catch (error) {
-            console.error('Failed to add service:', error);
-            message.error('Failed to add service');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const removeService = async (id) => {
         setLoading(true);
@@ -152,17 +148,17 @@ const Pricing = () => {
         }
     };
 
-    const startEdit = (item) => {
-        if (editingItem) {
-            message.warning('Please finish editing the current item first');
-            return;
-        }
-        setEditingItem(item.id);
-        setEditServiceName(item.service);
-        setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
-        setEditGST(item.gst ?? undefined);
-        setEditGSTPercentage(item.gst_percentage != null ? String(item.gst_percentage) : '');
-    };
+const startEdit = (item) => {
+    if (editingItem) {
+        message.warning('Please finish editing the current item first');
+        return;
+    }
+    setEditingItem(item.id);
+    setEditServiceName(item.service);
+    setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
+    setEditGST(item.gst ?? undefined);
+    setEditGSTPercentage(item.gst_percentage != null ? String(item.gst_percentage) : '');
+};
 
     const cancelEdit = () => {
         setEditingItem(null);
@@ -183,16 +179,13 @@ const Pricing = () => {
             return;
         }
 
-        const updatedService = {
-            id: editingItem,
-            service: editServiceName,
-            charge: parseInt(normalizedEditCharge),
-            gst:{ 
-                gst_type:
-                editGST ?? null,
-            gst_percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
-            }
-        };
+const updatedService = {
+    id: editingItem,
+    service: editServiceName,
+    charge: parseInt(normalizedEditCharge),
+    gst: editGST ?? null,
+    gst_percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
+};
 
         await editService(editingItem, updatedService);
         cancelEdit();
@@ -248,6 +241,7 @@ const Pricing = () => {
                                             style={{ color: 'red', cursor: 'pointer' }}
                                             title="Delete service"
                                         />
+                                        
                                     ]}
                                 >
                                     {editingItem === item.id ? (
@@ -298,13 +292,17 @@ const Pricing = () => {
                                                 <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center', marginRight: '8px' }} color='green'>
                                                     ₹ {item.charge}
                                                 </Tag>
-                                                {item.gst && (
-                                                    <Tag style={{ fontSize: '14px', textAlign: 'center' }} color='purple'>
-                                                        {item.gst}
-                                                        {item.gst_percentage != null ? ` (${item.gst_percentage}%)` : ''}
-                                                    </Tag>
-                                                )}
-                                            </div>
+                                            {item.gst?.tax_type && (
+                                                <Tag color="purple">
+                                                    {item.gst.tax_type}
+                                                </Tag>
+                                            )}
+                                                                            {item.gst && (
+                                        <Tag color="purple">{item.gst}</Tag>
+                                    )}
+                                   {item.gst?.tax_type && <Tag color="purple">{item.gst.tax_type}</Tag>}
+                                    {item.gst?.percentage != null && <Tag color="blue">{item.gst.percentage}%</Tag>}
+                                                                                                                            </div>
                                         </div>
                                     )}
                                 </List.Item>
