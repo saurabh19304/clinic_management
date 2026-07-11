@@ -32,11 +32,30 @@ const Achievements = () => {
   const { RangePicker } = DatePicker;
   const [loading, setLoading] = useState(false);
   const [currentCard, setCurrentCard] = useState();
+  const [statelist, setStatelist] = useState([]);
   const [achievementsList, setAchievementsList] = useState([]);
+    const [searchValue, setSearchValue] = useState("");
+  
 
   useEffect(() => {
     getAchievementsData();
+    getStatelist();
   }, []);
+    const getStatelist = async (value='gorakhpur') => {
+  if (!value) return;
+  const location = await axios.get('/apiV1/location-search/', {
+    params: { query: value },
+  });
+  const location_normalize = location.data.map((item) => ({
+    id: item.id,
+    state: item.state_name,
+    district: item.district,
+    pincode: item.pincode,
+    office_name: item.office_name,
+  }));
+  setStatelist(location_normalize);
+};
+
 
   const handleRemoveAchievemet = (id) => {
     axios
@@ -217,7 +236,42 @@ const Achievements = () => {
                   { required: "true", message: "Please enter city/state" },
                 ]}
               >
-                <Input placeholder="City with State" />
+                <Select
+                             
+                               style={{
+                                width:"24rem",
+                                height:"2.5rem"
+                               }}
+                     
+                               placeholder= "Enter pincode/state/organization name"
+                                
+                                          onSearch={(value) => {
+                                            
+                              setSearchValue(value);
+                              getStatelist(value);
+                            }}
+                            filterOption={false}
+                            showSearch
+                            optionFilterProp="children"
+                            
+                          >
+                  {statelist.map((item) => (
+                    <Select.Option
+                      key={item.id}
+                        value={`${item.state},${item.district},${item.pincode},${item.office_name}`}
+                    >
+                      <div style={{ whiteSpace: "normal", lineHeight: "20px" , paddingTop:"10px", paddingBottom:"10px"}}>
+                        <div  style={{ fontWeight: 600 }}>
+                          {item.office_name}, {item.district}
+                        </div>
+                
+                        <div style={{ color: "#888", fontSize: 12 }}>
+                          {item.state.toUpperCase()} • {item.pincode}
+                        </div>
+                      </div>
+                    </Select.Option>
+                  ))}
+                </Select>
               </Form.Item>
             </Col>
 
