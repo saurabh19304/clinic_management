@@ -48,6 +48,7 @@ const Biography = () => {
   const [selectedLanguage, setSelectedLanguage] = useState([]);
   const [loading, setLoading] = useState(false);
   const [speciality, setSpeciality] = useState([]);
+    const [skillarea, setSkillarea] = useState([]);
   const [language_proficientcy, setLanguageProficientcy] = useState([]);
   const [treatmentarea, setTreatmentarea] = useState([]);
   const [id] = useState(
@@ -250,8 +251,13 @@ const Biography = () => {
       
         setBiographyData(res?.data);
        
+        console.log("api all", res.data);
         
         prefillFormData(res?.data);
+               const normalizedSkillArea = res.data?.specialty_treatment
+      ? res.data.specialty_treatment.split(",").map((item) => item.trim())
+      : [];
+    setSkillarea(normalizedSkillArea)
         
         
         
@@ -780,11 +786,13 @@ const Biography = () => {
                 name={"skills"}
                 label="Skill Areas/ Treatment Keywords"
               >
-                <Input
-                  ref={inputRef2}
-                  placeholder="Search and add disease and disorders"
-                  onPressEnter={handleAddSkills}
-                />
+                       <Select showSearch allowClear optionFilterProp="children">
+                  {skillarea.map((item, idx) => (
+                    <Select.Option key={idx} value={item}>
+                      {item}
+                    </Select.Option>
+                  ))}
+                </Select>
               </Form.Item>
             </Col>
             <Col
