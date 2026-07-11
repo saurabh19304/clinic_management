@@ -435,7 +435,7 @@ if (!building || !board || !address) {
   return;
 }
 
-await axios.post(`/hfr/facility-documents/${selectedBranch}/`, {
+await axios.post(`/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`, {
   building_url: building,
   board_url: board,
   address_url: address,
