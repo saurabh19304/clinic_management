@@ -47,8 +47,9 @@ const Biography = () => {
   const [skillsList, setSkillsList] = useState([]);
   const [selectedLanguage, setSelectedLanguage] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [addingSkill, setAddingSkill] = useState(false);
   const [speciality, setSpeciality] = useState([]);
-    const [skillarea, setSkillarea] = useState([]);
+  const [skillarea, setSkillarea] = useState([]);
   const [language_proficientcy, setLanguageProficientcy] = useState([]);
   const [treatmentarea, setTreatmentarea] = useState([]);
   const [id] = useState(
@@ -469,15 +470,45 @@ const Biography = () => {
   const handleAddSkills = () => {
     const { skills } = form.getFieldsValue();
     if (skills && skills.trim()) {
-      if (!skillsList.includes(skills)) {
-        setSkillsList([...skillsList, skills]);
-        form.setFieldsValue({ skills: "" });
+      const trimmedSkill = skills.trim();
+      if (!skillsList.includes(trimmedSkill)) {
+        setAddingSkill(true);
+        axios
+          .post("/apiV1/skills/", { skill: trimmedSkill })
+          .then((res) => {
+            setSkillsList([...skillsList, trimmedSkill]);
+            form.setFieldsValue({ skills: "" });
+          })
+          .catch((error) => {
+            const skillError = error.response?.data?.skill;
+            const errorMsg = Array.isArray(skillError)
+              ? skillError[0]
+              : typeof skillError === "string"
+              ? skillError
+              : "This skill already exists";
+            message.destroy("duplicate-skill");
+            message.warning({
+              content: errorMsg,
+              key: "duplicate-skill",
+            });
+          })
+          .finally(() => {
+            setAddingSkill(false);
+          });
       } else {
-        message.warning("This skill already exists");
+        message.destroy("duplicate-skill");
+        message.warning({
+          content: "This skill already exists",
+          key: "duplicate-skill",
+        });
       }
     } else {
       focusInputSkills();
-      message.warning("Please enter a skill");
+      message.destroy("duplicate-skill");
+      message.warning({
+        content: "Please enter a skill",
+        key: "duplicate-skill",
+      });
     }
   };
 
@@ -803,7 +834,12 @@ const Biography = () => {
               xl={6}
               style={{ display: "flex", alignItems: "center" }}
             >
-              <Button type="primary" onClick={handleAddSkills}>
+              <Button
+                type="primary"
+                onClick={handleAddSkills}
+                loading={addingSkill}
+                disabled={addingSkill}
+              >
                 Add
               </Button>
             </Col>
