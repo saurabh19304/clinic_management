@@ -91,7 +91,7 @@ export const fetchEMRPredictAll = async ({
         mappedResult[sectionKey] = (suggestions || []).map((s) => ({
           id: s.id || s.label,
           label: s.label,
-          confidence: s.confidence,
+          confidence: s.confidence ?? s.relevance_score ?? s.score,
           category: s.category || "knowledge_base",
         }));
       });
@@ -157,7 +157,7 @@ export const fetchEMRContextUpdate = async ({
       mappedResult[sectionKey] = (tabSuggestions || []).map((s) => ({
         id:         s.id || s.label,
         label:      s.label,
-        confidence: s.confidence,
+        confidence: s.confidence ?? s.relevance_score ?? s.score,
         category:   s.category || "knowledge_base",
       }));
     });
@@ -271,7 +271,7 @@ const fetchEMRSuggestions = async (
       return suggestions.map((s) => ({
         id: s.id || s.label,
         label: s.label,
-        confidence: s.confidence,
+        confidence: s.confidence ?? s.relevance_score ?? s.score,
         category: s.category || "knowledge_base",
       }));
     }

@@ -138,6 +138,25 @@ const EMRAdviceAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="advice-open-panel">
+        {/* Selected items shown inside open panel for instant feedback */}
+        {selectedAdvice?.length > 0 && (
+          <div className="advice-selected-row">
+            {selectedAdvice.map((adviceItem) => (
+              <span
+                key={adviceItem}
+                className="advice-collapsed-chip"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdviceSelect(adviceItem);
+                }}
+                title="Click to remove"
+              >
+                <CheckCircleFilled className="advice-collapsed-chip-icon" />
+                {adviceItem}
+              </span>
+            ))}
+          </div>
+        )}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
           onSelect={(s) => onAdviceSelect(s.label)}

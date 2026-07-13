@@ -218,6 +218,26 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       collapsedContent={collapsedContent}
     >
       <div className="diagnostic-open-panel">
+        {/* Selected tests shown inside open panel for instant feedback */}
+        {selectedTests?.length > 0 && (
+          <div className="diagnostic-selected-row">
+            {selectedTests.map((test, idx) => (
+              <span
+                key={test?.id ? `sel-${test.id}` : `sel-${idx}`}
+                className="diagnostic-collapsed-chip"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onRemoveTest) onRemoveTest(test);
+                  else if (onToggleTest) onToggleTest(test);
+                }}
+                title="Click to remove"
+              >
+                {test.name}
+                <i className="fas fa-times" style={{ fontSize: 11, opacity: 0.6, marginLeft: 4 }} />
+              </span>
+            ))}
+          </div>
+        )}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
           onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
@@ -246,8 +266,9 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             <div className="diagnostic-search-suggestions">
               {searchOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
-                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
-                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
+                const parsedConf = typeof confidence === 'string' ? parseFloat(confidence.replace(/[^0-9.]/g, '')) : confidence;
+                const confPercent = parsedConf !== undefined && parsedConf !== null && !isNaN(parsedConf)
+                  ? `${Math.round(parsedConf > 1 ? parsedConf : parsedConf * 100)}%`
                   : null;
                 return (
                 <div

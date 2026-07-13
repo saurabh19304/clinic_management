@@ -138,6 +138,25 @@ const EMRInstructionsAccordion = forwardRef(({
       collapsedContent={collapsedSummary}
     >
       <div className="instruction-open-panel">
+        {/* Selected items shown inside open panel for instant feedback */}
+        {selectedInstructions?.length > 0 && (
+          <div className="instruction-selected-row">
+            {selectedInstructions.map((item) => (
+              <span
+                key={item}
+                className="instruction-collapsed-chip"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInstructionSelect(item);
+                }}
+                title="Click to remove"
+              >
+                <CheckCircleFilled className="instruction-collapsed-chip-icon" />
+                {item}
+              </span>
+            ))}
+          </div>
+        )}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
           onSelect={(s) => onInstructionSelect(s.label)}

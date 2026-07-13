@@ -5433,9 +5433,20 @@ function PrescriptionModel() {
       const existingNames = new Set(labTest.map(t => t?.name?.toLowerCase()));
       const existingIds = new Set(labTest.map(t => t?.id).filter(Boolean));
 
+      const mlSuggestions = emrSuggestions?.['diagnostic-tests'] || [];
+      const diagConfMap = {};
+      mlSuggestions.forEach(r => {
+        const lbl = (r.name || r.label || r.value || '').toLowerCase();
+        if (lbl) diagConfMap[lbl] = r.confidence ?? r.relevance_score ?? r.score;
+      });
+
       const options = results
         .filter(t => t && !existingIds.has(t.id) && !existingNames.has(t.name?.toLowerCase()))
-        .map(t => ({ value: t.name, label: t.name, data: t }))
+        .map(t => {
+          const lbl = (t.name || '').toLowerCase();
+          const conf = diagConfMap[lbl] !== undefined ? diagConfMap[lbl] : (t.confidence ?? t.relevance_score ?? t.score);
+          return { value: t.name, label: t.name, data: { ...t, confidence: conf }, confidence: conf };
+        })
         .sort((a, b) => {
           const confA = a.data?.confidence ?? a.confidence ?? -1;
           const confB = b.data?.confidence ?? b.confidence ?? -1;
@@ -5449,7 +5460,7 @@ function PrescriptionModel() {
     } finally {
       setDiagnosticSearchLoading(false);
     }
-  }, [selectedDoctor, labTest, dataValue?.dataState?.selectedBranch]);
+  }, [selectedDoctor, labTest, dataValue?.dataState?.selectedBranch, emrSuggestions]);
 
   const handleDiagnosticSearchChange = useCallback((value) => {
     setDiagnosticSearchField(value);
@@ -5463,9 +5474,29 @@ function PrescriptionModel() {
 
       setDiagnosticSearchTimeout(newTimeout);
     } else {
-      setDiagnosticSearchOptions(diagnosticTestsDefaultsRef.current || []);
+      const selectedLabels = new Set(
+        (labTest || []).map(lt => (lt?.label || lt?.name || lt?.value || lt || '').toLowerCase())
+      );
+      const mlSuggestions = emrSuggestions?.['diagnostic-tests'] || [];
+      const sourceList = mlSuggestions.length > 0 ? mlSuggestions : (diagnosticTestsDefaultsRef.current || []);
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
+          return { value: lbl, label: lbl, data: { ...s, confidence: s.confidence ?? s.relevance_score ?? s.score }, confidence: s.confidence ?? s.relevance_score ?? s.score };
+        })
+        .sort((a, b) => {
+          const confA = a.data?.confidence ?? a.confidence ?? -1;
+          const confB = b.data?.confidence ?? b.confidence ?? -1;
+          return confB - confA;
+        });
+      setDiagnosticSearchOptions(top10);
     }
-  }, [diagnosticSearchTimeout, handleDiagnosticSearch]);
+  }, [diagnosticSearchTimeout, handleDiagnosticSearch, emrSuggestions, labTest]);
 
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -6627,41 +6658,70 @@ function PrescriptionModel() {
     return () => clearTimeout(debounceTimer);
   }, [value]);
 
-  const handleSearch = useCallback((searchText) => {
-    const params = {
-      doctor_id: dataValue?.dataState?.selectedDoctor,
-    };
-    if (searchText?.length) {
-      params["search"] = searchText;
-    }
+  const handleSearch = useCallback(async (searchText) => {
+    const doctorId = dataValue?.dataState?.selectedDoctor;
+    const params = { doctor_id: doctorId };
+    if (searchText?.length) params["search"] = searchText;
 
     if (!params.search && !params.doctor_id) {
       setOptions([]);
       return;
     }
 
-    axios
-      .get(`/apiV1/medicine-catlog/`, { params: { ...params } })
-      .then((res) => {
-        const medRecs = crossRecommendations?.['medicines']?.recommended || [];
-        const medConfMap = {};
-        medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
-        const options = res?.data?.map((each) => {
-          const conf = medConfMap[(each?.product_name || '').toLowerCase()];
-          return {
-            value: each?.product_name,
-            data: { ...each, confidence: conf !== undefined ? conf : each.confidence },
-          };
-        });
-        setOptions(options);
-        if (!searchText?.length) {
-          setPreLoadedPresMedicineList(options);
+    try {
+      let results = [];
+      if (searchText?.length >= 2 && doctorId) {
+        try {
+          const apiResults = await searchMedicinesApi(doctorId, searchText);
+          if (apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
+            results = apiResults;
+          }
+        } catch (e) {
+          console.warn('Medicine intelligent search failed, falling back:', e);
         }
-      })
-      .catch((err) => console.error('[Medicine Search] Error:', err))
-      .finally(() => {
+      }
+
+      if (results.length === 0) {
+        const res = await axios.get(`/apiV1/medicine-catlog/`, { params: { ...params } });
+        results = res?.data || [];
+      }
+
+      const medRecs = crossRecommendations?.['medicines']?.recommended || [];
+      const medConfMap = {};
+      medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
+      
+      const mappedOptions = results.map((each) => {
+        const pName = each?.product_name || each?.label || "";
+        const conf = medConfMap[pName.toLowerCase()];
+        const finalConf = conf !== undefined ? conf : (each.confidence ?? each.relevance_score ?? each.score);
+        
+        let labelNode = pName;
+        if (finalConf !== undefined && finalConf !== null && !isNaN(finalConf)) {
+          labelNode = (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pName}</span>
+              <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{Math.round(finalConf > 1 ? finalConf : finalConf * 100)}%</span>
+            </div>
+          );
+        }
+
+        return {
+          value: pName,
+          label: labelNode,
+          data: { ...each, product_name: pName, confidence: finalConf },
+          confidence: finalConf
+        };
       });
-  }, [dataValue?.dataState?.selectedDoctor]);
+      
+      setOptions(mappedOptions);
+      console.log('Medicine options first confidence:', mappedOptions[0]?.confidence);
+      if (!searchText?.length) {
+        setPreLoadedPresMedicineList(mappedOptions);
+      }
+    } catch (err) {
+      console.error('[Medicine Search] Error:', err);
+    }
+  }, [dataValue?.dataState?.selectedDoctor, crossRecommendations]);
 
   useEffect(() => {
     if (options && options.length > 0 && value && value.length > 0) {
@@ -7167,7 +7227,8 @@ function PrescriptionModel() {
       const options = results.map((each) => ({
         value: each?.label || each?.name || each?.value || '',
         label: each?.label || each?.name || each?.value || '',
-        data: each,
+        data: { ...each, confidence: each.confidence ?? each.relevance_score ?? each.score },
+        confidence: each.confidence ?? each.relevance_score ?? each.score
       })).filter((each) => each.value);
 
       if (options.length === 0) {
@@ -7184,7 +7245,8 @@ function PrescriptionModel() {
           const options = response.data.findings?.map(each => ({
             value: each.label,
             label: each.label,
-            data: each,
+            data: { ...each, confidence: each.confidence ?? each.relevance_score ?? each.score },
+            confidence: each.confidence ?? each.relevance_score ?? each.score
           })) || [];
 
           setFindingsSearchOptions(rankSearchOptions(options, searchText, findingsDefaultsRef.current));
@@ -7200,7 +7262,8 @@ function PrescriptionModel() {
             .map((each) => ({
               value: each?.symptomes || each?.label || each?.name || each?.value || '',
               label: each?.symptomes || each?.label || each?.name || each?.value || '',
-              data: each,
+              data: { ...each, confidence: each.confidence ?? each.relevance_score ?? each.score },
+              confidence: each.confidence ?? each.relevance_score ?? each.score
             }))
             .filter((each) => each.value);
 
@@ -7474,11 +7537,25 @@ function PrescriptionModel() {
       });
 
       const results = response?.data?.data?.results || response?.data?.results || [];
-      const options = results.map(each => ({
-        value: each.label,
-        label: each.label,
-        data: each,
-      })) || [];
+
+      // Enrich with confidence from ML suggestions
+      const mlSuggestions = emrSuggestions?.['diagnosis'] || diagnosisMlSuggestions || [];
+      const diagConfMap = {};
+      mlSuggestions.forEach(r => {
+        const lbl = (r.symptomes || r.label || r.name || r.value || '').toLowerCase();
+        if (lbl) diagConfMap[lbl] = r.confidence ?? r.relevance_score ?? r.score;
+      });
+
+      const options = results.map(each => {
+        const lbl = (each.label || '').toLowerCase();
+        const conf = diagConfMap[lbl] !== undefined ? diagConfMap[lbl] : (each.confidence ?? each.relevance_score ?? each.score);
+        return {
+          value: each.label,
+          label: each.label,
+          data: { ...each, confidence: conf },
+          confidence: conf
+        };
+      }) || [];
 
       if (options.length === 0) {
         throw new Error('Empty intelligent search results');
@@ -7490,11 +7567,23 @@ function PrescriptionModel() {
       try {
         const fallback = await searchDiagnoses(selectedDoctor, searchText);
         if (fallback.success && fallback.data) {
-          const options = fallback.data.diagnoses?.map(each => ({
-            value: each.label,
-            label: each.label,
-            data: each,
-          })) || [];
+          const mlSuggestions = emrSuggestions?.['diagnosis'] || diagnosisMlSuggestions || [];
+          const diagConfMap = {};
+          mlSuggestions.forEach(r => {
+            const lbl = (r.symptomes || r.label || r.name || r.value || '').toLowerCase();
+            if (lbl) diagConfMap[lbl] = r.confidence ?? r.relevance_score ?? r.score;
+          });
+
+          const options = fallback.data.diagnoses?.map(each => {
+            const lbl = (each.label || '').toLowerCase();
+            const conf = diagConfMap[lbl] !== undefined ? diagConfMap[lbl] : (each.confidence ?? each.relevance_score ?? each.score);
+            return {
+              value: each.label,
+              label: each.label,
+              data: { ...each, confidence: conf },
+              confidence: conf
+            };
+          }) || [];
           setDiagnosisOptions(rankSearchOptions(options, searchText, diagnosisDefaultsRef.current));
         } else {
           setDiagnosisOptions([]);
@@ -7506,7 +7595,7 @@ function PrescriptionModel() {
     } finally {
       setDiagnosisLoading(false);
     }
-  }, [selectedDoctor, diagnosisField]);
+  }, [selectedDoctor, diagnosisField, emrSuggestions, diagnosisMlSuggestions]);
 
   const loadFindingsOnFocus = useCallback(async () => {
     if (isFindingsSynonymMode && findingsSearchField) {
@@ -7527,7 +7616,8 @@ function PrescriptionModel() {
           .map(item => ({
             value: item.label || item.name || '',
             label: item.label || item.name || '',
-            data: item,
+            data: { ...item, confidence: item.confidence ?? item.relevance_score ?? item.score },
+            confidence: item.confidence ?? item.relevance_score ?? item.score,
             isSynonym: true,
           }))
           .filter(o => o.label && o.label.toLowerCase() !== findingsSearchField.toLowerCase());
@@ -7631,7 +7721,8 @@ function PrescriptionModel() {
           return {
             value: lbl,
             label: lbl,
-            data: s,
+            data: { ...s, confidence: s.confidence ?? s.relevance_score ?? s.score },
+            confidence: s.confidence ?? s.relevance_score ?? s.score
           };
         })
         .sort((a, b) => {
@@ -7665,7 +7756,7 @@ function PrescriptionModel() {
         .slice(0, 10)
         .map(s => {
           const lbl = s.label || s.value || s.name || (typeof s === 'string' ? s : '');
-          return { value: lbl, label: lbl, data: s };
+          return { value: lbl, label: lbl, data: { ...s, confidence: s.confidence ?? s.relevance_score ?? s.score }, confidence: s.confidence ?? s.relevance_score ?? s.score };
         })
         .sort((a, b) => {
           const confA = a.data?.confidence ?? a.confidence ?? -1;
@@ -11204,7 +11295,8 @@ function PrescriptionModel() {
                             .map(s => ({
                               value: s.label,
                               label: s.label,
-                              data: s,
+                              data: { ...s, confidence: s.relevance_score ?? s.confidence },
+                              confidence: s.relevance_score ?? s.confidence
                             }));
                           const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
                           mlOpts.forEach(m => {
@@ -11306,7 +11398,6 @@ function PrescriptionModel() {
                                 findings_data: {
                                   selected_findings: findings || [],
                                   custom_findings: [],
-                                  examination_notes: '',
                                   abnormal_flags: [],
                                 },
                               });
@@ -11324,9 +11415,10 @@ function PrescriptionModel() {
                         searchOptions={(() => {
                           let opts = [..._findingsSearchOptions];
                           const mlOpts = (emrSuggestions['findings'] || []).map(s => ({
-                            value: s.label,
-                            label: s.label,
-                            data: s,
+                            value: s.label || s.name || s.value || '',
+                            label: s.label || s.name || s.value || '',
+                            data: { ...s, confidence: s.relevance_score ?? s.confidence },
+                            confidence: s.relevance_score ?? s.confidence
                           }));
                           const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
                           mlOpts.forEach(m => {
@@ -11469,9 +11561,10 @@ function PrescriptionModel() {
                         searchOptions={(() => {
                           let opts = [...diagnosisOptions];
                           const mlOpts = (emrSuggestions['diagnosis'] || []).map(s => ({
-                            value: s.label,
-                            label: s.label,
-                            data: s,
+                            value: s.label || s.name || '',
+                            label: s.label || s.name || '',
+                            data: { ...s, confidence: s.relevance_score ?? s.confidence },
+                            confidence: s.relevance_score ?? s.confidence
                           }));
                           const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
                           mlOpts.forEach(m => {
@@ -12139,7 +12232,8 @@ function PrescriptionModel() {
                             return {
                               value: displayParameter,
                               label: `${displayParameter}${template.unit ? ` (${template.unit})` : ''}${template.ref_range ? ` [${template.ref_range}]` : ''}`,
-                              data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: s.confidence }
+                              data: { ...template, parameter: displayParameter, is_intelligent: true, confidence: s.relevance_score ?? s.confidence },
+                              confidence: s.relevance_score ?? s.confidence
                             };
                           } else {
                             const actualLabel = (s.label || s.investigation || s).toString();
@@ -12154,8 +12248,9 @@ function PrescriptionModel() {
                                 ref_range: '',
                                 isNewParameter: true,
                                 is_intelligent: true,
-                                confidence: s.confidence
-                              }
+                                confidence: s.relevance_score ?? s.confidence
+                              },
+                              confidence: s.relevance_score ?? s.confidence
                             };
                           }
                         });
@@ -12661,11 +12756,16 @@ function PrescriptionModel() {
                         searchOptions={(() => {
                           let opts = [...diagnosticSearchOptions];
                           if (!diagnosticSearchField) {
-                            const mlOpts = (emrSuggestions['diagnostic-tests'] || []).map(s => ({
-                              value: s.label,
-                              label: s.label,
-                              data: s,
-                            }));
+                            const mlOpts = (emrSuggestions['diagnostic-tests'] || []).map(s => {
+                              const lbl = s.label || s.name || s.value || (typeof s === 'string' ? s : '');
+                              const conf = s.confidence ?? s.relevance_score ?? s.score;
+                              return {
+                                value: lbl,
+                                label: lbl,
+                                data: { ...s, confidence: conf },
+                                confidence: conf
+                              };
+                            });
                             const existingVals = new Set(opts.map(o => o.value.toLowerCase()));
                             mlOpts.forEach(m => {
                               if (!existingVals.has(m.value.toLowerCase())) {

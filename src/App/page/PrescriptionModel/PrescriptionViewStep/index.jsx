@@ -3,7 +3,7 @@ import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
 import "../index.css";
-import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown } from "antd";
+import { Button, Form, Input, Modal, Select, Space, Spin, Tooltip, Dropdown, Alert } from "antd";
 import {
   GlobalOutlined,
   LeftOutlined,
@@ -119,6 +119,7 @@ function PrescriptionViewStep({
   }, [config, doctorId, dataValue]);
   const [previewLanguage, setPreviewLanguage] = useState(config?.language ?? 'en');
   const [isTranslating, setIsTranslating] = useState(false);
+  const [rateLimitError, setRateLimitError] = useState(false);
 
   const currentLanguage = config?.language ?? 'en';
   const isEn = currentLanguage === 'en';
@@ -230,6 +231,7 @@ function PrescriptionViewStep({
 
       // Skip translation for English
       if (targetLang === 'en') {
+        setRateLimitError(false);
         setTranslatedData({
           prescription: transformPrescriptionForPreview(prescription),
           instruction,
@@ -259,11 +261,17 @@ function PrescriptionViewStep({
             medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : [],
           },
           targetLang,
-          prescriptionId
+          prescriptionId,
+          {
+            doctorId: doctorId,
+            patientId: patient?.id,
+            appointmentId: patient?.appointment_id,
+          }
         );
 
         if (cancelled) return;
 
+        setRateLimitError(false);
         setTranslatedData({
           prescription: result?.prescription || transformPrescriptionForPreview(prescription),
           instruction: result?.instruction || instruction,
@@ -277,18 +285,34 @@ function PrescriptionViewStep({
         });
       } catch (err) {
         if (cancelled) return;
-        console.error('Translation failed, using original data:', err);
-        setTranslatedData({
-          prescription: transformPrescriptionForPreview(prescription),
-          instruction,
-          advice,
-          symptoms,
-          diagnosis,
-          findings,
-          observations,
-          summary,
-          medicalHistory,
-        });
+        if (err?.isRateLimit) {
+          setRateLimitError(true);
+          // Show original data when rate-limited
+          setTranslatedData({
+            prescription: transformPrescriptionForPreview(prescription),
+            instruction,
+            advice,
+            symptoms,
+            diagnosis,
+            findings,
+            observations,
+            summary,
+            medicalHistory,
+          });
+        } else {
+          console.error('Translation failed, using original data:', err);
+          setTranslatedData({
+            prescription: transformPrescriptionForPreview(prescription),
+            instruction,
+            advice,
+            symptoms,
+            diagnosis,
+            findings,
+            observations,
+            summary,
+            medicalHistory,
+          });
+        }
       } finally {
         if (!cancelled) setIsTranslating(false);
       }
@@ -304,6 +328,7 @@ function PrescriptionViewStep({
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
+    if (lang === 'en') setRateLimitError(false);
     const updatedSettings = { ...(config ?? {}), language: lang };
     dataValue?.dispatch({
       type: 'SET_STATE',
@@ -377,6 +402,16 @@ function PrescriptionViewStep({
                   </Button>
                 </Dropdown>
                 {isTranslating && <Spin size="small" />}
+                {rateLimitError && (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    closable
+                    onClose={() => setRateLimitError(false)}
+                    message="Translation limit reached. Showing original prescription. Please try again later."
+                    style={{ padding: '4px 10px', fontSize: 12, borderRadius: 6 }}
+                  />
+                )}
               </Space>
               {(isMobile || isTablet) && (
                 <Space align="center" size={10} wrap style={{ marginLeft: 10 }}>

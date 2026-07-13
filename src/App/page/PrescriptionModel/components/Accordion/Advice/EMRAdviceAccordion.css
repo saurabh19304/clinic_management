@@ -261,16 +261,50 @@
 .advice-collapsed-content {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px;
   padding: 8px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
 }
+
+.advice-collapsed-content::-webkit-scrollbar { height: 4px; }
+.advice-collapsed-content::-webkit-scrollbar-track { background: transparent; }
+.advice-collapsed-content::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 2px; }
 
 .advice-collapsed-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+  -webkit-overflow-scrolling: touch;
 }
+
+.advice-collapsed-chips::-webkit-scrollbar { height: 4px; }
+.advice-collapsed-chips::-webkit-scrollbar-track { background: transparent; }
+.advice-collapsed-chips::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 2px; }
+
+/* Selected chips row inside open panel */
+.advice-selected-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #bfdbfe transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.advice-selected-row::-webkit-scrollbar { height: 4px; }
+.advice-selected-row::-webkit-scrollbar-track { background: transparent; }
+.advice-selected-row::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 2px; }
 
 .advice-collapsed-chip {
   display: inline-flex;

@@ -8,7 +8,7 @@ import { ML_TAB_TO_SECTION_MAP } from "./emrSuggestionsService";
 const normalizeItem = (item) => ({
   id: item?.id || item?.label || item?.name,
   label: item?.label || item?.name || "",
-  confidence: item?.confidence,
+  confidence: item?.confidence ?? item?.relevance_score ?? item?.score,
   score: item?.score,
   matched_rows: item?.matched_rows,
   doctor_matches: item?.doctor_matches,

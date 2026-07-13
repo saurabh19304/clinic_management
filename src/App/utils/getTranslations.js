@@ -16,14 +16,23 @@ const LANGUAGE_MAP = {
 };
 
 /**
- * Translate prescription data for preview.
- * - With prescriptionId: POST /apiV1/prescription/<id>/translate/   (preferred, uses saved DB record)
- * - Without prescriptionId: POST /apiV1/prescription/translate/     (inline, sends prescription_data in body)
+ * Translate prescription data for preview (preview-only, nothing is saved to the database).
+ * Uses: POST /apiV1/prescription/rx-preview-translate/
+ *
+ * @param {Object} prescriptionData  - All sections (prescription, symptoms, diagnosis, …)
+ * @param {string} targetLanguage    - BCP-47 code, e.g. "hi", "mr"
+ * @param {string|null} prescriptionId - Unused; kept for backwards-compat with call-sites
+ * @param {Object} ids               - Optional { doctorId, patientId, appointmentId }
+ * @throws {{ isRateLimit: true }} when the server responds with HTTP 429
  */
-export const translatePrescriptionForPreview = async (prescriptionData, targetLanguage, prescriptionId = null) => {
-  const apiLanguage = LANGUAGE_MAP[targetLanguage] || targetLanguage;
-
-  if (!apiLanguage || apiLanguage === "english" || targetLanguage === "en") {
+export const translatePrescriptionForPreview = async (
+  prescriptionData,
+  targetLanguage,
+  prescriptionId = null,
+  { doctorId, patientId, appointmentId } = {}
+) => {
+  // Return original data immediately for English — no API call needed.
+  if (!targetLanguage || targetLanguage === 'en') {
     return {
       prescription: prescriptionData?.prescription,
       symptoms: prescriptionData?.symptoms,
@@ -33,18 +42,27 @@ export const translatePrescriptionForPreview = async (prescriptionData, targetLa
       findings: prescriptionData?.findings,
       observations: prescriptionData?.observations,
       summary: prescriptionData?.summary,
+      medicalHistory: prescriptionData?.medicalHistory,
     };
   }
 
+  /** Helper — returns original data as a plain object (never throws). */
+  const original = () => ({
+    prescription: prescriptionData?.prescription,
+    symptoms: prescriptionData?.symptoms,
+    diagnosis: prescriptionData?.diagnosis,
+    advice: prescriptionData?.advice,
+    instruction: prescriptionData?.instruction,
+    findings: prescriptionData?.findings,
+    observations: prescriptionData?.observations,
+    summary: prescriptionData?.summary,
+    medicalHistory: prescriptionData?.medicalHistory,
+  });
+
   try {
-    const url = prescriptionId
-      ? `/apiV1/prescription/${prescriptionId}/translate/`
-      : `/apiV1/prescription/translate/`;
-
-    const body = { target_language: apiLanguage };
-
-    if (!prescriptionId) {
-      body.prescription_data = {
+    const body = {
+      language: targetLanguage,
+      prescription_data: {
         prescription: prescriptionData?.prescription || [],
         symptoms: prescriptionData?.symptoms || [],
         diagnosis: prescriptionData?.diagnosis || [],
@@ -53,33 +71,47 @@ export const translatePrescriptionForPreview = async (prescriptionData, targetLa
         findings: prescriptionData?.findings || [],
         observations: prescriptionData?.observations || [],
         summary: prescriptionData?.summary || [],
-      };
+        medicalHistory: prescriptionData?.medicalHistory || [],
+      },
+    };
+
+    // Include optional context IDs when available.
+    if (doctorId) body.doctor_id = doctorId;
+    if (patientId) body.patient_id = patientId;
+    if (appointmentId) body.appointment_id = appointmentId;
+
+    const response = await axios.post('/apiV1/prescription/rx-preview-translate/', body);
+    const status = response.data?.translation_status;
+
+    // Server explicitly signals no translation needed, or translation failed/timed-out.
+    if (status === 'original' || status === 'failed' || status === 'timeout') {
+      return original();
     }
 
-    const response = await axios.post(url, body);
+    // Prefer translated_prescription; fall back to original if absent.
+    const translated = response.data?.translated_prescription;
+    if (!translated) return original();
 
-    return response.data?.translated_prescription || response.data || {
-      prescription: prescriptionData?.prescription,
-      symptoms: prescriptionData?.symptoms,
-      diagnosis: prescriptionData?.diagnosis,
-      advice: prescriptionData?.advice,
-      instruction: prescriptionData?.instruction,
-      findings: prescriptionData?.findings,
-      observations: prescriptionData?.observations,
-      summary: prescriptionData?.summary,
+    return {
+      prescription: translated.prescription ?? prescriptionData?.prescription,
+      symptoms: translated.symptoms ?? prescriptionData?.symptoms,
+      diagnosis: translated.diagnosis ?? prescriptionData?.diagnosis,
+      advice: translated.advice ?? prescriptionData?.advice,
+      instruction: translated.instruction ?? prescriptionData?.instruction,
+      findings: translated.findings ?? prescriptionData?.findings,
+      observations: translated.observations ?? prescriptionData?.observations,
+      summary: translated.summary ?? prescriptionData?.summary,
+      medicalHistory: translated.medicalHistory ?? prescriptionData?.medicalHistory,
     };
   } catch (err) {
-    console.error("Error translating prescription for preview:", err);
-    return {
-      prescription: prescriptionData?.prescription,
-      symptoms: prescriptionData?.symptoms,
-      diagnosis: prescriptionData?.diagnosis,
-      advice: prescriptionData?.advice,
-      instruction: prescriptionData?.instruction,
-      findings: prescriptionData?.findings,
-      observations: prescriptionData?.observations,
-      summary: prescriptionData?.summary,
-    };
+    // 429 — stop retrying; let the caller decide how to surface this.
+    if (err?.response?.status === 429) {
+      const rateLimitErr = new Error('Translation rate limit reached. Please try again later.');
+      rateLimitErr.isRateLimit = true;
+      throw rateLimitErr;
+    }
+    console.error('Error translating prescription for preview:', err);
+    return original();
   }
 };
 
