@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Card,
   Typography,
@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import BackButton from "../../../component/BackButton/BackButton";
 import { useForm } from "antd/es/form/Form";
 import axios from "axios";
+const { TextArea } = Input;
 
 const Owner = () => {
   const { Title } = Typography;
@@ -22,9 +23,6 @@ const Owner = () => {
   const navigate = useNavigate();
   const [form] = useForm();
   const [checkboxForm] = useForm();
-  const [stateList, setStateList] = useState([]);
-  const [districtList, setDistrictList] = useState([]);
-  const [districtLoading, setDistrictLoading] = useState(false);
   const [registrationData, setRegistrationData] = useState("");
   const [ownerDetails, setOwnerDetails] = useState("");
   const [isPrefill, setIsPrefill] = useState(false);
@@ -40,7 +38,103 @@ const Owner = () => {
     useState(false);
   const [id, setId] = useState("");
 
-  const selectedState = Form.useWatch("state", form);
+  // ---------------------------------------------------------------------
+  // LOCATION HANDLING
+  // ---------------------------------------------------------------------
+  const [locationOptions, setLocationOptions] = useState([]);
+  const [locationSearchLoading, setLocationSearchLoading] = useState(false);
+  const [selectedLocationOption, setSelectedLocationOption] = useState(null);
+
+  // Normalizes one raw API location row into the shape the Select needs
+  const buildLocationOption = (item) => {
+    if (!item) return null;
+    const state = item.state_name ?? item.state ?? "";
+    const district = item.district ?? "";
+    const pincode = item.pincode ?? "";
+    const office_name = item.office_name ?? "";
+    const rawId = item.id ?? item.value;
+    if (rawId === undefined || rawId === null) return null;
+    return {
+      id: rawId,
+      label: [office_name, district, state, pincode].filter(Boolean).join(", "),
+      state,
+      district,
+      pincode,
+      office_name,
+    };
+  };
+
+  // Merge live search results with whatever is currently selected/prefilled
+  // so the Select always has the option available to render its label.
+  const mergedLocationOptions = useMemo(() => {
+    if (
+      selectedLocationOption &&
+      !locationOptions.some((o) => o.id === selectedLocationOption.id)
+    ) {
+      return [selectedLocationOption, ...locationOptions];
+    }
+    return locationOptions;
+  }, [locationOptions, selectedLocationOption]);
+
+  const handleLocationSearch = async (query) => {
+    if (!query) {
+      setLocationOptions([]);
+      return;
+    }
+    setLocationSearchLoading(true);
+    try {
+      const res = await axios.get("/apiV1/location-search/", {
+        params: { query },
+      });
+      const options = (res?.data || [])
+        .map(buildLocationOption)
+        .filter(Boolean);
+      setLocationOptions(options);
+    } catch (error) {
+      console.error(
+        "Location search failed:",
+        error?.response?.data || error.message
+      );
+      setLocationOptions([]);
+    } finally {
+      setLocationSearchLoading(false);
+    }
+  };
+
+  const handleLocationChange = (value) => {
+    const matched = mergedLocationOptions.find((o) => o.id === value);
+    setSelectedLocationOption(matched || null);
+    form.setFieldsValue({ location: value });
+  };
+
+  // Given whatever the backend returns for "location" (nested object or a
+  // bare id), sets both the form value (id, for saving) and the display
+  // option (for the Select to render a readable label on reload).
+  const applyLocationFromApi = (loc) => {
+    if (!loc) return;
+
+    if (typeof loc === "object") {
+      const option = buildLocationOption(loc);
+      if (option) {
+        setSelectedLocationOption(option);
+        form.setFieldsValue({ location: option.id });
+      }
+      return;
+    }
+
+    // Bare id/string — no descriptive fields available from this payload.
+    setSelectedLocationOption({
+      id: loc,
+      label: `Location #${loc}`,
+      state: "",
+      district: "",
+      pincode: "",
+      office_name: "",
+    });
+    form.setFieldsValue({ location: loc });
+  };
+
+  // ---------------------------------------------------------------------
 
   const digitsOnly = (value = "") => String(value).replace(/\D/g, "");
   const alphaNumericUpper = (value = "") =>
@@ -108,35 +202,36 @@ const Owner = () => {
 
   const handleSubmit = (values) => {
     setSubmitLoading(true);
-    if (isPrefill) {
-      axios
-        .put(`/apiV1/owner-details/${id}/`, values)
-        .then((res) => {
-          getRegistrationData();
-          message.success("Successfully Submitted");
-          navigate("/config/office-details", { state: "4" });
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
-    } else {
-      axios
-        .post(`/apiV1/owner-details/`, values)
-        .then((res) => {
-          getRegistrationData();
-          message.success("Successfully Submitted");
-          navigate("/config/office-details", { state: "4" });
-        })
-        .catch((error) => console.log(error))
-        .finally(() => {
-          setSubmitLoading(false);
-        });
-    }
+
+    // values.location is already the location id (set via handleLocationChange
+    // / applyLocationFromApi), so it can go straight into the payload.
+    const payload = { ...values };
+
+    const request = isPrefill
+      ? axios.put(`/apiV1/owner-details/${id}/`, payload)
+      : axios.post(`/apiV1/owner-details/`, payload);
+
+    request
+      .then((res) => {
+        getRegistrationData();
+        message.success("Successfully Submitted");
+        navigate("/config/office-details", { state: "4" });
+      })
+      .catch((error) => {
+        console.log(error);
+        console.log(error?.response?.data);
+        message.error(
+          error?.response?.data?.location?.[0] ||
+            error?.response?.data?.detail ||
+            "Something went wrong while saving. Please check the form."
+        );
+      })
+      .finally(() => {
+        setSubmitLoading(false);
+      });
   };
 
   useEffect(() => {
-    getStateList();
     getRegistrationData();
     getOwnersDetails();
   }, []);
@@ -146,67 +241,26 @@ const Owner = () => {
       prefillData(registrationData);
     } else {
       form.resetFields();
-      setDistrictList([]);
+      setSelectedLocationOption(null);
     }
   }, [isSameAsClinicalEstablishment]);
-
-const getDistrictList = (stateId) => {
-  if (!stateId) {
-    setDistrictList([]);
-    return;
-  }
-  setDistrictLoading(true);
-  axios
-    .get(`/apiV1/district`, { params: { state: stateId } })
-    .then((res) => {
-      // Handles both raw array and paginated {results: [...]} shapes
-
-      const data = Array.isArray(res?.data)
-        ? res.data
-        : Array.isArray(res?.data?.results)
-        ? res.data.results
-        : [];
-
-      if (data.length === 0) {
-        console.warn(
-          'District API returned no usable array. Raw response:',
-          res?.data,
-        );
-      }
-      setDistrictList(data);
-    })
-    .catch((error) => {
-      console.error('District fetch failed:', error?.response?.status, error?.response?.data || error.message);
-      message.error('Failed to load districts. Please check the district API.');
-      setDistrictList([]);
-    })
-    .finally(() => {
-      setDistrictLoading(false);
-    });
-};
 
   const prefillData = (data) => {
     form.setFieldsValue({
       name: data?.establishment_name,
       address: data?.address,
-      state: data?.state,
       city: data?.city,
-      pincode: digitsOnly(data?.pincode).slice(0, 6),
       std_code: digitsOnly(data?.std_code).slice(0, 6),
       telephone: digitsOnly(data?.telephone).slice(0, 12),
       email: data?.email,
     });
-    if (data?.state) {
-      getDistrictList(data.state);
-      form.setFieldsValue({ district: data?.district });
-    }
+    applyLocationFromApi(data?.location);
   };
 
   const prefillOwnerData = (data) => {
     form.setFieldsValue({
       name: data?.name,
       address: data?.address,
-      state: data?.state,
       city: data?.city,
       pincode: digitsOnly(data?.pincode).slice(0, 6),
       phone: digitsOnly(data?.phone).slice(0, 10),
@@ -216,10 +270,7 @@ const getDistrictList = (stateId) => {
       id_proff: data?.id_proff,
       id_number: alphaNumericUpper(data?.id_number).slice(0, 20),
     });
-    if (data?.state) {
-      getDistrictList(data.state);
-      form.setFieldsValue({ district: data?.district });
-    }
+    applyLocationFromApi(data?.location);
   };
 
   const getRegistrationData = () => {
@@ -253,15 +304,6 @@ const getDistrictList = (stateId) => {
       .finally(() => {
         setLoading(false);
       });
-  };
-
-  const getStateList = () => {
-    axios
-      .get(`/apiV1/state/`)
-      .then((res) => {
-        setStateList(res?.data);
-      })
-      .catch((error) => console.log(error));
   };
 
   const idProofOptions = idProofOptionsList?.map((each) => (
@@ -322,75 +364,54 @@ const getDistrictList = (stateId) => {
               </Form.Item>
             </Col>
 
+         
+            {/* Replaces the old State + District dropdowns. Type a pincode,
+                district, or office name to search. */}
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
-                name="address"
-                label="Address"
-                rules={[{ required: true, message: "Please enter address" }]}
-              >
-                <Input placeholder="Enter address" />
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item
-                name={"state"}
-                label="State"
-                rules={[{ required: true, message: "Please select state" }]}
-              >
-                <Select
-                  placeholder="Select State"
-                  showSearch
-                  filterOption={(input, option) =>
-                    option.children.toLowerCase().includes(input.toLowerCase())
-                  }
-                  onChange={(value) => {
-                    form.setFieldsValue({ district: undefined });
-                    getDistrictList(value);
-                  }}
-                >
-                  {stateList?.map((each) => (
-                    <Select.Option key={each.id} value={each.id}>
-                      {each.name}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-
-            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
-              <Form.Item
-                name={"district"}
-                label="District"
-                dependencies={["state"]}
+                name="city"
+                label="Enter  State / District /picode "
                 rules={[
-                  { required: true, message: "Please select district" },
+                  { required: true, message: "Please select location" },
                 ]}
               >
                 <Select
-                  placeholder={
-                    selectedState ? "Select District" : "Select a state first"
-                  }
                   showSearch
-                  loading={districtLoading}
-                  disabled={!selectedState}
+                  placeholder="Search by pincode, district, office name"
+                  filterOption={false}
+                  onSearch={handleLocationSearch}
+                  // onChange={handleLocationChange}
+                  loading={locationSearchLoading}
                   notFoundContent={
-                    districtLoading ? "Loading..." : "No districts found"
+                    locationSearchLoading ? "Searching..." : "No locations found"
                   }
-                  filterOption={(input, option) =>
-                    option.children.toLowerCase().includes(input.toLowerCase())
-                  }
+                  allowClear
+                  optionLabelProp="label"
+                  onClear={() => {
+                    setSelectedLocationOption(null);
+                  }}
                 >
-                  {districtList?.map((each) => (
-                    <Select.Option key={each.id} value={each.id}>
-                      {each.name}
+                  {mergedLocationOptions.map((opt) => (
+                    <Select.Option key={opt.id} value={`${opt.district},${opt.state},${opt.pincode} `} label={opt.label}>
+                      <div style={{ lineHeight: "20px", padding: "6px 0" }}>
+                        <div style={{ fontWeight: 600 }}>
+                          {opt.office_name || opt.label}
+                        </div>
+                        {(opt.district || opt.state || opt.pincode) && (
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            {[opt.district, opt.state, opt.pincode]
+                              .filter(Boolean)
+                              .join(" • ")}
+                          </div>
+                        )}
+                      </div>
                     </Select.Option>
                   ))}
                 </Select>
               </Form.Item>
             </Col>
 
-            <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+            {/* <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name="city"
                 label="Village / Town / City"
@@ -398,7 +419,7 @@ const getDistrictList = (stateId) => {
               >
                 <Input placeholder="Enter city" />
               </Form.Item>
-            </Col>
+            </Col> */}
 
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
@@ -536,6 +557,16 @@ const getDistrictList = (stateId) => {
                 />
               </Form.Item>
             </Col>
+               <Col xs={24} sm={12} md={12} lg={8} xl={8}>
+              <Form.Item
+                name="address"
+                label="Enter full address"
+                rules={[{ required: true, message: "Please enter address" }]}
+              >
+                <TextArea placeholder="Enter address" />
+              </Form.Item>
+            </Col>
+
           </Row>
 
           <div className="d-flex justify-content-end mt-4">
