@@ -40,8 +40,8 @@ const Membership = () => {
   const [loading, setLoading] = useState(false);
   const [membershipList, setMembershipList] = useState([]);
   const [currentCard, setCurrentCard] = useState();
-  const [cityStateList, setCityStateList] = useState([]);
-  const [cityStateLoading, setCityStateLoading] = useState(false);
+  const [statelist, setStatelist] = useState([]);
+  const [searchValue, setSearchValue] = useState("");
 
   const sanitizeTextValue = (value = "") =>
     String(value).replace(/[^A-Za-z0-9\s.,-]/g, "");
@@ -69,8 +69,23 @@ const Membership = () => {
 
   useEffect(() => {
     getMembershipData();
-    getCityStateData();
+    getStatelist();
   }, []);
+
+  const getStatelist = async (value = "Gorakhpur") => {
+    if (!value) return;
+    const location = await axios.get("/apiV1/location-search/", {
+      params: { query: value },
+    });
+    const location_normalize = location.data.map((item) => ({
+      id: item.id,
+      state: item.state_name,
+      district: item.district,
+      pincode: item.pincode,
+      office_name: item.office_name,
+    }));
+    setStatelist(location_normalize);
+  };
 
   const membershipTypeOptions = useMemo(() => {
     return DEFAULT_MEMBERSHIP_TYPES.map((value) => ({
@@ -79,21 +94,21 @@ const Membership = () => {
     }));
   }, []);
 
-  const cityStateOptions = useMemo(() => {
-    return [...new Set(cityStateList)].map((value) => ({
-      label: value,
-      value,
-    }));
-  }, [cityStateList]);
-
   const allowedMembershipTypes = useMemo(
     () => new Set(membershipTypeOptions.map((option) => option.value)),
     [membershipTypeOptions]
   );
 
+
   const allowedCityStates = useMemo(
-    () => new Set(cityStateOptions.map((option) => option.value)),
-    [cityStateOptions]
+    () =>
+      new Set(
+        statelist.map(
+          (item) =>
+            `${item.state},${item.district},${item.pincode},${item.office_name}`
+        )
+      ),
+    [statelist]
   );
 
   const handleRemoveMembership = (id) => {
@@ -175,44 +190,36 @@ const Membership = () => {
       .finally(() => setLoading(false));
   };
 
-  const getCityStateData = async () => {
-    setCityStateLoading(true);
-    try {
-      const res = await axios.get(`/apiV1/clinic-patient-city/`);
-      const cityStateValues = (res?.data?.result ?? [])
-        .map((item) => {
-          if (typeof item === "string") return item;
-          const cityName = item?.name ?? item?.city ?? item?.city_name ?? "";
-          const stateName =
-            item?.state?.name ?? item?.state_name ?? item?.state ?? "";
-          if (cityName && stateName) return `${cityName}, ${stateName}`;
-          return cityName || stateName || "";
-        })
-        .filter(Boolean);
-
-      if (cityStateValues.length > 0) {
-        setCityStateList([...new Set(cityStateValues)]);
-        return;
-      }
-
-      throw new Error("No city data available");
-    } catch (error) {
-      try {
-        const res = await axios.get(`/apiV1/state/`);
-        const stateValues = (res?.data ?? [])
-          .map((each) => each?.name ?? "")
-          .filter(Boolean);
-        setCityStateList([...new Set(stateValues)]);
-      } catch (fallbackError) {
-        setCityStateList([]);
-      }
-    } finally {
-      setCityStateLoading(false);
-    }
-  };
-
   const handleCardClick = (data) => {
     setCurrentCard(data?.id);
+
+    // The city Select's options only come from `statelist` (last search result).
+    // If the saved city string isn't already present there, inject it so the
+    // Select has a matching option and can display the saved value correctly.
+    if (data?.city) {
+      const alreadyPresent = statelist.some(
+        (item) =>
+          `${item.state},${item.district},${item.pincode},${item.office_name}` ===
+          data.city
+      );
+
+      if (!alreadyPresent) {
+        const [state = "", district = "", pincode = "", office_name = ""] =
+          data.city.split(",");
+
+        setStatelist((prev) => [
+          ...prev,
+          {
+            id: `existing-${data.id}`,
+            state,
+            district,
+            pincode,
+            office_name,
+          },
+        ]);
+      }
+    }
+
     form.setFieldsValue({
       title: data?.title ?? "",
       membership_type: data?.membership_type ?? "",
@@ -341,27 +348,41 @@ const Membership = () => {
               <Form.Item
                 name={"city"}
                 label="City with State"
-                rules={[
-                  { required: "true", message: "Please select city/state" },
-                  {
-                    validator: (_, value) => {
-                      if (!value || allowedCityStates.has(value)) {
-                        return Promise.resolve();
-                      }
-                      return Promise.reject(
-                        new Error("Select a valid city/state from dropdown only")
-                      );
-                    },
-                  },
-                ]}
               >
                 <Select
-                  placeholder="Select City with State"
-                  options={cityStateOptions}
+                  placeholder="Enter pincode/state/city name:"
+                  onSearch={(value) => {
+                    setSearchValue(value);
+                    getStatelist(value);
+                  }}
+                  filterOption={false}
                   showSearch
-                  optionFilterProp="label"
-                  loading={cityStateLoading}
-                />
+                  optionFilterProp="children"
+                >
+                  {statelist.map((item) => (
+                    <Select.Option
+                      key={item.id}
+                      value={`${item.state},${item.district},${item.pincode},${item.office_name}`}
+                    >
+                      <div
+                        style={{
+                          whiteSpace: "normal",
+                          lineHeight: "20px",
+                          paddingTop: "10px",
+                          paddingBottom: "10px",
+                        }}
+                      >
+                        <div style={{ fontWeight: 600 }}>
+                          {item.office_name}, {item.district}
+                        </div>
+
+                        <div style={{ color: "#888", fontSize: 12 }}>
+                          {item.state?.toUpperCase()} • {item.pincode}
+                        </div>
+                      </div>
+                    </Select.Option>
+                  ))}
+                </Select>
               </Form.Item>
             </Col>
 
@@ -394,7 +415,7 @@ const Membership = () => {
           <Row className="mt-4" gutter={12}>
             {membershipList?.length > 0 &&
               membershipList?.map((each) => (
-                <Col xs={24} sm={24} md={12} lg={8} xl={8}>
+                <Col xs={24} sm={24} md={12} lg={8} xl={8} key={each?.id}>
                   <Card
                     style={{ marginBottom: "10px" }}
                     className={`${
@@ -408,7 +429,10 @@ const Membership = () => {
                       <Col span={24} className="d-flex justify-content-end">
                         <DeleteOutlined
                           className="th-20 text-danger"
-                          onClick={() => handleRemoveMembership(each?.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveMembership(each?.id);
+                          }}
                         />
                       </Col>
                       <Col span={24} className="d-flex">
