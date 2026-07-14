@@ -220,12 +220,15 @@ const Biography = () => {
       
     } catch (error) {
       console.log(error);
+      message.destroy()
+       message.destroy()
       message.error(error)
       setLoading(false)
       
       
     }
     finally{
+       message.destroy()
       message.success("Data fetch sucessfull!")
       setLoading(false)
 
@@ -300,6 +303,8 @@ const Biography = () => {
       
     } catch (error) {
       console.log(error);
+       message.destroy()
+ 
       message.error(error)
       setLoading(false)
 
@@ -329,6 +334,8 @@ const Biography = () => {
       
     } catch (error) {
       console.log(error);
+       message.destroy()
+        
       message.error(error)
       setLoading(false)
 
@@ -349,6 +356,7 @@ const Biography = () => {
 
   const getBiographyData = async() => {
     if (!id) {
+       message.destroy()
       message.error("Doctor ID not found");
       return;
     }
@@ -370,6 +378,7 @@ const Biography = () => {
         
     } catch(error)  {
         console.error("Error fetching biography data:", error);
+         message.destroy()
         message.error("Failed to fetch biography data");
       }
       finally{
@@ -501,6 +510,7 @@ const Biography = () => {
       })
       .catch(error => {
         console.error("Validation failed:", error);
+         message.destroy()
         message.error("Please fill all required fields");
       });
   };
@@ -516,6 +526,7 @@ const Biography = () => {
       })
       .catch((error) => {
         console.error("Error submitting data:", error);
+         message.destroy()
         message.error("Failed to submit biography details");
       })
       .finally(() => setLoading(false));
