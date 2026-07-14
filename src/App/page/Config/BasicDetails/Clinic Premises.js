@@ -151,6 +151,7 @@ const ClinicPremises = () => {
       const selectedBranch = getSelectedBranchId();
 
       if (!selectedBranch) {
+        message.destroy();
         message.error('No branch selected. Please select a branch first.');
         return;
       }
@@ -219,6 +220,7 @@ const ClinicPremises = () => {
       }
     } catch (error) {
       console.error('Error fetching clinic images:', error);
+      message.destroy();
       message.error('Failed to fetch facility uploads');
     } finally {
       setLoading(false);
@@ -229,6 +231,7 @@ const ClinicPremises = () => {
     const selectedBranch = getSelectedBranchId();
 
     if (!selectedBranch) {
+      message.destroy();
       message.error('No branch selected. Please select a branch first.');
       return Upload.LIST_IGNORE;
     }
@@ -305,11 +308,13 @@ const ClinicPremises = () => {
   const handleFileSelect = async (file, fieldKey) => {
     const meta = UPLOAD_META[fieldKey];
     if (!isAllowedFile(file, meta.accept)) {
+      message.destroy();
       message.error(meta.helper);
       return Upload.LIST_IGNORE;
     }
 
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      message.destroy();
       message.error(`File must be smaller than ${MAX_FILE_SIZE_MB}MB`);
       return Upload.LIST_IGNORE;
     }
@@ -353,11 +358,13 @@ const ClinicPremises = () => {
   const handleAddAddressProof = () => {
     const selectedBranch = getSelectedBranchId();
     if (!selectedBranch) {
+      message.destroy();
       message.error('No branch selected. Please select a branch first.');
       return;
     }
 
     if (!uploads.addressProofType || !uploads.addressProofFile?.originFileObj) {
+      message.destroy();
       message.error(
         'Please select address proof type and upload the address proof.',
       );
@@ -402,6 +409,7 @@ const ClinicPremises = () => {
       })
       .catch((error) => {
         console.error('Error uploading address proof:', error);
+        message.destroy();
         message.error(
           error?.response?.data?.message || 'Failed to upload address proof',
         );
@@ -416,11 +424,13 @@ const ClinicPremises = () => {
       const selectedBranch = getSelectedBranchId();
 
       if (!facilityId) {
+        message.destroy();
         message.error('Facility draft not found. Please upload facility documents first.');
         return;
       }
 
       if (!selectedBranch) {
+        message.destroy();
         message.error('No branch selected. Please select a branch first.');
         return;
       }
@@ -431,6 +441,7 @@ const address = uploads.addressProofFile?.url;
 const address_type = uploads.addressProofType;
 
 if (!building || !board || !address) {
+  message.destroy();
   message.error('One or more documents are missing. Please re-upload before saving.');
   return;
 }
@@ -446,6 +457,7 @@ await axios.post(`/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`, {
       message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
     } catch (err) {
       console.error('Error saving facility:', err);
+      message.destroy();
       message.error(err?.response?.data?.message || 'Failed to save');
     }
   };
