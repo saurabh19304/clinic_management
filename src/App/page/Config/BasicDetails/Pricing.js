@@ -156,8 +156,8 @@ const startEdit = (item) => {
     setEditingItem(item.id);
     setEditServiceName(item.service);
     setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
-    setEditGST(item.gst ?? undefined);
-    setEditGSTPercentage(item.gst_percentage != null ? String(item.gst_percentage) : '');
+    setEditGST(item.gst?.tax_type ?? undefined);                     // ✅ read tax_type from the gst object
+    setEditGSTPercentage(item.gst?.percentage != null ? String(item.gst.percentage) : ''); // ✅ read percentage from the gst object
 };
 
     const cancelEdit = () => {
@@ -168,24 +168,32 @@ const startEdit = (item) => {
         setEditGSTPercentage('');
     };
 
-    const saveEdit = async () => {
-        const normalizedEditCharge = sanitizeChargeInput(editChargeValue);
-        if (!editServiceName || !normalizedEditCharge) {
-            message.open({
-                key: MESSAGE_KEYS.CHARGE_WARNING,
-                type: 'warning',
-                content: 'Please enter both service name and charge',
-            });
-            return;
-        }
+const saveEdit = async () => {
+    const normalizedEditCharge = sanitizeChargeInput(editChargeValue);
+    if (!editServiceName || !normalizedEditCharge) {
+        message.open({
+            key: MESSAGE_KEYS.CHARGE_WARNING,
+            type: 'warning',
+            content: 'Please enter both service name and charge',
+        });
+        return;
+    }
 
-const updatedService = {
-    id: editingItem,
-    service: editServiceName,
-    charge: parseInt(normalizedEditCharge),
-    gst: editGST ?? null,
-    gst_percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
-};
+    const updatedService = {
+        id: editingItem,
+        service: editServiceName,
+        charge: parseInt(normalizedEditCharge),
+        gst: {
+            label: editGST,
+            tax_type: editGST ?? null,
+            percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
+        },
+    };
+
+    await editService(editingItem, updatedService);
+    cancelEdit();
+    message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
+
 
         await editService(editingItem, updatedService);
         cancelEdit();
@@ -284,23 +292,30 @@ const updatedService = {
                                             />
                                         </div>
                                     ) : (
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                        <div  style={{ display: 'grid',  width: '100%', gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr)", gap: "20px" }}>
                                             <Text style={{ fontSize: '14px' }}>
                                                 <strong>{item.service}</strong>
                                             </Text>
-                                            <div>
+                                             <div
+                                            style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            flexWrap: "wrap",
+                                            justifyContent: "flex-end",
+                                            }}
+                                        >
+                                            
                                                 <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center', marginRight: '8px' }} color='green'>
                                                     ₹ {item.charge}
                                                 </Tag>
                                             {item.gst?.tax_type && (
                                                 <Tag color="purple">
-                                                    {item.gst.tax_type}
+                                                    Tax type: {item.gst.tax_type}
                                                 </Tag>
                                             )}
-                                                                            {item.gst && (
-                                        <Tag color="purple">{item.gst}</Tag>
-                                    )}
-                                   {item.gst?.tax_type && <Tag color="purple">{item.gst.tax_type}</Tag>}
+                                    
+                                   
                                     {item.gst?.percentage != null && <Tag color="blue">{item.gst.percentage}%</Tag>}
                                                                                                                             </div>
                                         </div>
