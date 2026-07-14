@@ -19,6 +19,9 @@ const MESSAGE_KEYS = {
   PAN_REQUIRED: 'pan-gst-pan-required',
   PAN_VERIFY: 'pan-gst-pan-verify',
   PAN_SUBMIT: 'pan-gst-pan-submit',
+  NAME_WARNING: 'pan-gst-name-warning',
+  FETCH_ERROR: 'pan-gst-fetch-error',
+  SUBMIT_ERROR: 'pan-gst-submit-error',
 };
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
@@ -63,16 +66,54 @@ const handlePanKeyDown = (event) => {
 };
 
 const getStoredValue = (key, fallback = null) => {
-  const value = localStorage.getItem(key);
-  if (!value) {
+  let raw;
+  try {
+    raw = localStorage.getItem(key);
+  } catch (error) {
+    // localStorage might be unavailable (private mode, disabled, etc.)
+    return fallback;
+  }
+
+  if (!raw) {
     return fallback;
   }
 
   try {
-    return JSON.parse(value);
+    return JSON.parse(raw);
   } catch (error) {
-    return value;
+    return raw;
   }
+};
+
+// Extracts a readable message from an axios error, whatever shape the API sent back.
+const getApiErrorMessage = (error, fallback) => {
+  if (!error) return fallback;
+  if (error.code === 'ECONNABORTED') {
+    return 'Request timed out. Please try again.';
+  }
+  if (!error.response) {
+    // Network error / server unreachable / CORS
+    return 'Network error. Please check your connection and try again.';
+  }
+
+  const data = error.response.data;
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  if (data.message) return data.message;
+  if (data.detail) return data.detail;
+  if (data.error) return data.error;
+
+  // DRF-style field errors: { pan_number: ["..."], ... }
+  const firstKey = Object.keys(data)[0];
+  if (firstKey) {
+    const val = data[firstKey];
+    const text = Array.isArray(val) ? val[0] : val;
+    if (typeof text === 'string') {
+      return `${firstKey}: ${text}`;
+    }
+  }
+
+  return fallback;
 };
 
 const PanGSTDetails = () => {
@@ -89,24 +130,38 @@ const PanGSTDetails = () => {
   const [isGST, setIsGST] = useState(false);
   const [isPanVerified, setIsPanVerified] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+  // Snapshot of the pan_number + pan_holder_name that were actually verified.
+  // Used to detect edits after verification so we can invalidate the "Verified" state.
+  const [verifiedSnapshot, setVerifiedSnapshot] = useState(null);
 
   useEffect(() => {
     fetchData();
-  }, [selectedBranchDetails, form]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fetchData = () => {
+    if (!selectedBranchDetails?.id) {
+      message.open({
+        key: MESSAGE_KEYS.FETCH_ERROR,
+        type: 'warning',
+        content: 'No branch selected. Please select a branch first.',
+      });
+      return;
+    }
+
     setLoading(true);
     axios
       .get('/apiV1/clinic-details/', {
         params: { branch: selectedBranchDetails?.id },
       })
       .then((res) => {
-        if (res.data.length) {
-          let gstDetails = res?.data[0];
-          setGstData(res?.data[0]);
-          setId(res.data[0]?.id);
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        if (rows.length) {
+          const gstDetails = rows[0];
+          setGstData(gstDetails);
+          setId(gstDetails?.id ?? null);
           setPrefillData(true);
-          setIsGST(res.data[0]?.is_gst);
+          setIsGST(!!gstDetails?.is_gst);
 
           form.setFieldsValue({
             pan_number: gstDetails.pan_number,
@@ -116,22 +171,57 @@ const PanGSTDetails = () => {
             gst_holder_name: gstDetails?.gst_holder_name,
             qualification: gstDetails?.qualification,
           });
-          setIsPanVerified(gstDetails?.pan_verified ? true : false);
+
+          const verified = !!gstDetails?.pan_verified;
+          setIsPanVerified(verified);
+          if (verified) {
+            setVerifiedSnapshot({
+              pan_number: sanitizePanNumber(gstDetails.pan_number),
+              pan_holder_name: gstDetails.pan_holder_name,
+            });
+          } else {
+            setVerifiedSnapshot(null);
+          }
         } else {
           setPrefillData(false);
         }
       })
       .catch((err) => {
         console.log(err);
-        message.error('Failed to fetch data');
+        message.open({
+          key: MESSAGE_KEYS.FETCH_ERROR,
+          type: 'error',
+          content: getApiErrorMessage(err, 'Failed to fetch data'),
+        });
       })
       .finally(() => {
         setLoading(false);
       });
   };
 
+  // Whenever PAN number or holder name changes, invalidate a previous verification
+  // if the values no longer match what was actually verified.
+  const invalidateVerificationIfChanged = (nextPanNumber, nextHolderName) => {
+    if (!isPanVerified) return;
+    const currentPan = sanitizePanNumber(
+      nextPanNumber ?? form.getFieldValue('pan_number'),
+    );
+    const currentName =
+      nextHolderName ?? form.getFieldValue('pan_holder_name');
+
+    if (
+      !verifiedSnapshot ||
+      verifiedSnapshot.pan_number !== currentPan ||
+      verifiedSnapshot.pan_holder_name !== currentName
+    ) {
+      setIsPanVerified(false);
+    }
+  };
+
   const verifyPan = () => {
     const panNumber = sanitizePanNumber(form.getFieldValue('pan_number'));
+    const panHolderName = (form.getFieldValue('pan_holder_name') || '').trim();
+
     if (!panNumber) {
       message.open({
         key: MESSAGE_KEYS.PAN_REQUIRED,
@@ -140,6 +230,7 @@ const PanGSTDetails = () => {
       });
       return;
     }
+
     if (!PAN_REGEX.test(panNumber)) {
       form.setFields([
         {
@@ -157,47 +248,87 @@ const PanGSTDetails = () => {
       return;
     }
 
-   
-   const panHolderName = form.getFieldValue('pan_holder_name');
+    if (!panHolderName) {
+      message.open({
+        key: MESSAGE_KEYS.NAME_WARNING,
+        type: 'warning',
+        content: 'Please enter PAN holder name before verification',
+      });
+      return;
+    }
 
-if (!panHolderName) {
-  message.warning({
-    content: 'Please enter PAN holder name before verification',
-    key: 'name-warning',
-  });
-  return;
-}
+    if (!PAN_HOLDER_NAME_REGEX.test(panHolderName)) {
+      form.setFields([
+        {
+          name: 'pan_holder_name',
+          errors: ['Name can contain letters, spaces and dots only'],
+        },
+      ]);
+      message.open({
+        key: MESSAGE_KEYS.NAME_WARNING,
+        type: 'warning',
+        content: 'Enter a valid PAN holder name before verification',
+      });
+      return;
+    }
 
-setIsVerifying(true);
+    setIsVerifying(true);
+    // Every click re-runs verification against the current field values,
+    // so users can correct a typo and re-verify as many times as needed.
+    setIsPanVerified(false);
 
-const formData = new FormData();
-formData.append('pan_number', panNumber);
-formData.append('name', panHolderName);
+    const formData = new FormData();
+    formData.append('pan_number', panNumber);
+    formData.append('name', panHolderName);
+
     axios
       .post('/apiV1/pan/', formData)
       .then((response) => {
-        const { valid, message: apiMessage, status, pan } = response.data;
+        const data = response?.data;
+        const status = data?.status ?? response?.status;
+        const apiMessage = data?.message;
+        // Server returns the verified holder's official name here, e.g. "DIPANKAR PRADHAN"
+        const verifiedName = data?.name;
 
         if (status === 200) {
+          // Auto-fill the holder name field with the name returned by the
+          // verification service, since that's the authoritative value.
+          const finalHolderName = verifiedName
+            ? sanitizePanHolderName(verifiedName)
+            : panHolderName;
+
+          if (verifiedName) {
+            form.setFieldsValue({ pan_holder_name: finalHolderName });
+          }
+
           setIsPanVerified(true);
+          setVerifiedSnapshot({
+            pan_number: panNumber,
+            pan_holder_name: finalHolderName,
+          });
           message.destroy(MESSAGE_KEYS.PAN_VERIFY);
-          message.success(`PAN verified successfully`);
+          message.success(apiMessage || 'PAN verified successfully');
         } else {
           setIsPanVerified(false);
+          setVerifiedSnapshot(null);
           message.open({
             key: MESSAGE_KEYS.PAN_VERIFY,
             type: 'error',
-            content: apiMessage,
+            content: apiMessage || 'PAN verification failed. Please check the details and try again.',
           });
         }
       })
       .catch((error) => {
         console.error('PAN verification error:', error);
+        setIsPanVerified(false);
+        setVerifiedSnapshot(null);
         message.open({
           key: MESSAGE_KEYS.PAN_VERIFY,
           type: 'error',
-          content:
+          content: getApiErrorMessage(
+            error,
             'PAN verification service temporarily unavailable. Please try again later.',
+          ),
         });
       })
       .finally(() => {
@@ -206,51 +337,119 @@ formData.append('name', panHolderName);
   };
 
   const handleSubmit = () => {
-    if (!isPanVerified) {
+    const val = form.getFieldsValue();
+    const panNumber = sanitizePanNumber(val.pan_number);
+    const panHolderName = (val.pan_holder_name || '').trim();
+
+    // Re-validate format even if the fields say "verified" — values can be edited
+    // after verification (e.g. via autofill or programmatic changes) without
+    // triggering onChange invalidation in every edge case.
+    if (!panNumber || !PAN_REGEX.test(panNumber)) {
+      form.setFields([
+        {
+          name: 'pan_number',
+          errors: ['Please enter a valid PAN number before submitting'],
+        },
+      ]);
       message.open({
         key: MESSAGE_KEYS.PAN_SUBMIT,
         type: 'warning',
-        content: 'Please verify the PAN number before submitting',
+        content: 'Please enter a valid PAN number before submitting',
       });
       return;
     }
 
-    let val = form.getFieldsValue();
+    if (!panHolderName || !PAN_HOLDER_NAME_REGEX.test(panHolderName)) {
+      form.setFields([
+        {
+          name: 'pan_holder_name',
+          errors: ['Please enter a valid PAN holder name before submitting'],
+        },
+      ]);
+      message.open({
+        key: MESSAGE_KEYS.PAN_SUBMIT,
+        type: 'warning',
+        content: 'Please enter a valid PAN holder name before submitting',
+      });
+      return;
+    }
 
-    let obj = {
-      pan_number: sanitizePanNumber(val.pan_number),
-      pan_holder_name: val.pan_holder_name,
-      is_gst: val.is_gst == 'yes' ? true : false,
-      gst_no: sanitizeGstNumber(val.gst_no),
-      gst_holder_name: val?.gst_holder_name,
+    const matchesVerifiedSnapshot =
+      verifiedSnapshot &&
+      verifiedSnapshot.pan_number === panNumber &&
+      verifiedSnapshot.pan_holder_name === panHolderName;
+
+    if (!isPanVerified || !matchesVerifiedSnapshot) {
+      message.open({
+        key: MESSAGE_KEYS.PAN_SUBMIT,
+        type: 'warning',
+        content: verifiedSnapshot
+          ? 'PAN details changed since last verification. Please re-verify before submitting.'
+          : 'Please verify the PAN number before submitting',
+      });
+      return;
+    }
+
+    if (isGST) {
+      const gstNo = sanitizeGstNumber(val.gst_no);
+      if (!gstNo || !GST_REGEX.test(gstNo) || gstNo.length !== 15) {
+        form.setFields([
+          {
+            name: 'gst_no',
+            errors: ['Please enter a valid 15-character GST number'],
+          },
+        ]);
+        message.open({
+          key: MESSAGE_KEYS.PAN_SUBMIT,
+          type: 'warning',
+          content: 'Please enter a valid GST number before submitting',
+        });
+        return;
+      }
+      if (!val.gst_holder_name || !val.gst_holder_name.trim()) {
+        form.setFields([
+          {
+            name: 'gst_holder_name',
+            errors: ['Please enter the legal name on the GST certificate'],
+          },
+        ]);
+        message.open({
+          key: MESSAGE_KEYS.PAN_SUBMIT,
+          type: 'warning',
+          content: 'Please enter the legal name on the GST certificate',
+        });
+        return;
+      }
+    }
+
+    if (!selectedBranchDetails?.id) {
+      message.open({
+        key: MESSAGE_KEYS.PAN_SUBMIT,
+        type: 'error',
+        content: 'No branch selected. Please select a branch before submitting.',
+      });
+      return;
+    }
+
+    const obj = {
+      pan_number: panNumber,
+      pan_holder_name: panHolderName,
+      is_gst: val.is_gst === 'yes',
+      gst_no: isGST ? sanitizeGstNumber(val.gst_no) : '',
+      gst_holder_name: isGST ? val?.gst_holder_name : '',
       qualification: val?.qualification,
       branch: selectedBranchDetails?.id,
-      pan_verified: isPanVerified,
+      pan_verified: true,
     };
     onSubmit(obj);
   };
 
-  // const handleSubmit = () => {
-  //     let val = form.getFieldsValue()
-
-  //     let obj = {
-  //         pan_number: val.pan_number,
-  //         pan_holder_name: val.pan_holder_name,
-  //         is_gst: val.is_gst == 'yes' ? true : false,
-  //         gst_no: val.gst_no,
-  //         gst_holder_name: val?.gst_holder_name,
-  //         qualification: val?.qualification,
-  //         branch: selectedBranchDetails?.id
-  //     }
-  //     onSubmit(obj)
-
-  // }
-
   const onSubmit = (data) => {
     setSubmitLoading(true);
-    const apiCall = prefillData
-      ? axios.put(`/apiV1/clinic-details/${id}/`, data)
-      : axios.post('/apiV1/clinic-details/', data);
+    const apiCall =
+      prefillData && id
+        ? axios.put(`/apiV1/clinic-details/${id}/`, data)
+        : axios.post('/apiV1/clinic-details/', data);
 
     apiCall
       .then(() => {
@@ -263,7 +462,11 @@ formData.append('name', panHolderName);
       })
       .catch((error) => {
         console.log(error);
-        message.error('Submission failed');
+        message.open({
+          key: MESSAGE_KEYS.SUBMIT_ERROR,
+          type: 'error',
+          content: getApiErrorMessage(error, 'Submission failed'),
+        });
       })
       .finally(() => setSubmitLoading(false));
   };
@@ -298,28 +501,6 @@ formData.append('name', panHolderName);
           loading={loading}
         >
           <Row gutter={16}>
-            {/* <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                            <Form.Item name={'pan_number'} label="Pan Card Number" required>
-                                <Input placeholder="Enter Pan Number" />
-                            </Form.Item>
-                        </Col>
-                        <Col xs={24} sm={24} md={12} lg={6} xl={6}>
-                            <Form.Item>
-                                <Button
-                                    size='small'
-                                    type={isPanVerified ? "primary" : "default"}
-                                    onClick={verifyPan}
-                                    loading={isVerifying}
-                                    style={{
-                                        marginTop: '29px',
-                                        backgroundColor: isPanVerified ? '#52c41a' : undefined,
-                                        borderColor: isPanVerified ? '#52c41a' : undefined
-                                    }}
-                                >
-                                    {isPanVerified ? 'Verified' : 'Verify'}
-                                </Button>
-                            </Form.Item>
-                        </Col> */}
             <Col xs={24} sm={24} md={12} lg={6} xl={6}>
               <Form.Item
                 shouldUpdate
@@ -363,14 +544,13 @@ formData.append('name', panHolderName);
                     }
                   }}
                   onChange={(e) => {
-                    form.setFieldsValue({
-                      pan_number: sanitizePanNumber(e.target.value),
-                    });
+                    const sanitized = sanitizePanNumber(e.target.value);
+                    form.setFieldsValue({ pan_number: sanitized });
+                    invalidateVerificationIfChanged(sanitized, undefined);
                   }}
                   suffix={
                     <Button
                       size='small'
-                      // type={isPanVerified ? "" : "primary"}
                       onClick={verifyPan}
                       loading={isVerifying}
                       style={{
@@ -379,11 +559,16 @@ formData.append('name', panHolderName);
                         color: 'white',
                       }}
                     >
-                      {isPanVerified ? 'Verified' : 'Verify'}
+                      {isPanVerified ? 'Re-verify' : 'Verify'}
                     </Button>
                   }
                 />
               </Form.Item>
+              {isPanVerified && (
+                <Typography.Text type='success' style={{ fontSize: 12 }}>
+                  PAN verified. Click "Re-verify" if you edit the details.
+                </Typography.Text>
+              )}
             </Col>
             <Col xs={24} sm={24} md={12} lg={6} xl={6}>
               <Form.Item
@@ -405,9 +590,9 @@ formData.append('name', panHolderName);
                   placeholder='Enter PAN holder name'
                   maxLength={80}
                   onChange={(e) => {
-                    form.setFieldsValue({
-                      pan_holder_name: sanitizePanHolderName(e.target.value),
-                    });
+                    const sanitized = sanitizePanHolderName(e.target.value);
+                    form.setFieldsValue({ pan_holder_name: sanitized });
+                    invalidateVerificationIfChanged(undefined, sanitized);
                   }}
                 />
               </Form.Item>
@@ -416,16 +601,14 @@ formData.append('name', panHolderName);
               <Form.Item name={'is_gst'} label='Is the GST number'>
                 <Radio.Group
                   defaultValue='no'
-                  onChange={(e) =>
-                    setIsGST(e.target.value == 'yes' ? true : false)
-                  }
+                  onChange={(e) => setIsGST(e.target.value === 'yes')}
                 >
                   <Radio value='yes'>Yes</Radio>
                   <Radio value='no'>No</Radio>
                 </Radio.Group>
               </Form.Item>
             </Col>
-            {isGST ? (
+            {isGST && (
               <>
                 <Col xs={24} sm={24} md={12} lg={6} xl={6}>
                   <Form.Item
@@ -465,13 +648,17 @@ formData.append('name', panHolderName);
                     name={'gst_holder_name'}
                     label='Legal Name on GST Certificate'
                     required
+                    rules={[
+                      {
+                        required: true,
+                        message: 'Please enter the legal name on GST certificate',
+                      },
+                    ]}
                   >
                     <Input placeholder='Enter Name' />
                   </Form.Item>
                 </Col>
               </>
-            ) : (
-              <></>
             )}
           </Row>
           <Col span={24}>
