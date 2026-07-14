@@ -59,7 +59,14 @@ const pickFirstValue = (record, keys = []) => {
   }
   return null;
 };
+
 const formatCurrency = (value) => `₹${toNumber(value).toFixed(2)}`;
+
+// jsPDF's built-in fonts (Helvetica/Times) don't include the ₹ glyph. Feeding it
+// into doc.text()/autoTable corrupts not just that character but the digits
+// that follow it (e.g. "₹1200.80" renders as "&- '1&2&0&0&.8&0"). Use a plain
+// ASCII prefix for anything written into the PDF instead.
+const formatCurrencyForPdf = (value) => `Rs. ${toNumber(value).toFixed(2)}`;
 
 const normalizeStatus = (record) => {
   const rawStatus = String(
@@ -416,7 +423,7 @@ export default function Billing() {
         }
       }
 
-   
+
       if (paymentMethod !== 'All') {
         const method = String(t.normalizedPaymentMethod || '').toLowerCase();
         if (!method.includes(paymentMethod.toLowerCase())) return false;
@@ -572,7 +579,7 @@ export default function Billing() {
     },
   ];
 
- 
+
   const totals = useMemo(() => {
     return filteredTransactions.reduce(
       (acc, t) => {
@@ -655,6 +662,9 @@ export default function Billing() {
         ],
       ];
 
+      // NOTE: use formatCurrencyForPdf here, not formatCurrency — the ₹ symbol
+      // is not present in jsPDF's default fonts and corrupts the rendered text
+      // (digits after the symbol get mis-encoded, e.g. "&- '1&2&0&0&.8&0").
       const body = filteredTransactions.map((t) => [
         t.normalizedAppointmentNo,
         t.normalizedDate ? new Date(t.normalizedDate).toLocaleString() : 'Not specified',
@@ -664,7 +674,7 @@ export default function Billing() {
         t.normalizedPatientName,
         t.normalizedPaymentMethod,
         t.normalizedStatus,
-        `${t.normalizedType === 'Refund' ? '-' : '+'}${formatCurrency(Math.abs(t.normalizedAmount))}`,
+        `${t.normalizedType === 'Refund' ? '-' : '+'}${formatCurrencyForPdf(Math.abs(t.normalizedAmount))}`,
       ]);
 
       autoTable(doc, {
@@ -673,14 +683,27 @@ export default function Billing() {
         startY: 26,
         styles: { fontSize: 8 },
         headStyles: { fillColor: [30, 58, 138] },
+        columnStyles: {
+          // Amount column (0-indexed, last column) — right align for readability
+          8: { halign: 'right' },
+        },
       });
+
+      // Summary totals at the bottom, also using the PDF-safe formatter
+      const finalY = doc.lastAutoTable?.finalY || 26;
+      doc.setFontSize(9);
+      doc.text(
+        `Net Amount: ${formatCurrencyForPdf(totals.netAmount)}    Refund Amount: ${formatCurrencyForPdf(totals.refundAmount)}`,
+        14,
+        finalY + 8,
+      );
 
       doc.save(`transactions-history-${dayjs().format('YYYY-MM-DD')}.pdf`);
     } catch (error) {
       console.error('Failed to generate PDF:', error);
       message.error('Unable to generate PDF. Please try again.');
     }
-  }, [filteredTransactions]);
+  }, [filteredTransactions, totals]);
 
   return (
     <Layout style={{ background: "#fff", minHeight: "100%" }}>
@@ -830,11 +853,11 @@ export default function Billing() {
             emptyText: <Empty description="No data" image={Empty.PRESENTED_IMAGE_SIMPLE} />,
           }}
           components={{
-        
+
             header: {
               cell: (props) => (
                 <th
-                
+
                   {...props}
                   style={{
                     ...props.style,
