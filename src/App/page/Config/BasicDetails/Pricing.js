@@ -4,7 +4,6 @@ import { PlusOutlined, DeleteOutlined, EditOutlined, SaveOutlined, CloseOutlined
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import BackButton from "../../../component/BackButton/BackButton";
-// import { getValue } from '@testing-library/user-event/dist/utils';
 
 const { Text } = Typography;
 const MESSAGE_KEYS = {
@@ -18,6 +17,31 @@ const TAX_TYPE_OPTIONS = [
     { value: 'cgst/sgst', label: 'CGST/SGST' },
     { value: 'other', label: 'Other' },
 ];
+
+// ---- Validation rules -------------------------------------------------
+// Service Name : required, 3-50 chars, letters/numbers/spaces/hyphen only
+// Charge       : required, numeric only, > 0, max 7 digits
+// GST %        : optional, numeric only, 0-100, max 2 decimal places
+const SERVICE_NAME_REGEX = /^[A-Za-z0-9\s-]{3,50}$/;
+const CHARGE_REGEX = /^\d{1,7}$/;
+const GST_PERCENTAGE_REGEX = /^\d{1,3}(\.\d{1,2})?$/;
+
+const isServiceNameValid = (name) => SERVICE_NAME_REGEX.test((name ?? '').trim());
+
+const isChargeValid = (charge) => {
+    if (!charge) return false;
+    if (!CHARGE_REGEX.test(charge)) return false;
+    return parseInt(charge, 10) > 0;
+};
+
+// GST percentage is optional — an empty value is considered valid.
+const isGSTPercentageValid = (pct) => {
+    if (pct === '' || pct === undefined || pct === null) return true;
+    if (!GST_PERCENTAGE_REGEX.test(pct)) return false;
+    const num = parseFloat(pct);
+    return num >= 0 && num <= 100;
+};
+// ------------------------------------------------------------------------
 
 const Pricing = () => {
     const [services, setServices] = useState([]);
@@ -58,8 +82,36 @@ const Pricing = () => {
         }
     };
 
+    // Strips everything except digits — used for the Charge field.
     const sanitizeChargeInput = (value) => {
         return value?.replace(/\D/g, '') ?? '';
+    };
+
+    // Keeps letters, numbers, spaces and hyphens — used for Service Name.
+    const sanitizeServiceNameInput = (value) => {
+        return (value ?? '').replace(/[^A-Za-z0-9\s-]/g, '').slice(0, 50);
+    };
+
+    // Allows digits + a single decimal point, capped at 2 decimal places
+    // and a max value of 100 — used for the GST % field.
+    const sanitizeDecimalInput = (value) => {
+        let v = (value ?? '').replace(/[^0-9.]/g, '');
+
+        const parts = v.split('.');
+        if (parts.length > 2) {
+            v = parts[0] + '.' + parts.slice(1).join('');
+        }
+
+        const [whole, decimal] = v.split('.');
+        if (decimal?.length > 2) {
+            v = `${whole}.${decimal.slice(0, 2)}`;
+        }
+
+        if (parseFloat(v) > 100) {
+            v = '100';
+        }
+
+        return v;
     };
 
     const preventNonDigitKey = (event) => {
@@ -74,51 +126,60 @@ const Pricing = () => {
             event.preventDefault();
         }
     };
-    //  const gstNormalize = [{
-    //     label: editGST,
-    //     percentage: newGST,
-    //     tax_type: newGSTPercentage,
 
-    // }]
-   
-const addService = async () => {
-    const normalizedCharge = sanitizeChargeInput(newCharge);
-    if (!newService || !normalizedCharge) {
-        message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'Please enter both service name and charge' });
-        return;
-    }
+    // Derived validity for the "Add" form
+    const isAddServiceNameValid = isServiceNameValid(newService);
+    const isAddChargeValid = isChargeValid(newCharge);
+    const isAddGSTPercentageValid = isGSTPercentageValid(newGSTPercentage);
+    const isAddFormValid = isAddServiceNameValid && isAddChargeValid && isAddGSTPercentageValid;
 
-    setLoading(true);
-    try {
-        // DELETE the extra gstvalue12 GET call
-        const response = await axios.post('/apiV1/service-charge/', {
-            branch: selectedBranch?.id,
-            service: newService,
-            charge: parseInt(normalizedCharge),
-            gst: {
-                label:newGST,
-                tax_type: newGST ?? null,
-                percentage: newGSTPercentage ? parseFloat(newGSTPercentage) : null,
-            },
-        });
+    // Derived validity for the "Edit" form
+    const isEditServiceNameValid = isServiceNameValid(editServiceName);
+    const isEditChargeValid = isChargeValid(editChargeValue);
+    const isEditGSTPercentageValid = isGSTPercentageValid(editGSTPercentage);
+    const isEditFormValid = isEditServiceNameValid && isEditChargeValid && isEditGSTPercentageValid;
 
-        setServices([...services, response.data]);
-        setNewService('');
-        setNewCharge('');
-        setNewGST(undefined);
-        setNewGSTPercentage('');
-        // DELETE console.log(gstvalue12.data)
+    const addService = async () => {
+        if (!isAddFormValid) {
+            if (!isAddServiceNameValid) {
+                message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'Service name must be 3-50 characters (letters, numbers, spaces, hyphens only)' });
+            } else if (!isAddChargeValid) {
+                message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'Charge is required and must be a number greater than 0 (max 7 digits)' });
+            } else {
+                message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'GST percentage must be between 0 and 100, with up to 2 decimal places' });
+            }
+            return;
+        }
 
-        message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
-        message.success('Service added successfully');
-    } catch (error) {
-        console.error('Failed to add service:', error);
-        message.error('Failed to add service');
-    } finally {
-        setLoading(false);
-    }
-};
+        setLoading(true);
+        try {
+            const gstPercentage = newGSTPercentage ? parseFloat(newGSTPercentage) : null;
+            const response = await axios.post('/apiV1/service-charge/', {
+                branch: selectedBranch?.id,
+                service: newService.trim(),
+                charge: parseInt(newCharge, 10),
+                gst: {
+                    label: newGST,
+                    tax_type: newGST ?? null,
+                    percentage: gstPercentage,
+                },
+            });
 
+            setServices([...services, response.data]);
+            setNewService('');
+            setNewCharge('');
+            setNewGST(undefined);
+            setNewGSTPercentage('');
+
+            message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
+            message.success('Service added successfully');
+        } catch (error) {
+            console.error('Failed to add service:', error);
+            message.error('Failed to add service');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const removeService = async (id) => {
         setLoading(true);
@@ -148,17 +209,17 @@ const addService = async () => {
         }
     };
 
-const startEdit = (item) => {
-    if (editingItem) {
-        message.warning('Please finish editing the current item first');
-        return;
-    }
-    setEditingItem(item.id);
-    setEditServiceName(item.service);
-    setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
-    setEditGST(item.gst?.tax_type ?? undefined);                     // ✅ read tax_type from the gst object
-    setEditGSTPercentage(item.gst?.percentage != null ? String(item.gst.percentage) : ''); // ✅ read percentage from the gst object
-};
+    const startEdit = (item) => {
+        if (editingItem) {
+            message.warning('Please finish editing the current item first');
+            return;
+        }
+        setEditingItem(item.id);
+        setEditServiceName(item.service);
+        setEditChargeValue(sanitizeChargeInput(item.charge?.toString()));
+        setEditGST(item.gst?.tax_type ?? undefined);
+        setEditGSTPercentage(item.gst?.percentage != null ? String(item.gst.percentage) : '');
+    };
 
     const cancelEdit = () => {
         setEditingItem(null);
@@ -168,37 +229,35 @@ const startEdit = (item) => {
         setEditGSTPercentage('');
     };
 
-const saveEdit = async () => {
-    const normalizedEditCharge = sanitizeChargeInput(editChargeValue);
-    if (!editServiceName || !normalizedEditCharge) {
-        message.open({
-            key: MESSAGE_KEYS.CHARGE_WARNING,
-            type: 'warning',
-            content: 'Please enter both service name and charge',
-        });
-        return;
-    }
+    const saveEdit = async () => {
+        if (!isEditFormValid) {
+            if (!isEditServiceNameValid) {
+                message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'Service name must be 3-50 characters (letters, numbers, spaces, hyphens only)' });
+            } else if (!isEditChargeValid) {
+                message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'Charge is required and must be a number greater than 0 (max 7 digits)' });
+            } else {
+                message.open({ key: MESSAGE_KEYS.CHARGE_WARNING, type: 'warning', content: 'GST percentage must be between 0 and 100, with up to 2 decimal places' });
+            }
+            return;
+        }
 
-    const updatedService = {
-        id: editingItem,
-        service: editServiceName,
-        charge: parseInt(normalizedEditCharge),
-        gst: {
-            label: editGST,
-            tax_type: editGST ?? null,
-            percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
-        },
-    };
-
-    await editService(editingItem, updatedService);
-    cancelEdit();
-    message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
-
+        const updatedService = {
+            id: editingItem,
+            service: editServiceName.trim(),
+            charge: parseInt(editChargeValue, 10),
+            gst: {
+                label: editGST,
+                tax_type: editGST ?? null,
+                percentage: editGSTPercentage ? parseFloat(editGSTPercentage) : null,
+            },
+        };
 
         await editService(editingItem, updatedService);
         cancelEdit();
         message.destroy(MESSAGE_KEYS.CHARGE_WARNING);
     };
+
+    const errorTextStyle = { color: '#ff4d4f', fontSize: '12px', display: 'block', marginTop: '-4px', marginBottom: '8px' };
 
     return (
         <>
@@ -225,9 +284,12 @@ const saveEdit = async () => {
                                     style={{ backgroundColor: 'white', padding: '8px 16px', borderRadius: '4px', width: '100%', marginBottom: '8px' }}
                                     actions={editingItem === item.id ? [
                                         <SaveOutlined
-                                            onClick={saveEdit}
-                                            style={{ color: 'green', cursor: 'pointer' }}
-                                            title="Save changes"
+                                            onClick={isEditFormValid ? saveEdit : undefined}
+                                            style={{
+                                                color: isEditFormValid ? 'green' : 'lightgray',
+                                                cursor: isEditFormValid ? 'pointer' : 'not-allowed'
+                                            }}
+                                            title={isEditFormValid ? "Save changes" : "Fix validation errors before saving"}
                                         />,
                                         <CloseOutlined
                                             onClick={cancelEdit}
@@ -249,29 +311,40 @@ const saveEdit = async () => {
                                             style={{ color: 'red', cursor: 'pointer' }}
                                             title="Delete service"
                                         />
-                                        
+
                                     ]}
                                 >
                                     {editingItem === item.id ? (
                                         <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: '8px', flexWrap: 'wrap' }}>
-                                            <Input
-                                                value={editServiceName}
-                                                onChange={(e) => setEditServiceName(e.target.value)}
-                                                placeholder="Service name"
-                                                style={{ flex: 1, minWidth: '140px' }}
-                                            />
-                                            <Input
-                                                value={editChargeValue}
-                                                onChange={(e) => setEditChargeValue(sanitizeChargeInput(e.target.value))}
-                                                inputMode="numeric"
-                                                pattern="[0-9]*"
-                                                maxLength={7}
-                                                onKeyDown={preventNonDigitKey}
-                                                onPaste={preventNonDigitPaste}
-                                                placeholder="Charge"
-                                                prefix="₹"
-                                                style={{ width: '120px' }}
-                                            />
+                                            <div style={{ flex: 1, minWidth: '140px' }}>
+                                                <Input
+                                                    value={editServiceName}
+                                                    onChange={(e) => setEditServiceName(sanitizeServiceNameInput(e.target.value))}
+                                                    placeholder="Service name"
+                                                    maxLength={50}
+                                                    status={editServiceName && !isEditServiceNameValid ? 'error' : ''}
+                                                />
+                                                {editServiceName && !isEditServiceNameValid && (
+                                                    <Text style={errorTextStyle}>3-50 characters, letters/numbers/spaces/hyphen only</Text>
+                                                )}
+                                            </div>
+                                            <div style={{ width: '120px' }}>
+                                                <Input
+                                                    value={editChargeValue}
+                                                    onChange={(e) => setEditChargeValue(sanitizeChargeInput(e.target.value))}
+                                                    inputMode="numeric"
+                                                    pattern="[0-9]*"
+                                                    maxLength={7}
+                                                    onKeyDown={preventNonDigitKey}
+                                                    onPaste={preventNonDigitPaste}
+                                                    placeholder="Charge"
+                                                    prefix="₹"
+                                                    status={editChargeValue && !isEditChargeValid ? 'error' : ''}
+                                                />
+                                                {editChargeValue && !isEditChargeValid && (
+                                                    <Text style={errorTextStyle}>Must be &gt; 0</Text>
+                                                )}
+                                            </div>
                                             <Select
                                                 value={editGST}
                                                 onChange={setEditGST}
@@ -280,44 +353,48 @@ const saveEdit = async () => {
                                                 placeholder="Select GST"
                                                 allowClear
                                             />
-                                            <Input
-                                                value={editGSTPercentage}
-                                                onChange={(e) => setEditGSTPercentage(sanitizeChargeInput(e.target.value))}
-                                                inputMode="numeric"
-                                                pattern="[0-9]*"
-                                                maxLength={6}
-                                                placeholder="GST %"
-                                                suffix="%"
-                                                style={{ width: '100px' }}
-                                            />
+                                            <div style={{ width: '100px' }}>
+                                                <Input
+                                                    value={editGSTPercentage}
+                                                    onChange={(e) => setEditGSTPercentage(sanitizeDecimalInput(e.target.value))}
+                                                    inputMode="decimal"
+                                                    maxLength={6}
+                                                    placeholder="GST %"
+                                                    suffix="%"
+                                                    status={editGSTPercentage && !isEditGSTPercentageValid ? 'error' : ''}
+                                                />
+                                                {editGSTPercentage && !isEditGSTPercentageValid && (
+                                                    <Text style={errorTextStyle}>0-100, max 2 decimals</Text>
+                                                )}
+                                            </div>
                                         </div>
                                     ) : (
-                                        <div  style={{ display: 'grid',  width: '100%', gridTemplateColumns:"repeat(auto-fit, minmax(300px, 1fr)", gap: "20px" }}>
+                                        <div style={{ display: 'grid', width: '100%', gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "20px" }}>
                                             <Text style={{ fontSize: '14px' }}>
                                                 <strong>{item.service}</strong>
                                             </Text>
-                                             <div
-                                            style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                            flexWrap: "wrap",
-                                            justifyContent: "flex-end",
-                                            }}
-                                        >
-                                            
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "8px",
+                                                    flexWrap: "wrap",
+                                                    justifyContent: "flex-end",
+                                                }}
+                                            >
+
                                                 <Tag style={{ fontSize: '14px', width: '100px', textAlign: 'center', marginRight: '8px' }} color='green'>
                                                     ₹ {item.charge}
                                                 </Tag>
-                                            {item.gst?.tax_type && (
-                                                <Tag color="purple">
-                                                    Tax type: {item.gst.tax_type}
-                                                </Tag>
-                                            )}
-                                    
-                                   
-                                    {item.gst?.percentage != null && <Tag color="blue">{item.gst.percentage}%</Tag>}
-                                                                                                                            </div>
+                                                {item.gst?.tax_type && (
+                                                    <Tag color="purple">
+                                                        Tax type: {item.gst.tax_type}
+                                                    </Tag>
+                                                )}
+
+
+                                                {item.gst?.percentage != null && <Tag color="blue">{item.gst.percentage}%</Tag>}
+                                            </div>
                                         </div>
                                     )}
                                 </List.Item>
@@ -331,10 +408,14 @@ const saveEdit = async () => {
                                 <Input
                                     placeholder="Enter Service Name"
                                     value={newService}
-                                    onChange={(e) => setNewService(e.target.value)}
-                                    style={{ marginBottom: '8px' }}
-                                    maxLength={20}
+                                    onChange={(e) => setNewService(sanitizeServiceNameInput(e.target.value))}
+                                    maxLength={50}
+                                    status={newService && !isAddServiceNameValid ? 'error' : ''}
+                                    style={{ marginBottom: '4px' }}
                                 />
+                                {newService && !isAddServiceNameValid && (
+                                    <Text style={errorTextStyle}>3-50 characters, letters/numbers/spaces/hyphen only</Text>
+                                )}
                             </Col>
                             <Col xs={24} sm={12} md={5}>
                                 <Input
@@ -346,8 +427,12 @@ const saveEdit = async () => {
                                     maxLength={7}
                                     onKeyDown={preventNonDigitKey}
                                     onPaste={preventNonDigitPaste}
-                                    style={{ marginBottom: '8px' }}
+                                    status={newCharge && !isAddChargeValid ? 'error' : ''}
+                                    style={{ marginBottom: '4px' }}
                                 />
+                                {newCharge && !isAddChargeValid && (
+                                    <Text style={errorTextStyle}>Must be a number &gt; 0 (max 7 digits)</Text>
+                                )}
                             </Col>
                             <Col xs={24} sm={12} md={5}>
                                 <Select
@@ -363,13 +448,16 @@ const saveEdit = async () => {
                                 <Input
                                     placeholder="GST %"
                                     value={newGSTPercentage}
-                                    onChange={(e) => setNewGSTPercentage(sanitizeChargeInput(e.target.value))}
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
+                                    onChange={(e) => setNewGSTPercentage(sanitizeDecimalInput(e.target.value))}
+                                    inputMode="decimal"
                                     maxLength={6}
                                     suffix="%"
-                                    style={{ marginBottom: '8px' }}
+                                    status={newGSTPercentage && !isAddGSTPercentageValid ? 'error' : ''}
+                                    style={{ marginBottom: '4px' }}
                                 />
+                                {newGSTPercentage && !isAddGSTPercentageValid && (
+                                    <Text style={errorTextStyle}>0-100, max 2 decimals</Text>
+                                )}
                             </Col>
                             <Col xs={24} sm={24} md={4}>
                                 <Button
@@ -377,8 +465,8 @@ const saveEdit = async () => {
                                     icon={<PlusOutlined />}
                                     onClick={addService}
                                     style={{ width: '100%' }}
-                                    disabled={editingItem}
-                                    title={editingItem ? "Finish editing current item first" : "Add new service"}
+                                    disabled={!!editingItem || !isAddFormValid}
+                                    title={editingItem ? "Finish editing current item first" : (!isAddFormValid ? "Fill in all required fields correctly" : "Add new service")}
                                 >
                                     Add
                                 </Button>
