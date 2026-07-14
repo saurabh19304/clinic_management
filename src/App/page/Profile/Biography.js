@@ -221,7 +221,7 @@ const Biography = () => {
     } catch (error) {
       console.log(error);
       message.destroy()
-       message.destroy()
+     
       message.error(error)
       setLoading(false)
       
@@ -561,10 +561,12 @@ const Biography = () => {
         setSpecialtyList([...specialtyList, specialty_treatment]);
         form.setFieldsValue({ specialty_treatment: "" });
       } else {
+        message.destroy()
         message.warning("This specialty already exists");
       }
     } else {
       focusInput();
+      message.destroy()
       message.warning("Please enter a specialty");
     }
   };
@@ -576,6 +578,7 @@ const Biography = () => {
         setSelectedLanguage([...selectedLanguage, language]);
         form.setFieldsValue({ language: "" });
       } else {
+        message.destroy()
         message.warning("This language already exists");
       }
     } else {
