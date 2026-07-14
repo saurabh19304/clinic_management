@@ -370,7 +370,7 @@ const Owner = () => {
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item
                 name="city"
-                label="Enter  State / District /picode "
+                label="Enter  State / District /Pincode "
                 rules={[
                   { required: true, message: "Please select location" },
                 ]}
