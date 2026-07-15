@@ -1059,6 +1059,7 @@ function OPDRegister() {
     columns.push({
       title: 'Action',
       key: 'amount',
+        align: 'center',
       render: (data) =>
         data?.paid_amount ? (
           <Space>
