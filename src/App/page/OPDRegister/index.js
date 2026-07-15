@@ -1165,6 +1165,7 @@ function OPDRegister() {
   if (selectedAppointmentType == 'Completed') {
     columns.push({
       title: 'Action',
+        align: 'center',
       key: 'amount',
       render: (data) => (
         <Space>
@@ -1193,6 +1194,7 @@ function OPDRegister() {
     columns.push({
       title: 'Status',
       key: 'cancellation_reason',
+      align: 'center',
       dataIndex: 'cancellation_reason',
       render: (text) => (
         <span className='text-capitalize'>
@@ -1204,6 +1206,7 @@ function OPDRegister() {
     columns.push({
       title: 'Refund Amount',
       key: 'refund_amount',
+         align: 'center',
       dataIndex: 'refund_amount',
       className: 'text-center',
       render: (text) => {
