@@ -165,6 +165,13 @@ const ClinicPremises = () => {
         })
         .catch(() => null);
 
+      // FIX: handleSave() posts to this endpoint, but nothing ever read
+      // from it on load — so a saved record never showed up again when
+      // the page was reopened. Fetch it here and use it to prefill.
+      const facilityDocumentsResponse = await axios
+        .get(`/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`)
+        .catch(() => null);
+
       if (response.data && response.data.length > 0) {
         const pageSetup = response.data[0];
         setPageSetupId(pageSetup.id);
@@ -218,6 +225,39 @@ const ClinicPremises = () => {
           uploaded: true,
         });
       }
+
+      // FIX: prefill from the saved facility-documents record (this is
+      // what handleSave() actually writes to), so building/board/address
+      // show up again after a page reload instead of appearing empty.
+      const savedDocs = facilityDocumentsResponse?.data;
+      if (savedDocs?.building_photograph) {
+        updateUpload('buildingPhoto', {
+          uid: `building-${selectedBranch}`,
+          name: 'Uploaded building photo',
+          status: 'done',
+          url: savedDocs.building_photograph,
+          image_type: 'building_photo',
+        });
+      }
+      if (savedDocs?.board_photograph) {
+        updateUpload('boardPhoto', {
+          uid: `board-${selectedBranch}`,
+          name: 'Uploaded board photo',
+          status: 'done',
+          url: savedDocs.board_photograph,
+          image_type: 'board_photo',
+        });
+      }
+      if (savedDocs?.address_proof_document) {
+        updateUpload('addressProofType', savedDocs?.address_proof_type || '');
+        updateUpload('addressProofFile', {
+          uid: `address-proof-${selectedBranch}`,
+          name: 'Uploaded address proof',
+          status: 'done',
+          url: savedDocs.address_proof_document,
+          uploaded: true,
+        });
+      }
     } catch (error) {
       console.error('Error fetching clinic images:', error);
       message.destroy();
@@ -243,6 +283,8 @@ const ClinicPremises = () => {
 
     setUploadingField(fieldKey);
 
+    // Backend validates: "upload_type and file are required" — the binary
+    // part must be sent under the field name "file".
     const formData = new FormData();
     formData.append('branch_id', selectedBranch);
     formData.append('upload_type', meta.backendType); // 'building_photo' | 'board_photo'
@@ -288,6 +330,7 @@ const ClinicPremises = () => {
   name: file.name,
   status: 'done',
   url: response?.data?.url,   // use the real returned S3 url
+  id: recordId,
   image_type: meta.backendType,
 });
       message.success(`${meta.title} uploaded successfully`);
@@ -373,6 +416,8 @@ const ClinicPremises = () => {
 
     setUploadingField('addressProofFile');
 
+    // Backend validates: "upload_type and file are required" — the binary
+    // part must be sent under the field name "file".
     const formData = new FormData();
     formData.append('branch_id', selectedBranch);
     formData.append('upload_type', UPLOAD_META.addressProofFile.backendType); // 'address_proof'
@@ -446,13 +491,17 @@ if (!building || !board || !address) {
   return;
 }
 
-await axios.post(`/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`, {
-  building_url: building,
-  board_url: board,
-  address_url: address,
-  address_type,
-  isDraft,
-});
+const formData = new FormData();
+formData.append('building_url', building);
+formData.append('board_url', board);
+formData.append('address_url', address);
+formData.append('address_type', address_type);
+formData.append('isDraft', isDraft);
+
+await axios.post(
+  `/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`,
+  formData,
+);
 
       message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
     } catch (err) {
