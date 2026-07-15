@@ -583,6 +583,7 @@ const Biography = () => {
       }
     } else {
       focusInputLanguage();
+      message.destroy()
       message.warning("Please enter a language");
     }
   };
