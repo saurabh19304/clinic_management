@@ -982,17 +982,20 @@ function OPDRegister() {
       title: 'S. No.',
       dataIndex: 'serialNo',
       key: 'serialNo',
+      align: 'center',
       render: (text, record, index) => index + 1,
     },
     {
       title: 'Patient Name',
       key: 'patient_name',
+      align: 'center',
       dataIndex: 'patient_name',
       render: (text) => <span className='text-capitalize'>{text}</span>,
     },
     {
       title: 'Gender & Age',
       key: 'patient_gender_age',
+      align: 'center',
       dataIndex: 'patient_gender',
       render: (text, record) => (
         <span className='text-capitalize'>
@@ -1009,6 +1012,7 @@ function OPDRegister() {
     {
       title: 'Appointment Date',
       key: 'appointment_date',
+      align: 'center',
       dataIndex: 'appointment_date',
       render: (date) => (
         <span className=''>{dayjs(date)?.format('DD MMM YYYY')}</span>
@@ -1017,6 +1021,7 @@ function OPDRegister() {
     {
       title: 'Appointment Type',
       key: 'is_first_visit',
+      align: 'center',
       render: (data) => (
         <span className='text-capitalize'>
           {data?.is_first_visit ? 'First Time' : 'Returning'}
@@ -1027,6 +1032,7 @@ function OPDRegister() {
     {
       title: 'Total Amount',
       key: 'original_paid_amount',
+      align: 'center',
       dataIndex: 'original_paid_amount',
       className: 'text-center',
       render: (text, record) => {
@@ -1353,6 +1359,7 @@ function OPDRegister() {
         loading={loading}
         scroll={{ x: 'max-content' }}
         columns={columns}
+        
         pagination={{
           showSizeChanger: false,
           total: totalCount,
