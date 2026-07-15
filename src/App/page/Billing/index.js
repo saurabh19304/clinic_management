@@ -193,13 +193,13 @@ const normalizeTransaction = (record, index) => {
   const type = normalizeType(record);
   const status = normalizeStatus(record);
   const amount = normalizeAmount(record, type);
-  const orderId = pickFirstValue(record, [
-    'order_id',
-    'reference_id',
-    'transaction_id',
-    'appointment_or_order_id',
-    'id',
-  ]);
+ const orderId = pickFirstValue(record, [
+  // 'reference_id',
+  'order_id',
+  // 'transaction_id',
+  // 'appointment_or_order_id',
+  // 'id',
+]);
 
   const dateValue = pickFirstValue(record, [
     'date',
@@ -217,7 +217,7 @@ const normalizeTransaction = (record, index) => {
     normalizedAmount: amount,
     normalizedPaymentMethod: normalizePaymentMethod(record),
     normalizedDate: dateValue,
-    normalizedReference: orderId || '—',
+   normalizedReference: orderId || '—',
     normalizedAppointmentNo: pickFirstValue(record, [
       'appointment_no',
       'appointmentNo',
@@ -332,6 +332,8 @@ export default function Billing() {
         ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
       };
       const response = await axios.get('/apiV1/dashboard/', { params });
+      console.log(response.data.payment_over_view);
+      
       const normalizedTransactions = (
         response?.data?.payment_over_view || []
       ).map(normalizeTransaction);
@@ -495,8 +497,10 @@ export default function Billing() {
       title: 'Appointment Date',
       dataIndex: 'normalizedDate',
       key: 'appointmentDate',
-      render: (value) =>
-        value ? new Date(value).toLocaleString() : 'Not specified',
+     render: (value) =>
+  value
+    ? dayjs(value).format("DD/MM/YYYY")
+    : "Not specified",
       width: 180,
     },
     {
@@ -667,7 +671,9 @@ export default function Billing() {
       // (digits after the symbol get mis-encoded, e.g. "&- '1&2&0&0&.8&0").
       const body = filteredTransactions.map((t) => [
         t.normalizedAppointmentNo,
-        t.normalizedDate ? new Date(t.normalizedDate).toLocaleString() : 'Not specified',
+       t.normalizedDate
+  ? dayjs(t.normalizedDate).format("DD/MM/YYYY")
+  : "Not specified",
         t.normalizedReference,
         t.normalizedType,
         t.normalizedDoctorName,
