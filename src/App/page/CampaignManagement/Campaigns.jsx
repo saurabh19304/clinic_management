@@ -1404,48 +1404,47 @@ const Campaigns = () => {
           isEditing ? (
 
             selectedCampaign && !isSentCampaign(selectedCampaign) ? (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  alignItems: "center",
-                  gap: "12px",
-                  width: "100%",
-                }}
-              >
-                <Button
-                  icon={<CloseOutlined />}
-                  onClick={handleCancelEdit}
-                  style={{
-                    height: "40px",
-                    padding: "0 18px",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="primary"
-                  icon={<SaveOutlined />}
-                  onClick={handleSaveClick}
-                  loading={updateLoading}
-                  style={{
-                    height: "40px",
-                    padding: "0 18px",
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  Save Changes
-                </Button>
-              </div>
+            <div
+  style={{
+    display: "flex",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: "12px",
+    width: "100%",
+  }}
+>
+  <Button
+    icon={<CloseOutlined />}
+    onClick={handleCancelEdit}
+    style={{
+      minWidth: "140px",
+      height: "40px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontWeight: 600,
+    }}
+  >
+    Cancel
+  </Button>
+
+  <Button
+    type="primary"
+    icon={<SaveOutlined />}
+    onClick={handleSaveClick}
+    loading={updateLoading}
+    style={{
+      minWidth: "140px",
+      height: "40px",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontWeight: 600,
+    }}
+  >
+    Save Changes
+  </Button>
+</div>
             ) : (
 
               <Button
