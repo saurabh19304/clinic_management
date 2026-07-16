@@ -332,10 +332,16 @@ const ClinicPremises = () => {
   url: response?.data?.url,   // use the real returned S3 url
   id: recordId,
   image_type: meta.backendType,
-});
-      message.success(`${meta.title} uploaded successfully`);
+
+});   
+      message.destroy();
+
+setTimeout(() => {
+  message.success(`${meta.title} uploaded successfully`);
+}, 100);
     } catch (error) {
       console.error('Error uploading file:', error);
+       message.destroy();
       message.error(
         error?.response?.data?.message ||
           error?.message ||
@@ -391,9 +397,11 @@ const ClinicPremises = () => {
         params: { image_id: currentFile.id },
       });
       updateUpload(fieldKey, null);
+       message.destroy();
       message.success('File removed successfully');
     } catch (error) {
       console.error('Error removing file:', error);
+       message.destroy();
       message.error('Failed to remove file');
     }
   };
@@ -502,8 +510,9 @@ await axios.post(
   `/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`,
   formData,
 );
-
+       message.destroy();
       message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
+      
     } catch (err) {
       console.error('Error saving facility:', err);
       message.destroy();
@@ -617,7 +626,7 @@ await axios.post(
               {renderUploadBox('boardPhoto')}
             </Col>
             <Col xs={24} md={12}>
-              <Card className='facility-upload-card' bordered={false}>
+              <Card className='facility-upload-card'variant={false}>
                 <Space className='facility-upload-header' size={12}>
                   <div className='facility-upload-icon'>
                     <FileTextOutlined />
