@@ -100,9 +100,9 @@ const EMRComplaintsAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past History</span>
       </Button>
-      <Button 
+      <Button
         ref={createGroupButtonRef}
-        className="complaints-action-btn" 
+        className="complaints-action-btn"
         onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
       >
         <PlusOutlined />
@@ -300,24 +300,25 @@ const EMRComplaintsAccordion = forwardRef(({
                   ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
                 return (
-                <div
-                  key={index}
-                  className="complaints-suggestion-item"
-                  onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
-                >
-                  <span className="complaints-suggestion-text">
-                    <HighlightedText text={option.value} highlight={isSynonymMode ? '' : searchValue} />
-                  </span>
-                  {option.isSynonym && (
-                    <span style={{ fontSize: '11px', color: '#6366f1', marginLeft: 6, flexShrink: 0 }}>synonym</span>
-                  )}
-                  {confPercent && (
-                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
-                      {confPercent}
+                  <div
+                    key={index}
+                    className="complaints-suggestion-item"
+                    onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
+                  >
+                    <span className="complaints-suggestion-text">
+                      <HighlightedText text={option.value} highlight={isSynonymMode ? '' : searchValue} />
                     </span>
-                  )}
-                </div>
-              )})}
+                    {option.isSynonym && (
+                      <span style={{ fontSize: '11px', color: '#6366f1', marginLeft: 6, flexShrink: 0 }}>synonym</span>
+                    )}
+                    {confPercent && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                        {confPercent}
+                      </span>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
           {/* Empty state — shown when no results and not loading */}

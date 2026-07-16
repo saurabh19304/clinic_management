@@ -107,9 +107,9 @@ const EMRDiagnosisAccordion = forwardRef(({
         <HistoryOutlined />
         <span>Past History</span>
       </Button>
-      <Button 
+      <Button
         ref={createGroupButtonRef}
-        className="diagnosis-action-btn" 
+        className="diagnosis-action-btn"
         onClick={(e) => { e.stopPropagation(); onCreateGroup?.(e.currentTarget); }}
       >
         <PlusOutlined />
@@ -312,24 +312,25 @@ const EMRDiagnosisAccordion = forwardRef(({
                   ? `${Math.round(parsedConf > 1 ? parsedConf : parsedConf * 100)}%`
                   : null;
                 return (
-                <div
-                  key={index}
-                  className="diagnosis-suggestion-item"
-                  onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
-                >
-                  <span className="diagnosis-suggestion-text">
-                    <HighlightedText text={option.label || option.value} highlight={searchValue} />
-                  </span>
-                  {confPercent && (
-                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
-                      {confPercent}
+                  <div
+                    key={index}
+                    className="diagnosis-suggestion-item"
+                    onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
+                  >
+                    <span className="diagnosis-suggestion-text">
+                      <HighlightedText text={option.label || option.value} highlight={searchValue} />
                     </span>
-                  )}
-                  {option.isSelected && (
-                    <span className="diagnosis-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
-                  )}
-                </div>
-              )})}
+                    {confPercent && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                        {confPercent}
+                      </span>
+                    )}
+                    {option.isSelected && (
+                      <span className="diagnosis-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
           {/* Empty state — shown when no results and not loading */}

@@ -328,24 +328,25 @@ const EMRFindingsAccordion = forwardRef(({
                   ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
                 return (
-                <div
-                  key={index}
-                  className="findings-suggestion-item"
-                  onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
-                >
-                  <span className="findings-suggestion-text">
-                    <HighlightedText text={option.value} highlight={searchValue} />
-                  </span>
-                  {confPercent && (
-                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
-                      {confPercent}
+                  <div
+                    key={index}
+                    className="findings-suggestion-item"
+                    onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
+                  >
+                    <span className="findings-suggestion-text">
+                      <HighlightedText text={option.value} highlight={searchValue} />
                     </span>
-                  )}
-                  {option.isSelected && (
-                    <span className="findings-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
-                  )}
-                </div>
-              )})}
+                    {confPercent && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                        {confPercent}
+                      </span>
+                    )}
+                    {option.isSelected && (
+                      <span className="findings-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>Added</span>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
           {/* Empty state — shown when no results and not loading */}

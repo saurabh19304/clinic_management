@@ -6689,12 +6689,12 @@ function PrescriptionModel() {
       const medRecs = crossRecommendations?.['medicines']?.recommended || [];
       const medConfMap = {};
       medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
-      
+
       const mappedOptions = results.map((each) => {
         const pName = each?.product_name || each?.label || "";
         const conf = medConfMap[pName.toLowerCase()];
         const finalConf = conf !== undefined ? conf : (each.confidence ?? each.relevance_score ?? each.score);
-        
+
         let labelNode = pName;
         if (finalConf !== undefined && finalConf !== null && !isNaN(finalConf)) {
           labelNode = (
@@ -6712,7 +6712,7 @@ function PrescriptionModel() {
           confidence: finalConf
         };
       });
-      
+
       setOptions(mappedOptions);
       console.log('Medicine options first confidence:', mappedOptions[0]?.confidence);
       if (!searchText?.length) {
