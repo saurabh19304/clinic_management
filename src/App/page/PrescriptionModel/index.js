@@ -11313,7 +11313,7 @@ function PrescriptionModel() {
                             const confA = a.data?.confidence ?? a.confidence ?? -1;
                             const confB = b.data?.confidence ?? b.confidence ?? -1;
                             return confB - confA;
-                          });
+                          }).slice(0, 10);
                         })()}
                         synonymsLoading={synonymsLoading}
                         isSynonymMode={isSynonymMode}
@@ -11344,10 +11344,10 @@ function PrescriptionModel() {
                               setSymptomOptions([]);
                             }
                           } else {
-                            // Select from Suggestions panel: add chip, auto-fill search bar, enter synonym mode
+                            // Select from Suggestions panel: add chip, clear search bar, disable synonym mode
                             setSelectedSymptoms([...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint }]);
-                            setSymptomFieldValue(complaint);
-                            setIsSynonymMode(true);
+                            setSymptomFieldValue('');
+                            setIsSynonymMode(false);
                             setSymptomOptions([]);
                           }
                           // context-update globally handles predictions automatically
@@ -11444,7 +11444,7 @@ function PrescriptionModel() {
                               const confA = a.data?.confidence ?? a.confidence ?? -1;
                               const confB = b.data?.confidence ?? b.confidence ?? -1;
                               return confB - confA;
-                            });
+                            }).slice(0, 10);
                         })()}
                         searchLoading={_findingsSearchLoading}
                         synonymsLoading={findingsSynonymsLoading}
@@ -11466,10 +11466,10 @@ function PrescriptionModel() {
                               setFindingsSearchOptions([]);
                             }
                           } else {
-                            // Select from suggestions: add chip, auto-fill search, trigger synonym mode
+                            // Select from suggestions: add chip, clear search, disable synonym mode
                             setFindings(prev => [...prev, finding]);
-                            setFindingsSearchField(finding);
-                            setIsFindingsSynonymMode(true);
+                            setFindingsSearchField('');
+                            setIsFindingsSynonymMode(false);
                             setFindingsSearchOptions([]);
                           }
                           // context-update globally handles predictions automatically
@@ -11537,8 +11537,8 @@ function PrescriptionModel() {
                               ? { symptomes: diagnosis, name: diagnosis, label: diagnosis }
                               : { ...diagnosis, symptomes: diagnosis?.symptomes || diagnosis?.name || diagnosis?.label || id };
                             setSelectedDiagnosis([...selectedDiagnosis, newDiagnosis]);
-                            setDiagnosisField(typeof diagnosis === 'string' ? diagnosis : name);
-                            setIsDiagnosisSynonymMode(true);
+                            setDiagnosisField('');
+                            setIsDiagnosisSynonymMode(false);
                             setDiagnosisOptions([]);
                           }
                         }}
@@ -11590,7 +11590,7 @@ function PrescriptionModel() {
                               const confA = a.data?.confidence ?? a.confidence ?? -1;
                               const confB = b.data?.confidence ?? b.confidence ?? -1;
                               return confB - confA;
-                            });
+                            }).slice(0, 10);
                         })()}
                         searchLoading={diagnosisLoading}
                         synonymsLoading={diagnosisSynonymsLoading}
