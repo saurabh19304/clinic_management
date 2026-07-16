@@ -29,6 +29,7 @@ import dayjs from 'dayjs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useData } from '../../../context/data-context';
+import './Index.css'
 
 const { Content } = Layout;
 const { Text, Title } = Typography;
@@ -491,11 +492,13 @@ export default function Billing() {
       title: 'Appointment No.',
       dataIndex: 'normalizedAppointmentNo',
       key: 'appointmentNo',
+      align:"center",
       width: 150,
     },
     {
       title: 'Appointment Date',
       dataIndex: 'normalizedDate',
+        align:"center",
       key: 'appointmentDate',
      render: (value) =>
   value
@@ -506,6 +509,7 @@ export default function Billing() {
     {
       title: 'Order / Reference',
       dataIndex: 'normalizedReference',
+        align:"center",
       key: 'reference',
       render: (value) => value || '—',
       width: 170,
@@ -513,6 +517,7 @@ export default function Billing() {
     {
       title: 'Transaction Type',
       dataIndex: 'normalizedType',
+        align:"center",
       key: 'type',
       render: (value) => <Text strong>{value}</Text>,
       width: 140,
@@ -520,36 +525,42 @@ export default function Billing() {
     {
       title: 'Appointment Mode',
       dataIndex: 'normalizedAppointmentMode',
+        align:"center",
       key: 'appointmentMode',
       width: 150,
     },
     {
       title: 'Doctor Name',
       dataIndex: 'normalizedDoctorName',
+        align:"center",
       key: 'doctorName',
       width: 150,
     },
     {
       title: 'Patient Name',
       dataIndex: 'normalizedPatientName',
+        align:"center",
       key: 'patientName',
       width: 150,
     },
     {
       title: 'Patient Number',
       dataIndex: 'normalizedPatientNumber',
+        align:"center",
       key: 'patientNumber',
       width: 150,
     },
     {
       title: 'Service',
       dataIndex: 'normalizedService',
+        align:"center",
       key: 'service',
       width: 150,
     },
     {
       title: 'Payment Method',
       dataIndex: 'normalizedPaymentMethod',
+        align:"center",
       key: 'paymentMethod',
       render: (value) => value || 'Not specified',
       width: 160,
@@ -557,6 +568,7 @@ export default function Billing() {
     {
       title: 'Status',
       dataIndex: 'normalizedStatus',
+        align:"center",
       key: 'status',
       render: (value) => {
         const color = statusColorMap[String(value).toLowerCase()] || 'default';
@@ -568,7 +580,7 @@ export default function Billing() {
       title: 'Amount',
       dataIndex: 'normalizedAmount',
       key: 'amount',
-      align: 'right',
+       align:"center",
       fixed: 'right',
       render: (value, record) => {
         const isRefund = record.normalizedType === 'Refund';
@@ -850,6 +862,7 @@ export default function Billing() {
         {/* Table */}
         <Table
         size='small'
+        className="custom-table"
           columns={tableColumns}
           dataSource={filteredTransactions}
           loading={loading}
@@ -871,6 +884,7 @@ export default function Billing() {
                     color: "#fff",
                     fontWeight: 600,
                     borderBottom: "none",
+                    padding:"2px 2px "
                   }}
                 />
               ),
