@@ -5564,24 +5564,7 @@ function PrescriptionModel() {
           };
         });
       setSymptomOptions(top10);
-      return;
     }
-
-    // Fallback API call when no ML or cached defaults exist
-    try {
-      const res = await axios.get('/apiV1/symptomes-catlog/?limit=10&ordering=symptomes');
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        const selectedLabels = new Set(
-          (selectedSymptoms || []).map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase())
-        );
-        const opts = res.data
-          .filter(t => (t?.symptomes || t?.name) && !selectedLabels.has((t.symptomes || t.name).toLowerCase()))
-          .slice(0, 10)
-          .map(t => ({ value: t.symptomes || t.name, label: t.symptomes || t.name, data: t }));
-        complaintsDefaultsRef.current = opts;
-        setSymptomOptions(opts);
-      }
-    } catch (_) {}
   }, [isSynonymMode, symptomFieldValue, selectedDoctor, selectedSymptoms, complaintMlSuggestions, emrSuggestions]);
 
 
@@ -7659,45 +7642,21 @@ function PrescriptionModel() {
           ? findingsMlSuggestions
           : (findingsDefaultsRef.current || []);
 
-      if (sourceList.length > 0) {
-        const top10 = sourceList
-          .filter(s => {
-            const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
-            return lbl && !selectedLabels.has(lbl.toLowerCase());
-          })
-          .slice(0, 10)
-          .map(s => {
-            const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
-            return {
-              value: lbl,
-              label: lbl,
-              data: { ...s, confidence: s.confidence ?? s.relevance_score ?? s.score },
-              confidence: s.confidence ?? s.relevance_score ?? s.score
-            };
-          })
-          .sort((a, b) => {
-            const confA = a.data?.confidence ?? a.confidence ?? -1;
-            const confB = b.data?.confidence ?? b.confidence ?? -1;
-            return confB - confA;
-          });
-        setFindingsSearchOptions(top10);
-        return;
-      }
-
-      // Fallback API call when no ML or cached defaults exist
-      try {
-        const doctorId = localStorage.getItem('selectedDoctor') || selectedDoctor;
-        const res = await axios.get(`/apiV1/symptomes/?limit=20&doctor=${doctorId || ''}`);
-        const apiData = res.data?.results || res.data;
-        if (Array.isArray(apiData) && apiData.length > 0) {
-          const opts = apiData
-            .filter(t => (t?.symptomes || t?.name || t?.value) && !selectedLabels.has((t.symptomes || t.name || t.value).toLowerCase()))
-            .slice(0, 10)
-            .map(t => ({ value: t.symptomes || t.name || t.value, label: t.symptomes || t.name || t.value, data: t }));
-          findingsDefaultsRef.current = opts;
-          setFindingsSearchOptions(opts);
-        }
-      } catch (_) {}
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.value || (typeof s === 'string' ? s : '');
+          return {
+            value: lbl,
+            label: lbl,
+            data: s,
+          };
+        });
+      setFindingsSearchOptions(top10);
     }
   }, [
     isFindingsSynonymMode, findingsSearchField, selectedDoctor, selectedSymptoms,
@@ -7751,44 +7710,27 @@ function PrescriptionModel() {
           ? diagnosisMlSuggestions
           : (diagnosisDefaultsRef.current || []);
 
-      if (sourceList.length > 0) {
-        const top10 = sourceList
-          .filter(s => {
-            const lbl = s.label || s.value || s.symptomes || s.name || (typeof s === 'string' ? s : '');
-            return lbl && !selectedLabels.has(lbl.toLowerCase());
-          })
-          .slice(0, 10)
-          .map(s => {
-            const lbl = s.label || s.value || s.symptomes || s.name || (typeof s === 'string' ? s : '');
-            return {
-              value: lbl,
-              label: lbl,
-              data: { ...s, confidence: s.confidence ?? s.relevance_score ?? s.score },
-              confidence: s.confidence ?? s.relevance_score ?? s.score
-            };
-          })
-          .sort((a, b) => {
-            const confA = a.data?.confidence ?? a.confidence ?? -1;
-            const confB = b.data?.confidence ?? b.confidence ?? -1;
-            return confB - confA;
-          });
-        setDiagnosisOptions(top10);
-        return;
-      }
-
-      // Fallback API call when no ML or cached defaults exist
-      try {
-        const doctorId = localStorage.getItem('selectedDoctor') || selectedDoctor;
-        const res = await axios.get(`/apiV1/diagnosis-suggestion/${doctorId || ''}/?limit=10`);
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          const opts = res.data
-            .filter(t => (t?.label || t?.name) && !selectedLabels.has((t.label || t.name).toLowerCase()))
-            .slice(0, 10)
-            .map(t => ({ value: t.label || t.name, label: t.label || t.name, data: t }));
-          diagnosisDefaultsRef.current = opts;
-          setDiagnosisOptions(opts);
-        }
-      } catch (_) {}
+      const top10 = sourceList
+        .filter(s => {
+          const lbl = s.label || s.value || s.symptomes || s.name || (typeof s === 'string' ? s : '');
+          return lbl && !selectedLabels.has(lbl.toLowerCase());
+        })
+        .slice(0, 10)
+        .map(s => {
+          const lbl = s.label || s.value || s.symptomes || s.name || (typeof s === 'string' ? s : '');
+          return {
+            value: lbl,
+            label: lbl,
+            data: { ...s, confidence: s.confidence ?? s.relevance_score ?? s.score },
+            confidence: s.confidence ?? s.relevance_score ?? s.score
+          };
+        })
+        .sort((a, b) => {
+          const confA = a.data?.confidence ?? a.confidence ?? -1;
+          const confB = b.data?.confidence ?? b.confidence ?? -1;
+          return confB - confA;
+        });
+      setDiagnosisOptions(top10);
     }
   }, [
     isDiagnosisSynonymMode, diagnosisField, selectedDoctor, findings, selectedSymptoms,
@@ -7829,13 +7771,12 @@ function PrescriptionModel() {
     try {
       const doctorId = localStorage.getItem('selectedDoctor') || dataValue?.dataState?.selectedDoctor || selectedDoctor;
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
-      const params = { limit: 20 };
+      const params = {};
       if (doctorId) params.doctor_id = doctorId;
       if (branchId) params.branch = parseInt(branchId);
       const res = await axios.get('/apiV1/lab-test-catlog/', { params });
-      const apiData = res.data?.results || res.data;
-      if (Array.isArray(apiData) && apiData.length > 0) {
-        const opts = apiData
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        const opts = res.data
           .filter(t => t?.name && !selectedLabels.has(t.name.toLowerCase()))
           .slice(0, 10)
           .map(t => ({ value: t.name, label: t.name, data: t }));
@@ -14226,34 +14167,17 @@ function PrescriptionModel() {
           >
             <AutoComplete
               placeholder="Search or enter product name...."
-              options={medicineSearchResults.map(medicine => {
-                const conf = medicine.confidence ?? medicine.relevance_score ?? medicine.score;
-                let confPercent = null;
-                if (conf !== undefined && conf !== null) {
-                  const parsedConf = typeof conf === 'string' ? parseFloat(conf.replace(/[^0-9.]/g, '')) : conf;
-                  if (!isNaN(parsedConf)) {
-                    confPercent = `${Math.round(parsedConf > 1 ? parsedConf : parsedConf * 100)}%`;
-                  }
-                }
-                return {
-                  value: medicine.product_name,
-                  label: (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <div style={{ fontWeight: 'bold' }}>{medicine.product_name}</div>
-                        {medicine.manufacturer && <div style={{ fontSize: '12px', color: '#666' }}>Manufacturer: {medicine.manufacturer}</div>}
-                        {medicine.drug_form && <div style={{ fontSize: '12px', color: '#666' }}>Form: {medicine.drug_form}</div>}
-                      </div>
-                      {confPercent && (
-                        <div className="emr-suggestion-confidence" style={{ marginLeft: '10px' }}>
-                          {confPercent}
-                        </div>
-                      )}
-                    </div>
-                  ),
-                  data: medicine
-                };
-              })}
+              options={medicineSearchResults.map(medicine => ({
+                value: medicine.product_name,
+                label: (
+                  <div>
+                    <div style={{ fontWeight: 'bold' }}>{medicine.product_name}</div>
+                    {medicine.manufacturer && <div style={{ fontSize: '12px', color: '#666' }}>Manufacturer: {medicine.manufacturer}</div>}
+                    {medicine.drug_form && <div style={{ fontSize: '12px', color: '#666' }}>Form: {medicine.drug_form}</div>}
+                  </div>
+                ),
+                data: medicine
+              }))}
               onSearch={handleMedicineSearch}
               onSelect={(_value, option) => {
                 const medicine = option.data;
