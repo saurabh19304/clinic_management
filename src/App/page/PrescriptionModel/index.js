@@ -6723,7 +6723,31 @@ function PrescriptionModel() {
     }
   }, [dataValue?.dataState?.selectedDoctor, crossRecommendations]);
 
+  // Load ML medicine suggestions on focus (when search bar is empty)
+  const loadMedicineOnFocus = useCallback(() => {
+    if (value?.length > 0) return;
+    const medRecs = crossRecommendations?.['medicines']?.recommended || [];
+    if (medRecs.length === 0) return;
+    const existingNames = new Set((prescription || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
+    const opts = medRecs
+      .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
+      .slice(0, 10)
+      .map(r => {
+        const pName = r.label || '';
+        const finalConf = r.confidence;
+        const labelNode = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
+          ? React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' } },
+              React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
+              React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
+            )
+          : pName;
+        return { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
+      });
+    setOptions(opts);
+  }, [value, crossRecommendations, prescription]);
+
   useEffect(() => {
+
     if (options && options.length > 0 && value && value.length > 0) {
       const firstMatch = options.find(option =>
         normalizeLower(option.value).startsWith(normalizeLower(value))
@@ -12122,6 +12146,7 @@ function PrescriptionModel() {
                                   style={{ flex: 1, height: 40 }}
                                   options={medicineOptions}
                                   onSelect={onMedicineSelect}
+                                  onFocus={loadMedicineOnFocus}
                                   backfill={true}
                                   value={medicineSerchValue}
                                   defaultActiveFirstOption={true}
