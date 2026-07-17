@@ -3120,7 +3120,7 @@ function PrescriptionModel() {
             branchId: dataValue?.dataState?.selectedBranch || null,
             knownTabs: getEMRKnownTabs(),
             vitals: getEMRVitalsPayload(),
-            limit: 20
+            limit: 10
           });
           if (allSuggestions && Object.keys(allSuggestions).length > 0) {
             setEmrSuggestions(prev => ({ ...prev, ...allSuggestions }));
@@ -3229,7 +3229,7 @@ function PrescriptionModel() {
       } catch (err) {
         console.warn('[EMR] Debounced suggestions update failed:', err);
       }
-    }, 500);
+    }, 800);
 
     return () => clearTimeout(delayDebounceFn);
   }, [
@@ -3237,7 +3237,6 @@ function PrescriptionModel() {
     patient?.id,
     patient?.appointment_id,
     selectedDoctor,
-    getEMRVitalsPayload,
     dataValue?.dataState?.selectedBranch
   ]);
 
@@ -4049,7 +4048,7 @@ function PrescriptionModel() {
           branchId: selectedBranchDetails?.id || null,
           knownTabs: getEMRKnownTabs(),
           vitals: getEMRVitalsPayload(),
-          limit: 20
+          limit: 10
         });
 
         if (allSuggestions && Object.keys(allSuggestions).length > 0) {
@@ -7048,7 +7047,7 @@ function PrescriptionModel() {
         setIsSynonymMode(false);
         setSymptomOptions([]);
       }
-    }, 100);
+    }, 700);
 
     return () => clearTimeout(debounceTimer);
   }, [symptomFieldValue]);
@@ -7116,7 +7115,7 @@ function PrescriptionModel() {
         setIsDiagnosisSynonymMode(false);
         setDiagnosisOptions([]);
       }
-    }, 100);
+    }, 700);
 
     return () => clearTimeout(debounceTimer);
   }, [diagnosisField]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -7180,7 +7179,7 @@ function PrescriptionModel() {
         setIsFindingsSynonymMode(false);
         setFindingsSearchOptions([]);
       }
-    }, 100);
+    }, 700);
 
     return () => clearTimeout(debounceTimer);
   }, [findingsSearchField]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -7441,8 +7440,6 @@ function PrescriptionModel() {
     //   feedbackLogger.current.logBatch('symptoms', selectedObj.data, selectedValue, false);
     // }
 
-    setOpenSubSections(prev => new Set([...prev, 'findings']));
-
     fetchPrefilledDiagnosis({
       is_diagnosis: true,
       symptomes_fk: selectedObj?.data?.id,
@@ -7493,26 +7490,6 @@ function PrescriptionModel() {
       .finally(() => { });
   }
 
-  const getDoctorSpecialtyText = async (doctorDetails) => {
-    if (!doctorDetails) return "";
-
-    if (typeof doctorDetails.practice_specialty === 'string') {
-      return doctorDetails.practice_specialty;
-    }
-
-    const specialtyId = doctorDetails.practice_specialty;
-    if (specialtyId && typeof specialtyId === 'number') {
-      try {
-        const res = await axios.get(`/apiV1/practice-specialty/`);
-        const specialtyObj = res.data.find(s => s.id === specialtyId);
-        return specialtyObj ? specialtyObj.specialty : "";
-      } catch (error) {
-        console.warn("Failed to fetch doctor specialty:", error);
-        return "";
-      }
-    }
-    return "";
-  };
 
   const fetchAIRecommendations = useCallback(async () => {
     // Cascading EMR predictions removed — sections load ML via contextual-suggestions on open/edit.
@@ -11007,7 +10984,7 @@ function PrescriptionModel() {
                         onClearAll={async () => {
                           setSelectedMedicalHistoryMostUsed([]);
                           setSavedMedicalHistoryMostUsed([]);
-                          message.success("Medical History cleared");
+                          message.success({ content: "Medical History cleared", key: "clear-all-msg" });
                         }}
                         emrSuggestions={emrSuggestions}
                         medicalHistorySaving={medicalHistorySaving}
@@ -11396,7 +11373,7 @@ function PrescriptionModel() {
                           setSelectedSymptoms([]);
                           setPrefilledDiagnosis([]);
                           setSymptomSeverityData({});
-                          message.success("All complaints cleared");
+                          message.success({ content: "All complaints cleared", key: "clear-all-msg" });
                         }}
                         onEditItem={(index, newValue) => {
                           setSelectedSymptoms(prev => prev.map((s, i) => {
@@ -11568,7 +11545,7 @@ function PrescriptionModel() {
                         }}
                         onClearAll={() => {
                           setSelectedDiagnosis([]);
-                          message.success("All diagnosis cleared");
+                          message.success({ content: "All diagnosis cleared", key: "clear-all-msg" });
                         }}
                         searchValue={diagnosisField}
                         onSearchChange={setDiagnosisField}
@@ -12141,26 +12118,29 @@ function PrescriptionModel() {
                               />
 
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
-                                <AutoComplete
-                                  ref={medicineSearchRef}
-                                  style={{ flex: 1, height: 40 }}
-                                  options={medicineOptions}
-                                  onSelect={onMedicineSelect}
-                                  onFocus={loadMedicineOnFocus}
-                                  backfill={true}
-                                  value={medicineSerchValue}
-                                  defaultActiveFirstOption={true}
-                                  getPopupContainer={(triggerNode) => triggerNode.parentNode}
-                                  onChange={(newValue) => {
-                                    setMedicineSerchValue(newValue);
-                                    setValue(newValue.trim());
-                                    if (medicineOptions && medicineOptions.length > 0) {
-                                      setFirstSuggestion(medicineOptions[0]);
-                                    } else {
-                                      setFirstSuggestion(null);
-                                    }
-                                  }}
-                                  onKeyDown={(e) => {
+                                <div style={{ flex: 1, position: 'relative' }}>
+                                  <AutoComplete
+                                    ref={medicineSearchRef}
+                                    style={{ width: '100%', height: 40 }}
+                                    options={medicineOptions}
+                                    onSelect={onMedicineSelect}
+                                    onFocus={loadMedicineOnFocus}
+                                    backfill={true}
+                                    value={medicineSerchValue}
+                                    defaultActiveFirstOption={true}
+                                    placement="bottomLeft"
+                                    popupMatchSelectWidth={true}
+                                    getPopupContainer={(triggerNode) => triggerNode.parentElement}
+                                    onChange={(newValue) => {
+                                      setMedicineSerchValue(newValue);
+                                      setValue(newValue.trim());
+                                      if (medicineOptions && medicineOptions.length > 0) {
+                                        setFirstSuggestion(medicineOptions[0]);
+                                      } else {
+                                        setFirstSuggestion(null);
+                                      }
+                                    }}
+                                    onKeyDown={(e) => {
                                     if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
                                       e.preventDefault();
                                       const suggestionText = firstSuggestion.value || firstSuggestion.label;
@@ -12184,6 +12164,7 @@ function PrescriptionModel() {
                                     style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
                                   />
                                 </AutoComplete>
+                                </div>
                                 <Button
                                   type="button"
                                   onClick={() => setOpenDrawer(true)}

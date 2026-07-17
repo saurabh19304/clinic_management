@@ -42,15 +42,21 @@ const EMRMedicinesAccordion = forwardRef(({
 }, ref) => {
   const headerActions = (
     <>
-      <AutoComplete
-        className="medicines-search medicines-search--header"
-        value={searchValue}
-        options={searchOptions}
-        onSelect={onSearchSelect}
-        onChange={onSearchChange}
-        placeholder="Add Medicines"
-        prefix={<SearchOutlined className="medicines-search-icon" />}
-      />
+      <div style={{ position: 'relative' }}>
+        <AutoComplete
+          className="medicines-search medicines-search--header"
+          value={searchValue}
+          options={searchOptions}
+          onSelect={onSearchSelect}
+          onChange={onSearchChange}
+          placeholder="Add Medicines"
+          placement="bottomLeft"
+          popupMatchSelectWidth={true}
+          getPopupContainer={(triggerNode) => triggerNode.parentElement}
+        >
+          <Input prefix={<SearchOutlined className="medicines-search-icon" />} />
+        </AutoComplete>
+      </div>
       <Button
         type="button"
         className="medicines-action-btn"
@@ -123,7 +129,7 @@ const EMRMedicinesAccordion = forwardRef(({
       }
     >
       <div className="medicines-open-panel">
-        {}
+        { }
         <div className="medicines-groups-row">
           <Select
             className="medicines-groups-select medicines-groups-select--full"
@@ -143,7 +149,7 @@ const EMRMedicinesAccordion = forwardRef(({
           </Select>
         </div>
 
-        {}
+        { }
         <div className="medicines-table-header">
           <div className="medicines-th medicines-th-drag" />
           <div className="medicines-th medicines-th-type">Type</div>
@@ -157,7 +163,7 @@ const EMRMedicinesAccordion = forwardRef(({
           <div className="medicines-th medicines-th-actions" />
         </div>
 
-        {}
+        { }
         <div className="medicines-table-body">
           {medicines?.map((medicine, index) => (
             <div key={medicine.id || medicine._tempId || generateId()} className="medicines-row">
@@ -196,9 +202,8 @@ const EMRMedicinesAccordion = forwardRef(({
                   {[0, 1, 2, 3].map((doseIdx) => (
                     <button
                       key={doseIdx}
-                      className={`medicines-dose-circle ${
-                        medicine.dosage?.[doseIdx] ? 'active' : ''
-                      }`}
+                      className={`medicines-dose-circle ${medicine.dosage?.[doseIdx] ? 'active' : ''
+                        }`}
                       onClick={() => {
                         const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
                         newDosage[doseIdx] = newDosage[doseIdx] ? 0 : 1;
