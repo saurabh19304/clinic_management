@@ -11664,6 +11664,17 @@ function PrescriptionModel() {
                           >
                             {openSubSections.has("summary") ? (
                               <>
+                                <Button
+                                  type="default"
+                                  className="summary-clear-all-btn"
+                                  icon={<i className="fas fa-eraser" />}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSummaryText("");
+                                  }}
+                                >
+                                  Clear all
+                                </Button>
                                 <AIAnimationButton
                                   variant="prescriptionHeader"
                                   className="summary-accordion-ai-thinking-btn"

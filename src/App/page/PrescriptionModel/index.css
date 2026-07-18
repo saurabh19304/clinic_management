@@ -10566,3 +10566,32 @@ textarea.prescription-figma-drawer-input {
   border-color: #93c5fd !important;
   color: #0f172a !important;
 }
+.summary-clear-all-btn.ant-btn {
+  height: 32px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  margin-right: 12px;
+}
+.summary-clear-all-btn.ant-btn:hover,
+.summary-clear-all-btn.ant-btn:focus {
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #908BD2;
+}
+.summary-clear-all-btn .fas {
+  font-size: 14px;
+  color: #0f172a;
+}
+.summary-clear-all-btn.ant-btn:hover .fas {
+  color: #908BD2;
+}
+
