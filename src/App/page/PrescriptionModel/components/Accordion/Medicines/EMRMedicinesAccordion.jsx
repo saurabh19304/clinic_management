@@ -52,7 +52,9 @@ const EMRMedicinesAccordion = forwardRef(({
           placeholder="Add Medicines"
           placement="bottomLeft"
           popupMatchSelectWidth={true}
-          getPopupContainer={(triggerNode) => triggerNode.parentElement}
+          dropdownClassName="medicines-dropdown"
+          popupClassName="medicines-dropdown"
+          getPopupContainer={() => document.body}
         >
           <Input prefix={<SearchOutlined className="medicines-search-icon" />} />
         </AutoComplete>

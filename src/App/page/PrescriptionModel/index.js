@@ -6748,9 +6748,9 @@ function PrescriptionModel() {
         const finalConf = r.confidence;
         const labelNode = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
           ? React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' } },
-              React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
-              React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
-            )
+            React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
+            React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
+          )
           : pName;
         return { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
       });
@@ -12034,72 +12034,9 @@ function PrescriptionModel() {
                             overflowX: "auto",
                           }}
                         >
-                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                            <div className="medicine-list-open-chips">
-                              <div className="medicine-list-open-chip-row">
-                                {visiblePrescriptionEntries.map(({ medicine: med }, index) => {
-                                  const medicineName = med?.drug_name || 'Unnamed Medicine';
-                                  return (
-                                    <Tooltip
-                                      key={med?.id || med?.drug_name || index}
-                                      title={medicineName}
-                                      placement="top"
-                                      mouseEnterDelay={0.25}
-                                    >
-                                      <Tag
-                                        className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
-                                        closable={false}
-                                      >
-                                        {medicineName}
-                                      </Tag>
-                                    </Tooltip>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                            <div className="w-100 emr-med-table">
-                              <MedicineTableHeader
-                                setPrescription={setPrescription}
-                                prescription={prescription}
-                                setRefreshMedicineCounter={
-                                  setRefreshMedicineCounter
-                                }
-                                onAddMedicine={openMedicineSettingsModal}
-                                visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                tableMinWidth={medicineTableMinWidth}
-                              />
-                              <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
-                                {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
-                                  <MedicineMetrics
-                                    setPrescription={setPrescription}
-                                    prescription={prescription}
-                                    key={each?.id || each?._tempId || originalIndex}
-                                    index={originalIndex}
-                                    medicine={each}
-                                    handleRemovePrescrip={handleRemovePrescrip}
-                                    refreshMedicineCounter={refreshMedicineCounter}
-                                    focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
-                                    onDragReorder={() => { }}
-                                    onDragStart={handleMedicineDragStart}
-                                    onDragOver={handleMedicineDragOver}
-                                    onDrop={handleMedicineDrop}
-                                    isDragOver={medicineDragOver === originalIndex}
-                                    medicineTypeOptions={medicineTypeOptions}
-                                    durationTypes={durationTypes}
-                                    defaultDuration={defaultDuration}
-                                    instructionOptions={instructionOptions}
-                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                    tableMinWidth={medicineTableMinWidth}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          )}
                           {openSubSections.has('medicine-list') && (
                             <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
-                              {/* EMR API Suggestions */}
+                              {/* EMR ML Suggestions — always at top */}
                               <EMRCrossRecommendChips
                                 recommended={getCrossRecProps('medicines').crossRecommended}
                                 onSelect={(suggestion) => {
@@ -12128,8 +12065,58 @@ function PrescriptionModel() {
                                 }}
                                 selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                               />
+                            </div>
+                          )}
 
-                              <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
+                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                            <div
+                              className="w-100 emr-med-table"
+                              style={{
+                                width: '100%',
+                                maxWidth: '100%',
+                                overflowX: 'auto',
+                              }}
+                            >
+                              <MedicineTableHeader
+                                setPrescription={setPrescription}
+                                prescription={prescription}
+                                setRefreshMedicineCounter={setRefreshMedicineCounter}
+                                onAddMedicine={openMedicineSettingsModal}
+                                visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                tableMinWidth={medicineTableMinWidth}
+                              />
+                              <div className="med-table" style={{ width: '100%', minWidth: `${medicineTableMinWidth}px` }}>
+                                {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
+                                  <MedicineMetrics
+                                    setPrescription={setPrescription}
+                                    prescription={prescription}
+                                    key={each?.id || each?._tempId || originalIndex}
+                                    index={originalIndex}
+                                    medicine={each}
+                                    handleRemovePrescrip={handleRemovePrescrip}
+                                    refreshMedicineCounter={refreshMedicineCounter}
+                                    focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
+                                    onDragReorder={() => { }}
+                                    onDragStart={handleMedicineDragStart}
+                                    onDragOver={handleMedicineDragOver}
+                                    onDrop={handleMedicineDrop}
+                                    isDragOver={medicineDragOver === originalIndex}
+                                    medicineTypeOptions={medicineTypeOptions}
+                                    durationTypes={durationTypes}
+                                    defaultDuration={defaultDuration}
+                                    instructionOptions={instructionOptions}
+                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                    tableMinWidth={medicineTableMinWidth}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {openSubSections.has('medicine-list') && (
+                            <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()} style={{ paddingTop: visiblePrescriptionEntries.length > 0 ? 8 : 0 }}>
+                              {/* Search + action buttons */}
+                              <div className="search-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
                                 <div style={{ flex: 1, position: 'relative' }}>
                                   <AutoComplete
                                     ref={medicineSearchRef}
@@ -12142,7 +12129,9 @@ function PrescriptionModel() {
                                     defaultActiveFirstOption={true}
                                     placement="bottomLeft"
                                     popupMatchSelectWidth={true}
-                                    getPopupContainer={(triggerNode) => triggerNode.parentElement}
+                                    dropdownClassName="medicines-dropdown"
+                                    popupClassName="medicines-dropdown"
+                                    getPopupContainer={() => document.body}
                                     onChange={(newValue) => {
                                       setMedicineSerchValue(newValue);
                                       setValue(newValue.trim());
@@ -12153,29 +12142,29 @@ function PrescriptionModel() {
                                       }
                                     }}
                                     onKeyDown={(e) => {
-                                    if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                      e.preventDefault();
-                                      const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                        setValue(suggestionText);
-                                        setMedicineSerchValue(suggestionText);
+                                      if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                        e.preventDefault();
+                                        const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                        if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                          setValue(suggestionText);
+                                          setMedicineSerchValue(suggestionText);
+                                        }
                                       }
-                                    }
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
-                                      setOpenDrawer(true);
-                                      addNewDrugForm.setFieldValue("product_name", value);
-                                      setMedicineSerchValue("");
-                                    }
-                                  }}
-                                >
-                                  <Input
-                                    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
-                                    placeholder="Add Medicines"
-                                    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
-                                  />
-                                </AutoComplete>
+                                    }}
+                                    onKeyPress={(e) => {
+                                      if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+                                        setOpenDrawer(true);
+                                        addNewDrugForm.setFieldValue("product_name", value);
+                                        setMedicineSerchValue("");
+                                      }
+                                    }}
+                                  >
+                                    <Input
+                                      prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
+                                      placeholder="Add Medicines"
+                                      style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
+                                    />
+                                  </AutoComplete>
                                 </div>
                                 <Button
                                   type="button"
@@ -12197,7 +12186,7 @@ function PrescriptionModel() {
                             </div>
                           )}
                           {openSubSections.has('medicine-list') && (
-                            <div className="d-flex justify-content-end mt-2 mb-2">
+                            <div className="d-flex justify-content-end mt-1 mb-1">
                               {medicinalNote.show ? (
                                 <TextArea
                                   allowClear={{

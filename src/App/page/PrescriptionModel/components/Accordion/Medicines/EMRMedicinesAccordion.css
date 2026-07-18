@@ -353,6 +353,21 @@
   border-color: #93c5fd !important;
   background: #f8fbff !important;
 }
-. m e d i c i n e s - a c c o r d i o n ,   . m e d i c i n e s - o p e n - p a n e l ,   . s e a r c h - r o w ,   . m e d i c i n e s - s e a r c h - r o w   {   o v e r f l o w :   v i s i b l e   ! i m p o r t a n t ;   }  
- . s e a r c h - r o w ,   . m e d i c i n e s - s e a r c h - r o w   {   p o s i t i o n :   r e l a t i v e ;   z - i n d e x :   1 0 ;   }  
- 
+
+.medicines-accordion,
+.medicines-open-panel,
+.search-row,
+.medicines-search-row {
+  overflow: visible !important;
+}
+
+.search-row,
+.medicines-search-row {
+  position: relative;
+  z-index: 10;
+}
+
+.medicines-dropdown .ant-select-item-option-content {
+  font-size: 13px !important;
+  color: #0f172a !important;
+}
