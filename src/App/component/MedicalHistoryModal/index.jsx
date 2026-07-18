@@ -166,6 +166,8 @@ const AddNewQuestionModal = ({
   const [searchResults, setSearchResults] = useState([]);
   const [isSearchingBackend, setIsSearchingBackend] = useState(false);
   const searchTimerRef = useRef(null);
+  const [hospitalizationValue, setHospitalizationValue] = useState("");
+  const [medicalHistoryValue, setMedicalHistoryValue] = useState("");
 
   const debouncedSearch = useCallback((query, category) => {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
@@ -232,6 +234,8 @@ const AddNewQuestionModal = ({
       setSurgicalAnswer(null);
       setSearchResults([]);
       setIsSearchingBackend(false);
+      setHospitalizationValue("");
+      setMedicalHistoryValue("");
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
   }, [open, initialCategory]);
@@ -383,10 +387,20 @@ const AddNewQuestionModal = ({
         searchQuery: searchValue,
       };
     } else if (selectedCategory === "other") {
+      // Combine hospitalization and medical history values into selectedItems
+      const otherItems = [];
+      if (hospitalizationValue.trim()) {
+        otherItems.push(hospitalizationValue.trim());
+      }
+      if (medicalHistoryValue.trim()) {
+        otherItems.push(medicalHistoryValue.trim());
+      }
       payload = {
         ...payload,
-        selectedItems,
+        selectedItems: otherItems.length > 0 ? otherItems : selectedItems,
         searchQuery: searchValue,
+        hospitalizationValue,
+        medicalHistoryValue,
       };
     } else {
       payload = {
@@ -481,6 +495,10 @@ const AddNewQuestionModal = ({
         selectedCategory === "procedure"
       ) {
         return !surgicalAnswer;
+      }
+      // For "other" category, require at least one of the custom fields to be filled
+      if (selectedCategory === "other") {
+        return !hospitalizationValue.trim() && !medicalHistoryValue.trim();
       }
       return false;
     }
@@ -942,6 +960,8 @@ const AddNewQuestionModal = ({
         <Input
           placeholder="Type hospitalization details"
           className="chip-search-input"
+          value={hospitalizationValue}
+          onChange={(e) => setHospitalizationValue(e.target.value)}
         />
       </div>
       <div className="other-input-section">
@@ -951,6 +971,8 @@ const AddNewQuestionModal = ({
         <Input
           placeholder="Type medical history details"
           className="chip-search-input"
+          value={medicalHistoryValue}
+          onChange={(e) => setMedicalHistoryValue(e.target.value)}
         />
       </div>
     </div>
@@ -1042,6 +1064,8 @@ const AddNewQuestionModal = ({
             setSelectedItems([]);
             setSearchValue("");
             setSurgicalAnswer(null);
+            setHospitalizationValue("");
+            setMedicalHistoryValue("");
           }}
         />
         <h3 className="mh-modal-title">{getCategoryTitle()}</h3>

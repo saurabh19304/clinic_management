@@ -89,11 +89,25 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
 
   const handleSubmit = (payload: any) => {
     // Normalise payload to { label, ...rest }
-    const label =
-      payload.questionText ||
-      payload.question ||
-      (payload.selectedItems?.length ? payload.selectedItems.join(', ') : null) ||
-      category.label;
+    let label;
+    
+    if (category.id === 'other_history') {
+      // For "Other Medical History", use the custom values entered by user
+      const otherValues = [];
+      if (payload.hospitalizationValue?.trim()) {
+        otherValues.push(`Hospitalization: ${payload.hospitalizationValue.trim()}`);
+      }
+      if (payload.medicalHistoryValue?.trim()) {
+        otherValues.push(`Medical History: ${payload.medicalHistoryValue.trim()}`);
+      }
+      label = otherValues.length > 0 ? otherValues.join(', ') : category.label;
+    } else {
+      label =
+        payload.questionText ||
+        payload.question ||
+        (payload.selectedItems?.length ? payload.selectedItems.join(', ') : null) ||
+        category.label;
+    }
 
     return onSave({ ...payload, label }, category.id);
   };

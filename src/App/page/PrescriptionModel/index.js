@@ -6369,14 +6369,26 @@ function PrescriptionModel() {
     setSelectedMedicalHistoryMostUsed((prev) => {
       const next = [...prev];
       if (index >= 0 && index < next.length) {
-        next[index] = newValue;
+        // Preserve the existing object structure but update the label
+        const existingItem = next[index];
+        if (typeof existingItem === 'object' && existingItem !== null) {
+          next[index] = { ...existingItem, label: newValue };
+        } else {
+          next[index] = newValue;
+        }
       }
       return next;
     });
     setSavedMedicalHistoryMostUsed((prev) => {
       const next = [...prev];
       if (index >= 0 && index < next.length) {
-        next[index] = newValue;
+        // Preserve the existing object structure but update the label
+        const existingItem = next[index];
+        if (typeof existingItem === 'object' && existingItem !== null) {
+          next[index] = { ...existingItem, label: newValue };
+        } else {
+          next[index] = newValue;
+        }
       }
       return next;
     });

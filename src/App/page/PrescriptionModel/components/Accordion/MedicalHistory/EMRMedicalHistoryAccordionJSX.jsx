@@ -77,6 +77,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
         {previewItems.map((item, index) => {
+          // Ensure we use the custom label for other_history items
           const displayLabel = typeof item === "string"
             ? item
             : (item?.label || item?.name || item?.id || "Unknown");
