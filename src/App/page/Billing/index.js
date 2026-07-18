@@ -134,11 +134,9 @@ const normalizeType = (record) => {
 
 const normalizePaymentMethod = (record) => {
   const rawMethod = pickFirstValue(record, [
-    'payment_method',
+    'payment_type',
     'payment_mode',
-    'method',
-    'mode',
-    'gateway',
+  
   ]);
 
   if (!rawMethod) {
@@ -220,7 +218,7 @@ const normalizeTransaction = (record, index) => {
     normalizedDate: dateValue,
    normalizedReference: orderId || '—',
     normalizedAppointmentNo: pickFirstValue(record, [
-      'appointment_no',
+      'appointment_id',
       'appointmentNo',
       'appointment_number',
     ]) || '—',
@@ -229,18 +227,17 @@ const normalizeTransaction = (record, index) => {
       'appointmentMode',
       'mode_of_appointment',
     ]) || '—',
-    normalizedDoctorName: pickFirstValue(record, [
-      'doctor_name',
-      'doctorName',
-      'doctor',
-    ]) || '—',
+    normalizedDoctorName:
+  `${pickFirstValue(record, ["doctor_first_name"]) || ""} ${pickFirstValue(record, ["doctor_last_name"]) || ""}`
+    .trim() ||"—",
     normalizedPatientName: pickFirstValue(record, [
       'patient_name',
       'patientName',
+      'appointment_id',
       'patient',
     ]) || '—',
     normalizedPatientNumber: pickFirstValue(record, [
-      'patient_number',
+      'id',
       'patientNumber',
       'patient_phone',
       'phone',

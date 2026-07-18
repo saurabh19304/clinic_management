@@ -36,8 +36,6 @@ const ADDRESS_PROOF_OPTIONS = [
   'Rent Agreement',
 ];
 
-// FIX: backendType values must match what the API validates:
-// "Must be one of: building_photo, board_photo, address_proof"
 const UPLOAD_META = {
   buildingPhoto: {
     title: 'Facility Building Photograph',
@@ -45,7 +43,8 @@ const UPLOAD_META = {
     icon: <HomeOutlined />,
     accept: IMAGE_ACCEPT,
     helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG',
-    backendType: 'building_photo', // was 'outdoor'
+    backendType: 'building_photo',
+    isAlwaysImage: true,
   },
   boardPhoto: {
     title: 'Facility Board Photograph',
@@ -53,7 +52,8 @@ const UPLOAD_META = {
     icon: <EnvironmentOutlined />,
     accept: IMAGE_ACCEPT,
     helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG',
-    backendType: 'board_photo', // was 'indoor'
+    backendType: 'board_photo',
+    isAlwaysImage: true,
   },
   addressProofFile: {
     title: 'Address Proof Upload',
@@ -61,16 +61,14 @@ const UPLOAD_META = {
     icon: <FileTextOutlined />,
     accept: ADDRESS_PROOF_ACCEPT,
     helper: 'Maximum size allowed is 5MB. Supported formats: PNG/JPEG/JPG/PDF',
-    backendType: 'address_proof', // was missing entirely
+    backendType: 'address_proof',
+    isAlwaysImage: false,
   },
 };
 
 const getStoredValue = (key) => {
   const value = localStorage.getItem(key);
-  if (!value) {
-    return null;
-  }
-
+  if (!value) return null;
   try {
     return JSON.parse(value);
   } catch (error) {
@@ -81,15 +79,9 @@ const getStoredValue = (key) => {
 const getSelectedBranchId = () => {
   const selectedBranchDetails = getStoredValue('selectedBranchDetails');
   const selectedBranch = getStoredValue('selectedBranch');
-
   return selectedBranchDetails?.id || selectedBranch || null;
 };
 
-// FIX: response id shape isn't guaranteed to be `data.id`.
-// This tries the common shapes backends use so upload/save doesn't
-// silently store `undefined` if the key name differs.
-// Once you confirm the exact key from the Network tab, you can simplify
-// this back down to `response?.data?.id`.
 const extractRecordId = (responseData) => {
   if (!responseData) return undefined;
   return (
@@ -103,6 +95,31 @@ const extractRecordId = (responseData) => {
   );
 };
 
+const extractFileUrl = (responseData) => {
+  if (!responseData) return undefined;
+  return (
+    responseData.url ??
+    responseData.file ??
+    responseData.file_url ??
+    responseData.image ??
+    responseData.data?.url ??
+    responseData.data?.file ??
+    undefined
+  );
+};
+
+const extractTypeName = (responseData) => {
+  if (!responseData) return undefined;
+  return (
+    responseData.type_name ??
+    responseData.upload_type ??
+    responseData.document_type ??
+    responseData.address_proof_type ??
+    responseData.data?.type_name ??
+    undefined
+  );
+};
+
 const ClinicPremises = () => {
   const navigate = useNavigate();
   const [pageSetupId, setPageSetupId] = useState(null);
@@ -110,8 +127,6 @@ const ClinicPremises = () => {
   const [loading, setLoading] = useState(true);
   const [uploadingField, setUploadingField] = useState('');
   const [branch_id, setBranchId] = useState([]);
-  
-  
 
   const [uploads, setUploads] = useState({
     buildingPhoto: null,
@@ -122,13 +137,13 @@ const ClinicPremises = () => {
 
   useEffect(() => {
     fetchClinicImages();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const addressProofReady = useMemo(
     () => Boolean(uploads.addressProofType && uploads.addressProofFile),
     [uploads.addressProofFile, uploads.addressProofType],
   );
-
 
   const getFileExtension = (fileName = '') => {
     const parts = fileName.split('.');
@@ -138,6 +153,11 @@ const ClinicPremises = () => {
   const isAllowedFile = (file, accept) => {
     const allowed = accept.split(',').map((item) => item.trim().toLowerCase());
     return allowed.includes(getFileExtension(file.name));
+  };
+
+  const isPdfFile = (nameOrUrl = '') => {
+    const cleaned = nameOrUrl.split('?')[0].toLowerCase();
+    return cleaned.endsWith('.pdf');
   };
 
   const updateUpload = (key, value) => {
@@ -167,15 +187,15 @@ const ClinicPremises = () => {
         })
         .catch(() => null);
 
-      // FIX: handleSave() posts to this endpoint, but nothing ever read
-      // from it on load — so a saved record never showed up again when
-      // the page was reopened. Fetch it here and use it to prefill.
       const facilityDocumentsResponse = await axios
         .get(`/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`)
         .catch(() => null);
 
+      let resolvedPageSetupId = pageSetupId;
+
       if (response.data && response.data.length > 0) {
         const pageSetup = response.data[0];
+        resolvedPageSetupId = pageSetup.id;
         setPageSetupId(pageSetup.id);
 
         const outdoorImage = pageSetup?.clinic_images?.outdoor?.[0];
@@ -189,6 +209,7 @@ const ClinicPremises = () => {
             url: outdoorImage.image,
             id: outdoorImage.id,
             image_type: 'building_photo',
+            type_name: 'Building Photo',
           });
         }
 
@@ -200,6 +221,7 @@ const ClinicPremises = () => {
             url: indoorImage.image,
             id: indoorImage.id,
             image_type: 'board_photo',
+            type_name: 'Board Photo',
           });
         }
       } else {
@@ -217,20 +239,16 @@ const ClinicPremises = () => {
       ) {
         updateUpload('addressProofType', draftData?.address_proof_type || '');
         updateUpload('addressProofFile', {
-          uid: `address-proof-${pageSetupId}`,
-          // FIX: prefilled draft data also needs an `id` so a later save
-          // doesn't send `undefined` if the user doesn't re-upload.
+          uid: `address-proof-${resolvedPageSetupId}`,
           id: draftData?.address_proof_id || draftData?.id,
           name: draftData?.address_proof_name || 'Uploaded address proof',
           status: 'done',
           url: draftData?.address_proof || null,
+          type_name: draftData?.address_proof_type,
           uploaded: true,
         });
       }
 
-      // FIX: prefill from the saved facility-documents record (this is
-      // what handleSave() actually writes to), so building/board/address
-      // show up again after a page reload instead of appearing empty.
       const savedDocs = facilityDocumentsResponse?.data;
       if (savedDocs?.building_photograph) {
         updateUpload('buildingPhoto', {
@@ -239,6 +257,7 @@ const ClinicPremises = () => {
           status: 'done',
           url: savedDocs.building_photograph,
           image_type: 'building_photo',
+          type_name: 'Building Photo',
         });
       }
       if (savedDocs?.board_photograph) {
@@ -248,6 +267,7 @@ const ClinicPremises = () => {
           status: 'done',
           url: savedDocs.board_photograph,
           image_type: 'board_photo',
+          type_name: 'Board Photo',
         });
       }
       if (savedDocs?.address_proof_document) {
@@ -257,6 +277,7 @@ const ClinicPremises = () => {
           name: 'Uploaded address proof',
           status: 'done',
           url: savedDocs.address_proof_document,
+          type_name: savedDocs?.address_proof_type,
           uploaded: true,
         });
       }
@@ -285,11 +306,9 @@ const ClinicPremises = () => {
 
     setUploadingField(fieldKey);
 
-    // Backend validates: "upload_type and file are required" — the binary
-    // part must be sent under the field name "file".
     const formData = new FormData();
     formData.append('branch_id', selectedBranch);
-    formData.append('upload_type', meta.backendType); // 'building_photo' | 'board_photo'
+    formData.append('upload_type', meta.backendType);
     formData.append('file', file);
 
     try {
@@ -304,22 +323,17 @@ const ClinicPremises = () => {
         }
       }
 
-    
       const response = await axios.post(
         `/apiV1/abdm/hfr/facility/upload/`,
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } },
       );
 
-
-    
-    
-      
-
-      // DEBUG: keep this until you've confirmed the real key name, then remove.
       console.log(`[uploadToBackend:${fieldKey}] response.data =`, response?.data);
 
       const recordId = extractRecordId(response?.data);
+      const fileUrl = extractFileUrl(response?.data);
+      const typeName = extractTypeName(response?.data);
 
       if (response?.data?.facility_id) {
         setFacilityId(response.data.facility_id);
@@ -327,23 +341,27 @@ const ClinicPremises = () => {
         setFacilityId(response.data.id);
       }
 
-    updateUpload(fieldKey, {
-  uid: Date.now(),
-  name: file.name,
-  status: 'done',
-  url: response?.data?.url,   // use the real returned S3 url
-  id: recordId,
-  image_type: meta.backendType,
+      if (uploads[fieldKey]?.previewUrl) {
+        URL.revokeObjectURL(uploads[fieldKey].previewUrl);
+      }
 
-});   
+      updateUpload(fieldKey, {
+        uid: Date.now(),
+        name: file.name,
+        status: 'done',
+        url: fileUrl,
+        id: recordId,
+        type_name: typeName || meta.title,
+        image_type: meta.backendType,
+      });
+
       message.destroy();
-
-setTimeout(() => {
-  message.success(`${meta.title} uploaded successfully`);
-}, 100);
+      setTimeout(() => {
+        message.success(`${meta.title} uploaded successfully`);
+      }, 100);
     } catch (error) {
       console.error('Error uploading file:', error);
-       message.destroy();
+      message.destroy();
       message.error(
         error?.response?.data?.message ||
           error?.message ||
@@ -371,11 +389,15 @@ setTimeout(() => {
     }
 
     if (fieldKey === 'addressProofFile') {
+      if (uploads.addressProofFile?.previewUrl) {
+        URL.revokeObjectURL(uploads.addressProofFile.previewUrl);
+      }
       updateUpload(fieldKey, {
         uid: Date.now(),
         name: file.name,
         status: 'done',
         originFileObj: file,
+        previewUrl: URL.createObjectURL(file),
       });
       return Upload.LIST_IGNORE;
     }
@@ -389,6 +411,10 @@ setTimeout(() => {
       return;
     }
 
+    if (currentFile.previewUrl) {
+      URL.revokeObjectURL(currentFile.previewUrl);
+    }
+
     if (fieldKey === 'addressProofFile' || !currentFile.id) {
       updateUpload(fieldKey, null);
       return;
@@ -399,11 +425,11 @@ setTimeout(() => {
         params: { image_id: currentFile.id },
       });
       updateUpload(fieldKey, null);
-       message.destroy();
+      message.destroy();
       message.success('File removed successfully');
     } catch (error) {
       console.error('Error removing file:', error);
-       message.destroy();
+      message.destroy();
       message.error('Failed to remove file');
     }
   };
@@ -416,24 +442,22 @@ setTimeout(() => {
       return;
     }
 
-  if (
-  !uploads.addressProofType ||
-  (!uploads.addressProofFile?.originFileObj &&
-   !uploads.addressProofFile?.url)
-) {
-  message.destroy();
-  message.error(
-    "Please select address proof type and upload the address proof."
-  );
-  return;
-}
+    if (
+      !uploads.addressProofType ||
+      (!uploads.addressProofFile?.originFileObj &&
+        !uploads.addressProofFile?.url)
+    ) {
+      message.destroy();
+      message.error(
+        'Please select address proof type and upload the address proof.',
+      );
+      return;
+    }
     setUploadingField('addressProofFile');
 
-    // Backend validates: "upload_type and file are required" — the binary
-    // part must be sent under the field name "file".
     const formData = new FormData();
     formData.append('branch_id', selectedBranch);
-    formData.append('upload_type', UPLOAD_META.addressProofFile.backendType); // 'address_proof'
+    formData.append('upload_type', UPLOAD_META.addressProofFile.backendType);
     formData.append('address_proof_type', uploads.addressProofType);
     formData.append('file', uploads.addressProofFile.originFileObj);
 
@@ -444,10 +468,11 @@ setTimeout(() => {
         },
       })
       .then((response) => {
-        // DEBUG: keep this until you've confirmed the real key name, then remove.
         console.log('[handleAddAddressProof] response.data =', response?.data);
 
         const recordId = extractRecordId(response?.data);
+        const fileUrl = extractFileUrl(response?.data);
+        const typeName = extractTypeName(response?.data);
 
         if (response?.data?.facility_id) {
           setFacilityId(response.data.facility_id);
@@ -455,12 +480,17 @@ setTimeout(() => {
           setFacilityId(response.data.id);
         }
 
+        if (uploads.addressProofFile?.previewUrl) {
+          URL.revokeObjectURL(uploads.addressProofFile.previewUrl);
+        }
+
         updateUpload('addressProofFile', {
           uid: recordId || `address-proof-${selectedBranch}`,
-          id: recordId, // FIX: this was completely missing before — root cause of `address` being undefined
+          id: recordId,
           name: uploads.addressProofFile?.name || 'Uploaded address proof',
           status: 'done',
-          url: response?.data?.file || response?.data?.url || null,
+          url: fileUrl,
+          type_name: typeName || uploads.addressProofType,
           uploaded: true,
         });
         message.success('Address proof uploaded successfully');
@@ -494,30 +524,29 @@ setTimeout(() => {
       }
 
       const building = uploads.buildingPhoto?.url;
-const board = uploads.boardPhoto?.url;
-const address = uploads.addressProofFile?.url;
-const address_type = uploads.addressProofType;
+      const board = uploads.boardPhoto?.url;
+      const address = uploads.addressProofFile?.url;
+      const address_type = uploads.addressProofType;
 
-if (!building || !board || !address) {
-  message.destroy();
-  message.error('One or more documents are missing. Please re-upload before saving.');
-  return;
-}
+      if (!building || !board || !address) {
+        message.destroy();
+        message.error('One or more documents are missing. Please re-upload before saving.');
+        return;
+      }
 
-const formData = new FormData();
-formData.append('building_url', building);
-formData.append('board_url', board);
-formData.append('address_url', address);
-formData.append('address_type', address_type);
-formData.append('isDraft', isDraft);
+      const formData = new FormData();
+      formData.append('building_url', building);
+      formData.append('board_url', board);
+      formData.append('address_url', address);
+      formData.append('address_type', address_type);
+      formData.append('isDraft', isDraft);
 
-await axios.post(
-  `/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`,
-  formData,
-);
-       message.destroy();
+      await axios.post(
+        `/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`,
+        formData,
+      );
+      message.destroy();
       message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
-      
     } catch (err) {
       console.error('Error saving facility:', err);
       message.destroy();
@@ -529,6 +558,18 @@ await axios.post(
     const meta = UPLOAD_META[fieldKey];
     const currentFile = uploads[fieldKey];
     const isUploading = uploadingField === fieldKey;
+
+    const previewSrc = currentFile?.previewUrl || currentFile?.url;
+
+    const showImagePreview =
+      currentFile &&
+      (meta.isAlwaysImage ||
+        !isPdfFile(currentFile.url || currentFile.name || ''));
+
+    // NEW: the real, permanent server URL (not the temporary blob preview)
+    // shown as a clickable link. Falls back to null while only a local
+    // blob preview exists and no server URL has come back yet.
+    const displayUrl = currentFile?.url || null;
 
     return (
       <Card className='facility-upload-card' variant={false}>
@@ -558,14 +599,57 @@ await axios.post(
           {isUploading && <Spin size='small' />}
         </Dragger>
 
-        {currentFile && (
+        {/* Centered image preview with a top-right delete button and the URL below it */}
+        {currentFile && showImagePreview && (
+          <div className='facility-image-preview-wrapper'>
+            <img
+              src={previewSrc}
+              alt={currentFile.name}
+              className='facility-image-preview'
+            />
+            <Button
+              className='facility-image-delete-btn'
+              shape='circle'
+              danger
+              icon={<DeleteOutlined />}
+              onClick={() => handleRemove(fieldKey)}
+            />
+            {currentFile.type_name && (
+              <div className='facility-image-type-label'>
+                {currentFile.type_name}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* NEW: file name + clickable URL shown under the image preview too */}
+        {currentFile && showImagePreview && (
+          <div className='facility-image-meta-row'>
+            <Text strong>{currentFile.name}</Text>
+            {displayUrl && (
+              <div className='facility-upload-preview-link'>
+                <a href={displayUrl} target='_blank' rel='noreferrer'>
+                  View Upload File
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Fallback row for non-image files (e.g. actual PDF address proof) */}
+        {currentFile && !showImagePreview && (
           <div className='facility-upload-file'>
             <div>
               <Text strong>{currentFile.name}</Text>
-              {currentFile.url && (
+              {currentFile.type_name && (
+                <div>
+                  <Text type='secondary'>{currentFile.type_name}</Text>
+                </div>
+              )}
+              {displayUrl && (
                 <div className='facility-upload-preview-link'>
-                  <a href={currentFile.url} target='_blank' rel='noreferrer'>
-                    View uploaded file
+                  <a href={displayUrl} target='_blank' rel='noreferrer'>
+                    {displayUrl}
                   </a>
                 </div>
               )}
@@ -631,7 +715,7 @@ await axios.post(
               {renderUploadBox('boardPhoto')}
             </Col>
             <Col xs={24} md={12}>
-              <Card className='facility-upload-card'variant={false}>
+              <Card className='facility-upload-card' variant={false}>
                 <Space className='facility-upload-header' size={12}>
                   <div className='facility-upload-icon'>
                     <FileTextOutlined />
@@ -646,22 +730,25 @@ await axios.post(
                   </div>
                 </Space>
 
-             <Select
-  className="facility-upload-select"
-  placeholder="Select address proof"
-  value={uploads.addressProofType || undefined}
-  onChange={(value) => {
-    setUploads((prev) => ({
-      ...prev,
-      addressProofType: value,
-      addressProofFile: null, // Remove previous uploaded file
-    }));
-  }}
-  options={ADDRESS_PROOF_OPTIONS.map((item) => ({
-    label: item,
-    value: item,
-  }))}
-/>
+                <Select
+                  className='facility-upload-select'
+                  placeholder='Select address proof'
+                  value={uploads.addressProofType || undefined}
+                  onChange={(value) => {
+                    if (uploads.addressProofFile?.previewUrl) {
+                      URL.revokeObjectURL(uploads.addressProofFile.previewUrl);
+                    }
+                    setUploads((prev) => ({
+                      ...prev,
+                      addressProofType: value,
+                      addressProofFile: null,
+                    }));
+                  }}
+                  options={ADDRESS_PROOF_OPTIONS.map((item) => ({
+                    label: item,
+                    value: item,
+                  }))}
+                />
               </Card>
             </Col>
             <Col xs={24} md={12}>
@@ -685,22 +772,20 @@ await axios.post(
               <Button
                 type='default'
                 size='large'
-                onClick={() =>{
-                   handleSave(true);
-                   navigate('/config/basic-details');
-
-                  }}
+                onClick={() => {
+                  handleSave(true);
+                  navigate('/config/basic-details');
+                }}
               >
                 Save as Draft
               </Button>
               <Button
                 type='primary'
                 size='large'
-                onClick={() =>{
-                   handleSave(false);
-                   navigate('/config/basic-details');
-
-                  }}
+                onClick={() => {
+                  handleSave(false);
+                  navigate('/config/basic-details');
+                }}
               >
                 Save & Publish
               </Button>
