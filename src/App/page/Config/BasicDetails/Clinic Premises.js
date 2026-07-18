@@ -111,6 +111,7 @@ const ClinicPremises = () => {
   const [uploadingField, setUploadingField] = useState('');
   const [branch_id, setBranchId] = useState([]);
   
+  
 
   const [uploads, setUploads] = useState({
     buildingPhoto: null,
@@ -127,6 +128,7 @@ const ClinicPremises = () => {
     () => Boolean(uploads.addressProofType && uploads.addressProofFile),
     [uploads.addressProofFile, uploads.addressProofType],
   );
+
 
   const getFileExtension = (fileName = '') => {
     const parts = fileName.split('.');
@@ -414,14 +416,17 @@ setTimeout(() => {
       return;
     }
 
-    if (!uploads.addressProofType || !uploads.addressProofFile?.originFileObj) {
-      message.destroy();
-      message.error(
-        'Please select address proof type and upload the address proof.',
-      );
-      return;
-    }
-
+  if (
+  !uploads.addressProofType ||
+  (!uploads.addressProofFile?.originFileObj &&
+   !uploads.addressProofFile?.url)
+) {
+  message.destroy();
+  message.error(
+    "Please select address proof type and upload the address proof."
+  );
+  return;
+}
     setUploadingField('addressProofFile');
 
     // Backend validates: "upload_type and file are required" — the binary
@@ -641,16 +646,22 @@ await axios.post(
                   </div>
                 </Space>
 
-                <Select
-                  className='facility-upload-select'
-                  placeholder='Select address proof'
-                  value={uploads.addressProofType || undefined}
-                  onChange={(value) => updateUpload('addressProofType', value)}
-                  options={ADDRESS_PROOF_OPTIONS.map((item) => ({
-                    label: item,
-                    value: item,
-                  }))}
-                />
+             <Select
+  className="facility-upload-select"
+  placeholder="Select address proof"
+  value={uploads.addressProofType || undefined}
+  onChange={(value) => {
+    setUploads((prev) => ({
+      ...prev,
+      addressProofType: value,
+      addressProofFile: null, // Remove previous uploaded file
+    }));
+  }}
+  options={ADDRESS_PROOF_OPTIONS.map((item) => ({
+    label: item,
+    value: item,
+  }))}
+/>
               </Card>
             </Col>
             <Col xs={24} md={12}>
@@ -674,14 +685,22 @@ await axios.post(
               <Button
                 type='default'
                 size='large'
-                onClick={() => handleSave(true)}
+                onClick={() =>{
+                   handleSave(true);
+                   navigate('/config/basic-details');
+
+                  }}
               >
                 Save as Draft
               </Button>
               <Button
                 type='primary'
                 size='large'
-                onClick={() => handleSave(false)}
+                onClick={() =>{
+                   handleSave(false);
+                   navigate('/config/basic-details');
+
+                  }}
               >
                 Save & Publish
               </Button>
