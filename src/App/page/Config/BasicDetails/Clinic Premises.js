@@ -10,6 +10,7 @@ import {
   message,
   Select,
   Spin,
+  Tag,
 } from 'antd';
 import {
   InboxOutlined,
@@ -17,6 +18,7 @@ import {
   HomeOutlined,
   EnvironmentOutlined,
   FileTextOutlined,
+  CheckCircleOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -126,6 +128,7 @@ const ClinicPremises = () => {
   const [facilityId, setFacilityId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [uploadingField, setUploadingField] = useState('');
+  const [removingField, setRemovingField] = useState('');
   const [branch_id, setBranchId] = useState([]);
 
   const [uploads, setUploads] = useState({
@@ -140,9 +143,23 @@ const ClinicPremises = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Ready to submit only once BOTH a type is chosen AND a file is actually
+  // attached (either a freshly picked local file, or one already saved on
+  // the server).
   const addressProofReady = useMemo(
-    () => Boolean(uploads.addressProofType && uploads.addressProofFile),
+    () =>
+      Boolean(
+        uploads.addressProofType &&
+          (uploads.addressProofFile?.originFileObj ||
+            uploads.addressProofFile?.url),
+      ),
     [uploads.addressProofFile, uploads.addressProofType],
+  );
+
+  // True once the address proof is actually saved on the server (has a url),
+  // as opposed to just picked locally and waiting to be submitted.
+  const isAddressProofUploaded = Boolean(
+    uploads.addressProofFile?.uploaded || uploads.addressProofFile?.url,
   );
 
   const getFileExtension = (fileName = '') => {
@@ -240,6 +257,7 @@ const ClinicPremises = () => {
         updateUpload('addressProofType', draftData?.address_proof_type || '');
         updateUpload('addressProofFile', {
           uid: `address-proof-${resolvedPageSetupId}`,
+          // NOTE: prefer a dedicated address_proof_id if your API returns one.
           id: draftData?.address_proof_id || draftData?.id,
           name: draftData?.address_proof_name || 'Uploaded address proof',
           status: 'done',
@@ -256,6 +274,7 @@ const ClinicPremises = () => {
           name: 'Uploaded building photo',
           status: 'done',
           url: savedDocs.building_photograph,
+          id: savedDocs?.building_photograph_id,
           image_type: 'building_photo',
           type_name: 'Building Photo',
         });
@@ -266,6 +285,7 @@ const ClinicPremises = () => {
           name: 'Uploaded board photo',
           status: 'done',
           url: savedDocs.board_photograph,
+          id: savedDocs?.board_photograph_id,
           image_type: 'board_photo',
           type_name: 'Board Photo',
         });
@@ -274,6 +294,11 @@ const ClinicPremises = () => {
         updateUpload('addressProofType', savedDocs?.address_proof_type || '');
         updateUpload('addressProofFile', {
           uid: `address-proof-${selectedBranch}`,
+          // NOTE: adjust this field name to whatever your API calls the
+          // address-proof record id (needed so Remove can actually delete it
+          // on the server). Falling back to undefined just means the Remove
+          // button will only be able to clear it locally for this record.
+          id: savedDocs?.address_proof_document_id || savedDocs?.address_proof_id,
           name: 'Uploaded address proof',
           status: 'done',
           url: savedDocs.address_proof_document,
@@ -353,6 +378,7 @@ const ClinicPremises = () => {
         id: recordId,
         type_name: typeName || meta.title,
         image_type: meta.backendType,
+        uploaded: true,
       });
 
       message.destroy();
@@ -405,6 +431,8 @@ const ClinicPremises = () => {
     return uploadToBackend(file, fieldKey);
   };
 
+  // Deletes a document. Any field with a server-side id gets a real DELETE
+  // call — address proof is no longer special-cased/skipped like before.
   const handleRemove = async (fieldKey) => {
     const currentFile = uploads[fieldKey];
     if (!currentFile) {
@@ -415,22 +443,38 @@ const ClinicPremises = () => {
       URL.revokeObjectURL(currentFile.previewUrl);
     }
 
-    if (fieldKey === 'addressProofFile' || !currentFile.id) {
+    // Nothing saved on the server yet (just a locally picked file) —
+    // clearing local state is all that's needed.
+    if (!currentFile.id) {
       updateUpload(fieldKey, null);
+      if (fieldKey === 'addressProofFile') {
+        // also clear the type so the UI clearly shows nothing is uploaded
+        setUploads((prev) => ({ ...prev, addressProofType: '' }));
+      }
       return;
     }
 
     try {
+      setRemovingField(fieldKey);
       await axios.delete('/apiV1/page-setup-images/', {
         params: { image_id: currentFile.id },
       });
+
       updateUpload(fieldKey, null);
+      if (fieldKey === 'addressProofFile') {
+        setUploads((prev) => ({ ...prev, addressProofType: '' }));
+      }
+
       message.destroy();
-      message.success('File removed successfully');
+      message.success('Document removed successfully');
     } catch (error) {
       console.error('Error removing file:', error);
       message.destroy();
-      message.error('Failed to remove file');
+      message.error(
+        error?.response?.data?.message || 'Failed to remove document',
+      );
+    } finally {
+      setRemovingField('');
     }
   };
 
@@ -442,17 +486,21 @@ const ClinicPremises = () => {
       return;
     }
 
-    if (
-      !uploads.addressProofType ||
-      (!uploads.addressProofFile?.originFileObj &&
-        !uploads.addressProofFile?.url)
-    ) {
+    if (!addressProofReady) {
       message.destroy();
       message.error(
         'Please select address proof type and upload the address proof.',
       );
       return;
     }
+
+    // Already uploaded and nothing new picked — nothing to submit.
+    if (!uploads.addressProofFile?.originFileObj) {
+      message.destroy();
+      message.info('This address proof is already uploaded.');
+      return;
+    }
+
     setUploadingField('addressProofFile');
 
     const formData = new FormData();
@@ -558,6 +606,7 @@ const ClinicPremises = () => {
     const meta = UPLOAD_META[fieldKey];
     const currentFile = uploads[fieldKey];
     const isUploading = uploadingField === fieldKey;
+    const isRemoving = removingField === fieldKey;
 
     const previewSrc = currentFile?.previewUrl || currentFile?.url;
 
@@ -566,10 +615,11 @@ const ClinicPremises = () => {
       (meta.isAlwaysImage ||
         !isPdfFile(currentFile.url || currentFile.name || ''));
 
-    // NEW: the real, permanent server URL (not the temporary blob preview)
+    // The real, permanent server URL (not the temporary blob preview),
     // shown as a clickable link. Falls back to null while only a local
     // blob preview exists and no server URL has come back yet.
     const displayUrl = currentFile?.url || null;
+    const alreadyUploaded = Boolean(currentFile?.uploaded || currentFile?.url);
 
     return (
       <Card className='facility-upload-card' variant={false}>
@@ -589,12 +639,16 @@ const ClinicPremises = () => {
           multiple={false}
           showUploadList={false}
           beforeUpload={(file) => handleFileSelect(file, fieldKey)}
-          disabled={isUploading}
+          disabled={isUploading || isRemoving}
         >
           <p className='ant-upload-drag-icon'>
             <InboxOutlined />
           </p>
-          <p className='ant-upload-text'>Drag and drop files, or Browse</p>
+          <p className='ant-upload-text'>
+            {alreadyUploaded
+              ? 'Drag and drop a new file to replace the uploaded document'
+              : 'Drag and drop files, or Browse'}
+          </p>
           <p className='ant-upload-hint'>{meta.helper}</p>
           {isUploading && <Spin size='small' />}
         </Dragger>
@@ -611,6 +665,7 @@ const ClinicPremises = () => {
               className='facility-image-delete-btn'
               shape='circle'
               danger
+              loading={isRemoving}
               icon={<DeleteOutlined />}
               onClick={() => handleRemove(fieldKey)}
             />
@@ -622,10 +677,17 @@ const ClinicPremises = () => {
           </div>
         )}
 
-        {/* NEW: file name + clickable URL shown under the image preview too */}
+        {/* File name + status + clickable URL shown under the image preview too */}
         {currentFile && showImagePreview && (
           <div className='facility-image-meta-row'>
-            <Text strong>{currentFile.name}</Text>
+            <Space size={8} wrap>
+              <Text strong>{currentFile.name}</Text>
+              {alreadyUploaded && (
+                <Tag color='success' icon={<CheckCircleOutlined />}>
+                  Already Uploaded
+                </Tag>
+              )}
+            </Space>
             {displayUrl && (
               <div className='facility-upload-preview-link'>
                 <a href={displayUrl} target='_blank' rel='noreferrer'>
@@ -640,7 +702,14 @@ const ClinicPremises = () => {
         {currentFile && !showImagePreview && (
           <div className='facility-upload-file'>
             <div>
-              <Text strong>{currentFile.name}</Text>
+              <Space size={8} wrap>
+                <Text strong>{currentFile.name}</Text>
+                {alreadyUploaded && (
+                  <Tag color='success' icon={<CheckCircleOutlined />}>
+                    Already Uploaded
+                  </Tag>
+                )}
+              </Space>
               {currentFile.type_name && (
                 <div>
                   <Text type='secondary'>{currentFile.type_name}</Text>
@@ -649,7 +718,7 @@ const ClinicPremises = () => {
               {displayUrl && (
                 <div className='facility-upload-preview-link'>
                   <a href={displayUrl} target='_blank' rel='noreferrer'>
-                    {displayUrl}
+                    View Upload File
                   </a>
                 </div>
               )}
@@ -657,6 +726,7 @@ const ClinicPremises = () => {
             <Button
               type='text'
               danger
+              loading={isRemoving}
               icon={<DeleteOutlined />}
               onClick={() => handleRemove(fieldKey)}
             >
@@ -735,20 +805,34 @@ const ClinicPremises = () => {
                   placeholder='Select address proof'
                   value={uploads.addressProofType || undefined}
                   onChange={(value) => {
-                    if (uploads.addressProofFile?.previewUrl) {
-                      URL.revokeObjectURL(uploads.addressProofFile.previewUrl);
-                    }
-                    setUploads((prev) => ({
-                      ...prev,
-                      addressProofType: value,
-                      addressProofFile: null,
-                    }));
+                    setUploads((prev) => {
+                      // Same type re-selected — don't wipe an already
+                      // uploaded/picked file.
+                      if (prev.addressProofType === value) {
+                        return prev;
+                      }
+                      if (prev.addressProofFile?.previewUrl) {
+                        URL.revokeObjectURL(prev.addressProofFile.previewUrl);
+                      }
+                      return {
+                        ...prev,
+                        addressProofType: value,
+                        addressProofFile: null,
+                      };
+                    });
                   }}
                   options={ADDRESS_PROOF_OPTIONS.map((item) => ({
                     label: item,
                     value: item,
                   }))}
                 />
+                {isAddressProofUploaded && (
+                  <div style={{ marginTop: 12 }}>
+                    <Tag color='success' icon={<CheckCircleOutlined />}>
+                      Address proof already uploaded
+                    </Tag>
+                  </div>
+                )}
               </Card>
             </Col>
             <Col xs={24} md={12}>
@@ -760,10 +844,12 @@ const ClinicPremises = () => {
             <Button
               type='default'
               size='large'
-              disabled={!addressProofReady}
+              disabled={
+                !addressProofReady || !uploads.addressProofFile?.originFileObj
+              }
               onClick={handleAddAddressProof}
             >
-              Add Address Proof
+              {isAddressProofUploaded ? 'Replace Address Proof' : 'Add Address Proof'}
             </Button>
           </div>
 
