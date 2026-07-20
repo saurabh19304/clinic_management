@@ -6104,9 +6104,7 @@ function PrescriptionModel() {
       const sectionGroups = [
         ['medical-history', 'vital-signs', 'complaints', 'findings', 'diagnosis'],
         ['medicine-list', 'medicine-notes'],
-        ['followup-date', 'advice', 'instructions'],
-        ['investigations'],
-        ['diagnostic-tests']
+        ['followup-date', 'advice', 'instructions', 'investigations', 'diagnostic-tests']
       ];
       const group = sectionGroups.find(g => g.includes(sectionName));
 
