@@ -134,8 +134,8 @@ const normalizeType = (record) => {
 
 const normalizePaymentMethod = (record) => {
   const rawMethod = pickFirstValue(record, [
-    'payment_type',
-    'payment_mode',
+   
+    'payment_method',
   
   ]);
 
@@ -218,18 +218,21 @@ const normalizeTransaction = (record, index) => {
     normalizedDate: dateValue,
    normalizedReference: orderId || '—',
     normalizedAppointmentNo: pickFirstValue(record, [
-      'appointment_id',
-      'appointmentNo',
-      'appointment_number',
+      
+      'appointment_no',
     ]) || '—',
     normalizedAppointmentMode: pickFirstValue(record, [
       'appointment_mode',
-      'appointmentMode',
-      'mode_of_appointment',
+      // 'appointmentMode',
+      // 'mode_of_appointment',
     ]) || '—',
-    normalizedDoctorName:
-  `${pickFirstValue(record, ["doctor_first_name"]) || ""} ${pickFirstValue(record, ["doctor_last_name"]) || ""}`
-    .trim() ||"—",
+    normalizedDoctorName:pickFirstValue(record, [
+      'doctor_name',
+      
+    ]) || '—',
+  
+    
+   
     normalizedPatientName: pickFirstValue(record, [
       'patient_name',
       'patientName',
@@ -254,11 +257,6 @@ const normalizeTransaction = (record, index) => {
   };
 };
 
-// ---- Static option data (swap for real API data) ----
-const doctorOptions = [
-  { value: "dr_sharma", label: "Dr. Dummy 1" },
-  { value: "dr_verma", label: "Dr. Dummy 2" },
-];
 
 const dateFilterOptions = [
   { value: "all", label: "All" },
@@ -277,7 +275,7 @@ export const StatCard = ({ label, value }) => (
       borderRadius: 10,
       textAlign: "center",
     }}
-    bodyStyle={{ padding: "20px 16px" }}
+    styles={{ padding: "20px 16px" }}
   >
     <Text type="secondary" style={{ fontSize: 14 }}>
       {label}
@@ -311,6 +309,17 @@ export default function Billing() {
   const [appointmentStatus, setAppointmentStatus] = useState("All");
   const [appointmentType, setAppointmentType] = useState("All");
   const [searchValue, setSearchValue] = useState("");
+  // ---- Static option data (swap for real API data) ----
+  // const [doctorOptions, setDoctorOptions] = useState("");
+  // ---- Static option data (swap for real API data) ----
+const doctorOptions = [
+  { value: "Abc Nandre", label: "Abc Nandre" },
+  
+];
+
+
+
+
 
   const selectedBranch =
     storedData?.selectedBranch ||
@@ -330,7 +339,8 @@ export default function Billing() {
         ...(selectedDoctor ? { doctor: selectedDoctor } : {}),
       };
       const response = await axios.get('/apiV1/dashboard/', { params });
-      console.log(response.data.payment_over_view);
+      // setDoctorOptions(response.data)
+      console.log(response.data.payment_over_view.doctor_name);
       
       const normalizedTransactions = (
         response?.data?.payment_over_view || []
@@ -792,7 +802,7 @@ export default function Billing() {
             <Select
               value={doctor}
               onChange={setDoctor}
-              options={doctorOptions}
+                options={doctorOptions}
               placeholder="Select Doctor"
               allowClear
               style={{ width: "100%" }}
