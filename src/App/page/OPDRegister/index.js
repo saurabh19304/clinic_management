@@ -1256,13 +1256,17 @@ function OPDRegister() {
   };
 
   return (
-    <React.Fragment>
-    <div className='d-flex justify-content-start align-items-center ps-12' style={{paddingLeft:"1rem", paddingTop:"1rem"}}>         
-<h4 className='px-10 py-2'>OPD Register</h4>
+    <React.Fragment  >
+    <div className='d-flex justify-content-start align-items-center ps-12'
+   style={{paddingLeft:"1rem", paddingTop:"1rem"}}
+     >         
+<h4>OPD Register</h4>
 </div>
       <hr className='mt-2 mb-3' />
 
-      <div className='d-flex flex-wrap justify-content-between align-items-center my-2'>
+      <div className='d-flex flex-wrap justify-content-between align-items-center my-2'
+      style={{paddingLeft:"1rem", paddingRight:"1rem"}}
+      >
         <Space className=''>
           <Select
             value={dateOption}
@@ -1325,7 +1329,7 @@ function OPDRegister() {
         </Space>
       </div>
 
-      <div className='my-3'>
+      <div className='my-3'  style={{paddingLeft:"1rem", paddingRight:"1rem"}}>
         <Space size={'large'} wrap>
           <Select
             placeholder='Select Doctor'
@@ -1358,6 +1362,7 @@ function OPDRegister() {
       </div>
 
       <Table
+       style={{paddingLeft:"1rem", paddingRight:"1rem"}}
         className='my-3'
         dataSource={registerData}
         loading={loading}
