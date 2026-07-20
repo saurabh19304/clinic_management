@@ -1257,8 +1257,8 @@ function OPDRegister() {
 
   return (
     <React.Fragment>
-    <div className='d-flex justify-content-start align-items-center ps-12'>         
-  <div className='th-16 th-fw-500 text-3xl ' style={{marginLeft:"2rem", marginTop:"1rem"}}>OPD Register</div>       
+    <div className='d-flex justify-content-start align-items-center ps-12' style={{paddingLeft:"1rem", paddingTop:"1rem"}}>         
+<h4 className='px-10 py-2'>OPD Register</h4>
 </div>
       <hr className='mt-2 mb-3' />
 
