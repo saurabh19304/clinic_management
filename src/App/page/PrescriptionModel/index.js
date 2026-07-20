@@ -5157,6 +5157,12 @@ function PrescriptionModel() {
 
     if (!hasData) return;
 
+    // Only auto-save if at least one section is dirty (has unsaved changes)
+    const hasDirtySection = dirtySectionsRef.current &&
+      Object.values(dirtySectionsRef.current).some(Boolean);
+
+    if (!hasDirtySection) return;
+
     const timer = setTimeout(() => {
       saveDraft({ silent: true }).catch((e) => console.warn('[Draft] auto backend save failed:', e));
     }, 3000);
@@ -5213,16 +5219,19 @@ function PrescriptionModel() {
     const prev = prevOpenSubSectionsRef.current;
     const current = openSubSections || new Set();
 
-    let sectionClosed = false;
+    let closedDirtySection = false;
     for (const section of prev) {
       if (!current.has(section)) {
-        sectionClosed = true;
-        break;
+        // Only trigger save if the closed section actually has unsaved changes
+        if (dirtySectionsRef.current?.[section] === true) {
+          closedDirtySection = true;
+          break;
+        }
       }
     }
 
-    if (sectionClosed) {
-      console.info('[Draft] Section closed, auto-saving draft');
+    if (closedDirtySection) {
+      console.info('[Draft] Dirty section closed, auto-saving draft');
       _handleSaveDraftClick({ silent: false });
     }
 
