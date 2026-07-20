@@ -901,6 +901,12 @@ export default function VitalSignsInlineForm({
             <DatePicker
               className="vs-value-unit vs-date-picker-inline"
               value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
+              disabledDate={(current) => {
+                if (!vitalSign?.lmp) return false;
+                const lmpDate = dayjs(vitalSign.lmp).startOf('day');
+                const oneYearAfter = lmpDate.add(1, 'year').endOf('day');
+                return current && (current.isBefore(lmpDate) || current.isAfter(oneYearAfter));
+              }}
               onChange={(date) => {
                 const dateStr = date ? date.format("YYYY-MM-DD") : null;
                 patch({ edo: dateStr });
