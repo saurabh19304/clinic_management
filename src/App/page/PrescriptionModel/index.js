@@ -5051,48 +5051,58 @@ function PrescriptionModel() {
     instruction,
   ]);
 
+  const [_savingDraft, setSavingDraft] = useState(false);
+  const savingDraftRef = useRef(false);
+
   const saveDraft = useCallback(async (options = {}) => {
-    const payload = buildDraftPayload();
-    if (!payload?.doctor || !payload?.patient) {
-      if (!options?.silent) {
-        message.warning('Cannot save draft: missing doctor/patient');
-      }
-      return { ok: false };
-    }
-
-    const currentPayloadStr = JSON.stringify(payload);
-    const lastSavedPayloadStr = lastSavedPayloadRef.current;
-
-    let isSame = false;
-    if (lastSavedPayloadStr && currentPayloadStr === lastSavedPayloadStr) {
-      isSame = true;
-    } else if (lastSavedPayloadStr) {
-      try {
-        if (_.isEqual(payload, JSON.parse(lastSavedPayloadStr))) {
-          isSame = true;
-        }
-      } catch (e) { }
-    }
-
-    if (!options?.force && isSame) {
-      console.info('[Draft] No changes detected compared to last saved state, skipping API call');
+    if (savingDraftRef.current) {
+      console.info('[Draft] Save already in progress, skipping duplicate saveDraft call');
       return { ok: true, skipped: true };
     }
-
-    if (draftStorageKey) {
-      try { localStorage.setItem(draftStorageKey, currentPayloadStr); } catch (e) { }
-    }
-
-    if (!navigator.onLine) {
-      if (!options?.silent) {
-        message.info('Offline: Draft saved locally');
-      }
-      console.info('[Draft] save (offline) -> payload cached locally', payload);
-      lastSavedPayloadRef.current = currentPayloadStr;
-      return { ok: true, offline: true };
-    }
+    savingDraftRef.current = true;
+    setSavingDraft(true);
 
     try {
+      const payload = buildDraftPayload();
+      if (!payload?.doctor || !payload?.patient) {
+        if (!options?.silent) {
+          message.warning('Cannot save draft: missing doctor/patient');
+        }
+        return { ok: false };
+      }
+
+      const currentPayloadStr = JSON.stringify(payload);
+      const lastSavedPayloadStr = lastSavedPayloadRef.current;
+
+      let isSame = false;
+      if (lastSavedPayloadStr && currentPayloadStr === lastSavedPayloadStr) {
+        isSame = true;
+      } else if (lastSavedPayloadStr) {
+        try {
+          if (_.isEqual(payload, JSON.parse(lastSavedPayloadStr))) {
+            isSame = true;
+          }
+        } catch (e) { }
+      }
+
+      if (!options?.force && isSame) {
+        console.info('[Draft] No changes detected compared to last saved state, skipping API call');
+        return { ok: true, skipped: true };
+      }
+
+      if (draftStorageKey) {
+        try { localStorage.setItem(draftStorageKey, currentPayloadStr); } catch (e) { }
+      }
+
+      if (!navigator.onLine) {
+        if (!options?.silent) {
+          message.info('Offline: Draft saved locally');
+        }
+        console.info('[Draft] save (offline) -> payload cached locally', payload);
+        lastSavedPayloadRef.current = currentPayloadStr;
+        return { ok: true, offline: true };
+      }
+
       console.info('[Draft] save -> sending payload', payload);
       let responseData;
       if (hasRemoteDraft) {
@@ -5137,6 +5147,9 @@ function PrescriptionModel() {
       }
       console.error('[Draft] save -> error', e);
       return { ok: false, error: e };
+    } finally {
+      savingDraftRef.current = false;
+      setSavingDraft(false);
     }
   }, [buildDraftPayload, draftStorageKey, hasRemoteDraft, summaryText, persistAllEmrSectionStates]);
 
@@ -5190,18 +5203,8 @@ function PrescriptionModel() {
     setHasRemoteDraft(false);
   }, [draftStorageKey]);
 
-  const [_savingDraft, setSavingDraft] = useState(false);
-  const savingDraftRef = useRef(false);
   const _handleSaveDraftClick = useCallback(async (options = {}) => {
-    if (savingDraftRef.current) return;
-    savingDraftRef.current = true;
-    setSavingDraft(true);
-    try {
-      await saveDraft(options);
-    } finally {
-      savingDraftRef.current = false;
-      setSavingDraft(false);
-    }
+    await saveDraft(options);
   }, [saveDraft]);
 
   // Save draft whenever an accordion section is closed/collapsed
