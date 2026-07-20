@@ -16,6 +16,8 @@ function Profile() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState({});
   const { setCurrentStep } = useProgress();
+  console.log('token is', token);
+  
 
   const extractErrorMessage = (error, fallback = 'Something went wrong.') => {
     const data = error?.response?.data;
@@ -171,24 +173,15 @@ function Profile() {
     if (token) {
       const storedProfile = async () => {
         try {
-          const response = await axios.post('apiV1/abdm/profile/', {
-            token: token,
-          });
+          const response = await axios.post('/apiV1/abdm/profile/', { token });
           setProfile(response.data);
           await linkAbhaToPatient(response.data);
         } catch (error) {
           console.error('Error fetching profile:', error);
         }
         try {
-          const response = await axios.post(
-            'apiV1/abdm/profile/qr-code/',
-            {
-              token: token,
-            },
-            {
-              responseType: 'blob',
-            },
-          );
+          const response = await axios.post('/apiV1/abdm/profile/qr-code/', { token }, { responseType: 'blob' });
+
           const qrBlob = new Blob([response.data], { type: 'image/png' });
           const qrBlobUrl = URL.createObjectURL(qrBlob);
           setQrUrl(qrBlobUrl);
@@ -205,11 +198,8 @@ function Profile() {
   const downloadProfile = async () => {
     setIsDownloading(true);
     try {
-      const response = await axios.post(
-        'apiV1/abdm/profile/download-card/',
-        { token: token },
-        { responseType: 'blob' }, // Ensure the response is treated as binary data
-      );
+      const response = await axios.post('/apiV1/abdm/profile/download-card/', { token }, { responseType: 'blob' });
+
 
       const blob = new Blob([response.data], { type: 'image/png' });
 
@@ -234,9 +224,7 @@ function Profile() {
 
   const handleLogout = async () => {
     try {
-      await axios.post('apiV1/abdm/profile/logout/', {
-        token: token,
-      });
+     await axios.post('/apiV1/abdm/profile/logout/', { token });
       localStorage.removeItem('token');
       localStorage.removeItem('selectedProfile');
       localStorage.removeItem('finalProfile');
