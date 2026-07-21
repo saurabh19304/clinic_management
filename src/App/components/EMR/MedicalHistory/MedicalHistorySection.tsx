@@ -331,19 +331,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     try {
       const name = suggestion.label || suggestion.chip_label || (typeof suggestion === 'string' ? suggestion : 'Unknown');
       const catId = suggestion.category_id || suggestion.category || null;
-      
-      // For custom items (other_history), preserve the exact label without API call
-      if (catId === 'custom_questions' || suggestion.id?.toString().startsWith('custom-')) {
-        onSelectChip?.({ 
-          ...suggestion, 
-          label: name, 
-          category_id: catId || 'other_history',
-          id: suggestion.id || `custom-${Date.now()}`
-        });
-        onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
-        return;
-      }
-      
       await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId });
       onSelectChip?.({ ...suggestion, label: name, category_id: catId });
       onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
@@ -407,8 +394,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           }
         }
       } else {
-        // For other_history category, preserve the custom label from data.label
-        const displayLabel = data.label || data.displayLabel || (isYesNoCategory
+        const displayLabel = data.displayLabel || (isYesNoCategory
           ? `${categoryLabelMap[categoryId] || data.label}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ''}`
           : (data.label || categoryLabelMap[categoryId] || 'Unknown'));
 

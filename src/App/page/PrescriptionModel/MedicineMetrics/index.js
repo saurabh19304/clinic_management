@@ -218,7 +218,7 @@ function MedicineMetrics({
     dosage: false,
     instruction: false,
   });
-  
+
   useEffect(() => {
     fetchMedicineSettings();
   }, [refreshMedicineCounter]);
@@ -305,6 +305,32 @@ function MedicineMetrics({
       });
       return updatedPrescription;
     });
+
+    // Automatic sequential dropdown opening using refs
+    setTimeout(() => {
+      const dropdownSequence = {
+        'type': 'dosage',
+        'frequency': 'instruction', 
+        'Intake': 'durationType',
+        'durationType': 'duration',
+        'duration': null,
+        'route_of_administration': null
+      };
+
+      const nextDropdown = dropdownSequence[property];
+      if (nextDropdown) {
+        const refMap = {
+          'dosage': dosageRef,
+          'instruction': instructionRef,
+          'durationType': durationTypeRef,
+          'duration': durationRef
+        };
+        const targetRef = refMap[nextDropdown];
+        if (targetRef?.current) {
+          targetRef.current.click();
+        }
+      }
+    }, 150);
   }, [setPrescription]);
 
   const handleEditMedicineName = () => {
@@ -574,6 +600,7 @@ function MedicineMetrics({
       <>
         <div className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}>
           <Select
+            ref={stepIndex === null ? dosageRef : null}
             key={`dosage-${index}-${stepKey}`}
             data-row={index}
             data-select="dosage"
@@ -595,6 +622,8 @@ function MedicineMetrics({
             onChange={(e, obj) => {
               handlePropertyChange(index, "frequency", e, obj, stepIndex);
             }}
+            open={stepIndex === null ? dropdownVisibility.dosage : undefined}
+            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, dosage: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -610,6 +639,7 @@ function MedicineMetrics({
 
         <div className={`cell cell-instruction${getRequiredClass(step, step.Intake)}`}>
           <Select
+            ref={stepIndex === null ? instructionRef : null}
             key={`instruction-${index}-${stepKey}`}
             data-row={index}
             data-select="instruction"
@@ -631,6 +661,8 @@ function MedicineMetrics({
             onChange={(e, obj) => {
               handlePropertyChange(index, "Intake", e, obj, stepIndex);
             }}
+            open={stepIndex === null ? dropdownVisibility.instruction : undefined}
+            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, instruction: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -646,6 +678,7 @@ function MedicineMetrics({
 
         <div className={`cell cell-durationtype${getRequiredClass(step, step.duration || step.durationType)}`}>
           <Select
+            ref={stepIndex === null ? durationTypeRef : null}
             key={`duration-type-${index}-${stepKey}`}
             data-row={index}
             data-select="durationType"
@@ -657,6 +690,8 @@ function MedicineMetrics({
             onChange={(e) => {
               handlePropertyChange(index, "durationType", e, null, stepIndex);
             }}
+            open={stepIndex === null ? dropdownVisibility.durationType : undefined}
+            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, durationType: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -676,6 +711,7 @@ function MedicineMetrics({
 
         <div className={`cell cell-duration${getRequiredClass(step, step.durationNumber)}`}>
           <Select
+            ref={stepIndex === null ? durationRef : null}
             key={`duration-${index}-${stepKey}`}
             data-row={index}
             data-select="duration"
@@ -686,6 +722,8 @@ function MedicineMetrics({
             onChange={(e) => {
               handlePropertyChange(index, "durationNumber", e, null, stepIndex);
             }}
+            open={stepIndex === null ? dropdownVisibility.duration : undefined}
+            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, duration: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -834,6 +872,9 @@ function MedicineMetrics({
           onChange={(e) => {
             handlePropertyChange(index, "type", e);
           }}
+          open={dropdownVisibility.type}
+          onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, type: open }))}
+          getPopupContainer={(triggerNode) => triggerNode.parentElement}
           style={{ width: "100%", height: "100%" }}
           placeholder="Type"
           listHeight={200}

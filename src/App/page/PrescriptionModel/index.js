@@ -2189,11 +2189,10 @@ function PrescriptionModel() {
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
-      // Fetch follow-up options, clinic timings and doctor schedule in parallel
-      const [followupResponse, clinicResponse, scheduleResponse] = await Promise.all([
+      // Fetch follow-up options and clinic timings in parallel
+      const [followupResponse, clinicResponse] = await Promise.all([
         getFollowUpOptions(selectedDoctor, 'general'),
-        getClinicTimings(branchId || 1),
-        axios.get('/apiV1/doctor-schedule/', { params: { doctor: selectedDoctor, branch: branchId || 1 } }).catch(() => null)
+        getClinicTimings(branchId || 1)
       ]);
 
       if (followupResponse?.success && followupResponse?.data) {
@@ -2214,16 +2213,6 @@ function PrescriptionModel() {
           ...prev,
           ...clinicResponse.data.followup_settings,
         }));
-      }
-
-      // Extract doctor's blocked (non-working) days from schedule
-      if (scheduleResponse?.data) {
-        const shifts = scheduleResponse.data.shifts || [];
-        const weekdayToDay = { 'MON': 'Monday', 'TUE': 'Tuesday', 'WED': 'Wednesday', 'THU': 'Thursday', 'FRI': 'Friday', 'SAT': 'Saturday', 'SUN': 'Sunday' };
-        const workingDays = [...new Set(shifts.map(s => weekdayToDay[s.weekday]).filter(Boolean))];
-        const allDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        const blockedDays = allDays.filter(d => !workingDays.includes(d));
-        setDoctorBlockedDays(blockedDays);
       }
 
     } catch (error) {
@@ -2722,7 +2711,6 @@ function PrescriptionModel() {
   // NEW: Backend-aligned follow-up state variables
   const [followupOptions, setFollowupOptions] = useState([]);
   const [clinicHolidays, setClinicHolidays] = useState([]);
-  const [doctorBlockedDays, setDoctorBlockedDays] = useState([]);
   const [followupSettings, setFollowupSettings] = useState({});
   const [followupLoading, setFollowupLoading] = useState(false);
   const [followupError, setFollowupError] = useState(null);
@@ -5063,58 +5051,48 @@ function PrescriptionModel() {
     instruction,
   ]);
 
-  const [_savingDraft, setSavingDraft] = useState(false);
-  const savingDraftRef = useRef(false);
-
   const saveDraft = useCallback(async (options = {}) => {
-    if (savingDraftRef.current) {
-      console.info('[Draft] Save already in progress, skipping duplicate saveDraft call');
+    const payload = buildDraftPayload();
+    if (!payload?.doctor || !payload?.patient) {
+      if (!options?.silent) {
+        message.warning('Cannot save draft: missing doctor/patient');
+      }
+      return { ok: false };
+    }
+
+    const currentPayloadStr = JSON.stringify(payload);
+    const lastSavedPayloadStr = lastSavedPayloadRef.current;
+
+    let isSame = false;
+    if (lastSavedPayloadStr && currentPayloadStr === lastSavedPayloadStr) {
+      isSame = true;
+    } else if (lastSavedPayloadStr) {
+      try {
+        if (_.isEqual(payload, JSON.parse(lastSavedPayloadStr))) {
+          isSame = true;
+        }
+      } catch (e) { }
+    }
+
+    if (!options?.force && isSame) {
+      console.info('[Draft] No changes detected compared to last saved state, skipping API call');
       return { ok: true, skipped: true };
     }
-    savingDraftRef.current = true;
-    setSavingDraft(true);
+
+    if (draftStorageKey) {
+      try { localStorage.setItem(draftStorageKey, currentPayloadStr); } catch (e) { }
+    }
+
+    if (!navigator.onLine) {
+      if (!options?.silent) {
+        message.info('Offline: Draft saved locally');
+      }
+      console.info('[Draft] save (offline) -> payload cached locally', payload);
+      lastSavedPayloadRef.current = currentPayloadStr;
+      return { ok: true, offline: true };
+    }
 
     try {
-      const payload = buildDraftPayload();
-      if (!payload?.doctor || !payload?.patient) {
-        if (!options?.silent) {
-          message.warning('Cannot save draft: missing doctor/patient');
-        }
-        return { ok: false };
-      }
-
-      const currentPayloadStr = JSON.stringify(payload);
-      const lastSavedPayloadStr = lastSavedPayloadRef.current;
-
-      let isSame = false;
-      if (lastSavedPayloadStr && currentPayloadStr === lastSavedPayloadStr) {
-        isSame = true;
-      } else if (lastSavedPayloadStr) {
-        try {
-          if (_.isEqual(payload, JSON.parse(lastSavedPayloadStr))) {
-            isSame = true;
-          }
-        } catch (e) { }
-      }
-
-      if (!options?.force && isSame) {
-        console.info('[Draft] No changes detected compared to last saved state, skipping API call');
-        return { ok: true, skipped: true };
-      }
-
-      if (draftStorageKey) {
-        try { localStorage.setItem(draftStorageKey, currentPayloadStr); } catch (e) { }
-      }
-
-      if (!navigator.onLine) {
-        if (!options?.silent) {
-          message.info('Offline: Draft saved locally');
-        }
-        console.info('[Draft] save (offline) -> payload cached locally', payload);
-        lastSavedPayloadRef.current = currentPayloadStr;
-        return { ok: true, offline: true };
-      }
-
       console.info('[Draft] save -> sending payload', payload);
       let responseData;
       if (hasRemoteDraft) {
@@ -5159,9 +5137,6 @@ function PrescriptionModel() {
       }
       console.error('[Draft] save -> error', e);
       return { ok: false, error: e };
-    } finally {
-      savingDraftRef.current = false;
-      setSavingDraft(false);
     }
   }, [buildDraftPayload, draftStorageKey, hasRemoteDraft, summaryText, persistAllEmrSectionStates]);
 
@@ -5181,12 +5156,6 @@ function PrescriptionModel() {
       (summaryText && summaryText.trim() !== "");
 
     if (!hasData) return;
-
-    // Only auto-save if at least one section is dirty (has unsaved changes)
-    const hasDirtySection = dirtySectionsRef.current &&
-      Object.values(dirtySectionsRef.current).some(Boolean);
-
-    if (!hasDirtySection) return;
 
     const timer = setTimeout(() => {
       saveDraft({ silent: true }).catch((e) => console.warn('[Draft] auto backend save failed:', e));
@@ -5215,8 +5184,18 @@ function PrescriptionModel() {
     setHasRemoteDraft(false);
   }, [draftStorageKey]);
 
+  const [_savingDraft, setSavingDraft] = useState(false);
+  const savingDraftRef = useRef(false);
   const _handleSaveDraftClick = useCallback(async (options = {}) => {
-    await saveDraft(options);
+    if (savingDraftRef.current) return;
+    savingDraftRef.current = true;
+    setSavingDraft(true);
+    try {
+      await saveDraft(options);
+    } finally {
+      savingDraftRef.current = false;
+      setSavingDraft(false);
+    }
   }, [saveDraft]);
 
   // Save draft whenever an accordion section is closed/collapsed
@@ -5234,19 +5213,16 @@ function PrescriptionModel() {
     const prev = prevOpenSubSectionsRef.current;
     const current = openSubSections || new Set();
 
-    let closedDirtySection = false;
+    let sectionClosed = false;
     for (const section of prev) {
       if (!current.has(section)) {
-        // Only trigger save if the closed section actually has unsaved changes
-        if (dirtySectionsRef.current?.[section] === true) {
-          closedDirtySection = true;
-          break;
-        }
+        sectionClosed = true;
+        break;
       }
     }
 
-    if (closedDirtySection) {
-      console.info('[Draft] Dirty section closed, auto-saving draft');
+    if (sectionClosed) {
+      console.info('[Draft] Section closed, auto-saving draft');
       _handleSaveDraftClick({ silent: false });
     }
 
@@ -6116,7 +6092,9 @@ function PrescriptionModel() {
       const sectionGroups = [
         ['medical-history', 'vital-signs', 'complaints', 'findings', 'diagnosis'],
         ['medicine-list', 'medicine-notes'],
-        ['followup-date', 'advice', 'instructions', 'investigations', 'diagnostic-tests']
+        ['followup-date', 'advice', 'instructions'],
+        ['investigations'],
+        ['diagnostic-tests']
       ];
       const group = sectionGroups.find(g => g.includes(sectionName));
 
@@ -6391,26 +6369,14 @@ function PrescriptionModel() {
     setSelectedMedicalHistoryMostUsed((prev) => {
       const next = [...prev];
       if (index >= 0 && index < next.length) {
-        // Preserve the existing object structure but update the label
-        const existingItem = next[index];
-        if (typeof existingItem === 'object' && existingItem !== null) {
-          next[index] = { ...existingItem, label: newValue };
-        } else {
-          next[index] = newValue;
-        }
+        next[index] = newValue;
       }
       return next;
     });
     setSavedMedicalHistoryMostUsed((prev) => {
       const next = [...prev];
       if (index >= 0 && index < next.length) {
-        // Preserve the existing object structure but update the label
-        const existingItem = next[index];
-        if (typeof existingItem === 'object' && existingItem !== null) {
-          next[index] = { ...existingItem, label: newValue };
-        } else {
-          next[index] = newValue;
-        }
+        next[index] = newValue;
       }
       return next;
     });
@@ -6770,9 +6736,9 @@ function PrescriptionModel() {
         const finalConf = r.confidence;
         const labelNode = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
           ? React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' } },
-            React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
-            React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
-          )
+              React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
+              React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
+            )
           : pName;
         return { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
       });
@@ -11005,7 +10971,6 @@ function PrescriptionModel() {
                         appointmentId={patient?.appointment_id}
                         previewItems={selectedMedicalHistoryMostUsed}
                         onSelectChip={_addMedicalHistorySelected}
-                        onEditChip={_editMedicalHistorySelected}
                         onRemoveChip={async (chip) => {
                           const chipId = typeof chip === 'object' && chip !== null && chip.id ? chip.id : (typeof chip === 'object' && chip !== null ? (chip.label || chip.name) : chip);
                           const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
@@ -11686,17 +11651,6 @@ function PrescriptionModel() {
                           >
                             {openSubSections.has("summary") ? (
                               <>
-                                <Button
-                                  type="default"
-                                  className="summary-clear-all-btn"
-                                  icon={<i className="fas fa-eraser" />}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSummaryText("");
-                                  }}
-                                >
-                                  Clear all
-                                </Button>
                                 <AIAnimationButton
                                   variant="prescriptionHeader"
                                   className="summary-accordion-ai-thinking-btn"
@@ -12067,9 +12021,72 @@ function PrescriptionModel() {
                             overflowX: "auto",
                           }}
                         >
+                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                            <div className="medicine-list-open-chips">
+                              <div className="medicine-list-open-chip-row">
+                                {visiblePrescriptionEntries.map(({ medicine: med }, index) => {
+                                  const medicineName = med?.drug_name || 'Unnamed Medicine';
+                                  return (
+                                    <Tooltip
+                                      key={med?.id || med?.drug_name || index}
+                                      title={medicineName}
+                                      placement="top"
+                                      mouseEnterDelay={0.25}
+                                    >
+                                      <Tag
+                                        className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
+                                        closable={false}
+                                      >
+                                        {medicineName}
+                                      </Tag>
+                                    </Tooltip>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
+                            <div className="w-100 emr-med-table">
+                              <MedicineTableHeader
+                                setPrescription={setPrescription}
+                                prescription={prescription}
+                                setRefreshMedicineCounter={
+                                  setRefreshMedicineCounter
+                                }
+                                onAddMedicine={openMedicineSettingsModal}
+                                visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                tableMinWidth={medicineTableMinWidth}
+                              />
+                              <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
+                                {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
+                                  <MedicineMetrics
+                                    setPrescription={setPrescription}
+                                    prescription={prescription}
+                                    key={each?.id || each?._tempId || originalIndex}
+                                    index={originalIndex}
+                                    medicine={each}
+                                    handleRemovePrescrip={handleRemovePrescrip}
+                                    refreshMedicineCounter={refreshMedicineCounter}
+                                    focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
+                                    onDragReorder={() => { }}
+                                    onDragStart={handleMedicineDragStart}
+                                    onDragOver={handleMedicineDragOver}
+                                    onDrop={handleMedicineDrop}
+                                    isDragOver={medicineDragOver === originalIndex}
+                                    medicineTypeOptions={medicineTypeOptions}
+                                    durationTypes={durationTypes}
+                                    defaultDuration={defaultDuration}
+                                    instructionOptions={instructionOptions}
+                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
+                                    tableMinWidth={medicineTableMinWidth}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
                           {openSubSections.has('medicine-list') && (
                             <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()}>
-                              {/* EMR ML Suggestions — always at top */}
+                              {/* EMR API Suggestions */}
                               <EMRCrossRecommendChips
                                 recommended={getCrossRecProps('medicines').crossRecommended}
                                 onSelect={(suggestion) => {
@@ -12098,58 +12115,8 @@ function PrescriptionModel() {
                                 }}
                                 selectedItems={prescription?.map(med => med?.drug_name || '') || []}
                               />
-                            </div>
-                          )}
 
-                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                            <div
-                              className="w-100 emr-med-table"
-                              style={{
-                                width: '100%',
-                                maxWidth: '100%',
-                                overflowX: 'auto',
-                              }}
-                            >
-                              <MedicineTableHeader
-                                setPrescription={setPrescription}
-                                prescription={prescription}
-                                setRefreshMedicineCounter={setRefreshMedicineCounter}
-                                onAddMedicine={openMedicineSettingsModal}
-                                visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                tableMinWidth={medicineTableMinWidth}
-                              />
-                              <div className="med-table" style={{ width: '100%', minWidth: `${medicineTableMinWidth}px` }}>
-                                {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (
-                                  <MedicineMetrics
-                                    setPrescription={setPrescription}
-                                    prescription={prescription}
-                                    key={each?.id || each?._tempId || originalIndex}
-                                    index={originalIndex}
-                                    medicine={each}
-                                    handleRemovePrescrip={handleRemovePrescrip}
-                                    refreshMedicineCounter={refreshMedicineCounter}
-                                    focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
-                                    onDragReorder={() => { }}
-                                    onDragStart={handleMedicineDragStart}
-                                    onDragOver={handleMedicineDragOver}
-                                    onDrop={handleMedicineDrop}
-                                    isDragOver={medicineDragOver === originalIndex}
-                                    medicineTypeOptions={medicineTypeOptions}
-                                    durationTypes={durationTypes}
-                                    defaultDuration={defaultDuration}
-                                    instructionOptions={instructionOptions}
-                                    visibleOptionalColumns={visibleOptionalMedicineColumns}
-                                    tableMinWidth={medicineTableMinWidth}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {openSubSections.has('medicine-list') && (
-                            <div className="complaints-open-layout" onClick={(e) => e.stopPropagation()} style={{ paddingTop: visiblePrescriptionEntries.length > 0 ? 8 : 0 }}>
-                              {/* Search + action buttons */}
-                              <div className="search-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
+                              <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
                                 <div style={{ flex: 1, position: 'relative' }}>
                                   <AutoComplete
                                     ref={medicineSearchRef}
@@ -12162,9 +12129,7 @@ function PrescriptionModel() {
                                     defaultActiveFirstOption={true}
                                     placement="bottomLeft"
                                     popupMatchSelectWidth={true}
-                                    dropdownClassName="medicines-dropdown"
-                                    popupClassName="medicines-dropdown"
-                                    getPopupContainer={() => document.body}
+                                    getPopupContainer={(triggerNode) => triggerNode.parentElement}
                                     onChange={(newValue) => {
                                       setMedicineSerchValue(newValue);
                                       setValue(newValue.trim());
@@ -12175,29 +12140,29 @@ function PrescriptionModel() {
                                       }
                                     }}
                                     onKeyDown={(e) => {
-                                      if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                        e.preventDefault();
-                                        const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                        if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                          setValue(suggestionText);
-                                          setMedicineSerchValue(suggestionText);
-                                        }
+                                    if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+                                      e.preventDefault();
+                                      const suggestionText = firstSuggestion.value || firstSuggestion.label;
+                                      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+                                        setValue(suggestionText);
+                                        setMedicineSerchValue(suggestionText);
                                       }
-                                    }}
-                                    onKeyPress={(e) => {
-                                      if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
-                                        setOpenDrawer(true);
-                                        addNewDrugForm.setFieldValue("product_name", value);
-                                        setMedicineSerchValue("");
-                                      }
-                                    }}
-                                  >
-                                    <Input
-                                      prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
-                                      placeholder="Add Medicines"
-                                      style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
-                                    />
-                                  </AutoComplete>
+                                    }
+                                  }}
+                                  onKeyPress={(e) => {
+                                    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+                                      setOpenDrawer(true);
+                                      addNewDrugForm.setFieldValue("product_name", value);
+                                      setMedicineSerchValue("");
+                                    }
+                                  }}
+                                >
+                                  <Input
+                                    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
+                                    placeholder="Add Medicines"
+                                    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
+                                  />
+                                </AutoComplete>
                                 </div>
                                 <Button
                                   type="button"
@@ -12219,7 +12184,7 @@ function PrescriptionModel() {
                             </div>
                           )}
                           {openSubSections.has('medicine-list') && (
-                            <div className="d-flex justify-content-end mt-1 mb-1">
+                            <div className="d-flex justify-content-end mt-2 mb-2">
                               {medicinalNote.show ? (
                                 <TextArea
                                   allowClear={{
@@ -12485,31 +12450,26 @@ function PrescriptionModel() {
                                   confidence: null,
                                 }))
                               ).map((suggestion) => {
-                                const days = suggestion.metadata?.days;
+                                let days = suggestion.metadata?.days;
                                 let isDisabledOption = false;
                                 let disabledReason = "";
-                                let futureDate = null;
 
                                 if (days !== undefined && days !== null) {
-                                  futureDate = dayjs().add(days, 'day');
-                                  const dayName = futureDate.format('dddd');
-                                  const isSunday = futureDate.day() === 0;
-                                  const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                  const isClosed = dayTiming && dayTiming.is_open === false;
-                                  const isDoctorOff = doctorBlockedDays.includes(dayName);
+                                  let futureDate = dayjs().add(days, 'day');
+                                  for (let i = 0; i < 7; i++) {
+                                    const dayName = futureDate.format('dddd');
+                                    const isSunday = futureDate.day() === 0;
+                                    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                    const isClosed = dayTiming && dayTiming.is_open === false;
 
-                                  if (isSunday || isClosed || isDoctorOff) {
-                                    isDisabledOption = true;
-                                    disabledReason = isSunday ? "Clinic is closed on Sundays"
-                                      : isDoctorOff ? `Doctor is not available on ${dayName}s`
-                                      : `Clinic is closed on ${dayName}s`;
+                                    if (isSunday || isClosed) {
+                                      futureDate = futureDate.add(1, 'day');
+                                      days++;
+                                    } else {
+                                      break;
+                                    }
                                   }
                                 }
-
-                                // Build display label with computed date
-                                const displayLabel = (days !== undefined && days !== null && futureDate)
-                                  ? `${suggestion.label} - ${futureDate.format('DD MMM YYYY')} (${futureDate.format('dddd')})`
-                                  : suggestion.label;
 
                                 const isSelected = days !== undefined && days !== null
                                   ? selectedFollowUp === days
@@ -12550,7 +12510,7 @@ function PrescriptionModel() {
                                       }}
                                     >
                                       <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                                        {displayLabel}
+                                        {suggestion.label}
                                         {suggestion.sublabel && (
                                           <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
                                             {suggestion.sublabel}

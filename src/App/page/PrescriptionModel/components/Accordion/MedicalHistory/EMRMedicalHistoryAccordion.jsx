@@ -39,7 +39,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   onClearAll,
   onPastHistory,
   onRemoveChip,
-  onClearAll,
+  onEditChip,
   previewItems,
   children,
   medicalHistorySaving,
@@ -49,7 +49,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const [searchResults, setSearchResults] = useState([]);
   const searchRowRef = useRef(null);
 
-  // Hover states for collapsed chips
+  // Hover state for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
 
   // Click outside to close search suggestions
@@ -424,7 +424,7 @@ EMRMedicalHistoryAccordion.propTypes = {
   onClearAll: PropTypes.func,
   onPastHistory: PropTypes.func,
   onRemoveChip: PropTypes.func,
-  onClearAll: PropTypes.func,
+  onEditChip: PropTypes.func,
   previewItems: PropTypes.arrayOf(PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({

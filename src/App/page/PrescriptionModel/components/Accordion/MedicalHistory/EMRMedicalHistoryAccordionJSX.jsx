@@ -22,7 +22,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   appointmentId,
   previewItems,
   onSelectChip,
-  onEditChip,
   onRemoveChip,
   onClearAll,
   medicalHistorySaving,
@@ -35,8 +34,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
 }, ref) => {
   const [sectionData, setSectionData] = useState(null);
   const [hoveredChip, setHoveredChip] = useState(null);
-  const [editingChip, setEditingChip] = useState(null);
-  const [editValue, setEditValue] = useState("");
 
   const handleDataChange = useCallback((data) => {
     setSectionData(data);
@@ -89,60 +86,16 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {editingChip === index ? (
-                <input
-                  className="chip-edit-input"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.stopPropagation();
-                      const nextValue = editValue.trim();
-                      if (nextValue) {
-                        onEditChip?.(index, nextValue);
-                      }
-                      setEditingChip(null);
-                    }
-                    if (e.key === "Escape") {
-                      e.stopPropagation();
-                      setEditingChip(null);
-                    }
+              {displayLabel}
+              {hoveredChip === index && (
+                <i
+                  className="fas fa-times chip-delete-icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveChip?.(item, 'preview');
                   }}
-                  onBlur={() => {
-                    const nextValue = editValue.trim();
-                    if (nextValue) {
-                      onEditChip?.(index, nextValue);
-                    }
-                    setEditingChip(null);
-                  }}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
+                  title="Delete"
                 />
-              ) : (
-                <>
-                  {displayLabel}
-                  {hoveredChip === index && (
-                    <>
-                      <i
-                        className="fas fa-pencil-alt chip-edit-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditValue(displayLabel);
-                          setEditingChip(index);
-                        }}
-                        title="Edit"
-                      />
-                      <i
-                        className="fas fa-times chip-delete-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRemoveChip?.(item, 'preview');
-                        }}
-                        title="Delete"
-                      />
-                    </>
-                  )}
-                </>
               )}
             </span>
           );
@@ -199,7 +152,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
             onClose={onClose}
             onDataChange={handleDataChange}
             onSelectChip={onSelectChip}
-            onEditChip={onEditChip}
             previewItems={previewItems}
             onRemoveChip={onRemoveChip}
             onClearAll={onClearAll}
@@ -227,7 +179,6 @@ EMRMedicalHistoryAccordionJSX.propTypes = {
   patientId: idPropType,
   appointmentId: idPropType,
   onSelectChip: PropTypes.func,
-  onEditChip: PropTypes.func,
   onClearAll: PropTypes.func,
   onRemoveChip: PropTypes.func,
   previewItems: PropTypes.arrayOf(PropTypes.oneOfType([
