@@ -38,7 +38,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   groupOptions,
   diagnosisOptions,
   mlSuggestions,
-  onEditItem,
+
   emrSuggestions,
   crossRecommended = [],
   crossOthers = [],
@@ -49,10 +49,8 @@ const EMRDiagnosisAccordion = forwardRef(({
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  // Hover/edit states for collapsed chips
+  // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
-  const [editingChip, setEditingChip] = useState(null);
-  const [editValue, setEditValue] = useState('');
 
   // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
   useEffect(() => {
@@ -147,7 +145,6 @@ const EMRDiagnosisAccordion = forwardRef(({
       <div className="diagnosis-collapsed-chips">
         {selectedDiagnosis?.map((each, index) => {
           const label = each?.symptomes || each?.value || each?.name || each?.label || '';
-          const isEditing = editingChip === index;
           return (
             <span
               key={`${label}-${index}`}
@@ -156,58 +153,16 @@ const EMRDiagnosisAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {isEditing ? (
-                <input
-                  className="chip-edit-input"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.stopPropagation();
-                      if (editValue.trim() !== '') {
-                        onEditItem?.(index, editValue);
-                      }
-                      setEditingChip(null);
-                    }
-                    if (e.key === 'Escape') {
-                      e.stopPropagation();
-                      setEditingChip(null);
-                    }
+              {label || 'Unknown'}
+              {hoveredChip === index && (
+                <i
+                  className="fas fa-times chip-delete-icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDiagnosisToggle(each);
                   }}
-                  onBlur={() => {
-                    if (editValue.trim() !== '') {
-                      onEditItem?.(index, editValue);
-                    }
-                    setEditingChip(null);
-                  }}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
+                  title="Delete"
                 />
-              ) : (
-                <>
-                  {label || 'Unknown'}
-                  {hoveredChip === index && (
-                    <>
-                      <i
-                        className="fas fa-pencil-alt chip-edit-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditValue(label);
-                          setEditingChip(index);
-                        }}
-                        title="Edit"
-                      />
-                      <i
-                        className="fas fa-times chip-delete-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDiagnosisToggle?.(each);
-                        }}
-                        title="Delete"
-                      />
-                    </>
-                  )}
-                </>
               )}
             </span>
           );
@@ -372,7 +327,7 @@ EMRDiagnosisAccordion.propTypes = {
   groupOptions: PropTypes.array,
   diagnosisOptions: PropTypes.array,
   mlSuggestions: PropTypes.array,
-  onEditItem: PropTypes.func,
+  onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   synonymsLoading: PropTypes.bool,
   isSynonymMode: PropTypes.bool,

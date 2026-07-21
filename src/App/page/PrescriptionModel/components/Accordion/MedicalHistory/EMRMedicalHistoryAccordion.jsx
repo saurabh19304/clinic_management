@@ -39,7 +39,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   onClearAll,
   onPastHistory,
   onRemoveChip,
-  onEditChip,
+  onClearAll,
   previewItems,
   children,
   medicalHistorySaving,
@@ -49,10 +49,8 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const [searchResults, setSearchResults] = useState([]);
   const searchRowRef = useRef(null);
 
-  // Hover/edit states for collapsed chips
+  // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
-  const [editingChip, setEditingChip] = useState(null);
-  const [editValue, setEditValue] = useState('');
 
   // Click outside to close search suggestions
   useEffect(() => {
@@ -346,7 +344,6 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         {previewItems.map((item, index) => {
           // Ensure we use the custom label for other_history items
           const displayLabel = typeof item === 'string' ? item : (item?.label || item?.name || item?.id || 'Unknown');
-          const isEditing = editingChip === index;
           return (
             <span
               key={`${displayLabel}-${index}`}
@@ -355,58 +352,16 @@ const EMRMedicalHistoryAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {isEditing ? (
-                <input
-                  className="chip-edit-input"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.stopPropagation();
-                      if (editValue.trim() !== '') {
-                        onEditChip?.(index, editValue);
-                      }
-                      setEditingChip(null);
-                    }
-                    if (e.key === 'Escape') {
-                      e.stopPropagation();
-                      setEditingChip(null);
-                    }
+              {displayLabel}
+              {hoveredChip === index && (
+                <i
+                  className="fas fa-times chip-delete-icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveChip?.(item);
                   }}
-                  onBlur={() => {
-                    if (editValue.trim() !== '') {
-                      onEditChip?.(index, editValue);
-                    }
-                    setEditingChip(null);
-                  }}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
+                  title="Delete"
                 />
-              ) : (
-                <>
-                  {displayLabel}
-                  {hoveredChip === index && (
-                    <>
-                      <i
-                        className="fas fa-pencil-alt chip-edit-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditValue(displayLabel);
-                          setEditingChip(index);
-                        }}
-                        title="Edit"
-                      />
-                      <i
-                        className="fas fa-times chip-delete-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRemoveChip?.(item);
-                        }}
-                        title="Delete"
-                      />
-                    </>
-                  )}
-                </>
               )}
             </span>
           );
@@ -469,7 +424,7 @@ EMRMedicalHistoryAccordion.propTypes = {
   onClearAll: PropTypes.func,
   onPastHistory: PropTypes.func,
   onRemoveChip: PropTypes.func,
-  onEditChip: PropTypes.func,
+  onClearAll: PropTypes.func,
   previewItems: PropTypes.arrayOf(PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({

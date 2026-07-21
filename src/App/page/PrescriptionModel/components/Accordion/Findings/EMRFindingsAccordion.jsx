@@ -44,7 +44,6 @@ const EMRFindingsAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   onClearAll,
-  onEditItem,
   emrSuggestions,
   crossRecommended = [],
   crossOthers = [],
@@ -52,10 +51,8 @@ const EMRFindingsAccordion = forwardRef(({
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
-  // Hover/edit states for collapsed chips
+  // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
-  const [editingChip, setEditingChip] = useState(null);
-  const [editValue, setEditValue] = useState('');
 
   // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
   useEffect(() => {
@@ -138,7 +135,6 @@ const EMRFindingsAccordion = forwardRef(({
     <div className="findings-collapsed-content">
       <div className="findings-collapsed-chips">
         {selectedFindings?.map((finding, index) => {
-          const isEditing = editingChip === index;
           return (
             <span
               key={index}
@@ -147,58 +143,16 @@ const EMRFindingsAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {isEditing ? (
-                <input
-                  className="chip-edit-input"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.stopPropagation();
-                      if (editValue.trim() !== '') {
-                        onEditItem?.(index, editValue);
-                      }
-                      setEditingChip(null);
-                    }
-                    if (e.key === 'Escape') {
-                      e.stopPropagation();
-                      setEditingChip(null);
-                    }
+              {finding}
+              {hoveredChip === index && (
+                <i
+                  className="fas fa-times chip-delete-icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFindingToggle(finding);
                   }}
-                  onBlur={() => {
-                    if (editValue.trim() !== '') {
-                      onEditItem?.(index, editValue);
-                    }
-                    setEditingChip(null);
-                  }}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
+                  title="Delete"
                 />
-              ) : (
-                <>
-                  {finding}
-                  {hoveredChip === index && (
-                    <>
-                      <i
-                        className="fas fa-pencil-alt chip-edit-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditValue(finding);
-                          setEditingChip(index);
-                        }}
-                        title="Edit"
-                      />
-                      <i
-                        className="fas fa-times chip-delete-icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onFindingToggle(finding);
-                        }}
-                        title="Delete"
-                      />
-                    </>
-                  )}
-                </>
               )}
             </span>
           );
@@ -391,7 +345,7 @@ EMRFindingsAccordion.propTypes = {
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   onClearAll: PropTypes.func,
-  onEditItem: PropTypes.func,
+  onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,
 };
