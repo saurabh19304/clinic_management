@@ -358,47 +358,55 @@ function PauseEqueue() {
   const hasFetchedData = useRef(false);
 
 
+  const serverTimeOffset = useRef(0);
+  const clockIntervalRef = useRef(null);
+
   const fetchServerTime = useCallback(() => {
+    if (clockIntervalRef.current) return;
+
     axios
       .get('/apiV1/current-time/')
       .then((res) => {
-
         const timeData = res.data;
-        setServerTime(dayjs(timeData.dateTime));
-        setServerTimeFormatted(timeData.time); // Use the time directly from API
+        const serverMs = dayjs(timeData.dateTime).valueOf();
+        serverTimeOffset.current = serverMs - Date.now();
       })
       .catch((error) => {
         console.error("Error fetching server time:", error);
-
-        const localTime = dayjs();
-        setServerTime(localTime);
-        setServerTimeFormatted(localTime.format('hh:mm A'));
+        serverTimeOffset.current = 0;
+      })
+      .finally(() => {
+        clockIntervalRef.current = setInterval(() => {
+          const currentTime = dayjs(Date.now() + serverTimeOffset.current);
+          setServerTime(currentTime);
+          setServerTimeFormatted(currentTime.format('hh:mm A'));
+        }, 1000);
       });
   }, []);
+
+  useEffect(() => {
+    fetchServerTime();
+    return () => {
+      if (clockIntervalRef.current) {
+        clearInterval(clockIntervalRef.current);
+        clockIntervalRef.current = null;
+      }
+    };
+  }, [fetchServerTime]);
 
 
   useEffect(() => {
     fetchDoctors({ roles: "4,7" });
 
-    fetchServerTime();
-    
     // FIX: Compare string IDs to be safe and handle undefined safely
     const currentBranchId = String(selectedBranch || "");
     const lastBranchId = String(lastFetchedBranchId.current || "");
 
-
     if (selectedBranch && currentBranchId !== lastBranchId) {
       fetchColumnSettings(selectedBranch);
-      
-
       lastFetchedBranchId.current = selectedBranch;
     }
-    
-
-    const intervalId = setInterval(fetchServerTime, 60000);
-    
-    return () => clearInterval(intervalId);
-  }, [selectedBranch, fetchServerTime, fetchColumnSettings]);
+  }, [selectedBranch, fetchColumnSettings]);
 
 
   useEffect(() => {

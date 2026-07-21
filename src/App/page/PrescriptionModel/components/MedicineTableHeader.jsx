@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { PlusOutlined, CaretDownOutlined } from "@ant-design/icons";
 import { Tooltip, Dropdown } from "antd";
 import { useData } from "../../../../context/data-context";
-import axios from "axios";
+import { fetchMedicineSettingCached } from "./medicineSettingsCache";
 import "./Medicines.css";
 
 const MedicineTableHeader = ({
@@ -21,19 +21,19 @@ const MedicineTableHeader = ({
     const { selectedDoctor } = dataValue?.dataState || {};
     if (!selectedDoctor) return;
 
-    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=dosage_frequency`)
+    fetchMedicineSettingCached(selectedDoctor, 'dosage_frequency')
       .then((response) => {
         setDosageChoices(response.data.results || []);
       })
       .catch((err) => console.error(err));
       
-    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=instruction`)
+    fetchMedicineSettingCached(selectedDoctor, 'instruction')
       .then((response) => {
         setInstructionChoices(response.data.results || []);
       })
       .catch((err) => console.error(err));
 
-    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration`)
+    fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
       .then((response) => {
         setRouteChoices(response.data.results || []);
       })

@@ -5,7 +5,9 @@ import {
   Divider,
   Input,
   InputNumber,
+  Modal,
   Select,
+  Skeleton,
   Switch,
   Tooltip,
   message,
@@ -20,9 +22,11 @@ import {
   MinusCircleOutlined,
   CaretDownOutlined,
   EditOutlined,
+  ExclamationCircleOutlined,
 } from "@ant-design/icons";
 import { getTimestamp } from "../../../utils/timeProvider";
 import { Cross, X } from "lucide-react";
+import { fetchMedicineSettingCached } from "../components/medicineSettingsCache";
 const { Option } = Select;
 
 const formatDurationLabel = (value) => {
@@ -48,7 +52,7 @@ const mapPredictedType = (predictedType, options) => {
   // 2. Common mappings
   if (clean.includes("tablet") || clean === "tab") return "TAB";
   if (clean.includes("capsule") || clean === "cap") return "CAP";
-  if (clean.includes("syrup") || clean === "syp" || clean === "syr") return "SYP";
+  if (clean.includes("syrup") || clean === "syp") return "SYP";
   if (clean.includes("injection") || clean === "inj") return "INJ";
   if (clean.includes("drop") || clean === "drops") return "DROP";
   if (clean.includes("ointment") || clean === "oint") return "OINT";
@@ -121,9 +125,6 @@ function MedicineMetrics({
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
 
-  // Medicine types are now loaded from backend via medicineTypeOptions prop
-// Removed hardcoded medicineTypeOptions as per backend requirements
-
   const dosageRef = useRef(null);
   const instructionRef = useRef(null);
   const durationRef = useRef(null);
@@ -183,7 +184,6 @@ function MedicineMetrics({
   const medicineHasAnyData = (medicine) => {
     if (!medicine) return false;
     
-    // Only count as having data if drug_name or frequency is filled (not just type)
     const hasData = Boolean(
       (medicine.drug_name && medicine.drug_name.toString().trim()) ||
       (medicine.frequency && medicine.frequency.toString().trim()) ||
@@ -266,7 +266,6 @@ function MedicineMetrics({
       const updatedPrescription = prevPrescription.map((med, idx) => {
         if (idx !== index) return med;
         
-        // Deep copy the medicine object and its taperingSteps to avoid mutation
         const updatedMed = {
           ...med,
           taperingSteps: med.taperingSteps ? med.taperingSteps.map(step => ({ ...step })) : undefined
@@ -326,14 +325,27 @@ function MedicineMetrics({
     setEditingMedicineName(false);
   };
 
+  const mlFetchedRef = useRef(false);
+
   useEffect(() => {
     if (!medicine?.drug_name) return;
+    
+    // Prevent fetching ML predictions if we already fetched them
+    if (mlFetchedRef.current) return;
+    
+    // Prevent fetching if medicine already has dosage information (e.g. loaded from draft/history)
+    const isDosageAlreadyFilled = medicine.frequency && medicine.Intake && medicine.durationNumber;
+    if (isDosageAlreadyFilled) {
+      mlFetchedRef.current = true;
+      return;
+    }
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => { controller.abort(); }, 15000);
 
     const fetchDrugPredictions = async () => {
       try {
+        mlFetchedRef.current = true;
         const response = await axios.post(
           "/apiV1/ml/dosage/",
           {
@@ -352,29 +364,24 @@ function MedicineMetrics({
           const currentPrescription = prescriptionRef.current;
           const currentIndex = indexRef.current;
 
-          // dosage: "1 - 0 - 1" → frequency field (plain string)
           if (data.dosage && !currentPrescription[currentIndex].frequency) {
             handlePropertyChange(currentIndex, "frequency", data.dosage);
           }
 
-          // instruction: "after_food" → Intake field mapped to "After Food"
           if (data.instruction && !currentPrescription[currentIndex].Intake) {
             const mappedInstruction = mapPredictedInstruction(data.instruction, instructionChoicesRef.current);
             handlePropertyChange(currentIndex, "Intake", mappedInstruction);
           }
 
-          // route: "Oral" → route_of_administration
           if (data.route && !currentPrescription[currentIndex].route_of_administration) {
             handlePropertyChange(currentIndex, "route_of_administration", data.route);
           }
 
-          // type: "Tablet" → mapped to existing options
           if (data.type && !currentPrescription[currentIndex].type) {
             const mappedType = mapPredictedType(data.type, medicineTypeOptions);
             handlePropertyChange(currentIndex, "type", mappedType);
           }
 
-          // duration: int, duration_type: "days" / "ongoing"
           if (data.duration && data.duration > 0 && !currentPrescription[currentIndex].durationNumber) {
             handlePropertyChange(currentIndex, "durationNumber", data.duration);
           }
@@ -392,13 +399,13 @@ function MedicineMetrics({
       }
     };
 
-    fetchDrugPredictions();
+      fetchDrugPredictions();
 
     return () => {
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [medicine?.drug_name, handlePropertyChange, medicineTypeOptions]);
+  }, [medicine?.drug_name]);
   
 
 
@@ -527,34 +534,36 @@ function MedicineMetrics({
 
   const handleRouteSearch = (route) => {
     const { selectedDoctor } = dataValue?.dataState;
-    axios
-      .get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration&search=${route}`)
+    fetchMedicineSettingCached(selectedDoctor, 'route_of_administration', route)
       .then((res) => {
         setRouteChoices(res.data.results || []);
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   };
 
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
-    
-    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=dosage_frequency`)
+      
+    // Fetch Dosage Frequency
+    fetchMedicineSettingCached(selectedDoctor, 'dosage_frequency')
       .then((response) => {
         setDosageChoices(response.data.results || []);
       })
-      .catch((err) => console.log(err));
-      
-    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=instruction`)
+      .catch((err) => console.error(err));
+
+    // Fetch Instruction
+    fetchMedicineSettingCached(selectedDoctor, 'instruction')
       .then((response) => {
         setInstructionChoices(response.data.results || []);
       })
-      .catch((err) => console.log(err));
-      
-    axios.get(`/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=route_of_administration`)
+      .catch((err) => console.error(err));
+
+    // Fetch Route of Administration
+    fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
       .then((response) => {
         setRouteChoices(response.data.results || []);
       })
-      .catch((err) => console.log(err));
+      .catch((err) => console.error(err));
   };
 
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;

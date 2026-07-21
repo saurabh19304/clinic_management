@@ -1,0 +1,36 @@
+import axios from "axios";
+
+const cache = {};
+const pendingRequests = {};
+
+export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchText = '') => {
+  const key = `${selectedDoctor}_${settingType}_${searchText}`;
+
+  // Return cached result if available
+  if (cache[key]) {
+    return Promise.resolve(cache[key]);
+  }
+
+  // Return pending promise to deduplicate simultaneous requests
+  if (pendingRequests[key]) {
+    return pendingRequests[key];
+  }
+
+  // Otherwise, create a new request
+  let url = `/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=${settingType}`;
+  if (searchText) {
+    url += `&search=${searchText}`;
+  }
+
+  const promise = axios.get(url).then(res => {
+    cache[key] = res;
+    delete pendingRequests[key];
+    return res;
+  }).catch(err => {
+    delete pendingRequests[key];
+    throw err;
+  });
+
+  pendingRequests[key] = promise;
+  return promise;
+};
