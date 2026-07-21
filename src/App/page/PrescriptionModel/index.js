@@ -2189,10 +2189,11 @@ function PrescriptionModel() {
     try {
       const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch;
 
-      // Fetch follow-up options and clinic timings in parallel
-      const [followupResponse, clinicResponse] = await Promise.all([
+      // Fetch follow-up options, clinic timings and doctor schedule in parallel
+      const [followupResponse, clinicResponse, scheduleResponse] = await Promise.all([
         getFollowUpOptions(selectedDoctor, 'general'),
-        getClinicTimings(branchId || 1)
+        getClinicTimings(branchId || 1),
+        axios.get('/apiV1/doctor-schedule/', { params: { doctor: selectedDoctor, branch: branchId || 1 } }).catch(() => null)
       ]);
 
       if (followupResponse?.success && followupResponse?.data) {
@@ -2213,6 +2214,16 @@ function PrescriptionModel() {
           ...prev,
           ...clinicResponse.data.followup_settings,
         }));
+      }
+
+      // Extract doctor's blocked (non-working) days from schedule
+      if (scheduleResponse?.data) {
+        const shifts = scheduleResponse.data.shifts || [];
+        const weekdayToDay = { 'MON': 'Monday', 'TUE': 'Tuesday', 'WED': 'Wednesday', 'THU': 'Thursday', 'FRI': 'Friday', 'SAT': 'Saturday', 'SUN': 'Sunday' };
+        const workingDays = [...new Set(shifts.map(s => weekdayToDay[s.weekday]).filter(Boolean))];
+        const allDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const blockedDays = allDays.filter(d => !workingDays.includes(d));
+        setDoctorBlockedDays(blockedDays);
       }
 
     } catch (error) {
@@ -2711,6 +2722,7 @@ function PrescriptionModel() {
   // NEW: Backend-aligned follow-up state variables
   const [followupOptions, setFollowupOptions] = useState([]);
   const [clinicHolidays, setClinicHolidays] = useState([]);
+  const [doctorBlockedDays, setDoctorBlockedDays] = useState([]);
   const [followupSettings, setFollowupSettings] = useState({});
   const [followupLoading, setFollowupLoading] = useState(false);
   const [followupError, setFollowupError] = useState(null);
@@ -12473,26 +12485,31 @@ function PrescriptionModel() {
                                   confidence: null,
                                 }))
                               ).map((suggestion) => {
-                                let days = suggestion.metadata?.days;
+                                const days = suggestion.metadata?.days;
                                 let isDisabledOption = false;
                                 let disabledReason = "";
+                                let futureDate = null;
 
                                 if (days !== undefined && days !== null) {
-                                  let futureDate = dayjs().add(days, 'day');
-                                  for (let i = 0; i < 7; i++) {
-                                    const dayName = futureDate.format('dddd');
-                                    const isSunday = futureDate.day() === 0;
-                                    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                    const isClosed = dayTiming && dayTiming.is_open === false;
+                                  futureDate = dayjs().add(days, 'day');
+                                  const dayName = futureDate.format('dddd');
+                                  const isSunday = futureDate.day() === 0;
+                                  const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                  const isClosed = dayTiming && dayTiming.is_open === false;
+                                  const isDoctorOff = doctorBlockedDays.includes(dayName);
 
-                                    if (isSunday || isClosed) {
-                                      futureDate = futureDate.add(1, 'day');
-                                      days++;
-                                    } else {
-                                      break;
-                                    }
+                                  if (isSunday || isClosed || isDoctorOff) {
+                                    isDisabledOption = true;
+                                    disabledReason = isSunday ? "Clinic is closed on Sundays"
+                                      : isDoctorOff ? `Doctor is not available on ${dayName}s`
+                                      : `Clinic is closed on ${dayName}s`;
                                   }
                                 }
+
+                                // Build display label with computed date
+                                const displayLabel = (days !== undefined && days !== null && futureDate)
+                                  ? `${suggestion.label} - ${futureDate.format('DD MMM YYYY')} (${futureDate.format('dddd')})`
+                                  : suggestion.label;
 
                                 const isSelected = days !== undefined && days !== null
                                   ? selectedFollowUp === days
@@ -12533,7 +12550,7 @@ function PrescriptionModel() {
                                       }}
                                     >
                                       <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                                        {suggestion.label}
+                                        {displayLabel}
                                         {suggestion.sublabel && (
                                           <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
                                             {suggestion.sublabel}
