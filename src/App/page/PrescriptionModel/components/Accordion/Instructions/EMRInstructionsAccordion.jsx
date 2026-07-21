@@ -39,6 +39,7 @@ const EMRInstructionsAccordion = forwardRef(({
   selectedGroup,
   onGroupChange,
   groupOptions,
+  onGroupDropdownOpen,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -75,6 +76,7 @@ const EMRInstructionsAccordion = forwardRef(({
         onGroupChange={(groups) => onGroupChange?.(groups[0] || null)}
         placeholder="Select Group"
         className="instruction-group-dropdown"
+        onOpen={onGroupDropdownOpen}
       />
       <EMRCloseButton onClick={onClose} ariaLabel="Close instructions section" />
     </>

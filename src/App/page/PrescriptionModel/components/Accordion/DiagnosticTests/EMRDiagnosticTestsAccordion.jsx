@@ -64,6 +64,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onClearAll,
   onRemoveTest,
   emrSuggestions,
+  onGroupDropdownOpen,
   crossRecommended = [],
   crossOthers = [],
 }, ref) => {
@@ -143,6 +144,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
         onGroupChange={onGroupsChange}
         placeholder="Select Group"
         className="diagnostic-group-dropdown"
+        onOpen={onGroupDropdownOpen}
       />
     </>
   );

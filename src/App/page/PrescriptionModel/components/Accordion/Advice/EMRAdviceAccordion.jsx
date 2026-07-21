@@ -39,6 +39,9 @@ const EMRAdviceAccordion = forwardRef(({
   onSearchFocus,
   searchOptions,
   onSearchSelect,
+  synonymsLoading,
+  isSynonymMode,
+  onGroupDropdownOpen,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -75,6 +78,7 @@ const EMRAdviceAccordion = forwardRef(({
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="advice-group-dropdown"
+        onOpen={onGroupDropdownOpen}
       />
       <EMRCloseButton onClick={onClose} ariaLabel="Close advice section" />
     </>

@@ -12,6 +12,7 @@ const EMRGroupDropdown = ({
   placeholder = "Select Group",
   className = "",
   id,
+  onOpen,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0, width: 0 });
@@ -72,8 +73,14 @@ const EMRGroupDropdown = ({
 
   const toggleDropdown = useCallback((e) => {
     e.stopPropagation();
-    setIsOpen((prev) => !prev);
-  }, []);
+    setIsOpen((prev) => {
+      const nextState = !prev;
+      if (nextState && onOpen) {
+        onOpen();
+      }
+      return nextState;
+    });
+  }, [onOpen]);
 
   const handleSelect = useCallback((group) => {
     const isSelected = selectedGroups.includes(group);

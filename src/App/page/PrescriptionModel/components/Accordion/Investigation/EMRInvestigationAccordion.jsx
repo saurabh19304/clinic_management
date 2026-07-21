@@ -34,6 +34,7 @@ const EMRInvestigationAccordion = forwardRef(({
   createGroupButtonRef,
   selectedGroup,
   onGroupChange,
+  onGroupDropdownOpen,
   groupOptions,
   renderInvestigationRows,
   showDateRange,
@@ -79,6 +80,7 @@ const EMRInvestigationAccordion = forwardRef(({
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="investigation-group-dropdown"
+        onOpen={onGroupDropdownOpen}
       />
     </>
   ) : null;

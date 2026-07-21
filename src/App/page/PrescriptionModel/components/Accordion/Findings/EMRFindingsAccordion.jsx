@@ -35,6 +35,7 @@ const EMRFindingsAccordion = forwardRef(({
   selectedGroup,
   onSearchFocus,
   onGroupChange,
+  onGroupDropdownOpen,
   groupOptions,
   selectedFindings,
   onFindingToggle,
@@ -115,6 +116,7 @@ const EMRFindingsAccordion = forwardRef(({
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="findings-group-dropdown findings-group-dropdown--header"
+        onOpen={onGroupDropdownOpen}
       />
     </>
   );

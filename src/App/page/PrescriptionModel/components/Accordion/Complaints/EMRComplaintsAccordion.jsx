@@ -46,6 +46,7 @@ const EMRComplaintsAccordion = forwardRef(({
   onSearchFocus,
   synonymsLoading,
   isSynonymMode,
+  onGroupDropdownOpen,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -114,6 +115,7 @@ const EMRComplaintsAccordion = forwardRef(({
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="complaints-group-dropdown complaints-group-dropdown--header"
+        onOpen={onGroupDropdownOpen}
       />
     </>
   );

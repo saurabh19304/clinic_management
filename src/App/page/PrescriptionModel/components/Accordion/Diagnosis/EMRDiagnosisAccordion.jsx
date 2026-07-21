@@ -44,6 +44,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   crossOthers = [],
   synonymsLoading = false,
   isSynonymMode = false,
+  onGroupDropdownOpen,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -121,6 +122,7 @@ const EMRDiagnosisAccordion = forwardRef(({
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
         placeholder="Select Group"
         className="diagnosis-group-dropdown diagnosis-group-dropdown--header"
+        onOpen={onGroupDropdownOpen}
       />
     </>
   );

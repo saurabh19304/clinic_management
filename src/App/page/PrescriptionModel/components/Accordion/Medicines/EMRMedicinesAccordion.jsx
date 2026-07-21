@@ -39,6 +39,7 @@ const EMRMedicinesAccordion = forwardRef(({
   onPastRx,
   onCreateGroup,
   onSettings,
+  onGroupDropdownOpen,
 }, ref) => {
   const headerActions = (
     <>
@@ -134,9 +135,10 @@ const EMRMedicinesAccordion = forwardRef(({
         { }
         <div className="medicines-groups-row">
           <Select
-            className="medicines-groups-select medicines-groups-select--full"
+            className="medicines-groups-select medicines-groups-select--full medicine-group-dropdown"
             value={selectedGroups}
             onChange={onGroupsChange}
+            onDropdownVisibleChange={onGroupDropdownOpen}
             placeholder="Select Groups"
             suffixIcon={<DownOutlined />}
             mode="multiple"
