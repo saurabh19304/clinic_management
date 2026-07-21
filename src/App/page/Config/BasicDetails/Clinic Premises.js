@@ -571,14 +571,14 @@ const ClinicPremises = () => {
         return;
       }
 
-      const building = uploads.buildingPhoto?.url;
-      const board = uploads.boardPhoto?.url;
-      const address = uploads.addressProofFile?.url;
-      const address_type = uploads.addressProofType;
+      const building = uploads.buildingPhoto?.url || null;
+      const board = uploads.boardPhoto?.url || null;
+      const address = uploads.addressProofFile?.url || null;
+      const address_type = uploads.addressProofType || null;
 
-      if (!building || !board || !address) {
+      if (!building && !board && !address) {
         message.destroy();
-        message.error('One or more documents are missing. Please re-upload before saving.');
+        message.error('Upload atleast one document');
         return;
       }
 
@@ -588,13 +588,17 @@ const ClinicPremises = () => {
       formData.append('address_url', address);
       formData.append('address_type', address_type);
       formData.append('isDraft', isDraft);
-
+        if (!formData) {
+          message.destroy()
+          message.error("Please upload atleast one document")
+          
+        }
       await axios.post(
         `/apiV1/abdm/hfr/facility-documents/${selectedBranch}/`,
         formData,
       );
       message.destroy();
-      message.success(isDraft ? 'Saved as draft' : 'Saved successfully');
+      message.success(isDraft ? 'Saved as draft' : 'Document save successfully');
     } catch (err) {
       console.error('Error saving facility:', err);
       message.destroy();
@@ -860,7 +864,7 @@ const ClinicPremises = () => {
                 size='large'
                 onClick={() => {
                   handleSave(true);
-                  navigate('/config/basic-details');
+                 
                 }}
               >
                 Save as Draft
@@ -870,7 +874,7 @@ const ClinicPremises = () => {
                 size='large'
                 onClick={() => {
                   handleSave(false);
-                  navigate('/config/basic-details');
+                  
                 }}
               >
                 Save & Publish
