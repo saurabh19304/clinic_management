@@ -6,7 +6,7 @@ import OtherMedicineConfigs from "./OtherMedicineConfigs";
 // Main component with Tabs
 const MedicineSetting = () => {
   return (
-    <div>
+    <div style={{padding:"2rem"}}>
       <Tabs defaultActiveKey="1" size="large">
         <Tabs.TabPane tab="Medicine List" key="1">
           <MedicineList />

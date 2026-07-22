@@ -129,15 +129,17 @@ const MedicineList = () => {
   // Required columns for validation
   const requiredColumns = ["product_name", "drug_form", "composition_name", "manufacturer"];
 
+  // FIX: also refetch when pageSize changes, not just current/searchTerm
   useEffect(() => {
     fetchMedicineList({
       doctor: dataState?.master_data?.id,
       page: pagination.current,
+      page_size: pagination.pageSize,
       search: searchTerm,
     });
-    // Intentional: refetch when page index or search changes; avoid unstable function/object deps
+    // Intentional: refetch when page index, page size, or search changes; avoid unstable function/object deps
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pagination.current, searchTerm]);
+  }, [pagination.current, pagination.pageSize, searchTerm]);
 
   const fetchMedicineList = (params = {}) => {
     setLoading(true);
@@ -149,10 +151,13 @@ const MedicineList = () => {
         },
       })
       .then((response) => {
-        setMedicines(getUniqueMedicines(response.data.results));
+        const uniqueResults = getUniqueMedicines(response.data.results);
+        setMedicines(uniqueResults);
         setPagination((prev) => ({
           ...prev,
-          total: getUniqueMedicines(response.data.results).length,
+          // FIX: use the API's real total count (e.g. DRF pagination "count"),
+          // not the length of the current page's results.
+          total: response.data.count ?? uniqueResults.length,
         }));
       })
       .catch((error) => {
@@ -163,12 +168,12 @@ const MedicineList = () => {
       });
   };
 
-  const handleTableChange = (pagination) => {
-    setPagination({
-      ...pagination,
-      current: pagination.current,
-      pageSize: pagination.pageSize,
-    });
+  const handleTableChange = (newPagination) => {
+    setPagination((prev) => ({
+      ...prev,
+      current: newPagination.current,
+      pageSize: newPagination.pageSize,
+    }));
   };
 
   const handleSearch = (value) => {
@@ -276,7 +281,7 @@ const MedicineList = () => {
   const validateFileColumns = (file) => {
     return new Promise((resolve, reject) => {
       const fileExtension = file.name.split('.').pop().toLowerCase();
-      
+
       if (fileExtension === 'csv') {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -300,15 +305,15 @@ const MedicineList = () => {
             const sheetName = workbook.SheetNames[0];
             const worksheet = workbook.Sheets[sheetName];
             const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            
+
             if (jsonData.length === 0) {
               reject(new Error('Excel file is empty'));
               return;
             }
-            
+
             const headers = jsonData[0];
             const missingColumns = requiredColumns.filter(col => !headers.includes(col));
-            
+
             if (missingColumns.length > 0) {
               reject(new Error(`Missing required columns: ${missingColumns.join(', ')}`));
             } else {
@@ -332,12 +337,12 @@ const MedicineList = () => {
     }
 
     const formData = new FormData();
-    
+
     // Get the actual file object
     const file = fileList[0];
     // Append the file to FormData
     formData.append("file", file, file.name);
-    
+
     // Get branch ID from localStorage
     const selectedBranch = (() => {
       const value = localStorage.getItem("selectedBranch");
@@ -370,6 +375,7 @@ const MedicineList = () => {
         fetchMedicineList({
           doctor: dataState?.master_data?.id,
           page: pagination.current,
+          page_size: pagination.pageSize,
           search: searchTerm,
         });
       })
@@ -393,16 +399,16 @@ const MedicineList = () => {
     beforeUpload: (file) => {
       // Check if file is CSV or Excel
       const isCSV = file.type === "text/csv";
-      const isExcel = file.type === "application/vnd.ms-excel" || 
+      const isExcel = file.type === "application/vnd.ms-excel" ||
                      file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-      
+
       if (!isCSV && !isExcel) {
         message.error("You can only upload CSV or Excel files!");
         return false;
       }
-      
+
       setValidatingFile(true);
-      
+
       // Validate file columns
       validateFileColumns(file)
         .then(() => {
@@ -415,7 +421,7 @@ const MedicineList = () => {
           setFileList([]);
           setValidatingFile(false);
         });
-      
+
       return false; // Prevent automatic upload
     },
     fileList,
@@ -466,9 +472,9 @@ const MedicineList = () => {
             okText="Yes"
             cancelText="No"
           >
-            <Tag 
-              color="red" 
-              icon={<DeleteOutlined />} 
+            <Tag
+              color="red"
+              icon={<DeleteOutlined />}
               type="link"
               style={{ cursor: "pointer" }}
             >
@@ -481,8 +487,8 @@ const MedicineList = () => {
   ];
 
   return (
-    <div>
-      <div className="d-flex w-100 justify-content-between mb-2">
+    <div >
+      <div className="d-flex w-100 justify-content-between mb-2" style={{padding:"2rem"}} >
         <p className="m-0 th-16 th-fw-500">Medicine List</p>
         <Space>
           <Button
@@ -500,7 +506,7 @@ const MedicineList = () => {
           </Button>
         </Space>
       </div>
-      
+
       {/* Search Input */}
       <div className="mb-3">
         <Search
@@ -535,8 +541,9 @@ const MedicineList = () => {
             `${range[0]}-${range[1]} of ${total} medicines`,
         }}
         onChange={handleTableChange}
+        style={{padding:"2rem"}}
       />
-      
+
       <Drawer
         title={editingMedicine ? "Edit Medicine" : "Add Medicine"}
         open={isDrawerOpen}
@@ -671,7 +678,7 @@ const MedicineList = () => {
         <div className="mb-3">
           <p>Please select a CSV or Excel file containing medicine data.</p>
           <p className="text-warning">
-            <strong>Note:</strong> The file must contain the following columns: 
+            <strong>Note:</strong> The file must contain the following columns:
             {requiredColumns.join(", ")}
           </p>
           <Dragger {...uploadProps}>
