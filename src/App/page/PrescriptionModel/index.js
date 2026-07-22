@@ -3757,7 +3757,7 @@ function PrescriptionModel() {
       // Check custom groups
       const checkGroups = (groups) => groups.some(g => (g.name || g).toLowerCase() === normalized);
       // Check backend groups (COMPLAINT_GROUP_OPTIONS, etc.)
-      const checkBackend = (options) => options.some(o => (o.value || o.label || o).toLowerCase() === normalized);
+      const checkBackend = (options) => options.some(o => { const v = o.value || o.label || o.name || (typeof o === 'string' ? o : ''); return typeof v === 'string' && v.toLowerCase() === normalized; });
 
       if (section === "Complaints") {
         return checkGroups(customComplaintGroups) || checkBackend(COMPLAINT_GROUP_OPTIONS);
@@ -3820,7 +3820,7 @@ function PrescriptionModel() {
     } else if (section === "Diagnostic Tests") {
       targetGroups = customDiagnosticGroups;
       setTargetGroups = setCustomDiagnosticGroups;
-      currentItems = labTestStateRef.current;
+      currentItems = labTestStateRef.current || [];
     }
 
     // Validation: empty group (no items selected)
@@ -3846,9 +3846,9 @@ function PrescriptionModel() {
     } else if (section === "Instructions") {
       newGroup.instructions = instructionListRef.current.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
     } else if (section === "Medicines") {
-      newGroup.medicines = prescriptionStateRef.current.map(m => typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || m?.value || ''));
+      newGroup.medicines = (prescriptionStateRef.current || []).map(m => typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || m?.value || ''));
     } else if (section === "Diagnostic Tests") {
-      newGroup.tests = labTestStateRef.current.map(t => typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '')).filter(Boolean);
+      newGroup.tests = (labTestStateRef.current || []).map(t => typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '')).filter(Boolean);
     }
 
     if (selectedDoctor) {
@@ -3886,7 +3886,7 @@ function PrescriptionModel() {
       message.success(`${trimmedName} group created with ${itemsCount} items`);
     }
 
-    setTargetGroups((prev) => [...prev, newGroup]);
+    setTargetGroups((prev) => [...(prev || []), newGroup]);
     closeCreateGroupModal();
   }, [createGroupModal.section, closeCreateGroupModal, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customMedicineGroups, customDiagnosticGroups, diagnosticGroups, selectedDoctor]);
 
