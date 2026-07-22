@@ -40,9 +40,9 @@ import {
   Col,
   Table,
 } from "antd";
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
-import Highcharts from "highcharts";
+import Highcharts, { wrap } from "highcharts";
 import HighchartsReact from "highcharts-react-official";
 import "./index.css";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
@@ -72,6 +72,11 @@ import TiledIcon from "./adjust_view_icons/tiled.svg";
 import SpotlightIcon from "./adjust_view_icons/spotlight.svg";
 import SidebarIcon from "./adjust_view_icons/sidebar.svg";
 import calculateAge from "../../utils/calculateAge";
+import Auto_view from "./adjust_view_icons/Responsive_view_ports/Autoview";
+import Spotlight_view from "./adjust_view_icons/Responsive_view_ports/Spotlight";
+import SidebarView from "./adjust_view_icons/Responsive_view_ports/Sidebar_view";
+import Tiled_view from "./adjust_view_icons/Responsive_view_ports/Tiled";
+import Sidebar from "../../component/Layout/DashboardLayout/Sidebar";
 
 const SkeletonAvatar = Skeleton.Avatar;
 const SkeletonInput = Skeleton.Input;
@@ -79,7 +84,7 @@ const SkeletonInput = Skeleton.Input;
 const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onCreateConsent, onClose }) => {
   const [prescriptionCount, setPrescriptionCount] = useState(0);
   const [loading, setLoading] = useState(true);
-
+ 
   useEffect(() => {
     if (patientId) {
       setLoading(true);
@@ -269,7 +274,24 @@ function PatientDetails({
   const [droppedFile, setDroppedFile] = useState(null);
   const [loadingLastCase, setLoadingLastCase] = useState(false);
   const [directUploadLoading, setDirectUploadLoading] = useState(false);
+  const [screenWidth, setScreenWidth] = useState(window.innerWidth);
+   const vacinationRef =    useRef(null)
   
+  const scrollToSection = (ref) => {
+    ref.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+  useEffect(() => {
+  const handleResize = () => setScreenWidth(window.innerWidth);
+
+  window.addEventListener("resize", handleResize);
+
+  return () => window.removeEventListener("resize", handleResize);
+}, []);
+
+
   const dataValue = useData();
   const storedData = dataValue?.dataState;
   const { settings } = storedData;
@@ -1130,7 +1152,7 @@ function PatientDetails({
             open={adjustViewPopoverVisible}
             onOpenChange={setAdjustViewPopoverVisible}
             placement="bottomRight"
-            overlayStyle={{ borderRadius: "16px" }}
+           style ={{ borderRadius: "16px" }}
             styles={{ body: { borderRadius: "16px", padding: "16px" } }}
           >
             <Button 
@@ -1163,45 +1185,90 @@ function PatientDetails({
       </div>
       {/* MAIN GRID LAYOUT */}
       <div style={(() => {
-        if (viewLayout === 'spotlight') return {
-          display: "grid",
-          gridTemplateColumns: "1fr 2fr",
-          gap: "20px",
-          width: "100%",
-          boxSizing: "border-box"
+        if (viewLayout === 'spotlight')  {
+          console.log(viewLayout);
+          
+          return Spotlight_view()
+          
+          
+          
         };
-        if (viewLayout === 'sidebar') return {
-          display: "grid",
-          gridTemplateColumns: "240px 1fr",
-          gap: "20px",
-          width: "100%",
-          boxSizing: "border-box"
+        if (viewLayout === 'sidebar') {
+          console.log(viewLayout);
+          
+          return SidebarView()
+        }
+        if (viewLayout === 'auto')  {
+               
+          return Auto_view();
         };
-        if (viewLayout === 'auto') return {
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-          gap: "20px",
-          width: "100%",
-          boxSizing: "border-box"
+        if (viewLayout === 'tiled')  {
+
+           console.log(viewLayout);
+          return Tiled_view()
         };
-        // tiled (default)
-        return {
-          display: "grid",
-          gridTemplateColumns: "1fr 1.5fr 1.2fr",
-          gap: "20px",
-          width: "100%",
-          boxSizing: "border-box"
-        };
+       
       })()}>
         
         {/* COLUMN 1 */}
-        <div className="d-flex flex-column" style={{ gap: "20px", minWidth: "280px" }}>
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F" }}>
+        <div style={(()=>{
+            if (viewLayout === 'spotlight')  {
+          return {
+            
+              display: "contents",  
+          }
+          
+        };
+       // COLUMN 1 outer wrapper
+if (viewLayout === 'sidebar') {
+  return {
+    display: "flex",
+    flexDirection: "column",
+    gap: "20px",
+    gridColumn: "1",
+    gridRow: "1 / span 2",
+  };
+}
+        if (viewLayout === 'auto')  {
+
+       
+          return{
+            display: "flex",
+            flexDirection: "column",
+            gap: "20px",
+            gridColumn: "1",
+            gridRow: "1",
+
+          }
+        };
+        if (viewLayout === 'tiled')  {
+
+        return{
+           display:"flex",
+            flexDirection:"column",
+            gap:'30px'
+        }
+        };
+        })()} >
+          <div  style={{  gridColumn: viewLayout === "tiled" ? "1" : viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '1':undefined,  
+                        gridRow: viewLayout === "tiled" ? "1": viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '1 / span 3':undefined,
+                       
+                    
+          width:"100%", backgroundColor: "#fff", 
+          borderRadius: "12px", padding: "24px", display:"flex", 
+           flexDirection: viewLayout === "sidebar" ? "column" :viewLayout === "tiled" ? "column": "row", 
+           justifyContent:"space-evenly",
+             gap:"20px", borderColor:"black", boxShadow: "0px 4px 20px 0px #0000000F"
+ 
+           }}>
+
+
+
             {hasDraft ? (
               <Button 
                 className="open-draft-btn"
                 block 
-                size="large"
+                size="small"
                 style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
                 onClick={handleCaseStudyAction}
               >
@@ -1211,7 +1278,7 @@ function PatientDetails({
               <Button 
                 className="gradient-btn"
                 block 
-                size="large"
+                ssize="small"
                 style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
                 onClick={handleCaseStudyAction}
               >
@@ -1222,7 +1289,7 @@ function PatientDetails({
             {prescriptionHistory?.length > 0 && (
               <Button 
                 block 
-                size="large"
+                size="small"
                 className="secondary-outline-btn"
                 style={{ height: "48px", borderRadius: "10px", marginBottom: "12px" }}
                 onClick={handleRepeatLastCase}
@@ -1233,16 +1300,19 @@ function PatientDetails({
             )}
             <Button 
               block 
-              size="large"
+              size="small"
               className="secondary-outline-btn"
               style={{ height: "48px", borderRadius: "10px" }}
+              onClick={()=> scrollToSection(vacinationRef)}
             >
               Vaccination Chart
             </Button>
           </div>
           
           {/* LAST PRESCRIPTION PREVIEW CARD */}
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 1, display: "flex", flexDirection: "column" }}>
+          <div style={{ gridColumn: viewLayout === 'tiled' ? "1" : viewLayout === 'spotlight' ? "2" : viewLayout === 'sidebar' ? '2':undefined, 
+             gridRow: viewLayout === 'tiled' ? "2": viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '2':undefined, 
+             backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 'fit-content', display: "flex", flexDirection: "column" }}>
             <div style={{ marginBottom: "16px", textAlign: "center" }}>
               <h6 style={{ 
                 margin: 0, 
@@ -1377,8 +1447,11 @@ function PatientDetails({
 
         {/* COLUMN 2 — ABHA Health Records */}
         <div style={{ 
-          display: "flex", flexDirection: "column", minWidth: "380px",
-          gridColumn: viewLayout === 'spotlight' ? "2" : undefined
+          display: "flex", flexDirection: "column", minWidth: 0,
+          gridColumn: viewLayout === 'auto' ? "2" : viewLayout ===  "tiled" ? "2":
+          viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '2':undefined,
+          gridRow: viewLayout === 'auto' ? "1" : viewLayout ===  "tiled" ? "1":viewLayout === 'spotlight' ? "2" : viewLayout === 'sidebar' ? '1':undefined,
+
         }}>
           <div style={{ backgroundColor: "#fff", borderRadius: "12px", boxShadow: "0px 4px 20px 0px #0000000F", overflow: "hidden", flex: 1 }}>
             <AbhaHealthRecordsPanel
@@ -1389,9 +1462,21 @@ function PatientDetails({
           </div>
         </div>
 
-        {/* COLUMN 3 — EHR Documents */}
-        {(viewLayout !== 'spotlight') && (
-        <div style={{ display: "flex", flexDirection: "column", minWidth: "280px" }}>
+
+
+
+        {/* row -2  COLUMN 2 — EHR Documents */}
+       {true && (   // remove the (viewLayout !== 'spotlight') exclusion
+        <div style={{ 
+          gridColumn: viewLayout === "auto" ? "2" : viewLayout === "tiled" ? "3"
+            : viewLayout === 'spotlight' ? "2"
+            : viewLayout === 'sidebar' ? '3' : undefined,
+          gridRow: viewLayout == "auto" ? "2" : viewLayout == "tiled" ? "1"
+            : viewLayout === 'spotlight' ? "2 / span 2"
+            : viewLayout === 'sidebar' ? '1 / span 3' : undefined,
+          height:"100%",
+          // width:"100%"
+          }}>
           <div 
             style={{ 
               backgroundColor: isCardDragActive ? "#eff6ff" : "#fff", 
@@ -1400,6 +1485,7 @@ function PatientDetails({
               boxShadow: "0px 4px 20px 0px #0000000F", 
               flex: 1,
               position: "relative",
+              height:"100%",
               border: isCardDragActive ? "2px dashed #3b82f6" : "2px solid transparent",
               transition: "all 0.2s ease"
             }}
@@ -1631,9 +1717,23 @@ function PatientDetails({
         )}
 
         {/* BOTTOM LEFT (SPAN 2 COLUMNS) — Patient Health Trends */}
-        <div style={{ gridColumn: viewLayout === 'spotlight' ? "1 / -1" : viewLayout === 'sidebar' ? "2" : "1 / span 2" }}>
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%" }}>
-            <div className="d-flex justify-content-between align-items-center mb-4">
+  <div style={{  
+  gridColumn: viewLayout === "auto" ? "1" 
+    : viewLayout === 'spotlight' ? "1" 
+    : viewLayout === 'sidebar' ? '2' 
+    : viewLayout === 'tiled' ? "1 / span 2"   
+    : "1",
+  gridRow: viewLayout == "auto" ? "2" 
+    : viewLayout === 'spotlight' ? "3" 
+    : viewLayout === 'sidebar' ? '3' 
+    : viewLayout === 'tiled' ? "2"
+    : undefined,
+  // height: "100%",
+  width:"100%"
+ 
+}}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F",  height:  "100%",  width:"100%"}}>
+            <div className="d-flex justify-content-between align-items-center mb-4" style={{width:"100%"}}>
               <h6 style={{ 
                 margin: 0, 
                 color: "#0F172A", 
@@ -1642,25 +1742,27 @@ function PatientDetails({
                 fontFamily: "Roboto",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
-                textAlign: "center"
+                textAlign: "center",
+                display:"flex",
+                flex:"1",
               }}>Patient Health Trends</h6>
-              <div className="d-flex align-items-center" style={{ gap: "12px" }}>
+              <div className="d-flex align-items-center" style={{ gap: "12px", width:"100%" }}>
                 <div 
                   className="view-more-trends-btn"
                   style={{ 
-                    fontSize: "14px", 
+                  
                     fontWeight: "500", 
                     fontFamily: "Roboto",
                     cursor: "pointer", 
-                    display: "inline-flex", 
-                    alignItems: "center",
+                    display: "flex", 
+                    whiteSpace:"nowrap",
                     gap: "8px",
                     padding: "8px 16px",
                     borderRadius: "8px"
                   }} 
                   onClick={() => setShowVitalTrendsModal(true)}
                 >
-                  <EyeOutlined style={{ color: "#004E90", fontSize: "16px" }} /> View more
+                  <EyeOutlined style={{ color: "#004E90", fontSize: "16px", }} /> View more
                 </div>
                 <Button 
                   shape="circle" 
@@ -1676,10 +1778,12 @@ function PatientDetails({
                 <div 
                   onClick={() => setActiveTrendTab("vitals")}
                   style={{ 
-                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                    padding: "6px 16px", borderRadius: "20px",  fontWeight: "600", cursor: "pointer", marginRight: "8px",
                     background: activeTrendTab === "vitals" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "vitals" ? "#fff" : "#64748b",
-                    border: activeTrendTab === "vitals" ? "1px solid transparent" : "1px solid #e2e8f0"
+                    border: activeTrendTab === "vitals" ? "1px solid transparent" : "1px solid #e2e8f0",
+                    whiteSpace:"nowrap",
+                    display:"flex"
                   }}
                 >
                   Vitals
@@ -1891,11 +1995,28 @@ function PatientDetails({
         </div>
 
         {/* BOTTOM RIGHT (COLUMN 3) - Vaccinations */}
-        <div style={{ gridColumn: viewLayout === 'sidebar' ? "2" : viewLayout === 'spotlight' ? "1 / -1" : "3" }}>
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%", display: "flex", flexDirection: "column" }}>
+<div
+  ref={vacinationRef}
+  style={{
+    gridColumn: 
+      viewLayout === "auto" ? "1/span 2"
+      : viewLayout === "tiled" ? "3"
+      : viewLayout === 'spotlight' ? "1 / span 2"   // <-- add this
+      : viewLayout === 'sidebar' ? '1/-1'
+      : viewLayout === 'sidebar' ? '2' : undefined,
+    gridRow: 
+      viewLayout == "auto" ? "3"
+      : viewLayout === "tiled" ? "2"
+      : viewLayout === 'spotlight' ? "4"            // <-- add this
+      : viewLayout === 'sidebar' ? '4' : undefined,
+      width:"100%",
+      alignSelf: "stretch",
+  }}
+>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%", display: "flex", flexDirection: "column", width:"100%" }}>
             {/* Card Header */}
-            <div className="d-flex align-items-center mb-3" style={{ gap: "8px" }}>
-              <div style={{ width: "28px", height: "28px", borderRadius: "8px", backgroundColor: "#f0fdf4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <div className="d-flex align-items-center mb-3" style={{ gap: "8px", width:"100%" }}>
+              <div style={{ width: "28px", height: "28px", borderRadius: "8px", backgroundColor: "#f0fdf4", display: "flex", gap:"1rem", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {/* Syringe Icon */}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="m18 2 4 4" />
@@ -1906,6 +2027,7 @@ function PatientDetails({
                   <path d="m14 4 6 6" />
                 </svg>
               </div>
+              
               <h6 style={{ 
                 margin: 0, 
                 color: "#0F172A", 
@@ -1919,7 +2041,7 @@ function PatientDetails({
             </div>
 
             {prescriptionHistory?.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap:"1rem" }}>
                 {/* Section label */}
                 <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px" }}>
                   Last Vaccination
@@ -1927,7 +2049,7 @@ function PatientDetails({
 
                 {/* Last Vaccinated Row */}
                 <div style={{ marginBottom: "12px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {prescriptionHistory[0]?.prescription?.diagnosis?.[0] || "General Visit"}
@@ -1946,7 +2068,7 @@ function PatientDetails({
 
                 {/* Next Due Row */}
                 <div>
-                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px" }}>
+                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px", display:"flex", gap:"1rem" }}>
                     Next Due
                   </div>
                   {prescriptionHistory[0]?.prescription?.next_follow_up ? (
@@ -1971,8 +2093,10 @@ function PatientDetails({
                 No vaccination history found
               </div>
             )}
+            <div style={{marginTop:"1rem", marginBottom:"1rem"}}>
 
-            {/* View Full History Button */}
+
+                {/* View Full History Button */}
             <Button
               className="gradient-btn"
               block
@@ -1982,6 +2106,10 @@ function PatientDetails({
             >
               View full history
             </Button>
+
+            </div>
+
+          
           </div>
         </div>
 

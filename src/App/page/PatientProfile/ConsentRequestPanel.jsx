@@ -444,7 +444,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
         </div>
 
         {/* Action Button: Records now view or Request Medical Records or loading */}
-        <div style={{ display: 'flex', width: '100%', marginBottom: 16 }}>
+        <div style={{ display: 'flex', width: '100%', flexDirection:"row", marginBottom: 16 }}>
           {requesting ? (
             <button
               className="abdm-btn-primary"
@@ -461,6 +461,7 @@ function ConsentRequestPanel({ patientId, patientDetails, abhaAddressOverride, o
               style={{ width: '100%', justifyContent: 'center' }}
             >
               <ShieldCheckIcon />
+              
               Records now view
             </button>
           ) : (

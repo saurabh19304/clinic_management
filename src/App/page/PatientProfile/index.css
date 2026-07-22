@@ -8,6 +8,71 @@
     gap: 20px;
     transition: all 0.2s ease;
 }
+
+
+
+/* Large desktop (>1440px): 3 columns, as designed */
+@media (min-width: 1441px) {
+  .patient-cards-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* Laptop (1025px–1440px): 2 columns, EHR docs wraps to full width */
+@media (min-width: 1025px) and (max-width: 1440px) {
+  .patient-cards-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .patient-cards-grid > div:nth-child(3) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* Tablet (768px–1024px): single column stack */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .patient-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .patient-cards-grid > div {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+  }
+  .adjust-view-btn { width: auto !important; padding: 0 14px !important; }
+}
+
+/* Small tablet / large phone (<768px) */
+@media (max-width: 767px) {
+  .patient-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .patient-cards-grid > div {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Make individual cards fluid instead of fixed min-widths */
+.patient-cards-grid > div {
+  min-width: 0;
+}
+
+/* Header row wraps instead of overflowing on narrow screens */
+@media (max-width: 900px) {
+  .th-br-8.py-3.px-4.mb-4 {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+}
+
+/* Trends tab pills + legend wrap on tablet */
+@media (max-width: 900px) {
+  .patient-cards-grid table,
+  .patient-cards-grid .ant-table-wrapper {
+    overflow-x: auto;
+  }
+}
+
+
 .accepted{
     border: 1px solid #FFD600 !important;
     background-color: #FFFAEA !important;
@@ -211,7 +276,7 @@
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   background-clip: text !important;
-  text-fill-color: transparent !important;
+  color: transparent !important;
   width: 100%;
   max-width: 1211px;
   height: auto;
