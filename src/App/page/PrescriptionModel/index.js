@@ -4595,6 +4595,9 @@ function PrescriptionModel() {
       if (Array.isArray(draft.findings)) {
         setFindings(draft.findings);
       }
+      if (draft.findings_data?.selected_group) {
+        setSelectedFindingGroups([draft.findings_data.selected_group]);
+      }
 
       if (Array.isArray(draft.medical_history) && draft.medical_history.length) {
         setSelectedMedicalHistoryMostUsed(draft.medical_history);
@@ -4924,6 +4927,7 @@ function PrescriptionModel() {
         custom_findings: [],
         examination_notes: '',
         abnormal_flags: [],
+        selected_group: selectedFindingGroups[0] || null,
       }
     }, (p) => saveFindingSectionStateApi(selectedDoctor, p));
 
@@ -11399,6 +11403,7 @@ function PrescriptionModel() {
                         onToggle={() => toggleSubSection('findings')}
                         onClose={async (e) => {
                           closeSubSection(e, 'findings');
+                          setSelectedFindingGroups([]);
                           if (selectedDoctor) {
                             try {
                               await saveFindingSectionStateApi(selectedDoctor, {
@@ -11408,6 +11413,7 @@ function PrescriptionModel() {
                                   selected_findings: findings || [],
                                   custom_findings: [],
                                   abnormal_flags: [],
+                                  selected_group: selectedFindingGroups[0] || null,
                                 },
                               });
                             } catch (err) {
