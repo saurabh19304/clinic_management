@@ -168,6 +168,7 @@ import {
   searchDiagnosticTests,
   getDiagnosticTestTypes,
   getDiagnosticTestGroups,
+  createDiagnosticTestGroup,
   trackDiagnosticTestUsage,
 } from "../../services/complaints";
 import {
@@ -3532,14 +3533,15 @@ function PrescriptionModel() {
   const toggleDiagnosticGroupSelection = useCallback((group) => {
     const groupData = diagnosticGroups.find(g => (g.name || g.label || g.value) === group) ||
       customDiagnosticGroups?.find(g => g.name === group);
-    if (groupData && groupData.tests?.length > 0) {
-      const items = groupData.tests.map(t => {
-        const testName = typeof t === 'string' ? t : (t?.name || t?.label || '');
+    const rawTests = groupData?.tests || groupData?.items || groupData?.diagnostic_tests || [];
+    if (groupData && rawTests.length > 0) {
+      const items = rawTests.map(t => {
+        const testName = typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '');
         return {
           id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
           name: testName,
         };
-      });
+      }).filter(i => i.name);
 
       setLabTest(prev => {
         const existingNames = new Set(prev.map(p => (p?.name || '').toLowerCase()));
@@ -3764,6 +3766,8 @@ function PrescriptionModel() {
         return checkGroups(customAdviceGroups) || checkBackend(ADVICE_GROUP_OPTIONS);
       } else if (section === "Instructions") {
         return checkGroups(customInstructionGroups) || checkBackend(INSTRUCTION_GROUP_OPTIONS);
+      } else if (section === "Medicines") {
+        return checkGroups(customMedicineGroups) || checkBackend(medicineGroups || []);
       } else if (section === "Diagnostic Tests") {
         return checkGroups(customDiagnosticGroups) || checkBackend(diagnosticGroups || []);
       }
@@ -3829,7 +3833,7 @@ function PrescriptionModel() {
     } else if (section === "Findings") {
       newGroup.findings = findingsStateRef.current.map(f => typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || ''));
     } else if (section === "Diagnosis") {
-      newGroup.diagnosis = selectedDiagnosisStateRef.current.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.label || d?.name || ''));
+      newGroup.diagnosis = selectedDiagnosisStateRef.current.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.symptomes || d?.label || d?.name || d?.value || ''));
     } else if (section === "Investigation") {
       newGroup.investigations = investigationsDataRef.current.map(i => typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || ''));
     } else if (section === "Advice") {
@@ -3839,7 +3843,7 @@ function PrescriptionModel() {
     } else if (section === "Medicines") {
       newGroup.medicines = prescriptionStateRef.current.map(m => typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || m?.value || ''));
     } else if (section === "Diagnostic Tests") {
-      newGroup.tests = labTestStateRef.current.map(t => typeof t === 'string' ? t : (t?.name || t?.label || t?.value || ''));
+      newGroup.tests = labTestStateRef.current.map(t => typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '')).filter(Boolean);
     }
 
     if (selectedDoctor) {
@@ -3859,7 +3863,7 @@ function PrescriptionModel() {
         } else if (section === "Medicines") {
           return createMedicineGroupApi(selectedDoctor, newGroup);
         } else if (section === "Diagnostic Tests") {
-          return Promise.resolve();
+          return createDiagnosticTestGroup(selectedDoctor, newGroup);
         }
         return Promise.resolve();
       };
@@ -6805,7 +6809,7 @@ function PrescriptionModel() {
 
   const onMedicineSelect = useCallback((selectedValue, selectedDrug) => {
     setMedicineSerchValue("");
-    setValue(selectedValue);
+    setValue("");
     const selId = selectedDrug?.data?.id;
     const frequencyTitle = selectedDrug?.data?.additional?.frequency_obj?.title || "";
 
@@ -12021,30 +12025,7 @@ function PrescriptionModel() {
                             overflowX: "auto",
                           }}
                         >
-                          {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
-                            <div className="medicine-list-open-chips">
-                              <div className="medicine-list-open-chip-row">
-                                {visiblePrescriptionEntries.map(({ medicine: med }, index) => {
-                                  const medicineName = med?.drug_name || 'Unnamed Medicine';
-                                  return (
-                                    <Tooltip
-                                      key={med?.id || med?.drug_name || index}
-                                      title={medicineName}
-                                      placement="top"
-                                      mouseEnterDelay={0.25}
-                                    >
-                                      <Tag
-                                        className={`th-pointer m-0 medicine-list-open-chip ${index === 0 ? 'is-active' : ''}`}
-                                        closable={false}
-                                      >
-                                        {medicineName}
-                                      </Tag>
-                                    </Tooltip>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
+
                           {openSubSections.has('medicine-list') && visiblePrescriptionEntries.length > 0 && (
                             <div className="w-100 emr-med-table">
                               <MedicineTableHeader
@@ -15294,6 +15275,7 @@ function PrescriptionModel() {
               className="follow-up-date-picker"
               style={{ width: '100%' }}
               size="large"
+              inputReadOnly={true}
               value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
               onChange={(date) => {
                 if (!date || !date.isValid()) return;

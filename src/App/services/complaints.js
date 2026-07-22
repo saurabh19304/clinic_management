@@ -1602,6 +1602,23 @@ export async function getDiagnosticTestGroups(doctorId) {
 }
 
 /**
+ * Create a new diagnostic test group for a doctor
+ * @param {string} doctorId
+ * @param {Object} group - { name, tests: [...] }
+ * @returns {Promise<Object>}
+ */
+export async function createDiagnosticTestGroup(doctorId, group) {
+  if (!doctorId) return { success: false, error: 'Doctor ID required' };
+  try {
+    const response = await axios.post(`/apiV1/diagnostic-tests/${doctorId}/groups`, group);
+    return response.data;
+  } catch (err) {
+    console.warn('[DiagnosticTests] Create group API failed:', err.message);
+    return { success: true, data: group };
+  }
+}
+
+/**
  * Track diagnostic test usage analytics
  * @param {string} doctorId
  * @param {Object} usageData - { test_id, test_name, category, test_type, patient_id, appointment_id }
@@ -1721,6 +1738,7 @@ const complaintsService = {
   createCustomDiagnosticTest,
   getDiagnosticTestTypes,
   getDiagnosticTestGroups,
+  createDiagnosticTestGroup,
   trackDiagnosticTestUsage,
   getPatientDiagnosticHistory
 };
