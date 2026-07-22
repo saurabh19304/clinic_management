@@ -306,7 +306,7 @@ function MedicineMetrics({
       return updatedPrescription;
     });
 
-    // Automatic sequential dropdown opening using refs
+    // Automatic sequential dropdown opening using controlled state
     setTimeout(() => {
       const dropdownSequence = {
         'type': 'dosage',
@@ -319,16 +319,10 @@ function MedicineMetrics({
 
       const nextDropdown = dropdownSequence[property];
       if (nextDropdown) {
-        const refMap = {
-          'dosage': dosageRef,
-          'instruction': instructionRef,
-          'durationType': durationTypeRef,
-          'duration': durationRef
-        };
-        const targetRef = refMap[nextDropdown];
-        if (targetRef?.current) {
-          targetRef.current.click();
-        }
+        setDropdownVisibility(prev => ({
+          ...prev,
+          [nextDropdown]: true
+        }));
       }
     }, 150);
   }, [setPrescription]);
