@@ -11,9 +11,11 @@ import {
   Switch,
   Tooltip,
   message,
+  DatePicker,
 } from "antd";
 import axios from "axios";
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import {
   DeleteOutlined,
@@ -762,12 +764,42 @@ function MedicineMetrics({
       if (col.id === "quantity") {
         return (
           <div key={col.id} className="cell">
-            <InputNumber
-              value={record?.quantity ?? null}
-              min={0}
+            <Select
               variant="borderless"
-              style={{ width: "100%", padding: "0 10px" }}
+              suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
+              placeholder="Quantity"
+              value={record?.quantity ?? undefined}
               onChange={(value) => handlePropertyChange(index, "quantity", value ?? "")}
+              style={{ width: "100%", height: "100%" }}
+              listHeight={200}
+              popupMatchSelectWidth={false}
+            >
+              {Array.from({ length: 100 }, (_, idx) => idx + 1)?.map((each) => (
+                <Option key={each} value={each}>{each}</Option>
+              ))}
+            </Select>
+          </div>
+        );
+      }
+
+      if (col.id === "date_range") {
+        const { RangePicker } = DatePicker;
+        const dateRangeValue = record?.date_range ? record.date_range.split(' to ') : null;
+        return (
+          <div key={col.id} className="cell">
+            <RangePicker
+              value={dateRangeValue ? [dayjs(dateRangeValue[0]), dayjs(dateRangeValue[1])] : null}
+              onChange={(dates) => {
+                if (dates && dates[0] && dates[1]) {
+                  const dateRangeStr = `${dates[0].format('YYYY-MM-DD')} to ${dates[1].format('YYYY-MM-DD')}`;
+                  handlePropertyChange(index, "date_range", dateRangeStr);
+                } else {
+                  handlePropertyChange(index, "date_range", "");
+                }
+              }}
+              style={{ width: "100%", height: "100%" }}
+              variant="borderless"
+              placeholder={["Start Date", "End Date"]}
             />
           </div>
         );

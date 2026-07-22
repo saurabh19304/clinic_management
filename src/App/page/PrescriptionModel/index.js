@@ -15474,6 +15474,10 @@ function PrescriptionModel() {
               onClick={() => {
                 const printContent = document.getElementById('visit-prescription-preview');
                 const WinPrint = window.open('', '', 'width=900,height=650');
+                if (!WinPrint) {
+                  message.error("Popup blocked. Please allow popups for this site to print.");
+                  return;
+                }
                 WinPrint.document.write('<html><head><title>Print Prescription</title>');
                 // Include CSS files
                 const styles = document.getElementsByTagName('style');

@@ -223,6 +223,10 @@ const EditPatientModal = ({
   const handlePrintAction = () => {
     const printContent = document.getElementById('print-patient-token');
     const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      message.error("Popup blocked. Please allow popups for this site to print.");
+      return;
+    }
 
     printWindow.document.write(`
       <!DOCTYPE html>

@@ -753,6 +753,11 @@ const ImageCanvas = () => {
       .then((canvas) => {
         const imgData = canvas.toDataURL("image/png");
         const printWindow = window.open("", "_blank");
+        if (!printWindow) {
+          message.error("Popup blocked. Please allow popups for this site to print.");
+          setPrescriptionGeneratedModal(true);
+          return;
+        }
         printWindow.document.write(`
           <html>
             <head>

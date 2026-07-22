@@ -10,6 +10,7 @@ import {
   Avatar,
   Modal,
   Image,
+  message,
 } from 'antd';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
@@ -226,6 +227,10 @@ const NewDashboard2 = () => {
   const handlePrintQr = (record) => {
     if (!record) return;
     const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      message.error("Popup blocked. Please allow popups for this site to print.");
+      return;
+    }
     printWindow.document.write(`
       <html>
         <head>

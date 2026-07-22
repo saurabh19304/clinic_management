@@ -6,7 +6,7 @@ import {
   CloseOutlined,
   TranslationOutlined,
 } from "@ant-design/icons";
-import { Button, Empty, Space, Spin, Tag, Image , Select } from "antd";
+import { Button, Empty, Space, Spin, Tag, Image, Select, message } from "antd";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
@@ -211,6 +211,10 @@ function PrescriptionHistory({
 
   const printImage = (imageUrl) => {
     const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      message.error("Popup blocked. Please allow popups for this site to print.");
+      return;
+    }
     printWindow.document.write(`
       <html>
         <head>

@@ -13,6 +13,11 @@ function printPrescription({
   callbackFunction,
 }) {
   const newWindow = window.open("", "_blank");
+  if (!newWindow) {
+    const { message } = require("antd");
+    message.error("Popup blocked. Please allow popups for this site to print.");
+    return;
+  }
   
   const barcodeValue = resolvePatientBarcodeRaw(patient);
   const pageSize = settings?.pageSize || "A4";

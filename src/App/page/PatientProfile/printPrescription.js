@@ -16,6 +16,11 @@ function printPrescription({
   submitFunction,
 }) {
   const newWindow = window.open("", "_blank");
+  if (!newWindow) {
+    const { message } = require("antd");
+    message.error("Popup blocked. Please allow popups for this site to print.");
+    return;
+  }
 
   // Extract the barcode value
   const barcodeValue = patient?.abha_number || patient?.abha || patient?.uhid || "";
