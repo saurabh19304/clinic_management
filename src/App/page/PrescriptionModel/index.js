@@ -1,6 +1,7 @@
 import {
   CloseCircleFilled,
   CloseOutlined,
+  HeartOutlined,
   DeleteOutlined,
   MinusOutlined,
   DollarCircleOutlined,
@@ -1510,12 +1511,16 @@ function PrescriptionModel() {
 
       const defaultSettings = {
         medical_history: { show: true },
+        vitals: { show: true },
         symptoms: { show: true, mode: 'physician' },
+        findings: { show: true },
         diagnosis: { show: true },
         medicines: { show: true },
+        investigations: { show: true },
+        diagnostics: { show: true },
+        summary: { show: true },
         advice: { show: true },
         instructions: { show: true },
-        diagnostics: { show: true },
         next_follow_up: { show: true }
       };
       setEmrSettings(defaultSettings);
@@ -10962,7 +10967,7 @@ function PrescriptionModel() {
                   </div>
                   {/* Accordions — full width, no connector line */}
                   <div id="clinic-notes" ref={clinicNotesRef} className="section-container" style={{ marginTop: 0, display: 'flex', flexDirection: 'column' }}>
-                    {getEmrSetting('history', 'show') && (
+                    {getEmrSetting('medical_history', 'show') && (
                       <EMRMedicalHistoryAccordionJSX
                         ref={medicalHistoryRef}
                         isOpen={openSubSections.has("medical-history")}
@@ -11632,6 +11637,7 @@ function PrescriptionModel() {
                       />
                     )}
 
+                    {getEmrSetting('summary', 'show') && (
                     <EMRAccordion
                       ref={summaryRef}
                       sectionId="summary"
@@ -11727,6 +11733,7 @@ function PrescriptionModel() {
                         </div>
                       </div>
                     </EMRAccordion>
+                    )}
 
                   </div>
 
@@ -12185,6 +12192,7 @@ function PrescriptionModel() {
                       </div>
                     </div>
                   )}
+                  {getEmrSetting('investigations', 'show') && (
                   <div id="investigations" ref={investigationsRef} className="section-container section-container-compact">
 
 
@@ -12339,6 +12347,7 @@ function PrescriptionModel() {
                       {...getCrossRecProps('investigations')}
                     />
                   </div>
+                  )}
 
                   {getEmrSetting('next_follow_up', 'show') && (
                     <div id="follow-up" ref={followUpRef} className="section-container section-container-compact">
@@ -14700,6 +14709,69 @@ function PrescriptionModel() {
                 checked={getEmrSetting('medical_history', 'show')}
                 onChange={(checked) => {
                   setEmrSettings(prev => ({ ...prev, medical_history: { ...prev.medical_history, show: checked } }));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Vitals */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon">
+                <HeartOutlined style={{ fontSize: '24px', color: '#EF4444' }} />
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Vital Signs</div>
+                <div className="emr-settings-drawer__card-desc">Display vital signs section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <Switch
+                checked={getEmrSetting('vitals', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, vitals: { ...prev.vitals, show: checked } }));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Summary */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon">
+                <FileTextOutlined style={{ fontSize: '24px', color: '#10B981' }} />
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Clinical Summary</div>
+                <div className="emr-settings-drawer__card-desc">Display clinical summary section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <Switch
+                checked={getEmrSetting('summary', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, summary: { ...prev.summary, show: checked } }));
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Investigations */}
+          <div className="emr-settings-drawer__card">
+            <div className="emr-settings-drawer__card-left">
+              <div className="emr-settings-drawer__card-icon">
+                <SearchOutlined style={{ fontSize: '24px', color: '#3B82F6' }} />
+              </div>
+              <div className="emr-settings-drawer__card-info">
+                <div className="emr-settings-drawer__card-label">Investigations</div>
+                <div className="emr-settings-drawer__card-desc">Display investigations section in EMR</div>
+              </div>
+            </div>
+            <div className="emr-settings-drawer__card-right">
+              <Switch
+                checked={getEmrSetting('investigations', 'show')}
+                onChange={(checked) => {
+                  setEmrSettings(prev => ({ ...prev, investigations: { ...prev.investigations, show: checked } }));
                 }}
               />
             </div>
