@@ -306,25 +306,6 @@ function MedicineMetrics({
       return updatedPrescription;
     });
 
-    // Automatic sequential dropdown opening using controlled state
-    setTimeout(() => {
-      const dropdownSequence = {
-        'type': 'dosage',
-        'frequency': 'instruction', 
-        'Intake': 'durationType',
-        'durationType': 'duration',
-        'duration': null,
-        'route_of_administration': null
-      };
-
-      const nextDropdown = dropdownSequence[property];
-      if (nextDropdown) {
-        setDropdownVisibility(prev => ({
-          ...prev,
-          [nextDropdown]: true
-        }));
-      }
-    }, 150);
   }, [setPrescription]);
 
   const handleEditMedicineName = () => {
@@ -358,6 +339,13 @@ function MedicineMetrics({
     if (isDosageAlreadyFilled) {
       mlFetchedRef.current = true;
       return;
+    }
+
+    // Open dosage dropdown for new medicines without existing data
+    if (!medicine.frequency) {
+      setTimeout(() => {
+        setDropdownVisibility(prev => ({ ...prev, dosage: true }));
+      }, 200);
     }
 
     const controller = new AbortController();
@@ -615,6 +603,11 @@ function MedicineMetrics({
             value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
             onChange={(e, obj) => {
               handlePropertyChange(index, "frequency", e, obj, stepIndex);
+              if (stepIndex === null) {
+                setTimeout(() => {
+                  setDropdownVisibility(prev => ({ ...prev, instruction: true }));
+                }, 100);
+              }
             }}
             open={stepIndex === null ? dropdownVisibility.dosage : undefined}
             onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, dosage: open })) : undefined}
@@ -654,6 +647,11 @@ function MedicineMetrics({
             value={step.Intake || undefined}
             onChange={(e, obj) => {
               handlePropertyChange(index, "Intake", e, obj, stepIndex);
+              if (stepIndex === null) {
+                setTimeout(() => {
+                  setDropdownVisibility(prev => ({ ...prev, durationType: true }));
+                }, 100);
+              }
             }}
             open={stepIndex === null ? dropdownVisibility.instruction : undefined}
             onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, instruction: open })) : undefined}
@@ -683,6 +681,11 @@ function MedicineMetrics({
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(e) => {
               handlePropertyChange(index, "durationType", e, null, stepIndex);
+              if (stepIndex === null) {
+                setTimeout(() => {
+                  setDropdownVisibility(prev => ({ ...prev, duration: true }));
+                }, 100);
+              }
             }}
             open={stepIndex === null ? dropdownVisibility.durationType : undefined}
             onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, durationType: open })) : undefined}
