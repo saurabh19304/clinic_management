@@ -2,12 +2,12 @@
 
 
 import React, { useState, useEffect } from 'react';
-import { 
-  AlertCircle, 
-  Clock, 
-  Plus, 
-  Trash2, 
-  CheckCircle, 
+import {
+  AlertCircle,
+  Clock,
+  Plus,
+  Trash2,
+  CheckCircle,
   X,
   Calendar,
   User,
@@ -56,75 +56,75 @@ const TimePicker = ({ value, onChange, id, disabled = false }) => {
 
   const convert24To12 = (time24) => {
     if (!time24) return { hour: '12', minute: '00', period: 'AM' };
-    
+
     const [hours, minutes] = time24.split(':');
     const hour = parseInt(hours, 10);
     const minute = minutes;
-    
+
     let period = 'AM';
     let hour12 = hour;
-    
+
     if (hour >= 12) {
       period = 'PM';
       if (hour > 12) hour12 = hour - 12;
     }
-    
+
     if (hour12 === 0) hour12 = 12;
-    
+
     return {
       hour: hour12.toString().padStart(2, '0'),
       minute,
       period
     };
   };
-  
+
 
   const convert12To24 = (hour, minute, period) => {
     let hour24 = parseInt(hour, 10);
-    
+
     if (period === 'PM' && hour24 < 12) {
       hour24 += 12;
     } else if (period === 'AM' && hour24 === 12) {
       hour24 = 0;
     }
-    
+
     return `${hour24.toString().padStart(2, '0')}:${minute}`;
   };
-  
+
 
   const [time12, setTime12] = useState(convert24To12(value));
-  
+
 
   useEffect(() => {
     setTime12(convert24To12(value));
   }, [value]);
-  
+
 
   const handleChange = (field, newValue) => {
     const newTime12 = { ...time12, [field]: newValue };
     setTime12(newTime12);
-    
+
 
     const time24 = convert12To24(newTime12.hour, newTime12.minute, newTime12.period);
     onChange(time24);
   };
-  
+
 
   const hourOptions = Array.from({ length: 12 }, (_, i) => {
     const hour = (i + 1).toString().padStart(2, '0');
     return <option key={hour} value={hour}>{hour}</option>;
   });
-  
+
 
   const minuteOptions = Array.from({ length: 60 }, (_, i) => {
     const minute = i.toString().padStart(2, '0');
     return <option key={minute} value={minute}>{minute}</option>;
   });
-  
+
   return (
-    <div style={{ 
-      display: 'flex', 
-      alignItems: 'center', 
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
       border: '1px solid #d1d5db',
       borderRadius: '20px',
       padding: '6px 12px',
@@ -188,41 +188,41 @@ const TimePicker = ({ value, onChange, id, disabled = false }) => {
 const PheripheralOpd = () => {
 
   const navigate = useNavigate();
-  
+
 
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [branchList, setBranchList] = useState([]);
   const [isLoadingBranches, setIsLoadingBranches] = useState(false);
   const [branchError, setBranchError] = useState(null);
   const [showBranchDropdown, setShowBranchDropdown] = useState(false);
-  
+
 
   const [doctors, setDoctors] = useState([]);
   const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
   const [doctorsError, setDoctorsError] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState('');
-  
+
 
   const [schedule, setSchedule] = useState(null);
   const [isLoadingSchedule, setIsLoadingSchedule] = useState(false);
   const [scheduleError, setScheduleError] = useState(null);
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [scheduleNotFound, setScheduleNotFound] = useState(false);
-  
+
   // NEW: State for schedule save error
   const [scheduleSaveError, setScheduleSaveError] = useState(null);
-  
+
 
   const storedBranchId = getStoredValue('selectedBranch');
   const storedDoctorId = getStoredValue('selectedDoctor');
-  
+
 
   const [appointmentType, setAppointmentType] = useState('QUEUE');
   const [cycleDays, setCycleDays] = useState(7);
   const [appointmentLimit, setAppointmentLimit] = useState(100);
   const [avgCheckupTime, setAvgCheckupTime] = useState(15);
   const [isActive, setIsActive] = useState(true);
-  
+
 
   const weekdayMap = {
     'Monday': 'MON',
@@ -233,7 +233,7 @@ const PheripheralOpd = () => {
     'Saturday': 'SAT',
     'Sunday': 'SUN'
   };
-  
+
 
   const reverseWeekdayMap = {
     'MON': 'Monday',
@@ -244,46 +244,46 @@ const PheripheralOpd = () => {
     'SAT': 'Saturday',
     'SUN': 'Sunday'
   };
-  
+
 
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-  
+
 
   useEffect(() => {
     const handleResize = () => {
       setWindowWidth(window.innerWidth);
     };
-    
+
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-  
+
 
   const getDoctorId = (doctor) => {
     return doctor.registration?.doctor || doctor.id;
   };
-  
+
 
   const formatTime12Hour = (time24) => {
     if (!time24) return '';
-    
+
     const [hours, minutes] = time24.split(':');
     const hour = parseInt(hours, 10);
     const minute = minutes;
-    
+
     let period = 'AM';
     let hour12 = hour;
-    
+
     if (hour >= 12) {
       period = 'PM';
       if (hour > 12) hour12 = hour - 12;
     }
-    
+
     if (hour12 === 0) hour12 = 12;
-    
+
     return `${hour12.toString().padStart(2, '0')}:${minute} ${period}`;
   };
-  
+
   // NEW: Function to check for invalid time range
   const checkValidTimeRange = (startTime, endTime) => {
 
@@ -291,36 +291,36 @@ const PheripheralOpd = () => {
       const [hours, minutes] = timeStr.split(':').map(Number);
       return hours * 60 + minutes;
     };
-    
+
     const start = timeToMinutes(startTime);
     const end = timeToMinutes(endTime);
-    
+
 
     return start < end;
   };
-  
+
   // NEW: Function to check for overlapping time ranges
   const checkTimeOverlap = (time1Start, time1End, time2Start, time2End) => {
 
     if (!checkValidTimeRange(time1Start, time1End) || !checkValidTimeRange(time2Start, time2End)) {
       return false; // We'll handle invalid ranges separately
     }
-    
+
 
     const timeToMinutes = (timeStr) => {
       const [hours, minutes] = timeStr.split(':').map(Number);
       return hours * 60 + minutes;
     };
-    
+
     const start1 = timeToMinutes(time1Start);
     const end1 = timeToMinutes(time1End);
     const start2 = timeToMinutes(time2Start);
     const end2 = timeToMinutes(time2End);
-    
+
 
     return (start1 < end2 && start2 < end1);
   };
-  
+
   // NEW: Function to validate shifts for invalid time ranges and overlaps
   const validateShiftsForOverlaps = (shifts) => {
 
@@ -334,7 +334,7 @@ const PheripheralOpd = () => {
         };
       }
     }
-    
+
 
     for (let i = 0; i < shifts.length; i++) {
       for (let j = i + 1; j < shifts.length; j++) {
@@ -349,10 +349,10 @@ const PheripheralOpd = () => {
         }
       }
     }
-    
+
     return { hasError: false };
   };
-  
+
   // NEW: Function to validate all shifts across all days
   const validateAllShifts = () => {
 
@@ -363,7 +363,7 @@ const PheripheralOpd = () => {
         error: `Common shifts: ${commonShiftsValidation.error}`
       };
     }
-    
+
 
     for (const day of days) {
       if (daysEnabled[day] && dayShifts[day].length > 0) {
@@ -376,19 +376,19 @@ const PheripheralOpd = () => {
         }
       }
     }
-    
+
     return { isValid: true };
   };
-  
+
 
   const fetchBranches = async () => {
     setIsLoadingBranches(true);
     setBranchError(null);
-    
+
     try {
       const response = await axios.get('/apiV1/user-branch/');
       const data = response.data;
-      
+
 
       const transformedBranches = data.map(branch => ({
         id: branch.id,
@@ -399,10 +399,10 @@ const PheripheralOpd = () => {
         address: branch.address || '',
         establishment_name: branch.establishment_name || branch.name,
       }));
-      
+
       setBranches(transformedBranches);
       setBranchList(transformedBranches); // Also update branchList for validation
-      
+
 
       if (transformedBranches.length > 0) {
         if (storedBranchId) {
@@ -423,19 +423,19 @@ const PheripheralOpd = () => {
       setIsLoadingBranches(false);
     }
   };
-  
+
 
   const fetchDoctors = async () => {
     setIsLoadingDoctors(true);
     setDoctorsError(null);
-    
+
     try {
       const response = await axios.get('/apiV1/team/', {
         params: { roles: "4,7" },
       });
       const data = response.data;
       setDoctors(data);
-      
+
 
       if (data.length > 0) {
         if (storedDoctorId) {
@@ -457,25 +457,25 @@ const PheripheralOpd = () => {
       setIsLoadingDoctors(false);
     }
   };
-  
+
 
   const fetchSchedule = async () => {
 
     const doctorId = storedDoctorId || selectedDoctor;
     const branchId = storedBranchId;
-    
+
     if (!doctorId || !branchId) {
       console.log('Missing doctor or branch ID, skipping schedule fetch');
       setScheduleNotFound(false);
       return;
     }
-    
+
     setIsLoadingSchedule(true);
     setScheduleError(null);
     setScheduleNotFound(false);
 
     setScheduleSaveError(null);
-    
+
     try {
       const response = await axios.get('/apiV1/doctor-schedule/', {
         params: { doctor: doctorId, branch: branchId },
@@ -483,21 +483,21 @@ const PheripheralOpd = () => {
       const data = response.data;
       setSchedule(data);
       setScheduleNotFound(false);
-      
+
 
       setAppointmentType(data.appointment_type || 'QUEUE');
       setCycleDays(data.cycle_days || 7);
       setAppointmentLimit(data.appointment_limit_per_day || 100);
       setAvgCheckupTime(data.average_checkup_time || 15); // This sets the average checkup time from API
       setIsActive(data.is_active !== undefined ? data.is_active : true);
-      
+
 
       if (data.shifts && data.shifts.length > 0) {
         updateShiftsFromSchedule(data.shifts);
       } else {
         resetShiftsToDefaults();
       }
-      
+
     } catch (error) {
       console.error('Error fetching schedule:', error);
       setScheduleError(`Error fetching schedule: ${error.message}`);
@@ -505,7 +505,7 @@ const PheripheralOpd = () => {
       setIsLoadingSchedule(false);
     }
   };
-  
+
 
   const resetFormToDefaults = () => {
     setAppointmentType('QUEUE');
@@ -517,28 +517,28 @@ const PheripheralOpd = () => {
 
     setScheduleSaveError(null);
   };
-  
+
 
   const resetShiftsToDefaults = () => {
 
     const initialDaysEnabled = {};
     const initialDayShifts = {};
-    
+
     ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].forEach(day => {
       initialDaysEnabled[day] = true; // MODIFIED: Changed from false to true
       initialDayShifts[day] = [];
     });
-    
+
     setDaysEnabled(initialDaysEnabled);
     setDayShifts(initialDayShifts);
-    
+
 
     setCommonShifts([
       { id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true },
       { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }
     ]);
   };
-  
+
 
   const updateShiftsFromSchedule = (shifts) => {
 
@@ -551,7 +551,7 @@ const PheripheralOpd = () => {
       Saturday: [],
       Sunday: []
     };
-    
+
 
     const newDaysEnabled = {
       Monday: true, // MODIFIED: Changed from false to true
@@ -562,7 +562,7 @@ const PheripheralOpd = () => {
       Saturday: true, // MODIFIED: Changed from false to true
       Sunday: true // MODIFIED: Changed from false to true
     };
-    
+
 
     shifts.forEach(shift => {
       const dayName = reverseWeekdayMap[shift.weekday];
@@ -576,17 +576,17 @@ const PheripheralOpd = () => {
         });
       }
     });
-    
+
     setDayShifts(newDayShifts);
     setDaysEnabled(newDaysEnabled);
-    
+
 
     if (shifts.length > 0) {
 
-      const dayWithMostShifts = Object.keys(newDayShifts).reduce((a, b) => 
+      const dayWithMostShifts = Object.keys(newDayShifts).reduce((a, b) =>
         newDayShifts[a].length > newDayShifts[b].length ? a : b
       );
-      
+
       if (newDayShifts[dayWithMostShifts].length > 0) {
         setCommonShifts(newDayShifts[dayWithMostShifts].map(shift => ({
           ...shift,
@@ -595,18 +595,18 @@ const PheripheralOpd = () => {
       }
     }
   };
-  
+
 
   const saveSchedule = async () => {
 
     const doctorId = storedDoctorId || selectedDoctor;
     const branchId = storedBranchId;
-    
+
     if (!doctorId || !branchId) {
       message.error('Please select a doctor and branch');
       return;
     }
-    
+
     // NEW: Validate shifts for invalid time ranges and overlaps before saving
     const validation = validateAllShifts();
     if (!validation.isValid) {
@@ -614,14 +614,14 @@ const PheripheralOpd = () => {
       message.error(validation.error);
       return;
     }
-    
+
     setIsSavingSchedule(true);
     setScheduleSaveError(null); // Clear any previous errors
-    
+
     try {
 
       const apiShifts = [];
-      
+
 
       Object.keys(dayShifts).forEach(day => {
         if (daysEnabled[day]) {
@@ -635,14 +635,14 @@ const PheripheralOpd = () => {
           });
         }
       });
-      
+
 
       if (apiShifts.length === 0) {
         message.error('Please add at least one shift for a working day');
         setIsSavingSchedule(false);
         return;
       }
-      
+
 
       const payload = {
         doctor: parseInt(doctorId),
@@ -653,10 +653,10 @@ const PheripheralOpd = () => {
         average_checkup_time: avgCheckupTime,
         shifts: apiShifts
       };
-      
+
 
       const isUpdate = schedule !== null && !scheduleNotFound;
-      
+
 
       let response;
       if (isUpdate) {
@@ -668,23 +668,23 @@ const PheripheralOpd = () => {
         response = await axios.post('/apiV1/doctor-schedule/', payload);
         message.success("Doctor schedule created successfully!");
       }
-      
+
       setScheduleNotFound(false);
-      
+
 
       navigate('/config/doctor-profile');
-      
+
     } catch (error) {
       console.error('Error saving schedule:', error);
-      
+
 
       let errorMessage = "Failed to save doctor schedule.";
-      
+
       if (error.response && error.response.data) {
 
         if (Array.isArray(error.response.data) && error.response.data.length > 0) {
           errorMessage = error.response.data[0];
-        } 
+        }
 
         else if (error.response.data.message) {
           errorMessage = error.response.data.message;
@@ -707,7 +707,7 @@ const PheripheralOpd = () => {
           }
         }
       }
-      
+
 
       setScheduleSaveError(errorMessage);
 
@@ -716,23 +716,23 @@ const PheripheralOpd = () => {
       setIsSavingSchedule(false);
     }
   };
-  
+
 
   const handleBranchCreation = async (values) => {
     const { establishment_name, branch } = values;
-    
+
 
     const existsInBranches = branchList.some(
-      b => 
-        b.establishment_name?.toLowerCase() === establishment_name.toLowerCase() && 
+      b =>
+        b.establishment_name?.toLowerCase() === establishment_name.toLowerCase() &&
         b.branch?.toLowerCase() === branch.toLowerCase()
     );
-    
+
     if (existsInBranches) {
       message.error("This hospital branch already exists!");
       return;
     }
-    
+
 
     try {
       const response = await axios.post('/apiV1/branch/', values);
@@ -747,7 +747,7 @@ const PheripheralOpd = () => {
       }
     }
   };
-  
+
 
   const [isOnline, setIsOnline] = useState(true);
   const [authError, setAuthError] = useState(false);
@@ -780,7 +780,7 @@ const PheripheralOpd = () => {
     Saturday: [{ id: 1, startTime: '09:00', endTime: '13:00', allowOnline: true }, { id: 2, startTime: '14:00', endTime: '18:00', allowOnline: true }],
     Sunday: []
   });
-  
+
 
   const getAuthToken = () => localStorage.getItem('authToken');
   const setAuthToken = (token) => localStorage.setItem('authToken', token);
@@ -791,14 +791,14 @@ const PheripheralOpd = () => {
       alert('Token copied to clipboard!');
     }
   };
-  
+
   // NEW: Function to find the next available time slot for a new shift
   const findNextAvailableTimeSlot = (existingShifts) => {
 
     if (existingShifts.length === 0) {
       return { startTime: '09:00', endTime: '13:00' };
     }
-    
+
 
     const sortedShifts = [...existingShifts].sort((a, b) => {
       const timeToMinutes = (timeStr) => {
@@ -807,73 +807,73 @@ const PheripheralOpd = () => {
       };
       return timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
     });
-    
+
 
     for (let i = 0; i < sortedShifts.length - 1; i++) {
       const currentEnd = sortedShifts[i].endTime;
       const nextStart = sortedShifts[i + 1].startTime;
-      
+
 
       const currentEndMinutes = parseInt(currentEnd.split(':')[0]) * 60 + parseInt(currentEnd.split(':')[1]);
       const nextStartMinutes = parseInt(nextStart.split(':')[0]) * 60 + parseInt(nextStart.split(':')[1]);
-      
+
 
       if (nextStartMinutes - currentEndMinutes >= 60) {
 
         const newStart = currentEnd;
         const newEndMinutes = Math.min(currentEndMinutes + 240, nextStartMinutes);
         const newEnd = `${Math.floor(newEndMinutes / 60).toString().padStart(2, '0')}:${(newEndMinutes % 60).toString().padStart(2, '0')}`;
-        
+
         return { startTime: newStart, endTime: newEnd };
       }
     }
-    
+
 
     const lastShift = sortedShifts[sortedShifts.length - 1];
     const lastEndMinutes = parseInt(lastShift.endTime.split(':')[0]) * 60 + parseInt(lastShift.endTime.split(':')[1]);
-    
+
 
     const newStartMinutes = lastEndMinutes;
     const newEndMinutes = Math.min(newStartMinutes + 240, 20 * 60); // 8 PM = 20:00
-    
+
 
     if (newEndMinutes - newStartMinutes < 60) {
 
       return { startTime: '18:00', endTime: '20:00' };
     }
-    
+
     const newStart = `${Math.floor(newStartMinutes / 60).toString().padStart(2, '0')}:${(newStartMinutes % 60).toString().padStart(2, '0')}`;
     const newEnd = `${Math.floor(newEndMinutes / 60).toString().padStart(2, '0')}:${(newEndMinutes % 60).toString().padStart(2, '0')}`;
-    
+
     return { startTime: newStart, endTime: newEnd };
   };
-  
+
   // NEW: Function to update common shift time with validation and real-time update to all days
   const updateCommonShiftTime = (shiftId, field, newTime) => {
 
     const shiftToUpdate = commonShifts.find(shift => shift.id === shiftId);
     if (!shiftToUpdate) return;
-    
+
 
     const updatedShift = { ...shiftToUpdate, [field]: newTime };
-    
+
 
     if (field === 'startTime' || field === 'endTime') {
       const startTime = field === 'startTime' ? newTime : shiftToUpdate.startTime;
       const endTime = field === 'endTime' ? newTime : shiftToUpdate.endTime;
-      
+
       if (!checkValidTimeRange(startTime, endTime)) {
         setScheduleSaveError(`Invalid time range: ${formatTime12Hour(startTime)} is after ${formatTime12Hour(endTime)}`);
         message.error(`Invalid time range: Start time must be before end time`);
         return;
       }
     }
-    
 
-    const updatedCommonShifts = commonShifts.map(shift => 
+
+    const updatedCommonShifts = commonShifts.map(shift =>
       shift.id === shiftId ? updatedShift : shift
     );
-    
+
 
     const validation = validateShiftsForOverlaps(updatedCommonShifts);
     if (validation.hasError) {
@@ -881,14 +881,14 @@ const PheripheralOpd = () => {
       message.error(validation.error);
       return;
     }
-    
+
 
     setCommonShifts(updatedCommonShifts);
-    
+
     // NEW: Real-time update to all days
 
     const shiftIndex = commonShifts.findIndex(shift => shift.id === shiftId);
-    
+
 
     const updatedDayShifts = { ...dayShifts };
     Object.keys(updatedDayShifts).forEach(day => {
@@ -902,43 +902,43 @@ const PheripheralOpd = () => {
         });
       }
     });
-    
+
 
     setDayShifts(updatedDayShifts);
-    
+
 
     setScheduleSaveError(null);
   };
-  
+
   // NEW: Function to update day shift time with validation
   const updateDayShiftTime = (day, shiftId, field, newTime) => {
 
     const shiftToUpdate = dayShifts[day].find(shift => shift.id === shiftId);
     if (!shiftToUpdate) return;
-    
+
 
     const updatedShift = { ...shiftToUpdate, [field]: newTime };
-    
+
 
     if (field === 'startTime' || field === 'endTime') {
       const startTime = field === 'startTime' ? newTime : shiftToUpdate.startTime;
       const endTime = field === 'endTime' ? newTime : shiftToUpdate.endTime;
-      
+
       if (!checkValidTimeRange(startTime, endTime)) {
         setScheduleSaveError(`${day} - Invalid time range: ${formatTime12Hour(startTime)} is after ${formatTime12Hour(endTime)}`);
         message.error(`Invalid time range: Start time must be before end time`);
         return;
       }
     }
-    
+
 
     const updatedShifts = {
       ...dayShifts,
-      [day]: dayShifts[day].map(shift => 
+      [day]: dayShifts[day].map(shift =>
         shift.id === shiftId ? updatedShift : shift
       )
     };
-    
+
 
     const validation = validateShiftsForOverlaps(updatedShifts[day]);
     if (validation.hasError) {
@@ -946,33 +946,33 @@ const PheripheralOpd = () => {
       message.error(validation.error);
       return;
     }
-    
+
     setDayShifts(updatedShifts);
 
     setScheduleSaveError(null);
   };
-  
+
   // NEW: Function to handle adding common shifts with validation and real-time update
   const handleAddCommonShift = () => {
 
     const { startTime, endTime } = findNextAvailableTimeSlot(commonShifts);
-    
+
     const newShift = {
       id: Date.now(),
       startTime,
       endTime,
       allowOnline: true
     };
-    
+
 
     if (!checkValidTimeRange(newShift.startTime, newShift.endTime)) {
       setScheduleSaveError(`Invalid time range: ${formatTime12Hour(newShift.startTime)} is after ${formatTime12Hour(newShift.endTime)}`);
       message.error(`Invalid time range: Start time must be before end time`);
       return;
     }
-    
+
     const updatedCommonShifts = [...commonShifts, newShift];
-    
+
 
     const validation = validateShiftsForOverlaps(updatedCommonShifts);
     if (validation.hasError) {
@@ -980,10 +980,10 @@ const PheripheralOpd = () => {
       message.error(validation.error);
       return;
     }
-    
+
 
     setCommonShifts(updatedCommonShifts);
-    
+
     // NEW: Real-time update to all days
     const updatedDayShifts = { ...dayShifts };
     Object.keys(updatedDayShifts).forEach(day => {
@@ -992,23 +992,23 @@ const PheripheralOpd = () => {
         updatedDayShifts[day] = [...updatedDayShifts[day], { ...newShift, id: Date.now() + Math.random() }];
       }
     });
-    
+
 
     setDayShifts(updatedDayShifts);
-    
+
 
     setScheduleSaveError(null);
   };
-  
+
   const handleDeleteCommonShift = (id) => {
 
     const shiftIndex = commonShifts.findIndex(shift => shift.id === id);
     if (shiftIndex === -1) return;
-    
+
 
     const updatedCommonShifts = commonShifts.filter(shift => shift.id !== id);
     setCommonShifts(updatedCommonShifts);
-    
+
     // NEW: Real-time update to all days
     const updatedDayShifts = { ...dayShifts };
     Object.keys(updatedDayShifts).forEach(day => {
@@ -1017,14 +1017,14 @@ const PheripheralOpd = () => {
         updatedDayShifts[day] = updatedDayShifts[day].filter((shift, index) => index !== shiftIndex);
       }
     });
-    
+
 
     setDayShifts(updatedDayShifts);
-    
+
 
     setScheduleSaveError(null);
   };
-  
+
   // MODIFIED: Removed handleDayToggle function since days can't be toggled anymore
   // const handleDayToggle = (day) => {
   //   setDaysEnabled(prev => ({
@@ -1034,31 +1034,31 @@ const PheripheralOpd = () => {
 
   //   setScheduleSaveError(null);
   // };
-  
+
   // NEW: Function to handle adding day shifts with validation
   const handleAddDayShift = (day) => {
 
     const { startTime, endTime } = findNextAvailableTimeSlot(dayShifts[day]);
-    
+
     const newShift = {
       id: Date.now(),
       startTime,
       endTime,
       allowOnline: true
     };
-    
+
 
     if (!checkValidTimeRange(newShift.startTime, newShift.endTime)) {
       setScheduleSaveError(`${day} - Invalid time range: ${formatTime12Hour(newShift.startTime)} is after ${formatTime12Hour(newShift.endTime)}`);
       message.error(`Invalid time range: Start time must be before end time`);
       return;
     }
-    
+
     const updatedDayShifts = {
       ...dayShifts,
       [day]: [...dayShifts[day], newShift]
     };
-    
+
 
     const validation = validateShiftsForOverlaps(updatedDayShifts[day]);
     if (validation.hasError) {
@@ -1066,12 +1066,12 @@ const PheripheralOpd = () => {
       message.error(validation.error);
       return;
     }
-    
+
     setDayShifts(updatedDayShifts);
 
     setScheduleSaveError(null);
   };
-  
+
   const handleDeleteDayShift = (day, id) => {
     setDayShifts(prev => ({
       ...prev,
@@ -1080,7 +1080,7 @@ const PheripheralOpd = () => {
 
     setScheduleSaveError(null);
   };
-  
+
 
   const calculateTotalSlots = (shifts, avgCheckupTime) => {
     return shifts.reduce((total, shift) => {
@@ -1091,12 +1091,12 @@ const PheripheralOpd = () => {
       return total + Math.floor(duration / avgCheckupTime);
     }, 0);
   };
-  
+
 
   const applyCommonShiftsToAllDays = () => {
     const newDayShifts = {};
     const newDaysEnabled = { ...daysEnabled };
-    
+
     days.forEach(day => {
       if (newDaysEnabled[day]) {
         newDayShifts[day] = commonShifts.map(shift => ({
@@ -1107,53 +1107,53 @@ const PheripheralOpd = () => {
         newDayShifts[day] = [];
       }
     });
-    
+
     setDayShifts(newDayShifts);
 
     setScheduleSaveError(null);
   };
-  
+
 
   const handleCancel = () => {
 
     resetFormToDefaults();
-    
+
 
     message.info("Form has been reset to default values.");
   };
-  
+
 
   useEffect(() => {
     if (storedDoctorId && storedBranchId) {
       fetchSchedule();
     }
   }, [storedDoctorId, storedBranchId]);
-  
+
   useEffect(() => {
 
     fetchBranches();
     fetchDoctors();
   }, []);
-  
+
 
   const isMobile = windowWidth < 768;
   const isTablet = windowWidth >= 768 && windowWidth < 1024;
   const isDesktop = windowWidth >= 1024;
-  
+
   return (
-    <div style={{ 
-      minHeight: '100vh', 
-      backgroundColor: '#f8fafc', 
+    <div style={{
+      minHeight: '100vh',
+      backgroundColor: '#f8fafc',
       padding: isMobile ? '12px' : '16px',
       maxWidth: '100%',
       overflowX: 'hidden'
     }}>
-      <div style={{ 
-        maxWidth: isDesktop ? '1280px' : '100%', 
+      <div style={{
+        maxWidth: isDesktop ? '1280px' : '100%',
         margin: '0 auto',
         width: '100%'
       }}>
-        {}
+        { }
         <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
           <div
             style={{
@@ -1165,11 +1165,11 @@ const PheripheralOpd = () => {
               marginBottom: '16px'
             }}
           >
-            <h1 style={{ 
-              fontSize: isMobile ? '20px' : '24px', 
-              fontWeight: '700', 
-              color: '#1e293b', 
-              margin: 0, 
+            <h1 style={{
+              fontSize: isMobile ? '20px' : '24px',
+              fontWeight: '700',
+              color: '#1e293b',
+              margin: 0,
               letterSpacing: '-0.025em',
               textAlign: isMobile ? 'center' : 'left'
             }}>
@@ -1198,16 +1198,16 @@ const PheripheralOpd = () => {
               Back
             </button>
           </div>
-          
-          {}
+
+          { }
           {!isOnline && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#fef2f2', 
-              border: '1px solid #fecaca', 
-              borderRadius: '8px', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: isMobile ? '8px 12px' : '12px 16px',
+              backgroundColor: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
               marginBottom: '16px',
               flexDirection: isMobile ? 'column' : 'row'
             }}>
@@ -1222,16 +1222,16 @@ const PheripheralOpd = () => {
               </div>
             </div>
           )}
-          
-          {}
+
+          { }
           {authError && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'flex-start', 
-              padding: isMobile ? '12px' : '16px', 
-              backgroundColor: '#fef3c7', 
-              border: '1px solid #fcd34d', 
-              borderRadius: '8px', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              padding: isMobile ? '12px' : '16px',
+              backgroundColor: '#fef3c7',
+              border: '1px solid #fcd34d',
+              borderRadius: '8px',
               marginBottom: '16px',
               boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
               flexDirection: isMobile ? 'column' : 'row'
@@ -1244,14 +1244,14 @@ const PheripheralOpd = () => {
                 <p style={{ color: '#78350f', fontSize: isMobile ? '12px' : '13px', lineHeight: '1.5', marginBottom: '12px', textAlign: 'center' }}>
                   The API server is responding but requires a valid authentication token.
                 </p>
-                
+
                 {tokenValidation && (
-                  <div style={{ 
-                    backgroundColor: '#fef2f2', 
-                    border: '1px solid #fecaca', 
-                    borderRadius: '6px', 
-                    padding: '8px 12px', 
-                    marginBottom: '12px' 
+                  <div style={{
+                    backgroundColor: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: '6px',
+                    padding: '8px 12px',
+                    marginBottom: '12px'
                   }}>
                     <p style={{ color: '#b91c1c', fontSize: '12px', fontWeight: '500', marginBottom: '4px' }}>
                       Token Validation Result:
@@ -1261,11 +1261,11 @@ const PheripheralOpd = () => {
                     </p>
                   </div>
                 )}
-                
-                <div style={{ 
-                  display: 'flex', 
-                  gap: '8px', 
-                  flexWrap: 'wrap', 
+
+                <div style={{
+                  display: 'flex',
+                  gap: '8px',
+                  flexWrap: 'wrap',
                   marginBottom: '12px',
                   justifyContent: isMobile ? 'center' : 'flex-start'
                 }}>
@@ -1340,13 +1340,13 @@ const PheripheralOpd = () => {
                     Copy Token
                   </button>
                 </div>
-                
+
                 {showTokenDetails && (
-                  <div style={{ 
-                    backgroundColor: '#f3f4f6', 
-                    border: '1px solid #d1d5db', 
-                    borderRadius: '6px', 
-                    padding: '10px', 
+                  <div style={{
+                    backgroundColor: '#f3f4f6',
+                    border: '1px solid #d1d5db',
+                    borderRadius: '6px',
+                    padding: '10px',
                     marginBottom: '12px',
                     fontSize: '12px',
                     fontFamily: 'monospace',
@@ -1356,23 +1356,23 @@ const PheripheralOpd = () => {
                       Current Token: {getAuthToken() ? getAuthToken().substring(0, 30) + '...' : 'None'}
                     </p>
                     <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Branch API URL: https://apidemo.welldonehealth.in/apiV1/user-branch/
+                      Branch API URL: https://staging-api.welldonehealth.in/apiV1/user-branch/
                     </p>
                     <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Doctors API URL: https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7
+                      Doctors API URL: https://staging-api.welldonehealth.in/apiV1/team/?roles=4,7
                     </p>
                     <p style={{ color: '#374151', fontSize: '11px', marginBottom: '4px' }}>
-                      Schedule API URL: https://apidemo.welldonehealth.in/apiV1/doctor-schedule/
+                      Schedule API URL: https://staging-api.welldonehealth.in/apiV1/doctor-schedule/
                     </p>
                     <p style={{ color: '#059669', fontSize: '11px', fontWeight: '600' }}>
                       ✓ Using stored IDs from local storage
                     </p>
                   </div>
                 )}
-                
-                <div style={{ 
-                  display: 'flex', 
-                  gap: '8px', 
+
+                <div style={{
+                  display: 'flex',
+                  gap: '8px',
                   flexWrap: 'wrap',
                   justifyContent: isMobile ? 'center' : 'flex-start'
                 }}>
@@ -1401,7 +1401,7 @@ const PheripheralOpd = () => {
                   </button>
                   <button
                     onClick={() => {
-                      window.open('https://apidemo.welldonehealth.in/apiV1/user-branch/', '_blank');
+                      window.open('https://staging-api.welldonehealth.in/apiV1/user-branch/', '_blank');
                     }}
                     style={{
                       padding: isMobile ? '8px 12px' : '10px 20px',
@@ -1423,7 +1423,7 @@ const PheripheralOpd = () => {
                   </button>
                   <button
                     onClick={() => {
-                      window.open('https://apidemo.welldonehealth.in/apiV1/team/?roles=4,7', '_blank');
+                      window.open('https://staging-api.welldonehealth.in/apiV1/team/?roles=4,7', '_blank');
                     }}
                     style={{
                       padding: isMobile ? '8px 12px' : '10px 20px',
@@ -1447,7 +1447,7 @@ const PheripheralOpd = () => {
                     onClick={() => {
                       const doctorId = storedDoctorId || 'N/A';
                       const branchId = storedBranchId || 'N/A';
-                      window.open(`https://apidemo.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, '_blank');
+                      window.open(`https://staging-api.welldonehealth.in/apiV1/doctor-schedule/?doctor=${doctorId}&branch=${branchId}`, '_blank');
                     }}
                     style={{
                       padding: isMobile ? '8px 12px' : '10px 20px',
@@ -1471,16 +1471,16 @@ const PheripheralOpd = () => {
               </div>
             </div>
           )}
-          
-          {}
+
+          { }
           {isLoadingSchedule && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#eff6ff', 
-              border: '1px solid #bfdbfe', 
-              borderRadius: '8px', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: isMobile ? '8px 12px' : '12px 16px',
+              backgroundColor: '#eff6ff',
+              border: '1px solid #bfdbfe',
+              borderRadius: '8px',
               marginBottom: '16px',
               flexDirection: isMobile ? 'column' : 'row'
             }}>
@@ -1492,16 +1492,16 @@ const PheripheralOpd = () => {
               </div>
             </div>
           )}
-          
-          {}
+
+          { }
           {scheduleNotFound && !isLoadingSchedule && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'flex-start', 
-              padding: isMobile ? '12px' : '16px', 
-              backgroundColor: '#f0fdf4', 
-              border: '1px solid #bbf7d0', 
-              borderRadius: '8px', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              padding: isMobile ? '12px' : '16px',
+              backgroundColor: '#f0fdf4',
+              border: '1px solid #bbf7d0',
+              borderRadius: '8px',
               marginBottom: '16px',
               boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
               flexDirection: isMobile ? 'column' : 'row'
@@ -1520,15 +1520,15 @@ const PheripheralOpd = () => {
               </div>
             </div>
           )}
-          
+
           {scheduleError && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#fef2f2', 
-              border: '1px solid #fecaca', 
-              borderRadius: '8px', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: isMobile ? '8px 12px' : '12px 16px',
+              backgroundColor: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
               marginBottom: '16px',
               flexDirection: isMobile ? 'column' : 'row'
             }}>
@@ -1560,16 +1560,16 @@ const PheripheralOpd = () => {
               </div>
             </div>
           )}
-          
+
           {/* NEW: Schedule Save Error Display */}
           {scheduleSaveError && (
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              padding: isMobile ? '8px 12px' : '12px 16px', 
-              backgroundColor: '#fef2f2', 
-              border: '1px solid #fecaca', 
-              borderRadius: '8px', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: isMobile ? '8px 12px' : '12px 16px',
+              backgroundColor: '#fef2f2',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
               marginBottom: '16px',
               flexDirection: isMobile ? 'column' : 'row'
             }}>
@@ -1603,9 +1603,9 @@ const PheripheralOpd = () => {
               </div>
             </div>
           )}
-          
-          {}
-          <div style={{ 
+
+          { }
+          <div style={{
             backgroundColor: '#ffffff',
             borderRadius: '12px',
             boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
@@ -1614,19 +1614,19 @@ const PheripheralOpd = () => {
             marginBottom: isMobile ? '16px' : '24px',
             transition: 'all 0.2s ease'
           }}>
-            <div style={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              alignItems: 'center', 
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
               marginBottom: '16px',
               flexDirection: isMobile ? 'column' : 'row',
               gap: isMobile ? '12px' : '0'
             }}>
-              <h2 style={{ 
-                fontSize: isMobile ? '16px' : '18px', 
-                fontWeight: '600', 
-                color: '#334155', 
-                display: 'flex', 
+              <h2 style={{
+                fontSize: isMobile ? '16px' : '18px',
+                fontWeight: '600',
+                color: '#334155',
+                display: 'flex',
                 alignItems: 'center',
                 textAlign: 'center'
               }}>
@@ -1657,14 +1657,14 @@ const PheripheralOpd = () => {
                 Add New Branch
               </button>
             </div>
-            
+
             {isLoadingBranches ? (
-              <div style={{ 
-                padding: isMobile ? '16px' : '24px', 
-                textAlign: 'center', 
-                color: '#64748b', 
-                display: 'flex', 
-                alignItems: 'center', 
+              <div style={{
+                padding: isMobile ? '16px' : '24px',
+                textAlign: 'center',
+                color: '#64748b',
+                display: 'flex',
+                alignItems: 'center',
                 justifyContent: 'center',
                 flexDirection: 'column',
                 gap: '12px'
@@ -1673,9 +1673,9 @@ const PheripheralOpd = () => {
                 <span style={{ fontSize: isMobile ? '13px' : '14px' }}>Loading branches...</span>
               </div>
             ) : branchError ? (
-              <div style={{ 
-                padding: isMobile ? '12px' : '16px', 
-                textAlign: 'center', 
+              <div style={{
+                padding: isMobile ? '12px' : '16px',
+                textAlign: 'center',
                 color: '#ef4444',
                 display: 'flex',
                 alignItems: 'center',
@@ -1708,8 +1708,8 @@ const PheripheralOpd = () => {
               </div>
             ) : (
               <div style={{ position: 'relative' }}>
-                {}
-                <div 
+                { }
+                <div
                   onClick={() => setShowBranchDropdown(!showBranchDropdown)}
                   style={{
                     padding: isMobile ? '10px 12px' : '12px 16px',
@@ -1732,16 +1732,16 @@ const PheripheralOpd = () => {
                       {activeBranch || 'Select a branch'}
                     </span>
                   </div>
-                  <ChevronDown 
-                    size={16} 
-                    style={{ 
+                  <ChevronDown
+                    size={16}
+                    style={{
                       transition: 'transform 0.2s ease',
                       transform: showBranchDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
-                    }} 
+                    }}
                   />
                 </div>
-                
-                {}
+
+                { }
                 {showBranchDropdown && (
                   <div style={{
                     position: 'absolute',
@@ -1787,18 +1787,18 @@ const PheripheralOpd = () => {
                           }
                         }}
                       >
-                        <img 
-                          src={medicalIconUrl} 
-                          alt="Medical Facility" 
-                          style={{ 
-                            marginRight: '12px', 
-                            width: '16px', 
+                        <img
+                          src={medicalIconUrl}
+                          alt="Medical Facility"
+                          style={{
+                            marginRight: '12px',
+                            width: '16px',
                             height: '16px',
                             opacity: activeBranch === branch.name ? 1 : 0.7
-                          }} 
+                          }}
                         />
                         <div style={{ flex: 1 }}>
-                          <div style={{ 
+                          <div style={{
                             fontWeight: activeBranch === branch.name ? '600' : '500',
                             color: activeBranch === branch.name ? '#1e40af' : '#334155',
                             fontSize: isMobile ? '13px' : '14px'
@@ -1806,8 +1806,8 @@ const PheripheralOpd = () => {
                             {branch.name}
                           </div>
                           {branch.address && (
-                            <div style={{ 
-                              fontSize: isMobile ? '11px' : '12px', 
+                            <div style={{
+                              fontSize: isMobile ? '11px' : '12px',
                               color: '#64748b',
                               display: 'flex',
                               alignItems: 'center',
@@ -1818,8 +1818,8 @@ const PheripheralOpd = () => {
                             </div>
                           )}
                           {branch.state && (
-                            <div style={{ 
-                              fontSize: isMobile ? '11px' : '12px', 
+                            <div style={{
+                              fontSize: isMobile ? '11px' : '12px',
                               color: '#64748b',
                               marginTop: '2px'
                             }}>
@@ -1838,9 +1838,9 @@ const PheripheralOpd = () => {
             )}
           </div>
         </div>
-        
-        {}
-        <div style={{ 
+
+        { }
+        <div style={{
           backgroundColor: '#ffffff',
           borderRadius: '12px',
           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
@@ -1848,20 +1848,20 @@ const PheripheralOpd = () => {
           padding: isMobile ? '16px' : '20px',
           marginBottom: isMobile ? '16px' : '24px'
         }}>
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(200px, 1fr))', 
-            gap: '16px' 
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : isTablet ? 'repeat(2, 1fr)' : 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: '16px'
           }}>
             <div>
               <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Doctor
               </label>
               {isLoadingDoctors ? (
-                <div style={{ 
-                  padding: '10px 12px', 
-                  border: '1px solid #d1d5db', 
-                  borderRadius: '8px', 
+                <div style={{
+                  padding: '10px 12px',
+                  border: '1px solid #d1d5db',
+                  borderRadius: '8px',
                   fontSize: isMobile ? '13px' : '14px',
                   display: 'flex',
                   alignItems: 'center'
@@ -1870,10 +1870,10 @@ const PheripheralOpd = () => {
                   Loading doctors...
                 </div>
               ) : doctorsError ? (
-                <div style={{ 
-                  padding: '10px 12px', 
-                  border: '1px solid #ef4444', 
-                  borderRadius: '8px', 
+                <div style={{
+                  padding: '10px 12px',
+                  border: '1px solid #ef4444',
+                  borderRadius: '8px',
                   fontSize: isMobile ? '13px' : '14px',
                   color: '#ef4444',
                   display: 'flex',
@@ -1903,7 +1903,7 @@ const PheripheralOpd = () => {
                   </button>
                 </div>
               ) : (
-                <select 
+                <select
                   value={selectedDoctor}
                   onChange={(e) => {
                     setSelectedDoctor(e.target.value);
@@ -1935,7 +1935,7 @@ const PheripheralOpd = () => {
               <label style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: '600', color: '#334155', marginBottom: '6px', display: 'block' }}>
                 Appointment Type
               </label>
-              <select 
+              <select
                 value={appointmentType}
                 onChange={(e) => {
                   setAppointmentType(e.target.value);
@@ -2027,9 +2027,9 @@ const PheripheralOpd = () => {
             </div>
           </div>
         </div>
-        
-        {}
-        <div style={{ 
+
+        { }
+        <div style={{
           backgroundColor: '#ffffff',
           borderRadius: '12px',
           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
@@ -2037,39 +2037,39 @@ const PheripheralOpd = () => {
           padding: isMobile ? '16px' : '24px',
           marginBottom: isMobile ? '16px' : '24px'
         }}>
-          <div style={{ 
-            display: 'flex', 
-            flexDirection: 'column', 
-            gap: '16px', 
-            marginBottom: '20px' 
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            marginBottom: '20px'
           }}>
-            <h2 style={{ 
-              fontSize: isMobile ? '16px' : '18px', 
-              fontWeight: '600', 
-              color: '#334155', 
-              display: 'flex', 
+            <h2 style={{
+              fontSize: isMobile ? '16px' : '18px',
+              fontWeight: '600',
+              color: '#334155',
+              display: 'flex',
               alignItems: 'center',
               textAlign: 'center'
             }}>
               <span style={{ marginRight: '8px', color: '#01549A' }}>⏰</span>
               Manage Your Shifts
-              <span style={{ 
-                marginLeft: '8px', 
-                fontSize: isMobile ? '12px' : '13px', 
-                fontWeight: '500', 
-                color: '#64748b' 
+              <span style={{
+                marginLeft: '8px',
+                fontSize: isMobile ? '12px' : '13px',
+                fontWeight: '500',
+                color: '#64748b'
               }}>
                 (Changes will be applied to all days in real-time)
               </span>
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {commonShifts.map(shift => (
-                <div key={shift.id} style={{ 
-                  display: 'flex', 
-                  flexDirection: 'column', 
-                  gap: '12px', 
-                  padding: isMobile ? '12px' : '16px', 
-                  backgroundColor: '#f8fafc', 
+                <div key={shift.id} style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                  padding: isMobile ? '12px' : '16px',
+                  backgroundColor: '#f8fafc',
                   borderRadius: '8px',
                   transition: 'all 0.2s ease'
                 }}>
@@ -2100,11 +2100,11 @@ const PheripheralOpd = () => {
                         id={`online-${shift.id}`}
                         checked={shift.allowOnline}
                         onChange={() => {
-                          const updatedShifts = commonShifts.map(s => 
-                            s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
+                          const updatedShifts = commonShifts.map(s =>
+                            s.id === shift.id ? { ...s, allowOnline: !s.allowOnline } : s
                           );
                           setCommonShifts(updatedShifts);
-                          
+
                           // NEW: Real-time update to all days
                           const shiftIndex = commonShifts.findIndex(s => s.id === shift.id);
                           const updatedDayShifts = { ...dayShifts };
@@ -2119,14 +2119,14 @@ const PheripheralOpd = () => {
                             }
                           });
                           setDayShifts(updatedDayShifts);
-                          
+
 
                           setScheduleSaveError(null);
                         }}
-                        style={{ 
-                          marginRight: '8px', 
-                          height: '16px', 
-                          width: '16px', 
+                        style={{
+                          marginRight: '8px',
+                          height: '16px',
+                          width: '16px',
                           color: '#01549A',
                           cursor: 'pointer',
                           display: 'none' // Hide the default checkbox
@@ -2134,11 +2134,11 @@ const PheripheralOpd = () => {
                       />
                       <button
                         onClick={() => {
-                          const updatedShifts = commonShifts.map(s => 
-                            s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
+                          const updatedShifts = commonShifts.map(s =>
+                            s.id === shift.id ? { ...s, allowOnline: !s.allowOnline } : s
                           );
                           setCommonShifts(updatedShifts);
-                          
+
                           // NEW: Real-time update to all days
                           const shiftIndex = commonShifts.findIndex(s => s.id === shift.id);
                           const updatedDayShifts = { ...dayShifts };
@@ -2153,7 +2153,7 @@ const PheripheralOpd = () => {
                             }
                           });
                           setDayShifts(updatedDayShifts);
-                          
+
 
                           setScheduleSaveError(null);
                         }}
@@ -2213,10 +2213,10 @@ const PheripheralOpd = () => {
                 </div>
               ))}
             </div>
-            
-            <div style={{ 
-              display: 'flex', 
-              gap: '12px', 
+
+            <div style={{
+              display: 'flex',
+              gap: '12px',
               marginTop: '20px',
               flexDirection: isMobile ? 'column' : 'row'
             }}>
@@ -2269,27 +2269,27 @@ const PheripheralOpd = () => {
             </div>
           </div>
         </div>
-        
-        {}
+
+        { }
         <div style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-          <h2 style={{ 
-            fontSize: isMobile ? '16px' : '18px', 
-            fontWeight: '600', 
-            color: '#334155', 
+          <h2 style={{
+            fontSize: isMobile ? '16px' : '18px',
+            fontWeight: '600',
+            color: '#334155',
             marginBottom: '20px',
             textAlign: 'center'
           }}>
             Choose day for Doctor OPD Shift Timing
           </h2>
-          
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(300px, 1fr))', 
-            gap: '16px' 
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '16px'
           }}>
             {days.map(day => (
-              <div 
-                key={day} 
+              <div
+                key={day}
                 style={{
                   backgroundColor: '#ffffff',
                   borderRadius: '8px',
@@ -2304,10 +2304,10 @@ const PheripheralOpd = () => {
                   minWidth: 0     // Allow card to shrink below content width so grid doesn't overflow
                 }}
               >
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'space-between', 
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
                   marginBottom: '16px',
                   flexDirection: isMobile ? 'column' : 'row',
                   gap: isMobile ? '8px' : '0'
@@ -2319,48 +2319,48 @@ const PheripheralOpd = () => {
                       id={`enable-${day}`}
                       checked={daysEnabled[day]}
                       disabled={true} // MODIFIED: Added disabled attribute
-                      style={{ 
-                        marginRight: '8px', 
-                        height: '16px', 
-                        width: '16px', 
+                      style={{
+                        marginRight: '8px',
+                        height: '16px',
+                        width: '16px',
                         color: '#01549A',
                         cursor: 'default', // MODIFIED: Changed cursor to default
                         opacity: 0.8 // MODIFIED: Added opacity to indicate disabled state
                       }}
                     />
-                    <label htmlFor={`enable-${day}`} style={{ 
-                      fontWeight: '600', 
-                      color: '#334155', 
+                    <label htmlFor={`enable-${day}`} style={{
+                      fontWeight: '600',
+                      color: '#334155',
                       cursor: 'default', // MODIFIED: Changed cursor to default
                       fontSize: isMobile ? '14px' : '16px'
                     }}>
                       {day}
                     </label>
                   </div>
-                  <div style={{ 
-                    fontSize: isMobile ? '11px' : '12px', 
-                    fontWeight: '500', 
+                  <div style={{
+                    fontSize: isMobile ? '11px' : '12px',
+                    fontWeight: '500',
                     color: '#16a34a',
                     textAlign: 'center'
                   }}>
-                    {}
+                    { }
                     Total {calculateTotalSlots(dayShifts[day], avgCheckupTime)} slots each of {avgCheckupTime} min.
                   </div>
                 </div>
-                
+
                 {daysEnabled[day] && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1 }}>
                     {dayShifts[day].length > 0 ? (
                       dayShifts[day].map((shift, index) => (
-                        <div key={shift.id} style={{ 
-                          display: 'flex', 
-                          flexDirection: 'column', 
-                          gap: '8px' 
+                        <div key={shift.id} style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
                         }}>
                           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
-                                    Start
+                                Start
                               </div>
                               <TimePicker
                                 id={`${day}-start-${shift.id}`}
@@ -2370,7 +2370,7 @@ const PheripheralOpd = () => {
                             </div>
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: isMobile ? '11px' : '12px', fontWeight: '500', color: '#64748b', marginBottom: '4px' }}>
-                                    End
+                                End
                               </div>
                               <TimePicker
                                 id={`${day}-end-${shift.id}`}
@@ -2396,21 +2396,21 @@ const PheripheralOpd = () => {
                                   marginTop: isMobile ? '0' : '20px'
                                 }}
                               >
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  transform: 'rotate(180deg)',
-                                  fontWeight: 600,
-                                  fontSize: '16px',
-                                  lineHeight: 1,
-                                  color: '#555',
-                                  transition: 'transform 0.2s ease',
-                                }}
-                              >
-                                –
-                              </span>
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    transform: 'rotate(180deg)',
+                                    fontWeight: 600,
+                                    fontSize: '16px',
+                                    lineHeight: 1,
+                                    color: '#555',
+                                    transition: 'transform 0.2s ease',
+                                  }}
+                                >
+                                  –
+                                </span>
 
                               </button>
                             )}
@@ -2423,18 +2423,18 @@ const PheripheralOpd = () => {
                               onChange={() => {
                                 const updatedShifts = {
                                   ...dayShifts,
-                                  [day]: dayShifts[day].map(s => 
-                                    s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
+                                  [day]: dayShifts[day].map(s =>
+                                    s.id === shift.id ? { ...s, allowOnline: !s.allowOnline } : s
                                   )
                                 };
                                 setDayShifts(updatedShifts);
 
                                 setScheduleSaveError(null);
                               }}
-                              style={{ 
-                                marginRight: '6px', 
-                                height: '14px', 
-                                width: '14px', 
+                              style={{
+                                marginRight: '6px',
+                                height: '14px',
+                                width: '14px',
                                 color: '#01549A',
                                 cursor: 'pointer',
                                 display: 'none' // Hide the default checkbox
@@ -2444,8 +2444,8 @@ const PheripheralOpd = () => {
                               onClick={() => {
                                 const updatedShifts = {
                                   ...dayShifts,
-                                  [day]: dayShifts[day].map(s => 
-                                    s.id === shift.id ? {...s, allowOnline: !s.allowOnline} : s
+                                  [day]: dayShifts[day].map(s =>
+                                    s.id === shift.id ? { ...s, allowOnline: !s.allowOnline } : s
                                   )
                                 };
                                 setDayShifts(updatedShifts);
@@ -2478,9 +2478,9 @@ const PheripheralOpd = () => {
                                 }} />
                               )}
                             </button>
-                            <label htmlFor={`online-${day}-${shift.id}`} style={{ 
-                              fontSize: isMobile ? '11px' : '12px', 
-                              fontWeight: '500', 
+                            <label htmlFor={`online-${day}-${shift.id}`} style={{
+                              fontSize: isMobile ? '11px' : '12px',
+                              fontWeight: '500',
                               color: '#475569',
                               cursor: 'pointer'
                             }}>
@@ -2490,8 +2490,8 @@ const PheripheralOpd = () => {
                         </div>
                       ))
                     ) : (
-                      <div style={{ 
-                        padding: '20px 0', 
+                      <div style={{
+                        padding: '20px 0',
                         textAlign: 'center',
                         color: '#94a3b8',
                         fontSize: isMobile ? '13px' : '14px'
@@ -2499,7 +2499,7 @@ const PheripheralOpd = () => {
                         No shifts configured
                       </div>
                     )}
-                    
+
                     <button
                       onClick={() => handleAddDayShift(day)}
                       style={{
@@ -2530,11 +2530,11 @@ const PheripheralOpd = () => {
             ))}
           </div>
         </div>
-        
-        {}
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'flex-end', 
+
+        { }
+        <div style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
           gap: '12px',
           marginTop: '32px',
           flexDirection: isMobile ? 'column' : 'row'
@@ -2605,8 +2605,8 @@ const PheripheralOpd = () => {
           </button>
         </div>
       </div>
-      
-      {}
+
+      { }
       {showOnboardingModal && (
         <MiniOnboardingModal
           ONBOARDING_NOT_COMPLETE={showOnboardingModal}
@@ -2617,8 +2617,8 @@ const PheripheralOpd = () => {
           branchList={branchList}
         />
       )}
-      
-      {}
+
+      { }
       <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }

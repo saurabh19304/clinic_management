@@ -3,7 +3,7 @@ import { check } from "k6"
 
 function verifySignupOTP() {
     try {
-        const url = "https://apidemo.welldonehealth.in/apiV1/verify-signup-otp/"
+        const url = "https://staging-api.welldonehealth.in/apiV1/verify-signup-otp/"
 
         const payload = JSON.stringify({
             name: "Abc",

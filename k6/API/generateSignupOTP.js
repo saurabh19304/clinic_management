@@ -4,7 +4,7 @@ import { check } from 'k6'
 
 function generateSignupOTP() {
     try {
-        const url = "https://apidemo.welldonehealth.in/apiV1/generate-signup-otp/"
+        const url = "https://staging-api.welldonehealth.in/apiV1/generate-signup-otp/"
 
         const payload = JSON.stringify({
             contact: 7425949833,
@@ -21,7 +21,7 @@ function generateSignupOTP() {
         console.log("Status code validation", response.status)
         console.log("otp successfully sent: ", response.body)
         console.log("check error code: ", response.error_code);
-        
+
         let responseData = JSON.parse(response.body);
         if (responseData.otp) {
             console.log("OTP from response: ", responseData.otp);
@@ -42,5 +42,5 @@ function generateSignupOTP() {
 }
 
 export default function () {
-        generateSignupOTP();
+    generateSignupOTP();
 }

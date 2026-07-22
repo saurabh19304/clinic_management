@@ -62,7 +62,7 @@
 //   const [isHelpModalVisible, setIsHelpModalVisible] = useState(false)
 //   const [apiAvailable, setApiAvailable] = useState(false)
 //   const [downloading, setDownloading] = useState(false)
-  
+
 
 //   const [selectedDoctor, setSelectedDoctor] = useState(() => {
 //     if (typeof window !== 'undefined') {
@@ -70,13 +70,13 @@
 //     }
 //     return "195"
 //   })
-  
+
 //   const auth = useAuth()
 
 
 //   const calculateRecentRatingsAvg = (feedbacks) => {
 //     if (!feedbacks || feedbacks.length === 0) return 0;
-    
+
 //     const sum = feedbacks.reduce((total, feedback) => total + feedback.overall_rating, 0);
 //     return parseFloat((sum / feedbacks.length).toFixed(1));
 //   };
@@ -84,17 +84,17 @@
 
 //   const downloadReport = () => {
 //     setDownloading(true);
-    
+
 //     try {
 
 //       const headers = ['Date', 'Patient ID', 'Rating', 'Comment', 'Visibility', 'Masked Words'];
-      
+
 //       const csvContent = [
 //         headers.join(','),
 
 //           const maskedWordsCount = item.maskedWords.length;
 //           const maskedStatus = item.isMasked ? `${maskedWordsCount} words masked` : 'No masking';
-          
+
 //           return [
 //             `"${item.date}"`,
 //             `"${item.user.replace('Patient ', '')}"`,
@@ -105,20 +105,20 @@
 //           ].join(',');
 //         })
 //       ].join('\n');
-      
+
 
 //       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 //       const link = document.createElement('a');
 //       const url = URL.createObjectURL(blob);
-      
+
 //       link.setAttribute('href', url);
 //       link.setAttribute('download', `feedback-report-${new Date().toISOString().split('T')[0]}.csv`);
 //       link.style.visibility = 'hidden';
-      
+
 //       document.body.appendChild(link);
 //       link.click();
 //       document.body.removeChild(link);
-      
+
 //       message.success('Report downloaded successfully');
 //     } catch (error) {
 //       console.error('Error downloading report:', error);
@@ -131,15 +131,15 @@
 
 //   const downloadComprehensiveReport = async () => {
 //     setDownloading(true);
-    
+
 //     try {
 
 //       let comprehensiveData = [];
-      
+
 //       if (apiAvailable) {
 //         try {
 //           const response = await axios.get(
-//             `https://apidemo.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=${selectedDoctor}`,
+//             `https://staging-api.welldonehealth.in/apiV1/feedback-manager/comprehensive/?doctor=${selectedDoctor}`,
 //             {
 //               headers: {
 //                 Authorization: `Bearer ${auth?.token}`,
@@ -154,18 +154,18 @@
 //       } else {
 //         comprehensiveData = feedbackData;
 //       }
-      
+
 
 //       const headers = [
 
 
 //       ];
-      
+
 //       const csvContent = [
 //         headers.join(','),
 
 //           const maskedWordsCount = item.maskedWords?.length || 0;
-          
+
 //           return [
 //             item.key,
 //             `"${item.date}"`,
@@ -179,20 +179,20 @@
 //           ].join(',');
 //         })
 //       ].join('\n');
-      
+
 
 //       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
 //       const link = document.createElement('a');
 //       const url = URL.createObjectURL(blob);
-      
+
 //       link.setAttribute('href', url);
 //       link.setAttribute('download', `comprehensive-feedback-report-${new Date().toISOString().split('T')[0]}.csv`);
 //       link.style.visibility = 'hidden';
-      
+
 //       document.body.appendChild(link);
 //       link.click();
 //       document.body.removeChild(link);
-      
+
 //       message.success('Comprehensive report downloaded successfully');
 //     } catch (error) {
 //       console.error('Error downloading comprehensive report:', error);
@@ -207,18 +207,18 @@
 //     const fetchData = async () => {
 //       try {
 //         setLoading(true)
-        
+
 
 //         try {
 //           const response = await axios.get(
-//             `https://apidemo.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
+//             `https://staging-api.welldonehealth.in/apiV1/feedback-manager/?doctor=${selectedDoctor}`,
 //             {
 //               headers: {
 //                 Authorization: `Bearer ${auth?.token}`,
 //               },
 //             }
 
-          
+
 //           if (response.data) {
 //             setApiAvailable(true)
 //             processApiData(response.data)
@@ -247,7 +247,7 @@
 //   const processApiData = (data) => {
 
 //     setRecentFeedbacks(data.recent_feedbacks || [])
-    
+
 
 //     const recentRatingsAvg = calculateRecentRatingsAvg(data.recent_feedbacks);
 
@@ -267,7 +267,7 @@
 //       media: item.media || [],
 //       appointment: item.appointment || `APP-${Math.floor(10000 + Math.random() * 90000)}`
 //     }))
-    
+
 //     setFeedbackData(formattedData)
 //     setFilteredData(formattedData)
 
@@ -343,7 +343,7 @@
 
 //   useEffect(() => {
 //     let result = feedbackData
-    
+
 
 //     if (activeTab === "positive") {
 //       result = result.filter(item => item.stars >= 4)
@@ -352,7 +352,7 @@
 //     } else if (activeTab === "negative") {
 //       result = result.filter(item => item.stars <= 2)
 //     }
-    
+
 
 //     if (searchText) {
 //       const lowerSearch = searchText.toLowerCase()
@@ -361,7 +361,7 @@
 //         item.originalComment.toLowerCase().includes(lowerSearch)
 
 //     }
-    
+
 //     setFilteredData(result)
 //   }, [activeTab, searchText, feedbackData])
 
@@ -381,7 +381,7 @@
 //       message.warning("Please select at least one feedback")
 
 //     }
-    
+
 //     setFeedbackData(prevData => 
 //       prevData.map(item => 
 //         selectedRowKeys.includes(item.key) ? { ...item, public: makePublic } : item
@@ -425,7 +425,7 @@
 //           const newMaskedWords = item.maskedWords.includes(wordIndex)
 
 //             : [...item.maskedWords, wordIndex]
-          
+
 //           return {
 
 //             maskedWords: newMaskedWords,
@@ -456,7 +456,7 @@
 //       message.warning("Please select at least one feedback")
 
 //     }
-    
+
 //     setFeedbackData(prevData => 
 //       prevData.map(item => {
 //         if (selectedRowKeys.includes(item.key)) {
@@ -479,7 +479,7 @@
 //       message.warning("Please select at least one feedback")
 
 //     }
-    
+
 //     setFeedbackData(prevData => 
 //       prevData.map(item => {
 //         if (selectedRowKeys.includes(item.key)) {
@@ -528,7 +528,7 @@
 //   const renderComment = (comment, record) => {
 //     const words = record.originalComment.split(' ')
 //     const isRevealing = revealingCommentId === record.key
-    
+
 //     return (
 //       <Space direction="vertical" size="small" className="w-full">
 //         <div className="flex flex-wrap gap-1">
@@ -550,7 +550,7 @@
 
 //           })}
 //         </div>
-        
+
 //         <div className="flex justify-between items-center mt-1">
 //           <Tooltip title={isRevealing ? "Hiding masked content" : "Temporarily reveal masked content"}>
 
@@ -563,7 +563,7 @@
 //               {isRevealing ? "Hide" : "Reveal"}
 //             </Button>
 //           </Tooltip>
-          
+
 //           <Tooltip title={record.isMasked ? "Unmask all" : "Mask all"}>
 
 //               size="small"
@@ -661,10 +661,10 @@
 
 //   const calculateFeedbackCount = (period, type) => {
 //     if (!feedbackStats || !feedbackStats[period]) return 0;
-    
+
 //     const percentage = feedbackStats[period][`${type}_pct`] || 0;
 //     const totalReviews = feedbackStats[period].total_reviews || 0;
-    
+
 //     return Math.round((percentage / 100) * totalReviews);
 //   };
 
@@ -770,7 +770,7 @@
 
 //   return (
 //     <Layout className="min-h-screen bg-gray-50">
-      
+
 //       <Header className="bg-white border-b border-gray-200 px-6 py-0 h-16 flex items-center justify-between">
 //         <div className="flex items-center gap-4 w-full">
 //           <div className="flex-1 flex justify-between items-center">
@@ -934,7 +934,7 @@
 
 
 //                   </Button>
-                
+
 //                 </Space>
 //               </div>
 
@@ -1068,7 +1068,7 @@
 //                   )}
 //                 </div>
 //               </Card>
-              
+
 //               <Card className="border-0 shadow-md rounded-xl bg-blue-50">
 //                 <Title level={5} className="text-blue-800">Quick Tips</Title>
 //                 <div className="space-y-3 mt-4">
@@ -1102,7 +1102,7 @@
 //           </Col>
 //         </Row>
 //       </Content>
-      
+
 //       {}
 
 //         title="Feedback Manager Features Guide"
@@ -1122,7 +1122,7 @@
 
 //             </Text>
 //           </div>
-          
+
 //           <div className="p-3 bg-green-50 rounded-lg">
 //             <Title level={5} className="text-green-700">Bulk Actions</Title>
 //             <Text className="text-gray-700">
@@ -1130,14 +1130,14 @@
 
 //             </Text>
 //           </div>
-          
+
 //           <div className="p-3 bg-amber-50 rounded-lg">
 //             <Title level={5} className="text-amber-700">Temporary Reveal</Title>
 //             <Text className="text-gray-700">
 
 //             </Text>
 //           </div>
-          
+
 //           <div className="p-3 bg-purple-50 rounded-lg">
 //             <Title level={5} className="text-purple-700">Filtering</Title>
 //             <Text className="text-gray-700">
@@ -1227,7 +1227,7 @@ const FeedbackManager = () => {
   const [downloading, setDownloading] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
   const [isTablet, setIsTablet] = useState(false)
-  
+
 
   const [selectedDoctor, setSelectedDoctor] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1235,7 +1235,7 @@ const FeedbackManager = () => {
     }
     return "195"
   })
-  
+
   const auth = useAuth()
   const VISIBILITY_MESSAGE_KEY = "feedback-visibility-updated"
 
@@ -1271,7 +1271,7 @@ const FeedbackManager = () => {
       setIsMobile(width < 768)
       setIsTablet(width >= 768 && width < 1024)
     }
-    
+
     handleResize()
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
@@ -1280,13 +1280,13 @@ const FeedbackManager = () => {
 
   const calculateRecentRatingsAvg = (feedbacks) => {
     if (!feedbacks || feedbacks.length === 0) return 0;
-    
-    const validFeedbacks = feedbacks.filter(f => 
+
+    const validFeedbacks = feedbacks.filter(f =>
       f && typeof f.overall_rating === 'number' && !isNaN(f.overall_rating)
     );
-    
+
     if (validFeedbacks.length === 0) return 0;
-    
+
     const sum = validFeedbacks.reduce((total, feedback) => total + feedback.overall_rating, 0);
     return parseFloat(safeDivide(sum, validFeedbacks.length, 0).toFixed(1));
   };
@@ -1294,7 +1294,7 @@ const FeedbackManager = () => {
 
   const downloadReport = () => {
     setDownloading(true);
-    
+
     try {
 
       if (!filteredData || filteredData.length === 0) {
@@ -1302,16 +1302,16 @@ const FeedbackManager = () => {
         setDownloading(false);
         return;
       }
-      
+
 
       const headers = ['Date', 'Patient ID', 'Rating', 'Comment', 'Visibility', 'Masked Words'];
-      
+
       const csvContent = [
         headers.join(','),
         ...filteredData.map(item => {
           const maskedWordsCount = item.maskedWords ? item.maskedWords.length : 0;
           const maskedStatus = item.isMasked ? `${maskedWordsCount} words masked` : 'No masking';
-          
+
           return [
             `"${item.date || 'N/A'}"`,
             `"${(item.user || 'N/A').replace('Patient ', '')}"`,
@@ -1322,20 +1322,20 @@ const FeedbackManager = () => {
           ].join(',');
         })
       ].join('\n');
-      
+
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      
+
       link.setAttribute('href', url);
       link.setAttribute('download', `feedback-report-${new Date().toISOString().split('T')[0]}.csv`);
       link.style.visibility = 'hidden';
-      
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       message.success('Report downloaded successfully');
     } catch (error) {
       console.error('Error downloading report:', error);
@@ -1348,11 +1348,11 @@ const FeedbackManager = () => {
 
   const downloadComprehensiveReport = async () => {
     setDownloading(true);
-    
+
     try {
 
       let comprehensiveData = [];
-      
+
       if (apiAvailable) {
         try {
           const response = await axios.get(
@@ -1369,25 +1369,25 @@ const FeedbackManager = () => {
       } else {
         comprehensiveData = feedbackData;
       }
-      
+
 
       if (!comprehensiveData || comprehensiveData.length === 0) {
         message.warning('No data available to download');
         setDownloading(false);
         return;
       }
-      
+
 
       const headers = [
-        'ID', 'Date', 'Patient ID', 'Rating', 'Comment', 
+        'ID', 'Date', 'Patient ID', 'Rating', 'Comment',
         'Visibility', 'Masked Words Count', 'Created Date', 'Appointment ID'
       ];
-      
+
       const csvContent = [
         headers.join(','),
         ...comprehensiveData.map(item => {
           const maskedWordsCount = item.maskedWords ? item.maskedWords.length : 0;
-          
+
           return [
             item.key || 'N/A',
             `"${item.date || 'N/A'}"`,
@@ -1401,20 +1401,20 @@ const FeedbackManager = () => {
           ].join(',');
         })
       ].join('\n');
-      
+
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       const url = URL.createObjectURL(blob);
-      
+
       link.setAttribute('href', url);
       link.setAttribute('download', `comprehensive-feedback-report-${new Date().toISOString().split('T')[0]}.csv`);
       link.style.visibility = 'hidden';
-      
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       message.success('Comprehensive report downloaded successfully');
     } catch (error) {
       console.error('Error downloading comprehensive report:', error);
@@ -1429,7 +1429,7 @@ const FeedbackManager = () => {
     const fetchData = async () => {
       try {
         setLoading(true)
-        
+
 
         try {
           const response = await axios.get(
@@ -1438,7 +1438,7 @@ const FeedbackManager = () => {
               params: { doctor: selectedDoctor },
             }
           )
-          
+
           if (response.data) {
             setApiAvailable(true)
             processApiData(response.data)
@@ -1471,14 +1471,14 @@ const FeedbackManager = () => {
       message.error("Invalid data received from server");
       return;
     }
-    
+
 
     const validRecentFeedbacks = (data.recent_feedbacks || []).map(item => ({
       ...item,
       overall_rating: validateNumber(item.overall_rating, 0, 5)
     }));
     setRecentFeedbacks(validRecentFeedbacks)
-    
+
 
     const recentRatingsAvg = calculateRecentRatingsAvg(validRecentFeedbacks);
 
@@ -1498,7 +1498,7 @@ const FeedbackManager = () => {
       media: item.media || [],
       appointment: item.appointment || `APP-${Math.floor(10000 + Math.random() * 90000)}`
     }))
-    
+
     setFeedbackData(formattedData)
     setFilteredData(formattedData)
 
@@ -1601,7 +1601,7 @@ const FeedbackManager = () => {
 
   useEffect(() => {
     let result = feedbackData
-    
+
 
     if (activeTab === "positive") {
       result = result.filter(item => item.stars >= 4)
@@ -1610,23 +1610,23 @@ const FeedbackManager = () => {
     } else if (activeTab === "negative") {
       result = result.filter(item => item.stars <= 2)
     }
-    
+
 
     if (searchText) {
       const lowerSearch = searchText.toLowerCase()
-      result = result.filter(item => 
-        item.user.toLowerCase().includes(lowerSearch) || 
+      result = result.filter(item =>
+        item.user.toLowerCase().includes(lowerSearch) ||
         item.originalComment.toLowerCase().includes(lowerSearch)
       )
     }
-    
+
     setFilteredData(result)
   }, [activeTab, searchText, feedbackData])
 
 
   const toggleFeedbackVisibility = (key, nextPublic) => {
-    setFeedbackData(prevData => 
-      prevData.map(item => 
+    setFeedbackData(prevData =>
+      prevData.map(item =>
         item.key === key
           ? { ...item, public: typeof nextPublic === "boolean" ? nextPublic : !item.public }
           : item
@@ -1646,9 +1646,9 @@ const FeedbackManager = () => {
       message.warning("Please select at least one feedback")
       return
     }
-    
-    setFeedbackData(prevData => 
-      prevData.map(item => 
+
+    setFeedbackData(prevData =>
+      prevData.map(item =>
         selectedRowKeys.includes(item.key) ? { ...item, public: makePublic } : item
       )
     )
@@ -1669,15 +1669,15 @@ const FeedbackManager = () => {
 
 
   const toggleCommentMask = (key) => {
-    setFeedbackData(prevData => 
+    setFeedbackData(prevData =>
       prevData.map(item => {
         if (item.key === key) {
           const newMasked = !item.isMasked
-          return { 
-            ...item, 
+          return {
+            ...item,
             isMasked: newMasked,
-            maskedWords: newMasked ? 
-              item.originalComment.split(' ').map((_, i) => i) : 
+            maskedWords: newMasked ?
+              item.originalComment.split(' ').map((_, i) => i) :
               []
           }
         }
@@ -1689,13 +1689,13 @@ const FeedbackManager = () => {
 
 
   const toggleWordMask = (key, wordIndex) => {
-    setFeedbackData(prevData => 
+    setFeedbackData(prevData =>
       prevData.map(item => {
         if (item.key === key) {
           const newMaskedWords = item.maskedWords.includes(wordIndex)
             ? item.maskedWords.filter(i => i !== wordIndex)
             : [...item.maskedWords, wordIndex]
-          
+
           return {
             ...item,
             maskedWords: newMaskedWords,
@@ -1726,8 +1726,8 @@ const FeedbackManager = () => {
       message.warning("Please select at least one feedback")
       return
     }
-    
-    setFeedbackData(prevData => 
+
+    setFeedbackData(prevData =>
       prevData.map(item => {
         if (selectedRowKeys.includes(item.key)) {
           return {
@@ -1749,8 +1749,8 @@ const FeedbackManager = () => {
       message.warning("Please select at least one feedback")
       return
     }
-    
-    setFeedbackData(prevData => 
+
+    setFeedbackData(prevData =>
       prevData.map(item => {
         if (selectedRowKeys.includes(item.key)) {
           return {
@@ -1814,7 +1814,7 @@ const FeedbackManager = () => {
   const renderComment = (comment, record) => {
     const words = record.originalComment.split(' ')
     const isRevealing = revealingCommentId === record.key
-    
+
     return (
       <Space direction="vertical" size="small" className="w-full">
         <div className="flex flex-wrap gap-1">
@@ -1823,11 +1823,10 @@ const FeedbackManager = () => {
             return (
               <span
                 key={index}
-                className={`px-1 rounded cursor-pointer transition-all ${
-                  isMasked 
-                    ? 'bg-gray-200 text-transparent hover:bg-gray-300' 
+                className={`px-1 rounded cursor-pointer transition-all ${isMasked
+                    ? 'bg-gray-200 text-transparent hover:bg-gray-300'
                     : 'hover:bg-blue-100'
-                }`}
+                  }`}
                 onClick={() => toggleWordMask(record.key, index)}
                 title={isMasked ? "Click to unmask" : "Click to mask"}
               >
@@ -1836,7 +1835,7 @@ const FeedbackManager = () => {
             )
           })}
         </div>
-        
+
         <div className="flex justify-between items-center mt-1">
           <Tooltip title={isRevealing ? "Hiding masked content" : "Temporarily reveal masked content"}>
             <Button
@@ -1849,7 +1848,7 @@ const FeedbackManager = () => {
               {isRevealing ? "Hide" : "Reveal"}
             </Button>
           </Tooltip>
-          
+
           <Tooltip title={record.isMasked ? "Unmask all" : "Mask all"}>
             <Button
               size="small"
@@ -1869,9 +1868,9 @@ const FeedbackManager = () => {
 
   const renderFeedbackCard = (record) => {
     const isSelected = selectedRowKeys.includes(record.key)
-    
+
     return (
-      <div 
+      <div
         className={`bg-white p-4 mb-4 rounded-lg shadow-sm border ${isSelected ? 'border-blue-300' : 'border-gray-200'}`}
         onClick={() => {
           if (isSelected) {
@@ -1883,8 +1882,8 @@ const FeedbackManager = () => {
       >
         <div className="flex justify-between items-start mb-2">
           <div className="flex items-center">
-            <Checkbox 
-              checked={isSelected} 
+            <Checkbox
+              checked={isSelected}
               className="mr-2"
               onChange={(e) => {
                 e.stopPropagation()
@@ -1899,21 +1898,21 @@ const FeedbackManager = () => {
           </div>
           <Text type="secondary" className="text-xs">{record.date}</Text>
         </div>
-        
+
         <div className="flex items-center mb-2">
-          <Rate 
-            disabled 
-            defaultValue={record.rating} 
-            className="text-xs" 
-            style={{ color: '#ffcc00' }} 
+          <Rate
+            disabled
+            defaultValue={record.rating}
+            className="text-xs"
+            style={{ color: '#ffcc00' }}
           />
           <Badge color={getStarBadgeColor(record.stars)} text={`${record.stars} stars`} className="text-xs ml-2" />
         </div>
-        
+
         <div className="mb-3">
           {renderComment(record.comment, record)}
         </div>
-        
+
         <div
           className="flex justify-end items-center gap-2"
           onClick={(e) => e.stopPropagation()}
@@ -1950,11 +1949,11 @@ const FeedbackManager = () => {
       key: "rating",
       render: (rating, record) => (
         <div className="flex items-center">
-          <Rate 
-            disabled 
-            defaultValue={rating} 
-            className="text-sm" 
-            style={{ color: '#ffcc00' }} 
+          <Rate
+            disabled
+            defaultValue={rating}
+            className="text-sm"
+            style={{ color: '#ffcc00' }}
           />
           <Badge color={getStarBadgeColor(record.stars)} text={`${record.stars} stars`} className="text-xs ml-2" />
         </div>
@@ -2001,10 +2000,10 @@ const FeedbackManager = () => {
 
   const calculateFeedbackCount = (period, type) => {
     if (!feedbackStats || !feedbackStats[period]) return 0;
-    
+
     const percentage = feedbackStats[period][`${type}_pct`] || 0;
     const totalReviews = feedbackStats[period].total_reviews || 0;
-    
+
     return Math.round(safeDivide(percentage * totalReviews, 100, 0));
   };
 
@@ -2053,7 +2052,7 @@ const FeedbackManager = () => {
           key: 'type',
           render: (text, record) => (
             <div className="flex items-center gap-2">
-              <div 
+              <div
                 className="p-2 rounded-full text-white flex items-center justify-center"
                 style={{ backgroundColor: record.color, width: 32, height: 32 }}
               >
@@ -2079,7 +2078,7 @@ const FeedbackManager = () => {
           key: 'type',
           render: (text, record) => (
             <div className="flex items-center gap-2">
-              <div 
+              <div
                 className="p-2 rounded-full text-white flex items-center justify-center"
                 style={{ backgroundColor: record.color, width: 32, height: 32 }}
               >
@@ -2117,7 +2116,7 @@ const FeedbackManager = () => {
           key: 'type',
           render: (text, record) => (
             <div className="flex items-center gap-2">
-              <div 
+              <div
                 className="p-2 rounded-full text-white flex items-center justify-center"
                 style={{ backgroundColor: record.color, width: 32, height: 32 }}
               >
@@ -2175,10 +2174,10 @@ const FeedbackManager = () => {
         )}
       >
         {feedbackStatsTableData.map(item => (
-          <Panel 
+          <Panel
             header={
               <div className="flex items-center gap-2">
-                <div 
+                <div
                   className="p-2 rounded-full text-white flex items-center justify-center"
                   style={{ backgroundColor: item.color, width: 32, height: 32 }}
                 >
@@ -2186,7 +2185,7 @@ const FeedbackManager = () => {
                 </div>
                 <Text strong>{item.type}</Text>
               </div>
-            } 
+            }
             key={item.key}
           >
             <div className="space-y-2">
@@ -2238,7 +2237,7 @@ const FeedbackManager = () => {
 
   return (
     <Layout className="min-h-screen bg-gray-50">
-      
+
       <Header className="bg-white border-b border-gray-200 px-4 md:px-6 py-0 h-16 flex items-center justify-between">
         <div className="flex items-center gap-4 w-full">
           <div className="flex-1 flex justify-between items-center">
@@ -2259,7 +2258,7 @@ const FeedbackManager = () => {
       </Header>
 
       <Content className="p-4 md:p-6">
-        {}
+        { }
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -2275,8 +2274,8 @@ const FeedbackManager = () => {
               {!apiAvailable && " (Demo Mode)"}
             </Text>
           </div>
-          <Button 
-            icon={<FilterOutlined />} 
+          <Button
+            icon={<FilterOutlined />}
             onClick={() => setIsHelpModalVisible(true)}
           >
             Features Guide
@@ -2284,9 +2283,9 @@ const FeedbackManager = () => {
         </motion.div>
 
         <Row gutter={[16, 16]}>
-          {}
+          { }
           <Col xs={24} lg={18}>
-            {}
+            { }
             <motion.div variants={staggerContainer} initial="hidden" animate="visible">
               <Row gutter={[16, 16]} className="mb-6">
                 <Col xs={12} sm={6}>
@@ -2296,9 +2295,9 @@ const FeedbackManager = () => {
                         OVERALL RATING
                       </Text>
                       <div className="flex items-center gap-2 mt-1">
-                        <Statistic 
-                          value={formatNumber(stats?.overall_rating, 1)} 
-                          className="text-xl md:text-2xl font-semibold" 
+                        <Statistic
+                          value={formatNumber(stats?.overall_rating, 1)}
+                          className="text-xl md:text-2xl font-semibold"
                           style={{ color: getRatingColor(stats?.overall_rating) }}
                         />
                         <StarFilled className="text-lg" style={{ color: '#ffcc00' }} />
@@ -2319,10 +2318,10 @@ const FeedbackManager = () => {
                         POSITIVE FEEDBACK
                       </Text>
                       <div className="flex items-center gap-2 mt-1">
-                        <Statistic 
-                          value={formatNumber(stats?.positive_feedback_pct, 1)} 
-                          suffix="%" 
-                          className="text-xl md:text-2xl font-semibold text-green-600" 
+                        <Statistic
+                          value={formatNumber(stats?.positive_feedback_pct, 1)}
+                          suffix="%"
+                          className="text-xl md:text-2xl font-semibold text-green-600"
                         />
                         <div className="flex items-center">
                           {getTrendIcon(stats?.positive_growth_pct)}
@@ -2346,16 +2345,16 @@ const FeedbackManager = () => {
                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
                         RECENT RATINGS
                       </Text>
-                      <Statistic 
-                        value={formatNumber(stats?.recent_ratings_avg, 1)} 
-                        className="text-xl md:text-2xl font-semibold mt-1" 
+                      <Statistic
+                        value={formatNumber(stats?.recent_ratings_avg, 1)}
+                        className="text-xl md:text-2xl font-semibold mt-1"
                         style={{ color: getRatingColor(stats?.recent_ratings_avg) }}
                       />
                       <div className="flex items-center">
-                        <Rate 
-                          disabled 
-                          defaultValue={stats?.recent_ratings_avg || 0} 
-                          className="text-xs" 
+                        <Rate
+                          disabled
+                          defaultValue={stats?.recent_ratings_avg || 0}
+                          className="text-xs"
                           style={{ color: '#ffcc00' }}
                         />
                         <Text className="text-xs ml-2 text-gray-500">avg.</Text>
@@ -2375,17 +2374,17 @@ const FeedbackManager = () => {
                       <Text type="secondary" className="text-xs uppercase tracking-wide text-gray-500">
                         RESPONSE RATE
                       </Text>
-                      <Statistic 
-                        value={formatNumber((stats?.response_rate || 0) * 100, 0)} 
-                        suffix="%" 
-                        className="text-xl md:text-2xl font-semibold mt-1 text-amber-600" 
+                      <Statistic
+                        value={formatNumber((stats?.response_rate || 0) * 100, 0)}
+                        suffix="%"
+                        className="text-xl md:text-2xl font-semibold mt-1 text-amber-600"
                       />
-                      <Progress 
-                        percent={formatNumber((stats?.response_rate || 0) * 100, 0)} 
-                        size="small" 
-                        status="active" 
-                        showInfo={false} 
-                        className="mt-1" 
+                      <Progress
+                        percent={formatNumber((stats?.response_rate || 0) * 100, 0)}
+                        size="small"
+                        status="active"
+                        showInfo={false}
+                        className="mt-1"
                       />
                       <Tooltip title="Percentage of issues that have been addressed">
                         <Text type="secondary" className="text-xs md:text-sm text-gray-500">
@@ -2398,7 +2397,7 @@ const FeedbackManager = () => {
               </Row>
             </motion.div>
 
-            {}
+            { }
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2424,7 +2423,7 @@ const FeedbackManager = () => {
               </Card>
             </motion.div>
 
-            {}
+            { }
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2434,8 +2433,8 @@ const FeedbackManager = () => {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <Title level={4}>Recent Feedback</Title>
                 <Space wrap>
-                  <Button 
-                    icon={<DownloadOutlined />} 
+                  <Button
+                    icon={<DownloadOutlined />}
                     type="primary"
                     onClick={downloadReport}
                     loading={downloading}
@@ -2474,40 +2473,40 @@ const FeedbackManager = () => {
                         {formatNumber(selectedRowKeys.length, 0)} review{selectedRowKeys.length !== 1 ? 's' : ''} selected
                       </Text>
                       <Space wrap>
-                        <Button 
-                          size="small" 
-                          icon={<EyeOutlined />} 
+                        <Button
+                          size="small"
+                          icon={<EyeOutlined />}
                           className="text-blue-600"
                           onClick={() => toggleSelectedVisibility(true)}
                         >
                           Make Public
                         </Button>
-                        <Button 
-                          size="small" 
-                          icon={<EyeInvisibleOutlined />} 
+                        <Button
+                          size="small"
+                          icon={<EyeInvisibleOutlined />}
                           className="text-blue-600"
                           onClick={() => toggleSelectedVisibility(false)}
                         >
                           Make Private
                         </Button>
-                        <Button 
-                          size="small" 
+                        <Button
+                          size="small"
                           icon={<EyeInvisibleFilled />}
                           className="text-orange-600"
                           onClick={maskSelectedComments}
                         >
                           Mask All
                         </Button>
-                        <Button 
-                          size="small" 
+                        <Button
+                          size="small"
                           icon={<EyeFilled />}
                           className="text-green-600"
                           onClick={unmaskSelectedComments}
                         >
                           Unmask All
                         </Button>
-                        <Button 
-                          size="small" 
+                        <Button
+                          size="small"
                           className="text-gray-600"
                           onClick={clearSelection}
                         >
@@ -2543,7 +2542,7 @@ const FeedbackManager = () => {
             </motion.div>
           </Col>
 
-          {}
+          { }
           <Col xs={24} lg={6}>
             <motion.div
               initial={{ opacity: 0, x: 20 }}
@@ -2588,7 +2587,7 @@ const FeedbackManager = () => {
                   )}
                 </div>
               </Card>
-              
+
               <Card className="border-0 shadow-md rounded-xl bg-blue-50">
                 <Title level={5} className="text-blue-800">Quick Tips</Title>
                 <div className="space-y-3 mt-4">
@@ -2622,8 +2621,8 @@ const FeedbackManager = () => {
           </Col>
         </Row>
       </Content>
-      
-      {}
+
+      { }
       <Modal
         title="Feedback Manager Features Guide"
         visible={isHelpModalVisible}
@@ -2644,7 +2643,7 @@ const FeedbackManager = () => {
               Click any word in a comment to hide or show it. Hidden words appear as "•••••" so sensitive details stay protected.
             </Text>
           </div>
-          
+
           <div className="p-3 bg-green-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <Title level={5} className="text-green-700" style={{ margin: 0 }}>Bulk Actions</Title>
             <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>
@@ -2652,14 +2651,14 @@ const FeedbackManager = () => {
               You can make selected reviews public or private, or hide or show full comments in one step.
             </Text>
           </div>
-          
+
           <div className="p-3 bg-amber-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <Title level={5} className="text-amber-700" style={{ margin: 0 }}>Quick View</Title>
             <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>
               Click the eye icon to briefly view hidden text for 3 seconds without changing the saved setting.
             </Text>
           </div>
-          
+
           <div className="p-3 bg-purple-50 rounded-lg" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <Title level={5} className="text-purple-700" style={{ margin: 0 }}>Filtering</Title>
             <Text className="text-gray-700" style={{ lineHeight: 1.7 }}>

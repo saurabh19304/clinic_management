@@ -126,7 +126,7 @@
 //   const fetchBillingDetails = async () => {
 //     setLoadingBillingDetails(true);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
+//       const { data } = await axios.get('https://staging-api.welldonehealth.in/apiV1/government/');
 //       if (data && data.length > 0) {
 //         setBillingDetails(data[0]);
 //         form.setFieldsValue({
@@ -149,7 +149,7 @@
 //     setLoadingBankDetails(true);
 //     setBankDetailsError(null);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
+//       const { data } = await axios.get('https://staging-api.welldonehealth.in/apiV1/bank-account/?branch=212');
 //       if (data && data.length > 0) {
 //         setBankDetails(data[0]);
 //         setBankDetailsError(null);
@@ -300,7 +300,7 @@
 //             style={{ marginBottom: 16 }}
 
 //         )}
-        
+
 //         <Text>Select a preset amount:</Text>
 //         <Space>
 //           {presetAmounts.map((amount) => (
@@ -313,7 +313,7 @@
 //             </Button>
 //           ))}
 //         </Space>
-        
+
 //         {/* MODIFIED: Updated placeholder text for clarity */}
 //         <Text>Or enter an additional custom amount:</Text>
 
@@ -323,23 +323,23 @@
 //           type="number"
 //           prefix="₹"
 
-        
+
 //         <Divider />
-        
+
 //         <Space direction="vertical" style={{ width: "100%" }}>
 //           <div style={{ display: "flex", justifyContent: "space-between" }}>
 //             <Text>Tax (GST - 18%)</Text>
 //             <Text>₹{calculateTax().toFixed(2)}</Text>
 //           </div>
-          
+
 //           <div style={{ display: "flex", justifyContent: "space-between" }}>
 //             <Text strong>Net Amount Payable (Including tax)</Text>
 //             <Text strong>₹{calculateNetAmount().toFixed(2)}</Text>
 //           </div>
 //         </Space>
-        
+
 //         <Divider />
-        
+
 //         {getAmount() > 200000 && (
 
 //             title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>}
@@ -459,7 +459,7 @@
 //             </Spin>
 //           </Card>
 //         )}
-        
+
 
 //           title={
 //             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -577,7 +577,7 @@
 //             )}
 //           </Spin>
 //         </Card>
-        
+
 //         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
 //           <Space>
 //             <Button onClick={onClose}>
@@ -659,15 +659,15 @@
 //   const fetchBillingDetails = async () => {
 //     setLoadingBillingDetails(true);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/government/');
+//       const { data } = await axios.get('https://staging-api.welldonehealth.in/apiV1/government/');
 //       if (data && data.length > 0) {
 //         setBillingDetails(data[0]);
-        
+
 
 //         const stateId = data[0].state;
 //         const stateObj = allStates.find(state => state.id === stateId);
 //         const stateName = stateObj ? stateObj.name : "";
-        
+
 //         form.setFieldsValue({
 //           houseNo: data[0].address || "",
 //           area: data[0].city || "",
@@ -689,7 +689,7 @@
 //     setLoadingBankDetails(true);
 //     setBankDetailsError(null);
 //     try {
-//       const { data } = await axios.get('https://apidemo.welldonehealth.in/apiV1/bank-account/?branch=212');
+//       const { data } = await axios.get('https://staging-api.welldonehealth.in/apiV1/bank-account/?branch=212');
 //       if (data && data.length > 0) {
 //         setBankDetails(data[0]);
 //         setBankDetailsError(null);
@@ -708,7 +708,7 @@
 
 //   const fetchStates = async () => {
 //     try {
-//       const { data } = await axios.get("https://apidemo.welldonehealth.in/apiV1/state/");
+//       const { data } = await axios.get("https://staging-api.welldonehealth.in/apiV1/state/");
 //       setAllStates(data); // Store all states including inactive
 //       setStates(data.filter(st => st.status)); // Store only active states for dropdown
 //     } catch (err) {
@@ -750,7 +750,7 @@
 
 //         const stateObj = allStates.find(state => state.name === values.state);
 //         const stateId = stateObj ? stateObj.id : values.state;
-        
+
 //         setBillingDetails({
 
 //           address: values.houseNo,
@@ -773,7 +773,7 @@
 //       const stateId = billingDetails.state;
 //       const stateObj = allStates.find(state => state.id === stateId);
 //       const stateName = stateObj ? stateObj.name : "";
-      
+
 //       form.setFieldsValue({
 //         houseNo: billingDetails.address || "",
 //         area: billingDetails.city || "",
@@ -1187,12 +1187,12 @@ const AddCreditsModal = ({ visible, onClose }) => {
       });
       if (data && data.length > 0) {
         setBillingDetails(data[0]);
-        
+
 
         const stateId = data[0].state;
         const stateObj = allStates.find(state => state.id === stateId);
         const stateName = stateObj ? stateObj.name : "";
-        
+
         form.setFieldsValue({
           houseNo: data[0].address || "",
           area: data[0].city || "",
@@ -1300,7 +1300,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
       const stateId = billingDetails.state;
       const stateObj = allStates.find(state => state.id === stateId);
       const stateName = stateObj ? stateObj.name : "";
-      
+
       form.setFieldsValue({
         houseNo: billingDetails.address || "",
         area: billingDetails.city || "",
@@ -1374,15 +1374,15 @@ const AddCreditsModal = ({ visible, onClose }) => {
         </Space>
 
         <Text>Or enter a custom amount (minimum ₹500):</Text>
-        <Input 
-          placeholder="Enter custom amount" 
-          value={customAmount} 
-          onChange={handleCustomChange} 
-          type="number" 
-          prefix="₹" 
+        <Input
+          placeholder="Enter custom amount"
+          value={customAmount}
+          onChange={handleCustomChange}
+          type="number"
+          prefix="₹"
         />
 
-        {}
+        { }
         {selectedAmount && customAmount && (
           <div style={{ marginTop: 16, padding: 12, backgroundColor: "#f5f5f5", borderRadius: 4 }}>
             <Text strong>Total Amount: ₹{getAmount()}</Text>
@@ -1404,7 +1404,7 @@ const AddCreditsModal = ({ visible, onClose }) => {
 
         <Divider />
 
-        {}
+        { }
         {getAmount() >= 200000 && (
           <Card title={<Title level={5} style={{ margin: 0 }}>Bank Details</Title>} style={{ borderRadius: 8, border: "1px solid #d9d9d9" }}>
             <Spin spinning={loadingBankDetails}>

@@ -2,7 +2,7 @@ import http from 'k6/http'
 import { check } from 'k6'
 
 function formSubmission() {
-    const url = "https://apidemo.welldonehealth.in/apiV1/user/"
+    const url = "https://staging-api.welldonehealth.in/apiV1/user/"
     const payload = JSON.stringify({
         name: "Abc",
         contact: 6526974668,
@@ -13,13 +13,13 @@ function formSubmission() {
     })
 
     const params = {
-        headers:{
+        headers: {
             'Content-Type': 'application/json',
-        }, 
+        },
     };
 
     let response = http.post(url, payload, params)
-    console.log ("Response Body: ", response.body); 
+    console.log("Response Body: ", response.body);
     console.log("Response Status: ", response.status);
     console.log("check error code: ", response.error_code);
     console.log("check response error: ", response.error);

@@ -605,7 +605,7 @@ flowchart TD
 
 ```js
 // src/App/utils/apiConfig.js
-const BASE_URL = "https://apidemo.welldonehealth.in/"; // demo
+const BASE_URL = "https://staging-api.welldonehealth.in/"; // demo
 // const BASE_URL = "https://api.welldonehealth.in/";  // production
 ```
 
