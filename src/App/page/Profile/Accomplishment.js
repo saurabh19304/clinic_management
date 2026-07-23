@@ -25,6 +25,40 @@ import axios from "axios";
 import dayjs from "dayjs";
 import BackButton from "../../component/BackButton/BackButton";
 
+// Allows letters (including accented) and spaces only
+const ALPHA_ONLY_REGEX = /^[A-Za-z\s]*$/;
+
+// Throttle so rapid typing/pasting doesn't spam multiple toasts at once
+let lastWarningShownAt = 0;
+const warnSpecialCharBlocked = () => {
+  const now = Date.now();
+  if (now - lastWarningShownAt > 1500) {
+    message.warning("Special characters and numbers are not allowed. Only letters and spaces are permitted.");
+    lastWarningShownAt = now;
+  }
+};
+
+// Blocks a keystroke if it would introduce a non-alphabetic, non-space character
+const blockNonAlphaKeyPress = (e) => {
+  const char = String.fromCharCode(e.which || e.keyCode);
+  if (!/^[A-Za-z\s]$/.test(char)) {
+    e.preventDefault();
+    warnSpecialCharBlocked();
+  }
+};
+
+// Strips any non-alphabetic characters on paste
+const sanitizeAlphaPaste = (e, form, fieldName) => {
+  e.preventDefault();
+  const pasted = (e.clipboardData || window.clipboardData).getData("text");
+  const cleaned = pasted.replace(/[^A-Za-z\s]/g, "");
+  if (cleaned !== pasted) {
+    warnSpecialCharBlocked();
+  }
+  const current = form.getFieldValue(fieldName) || "";
+  form.setFieldsValue({ [fieldName]: current + cleaned });
+};
+
 const Accomplishment = () => {
   const [form] = Form.useForm();
   const navigate = useNavigate();
@@ -42,19 +76,19 @@ const Accomplishment = () => {
   }, []);
 
   const getStatelist = async (value) => {
-  if (!value) return;
-  const location = await axios.get('/apiV1/location-search/', {
-    params: { query: value },
-  });
-  const location_normalize = location.data.map((item) => ({
-    id: item.id,
-    state: item.state_name,
-    district: item.district,
-    pincode: item.pincode,
-    office_name: item.office_name,
-  }));
-  setStatelist(location_normalize);
-};
+    if (!value) return;
+    const location = await axios.get("/apiV1/location-search/", {
+      params: { query: value },
+    });
+    const location_normalize = location.data.map((item) => ({
+      id: item.id,
+      state: item.state_name,
+      district: item.district,
+      pincode: item.pincode,
+      office_name: item.office_name,
+    }));
+    setStatelist(location_normalize);
+  };
 
   const handleRemoveAccomplishment = (id) => {
     axios
@@ -118,23 +152,23 @@ const Accomplishment = () => {
       .finally(() => setLoading(false));
   };
 
- const handleCardClick = (data) => {
-  setCurrentCard(data?.id);
+  const handleCardClick = (data) => {
+    setCurrentCard(data?.id);
 
-  if (data?.city) {
-    const [state, district, pincode, office_name] = data.city.split(",");
-    setStatelist([{ id: "current", state, district, pincode, office_name }]);
-  }
+    if (data?.city) {
+      const [state, district, pincode, office_name] = data.city.split(",");
+      setStatelist([{ id: "current", state, district, pincode, office_name }]);
+    }
 
-  form.setFieldsValue({
-    title: data?.title ?? "",
-    accomplishments_type: data?.accomplishments_type ?? "",
-    sub_title: data?.sub_title ?? "",
-    organisation: data?.organisation ?? "",
-    city: data?.city ?? "",
-    year: data?.year ? dayjs(data?.year) : "",
-  });
-};
+    form.setFieldsValue({
+      title: data?.title ?? "",
+      accomplishments_type: data?.accomplishments_type ?? "",
+      sub_title: data?.sub_title ?? "",
+      organisation: data?.organisation ?? "",
+      city: data?.city ?? "",
+      year: data?.year ? dayjs(data?.year) : "",
+    });
+  };
 
   return (
     <>
@@ -154,7 +188,7 @@ const Accomplishment = () => {
           <BackButton
             className="ml-4 my-2"
             onClick={() => {
-              navigate('/config/doctor-profile');
+              navigate("/config/doctor-profile");
             }}
           />
         </Col>
@@ -175,30 +209,62 @@ const Accomplishment = () => {
               <Form.Item
                 name={"title"}
                 label="Title"
+                normalize={(value) =>
+                  typeof value === "string"
+                    ? value.replace(/[^A-Za-z\s]/g, "")
+                    : value
+                }
                 rules={[
                   {
-                    required: "true",
+                    required: true,
                     message: "Please enter accomplishment title",
+                  },
+                  {
+                    pattern: ALPHA_ONLY_REGEX,
+                    message: "Only alphabetic characters and spaces are allowed",
                   },
                 ]}
               >
-                <Input placeholder="Title" />
+                <Input
+                  placeholder="Title"
+                  onKeyPress={blockNonAlphaKeyPress}
+                  onPaste={(e) => sanitizeAlphaPaste(e, form, "title")}
+                />
               </Form.Item>
+              <div style={{ marginTop: "-16px", marginBottom: "8px", fontSize: "12px", color: "#94a3b8" }}>
+                Only letters and spaces allowed
+              </div>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
               <Form.Item
                 name={"accomplishments_type"}
                 label="Type"
+                normalize={(value) =>
+                  typeof value === "string"
+                    ? value.replace(/[^A-Za-z\s]/g, "")
+                    : value
+                }
                 rules={[
                   {
-                    required: "true",
+                    required: true,
                     message: "Please enter accomplishment type",
+                  },
+                  {
+                    pattern: ALPHA_ONLY_REGEX,
+                    message: "Only alphabetic characters and spaces are allowed",
                   },
                 ]}
               >
-                <Input placeholder="Type" />
+                <Input
+                  placeholder="Type"
+                  onKeyPress={blockNonAlphaKeyPress}
+                  onPaste={(e) => sanitizeAlphaPaste(e, form, "accomplishments_type")}
+                />
               </Form.Item>
+              <div style={{ marginTop: "-16px", marginBottom: "8px", fontSize: "12px", color: "#94a3b8" }}>
+                Only letters and spaces allowed
+              </div>
             </Col>
 
             <Col xs={24} sm={12} md={8} lg={8} xl={8}>
@@ -206,7 +272,7 @@ const Accomplishment = () => {
                 name={"sub_title"}
                 label="Sub-Title"
                 rules={[
-                  { required: "true", message: "Please enter sub-title" },
+                  { required: true, message: "Please enter sub-title" },
                 ]}
               >
                 <Input placeholder="Sub-Title" />
@@ -218,7 +284,7 @@ const Accomplishment = () => {
                 name={"organisation"}
                 label="Name of Organization"
                 rules={[
-                  { required: "true", message: "Please enter organization" },
+                  { required: true, message: "Please enter organization" },
                 ]}
               >
                 <Input placeholder="Name of Organization" />
@@ -230,45 +296,47 @@ const Accomplishment = () => {
                 name={"city"}
                 label=" Search City with State"
                 rules={[
-                  { required: "true", message: "Please enter city-state" },
+                  { required: true, message: "Please enter city-state" },
                 ]}
               >
-               <Select
-             
-               style={{
-                width:"24rem",
-                height:"2.5rem"
-               }}
-     
-               placeholder= "Enter pincode/state/organization name"
-                
-                          onSearch={(value) => {
-                            
-              setSearchValue(value);
-              getStatelist(value);
-            }}
-            filterOption={false}
-            showSearch
-            optionFilterProp="children"
-            
-          >
-  {statelist.map((item) => (
-    <Select.Option
-      key={item.id}
-        value={`${item.state},${item.district},${item.pincode},${item.office_name}`}
-    >
-      <div style={{ whiteSpace: "normal", lineHeight: "20px" , paddingTop:"10px", paddingBottom:"10px"}}>
-        <div  style={{ fontWeight: 600 }}>
-          {item.office_name}, {item.district}
-        </div>
+                <Select
+                  style={{
+                    width: "24rem",
+                    height: "2.5rem",
+                  }}
+                  placeholder="Enter pincode/state/organization name"
+                  onSearch={(value) => {
+                    setSearchValue(value);
+                    getStatelist(value);
+                  }}
+                  filterOption={false}
+                  showSearch
+                  optionFilterProp="children"
+                >
+                  {statelist.map((item) => (
+                    <Select.Option
+                      key={item.id}
+                      value={`${item.state},${item.district},${item.pincode},${item.office_name}`}
+                    >
+                      <div
+                        style={{
+                          whiteSpace: "normal",
+                          lineHeight: "20px",
+                          paddingTop: "10px",
+                          paddingBottom: "10px",
+                        }}
+                      >
+                        <div style={{ fontWeight: 600 }}>
+                          {item.office_name}, {item.district}
+                        </div>
 
-        <div style={{ color: "#888", fontSize: 12 }}>
-          {item.state.toUpperCase()} • {item.pincode}
-        </div>
-      </div>
-    </Select.Option>
-  ))}
-</Select>
+                        <div style={{ color: "#888", fontSize: 12 }}>
+                          {item.state.toUpperCase()} • {item.pincode}
+                        </div>
+                      </div>
+                    </Select.Option>
+                  ))}
+                </Select>
               </Form.Item>
             </Col>
 
@@ -278,7 +346,7 @@ const Accomplishment = () => {
                 label="Year of Publication"
                 rules={[
                   {
-                    required: "true",
+                    required: true,
                     message: "Please enter year of publication",
                   },
                 ]}
