@@ -12792,9 +12792,10 @@ function PrescriptionModel() {
                             });
                         })()}
                         onSearchSelect={(value, option) => {
+                          const testName = option.data?.name || option.data?.label || option.data?.value || value;
                           const isDuplicate = labTest.some(
                             test => test?.id === option.data?.id ||
-                              test?.name?.toLowerCase() === value?.toLowerCase()
+                              (test?.name || '').toLowerCase() === testName?.toLowerCase()
                           );
 
                           if (isDuplicate) {
@@ -12803,7 +12804,13 @@ function PrescriptionModel() {
                             return;
                           }
 
-                          setLabTest(prev => [...prev, option.data]);
+                          const newTest = {
+                            id: option.data?.id || null,
+                            name: testName,
+                            category_id: option.data?.category_id || option.data?.category || null,
+                          };
+
+                          setLabTest(prev => [...prev, newTest]);
                           setDiagnosticSearchField("");
                           setDiagnosticSearchOptions([]);
                           message.success('Diagnostic test added successfully!');
