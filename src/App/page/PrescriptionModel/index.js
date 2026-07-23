@@ -9110,6 +9110,7 @@ function PrescriptionModel() {
               options={investigationOptions}
               filterOption={false}
               defaultOpen={false}
+              defaultActiveFirstOption={true}
               onSearch={(value) => {
                 updateInvestigation(investigation.id, 'parameter', value);
                 if (value.length >= 1) {
@@ -14179,6 +14180,7 @@ function PrescriptionModel() {
                 ),
                 data: medicine
               }))}
+              defaultActiveFirstOption={true}
               onSearch={handleMedicineSearch}
               onSelect={(_value, option) => {
                 const medicine = option.data;
@@ -14248,6 +14250,7 @@ function PrescriptionModel() {
                 ),
                 data: composition
               }))}
+              defaultActiveFirstOption={true}
               onSearch={handleCompositionSearch}
               onSelect={(_value, option) => {
                 const composition = option.data;
@@ -14443,6 +14446,8 @@ function PrescriptionModel() {
                           value={row.unit}
                           className="vital-config-modal__select"
                           onChange={(value) => updateVitalDraftRow(row.id, { unit: value })}
+                          showSearch
+                          defaultActiveFirstOption={true}
                           options={row.unitOptions.map((option) => ({ value: option, label: option }))}
                           getPopupContainer={(node) => node.parentElement}
                           suffixIcon={
@@ -14462,6 +14467,8 @@ function PrescriptionModel() {
                           value={row.mode}
                           className="vital-config-modal__select"
                           onChange={(value) => updateVitalDraftRow(row.id, { mode: value })}
+                          showSearch
+                          defaultActiveFirstOption={true}
                           options={row.modeOptions.map((option) => ({ value: option, label: option }))}
                           getPopupContainer={(node) => node.parentElement}
                           suffixIcon={
@@ -15085,7 +15092,7 @@ function PrescriptionModel() {
                 name="weight_unit"
                 initialValue="kg"
               >
-                <Select className="w-100" defaultValue="kg">
+                <Select className="w-100" defaultValue="kg" showSearch defaultActiveFirstOption={true}>
                   <Select.Option value="kg">kg</Select.Option>
                   <Select.Option value="lbs">lbs</Select.Option>
                   <Select.Option value="g">g</Select.Option>
@@ -15207,7 +15214,7 @@ function PrescriptionModel() {
                 name="height_unit"
                 initialValue="cm"
               >
-                <Select className="w-100" defaultValue="cm">
+                <Select className="w-100" defaultValue="cm" showSearch defaultActiveFirstOption={true}>
                   <Select.Option value="cm">cm</Select.Option>
                   <Select.Option value="feet">feet</Select.Option>
                   <Select.Option value="m">m</Select.Option>
@@ -15230,7 +15237,7 @@ function PrescriptionModel() {
             </div>
             <div className="col-md-6">
               <Form.Item name={"blood_group"} label="Blood Group">
-                <Select allowClear placeholder="Blood Group" className="w-100">
+                <Select allowClear placeholder="Blood Group" className="w-100" showSearch defaultActiveFirstOption={true}>
                   <Select.Option value="a+">A+</Select.Option>
                   <Select.Option value="a-">A-</Select.Option>
                   <Select.Option value="b+">B+</Select.Option>

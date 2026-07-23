@@ -144,6 +144,8 @@ function ValueUnitSplit({
           className={`vs-value-unit__unit ${unitDropdownClassName}`}
           value={unitValue}
           onChange={onUnitChange}
+          showSearch
+          defaultActiveFirstOption={true}
           popupMatchSelectWidth={false}
           classNames={{ popup: { root: unitDropdownClassName ? 'vs-unit-dropdown-menu' : '' } }}
           suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: unitDropdownClassName ? '#01549A' : '#64748B' }} />}
@@ -262,6 +264,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               className="vs-value-unit__unit"
               value={d("bp_unit") || row.unit}
               onChange={(v) => patch({ bp_unit: v })}
+              showSearch
+              defaultActiveFirstOption={true}
               popupMatchSelectWidth={false}
               suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
             >
@@ -275,6 +279,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               value={d("bp_position") || undefined}
               placeholder="Position"
               onChange={(v) => patch({ bp_position: v })}
+              showSearch
+              defaultActiveFirstOption={true}
               popupMatchSelectWidth={false}
               suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
             >
@@ -400,6 +406,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             onChange={handleChange}
             placeholder={`Select ${row.label}`}
             disabled={readOnly}
+            showSearch
+            defaultActiveFirstOption={true}
             popupMatchSelectWidth={false}
             suffixIcon={<CaretDownOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
           >

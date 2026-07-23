@@ -78,6 +78,12 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
     if (!isOpen) setSelectedCategory('all');
   }, [isOpen]);
 
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [searchOptions, searchValue]);
+
   // Click outside to close search suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -259,7 +265,26 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               setShowSuggestions(true);
               onSearchFocus?.();
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') onSearchSubmit?.(e); }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev < searchOptions.length - 1 ? prev + 1 : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : searchOptions.length - 1));
+              } else if (e.key === 'Enter') {
+                if (highlightedIndex >= 0 && highlightedIndex < searchOptions.length) {
+                  e.preventDefault();
+                  const selectedOption = searchOptions[highlightedIndex];
+                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  setShowSuggestions(false);
+                } else if (onSearchSubmit) {
+                  onSearchSubmit(e);
+                }
+              } else if (e.key === 'Escape') {
+                setShowSuggestions(false);
+              }
+            }}
             placeholder="Search for test"
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
@@ -276,6 +301,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                 <div
                   key={index}
                   className="diagnostic-suggestion-item"
+                  style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                   onClick={() => {
                     if (onSearchSelect) onSearchSelect(option.value, option);
                     setShowSuggestions(false);

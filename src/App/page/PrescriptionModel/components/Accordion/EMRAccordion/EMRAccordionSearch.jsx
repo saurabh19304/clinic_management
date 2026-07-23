@@ -90,6 +90,10 @@ const EMRAccordionSearch = ({
         allowClear={allowClear}
         suffixIcon={suffixElement}
         autoFocus={autoFocus}
+        defaultActiveFirstOption={true}
+        filterOption={(inputValue, option) =>
+          option.value.toUpperCase().indexOf(inputValue.toUpperCase()) !== -1
+        }
         {...props}
       >
         <Input

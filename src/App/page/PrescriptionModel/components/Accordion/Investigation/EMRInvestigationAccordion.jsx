@@ -50,6 +50,12 @@ const EMRInvestigationAccordion = forwardRef(({
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [searchOptions, searchValue]);
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchRowRef.current && !searchRowRef.current.contains(event.target)) {
@@ -289,11 +295,26 @@ const EMRInvestigationAccordion = forwardRef(({
               onSearchFocus?.();
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const trimmed = (searchValue || '').trim();
-                if (trimmed) {
-                  onSearchSubmit?.(trimmed);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev < searchOptions.length - 1 ? prev + 1 : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : searchOptions.length - 1));
+              } else if (e.key === 'Enter') {
+                if (highlightedIndex >= 0 && highlightedIndex < searchOptions.length) {
+                  e.preventDefault();
+                  const selectedOption = searchOptions[highlightedIndex];
+                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  setShowSuggestions(false);
+                } else {
+                  const trimmed = (searchValue || '').trim();
+                  if (trimmed) {
+                    onSearchSubmit?.(trimmed);
+                  }
+                  setShowSuggestions(false);
                 }
+              } else if (e.key === 'Escape') {
                 setShowSuggestions(false);
               }
             }}
@@ -312,6 +333,7 @@ const EMRInvestigationAccordion = forwardRef(({
                   <div
                     key={index}
                     className="investigation-suggestion-item"
+                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onClick={() => {
                       onSearchSelect?.(option.value, option);
                       setShowSuggestions(false);

@@ -61,6 +61,13 @@ const EMRFindingsAccordion = forwardRef(({
     }
   }, [isSynonymMode, synonymsLoading]);
 
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [filteredOptions, searchValue]);
+
   // Click outside to close search suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -258,7 +265,27 @@ const EMRFindingsAccordion = forwardRef(({
               setShowSuggestions(true);
               onSearchFocus?.();
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { onSearchSubmit?.(e.target.value); setShowSuggestions(false); } }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev < filteredOptions.length - 1 ? prev + 1 : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : filteredOptions.length - 1));
+              } else if (e.key === 'Enter') {
+                if (highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
+                  e.preventDefault();
+                  const selectedOption = filteredOptions[highlightedIndex];
+                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  setShowSuggestions(false);
+                } else {
+                  onSearchSubmit?.(e.target.value);
+                  setShowSuggestions(false);
+                }
+              } else if (e.key === 'Escape') {
+                setShowSuggestions(false);
+              }
+            }}
             placeholder="Search Findings or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
@@ -271,14 +298,14 @@ const EMRFindingsAccordion = forwardRef(({
             </div>
           )}
           {/* Search suggestions dropdown */}
-          {showSuggestions && !synonymsLoading && searchOptions?.filter(opt => !opt.isSelected).length > 0 && (
+          {showSuggestions && !synonymsLoading && filteredOptions.length > 0 && (
             <div className="findings-search-suggestions">
               {isSynonymMode && (
                 <div className="findings-suggestion-item findings-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>
                   Related terms
                 </div>
               )}
-              {searchOptions.filter(opt => !opt.isSelected).map((option, index) => {
+              {filteredOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
                 const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
                   ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
@@ -287,6 +314,7 @@ const EMRFindingsAccordion = forwardRef(({
                   <div
                     key={index}
                     className="findings-suggestion-item"
+                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="findings-suggestion-text">

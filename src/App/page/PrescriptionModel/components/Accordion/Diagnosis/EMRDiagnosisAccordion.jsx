@@ -59,6 +59,13 @@ const EMRDiagnosisAccordion = forwardRef(({
     }
   }, [isSynonymMode, synonymsLoading]);
 
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [filteredOptions, searchValue]);
+
   // Click outside to close search suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -78,23 +85,18 @@ const EMRDiagnosisAccordion = forwardRef(({
       return typeof name === 'string' ? name.toLowerCase() : '';
     }));
 
-    // Helper to safely get option name and ID
-    const getOptionData = (opt) => {
-      if (typeof opt === 'string') return { name: opt, id: null };
-      if (opt && typeof opt === 'object') {
-        const name = opt.symptomes || opt.name || opt.label || '';
-        return { name: typeof name === 'string' ? name : '', id: opt.id || null };
-      }
-      return { name: '', id: null };
+    // Helper to safely check if option is already selected (by ID or name)
+    const isAlreadySelected = (opt) => {
+      if (!opt) return false;
+      if (typeof opt === 'string') return selectedNames.has(opt.toLowerCase());
+      const optId = opt.id;
+      const optName = opt.symptomes || opt.name || opt.label || '';
+      return (optId && selectedIds.has(optId)) || selectedNames.has(optName.toLowerCase());
     };
 
     // Show available options that are NOT already selected
     const availableOptions = allOptions
-      .filter(opt => {
-        const { name, id } = getOptionData(opt);
-        const lowerName = name.toLowerCase();
-        return !selectedNames.has(lowerName) && !selectedIds.has(id);
-      })
+      .filter(opt => !isAlreadySelected(opt))
       .slice(0, 15); // Limit to 15 for better UX
 
     return availableOptions;
@@ -104,7 +106,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     <>
       <Button className="diagnosis-action-btn" onClick={onPastDiagnosis}>
         <HistoryOutlined />
-        <span>Past History</span>
+        <span>Past Diagnosis</span>
       </Button>
       <Button
         ref={createGroupButtonRef}
@@ -143,23 +145,23 @@ const EMRDiagnosisAccordion = forwardRef(({
   const collapsedSummary = selectedDiagnosis?.length > 0 ? (
     <div className="diagnosis-collapsed-content">
       <div className="diagnosis-collapsed-chips">
-        {selectedDiagnosis?.map((each, index) => {
-          const label = each?.symptomes || each?.value || each?.name || each?.label || '';
+        {selectedDiagnosis?.map((item, index) => {
+          const label = item?.symptomes || item?.name || item?.label || '';
           return (
             <span
-              key={`${label}-${index}`}
+              key={index}
               className="diagnosis-collapsed-chip"
               onMouseEnter={() => setHoveredChip(index)}
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {label || 'Unknown'}
+              {label}
               {hoveredChip === index && (
                 <i
                   className="fas fa-times chip-delete-icon"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onDiagnosisToggle(each);
+                    onDiagnosisToggle?.(item);
                   }}
                   title="Delete"
                 />
@@ -202,13 +204,13 @@ const EMRDiagnosisAccordion = forwardRef(({
             <div className="diagnosis-section-label">Selected</div>
             <div className="diagnosis-chips-container">
               <div className="diagnosis-chips-row">
-                {selectedDiagnosis?.map((each, index) => {
-                  const label = each?.symptomes || each?.value || each?.name || each?.label || 'Unknown';
+                {selectedDiagnosis?.map((item, index) => {
+                  const label = item?.symptomes || item?.name || item?.label || '';
                   return (
                     <button
                       key={`selected-${index}`}
                       className="diagnosis-chip is-selected"
-                      onClick={() => onDiagnosisToggle?.(each)}
+                      onClick={() => onDiagnosisToggle?.(item)}
                       type="button"
                       title="Click to deselect"
                     >
@@ -242,7 +244,27 @@ const EMRDiagnosisAccordion = forwardRef(({
               setShowSuggestions(true);
               onSearchFocus?.();
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { onSearchSubmit?.(e.target.value); setShowSuggestions(false); } }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev < filteredOptions.length - 1 ? prev + 1 : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : filteredOptions.length - 1));
+              } else if (e.key === 'Enter') {
+                if (highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
+                  e.preventDefault();
+                  const selectedOption = filteredOptions[highlightedIndex];
+                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  setShowSuggestions(false);
+                } else {
+                  onSearchSubmit?.(e.target.value);
+                  setShowSuggestions(false);
+                }
+              } else if (e.key === 'Escape') {
+                setShowSuggestions(false);
+              }
+            }}
             placeholder="Search Diagnosis or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
@@ -255,14 +277,14 @@ const EMRDiagnosisAccordion = forwardRef(({
             </div>
           )}
           {/* Search suggestions dropdown */}
-          {showSuggestions && !synonymsLoading && searchOptions?.filter(opt => !opt.isSelected).length > 0 && (
+          {showSuggestions && !synonymsLoading && filteredOptions.length > 0 && (
             <div className="diagnosis-search-suggestions">
               {isSynonymMode && (
                 <div className="diagnosis-suggestion-item diagnosis-suggestion-header" style={{ cursor: 'default', color: '#6366f1', fontSize: '11px', fontWeight: 600, letterSpacing: '0.04em', paddingBottom: 4, paddingLeft: 12 }}>
                   Related terms
                 </div>
               )}
-              {searchOptions.filter(opt => !opt.isSelected).map((option, index) => {
+              {filteredOptions.map((option, index) => {
                 const confidence = option.data?.confidence ?? option.confidence;
                 const parsedConf = typeof confidence === 'string' ? parseFloat(confidence.replace(/[^0-9.]/g, '')) : confidence;
                 const confPercent = parsedConf !== undefined && parsedConf !== null && !isNaN(parsedConf)
@@ -272,6 +294,7 @@ const EMRDiagnosisAccordion = forwardRef(({
                   <div
                     key={index}
                     className="diagnosis-suggestion-item"
+                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="diagnosis-suggestion-text">

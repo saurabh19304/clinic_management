@@ -56,6 +56,7 @@ const EMRMedicinesAccordion = forwardRef(({
           dropdownClassName="medicines-dropdown"
           popupClassName="medicines-dropdown"
           getPopupContainer={() => document.body}
+          defaultActiveFirstOption={true}
         >
           <Input prefix={<SearchOutlined className="medicines-search-icon" />} />
         </AutoComplete>
@@ -140,6 +141,8 @@ const EMRMedicinesAccordion = forwardRef(({
             onChange={onGroupsChange}
             onDropdownVisibleChange={onGroupDropdownOpen}
             placeholder="Select Groups"
+            showSearch
+            defaultActiveFirstOption={true}
             suffixIcon={<DownOutlined />}
             mode="multiple"
             maxTagCount={0}
@@ -180,6 +183,8 @@ const EMRMedicinesAccordion = forwardRef(({
                   className="medicines-type-select"
                   value={medicine.type}
                   onChange={(val) => onMedicineChange(index, 'type', val)}
+                  showSearch
+                  defaultActiveFirstOption={true}
                   options={[
                     { value: 'TAB', label: 'TAB' },
                     { value: 'CAP', label: 'CAP' },
@@ -234,6 +239,8 @@ const EMRMedicinesAccordion = forwardRef(({
                   value={medicine.instruction}
                   onChange={(val) => onMedicineChange(index, 'instruction', val)}
                   placeholder="Select"
+                  showSearch
+                  defaultActiveFirstOption={true}
                 >
                   <Select.Option value="before-food">Before Food</Select.Option>
                   <Select.Option value="after-food">After Food</Select.Option>

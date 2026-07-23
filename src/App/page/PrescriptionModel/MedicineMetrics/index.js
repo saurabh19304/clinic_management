@@ -590,17 +590,13 @@ function MedicineMetrics({
             data-select="dosage"
             data-step={stepKey}
             showSearch
+            defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder="Dose"
             onSearch={(value) => {
               setDosageFreqSearchInput(value);
               handlePropertyChange(index, "new_dosage", value, null, stepIndex);
-            }}
-            filterOption={(input, option) => {
-              const dosage = dosageChoices.find(d => d.id === option.value);
-              if (!dosage) return false;
-              return dosage.title.toLowerCase().includes(input.toLowerCase());
             }}
             value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
             onChange={(e, obj) => {
@@ -611,8 +607,6 @@ function MedicineMetrics({
                 }, 100);
               }
             }}
-            open={stepIndex === null ? dropdownVisibility.dosage : undefined}
-            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, dosage: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -634,17 +628,13 @@ function MedicineMetrics({
             data-select="instruction"
             data-step={stepKey}
             showSearch
+            defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder="Instruction"
             onSearch={(value) => {
               setInstructionSearchInput(value);
               handlePropertyChange(index, "new_instruction", value, null, stepIndex);
-            }}
-            filterOption={(input, option) => {
-              const instruction = instructionChoices.find(i => i.id === option.value);
-              if (!instruction) return false;
-              return instruction.title.toLowerCase().includes(input.toLowerCase());
             }}
             value={step.Intake || undefined}
             onChange={(e, obj) => {
@@ -655,8 +645,6 @@ function MedicineMetrics({
                 }, 100);
               }
             }}
-            open={stepIndex === null ? dropdownVisibility.instruction : undefined}
-            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, instruction: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -679,6 +667,8 @@ function MedicineMetrics({
             data-step={stepKey}
             value={step.durationType || undefined}
             placeholder="Select"
+            showSearch
+            defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(e) => {
@@ -689,8 +679,6 @@ function MedicineMetrics({
                 }, 100);
               }
             }}
-            open={stepIndex === null ? dropdownVisibility.durationType : undefined}
-            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, durationType: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -716,13 +704,13 @@ function MedicineMetrics({
             data-select="duration"
             data-step={stepKey}
             value={step.durationNumber || undefined}
+            showSearch
+            defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(e) => {
               handlePropertyChange(index, "durationNumber", e, null, stepIndex);
             }}
-            open={stepIndex === null ? dropdownVisibility.duration : undefined}
-            onOpenChange={stepIndex === null ? (open) => setDropdownVisibility(prev => ({ ...prev, duration: open })) : undefined}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -768,6 +756,8 @@ function MedicineMetrics({
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Quantity"
+              showSearch
+              defaultActiveFirstOption={true}
               value={record?.quantity ?? undefined}
               onChange={(value) => handlePropertyChange(index, "quantity", value ?? "")}
               style={{ width: "100%", height: "100%" }}
@@ -810,15 +800,11 @@ function MedicineMetrics({
           <div key={col.id} className="cell">
             <Select
               showSearch
+              defaultActiveFirstOption={true}
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Route"
               onSearch={(val) => setRouteText(val)}
-              filterOption={(input, option) => {
-                const rt = routeChoices.find(r => r.id === option.value);
-                if (!rt) return false;
-                return rt.title.toLowerCase().includes(input.toLowerCase());
-              }}
               value={record?.route_of_administration || undefined}
               onChange={(value, obj) => {
                 handlePropertyChange(index, "route_of_administration", value, obj);
@@ -896,6 +882,8 @@ function MedicineMetrics({
           data-step="base"
           ref={typeRef}
           value={medicine?.type || undefined}
+          showSearch
+          defaultActiveFirstOption={true}
           variant="borderless"
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
           onChange={(e) => {

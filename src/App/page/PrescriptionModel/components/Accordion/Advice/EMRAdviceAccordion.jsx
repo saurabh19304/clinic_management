@@ -45,6 +45,11 @@ const EMRAdviceAccordion = forwardRef(({
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [searchOptions, inputValue]);
 
   // Click outside to close search suggestions
   useEffect(() => {
@@ -179,7 +184,26 @@ const EMRAdviceAccordion = forwardRef(({
               setShowSuggestions(true);
               onSearchFocus?.();
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') onInputSave?.(e); }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev < searchOptions.length - 1 ? prev + 1 : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : searchOptions.length - 1));
+              } else if (e.key === 'Enter') {
+                if (highlightedIndex >= 0 && highlightedIndex < searchOptions.length) {
+                  e.preventDefault();
+                  const selectedOption = searchOptions[highlightedIndex];
+                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  setShowSuggestions(false);
+                } else if (onInputSave) {
+                  onInputSave(e);
+                }
+              } else if (e.key === 'Escape') {
+                setShowSuggestions(false);
+              }
+            }}
             placeholder="Search Advice or enter new one"
             prefix={<SearchOutlined className="advice-search-icon" />}
           />
@@ -195,7 +219,11 @@ const EMRAdviceAccordion = forwardRef(({
                 <div
                   key={index}
                   className="advice-suggestion-item"
-                  onClick={() => onSearchSelect?.(option.value, option)}
+                  style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                  onClick={() => {
+                    onSearchSelect?.(option.value, option);
+                    setShowSuggestions(false);
+                  }}
                 >
                   <span className="advice-suggestion-text">
                     <HighlightedText text={option.value} highlight={inputValue} />

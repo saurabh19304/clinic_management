@@ -53,6 +53,12 @@ const EMRComplaintsAccordion = forwardRef(({
   // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
 
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [searchOptions, searchValue]);
+
   // Click outside to close search suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -230,7 +236,27 @@ const EMRComplaintsAccordion = forwardRef(({
               setShowSuggestions(true);
               onSearchFocus?.();
             }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { onSearchSubmit?.(e.target.value); setShowSuggestions(false); } }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev < searchOptions.length - 1 ? prev + 1 : 0));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setHighlightedIndex(prev => (prev > 0 ? prev - 1 : searchOptions.length - 1));
+              } else if (e.key === 'Enter') {
+                if (highlightedIndex >= 0 && highlightedIndex < searchOptions.length) {
+                  e.preventDefault();
+                  const selectedOption = searchOptions[highlightedIndex];
+                  onSearchSelect?.(selectedOption.value, selectedOption);
+                  setShowSuggestions(false);
+                } else {
+                  onSearchSubmit?.(e.target.value);
+                  setShowSuggestions(false);
+                }
+              } else if (e.key === 'Escape') {
+                setShowSuggestions(false);
+              }
+            }}
             placeholder="Search Complaints or enter new one"
             prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
           />
@@ -259,6 +285,7 @@ const EMRComplaintsAccordion = forwardRef(({
                   <div
                     key={index}
                     className="complaints-suggestion-item"
+                    style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="complaints-suggestion-text">
