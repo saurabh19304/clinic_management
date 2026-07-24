@@ -19,7 +19,7 @@ import {
   EnvironmentOutlined,
   DeleteOutlined,
 } from "@ant-design/icons";
-import experienceImg from "../Profile/Images/experienceIcon.webp";
+import experienceIMG from "../Profile/Images/experienceIcon.webp";
 import axios from "axios";
 import dayjs from "dayjs";
 import BackButton from "../../component/BackButton/BackButton";
@@ -438,7 +438,7 @@ const Membership = () => {
                       <Col span={24} className="d-flex">
                         <Image
                           width={"50px"}
-                          src={experienceImg}
+                          src={experienceIMG}
                           preview={false}
                         />
                         <div className="ml-4">
