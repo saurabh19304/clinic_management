@@ -4,7 +4,6 @@ import { useDebouncedCallback } from '../shared/useDebounce';
 import complaintsService from '../../../services/complaints';
 import {
   fetchFindingsContextualSuggestions,
-  fetchFindingsExaminationGuidance,
   fetchFindingsOnSectionOpen,
   saveFindingsSectionState,
   getFindingCategories,
@@ -85,18 +84,8 @@ export const useFindingsSection = (
           setAbnormalSummary(response.data?.abnormal_summary || []);
 
           try {
-            const [contextualResponse, guidanceResponse] = await Promise.allSettled([
-              fetchFindingsContextualSuggestions(doctorId, buildFindingsContextRequest(previousSectionsData)),
-              fetchFindingsExaminationGuidance(doctorId, {
-                complaints: Array.isArray(previousSectionsData?.complaints)
-                  ? previousSectionsData.complaints.map((item: any) => typeof item === 'string' ? item : (item?.label || item?.name || item?.symptomes || '')).filter(Boolean)
-                  : [],
-                medical_history: Array.isArray(previousSectionsData?.medicalHistory)
-                  ? previousSectionsData.medicalHistory.map((item: any) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)
-                  : [],
-                vital_signs: previousSectionsData?.vitalSigns || previousSectionsData?.vital_signs || {},
-                patient_context: previousSectionsData?.patientContext || previousSectionsData?.patient_context || {},
-              }),
+            const [contextualResponse] = await Promise.allSettled([
+              fetchFindingsContextualSuggestions(doctorId, buildFindingsContextRequest(previousSectionsData))
             ]);
 
             if (contextualResponse.status === 'fulfilled') {
@@ -122,14 +111,6 @@ export const useFindingsSection = (
                   rationale: contextualResponse.value.data?.clinical_correlations?.[0] || 'Contextual examination guidance available',
                 });
               }
-            }
-
-            if (guidanceResponse.status === 'fulfilled' && guidanceResponse.value.data?.examination_plan?.length) {
-              setExaminationFocus((prev) => prev || {
-                priority_systems: guidanceResponse.value.data.examination_plan?.map((item) => item.system).filter(Boolean) as string[],
-                suggested_focus_areas: guidanceResponse.value.data.examination_plan?.flatMap((item) => item.examinations?.map((exam) => exam.name)).filter(Boolean) as string[],
-                rationale: 'Examination guidance loaded from backend',
-              });
             }
           } catch (contextError) {
             console.warn('Findings contextual suggestions unavailable, using on-open data:', contextError);

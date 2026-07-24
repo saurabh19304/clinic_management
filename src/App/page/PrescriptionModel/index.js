@@ -190,7 +190,6 @@ import {
   getFindingDefaults as getFindingDefaultsApi,
   fetchFindingGroups as fetchFindingGroupsApi,
   fetchFindingsContextualSuggestions as fetchFindingsContextualSuggestionsApi,
-  fetchFindingsExaminationGuidance as fetchFindingsExaminationGuidanceApi,
   fetchFindingsIntelligentSearch as fetchFindingsIntelligentSearchApi,
   searchFindings as searchFindingsApi,
   saveFindingsSectionState as saveFindingSectionStateApi,
@@ -1828,33 +1827,6 @@ function PrescriptionModel() {
     return fetchFindingsMlSuggestionsRef.current?.();
   }, []);
 
-  const fetchFindingsGuidance = useCallback(async () => {
-    if (!selectedDoctor) return;
-
-    try {
-      const response = await fetchFindingsExaminationGuidanceApi(selectedDoctor, {
-        complaints: (selectedSymptoms || []).map((item) => item?.symptomes || item?.label || item?.name || '').filter(Boolean),
-        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) =>
-          typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')
-        ).filter(Boolean),
-        vital_signs: {
-          blood_pressure: [vitalSign?.low_bp, vitalSign?.high_bp].filter(Boolean).join('/'),
-          heart_rate: vitalSign?.pulse || null,
-          oxygen_saturation: vitalSign?.spo2 || null,
-        },
-        patient_context: {
-          age: patient?.age || (patient?.dob ? calculateAge(patient.dob) : null),
-          gender: patient?.gender || null,
-        },
-      });
-
-      setFindingsExaminationGuidance(response?.data || null);
-    } catch (error) {
-      // Silently fall back
-      setFindingsExaminationGuidance(null);
-    }
-  }, [selectedDoctor, selectedSymptoms, selectedMedicalHistoryMostUsed, vitalSign, patient]);
-
   // Fetch diagnosis defaults (backend-aligned approach)
   const fetchDiagnosisDefaults = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -2273,9 +2245,8 @@ function PrescriptionModel() {
       loadedOnceRef.current['findings'] = true;
       fetchFindingDefaults();
       fetchFindingsMlSuggestions();
-      fetchFindingsGuidance();
     }
-  }, [isFindingsOpen, selectedDoctor, fetchFindingsMlSuggestions, fetchFindingsGuidance]);
+  }, [isFindingsOpen, selectedDoctor, fetchFindingsMlSuggestions]);
 
   // EMR Suggestions API - cached per-section suggestions
   const [emrSuggestions, setEmrSuggestions] = useState({});
@@ -2910,7 +2881,6 @@ function PrescriptionModel() {
     'Normal', 'Pallor', 'Icterus', 'Cyanosis', 'Clubbing', 'Edema', 'Lymphadenopathy'
   ]);
   const [findingsMlSuggestions, setFindingsMlSuggestions] = useState([]);
-  const [findingsExaminationGuidance, setFindingsExaminationGuidance] = useState(null);
   const [_diagnosisConfig, setDiagnosisConfig] = useState(null);
   const [_diagnosisConfigLoading, setDiagnosisConfigLoading] = useState(false);
   const [diagnosisMlSuggestions, setDiagnosisMlSuggestions] = useState([]);
@@ -10971,8 +10941,23 @@ function PrescriptionModel() {
                         ref={medicalHistoryRef}
                         isOpen={openSubSections.has("medical-history")}
                         onToggle={() => toggleSubSection('medical-history')}
-                        onClose={(e) => {
+                        onClose={async (e) => {
                           closeSubSection(e, 'medical-history');
+                          if (selectedDoctor) {
+                            try {
+                              await saveMedicalHistorySectionStateApi(String(selectedDoctor), {
+                                patient_id: patient?.id,
+                                appointment_id: patient?.appointment_id,
+                                section_data: {
+                                  selected_chips: selectedMedicalHistoryMostUsed || [],
+                                  custom_entries: [],
+                                  modal_data: {},
+                                }
+                              });
+                            } catch (err) {
+                              console.warn('Medical history section save failed on close', err);
+                            }
+                          }
                         }}
                         doctorId={selectedDoctor}
                         patientId={patient?.id}
@@ -11465,7 +11450,6 @@ function PrescriptionModel() {
                         onGroupDropdownOpen={fetchFindingGroups}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                         mlSuggestions={emrSuggestions['findings'] || []}
-                        examinationGuidance={findingsExaminationGuidance}
                         selectedFindings={findings}
                         findingOptions={findingOptions}
                         onFindingToggle={(finding) => {

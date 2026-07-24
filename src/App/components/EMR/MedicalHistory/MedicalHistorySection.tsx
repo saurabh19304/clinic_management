@@ -515,7 +515,14 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                   onMouseEnter={() => setActiveIndex(i)}
                 >
                   <span className="suggestion-label">{s.label}</span>
-                  <span className="suggestion-category">{s.category_display || s.category || ''}</span>
+                  <span className="suggestion-category">
+                    {s.category_display || s.category || ''}
+                    {s.confidence !== undefined && s.confidence !== null && !isNaN(s.confidence) && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: '10px' }}>
+                        {`${Math.round(s.confidence > 1 ? s.confidence : s.confidence * 100)}%`}
+                      </span>
+                    )}
+                  </span>
                 </div>
               ))}
             </div>

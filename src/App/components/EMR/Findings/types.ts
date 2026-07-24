@@ -168,22 +168,3 @@ export interface FindingsIntelligentSearchResponse {
     search_duration_ms?: number;
   };
 }
-
-export interface FindingsExaminationGuidanceRequest {
-  complaints?: string[];
-  medical_history?: string[];
-  vital_signs?: Record<string, unknown>;
-  patient_context?: Record<string, unknown>;
-}
-
-export interface FindingsExaminationGuidanceResponse {
-  success: boolean;
-  data: {
-    examination_plan?: ExaminationGuidanceSystem[];
-    red_flag_examinations?: Array<{
-      examination: string;
-      reason?: string;
-      urgency?: string;
-    }>;
-  };
-}

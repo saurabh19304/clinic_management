@@ -3,8 +3,6 @@ import { createEMRAxiosInstance } from '../shared/emrApiClient';
 import {
   FindingsContextualSuggestionsRequest,
   FindingsContextualSuggestionsResponse,
-  FindingsExaminationGuidanceRequest,
-  FindingsExaminationGuidanceResponse,
   FindingsIntelligentSearchRequest,
   FindingsIntelligentSearchResponse,
   OnSectionOpenRequest,
@@ -78,23 +76,7 @@ export const fetchFindingsIntelligentSearch = async (
   }
 };
 
-export const fetchFindingsExaminationGuidance = async (
-  doctorId: string,
-  data: FindingsExaminationGuidanceRequest
-): Promise<FindingsExaminationGuidanceResponse> => {
-  try {
-    const response = await api.post<FindingsExaminationGuidanceResponse>(
-      `/findings/${doctorId}/examination-guidance`,
-      data
-    );
-    return response.data;
-  } catch (error: any) {
-    if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
-      console.error('Error fetching findings examination guidance:', error);
-    }
-    throw error;
-  }
-};
+
 
 export const fetchFindingGroups = async (doctorId: string): Promise<any[]> => {
   try {

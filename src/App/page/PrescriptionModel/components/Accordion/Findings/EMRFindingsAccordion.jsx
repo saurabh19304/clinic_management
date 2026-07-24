@@ -23,7 +23,6 @@ const EMRFindingsAccordion = forwardRef(({
   onToggle,
   onClose,
   mlSuggestions,
-  examinationGuidance,
   searchValue,
   onSearchChange,
   onSearchSubmit,
@@ -169,9 +168,6 @@ const EMRFindingsAccordion = forwardRef(({
   ) : null;
 
   const findingSuggestions = Array.isArray(mlSuggestions) ? mlSuggestions : [];
-  const guidanceSystems = Array.isArray(examinationGuidance?.examination_plan)
-    ? examinationGuidance.examination_plan
-    : [];
 
   return (
     <EMRAccordion
@@ -354,7 +350,6 @@ EMRFindingsAccordion.propTypes = {
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
   mlSuggestions: PropTypes.array,
-  examinationGuidance: PropTypes.object,
   searchValue: PropTypes.string,
   onSearchChange: PropTypes.func,
   onSearchSubmit: PropTypes.func,
@@ -386,7 +381,6 @@ EMRFindingsAccordion.defaultProps = {
   mlSuggestions: [],
   findingOptions: [],
   searchOptions: [],
-  examinationGuidance: null,
   emrSuggestions: [],
   synonymsLoading: false,
   isSynonymMode: false,
