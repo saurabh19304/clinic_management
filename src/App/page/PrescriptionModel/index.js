@@ -12450,23 +12450,27 @@ function PrescriptionModel() {
                                 let days = suggestion.metadata?.days;
                                 let isDisabledOption = false;
                                 let disabledReason = "";
+                                let futureDate = null;
 
                                 if (days !== undefined && days !== null) {
-                                  let futureDate = dayjs().add(days, 'day');
-                                  for (let i = 0; i < 7; i++) {
-                                    const dayName = futureDate.format('dddd');
-                                    const isSunday = futureDate.day() === 0;
-                                    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                    const isClosed = dayTiming && dayTiming.is_open === false;
+                                  futureDate = dayjs().add(days, 'day');
+                                  const dayName = futureDate.format('dddd');
+                                  const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                  const isClosed = (dayTiming && dayTiming.is_open === false) || futureDate.day() === 0;
 
-                                    if (isSunday || isClosed) {
-                                      futureDate = futureDate.add(1, 'day');
-                                      days++;
-                                    } else {
-                                      break;
-                                    }
+                                  if (isClosed) {
+                                    isDisabledOption = true;
+                                    disabledReason = `Clinic is closed on ${dayName}`;
                                   }
                                 }
+
+                                const dateText = futureDate
+                                  ? `${futureDate.format('DD MMM YYYY')} (${futureDate.format('dddd')})`
+                                  : '';
+
+                                const chipLabel = days !== undefined && days !== null
+                                  ? `${suggestion.label} - ${dateText}`
+                                  : suggestion.label;
 
                                 const isSelected = days !== undefined && days !== null
                                   ? selectedFollowUp === days
@@ -12507,7 +12511,7 @@ function PrescriptionModel() {
                                       }}
                                     >
                                       <span style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                                        {suggestion.label}
+                                        {chipLabel}
                                         {suggestion.sublabel && (
                                           <span style={{ fontSize: '11px', color: isSelected ? '#ffffff' : '#888' }}>
                                             {suggestion.sublabel}
