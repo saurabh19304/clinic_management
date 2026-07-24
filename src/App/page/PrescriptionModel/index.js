@@ -2261,11 +2261,9 @@ function PrescriptionModel() {
   const isComplaintsOpen = openSubSections.has('complaints');
   useEffect(() => {
     if (isComplaintsOpen && selectedDoctor && !loadedOnceRef.current['complaints']) {
-      fetchComplaintsConfig().then(() => {
-        fetchComplaintMlSuggestions();
-        fetchMostUsedSymptom({ frequent: true, doctor_id: selectedDoctor });
-        loadedOnceRef.current['complaints'] = true;
-      });
+      fetchComplaintMlSuggestions();
+      fetchMostUsedSymptom({ frequent: true, doctor_id: selectedDoctor });
+      loadedOnceRef.current['complaints'] = true;
     }
   }, [isComplaintsOpen, selectedDoctor, fetchComplaintMlSuggestions]);
 
@@ -2296,16 +2294,14 @@ function PrescriptionModel() {
     if (isDiagnosisOpen && selectedDoctor && !loadedOnceRef.current['diagnosis']) {
       loadedOnceRef.current['diagnosis'] = true;
       fetchDiagnosisDefaults();
-      fetchDiagnosisGroups();
       fetchDiagnosisMlSuggestions();
     }
-  }, [isDiagnosisOpen, selectedDoctor, fetchDiagnosisDefaults, fetchDiagnosisGroups, fetchDiagnosisMlSuggestions]);
+  }, [isDiagnosisOpen, selectedDoctor, fetchDiagnosisDefaults, fetchDiagnosisMlSuggestions]);
   const isInvestigationOpen = openSubSections.has('investigations');
   useEffect(() => {
     if (isInvestigationOpen && selectedDoctor && !loadedOnceRef.current['investigations']) {
       loadedOnceRef.current['investigations'] = true;
       fetchInvestigationsConfiguration();
-      fetchInvestigationGroups();
       fetchPatientInvestigations(); // Trigger on-demand here
       fetchSectionSuggestions('investigations');
     }
@@ -2315,7 +2311,6 @@ function PrescriptionModel() {
   useEffect(() => {
     if (isAdviceOpen && selectedDoctor && !loadedOnceRef.current['advice']) {
       loadedOnceRef.current['advice'] = true;
-      fetchAdviceGroups();
       fetchSectionSuggestions('advice');
     }
   }, [isAdviceOpen, selectedDoctor]);
@@ -11261,6 +11256,7 @@ function PrescriptionModel() {
                       <EMRComplaintsAccordion
                         ref={complaintsRef}
                         isOpen={openSubSections.has("complaints")}
+                        onGroupDropdownOpen={fetchComplaintsConfig}
                         onToggle={() => toggleSubSection('complaints')}
                         onClose={async (e) => {
                           closeSubSection(e, 'complaints');
@@ -11525,6 +11521,7 @@ function PrescriptionModel() {
                       <EMRDiagnosisAccordion
                         ref={diagnosisRef}
                         isOpen={openSubSections.has("diagnosis")}
+                        onGroupDropdownOpen={fetchDiagnosisGroups}
                         onToggle={() => toggleSubSection('diagnosis')}
                         onClose={(e) => {
                           closeSubSection(e, 'diagnosis');
@@ -12205,6 +12202,7 @@ function PrescriptionModel() {
 
                     <EMRInvestigationAccordion
                       isOpen={openSubSections.has("investigations")}
+                      onGroupDropdownOpen={fetchInvestigationGroups}
                       onToggle={() => toggleSubSection('investigations')}
                       onClose={(e) => closeSubSection(e, 'investigations')}
                       investigations={investigations}
@@ -12601,6 +12599,7 @@ function PrescriptionModel() {
                           <EMRAdviceAccordion
                             ref={adviceRef}
                             isOpen={openSubSections.has("advice")}
+                            onGroupDropdownOpen={fetchAdviceGroups}
                             onToggle={() => toggleSubSection('advice')}
                             onClose={(e) => closeSubSection(e, 'advice')}
                             inputValue={adviceSearchField}
