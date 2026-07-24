@@ -98,11 +98,23 @@ const CreateDoctorCard = ({
         </Form.Item>
         <Form.Item
           label={getLabel("Phone number")}
-          rules={[{ required: true, message: "Phone Number is required!" }]}
+          rules={[
+            { required: true, message: "Phone Number is required!" },
+            { pattern: /^[0-9]{10}$/, message: "Please enter exactly 10 digits!" }
+          ]}
           name={"contact"}
           extra="Whatsapp number is preferred for easy communication with doctors."
+          getValueFromEvent={(e) => {
+            const val = e.target.value.replace(/[^0-9]/g, '');
+            return val.slice(0, 10);
+          }}
         >
-          <Input placeholder="Enter number" type="number" className="w-100 prescription-figma-drawer-input" />
+          <Input 
+            placeholder="Enter number" 
+            type="tel" 
+            maxLength={10}
+            className="w-100 prescription-figma-drawer-input" 
+          />
         </Form.Item>
         <Form.Item
           label={getLabel("Clinic/Hospital Name")}
@@ -124,10 +136,22 @@ const CreateDoctorCard = ({
         </Form.Item>
         <Form.Item
           label={getLabel("Public Contact No")}
-          rules={[{ required: true, message: "Public Phone No is required!" }]}
+          rules={[
+            { required: true, message: "Public Phone No is required!" },
+            { pattern: /^[0-9]{10}$/, message: "Please enter exactly 10 digits!" }
+          ]}
           name={"clinic_contact"}
+          getValueFromEvent={(e) => {
+            const val = e.target.value.replace(/[^0-9]/g, '');
+            return val.slice(0, 10);
+          }}
         >
-          <Input placeholder="Enter public contact no" type="number" className="w-100 prescription-figma-drawer-input" />
+          <Input 
+            placeholder="Enter public contact no" 
+            type="tel" 
+            maxLength={10}
+            className="w-100 prescription-figma-drawer-input" 
+          />
         </Form.Item>
       </Form>
       <div 
