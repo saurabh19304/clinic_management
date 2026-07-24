@@ -2274,7 +2274,6 @@ function PrescriptionModel() {
     if (isFindingsOpen && selectedDoctor && !loadedOnceRef.current['findings']) {
       loadedOnceRef.current['findings'] = true;
       fetchFindingDefaults();
-      fetchFindingGroups();
       fetchFindingsMlSuggestions();
       fetchFindingsGuidance();
     }
@@ -11467,6 +11466,7 @@ function PrescriptionModel() {
                         isSynonymMode={isFindingsSynonymMode}
                         selectedGroup={selectedFindingGroups[0] || null}
                         onGroupChange={(group) => toggleFindingGroupSelection(group)}
+                        onGroupDropdownOpen={fetchFindingGroups}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                         mlSuggestions={emrSuggestions['findings'] || []}
                         examinationGuidance={findingsExaminationGuidance}
