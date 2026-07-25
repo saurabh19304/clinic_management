@@ -11708,9 +11708,50 @@ function PrescriptionModel() {
                         </div>
                       }
                       collapsedContent={
-                        summaryText?.trim() ? (
-                          <div style={{ padding: '4px 20px 16px 20px', color: '#64748B', fontSize: '13px', lineHeight: '1.5', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                            {summaryText}
+                        (quickSuggestions?.length > 0 || summaryText?.trim()) ? (
+                          <div style={{ padding: '4px 20px 16px 20px', color: '#64748B', fontSize: '13px', lineHeight: '1.5' }}>
+                            {quickSuggestions?.length > 0 && (
+                              <div style={{ marginBottom: summaryText?.trim() ? '8px' : '0' }}>
+                                <div style={{ fontSize: '12px', color: '#0891b2', fontWeight: 600, marginBottom: '6px' }}>Suggested for you ★</div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                  {quickSuggestions.slice(0, 10).map((suggestion, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      style={{
+                                        padding: '6px 12px',
+                                        border: '1px solid #bfdbfe',
+                                        borderRadius: '8px',
+                                        background: '#ffffff',
+                                        color: '#64748b',
+                                        fontSize: '13px',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s ease',
+                                      }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSummaryText(prev => prev ? `${prev} ${suggestion}` : suggestion);
+                                      }}
+                                      onMouseEnter={(e) => {
+                                        e.target.style.borderColor = '#01549A';
+                                        e.target.style.color = '#01549A';
+                                      }}
+                                      onMouseLeave={(e) => {
+                                        e.target.style.borderColor = '#bfdbfe';
+                                        e.target.style.color = '#64748b';
+                                      }}
+                                    >
+                                      {suggestion}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {summaryText?.trim() && (
+                              <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', borderTop: quickSuggestions?.length > 0 ? '1px solid #e2e8f0' : 'none', paddingTop: quickSuggestions?.length > 0 ? '8px' : '0' }}>
+                                {summaryText}
+                              </div>
+                            )}
                           </div>
                         ) : null
                       }
