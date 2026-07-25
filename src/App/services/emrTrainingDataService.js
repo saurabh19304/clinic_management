@@ -1,5 +1,5 @@
 export const addEmrTrainingData = async (section, value) => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('authToken') || localStorage.getItem('jwt_token');
   if (!token) {
     throw new Error('Authentication token not found');
   }
