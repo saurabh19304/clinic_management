@@ -39,6 +39,7 @@ import {
   Row,
   Col,
   Table,
+  Card,
 } from "antd";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
@@ -76,12 +77,14 @@ import Auto_view from "./adjust_view_icons/Responsive_view_ports/Autoview";
 import Spotlight_view from "./adjust_view_icons/Responsive_view_ports/Spotlight";
 import SidebarView from "./adjust_view_icons/Responsive_view_ports/Sidebar_view";
 import Tiled_view from "./adjust_view_icons/Responsive_view_ports/Tiled";
-import Sidebar from "../../component/Layout/DashboardLayout/Sidebar";
+import Vaccinationchart from "./Vaccinationchart/Vacinationchart";
+import { useNavigate } from "react-router-dom";
+
 
 const SkeletonAvatar = Skeleton.Avatar;
 const SkeletonInput = Skeleton.Input;
 
-const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onCreateConsent, onClose }) => {
+export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onCreateConsent, onClose }) => {
   const [prescriptionCount, setPrescriptionCount] = useState(0);
   const [loading, setLoading] = useState(true);
  
@@ -240,11 +243,13 @@ function PatientDetails({
   }
   
   const [vitalModal, setVitalModal] = useState();
+  const navigate = useNavigate()
   const [image, setImage] = useState();
   const [visible, setVisible] = useState(false);
   const [templateDrawer, setTemplateDrawer] = useState(false);
   const [templateModal, setTemplateModal] = useState(false);
   const [showPrescriptionHistory, setShowPrescriptionHistory] = useState(false);
+  const [vaccinationisopen, setVaccinationisopen] = useState(false);
   const [showVitalTrendsModal, setShowVitalTrendsModal] = useState(false);
   const [templateDetails, setTemplateDetails] = useState();
   const [templateLoading, setTemplateLoading] = useState(false);
@@ -1145,7 +1150,7 @@ function PatientDetails({
                 viewLayout={viewLayout} 
                 setViewLayout={setViewLayout} 
                 onClose={() => setAdjustViewPopoverVisible(false)} 
-              />
+              />  
             }
             title={null}
             trigger="click"
@@ -1744,9 +1749,9 @@ if (viewLayout === 'sidebar') {
                 letterSpacing: "-0.02em",
                 textAlign: "center",
                 display:"flex",
-                flex:"1",
+                width:"100%"
               }}>Patient Health Trends</h6>
-              <div className="d-flex align-items-center" style={{ gap: "12px", width:"100%" }}>
+              <div className="d-flex " style={{ gap: "12px", width:"100%" }}>
                 <div 
                   className="view-more-trends-btn"
                   style={{ 
@@ -1755,7 +1760,7 @@ if (viewLayout === 'sidebar') {
                     fontFamily: "Roboto",
                     cursor: "pointer", 
                     display: "flex", 
-                    whiteSpace:"nowrap",
+
                     gap: "8px",
                     padding: "8px 16px",
                     borderRadius: "8px"
@@ -1763,6 +1768,7 @@ if (viewLayout === 'sidebar') {
                   onClick={() => setShowVitalTrendsModal(true)}
                 >
                   <EyeOutlined style={{ color: "#004E90", fontSize: "16px", }} /> View more
+                  
                 </div>
                 <Button 
                   shape="circle" 
@@ -2101,7 +2107,7 @@ if (viewLayout === 'sidebar') {
               className="gradient-btn"
               block
               icon={<HistoryOutlined />}
-              onClick={() => setShowPrescriptionHistory(true)}
+              onClick={() =>navigate(`/patient-profile/details/vaccination?patientId=${patientId}`)}
               style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
             >
               View full history
@@ -2114,7 +2120,7 @@ if (viewLayout === 'sidebar') {
         </div>
 
       </div>
-
+            
       
       <VitalModal
         open={vitalModal}
@@ -2259,6 +2265,7 @@ if (viewLayout === 'sidebar') {
           patientName={[vitals?.first_name ?? "", vitals?.last_name ?? ""].join(" ")}
         />
       )}
+      
 
       <Modal
         open={showPrescriptionHistory}

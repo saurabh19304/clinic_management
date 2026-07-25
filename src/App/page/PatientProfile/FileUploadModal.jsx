@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from "react";
-import { 
-  Modal, Upload, Select, Button, Tag, Input, Typography, 
-  Row, Col, Space, message, Image 
+import {
+  Modal, Upload, Select, Button, Tag, Input, Typography,
+  Row, Col, Space, message, Image
 } from "antd";
-import { 
-  CloudUploadOutlined, FileTextOutlined, PictureOutlined, 
-  CheckCircleOutlined, SyncOutlined, CloseOutlined, FilePdfOutlined, ExperimentOutlined, FileImageOutlined, FullscreenOutlined,
+import {
+  CloudUploadOutlined, FileTextOutlined, PictureOutlined,
+  CheckCircleOutlined, SyncOutlined, CloseOutlined, FilePdfOutlined,
+  ExperimentOutlined, FileImageOutlined, FullscreenOutlined,
   UploadOutlined
 } from "@ant-design/icons";
 import axios from "axios";
-import dayjs from "dayjs";
 
 const { Dragger } = Upload;
-const { Text, Title } = Typography;
+const { Text } = Typography;
 const { TextArea } = Input;
 
 const getBase64 = (file) =>
@@ -23,17 +23,15 @@ const getBase64 = (file) =>
     reader.onerror = (error) => reject(error);
   });
 
-const FileUploadModal = ({ 
-  open, 
-  onClose, 
-  handleSubmit, 
-  patientId, 
-  extraFileId, 
-  extraFileList, 
+const FileUploadModal = ({
+  open,
+  onClose,
+  handleSubmit,
+  patientId,
   fetchExtraFiles,
-  initialFile
+  initialFile,
+  onAutoFillInvestigations // NEW: callback prop replacing localStorage handoff
 }) => {
-  const [files, setFiles] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [fileLoading, setFileLoading] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
@@ -42,7 +40,6 @@ const FileUploadModal = ({
   const [documentType, setDocumentType] = useState(null);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [pdfHover, setPdfHover] = useState(false);
-  const [isDragActive, setIsDragActive] = useState(false);
 
   useEffect(() => {
     if (initialFile) {
@@ -50,21 +47,36 @@ const FileUploadModal = ({
       getBase64(initialFile).then(setPreviewImage).catch(() => {});
     }
   }, [initialFile]);
-  
-  // Options for the Select dropdown (medical related only)
+
   const docTypeOptions = [
-    { value: 'prescription', label: 'Prescription' },
-    { value: 'lab_report', label: 'Lab Report' },
-    { value: 'dental_report', label: 'Dental Report' },
-    { value: 'x_ray', label: 'X-Ray' }
+    { value: "pdf", label: "PDF" },
+    { value: "jpg", label: "JPG" },
+    { value: "jpeg", label: "JPEG" },
+    { value: "png", label: "PNG" }
   ];
+
+  // Map a File's actual type/extension to one of the supported document_type values.
+  // The upload-extract endpoint appears to rely on this matching the real file —
+  // a mismatch (e.g. a .png sent with document_type=pdf) is a likely cause of
+  // "File uploaded; text extraction failed." responses.
+  function inferDocumentType(file) {
+    if (!file) return null;
+    if (file.type === "application/pdf") return "pdf";
+    if (file.type === "image/png") return "png";
+    if (file.type === "image/jpeg") {
+      // Prefer the extension when available since both jpg/jpeg map to image/jpeg
+      const ext = file.name?.split(".").pop()?.toLowerCase();
+      return ext === "jpeg" ? "jpeg" : "jpg";
+    }
+    return null;
+  }
 
   const uploadProps = {
     name: "file",
     multiple: false,
-    showUploadList: false, // We show a custom preview card
+    showUploadList: false,
     beforeUpload: (file) => {
-      const isAllowed = file.type === 'application/pdf' || file.type.includes('image/');
+      const isAllowed = file.type === "application/pdf" || file.type.includes("image/");
       if (!isAllowed) {
         message.error("You can only upload PDF, JPG, PNG, or JPEG files!");
         return Upload.LIST_IGNORE;
@@ -74,131 +86,128 @@ const FileUploadModal = ({
         return Upload.LIST_IGNORE;
       }
       setSelectedFile(file);
+      setDocumentType(inferDocumentType(file)); // auto-set, still user-overridable via Select
       getBase64(file).then(setPreviewImage).catch(() => {});
-      setIsDragActive(false);
-      
-      return false; // Prevent default upload behavior
-    },
-    onDrop(e) {
-      console.log('Dropped files', e.dataTransfer.files);
-      setIsDragActive(false);
-    },
+      return false; // prevent AntD's own upload behavior
+    }
   };
 
-  function handleUploadAndExtract(fileToUpload) {
+  // Upload + extract in one call. The backend response looks like:
+  // {
+  //   success: true,
+  //   message: "File uploaded; text extraction failed." | "...",
+  //   file_url, file_id, ehr_id,
+  //   extracted_text: "",
+  //   extracted_data: { medications: "", investigations: [] }
+  // }
+  // Note: the EHR record is already created/updated server-side (ehr_id is
+  // returned) — there is NO separate save step needed on the frontend.
+  async function uploadAndExtract(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (documentType) {
+      formData.append("document_type", documentType);
+    }
+
+    const response = await axios.post(
+      `apiV1/patient/${patientId}/ehr-documents/upload-extract/`,
+      formData
+    );
+    const responseData = response.data;
+
+    if (!responseData || !responseData.success || !responseData.file_url) {
+      console.error("Unexpected API response:", responseData);
+      throw new Error(responseData?.message || "Invalid response from server");
+    }
+
+    return responseData;
+  }
+
+  function extractionSucceeded(responseData) {
+    const text = responseData.extracted_text?.trim();
+    const investigations = responseData.extracted_data?.investigations || [];
+    const medications = responseData.extracted_data?.medications?.trim();
+    return Boolean(text || investigations.length > 0 || medications);
+  }
+
+  async function handleUploadAndExtract(fileToUpload) {
     const file = fileToUpload || selectedFile;
     if (!file) {
+       message.destroy()
       message.warning("Please upload a file first.");
       return;
     }
-    
+    if (!documentType) {
+      message.destroy()
+      message.warning("Please select a document type before uploading.");
+      return;
+    }
+
     setFileLoading(true);
     setIsExtracting(true);
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("folder", "prescription");
+    try {
+      const responseData = await uploadAndExtract(file);
 
-    axios
-      .post("apiV1/upload-to-aws/", formData)
-      .then((response) => {
-        const responseData = response.data;
-        let normalizedFile = null;
+      setExtractedData(responseData.extracted_data || { medications: "", investigations: [] });
 
-        if (typeof responseData === 'string') {
-          normalizedFile = { file_url: responseData };
-        } else if (responseData && typeof responseData === 'object' && responseData.file_url) {
-          normalizedFile = responseData;
-        }
+      if (extractionSucceeded(responseData)) {
+         message.destroy()
+        message.success(`${file.name} uploaded and text extracted successfully.`);
+      } else {
+        // File uploaded/saved fine (ehr_id present), but OCR/extraction found nothing.
+         message.destroy()
+        message.warning(
+          responseData.message ||
+            `${file.name} was uploaded and saved, but text extraction failed. You can fill investigations in manually.`
+        );
+      }
 
-        if (normalizedFile) {
-          // Generate a unique ID for the file entry to support backend /generate-text/ endpoints
-          const fileId = `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const fileEntry = {
-            id: fileId,
-            file: normalizedFile,
-            date: dayjs().format("YYYY-MM-DD"),
-            extracted_data: responseData.extracted_data || null,
-            document_type: documentType || 'prescription'
-          };
-
-          setFiles([fileEntry]); // Store in state
-          
-          // Background save to EHR documents
-          const updatedFileList = [fileEntry, ...(extraFileList || [])];
-          const savePayload = { files: updatedFileList };
-          
-          let savePromise;
-          if (extraFileList && extraFileList.length > 0) {
-            savePromise = axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, savePayload);
-          } else {
-            savePayload.patient = patientId;
-            savePromise = axios.post(`/apiV1/electronics-health-record/`, savePayload);
-          }
-          
-          savePromise
-            .then(() => {
-              message.success(`${file.name} saved to EHR Documents successfully.`);
-              if (typeof fetchExtraFiles === 'function') {
-                fetchExtraFiles();
-              }
-            })
-            .catch((err) => {
-              console.error("Failed to save file to EHR records:", err);
-              message.error("Failed to save file to patient EHR Documents list.");
-            });
-
-          if (normalizedFile.compression) {
-            const { original_size_kb, compressed_size_kb, reduction_percent } = normalizedFile.compression;
-            message.success(
-              <div>
-                <div>{file.name} uploaded successfully</div>
-                <div>Compression: {reduction_percent}% reduction</div>
-                <div>Size: {original_size_kb.toFixed(2)} KB → {compressed_size_kb.toFixed(2)} KB</div>
-              </div>
-            , 5);
-          } else {
-            message.success(`${file.name} uploaded successfully`);
-          }
-        } else {
-          console.error("Unexpected API response:", responseData);
-          message.error("Invalid response from server");
-        }
-
-        // Check if backend returned real extraction data
-        if (responseData && responseData.extracted_data) {
-          setExtractedData(responseData.extracted_data);
-        }
-        setIsExtracting(false);
-      })
-      .catch((error) => {
-        message.error(`${file.name} file upload failed.`);
-        setIsExtracting(false);
-      })
-      .finally(() => setFileLoading(false));
-  };
+      if (typeof fetchExtraFiles === "function") {
+        fetchExtraFiles();
+      }
+    } catch (error) {
+      console.error("Upload/extract failed:", error);
+      message.error(
+        error?.response?.data?.message || error.message || `${file.name} file upload failed.`
+      );
+    } finally {
+      setFileLoading(false);
+      setIsExtracting(false);
+    }
+  }
 
   const handleFillAutoInvestigation = () => {
-    if (extractedData && extractedData.investigations) {
-      const pendingData = {
-        patientId: patientId,
-        timestamp: Date.now(),
-        data: extractedData.investigations.map(inv => ({
-          parameter: inv.type || inv.parameter,
-          result: inv.result,
-          unit: inv.unit,
-          reference_range: inv.reference || inv.reference_range,
-        }))
-      };
-      localStorage.setItem('pendingInvestigations', JSON.stringify(pendingData));
-      message.success("Investigations successfully prepared for autofill!");
+    if (!extractedData || !extractedData.investigations || extractedData.investigations.length === 0) {
+      message.warning("No investigation data available to autofill.");
+      return;
     }
+
+    const data = extractedData.investigations.map((inv) => ({
+      parameter: inv.type || inv.parameter,
+      result: inv.result,
+      unit: inv.unit,
+      reference_range: inv.reference || inv.reference_range
+    }));
+
+    if (typeof onAutoFillInvestigations === "function") {
+      onAutoFillInvestigations({ patientId, timestamp: Date.now(), data });
+    } else {
+      // Fallback so nothing breaks if the parent hasn't wired the callback yet.
+      console.warn(
+        "onAutoFillInvestigations prop not provided — falling back to localStorage handoff."
+      );
+      localStorage.setItem(
+        "pendingInvestigations",
+        JSON.stringify({ patientId, timestamp: Date.now(), data })
+      );
+    }
+
+    message.success("Investigations successfully prepared for autofill!");
     handleModalClose();
   };
 
   const handleModalClose = () => {
-    // Reset state on close
-    setFiles([]);
     setSelectedFile(null);
     setPreviewImage("");
     setExtractedData(null);
@@ -211,23 +220,22 @@ const FileUploadModal = ({
     <Modal
       width={1000}
       title={
-        <div style={{
-          fontFamily: "Roboto, sans-serif",
-          fontWeight: 500,
-          fontSize: "20px",
-          lineHeight: "100%",
-          letterSpacing: "-0.02em",
-          color: "#0F172A",
-          width: "991px",
-          height: "23px",
-          opacity: 1
-        }}>
+        <div
+          style={{
+            fontFamily: "Roboto, sans-serif",
+            fontWeight: 500,
+            fontSize: "20px",
+            lineHeight: "100%",
+            letterSpacing: "-0.02em",
+            color: "#0F172A"
+          }}
+        >
           Upload EHR Document
         </div>
       }
       open={open}
       onCancel={handleModalClose}
-      footer={null} 
+      footer={null}
       centered
       styles={{ body: { paddingTop: "20px" } }}
     >
@@ -284,7 +292,7 @@ const FileUploadModal = ({
           height: 100% !important;
           width: 100% !important;
         }
-        .custom-dragger:hover .ant-upload-btn, 
+        .custom-dragger:hover .ant-upload-btn,
         .custom-dragger.ant-upload-drag-hover .ant-upload-btn {
           background: #EFF6FF !important;
           border-color: #3B82F6 !important;
@@ -308,7 +316,6 @@ const FileUploadModal = ({
         .ant-modal-content {
           border-radius: 10px !important;
         }
-        /* Placeholder typography */
         .ehr-extracted-textarea::placeholder,
         .ehr-extracted-textarea:-ms-input-placeholder,
         .ehr-extracted-textarea::-ms-input-placeholder {
@@ -331,7 +338,6 @@ const FileUploadModal = ({
           color: #64748B !important;
           opacity: 1 !important;
         }
-        /* Selection and option typography styles */
         .ehr-doc-type-select,
         .ehr-doc-type-select .ant-select-selector,
         .ehr-doc-type-select .ant-select-selection-item,
@@ -348,7 +354,6 @@ const FileUploadModal = ({
           display: flex !important;
           align-items: center !important;
         }
-        /* X Close button styling */
         .ant-modal-close {
           width: 36px !important;
           height: 36px !important;
@@ -378,38 +383,47 @@ const FileUploadModal = ({
           color: #006CC7 !important;
         }
       `}</style>
+
       {isExtracting && selectedFile && (
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
-          <div style={{ background: "#dcfce7", color: "#166534", padding: "6px 16px", borderRadius: "20px", display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", fontWeight: 500 }}>
+          <div
+            style={{
+              background: "#dcfce7",
+              color: "#166534",
+              padding: "6px 16px",
+              borderRadius: "20px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              fontSize: "14px",
+              fontWeight: 500
+            }}
+          >
             <CheckCircleOutlined />
-            <span>"{selectedFile.name}" uploaded ! Extracting text...</span>
+            <span>"{selectedFile.name}" uploaded! Extracting text...</span>
           </div>
         </div>
       )}
+
       <Row gutter={32} style={{ display: "flex", alignItems: "stretch" }}>
         {/* LEFT COLUMN */}
         <Col span={12} style={{ display: "flex", flexDirection: "column" }}>
-          <Dragger 
-            {...uploadProps} 
-            data={{ key: "files" }} 
+          <Dragger
+            {...uploadProps}
+            data={{ key: "files" }}
             className="custom-dragger"
-            style={{ 
-              width: "100%", 
-              maxWidth: "435px",
-              height: "192px",
-              opacity: 1
-            }}
+            style={{ width: "100%", maxWidth: "435px", height: "192px" }}
           >
             <p className="ant-upload-drag-icon" style={{ margin: 0, pointerEvents: "none" }}>
               <CloudUploadOutlined style={{ color: "#9ca3af", fontSize: "40px" }} />
             </p>
-            <p 
-              className="ant-upload-text" 
-              style={{ 
+            <p
+              className="ant-upload-text"
+              style={{
                 fontFamily: "'Roboto', sans-serif",
-                fontWeight: 500, 
-                fontSize: "16px", 
-                color: "#000000", 
+                fontWeight: 500,
+                fontSize: "16px",
+                color: "#000000",
                 lineHeight: "100%",
                 margin: 0,
                 pointerEvents: "none"
@@ -425,12 +439,31 @@ const FileUploadModal = ({
             </p>
           </Dragger>
 
-          {/* Selected File Card */}
           {selectedFile && (
-            <div style={{ marginTop: "16px", background: "#f3f4f6", padding: "8px 12px", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "space-between", maxWidth: "435px" }}>
+            <div
+              style={{
+                marginTop: "16px",
+                background: "#f3f4f6",
+                padding: "8px 12px",
+                borderRadius: "10px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                maxWidth: "435px"
+              }}
+            >
               <Space>
-                <div style={{ background: selectedFile.type?.includes('image/') ? "#e0f2fe" : "#fee2e2", padding: "8px", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {selectedFile.type?.includes('image/') ? (
+                <div
+                  style={{
+                    background: selectedFile.type?.includes("image/") ? "#e0f2fe" : "#fee2e2",
+                    padding: "8px",
+                    borderRadius: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                  }}
+                >
+                  {selectedFile.type?.includes("image/") ? (
                     <FileImageOutlined style={{ color: "#3b82f6", fontSize: "20px" }} />
                   ) : (
                     <FilePdfOutlined style={{ color: "#ef4444", fontSize: "20px" }} />
@@ -438,12 +471,22 @@ const FileUploadModal = ({
                 </div>
                 <Text style={{ fontSize: "14px", fontWeight: 500 }}>{selectedFile.name}</Text>
               </Space>
-              <Button type="text" icon={<CloseOutlined />} onClick={() => { setSelectedFile(null); setPreviewImage(""); }} />
+              <Button
+                type="text"
+                icon={<CloseOutlined />}
+                onClick={() => {
+                  setSelectedFile(null);
+                  setPreviewImage("");
+                  setExtractedData(null);
+                }}
+              />
             </div>
           )}
 
           <div style={{ marginTop: "24px", marginBottom: "24px" }}>
-            <Text strong style={{ display: "block", marginBottom: "8px", fontSize: "14px" }}>Select Document Type</Text>
+            <Text strong style={{ display: "block", marginBottom: "8px", fontSize: "14px" }}>
+              Select Document Type
+            </Text>
             <Select
               className="ehr-doc-type-select"
               placeholder="Select"
@@ -455,15 +498,14 @@ const FileUploadModal = ({
             />
           </div>
 
-          {/* Left Column Buttons */}
           <div style={{ display: "flex", justifyContent: "space-between", maxWidth: "435px", marginTop: "auto" }}>
-            <Button 
-              size="large" 
-              onClick={handleModalClose} 
+            <Button
+              size="large"
+              onClick={handleModalClose}
               className="secondary-outline-btn"
-              style={{ 
-                width: "48%", 
-                borderRadius: "10px", 
+              style={{
+                width: "48%",
+                borderRadius: "10px",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center"
@@ -471,12 +513,12 @@ const FileUploadModal = ({
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               className={selectedFile ? "gradient-btn" : ""}
-              size="large" 
+              size="large"
               icon={<UploadOutlined />}
-              style={{ 
-                width: "48%", 
+              style={{
+                width: "48%",
                 borderRadius: "10px",
                 fontFamily: "Roboto, sans-serif",
                 fontWeight: 500,
@@ -487,13 +529,9 @@ const FileUploadModal = ({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                ...(selectedFile ? {} : {
-                  backgroundColor: "#e5e7eb", 
-                  borderColor: "#e5e7eb", 
-                  color: "#9ca3af"
-                })
+                ...(selectedFile ? {} : { backgroundColor: "#e5e7eb", borderColor: "#e5e7eb", color: "#9ca3af" })
               }}
-              disabled={!selectedFile}
+              disabled={!selectedFile || !documentType}
               loading={fileLoading || isExtracting}
               onClick={() => handleUploadAndExtract()}
             >
@@ -510,23 +548,29 @@ const FileUploadModal = ({
               <Text strong style={{ fontSize: "16px" }}>Generated Text Preview</Text>
             </Space>
             {isExtracting ? (
-              <Tag icon={<SyncOutlined spin />} color="processing" style={{ borderRadius: "12px", padding: "2px 10px" }}>Extracting</Tag>
+              <Tag icon={<SyncOutlined spin />} color="processing" style={{ borderRadius: "12px", padding: "2px 10px" }}>
+                Extracting
+              </Tag>
             ) : extractedData ? (
-              <Tag color="success" style={{ borderRadius: "12px", padding: "2px 10px", border: "0", background: "#f0fdf4", color: "#16a34a" }}>Extracted</Tag>
+              <Tag color="success" style={{ borderRadius: "12px", padding: "2px 10px", border: "0", background: "#f0fdf4", color: "#16a34a" }}>
+                Extracted
+              </Tag>
             ) : selectedFile ? (
-              <Tag color="warning" style={{ borderRadius: "12px", padding: "2px 10px", border: "0", background: "#fef3c7", color: "#d97706" }}>Waiting</Tag>
+              <Tag color="warning" style={{ borderRadius: "12px", padding: "2px 10px", border: "0", background: "#fef3c7", color: "#d97706" }}>
+                Waiting
+              </Tag>
             ) : null}
           </div>
 
           {!extractedData ? (
             <>
-              <div 
-                style={{ 
-                  height: "200px", 
-                  background: "#f3f4f6", 
-                  borderRadius: "10px", 
-                  display: "flex", 
-                  alignItems: "center", 
+              <div
+                style={{
+                  height: "200px",
+                  background: "#f3f4f6",
+                  borderRadius: "10px",
+                  display: "flex",
+                  alignItems: "center",
                   justifyContent: "center",
                   marginBottom: "16px",
                   overflow: "hidden",
@@ -534,37 +578,49 @@ const FileUploadModal = ({
                 }}
               >
                 {previewImage ? (
-                  selectedFile?.type === 'application/pdf' ? (
+                  selectedFile?.type === "application/pdf" ? (
                     <>
-                      <div 
-                        style={{ 
-                          width: "100%", height: "200px", 
-                          background: "#e5e7eb", 
-                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", 
-                          cursor: "pointer", position: "relative",
+                      <div
+                        style={{
+                          width: "100%",
+                          height: "200px",
+                          background: "#e5e7eb",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          position: "relative",
                           overflow: "hidden"
                         }}
                         onClick={() => setPdfPreviewOpen(true)}
                         onMouseEnter={() => setPdfHover(true)}
                         onMouseLeave={() => setPdfHover(false)}
                       >
-                        <iframe 
-                          src={`${previewImage}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`} 
+                        <iframe
+                          src={`${previewImage}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
                           title="PDF Thumbnail"
-                          width="100%" 
-                          height="100%" 
-                          style={{ border: 'none', pointerEvents: 'none' }} 
+                          width="100%"
+                          height="100%"
+                          style={{ border: "none", pointerEvents: "none" }}
                         />
-                        <div 
-                          style={{ 
-                            position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)", color: "#fff", 
-                            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", 
-                            opacity: pdfHover ? 1 : 0, transition: "opacity 0.3s" 
+                        <div
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            background: "rgba(0,0,0,0.5)",
+                            color: "#fff",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            opacity: pdfHover ? 1 : 0,
+                            transition: "opacity 0.3s"
                           }}
                         >
-                          <FullscreenOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
-                          <span style={{ fontSize: '14px', fontWeight: 500 }}>View In Full Size</span>
-                          <span style={{ fontSize: '12px', marginTop: '8px', opacity: 0.8 }}>{selectedFile?.name}</span>
+                          <FullscreenOutlined style={{ fontSize: "24px", marginBottom: "8px" }} />
+                          <span style={{ fontSize: "14px", fontWeight: 500 }}>View In Full Size</span>
+                          <span style={{ fontSize: "12px", marginTop: "8px", opacity: 0.8 }}>{selectedFile?.name}</span>
                         </div>
                       </div>
                       <Modal
@@ -576,28 +632,28 @@ const FileUploadModal = ({
                         styles={{ body: { height: "80vh", padding: 0 } }}
                         title={selectedFile?.name}
                       >
-                        <iframe 
-                          src={`${previewImage}#toolbar=0&navpanes=0&scrollbar=0`} 
+                        <iframe
+                          src={`${previewImage}#toolbar=0&navpanes=0&scrollbar=0`}
                           title="PDF Full Preview"
-                          width="100%" 
-                          height="100%" 
-                          style={{ border: 'none' }} 
+                          width="100%"
+                          height="100%"
+                          style={{ border: "none" }}
                         />
                       </Modal>
                     </>
                   ) : (
-                    <Image  
-                      src={previewImage} 
-                      style={{ maxHeight: "200px", maxWidth: "100%", objectFit: "contain" }} 
+                    <Image
+                      src={previewImage}
+                      style={{ maxHeight: "200px", maxWidth: "100%", objectFit: "contain" }}
                       preview={{
                         mask: (
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '16px' }}>
-                            <FullscreenOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
-                            <span style={{ fontSize: '14px', fontWeight: 500 }}>View In Full Size</span>
-                            <span style={{ fontSize: '12px', marginTop: '8px', opacity: 0.8 }}>{selectedFile?.name}</span>
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "16px" }}>
+                            <FullscreenOutlined style={{ fontSize: "24px", marginBottom: "8px" }} />
+                            <span style={{ fontSize: "14px", fontWeight: 500 }}>View In Full Size</span>
+                            <span style={{ fontSize: "12px", marginTop: "8px", opacity: 0.8 }}>{selectedFile?.name}</span>
                           </div>
                         )
-                      }} 
+                      }}
                     />
                   )
                 ) : (
@@ -619,7 +675,9 @@ const FileUploadModal = ({
           ) : (
             <div style={{ flex: 1, overflowY: "auto", paddingRight: "8px" }}>
               <div style={{ border: "1px solid var(--border-for-preview, #C3D4EA)", borderRadius: "10px", padding: "16px", marginBottom: "16px" }}>
-                <Text strong style={{ fontSize: "12px", color: "#6b7280", display: "block", marginBottom: "8px" }}>MEDICATIONS</Text>
+                <Text strong style={{ fontSize: "12px", color: "#6b7280", display: "block", marginBottom: "8px" }}>
+                  MEDICATIONS
+                </Text>
                 <div style={{ fontSize: "13px", whiteSpace: "pre-wrap", color: "#374151" }}>
                   {extractedData.medications}
                 </div>
@@ -630,30 +688,64 @@ const FileUploadModal = ({
                   <ExperimentOutlined style={{ color: "#1677ff", fontSize: "18px" }} />
                   <Text strong>Investigation Extracted</Text>
                 </Space>
-                
-                {extractedData.investigations.map((inv, idx) => (
-                  <div key={idx} style={{ border: "1px solid #f0f0f0", borderRadius: "10px", padding: "12px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+
+                {(extractedData.investigations || []).map((inv, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      border: "1px solid #f0f0f0",
+                      borderRadius: "10px",
+                      padding: "12px",
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "16px"
+                    }}
+                  >
                     <div>
-                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>TYPE</Text>
+                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                        TYPE
+                      </Text>
                       <Text strong style={{ fontSize: "14px" }}>{inv.type}</Text>
                     </div>
                     <div>
-                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>RESULT</Text>
+                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                        RESULT
+                      </Text>
                       <Space>
-                        <Text strong style={{ color: inv.resultBadge === 'High' ? '#ea580c' : '#000', fontSize: "16px" }}>{inv.result}</Text>
+                        <Text strong style={{ color: inv.resultBadge === "High" ? "#ea580c" : "#000", fontSize: "16px" }}>
+                          {inv.result}
+                        </Text>
                         <Text type="secondary" style={{ fontSize: "12px" }}>{inv.resultNote}</Text>
-                        {inv.resultBadge && <Tag color="warning" style={{ borderRadius: "10px", margin: 0, padding: "0 8px", fontSize: "10px", border: "1px solid #fed7aa", background: "#fff7ed", color: "#ea580c" }}>{inv.resultBadge}</Tag>}
+                        {inv.resultBadge && (
+                          <Tag
+                            color="warning"
+                            style={{ borderRadius: "10px", margin: 0, padding: "0 8px", fontSize: "10px", border: "1px solid #fed7aa", background: "#fff7ed", color: "#ea580c" }}
+                          >
+                            {inv.resultBadge}
+                          </Tag>
+                        )}
                       </Space>
                     </div>
                     <div>
-                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>REFERENCE VALUE</Text>
+                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                        REFERENCE VALUE
+                      </Text>
                       <Space>
                         <Text strong style={{ fontSize: "14px", color: "#16a34a" }}>{inv.reference}</Text>
-                        {inv.referenceBadge && <Tag color="success" style={{ borderRadius: "10px", margin: 0, padding: "0 8px", fontSize: "10px", border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#16a34a" }}>{inv.referenceBadge}</Tag>}
+                        {inv.referenceBadge && (
+                          <Tag
+                            color="success"
+                            style={{ borderRadius: "10px", margin: 0, padding: "0 8px", fontSize: "10px", border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#16a34a" }}
+                          >
+                            {inv.referenceBadge}
+                          </Tag>
+                        )}
                       </Space>
                     </div>
                     <div>
-                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>UNIT</Text>
+                      <Text type="secondary" style={{ fontSize: "11px", display: "block", marginBottom: "4px" }}>
+                        UNIT
+                      </Text>
                       <Text strong style={{ fontSize: "14px", color: "#16a34a" }}>{inv.unit}</Text>
                     </div>
                   </div>
@@ -661,17 +753,17 @@ const FileUploadModal = ({
               </div>
             </div>
           )}
-            
+
           <div style={{ marginTop: "auto" }}>
             <Text type="secondary" style={{ fontSize: "12px", marginBottom: "16px", color: "#6b7280", display: "block" }}>
               * Once text is generated here, run auto fill button to fill data in required fields...
             </Text>
 
-            <Button 
+            <Button
               className={extractedData ? "gradient-btn" : ""}
-              size="large" 
-              style={{ 
-                width: "100%", 
+              size="large"
+              style={{
+                width: "100%",
                 borderRadius: "10px",
                 fontFamily: "Roboto, sans-serif",
                 fontWeight: 500,
@@ -682,11 +774,7 @@ const FileUploadModal = ({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                ...(extractedData ? {} : {
-                  backgroundColor: "#e5e7eb", 
-                  borderColor: "#e5e7eb", 
-                  color: "#9ca3af"
-                })
+                ...(extractedData ? {} : { backgroundColor: "#e5e7eb", borderColor: "#e5e7eb", color: "#9ca3af" })
               }}
               onClick={handleFillAutoInvestigation}
               disabled={!extractedData}
@@ -701,4 +789,3 @@ const FileUploadModal = ({
 };
 
 export default FileUploadModal;
-

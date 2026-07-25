@@ -15,7 +15,7 @@ root.render(
       <DataProvider>
         <SubscriptionDataProvider>
           <Router>
-            <App />
+            <App/>      
           </Router>
         </SubscriptionDataProvider>
       </DataProvider>
