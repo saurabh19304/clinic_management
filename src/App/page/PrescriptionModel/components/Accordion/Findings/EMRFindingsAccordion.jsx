@@ -1,6 +1,6 @@
 import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input } from "antd";
+import { message, Button, Input } from "antd";
 import {
   HistoryOutlined,
   PlusOutlined,
@@ -14,6 +14,7 @@ import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRFindingsAccordion.css";
+import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 
 // Default findings are now loaded from backend via getFindingDefaults()
 // Removed hardcoded DEFAULT_FINDINGS as per backend requirements
@@ -61,6 +62,8 @@ const EMRFindingsAccordion = forwardRef(({
   }, [isSynonymMode, synonymsLoading]);
 
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isAdding, setIsAdding] = useState(false);
+  
   const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
 
   useEffect(() => {
@@ -77,6 +80,27 @@ const EMRFindingsAccordion = forwardRef(({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleAddAsNew = async () => {
+    if (!searchValue || !searchValue.trim()) return;
+    const value = searchValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('findings', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Use the existing selection logic
+        if (onFindingToggle) {
+          onFindingToggle(value);
+        }
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   // Show limited default findings (excluding already selected)
   const displayedFindings = useMemo(() => {
     const allOptions = crossOthers || [];
@@ -332,11 +356,30 @@ const EMRFindingsAccordion = forwardRef(({
           {/* Empty state — shown when no results and not loading */}
           {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
             <div className="findings-search-suggestions">
-              <div className="findings-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
-                <span className="findings-suggestion-text">
-                  {isSynonymMode ? 'No related terms found' : 'No results found'}
-                </span>
-              </div>
+              {isSynonymMode ? (
+                <div className="findings-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                  <span className="findings-suggestion-text">No related terms found</span>
+                </div>
+              ) : (
+                <div
+                  className="findings-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // keep focus on input
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="findings-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>

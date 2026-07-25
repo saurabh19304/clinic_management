@@ -1,6 +1,6 @@
 import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, Tag } from "antd";
+import { message, Button, Input, Tag } from "antd";
 import {
   HistoryOutlined,
   PlusOutlined,
@@ -13,6 +13,7 @@ import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRDiagnosisAccordion.css";
+import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 
 // Default diagnoses are now loaded from backend via getDiagnosisDefaults()
 // Removed hardcoded DEFAULT_DIAGNOSIS as per backend requirements
@@ -51,6 +52,8 @@ const EMRDiagnosisAccordion = forwardRef(({
 
   // Hover states for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isAdding, setIsAdding] = useState(false);
 
   // Auto-open dropdown when synonym mode activates or loading starts (chip was just selected)
   useEffect(() => {
@@ -59,7 +62,6 @@ const EMRDiagnosisAccordion = forwardRef(({
     }
   }, [isSynonymMode, synonymsLoading]);
 
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
 
   useEffect(() => {
@@ -101,6 +103,30 @@ const EMRDiagnosisAccordion = forwardRef(({
 
     return availableOptions;
   }, [diagnosisOptions, selectedDiagnosis, crossOthers]);
+
+  const handleSelectGroup = (groupId) => {
+    onGroupChange(groupId);
+  };
+
+  const handleAddAsNew = async () => {
+    if (!searchValue || !searchValue.trim()) return;
+    const value = searchValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('diagnosis', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Use the existing selection logic
+        if (onDiagnosisToggle) {
+          onDiagnosisToggle(value);
+        }
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   const headerActions = (
     <>
@@ -316,11 +342,30 @@ const EMRDiagnosisAccordion = forwardRef(({
           {/* Empty state — shown when no results and not loading */}
           {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
             <div className="diagnosis-search-suggestions">
-              <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
-                <span className="diagnosis-suggestion-text">
-                  {isSynonymMode ? 'No related terms found' : 'No results found'}
-                </span>
-              </div>
+              {isSynonymMode ? (
+                <div className="diagnosis-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                  <span className="diagnosis-suggestion-text">No related terms found</span>
+                </div>
+              ) : (
+                <div
+                  className="diagnosis-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // keep focus on input
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="diagnosis-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>

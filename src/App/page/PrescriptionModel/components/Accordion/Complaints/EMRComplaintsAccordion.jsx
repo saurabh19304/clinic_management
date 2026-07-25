@@ -1,6 +1,6 @@
 import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input } from "antd";
+import { message, Button, Input } from "antd";
 import {
   ClearOutlined,
   HistoryOutlined,
@@ -14,6 +14,7 @@ import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRComplaintsAccordion.css";
+import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 
 // Default complaints are now loaded from backend via getComplaintDefaults()
 // Removed hardcoded DEFAULT_COMPLAINTS as per backend requirements
@@ -54,6 +55,7 @@ const EMRComplaintsAccordion = forwardRef(({
   const [hoveredChip, setHoveredChip] = useState(null);
 
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isAdding, setIsAdding] = useState(false);
 
   useEffect(() => {
     setHighlightedIndex(-1);
@@ -97,6 +99,30 @@ const EMRComplaintsAccordion = forwardRef(({
 
     return availableOptions;
   }, [complaintOptions, selectedComplaints, crossOthers]);
+
+  const handleSelectGroup = (groupId) => {
+    onGroupChange(groupId);
+  };
+
+  const handleAddAsNew = async () => {
+    if (!searchValue || !searchValue.trim()) return;
+    const value = searchValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('complaints', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Use the existing selection logic
+        if (onComplaintToggle) {
+          onComplaintToggle(value);
+        }
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   const headerActions = (
     <>
@@ -307,11 +333,30 @@ const EMRComplaintsAccordion = forwardRef(({
           {/* Empty state — shown when no results and not loading */}
           {showSuggestions && !synonymsLoading && searchOptions?.length === 0 && (isSynonymMode || searchValue?.length > 0) && (
             <div className="complaints-search-suggestions">
-              <div className="complaints-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
-                <span className="complaints-suggestion-text">
-                  {isSynonymMode ? 'No related terms found' : 'No results found'}
-                </span>
-              </div>
+              {isSynonymMode ? (
+                <div className="complaints-suggestion-item" style={{ color: '#9ca3af', cursor: 'default', justifyContent: 'center' }}>
+                  <span className="complaints-suggestion-text">No related terms found</span>
+                </div>
+              ) : (
+                <div
+                  className="complaints-suggestion-item"
+                  style={{
+                    color: '#0B57D0',
+                    cursor: isAdding ? 'not-allowed' : 'pointer',
+                    justifyContent: 'center',
+                    fontWeight: 500,
+                    opacity: isAdding ? 0.6 : 1
+                  }}
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // keep focus on input
+                    if (!isAdding) handleAddAsNew();
+                  }}
+                >
+                  <span className="complaints-suggestion-text">
+                    {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>

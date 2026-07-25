@@ -101,6 +101,22 @@
   margin-left: 0.5rem;
 }
 
+/* Confidence badge in suggestion dropdown */
+.emr-suggestion-confidence {
+  font-size: 10px;
+  background: #f0fdf4;
+  color: #16a34a;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid #dcfce7;
+  font-weight: 600;
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  vertical-align: middle;
+}
+
 /* Categories row */
 .medical-history-categories-row {
   display: flex;

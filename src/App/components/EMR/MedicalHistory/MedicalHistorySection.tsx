@@ -1,10 +1,11 @@
 // MedicalHistorySection.tsx - Merged: JSX styling + real APIs + TypeScript
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Input, Spin } from 'antd';
+import { Input, Spin, message } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { MedicalHistorySectionProps } from './types';
 import { CategoryModal } from './components/CategoryModal';
 import medicalHistoryService from '../../../services/medicalHistoryService';
+import { addEmrTrainingData } from '../../../services/emrTrainingDataService';
 import { fetchMedicalHistoryOnSectionOpen, fetchCommonSuggestions, searchMedicalHistory } from './api';
 import './MedicalHistorySectionJSX.css';
 import { useDebouncedValue } from '../shared/useDebounce';
@@ -133,6 +134,9 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isSearching, setIsSearching] = useState(false);
 
+  // Common suggestions with confidence (fetched on section open)
+  const [commonSuggestionsWithConfidence, setCommonSuggestionsWithConfidence] = useState<any[]>([]);
+
   // Modal
   const [modalCategory, setModalCategory] = useState<{ id: string; label: string } | null>(null);
 
@@ -186,6 +190,41 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         console.warn('Could not load modal category structure:', err);
         setModalCategories([]); // AddNewQuestionModal will use its own FALLBACK_OPTIONS
       }
+
+      // Load common suggestions with confidence for all categories (for the search dropdown)
+      if (patientIdStr) {
+        try {
+          const allTabs = ['medical_problems', 'surgical_history', 'family_history', 'lifestyle', 'risk_factors', 'allergic_information', 'procedure', 'other_medical_history'];
+          const allSuggestions: any[] = [];
+          await Promise.allSettled(
+            allTabs.map(async (tab) => {
+              try {
+                const res = await fetchCommonSuggestions(doctorIdStr, {
+                  tab,
+                  patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+                  limit: 5
+                });
+                if (res?.suggestions?.length > 0) {
+                  res.suggestions.forEach((s: any) => {
+                    allSuggestions.push({
+                      id: s.chip_id || `common-${s.chip_label}`,
+                      label: s.chip_label || s.label,
+                      confidence: s.confidence,
+                      category_id: tab,
+                      category_display: s.tab_label || tab.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
+                    });
+                  });
+                }
+              } catch {/* skip individual tab errors */}
+            })
+          );
+          if (allSuggestions.length > 0) {
+            setCommonSuggestionsWithConfidence(allSuggestions);
+          }
+        } catch (err) {
+          console.warn('Could not load common suggestions with confidence:', err);
+        }
+      }
     };
 
     load();
@@ -220,22 +259,29 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         )
       );
 
-      // Empty query: show default suggestions from on-section-open data without hitting the API
+      // Empty query: show common suggestions WITH confidence if available, else fall back to modal options
       if (!query.trim()) {
-        const defaultSuggestions: any[] = [];
-        finalModalCategories.forEach(cat => {
-          (cat.options || []).forEach((opt: string) => {
-            if (!selectedLabels.has(opt.toLowerCase().trim())) {
-              defaultSuggestions.push({
-                id: `default-${opt.replace(/\s+/g, '_').toLowerCase()}`,
-                label: opt,
-                category_id: cat.key,
-                category_display: cat.label,
-              });
-            }
+        if (commonSuggestionsWithConfidence.length > 0) {
+          const filtered = commonSuggestionsWithConfidence
+            .filter(s => !selectedLabels.has((s.label || '').toLowerCase().trim()))
+            .slice(0, 10);
+          setSearchResults(filtered);
+        } else {
+          const defaultSuggestions: any[] = [];
+          finalModalCategories.forEach(cat => {
+            (cat.options || []).forEach((opt: string) => {
+              if (!selectedLabels.has(opt.toLowerCase().trim())) {
+                defaultSuggestions.push({
+                  id: `default-${opt.replace(/\s+/g, '_').toLowerCase()}`,
+                  label: opt,
+                  category_id: cat.key,
+                  category_display: cat.label,
+                });
+              }
+            });
           });
-        });
-        setSearchResults(defaultSuggestions.slice(0, 10));
+          setSearchResults(defaultSuggestions.slice(0, 10));
+        }
         setIsSearching(false);
         return;
       }
@@ -309,7 +355,8 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
             id: 'custom-' + Date.now(),
             label: query.trim(),
             category_id: 'custom_questions',
-            category_display: 'Add as custom item',
+            category_display: `Add "${query.trim()}" as new`,
+            is_new: true,
           });
         }
       }
@@ -321,7 +368,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     } finally {
       setIsSearching(false);
     }
-  }, [doctorIdStr, patientIdStr, previewItems]);
+  }, [doctorIdStr, patientIdStr, previewItems, commonSuggestionsWithConfidence, finalModalCategories]);
 
   // ── Add item from search  POST /apiV1/medical-history/items/ ─────────────
   const handleSuggestionClick = useCallback(async (suggestion: any) => {
@@ -331,6 +378,16 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     try {
       const name = suggestion.label || suggestion.chip_label || (typeof suggestion === 'string' ? suggestion : 'Unknown');
       const catId = suggestion.category_id || suggestion.category || null;
+
+      if (suggestion.is_new) {
+        try {
+          await addEmrTrainingData('medical_history', name);
+          message.success("Added successfully.");
+        } catch (e) {
+          message.error(e?.error || "Couldn't save, please try again.");
+        }
+      }
+
       await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId });
       onSelectChip?.({ ...suggestion, label: name, category_id: catId });
       onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });

@@ -234,6 +234,7 @@ import { saveVitalSignsSectionState } from "../../components/EMR/VitalSigns/api"
 import fetchEMRSuggestions, { fetchEMRPredictAll, fetchEMRContextUpdate, fetchEMRDosagePrediction, SECTION_TO_ML_TAB_MAP } from "../../services/emrSuggestionsService";
 import { fetchCrossRecommend, fetchSectionRecommendations, fetchMedicalHistoryRecommendations } from "../../services/crossRecommendService";
 import { generateDualSummary, fetchQuickSuggestions, saveSummarySectionState, collectMLFeedback } from "../../components/EMR/Summary/api";
+import { addEmrTrainingData } from "../../services/emrTrainingDataService";
 
 const capitalizeFirstLetter = (str) => {
   if (!str) return str;
@@ -947,6 +948,30 @@ function PrescriptionModel() {
     selectedDoctor,
     settings,
   } = dataValue?.dataState;
+  const [addInstructionChipLabel, setAddInstructionChipLabel] = useState(null);
+  const [showAddInstructionModal, setShowAddInstructionModal] = useState(false);
+  const [instructionSeverityData, setInstructionSeverityData] = useState({});
+
+  const [isAddingMedicine, setIsAddingMedicine] = useState(false);
+  const handleAddMedicineAsNew = async () => {
+    if (!medicineSerchValue || !medicineSerchValue.trim()) return;
+    const value = medicineSerchValue.trim();
+    setIsAddingMedicine(true);
+    try {
+      const res = await addEmrTrainingData('medicines', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        setOpenDrawer(true);
+        addNewDrugForm.setFieldValue("product_name", value);
+        setMedicineSerchValue("");
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAddingMedicine(false);
+    }
+  };
+
   const [paymentModal, setPaymentModal] = useState(false);
   const [noData, setNoData] = useState(false);
   const [patient, setPatient] = useState(null);
@@ -11681,6 +11706,13 @@ function PrescriptionModel() {
                             )}
                           </div>
                         </div>
+                      }
+                      collapsedContent={
+                        summaryText?.trim() ? (
+                          <div style={{ padding: '4px 20px 16px 20px', color: '#64748B', fontSize: '13px', lineHeight: '1.5', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                            {summaryText}
+                          </div>
+                        ) : null
                       }
                     >
                       <div className="summary-accordion-body">

@@ -1,6 +1,6 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, Select, AutoComplete } from "antd";
+import { message, Button, Input, Select, AutoComplete } from "antd";
 
 import {
   LinkOutlined,
@@ -15,6 +15,7 @@ import {
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
+import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 
 // Robust ID generator to avoid key collisions
 let idCounter = 0;
@@ -41,6 +42,28 @@ const EMRMedicinesAccordion = forwardRef(({
   onSettings,
   onGroupDropdownOpen,
 }, ref) => {
+  const [isAdding, setIsAdding] = React.useState(false);
+
+  const handleAddAsNew = async () => {
+    if (!searchValue || !searchValue.trim()) return;
+    const value = searchValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('medicines', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Use the existing selection logic
+        if (onSearchSelect) {
+          onSearchSelect(value, { value, label: value });
+        }
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   const headerActions = (
     <>
       <div style={{ position: 'relative' }}>
@@ -57,6 +80,26 @@ const EMRMedicinesAccordion = forwardRef(({
           popupClassName="medicines-dropdown"
           getPopupContainer={() => document.body}
           defaultActiveFirstOption={true}
+          notFoundContent={
+            searchValue?.length > 0 ? (
+              <div
+                style={{
+                  padding: '8px 12px',
+                  color: '#0B57D0',
+                  cursor: isAdding ? 'not-allowed' : 'pointer',
+                  textAlign: 'center',
+                  fontWeight: 500,
+                  opacity: isAdding ? 0.6 : 1
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  if (!isAdding) handleAddAsNew();
+                }}
+              >
+                {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+              </div>
+            ) : null
+          }
         >
           <Input prefix={<SearchOutlined className="medicines-search-icon" />} />
         </AutoComplete>

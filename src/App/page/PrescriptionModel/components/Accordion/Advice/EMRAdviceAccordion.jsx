@@ -1,6 +1,6 @@
 import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input } from "antd";
+import { message, Button, Input } from "antd";
 import {
   HistoryOutlined,
   PlusOutlined,
@@ -15,6 +15,7 @@ import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRAdviceAccordion.css";
+import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 
 const EMRAdviceAccordion = forwardRef(({
   isOpen,
@@ -46,6 +47,7 @@ const EMRAdviceAccordion = forwardRef(({
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isAdding, setIsAdding] = useState(false);
 
   useEffect(() => {
     setHighlightedIndex(-1);
@@ -61,6 +63,32 @@ const EMRAdviceAccordion = forwardRef(({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleSelectGroup = (groupId) => {
+    onGroupChange(groupId);
+  };
+
+  const handleAddAsNew = async () => {
+    if (!inputValue || !inputValue.trim()) return;
+    const value = inputValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('advice', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Use the existing selection logic
+        if (onSearchSelect) {
+          // The component expects onSearchSelect(value, option)
+          onSearchSelect(value, { value, label: value });
+          setShowSuggestions(false);
+        }
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   const headerActions = (
     <>
@@ -238,6 +266,29 @@ const EMRAdviceAccordion = forwardRef(({
                   )}
                 </div>
               )})}
+            </div>
+          )}
+          {/* Empty state */}
+          {showSuggestions && searchOptions?.length === 0 && inputValue?.length > 0 && (
+            <div className="advice-search-suggestions">
+              <div
+                className="advice-suggestion-item"
+                style={{
+                  color: '#0B57D0',
+                  cursor: isAdding ? 'not-allowed' : 'pointer',
+                  justifyContent: 'center',
+                  fontWeight: 500,
+                  opacity: isAdding ? 0.6 : 1
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault(); // keep focus on input
+                  if (!isAdding) handleAddAsNew();
+                }}
+              >
+                <span className="advice-suggestion-text">
+                  {isAdding ? 'Adding...' : `Add "${inputValue}" as new`}
+                </span>
+              </div>
             </div>
           )}
         </div>

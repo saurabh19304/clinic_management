@@ -1,6 +1,6 @@
 import React, { forwardRef, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, DatePicker, Tooltip } from "antd";
+import { message, Button, Input, DatePicker, Tooltip } from "antd";
 import dayjs from "dayjs";
 import {
   HistoryOutlined,
@@ -17,6 +17,7 @@ import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRInvestigationAccordion.css";
+import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 
 const EMRInvestigationAccordion = forwardRef(({
   isOpen,
@@ -49,8 +50,8 @@ const EMRInvestigationAccordion = forwardRef(({
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
-
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isAdding, setIsAdding] = useState(false);
 
   useEffect(() => {
     setHighlightedIndex(-1);
@@ -65,6 +66,28 @@ const EMRInvestigationAccordion = forwardRef(({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  const handleAddAsNew = async () => {
+    if (!searchValue || !searchValue.trim()) return;
+    const value = searchValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('investigations', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Use the existing selection logic
+        if (onSearchSelect) {
+          // The component expects onSearchSelect(value, option)
+          onSearchSelect(value, { value, label: value });
+          setShowSuggestions(false);
+        }
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
 
   const headerActions = isOpen ? (
     <>
@@ -353,6 +376,29 @@ const EMRInvestigationAccordion = forwardRef(({
                   </div>
                 );
               })}
+            </div>
+          )}
+          {/* Empty state */}
+          {showSuggestions && searchOptions?.length === 0 && searchValue?.length > 0 && (
+            <div className="investigation-search-suggestions">
+              <div
+                className="investigation-suggestion-item"
+                style={{
+                  color: '#0B57D0',
+                  cursor: isAdding ? 'not-allowed' : 'pointer',
+                  justifyContent: 'center',
+                  fontWeight: 500,
+                  opacity: isAdding ? 0.6 : 1
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault(); // keep focus on input
+                  if (!isAdding) handleAddAsNew();
+                }}
+              >
+                <span className="investigation-suggestion-text">
+                  {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                </span>
+              </div>
             </div>
           )}
         </div>

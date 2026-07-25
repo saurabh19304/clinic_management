@@ -47,6 +47,8 @@ const EMRSuggestionChips = ({
 
   if (!items || items.length === 0) return null;
 
+  console.log('EMRSuggestionChips - sectionLabel:', sectionLabel, 'items:', items);
+
   return (
     <div className="emr-suggestions-container">
       {sectionLabel && (
@@ -60,7 +62,7 @@ const EMRSuggestionChips = ({
             .filter((suggestion) => !selectedSet.has((suggestion.label || "").toLowerCase()))
             .slice(0, 10)
             .map((suggestion) => {
-            const confValue = suggestion.data?.confidence ?? suggestion.confidence;
+            const confValue = suggestion.confidence ?? suggestion.data?.confidence ?? suggestion.relevance_score ?? suggestion.score ?? suggestion.data?.relevance_score ?? suggestion.data?.score;
             const confPercent = formatConfidence(confValue);
             const tooltipTitle = suggestion.sublabel
               ? `${suggestion.label} - ${suggestion.sublabel}`
