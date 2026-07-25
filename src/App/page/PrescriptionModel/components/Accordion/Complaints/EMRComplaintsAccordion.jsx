@@ -307,6 +307,8 @@ const EMRComplaintsAccordion = forwardRef(({
                 const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
                   ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
                   : null;
+                const usageCount = option.data?.usage_count ?? option.usage_count;
+                const isPopular = usageCount && usageCount >= 30;
                 return (
                   <div
                     key={index}
@@ -319,6 +321,11 @@ const EMRComplaintsAccordion = forwardRef(({
                     </span>
                     {option.isSynonym && (
                       <span style={{ fontSize: '11px', color: '#6366f1', marginLeft: 6, flexShrink: 0 }}>synonym</span>
+                    )}
+                    {isPopular && (
+                      <span style={{ fontSize: '10px', background: '#fef3c7', color: '#d97706', padding: '1px 6px', borderRadius: '4px', marginLeft: 6, fontWeight: 600, flexShrink: 0 }}>
+                        Popular
+                      </span>
                     )}
                     {confPercent && (
                       <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>

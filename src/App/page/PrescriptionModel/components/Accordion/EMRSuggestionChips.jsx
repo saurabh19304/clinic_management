@@ -47,8 +47,6 @@ const EMRSuggestionChips = ({
 
   if (!items || items.length === 0) return null;
 
-  console.log('EMRSuggestionChips - sectionLabel:', sectionLabel, 'items:', items);
-
   return (
     <div className="emr-suggestions-container">
       {sectionLabel && (

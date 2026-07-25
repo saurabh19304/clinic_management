@@ -130,7 +130,6 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
           <EMRCrossRecommendChips
             recommended={crossRecommended}
             onSelect={(suggestion) => {
-              console.log('Medical history suggestion clicked:', suggestion);
               if (onSelectChip) {
                 // Determine a fallback category if needed.
                 // Usually suggestions will just be a label/id object.
