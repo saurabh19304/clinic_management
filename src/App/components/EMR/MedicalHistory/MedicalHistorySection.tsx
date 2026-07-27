@@ -607,7 +607,6 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                       patient_id: patientIdStr ? Number(patientIdStr) : undefined,
                       limit: 10
                     });
-                    console.log('Medical history common suggestions for', cat.id, ':', res);
                     if (res?.suggestions?.length > 0) {
                       mlOptions = res.suggestions.map((s: any) => ({
                         label: s.chip_label || s.label,

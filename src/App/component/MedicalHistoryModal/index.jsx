@@ -740,22 +740,24 @@ const AddNewQuestionModal = ({
   const renderChipSelectionContent = (title, defaultOptions) => {
 
     const rawDefaults = defaultOptions.map((opt) => {
-      if (typeof opt === "string") return opt;
-      if (typeof opt?.label === "string") return opt.label;
-      if (typeof opt?.name === "string") return opt.name;
-      if (typeof opt?.value === "string") return opt.value;
-      return '';
-    }).filter((opt) => typeof opt === "string" && opt.trim() !== '');
+      if (typeof opt === "string") return { label: opt, confidence: null };
+      if (typeof opt?.label === "string") return { label: opt.label, confidence: opt.confidence || null };
+      if (typeof opt?.name === "string") return { label: opt.name, confidence: opt.confidence || null };
+      if (typeof opt?.value === "string") return { label: opt.value, confidence: opt.confidence || null };
+      return { label: '', confidence: null };
+    }).filter((opt) => typeof opt.label === "string" && opt.label.trim() !== '');
 
-    const normalizedDefaults = [...new Set(rawDefaults)];
+    const normalizedDefaults = [...new Set(rawDefaults.map(o => o.label))].map(label => {
+      return rawDefaults.find(o => o.label === label) || { label, confidence: null };
+    });
 
     // When user is typing: show results from backend search OR filter the defaults
     // Cap at 10 results max
     const dropdownOptions = (() => {
       if (!searchValue.trim()) return [];
       const pool = searchResults.length > 0
-        ? [...new Set([...searchResults, ...normalizedDefaults])]
-        : normalizedDefaults;
+        ? [...new Set([...searchResults, ...normalizedDefaults.map(o => o.label)])]
+        : normalizedDefaults.map(o => o.label);
       return pool
         .filter((opt) => opt.toLowerCase().includes(searchValue.toLowerCase()))
         .slice(0, 10);
@@ -851,12 +853,17 @@ const AddNewQuestionModal = ({
             {normalizedDefaults.length > 0 ? (
               normalizedDefaults.map((item) => (
                 <div
-                  key={item}
-                  className={`mh-suggestion-chip ${selectedItems.includes(item) ? "mh-suggestion-chip--selected" : ""}`}
-                  onClick={() => handleChipToggle(item)}
+                  key={item.label}
+                  className={`mh-suggestion-chip ${selectedItems.includes(item.label) ? "mh-suggestion-chip--selected" : ""}`}
+                  onClick={() => handleChipToggle(item.label)}
                 >
-                  {item}
-                  {selectedItems.includes(item) && <span className="mh-suggestion-chip-check">✓</span>}
+                  {item.label}
+                  {item.confidence && (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: '8px', fontSize: '10px' }}>
+                      {`${Math.round(item.confidence > 1 ? item.confidence : item.confidence * 100)}%`}
+                    </span>
+                  )}
+                  {selectedItems.includes(item.label) && <span className="mh-suggestion-chip-check">✓</span>}
                 </div>
               ))
             ) : (
