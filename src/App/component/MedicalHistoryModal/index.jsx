@@ -181,7 +181,7 @@ const AddNewQuestionModal = ({
       try {
         const results = await onSearch(query.trim(), category);
 
-        // Helper: extract a display string from a single result item
+        // Helper: extract a display string and confidence from a single result item
         const extractLabel = (r) => {
           if (typeof r === 'string') return r;
           if (typeof r?.label === 'string') return r.label;
@@ -190,22 +190,25 @@ const AddNewQuestionModal = ({
           return '';
         };
 
+        const extractConfidence = (r) => {
+          if (typeof r === 'object' && r?.confidence !== undefined) return r.confidence;
+          return null;
+        };
+
         if (results?.results_by_category) {
           // Shape: { results_by_category: { cat: { results: [...] } } }
           const allResults = Object.values(results.results_by_category)
-            .flatMap(cat => (cat.results || cat || []).map(extractLabel));
-          setSearchResults([...new Set(allResults.filter(Boolean))]);
+            .flatMap(cat => (cat.results || cat || []).map(r => ({ label: extractLabel(r), confidence: extractConfidence(r) })));
+          setSearchResults(allResults.filter(r => r.label));
         } else if (Array.isArray(results)) {
           // Shape: plain array
-          setSearchResults(results.map(extractLabel).filter(Boolean));
+          setSearchResults(results.map(r => ({ label: extractLabel(r), confidence: extractConfidence(r) })).filter(r => r.label));
         } else if (results && typeof results === 'object') {
           // Shape: { medical_problems: [{name:...}], family-history: [], ... }
           // (actual backend response shape)
           const allResults = Object.values(results)
-            .flatMap(arr => Array.isArray(arr) ? arr.map(extractLabel) : []);
-          const flat = [...new Set(allResults.filter(Boolean))];
-          console.log('[Medical History] Parsed search results:', flat);
-          setSearchResults(flat);
+            .flatMap(arr => Array.isArray(arr) ? arr.map(r => ({ label: extractLabel(r), confidence: extractConfidence(r) })) : []);
+          setSearchResults(allResults.filter(r => r.label));
         } else {
           setSearchResults([]);
         }
@@ -246,13 +249,16 @@ const AddNewQuestionModal = ({
       const fetchDynamicOptions = async () => {
         if (!doctorId || !patientId) return false;
 
-        const validDynamicTabs = ["medical_problems", "family_history", "risk_factors", "lifestyle", "allergies"];
+        const validDynamicTabs = ["medical_problems", "surgical_history", "family_history", "risk_factors", "lifestyle", "allergies", "procedure", "other_history"];
         const mapping = {
-          "medical-problems": "medical_problems",
+          "medicalProblems": "medical_problems",
+          "surgicalHistory": "surgical_history",
           "familyHistory": "family_history",
-          "risk-factors": "risk_factors",
+          "riskFactor": "risk_factors",
           "lifestyle": "lifestyle",
           "allergies": "allergies",
+          "procedure": "procedure",
+          "other": "other_history",
         };
         const tabKey = mapping[selectedCategory];
 
@@ -269,7 +275,7 @@ const AddNewQuestionModal = ({
           });
 
           if (suggestions && Array.isArray(suggestions)) {
-            setOptions(suggestions.map(s => typeof s === "object" ? s.name || s.label || s.id : s));
+            setOptions(suggestions.map(s => typeof s === "object" ? { label: s.chip_label || s.label || s.name || s.id, confidence: s.confidence } : { label: s, confidence: null }));
             return true;
           }
         } catch (e) {
@@ -282,20 +288,13 @@ const AddNewQuestionModal = ({
       fetchDynamicOptions().then(fetched => {
         if (!fetched) {
           const categoryOptions = getCategoryOptions(selectedCategory);
-          console.log(
-            `[Medical History] Loading fallback options for ${selectedCategory}:`,
-            categoryOptions,
-          );
           if (categoryOptions && categoryOptions.length > 0) {
             setOptions(
               categoryOptions.map((opt) =>
-                typeof opt === "object" && typeof opt.label === "string" ? opt.label : opt,
-              ).filter((opt) => typeof opt === "string"),
+                typeof opt === "object" && typeof opt.label === "string" ? opt : { label: opt, confidence: null },
+              ),
             );
           } else {
-            console.log(
-              `[Medical History] No fallback options found for ${selectedCategory}, using empty array`,
-            );
             setOptions([]);
           }
         }
@@ -756,10 +755,13 @@ const AddNewQuestionModal = ({
     const dropdownOptions = (() => {
       if (!searchValue.trim()) return [];
       const pool = searchResults.length > 0
-        ? [...new Set([...searchResults, ...normalizedDefaults.map(o => o.label)])]
-        : normalizedDefaults.map(o => o.label);
+        ? [...new Set([...searchResults, ...normalizedDefaults])]
+        : normalizedDefaults;
       return pool
-        .filter((opt) => opt.toLowerCase().includes(searchValue.toLowerCase()))
+        .filter((opt) => {
+          const label = typeof opt === 'string' ? opt : opt.label;
+          return label.toLowerCase().includes(searchValue.toLowerCase());
+        })
         .slice(0, 10);
     })();
 
@@ -808,23 +810,32 @@ const AddNewQuestionModal = ({
                   No matches — press Enter to add <strong>"{searchValue}"</strong>
                 </div>
               )}
-              {dropdownOptions.map((item) => (
-                <div
-                  key={item}
-                  className={`mh-dropdown-item ${selectedItems.includes(item) ? "mh-dropdown-item--selected" : ""}`}
-                  onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus on input
-                    handleChipToggle(item);
-                    setSearchValue("");
-                    setSearchResults([]);
-                  }}
-                >
-                  <span className="mh-dropdown-item-label">{item}</span>
-                  {selectedItems.includes(item) && (
-                    <span className="mh-dropdown-item-check">✓</span>
-                  )}
-                </div>
-              ))}
+              {dropdownOptions.map((item) => {
+                const label = typeof item === 'string' ? item : item.label;
+                const confidence = typeof item === 'object' ? item.confidence : null;
+                return (
+                  <div
+                    key={label}
+                    className={`mh-dropdown-item ${selectedItems.includes(label) ? "mh-dropdown-item--selected" : ""}`}
+                    onMouseDown={(e) => {
+                      e.preventDefault(); // keep focus on input
+                      handleChipToggle(label);
+                      setSearchValue("");
+                      setSearchResults([]);
+                    }}
+                  >
+                    <span className="mh-dropdown-item-label">{label}</span>
+                    {confidence && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: '8px', fontSize: '10px' }}>
+                        {`${Math.round(confidence > 1 ? confidence : confidence * 100)}%`}
+                      </span>
+                    )}
+                    {selectedItems.includes(label) && (
+                      <span className="mh-dropdown-item-check">✓</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -892,7 +903,11 @@ const AddNewQuestionModal = ({
 
       const filtered = groups.map(group => ({
         ...group,
-        options: (group.options || []).filter(item =>
+        options: (group.options || []).map(opt => {
+          if (typeof opt === 'string') return opt;
+          if (typeof opt?.label === 'string') return opt.label;
+          return opt;
+        }).filter(item =>
           item.toLowerCase().includes(query)
         )
       })).filter(group => group.options.length > 0);
@@ -935,15 +950,24 @@ const AddNewQuestionModal = ({
           <div key={group.name} className="allergy-section">
             <div className="allergy-section-title">{group.name}</div>
             <div className="chip-container">
-              {(group.options || []).map((item) => (
-                <div
-                  key={item}
-                  className={`illness-chip ${selectedItems.includes(item) ? "selected" : ""}`}
-                  onClick={() => handleChipToggle(item)}
-                >
-                  {item}
-                </div>
-              ))}
+              {(group.options || []).map((item) => {
+                const label = typeof item === 'string' ? item : item.label;
+                const confidence = typeof item === 'object' ? item.confidence : null;
+                return (
+                  <div
+                    key={label}
+                    className={`illness-chip ${selectedItems.includes(label) ? "selected" : ""}`}
+                    onClick={() => handleChipToggle(label)}
+                  >
+                    {label}
+                    {confidence && (
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: '8px', fontSize: '10px' }}>
+                        {`${Math.round(confidence > 1 ? confidence : confidence * 100)}%`}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         ))}

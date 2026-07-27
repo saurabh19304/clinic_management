@@ -78,7 +78,6 @@ export const fetchMedicalHistoryRecommendations = async (doctorId, { selected = 
 
     const out = {};
     Object.entries(recs).forEach(([key, val]) => {
-      console.log('Medical history recommendations for key:', key, 'val:', val);
       out[key] = normalizePair(val);
     });
     return out;
