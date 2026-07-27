@@ -388,7 +388,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         }
       }
 
-      await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId });
+      await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId, patient_id: patientIdStr });
       onSelectChip?.({ ...suggestion, label: name, category_id: catId });
       onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
     } catch (err) {
@@ -439,6 +439,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
             severity: data.severity || null,
             duration: data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
             secondary: data.secondaryYesNo || null,
+            patient_id: patientIdStr,
           });
           if (res?.success && res.data) {
             onSelectChip?.({
@@ -462,6 +463,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           severity: data.severity || null,
           duration: data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
           secondary: data.secondaryYesNo || null,
+          patient_id: patientIdStr,
         });
         if (res?.success && res.data) {
           onSelectChip?.({

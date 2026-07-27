@@ -30,6 +30,7 @@ export interface MedicalHistoryService {
       severity?: string | null;
       duration?: string | null;
       secondary?: string | null;
+      patient_id?: string | null;
     }
   ): Promise<any>;
   deleteItem(itemId: string): Promise<any>;

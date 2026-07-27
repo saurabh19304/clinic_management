@@ -130,9 +130,10 @@ export const createMedicalHistoryItem = async (doctorId, itemData) => {
   try {
     const response = await axios.post(`${MEDICAL_HISTORY_BASE_URL}/items/`, {
       doctor_id: doctorId,
+      patient_id: itemData.patient_id,
       ...itemData
     });
-    
+
     return {
       success: true,
       data: response.data
