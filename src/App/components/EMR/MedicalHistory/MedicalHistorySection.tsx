@@ -596,7 +596,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                 const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
 
                 // 1. Try Common/ML Suggestions API
-                let mlOptions: string[] | null = null;
+                let mlOptions: any[] | null = null;
                 if (patientIdStr) {
                   try {
                     const backendTab = mapFrontendToBackendTab(cat.id);
@@ -605,8 +605,13 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                       patient_id: patientIdStr ? Number(patientIdStr) : undefined,
                       limit: 10
                     });
+                    console.log('Medical history common suggestions for', cat.id, ':', res);
                     if (res?.suggestions?.length > 0) {
-                      mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label).slice(0, 10);
+                      mlOptions = res.suggestions.map((s: any) => ({
+                        label: s.chip_label || s.label,
+                        confidence: s.confidence,
+                        id: s.chip_id
+                      })).slice(0, 10);
                     }
                   } catch (err) {
                     console.warn('Common suggestions failed, falling back to static catalog', err);
