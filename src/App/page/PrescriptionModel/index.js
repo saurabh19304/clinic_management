@@ -1769,8 +1769,10 @@ function PrescriptionModel() {
 
       if (groupsData && groupsData.success && groupsData.data) {
         const groupNames = groupsData.data.groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         COMPLAINT_GROUP_OPTIONS.length = 0;
-        COMPLAINT_GROUP_OPTIONS.push(...groupNames);
+        COMPLAINT_GROUP_OPTIONS.push(...uniqueGroupNames);
 
         const customGroups = groupsData.data.groups.filter(g => g.is_custom || g.isCustom || g.complaints);
         if (customGroups.length > 0) {
@@ -2076,8 +2078,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setFindingGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         FINDING_GROUP_OPTIONS.length = 0;
-        FINDING_GROUP_OPTIONS.push(...groupNames);
+        FINDING_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setFindingGroups([]);
@@ -2091,8 +2095,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setDiagnosisGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         DIAGNOSIS_GROUP_OPTIONS.length = 0;
-        DIAGNOSIS_GROUP_OPTIONS.push(...groupNames);
+        DIAGNOSIS_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setDiagnosisGroups([]);
@@ -2106,8 +2112,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setInvestigationGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         INVESTIGATION_GROUP_OPTIONS.length = 0;
-        INVESTIGATION_GROUP_OPTIONS.push(...groupNames);
+        INVESTIGATION_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setInvestigationGroups([]);
@@ -2124,8 +2132,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setInstructionGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         INSTRUCTION_GROUP_OPTIONS.length = 0;
-        INSTRUCTION_GROUP_OPTIONS.push(...groupNames);
+        INSTRUCTION_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setInstructionGroups([]);
@@ -2142,8 +2152,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setDiagnosticGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         DIAGNOSTIC_GROUP_OPTIONS.length = 0;
-        DIAGNOSTIC_GROUP_OPTIONS.push(...groupNames);
+        DIAGNOSTIC_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setDiagnosticGroups([]);
@@ -2161,8 +2173,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setAdviceGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         ADVICE_GROUP_OPTIONS.length = 0;
-        ADVICE_GROUP_OPTIONS.push(...groupNames);
+        ADVICE_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setAdviceGroups([]);
@@ -2184,8 +2198,10 @@ function PrescriptionModel() {
       if (groups && groups.length > 0) {
         setMedicineGroups(groups);
         const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        // Deduplicate group names
+        const uniqueGroupNames = [...new Set(groupNames)];
         MEDICINE_GROUP_OPTIONS.length = 0;
-        MEDICINE_GROUP_OPTIONS.push(...groupNames);
+        MEDICINE_GROUP_OPTIONS.push(...uniqueGroupNames);
       }
     } catch {
       setMedicineGroups([]);
@@ -3987,7 +4003,7 @@ function PrescriptionModel() {
       setSelectedDiagnosticGroups(prev => prev.filter(g => g !== groupName));
     }
     message.success(`"${groupName}" group deleted`);
-  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, selectedDoctor]);
+  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, instructionGroups, medicineGroups, diagnosticGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customInstructionGroups, customMedicineGroups, customDiagnosticGroups, selectedDoctor]);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) =>
@@ -11901,6 +11917,7 @@ function PrescriptionModel() {
                                   options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                                   selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
                                   onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
+                                  onOpen={fetchMedicineGroups}
                                 />
                                 <Button
                                   type="button"
@@ -12930,7 +12947,6 @@ function PrescriptionModel() {
                           setDiagnosticSearchOptions([]);
                           message.success('Diagnostic test added successfully!');
                         }}
-                        selectedGroups={selectedDiagnosticGroups}
                         onGroupsChange={(groups) => toggleDiagnosticGroupSelection(groups[0] || null)}
                         groupOptions={[...(diagnosticGroups || []), ...customDiagnosticGroups].map(g => ({ value: g.name || g.value, label: g.name || g.label })) || []}
                         testType={diagnosticTestType}
