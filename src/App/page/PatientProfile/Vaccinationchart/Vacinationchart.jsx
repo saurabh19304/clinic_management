@@ -28,6 +28,7 @@ import {
   PrinterOutlined,
   PlusCircleOutlined,
   DownloadOutlined,
+  LeftCircleOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import AddVaccinationform from "./AddVaccinationform";
@@ -297,6 +298,7 @@ const PatientInfoHeader = ({
   downloading,
 }) => {
   const isMale = gender?.toLowerCase() === "male";
+ const navigate =  useNavigate()
 
   return (
     <div
@@ -314,6 +316,7 @@ const PatientInfoHeader = ({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <LeftCircleOutlined style={{fontSize:"2rem", color:"blue"}} onClick={()=> navigate(-1)}  />
         <Avatar
           size={44}
           style={{
