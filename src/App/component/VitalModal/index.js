@@ -13,6 +13,7 @@ import {
   UploadOutlined,
   FileOutlined,
   EyeOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
 import {
   Avatar,
@@ -61,6 +62,8 @@ function VitalModal({
 }) {
   const [form] = useForm();
   const formRef = useRef(form);
+  const [referredByWarning, setReferredByWarning] = useState(false);
+
 
   const dataValue = useData();
   const storedData = dataValue?.dataState;
@@ -720,6 +723,7 @@ function VitalModal({
             onFinish={updateVitals}
             form={form}
             layout='vertical'
+            
           >
             {vitalModalLoading ? (
               <div className='row align-items-center mt-3'>
@@ -1468,12 +1472,13 @@ function VitalModal({
       <Modal
         open={open}
         title={null}
-        closeIcon={null}
+          closeIcon={<CloseOutlined />}
+
         onCancel={onClose}
         width={800}
         footer={getFooterButtons()}
       >
-        <div className='d-flex justify-content-bewtween th-bg-grey-1 th-br-10 p-2 mb-3'>
+        <div className='d-flex  th-br-10 p-2 mb-3'>
           <div className='d-flex w-100 '>
             <div className=''>
               {vitalModalLoading ? (
@@ -1512,13 +1517,66 @@ function VitalModal({
           </div>
           <div className='col-md-6'>
             <Form form={form}>
-              <Form.Item label='' name={'referred_by'}>
-                <Input
-                  className='w-100'
-                  placeholder='Referred By'
-                  data-field='referred_by'
-                />
-              </Form.Item>
+<Form.Item
+  label=''
+  name={'referred_by'}
+  rules={[
+    {
+      pattern: /^[A-Za-z\s.'-]*$/,
+      message: 'Referred By can only contain letters',
+    },
+  ]}
+  validateTrigger={['onChange', 'onBlur']}
+  extra={
+    referredByWarning ? (
+      <Text type="danger" style={{ fontSize: 12 }}>
+        Only letters are allowed in this field
+      </Text>
+    ) : null
+  }
+>
+  <Input
+    className='w-100'
+    placeholder='Referred By'
+    data-field='referred_by'
+    onKeyDown={(e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const allowedControlKeys = [
+        'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+        'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End',
+      ];
+      if (allowedControlKeys.includes(e.key)) {
+        setReferredByWarning(false);
+        return;
+      }
+
+      if (e.key.length === 1 && !/^[A-Za-z\s.'-]$/.test(e.key)) {
+        e.preventDefault();
+        setReferredByWarning(true);
+        // auto-hide after a moment so it doesn't stay stuck on screen
+        setTimeout(() => setReferredByWarning(false), 2000);
+      } else {
+        setReferredByWarning(false);
+      }
+    }}
+    onPaste={(e) => {
+      const pasted = e.clipboardData.getData('text');
+      if (!/^[A-Za-z\s.'-]*$/.test(pasted)) {
+        e.preventDefault();
+        setReferredByWarning(true);
+        setTimeout(() => setReferredByWarning(false), 2000);
+        const cleaned = pasted.replace(/[^A-Za-z\s.'-]/g, '');
+        const input = e.target;
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        const newValue =
+          input.value.slice(0, start) + cleaned + input.value.slice(end);
+        input.value = newValue;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }}
+  />
+</Form.Item>
             </Form>
           </div>
         </div>
