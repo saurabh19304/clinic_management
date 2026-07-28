@@ -12878,7 +12878,7 @@ function PrescriptionModel() {
                         onToggle={() => toggleSubSection('diagnostic-tests')}
                         onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
-                        createGroupButtonRef={createGroupBtnRefs.DiagnosticTests}
+                        createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
                         onGroupDropdownOpen={fetchDiagnosticGroups}
                         selectedGroups={selectedDiagnosticGroups}
                         onGroupsChange={toggleDiagnosticGroupSelection}
@@ -12998,8 +12998,6 @@ function PrescriptionModel() {
                             })
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
-                        onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
-                        createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
                         onClearAll={() => setLabTest([])}
                         onRemoveTest={(test) => {
                           setLabTest(prev => prev.filter(t =>
