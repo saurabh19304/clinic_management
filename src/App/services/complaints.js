@@ -7,6 +7,8 @@ const DIAGNOSIS_GROUPS_BASE = '/apiV1/diagnosis-groups/';
 const INVESTIGATION_GROUPS_BASE = '/apiV1/investigation-groups/';
 const ADVICE_GROUPS_BASE = '/apiV1/advice-groups/';
 const MEDICINE_GROUPS_BASE = '/apiV1/medicine-groups/';
+const INSTRUCTION_GROUPS_BASE = '/apiV1/instruction-groups/';
+const DIAGNOSTIC_GROUPS_BASE = '/apiV1/diagnostic-groups/';
 const FOLLOWUP_BASE = '/apiV1/followup/';
 const CLINIC_TIMINGS_BASE = '/apiV1/clinic/';
 
@@ -403,6 +405,90 @@ export async function deleteMedicineGroup(doctor, groupId) {
     await axios.delete(`${MEDICINE_GROUPS_BASE}${groupId}/`, { params: { doctor } });
   } catch (err) {
     console.error('Error deleting medicine group:', err);
+    throw err;
+  }
+}
+
+// ─── Instruction Groups ─────────────────────────────────────────────
+
+export async function getInstructionGroups(doctor) {
+  if (!doctor) return [];
+  try {
+    const { data } = await axios.get(INSTRUCTION_GROUPS_BASE, { params: { doctor } });
+    const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Instructions] ⚠️ EMPTY: Backend returned 0 instruction groups for doctor ${doctor}. Database table may be empty.`);
+    }
+    return groups;
+  } catch (err) {
+    console.error('[Instructions] Error fetching instruction groups:', err);
+    return [];
+  }
+}
+
+export async function createInstructionGroup(doctor, group) {
+  if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
+  try {
+    const { data } = await axios.post(`${INSTRUCTION_GROUPS_BASE}create/`, {
+      name: group.name,
+      doctor,
+      instructions: group.instructions || []
+    });
+    return data;
+  } catch (err) {
+    console.error('Error creating instruction group:', err);
+    throw err;
+  }
+}
+
+export async function deleteInstructionGroup(doctor, groupId) {
+  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  try {
+    await axios.delete(`${INSTRUCTION_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+  } catch (err) {
+    console.error('Error deleting instruction group:', err);
+    throw err;
+  }
+}
+
+// ─── Diagnostic Groups ─────────────────────────────────────────────
+
+export async function getDiagnosticGroups(doctor) {
+  if (!doctor) return [];
+  try {
+    const { data } = await axios.get(DIAGNOSTIC_GROUPS_BASE, { params: { doctor } });
+    const groups = Array.isArray(data) ? data : (data?.groups || []);
+    if (groups.length === 0) {
+      console.warn(`[Diagnostic Tests] ⚠️ EMPTY: Backend returned 0 diagnostic groups for doctor ${doctor}. Database table may be empty.`);
+    }
+    return groups;
+  } catch (err) {
+    console.error('[Diagnostic Tests] Error fetching diagnostic groups:', err);
+    return [];
+  }
+}
+
+export async function createDiagnosticTestGroup(doctor, group) {
+  if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
+  try {
+    const { data } = await axios.post(`${DIAGNOSTIC_GROUPS_BASE}create/`, {
+      name: group.name,
+      doctor,
+      tests: group.tests || []
+    });
+    return data;
+  } catch (err) {
+    console.error('Error creating diagnostic test group:', err);
+    throw err;
+  }
+}
+
+export async function deleteDiagnosticTestGroup(doctor, groupId) {
+  if (!doctor || !groupId) throw new Error('Doctor ID and group ID are required');
+  try {
+    await axios.delete(`${DIAGNOSTIC_GROUPS_BASE}${groupId}/`, { params: { doctor } });
+  } catch (err) {
+    console.error('Error deleting diagnostic test group:', err);
     throw err;
   }
 }

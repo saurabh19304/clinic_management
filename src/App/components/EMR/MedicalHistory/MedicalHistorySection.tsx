@@ -133,6 +133,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isSearching, setIsSearching] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
 
   // Common suggestions with confidence (fetched on section open)
   const [commonSuggestionsWithConfidence, setCommonSuggestionsWithConfidence] = useState<any[]>([]);
@@ -396,6 +397,28 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     }
   }, [doctorIdStr, onDataChange, onSelectChip]);
 
+  const handleAddAsNew = async () => {
+    if (!searchValue || !searchValue.trim()) return;
+    const value = searchValue.trim();
+    setIsAdding(true);
+    try {
+      const res = await addEmrTrainingData('medical_history', value);
+      if (res.success) {
+        message.success(res.message || "Added successfully.");
+        // Add the new item to medical history
+        await medicalHistoryService.createItem(doctorIdStr, { name: value, category_id: null, patient_id: patientIdStr });
+        onSelectChip?.({ label: value, category_id: null });
+        onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
+        setSearchValue('');
+        setShowSuggestions(false);
+      }
+    } catch (err) {
+      message.error(err.error || 'Couldn\'t save, please try again.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   // ── Remove chip  DELETE /apiV1/medical-history/items/{id}/ ───────────────
   const handleChipRemove = useCallback(async (item: any) => {
     const id = typeof item === 'string' ? null : item?.id;
@@ -584,6 +607,29 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+          {/* Empty state — add new custom data */}
+          {showSuggestions && !isSearching && searchResults.length === 0 && searchValue?.length > 0 && (
+            <div className="medical-history-search-suggestions">
+              <div
+                className="medical-history-suggestion-item"
+                style={{
+                  color: '#0B57D0',
+                  cursor: isAdding ? 'not-allowed' : 'pointer',
+                  justifyContent: 'center',
+                  fontWeight: 500,
+                  opacity: isAdding ? 0.6 : 1
+                }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  if (!isAdding) handleAddAsNew();
+                }}
+              >
+                <span className="suggestion-label">
+                  {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
+                </span>
+              </div>
             </div>
           )}
         </div>

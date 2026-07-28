@@ -159,6 +159,12 @@ import {
   createAdviceGroup,
   deleteAdviceGroup,
   getMedicineGroups,
+  getInstructionGroups,
+  createInstructionGroup,
+  deleteInstructionGroup,
+  getDiagnosticGroups,
+  createDiagnosticTestGroup,
+  deleteDiagnosticTestGroup,
   searchDiagnoses,
   getFollowUpOptions,
   getClinicTimings,
@@ -2108,6 +2114,42 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor]);
 
+  const fetchInstructionGroups = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const result = await getInstructionGroups(selectedDoctor);
+      const groups = Array.isArray(result)
+        ? result
+        : (result?.data?.groups || result?.data || []);
+      if (groups && groups.length > 0) {
+        setInstructionGroups(groups);
+        const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        INSTRUCTION_GROUP_OPTIONS.length = 0;
+        INSTRUCTION_GROUP_OPTIONS.push(...groupNames);
+      }
+    } catch {
+      setInstructionGroups([]);
+    }
+  }, [selectedDoctor]);
+
+  const fetchDiagnosticGroups = useCallback(async () => {
+    if (!selectedDoctor) return;
+    try {
+      const result = await getDiagnosticGroups(selectedDoctor);
+      const groups = Array.isArray(result)
+        ? result
+        : (result?.data?.groups || result?.data || []);
+      if (groups && groups.length > 0) {
+        setDiagnosticGroups(groups);
+        const groupNames = groups.map(g => g.name || g.label || g.value || g);
+        DIAGNOSTIC_GROUP_OPTIONS.length = 0;
+        DIAGNOSTIC_GROUP_OPTIONS.push(...groupNames);
+      }
+    } catch {
+      setDiagnosticGroups([]);
+    }
+  }, [selectedDoctor]);
+
   const fetchAdviceGroups = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
@@ -3853,7 +3895,7 @@ function PrescriptionModel() {
         } else if (section === "Advice") {
           return createAdviceGroup(selectedDoctor, newGroup);
         } else if (section === "Instructions") {
-          return Promise.resolve(); // Backend not supported yet
+          return createInstructionGroup(selectedDoctor, newGroup);
         } else if (section === "Medicines") {
           return createMedicineGroupApi(selectedDoctor, newGroup);
         } else if (section === "Diagnostic Tests") {
@@ -3928,7 +3970,7 @@ function PrescriptionModel() {
     } else if (section === "Instructions") {
       const groupToDelete = instructionGroups.find(g => (g.name || g.label || g.value) === groupName) ||
         customInstructionGroups.find(g => g.name === groupName);
-      deleteFromBackend(groupToDelete, () => Promise.resolve());
+      deleteFromBackend(groupToDelete, deleteInstructionGroup);
       setCustomInstructionGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedInstructionGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Medicines") {
@@ -3937,6 +3979,12 @@ function PrescriptionModel() {
       deleteFromBackend(groupToDelete, deleteMedicineGroupApi);
       setCustomMedicineGroups(prev => prev.filter(g => g.name !== groupName));
       setSelectedMedicineGroup(prev => prev.filter(g => g !== groupName));
+    } else if (section === "Diagnostic Tests") {
+      const groupToDelete = diagnosticGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+        customDiagnosticGroups.find(g => g.name === groupName);
+      deleteFromBackend(groupToDelete, deleteDiagnosticTestGroup);
+      setCustomDiagnosticGroups(prev => prev.filter(g => g.name !== groupName));
+      setSelectedDiagnosticGroups(prev => prev.filter(g => g !== groupName));
     }
     message.success(`"${groupName}" group deleted`);
   }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, selectedDoctor]);
@@ -12747,6 +12795,7 @@ function PrescriptionModel() {
                             onToggle={() => toggleSubSection('instructions')}
                             onCreateGroup={(anchorEl) => openCreateGroupModal("Instructions", anchorEl)}
                             createGroupButtonRef={createGroupBtnRefs.Instructions}
+                            onGroupDropdownOpen={fetchInstructionGroups}
                             selectedGroup={selectedInstructionGroups[0] || null}
                             onGroupChange={toggleInstructionGroupSelection}
                             groupOptions={[...INSTRUCTION_GROUP_OPTIONS, ...customInstructionGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -12812,6 +12861,12 @@ function PrescriptionModel() {
                         isOpen={openSubSections.has("diagnostic-tests")}
                         onToggle={() => toggleSubSection('diagnostic-tests')}
                         onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
+                        onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
+                        createGroupButtonRef={createGroupBtnRefs.DiagnosticTests}
+                        onGroupDropdownOpen={fetchDiagnosticGroups}
+                        selectedGroups={selectedDiagnosticGroups}
+                        onGroupsChange={toggleDiagnosticGroupSelection}
+                        groupOptions={[...DIAGNOSTIC_GROUP_OPTIONS, ...customDiagnosticGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                         searchValue={diagnosticSearchField}
                         onSearchChange={handleDiagnosticSearchChange}
                         onSearchFocus={loadDiagnosticTestsOnFocus}
