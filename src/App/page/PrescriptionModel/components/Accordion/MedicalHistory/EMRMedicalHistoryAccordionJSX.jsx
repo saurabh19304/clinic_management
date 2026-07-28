@@ -41,18 +41,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
 
   const headerActions = (
     <>
-      <Button
-        className="medical-history-action-btn"
-        icon={<i className="fas fa-eraser" />}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClearAll();
-        }}
-        disabled={medicalHistorySaving}
-      >
-        Clear all
-      </Button>
-
+      {/* Clear button removed from open state - only visible when closed */}
     </>
   );
 

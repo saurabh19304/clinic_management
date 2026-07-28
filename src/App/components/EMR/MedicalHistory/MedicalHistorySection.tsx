@@ -210,7 +210,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                     allSuggestions.push({
                       id: s.chip_id || `common-${s.chip_label}`,
                       label: s.chip_label || s.label,
-                      confidence: s.confidence,
+                      confidence: s.confidence || s.relevance_score || s.ml_score || null,
                       category_id: tab,
                       category_display: s.tab_label || tab.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
                     });

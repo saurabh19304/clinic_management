@@ -28,6 +28,7 @@ import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
+import { createDiagnosticTestItem } from "../../../../../services/diagnosticTestsService";
 
 // No fallback list used - we rely strictly on backend ML suggestions and catalog
 
@@ -68,6 +69,8 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onGroupDropdownOpen,
   crossRecommended = [],
   crossOthers = [],
+  doctorId,
+  patientId,
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -136,6 +139,8 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       const res = await addEmrTrainingData('diagnostic_tests', value);
       if (res.success) {
         message.success(res.message || "Added successfully.");
+        // Add the new item to diagnostic tests
+        await createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId });
         // Use the existing selection logic
         if (onSearchSelect) {
           // The component expects onSearchSelect(value, option)
@@ -416,6 +421,8 @@ EMRDiagnosticTestsAccordion.propTypes = {
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,
   onGroupDropdownOpen: PropTypes.func,
+  doctorId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  patientId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {
