@@ -1606,6 +1606,7 @@ function PrescriptionPreview({
               <div style={{ fontWeight: 600, fontSize: mFs(12) }}>Patient Name : {mPatientName}</div>
               <div style={{ fontSize: mFs(11), marginTop: 3 }}>{mAgeGender}</div>
               <div style={{ fontSize: mFs(11), marginTop: 3 }}>Date : {date || '—'}</div>
+              {vitalSigns?.referred_by && <div style={{ fontSize: mFs(11), marginTop: 3 }}>Referred By : {vitalSigns.referred_by}</div>}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, minWidth: 170 }}>
               {mBarcodeValue ? (
@@ -1859,6 +1860,7 @@ function PrescriptionPreview({
             <div><span style={{ fontWeight: 600 }}>Patient Name :</span> {[patient?.prefix ? mapPatientPrefix[patient?.prefix] : "", patient?.first_name, patient?.middle_name, patient?.last_name].filter(Boolean).join(" ").trim() || "Mr. Navinkumar Sudhir Waghmare"}</div>
             <div style={{ color: '#4B5563' }}>{patient?.gender ? capitalizeFirstLetter(patient?.gender) : "Male"}, {patient?.age ? String(patient.age).split('.')[0] : "22"} years</div>
             <div style={{ color: '#4B5563' }}>Date : {date || "01-05-2026"}</div>
+            {vitalSigns?.referred_by && <div style={{ color: '#4B5563' }}>Referred By : {vitalSigns.referred_by}</div>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             {barcodeValue ? (
