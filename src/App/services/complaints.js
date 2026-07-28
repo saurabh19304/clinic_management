@@ -1693,7 +1693,7 @@ export async function getDiagnosticTestGroups(doctorId) {
  * @param {Object} group - { name, tests: [...] }
  * @returns {Promise<Object>}
  */
-export async function createDiagnosticTestGroup(doctorId, group) {
+export async function createDiagnosticTestsGroup(doctorId, group) {
   if (!doctorId) return { success: false, error: 'Doctor ID required' };
   try {
     const response = await axios.post(`/apiV1/diagnostic-tests/${doctorId}/groups`, group);
@@ -1825,6 +1825,7 @@ const complaintsService = {
   getDiagnosticTestTypes,
   getDiagnosticTestGroups,
   createDiagnosticTestGroup,
+  createDiagnosticTestsGroup,
   trackDiagnosticTestUsage,
   getPatientDiagnosticHistory
 };

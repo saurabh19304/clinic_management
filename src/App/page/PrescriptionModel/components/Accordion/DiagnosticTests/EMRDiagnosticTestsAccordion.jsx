@@ -65,6 +65,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onClearAll,
   onRemoveTest,
   emrSuggestions,
+  onSearchFocus,
   onGroupDropdownOpen,
   crossRecommended = [],
   crossOthers = [],
@@ -415,6 +416,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   onRemoveTest: PropTypes.func,
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,
+  onGroupDropdownOpen: PropTypes.func,
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {

@@ -175,7 +175,6 @@ import {
   searchDiagnosticTests,
   getDiagnosticTestTypes,
   getDiagnosticTestGroups,
-  createDiagnosticTestGroup,
   trackDiagnosticTestUsage,
 } from "../../services/complaints";
 import {
@@ -12947,8 +12946,6 @@ function PrescriptionModel() {
                           setDiagnosticSearchOptions([]);
                           message.success('Diagnostic test added successfully!');
                         }}
-                        onGroupsChange={(groups) => toggleDiagnosticGroupSelection(groups[0] || null)}
-                        groupOptions={[...(diagnosticGroups || []), ...customDiagnosticGroups].map(g => ({ value: g.name || g.value, label: g.name || g.label })) || []}
                         testType={diagnosticTestType}
                         onTestTypeChange={setDiagnosticTestType}
                         testTypeOptions={diagnosticTestTypes}
