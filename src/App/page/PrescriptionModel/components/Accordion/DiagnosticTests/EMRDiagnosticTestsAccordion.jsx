@@ -65,7 +65,6 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   onClearAll,
   onRemoveTest,
   emrSuggestions,
-  onSearchFocus,
   onGroupDropdownOpen,
   crossRecommended = [],
   crossOthers = [],

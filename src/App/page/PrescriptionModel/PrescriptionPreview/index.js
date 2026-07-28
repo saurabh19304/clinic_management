@@ -40,8 +40,8 @@ const formatText = (data) => {
   if (Array.isArray(data)) {
     return data
       .filter(Boolean)
-      .map(item => `• ${String(item).trim()}`)
-      .join('\n');
+      .map(item => String(item).trim())
+      .join(', ');
   }
   return String(data).trim().replace(/\s*;\s*$/, '');
 };
