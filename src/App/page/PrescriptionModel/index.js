@@ -3048,6 +3048,7 @@ function PrescriptionModel() {
 
   // EMR Settings drawer
   const [emrSettingsDrawerOpen, setEmrSettingsDrawerOpen] = useState(false);
+  const [emrSettingsDraft, setEmrSettingsDraft] = useState({});
 
 
 
@@ -3704,10 +3705,21 @@ function PrescriptionModel() {
     setInvestigationSettingsDrawerOpen(false);
   }, []);
 
-  const saveInvestigationSettingsDraft = useCallback(() => {
+  const saveInvestigationSettingsDraft = useCallback(async () => {
     setInvestigationDateRangeVisible(investigationSettingsDraft.dateRange);
+    
+    try {
+      await axios.post(`/apiV1/investigation-settings-config/${selectedDoctor}/`, {
+        date_range_visible: investigationSettingsDraft.dateRange
+      });
+      message.success("Investigation settings saved successfully");
+    } catch (error) {
+      console.warn("Failed to save investigation settings:", error);
+      message.error("Failed to save investigation settings");
+    }
+    
     setInvestigationSettingsDrawerOpen(false);
-  }, [investigationSettingsDraft.dateRange]);
+  }, [investigationSettingsDraft.dateRange, selectedDoctor]);
 
   const updateMedicineDraftColumn = useCallback((colId, patch) => {
     setMedicineSettingsDraftColumns((prev) =>
@@ -3774,8 +3786,9 @@ function PrescriptionModel() {
 
   // ── EMR Settings Drawer Handlers ─────────────────────────────────
   const openEmrSettingsDrawer = useCallback(() => {
+    setEmrSettingsDraft(emrSettings);
     setEmrSettingsDrawerOpen(true);
-  }, []);
+  }, [emrSettings]);
 
   const closeEmrSettingsDrawer = useCallback(() => {
     setEmrSettingsDrawerOpen(false);
@@ -14854,9 +14867,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('medical_history', 'show')}
+                checked={emrSettingsDraft?.medical_history?.show ?? getEmrSetting('medical_history', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, medical_history: { ...prev.medical_history, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, medical_history: { ...prev.medical_history, show: checked } }));
                 }}
               />
             </div>
@@ -14875,9 +14888,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('vitals', 'show')}
+                checked={emrSettingsDraft?.vitals?.show ?? getEmrSetting('vitals', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, vitals: { ...prev.vitals, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, vitals: { ...prev.vitals, show: checked } }));
                 }}
               />
             </div>
@@ -14896,9 +14909,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('summary', 'show')}
+                checked={emrSettingsDraft?.summary?.show ?? getEmrSetting('summary', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, summary: { ...prev.summary, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, summary: { ...prev.summary, show: checked } }));
                 }}
               />
             </div>
@@ -14917,9 +14930,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('investigations', 'show')}
+                checked={emrSettingsDraft?.investigations?.show ?? getEmrSetting('investigations', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, investigations: { ...prev.investigations, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, investigations: { ...prev.investigations, show: checked } }));
                 }}
               />
             </div>
@@ -14938,9 +14951,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('symptoms', 'show')}
+                checked={emrSettingsDraft?.symptoms?.show ?? getEmrSetting('symptoms', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, symptoms: { ...prev.symptoms, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, symptoms: { ...prev.symptoms, show: checked } }));
                 }}
               />
             </div>
@@ -14959,9 +14972,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('findings', 'show')}
+                checked={emrSettingsDraft?.findings?.show ?? getEmrSetting('findings', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, findings: { ...prev.findings, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, findings: { ...prev.findings, show: checked } }));
                 }}
               />
             </div>
@@ -14980,9 +14993,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('diagnosis', 'show')}
+                checked={emrSettingsDraft?.diagnosis?.show ?? getEmrSetting('diagnosis', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, diagnosis: { ...prev.diagnosis, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, diagnosis: { ...prev.diagnosis, show: checked } }));
                 }}
               />
             </div>
@@ -15001,9 +15014,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('medicines', 'show')}
+                checked={emrSettingsDraft?.medicines?.show ?? getEmrSetting('medicines', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, medicines: { ...prev.medicines, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, medicines: { ...prev.medicines, show: checked } }));
                 }}
               />
             </div>
@@ -15022,9 +15035,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('diagnostics', 'show')}
+                checked={emrSettingsDraft?.diagnostics?.show ?? getEmrSetting('diagnostics', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, diagnostics: { ...prev.diagnostics, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, diagnostics: { ...prev.diagnostics, show: checked } }));
                 }}
               />
             </div>
@@ -15043,9 +15056,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('next_follow_up', 'show')}
+                checked={emrSettingsDraft?.next_follow_up?.show ?? getEmrSetting('next_follow_up', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, next_follow_up: { ...prev.next_follow_up, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, next_follow_up: { ...prev.next_follow_up, show: checked } }));
                 }}
               />
             </div>
@@ -15064,9 +15077,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('advice', 'show')}
+                checked={emrSettingsDraft?.advice?.show ?? getEmrSetting('advice', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, advice: { ...prev.advice, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, advice: { ...prev.advice, show: checked } }));
                 }}
               />
             </div>
@@ -15085,9 +15098,9 @@ function PrescriptionModel() {
             </div>
             <div className="emr-settings-drawer__card-right">
               <Switch
-                checked={getEmrSetting('instructions', 'show')}
+                checked={emrSettingsDraft?.instructions?.show ?? getEmrSetting('instructions', 'show')}
                 onChange={(checked) => {
-                  setEmrSettings(prev => ({ ...prev, instructions: { ...prev.instructions, show: checked } }));
+                  setEmrSettingsDraft(prev => ({ ...prev, instructions: { ...prev.instructions, show: checked } }));
                 }}
               />
             </div>
@@ -15101,8 +15114,9 @@ function PrescriptionModel() {
             Cancel
           </Button>
           <Button type="primary" className="emr-settings-drawer__save-btn" onClick={() => {
-            axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, emrSettings)
+            axios.put(`/apiV1/emr-settings/${selectedDoctor}/`, emrSettingsDraft)
               .then(() => {
+                setEmrSettings(emrSettingsDraft);
                 message.success('EMR Settings saved successfully!');
                 closeEmrSettingsDrawer();
               })
