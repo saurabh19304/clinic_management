@@ -10612,3 +10612,22 @@ textarea.prescription-figma-drawer-input {
   color: #908BD2;
 }
 
+/* Override global CSS that hides collapsed content for Summary */
+#summary.clinic-notes-accordion:not(.is-open) > .accordion-collapsed-content {
+  display: block !important;
+}
+
+/* Summary collapsed content styling */
+.summary-collapsed-content {
+  padding: 8px 12px 12px;
+  color: #64748B;
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.summary-collapsed-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+

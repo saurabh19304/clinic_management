@@ -11,6 +11,7 @@ const EMRAccordionHeader = ({
   onClose,
   actions,
   collapsedActions,
+  collapsedSummary,
   showCloseButton = true,
   ariaLabel = "Toggle section",
   closeButtonClass = "",
@@ -41,8 +42,9 @@ const EMRAccordionHeader = ({
           </>
         ) : (
           <>
+            {collapsedSummary}
             {collapsedActions}
-            {isEmpty && !collapsedActions && (
+            {isEmpty && !collapsedActions && !collapsedSummary && (
               <span className="clinic-notes-empty-label">Empty</span>
             )}
             <img
@@ -64,6 +66,7 @@ EMRAccordionHeader.propTypes = {
   onClose: PropTypes.func,
   actions: PropTypes.node,
   collapsedActions: PropTypes.node,
+  collapsedSummary: PropTypes.node,
   showCloseButton: PropTypes.bool,
   ariaLabel: PropTypes.string,
   closeButtonClass: PropTypes.string,

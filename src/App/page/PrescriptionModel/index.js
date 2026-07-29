@@ -11737,98 +11737,45 @@ function PrescriptionModel() {
                       isOpen={openSubSections.has("summary")}
                       onToggle={() => toggleSubSection('summary')}
                       header={
-                        <div className="summary-accordion-header-shell w-100">
-                          <div
-                            className="summary-accordion-title-wrap"
-                            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                          >
-                            <span className="summary-accordion-title-accent" />
-                            <h5 className="summary-accordion-title">Summary</h5>
-                          </div>
-
-                          <div
-                            className="summary-accordion-header-actions"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {openSubSections.has("summary") ? (
-                              <>
-                                <AIAnimationButton
-                                  variant="prescriptionHeader"
-                                  className="summary-accordion-ai-thinking-btn"
-                                  onClick={handleGenerateDualSummary}
-                                  loading={isGeneratingSummary}
-                                />
-
-                                <button
-                                  type="button"
-                                  className="summary-accordion-close-btn"
-                                  aria-label="Close summary section"
-                                  onClick={(e) => {
-                                    closeSubSection(e, "summary");
-                                  }}
-                                >
-                                  <MinusOutlined />
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                {!summaryText?.trim() && (
-                                  <span className="clinic-notes-empty-label">Empty</span>
-                                )}
-                                <img
-                                  src={AccordionTriangleArrow}
-                                  alt="toggle"
-                                  className="clinic-notes-arrow-icon"
-                                />
-                              </>
-                            )}
-                          </div>
-                        </div>
+                        <EMRAccordionHeader
+                          title="Summary"
+                          icon={<span className="summary-accordion-title-accent" />}
+                          isOpen={openSubSections.has("summary")}
+                          onClose={(e) => closeSubSection(e, "summary")}
+                          actions={
+                            <>
+                              <AIAnimationButton
+                                variant="prescriptionHeader"
+                                className="summary-accordion-ai-thinking-btn"
+                                onClick={handleGenerateDualSummary}
+                                loading={isGeneratingSummary}
+                              />
+                            </>
+                          }
+                          collapsedActions={
+                            summaryText?.trim() ? (
+                              <Button
+                                className="medical-history-action-btn"
+                                icon={<i className="fas fa-eraser" />}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSummaryText('');
+                                  message.success({ content: "Summary cleared", key: "clear-all-msg" });
+                                }}
+                              >
+                                Clear all
+                              </Button>
+                            ) : null
+                          }
+                          isEmpty={!summaryText?.trim()}
+                          showCloseButton={true}
+                          closeButtonClass="medical-history-close-btn"
+                        />
                       }
                       collapsedContent={
                         summaryText?.trim() ? (
-                          <div style={{ padding: '4px 20px 16px 20px', color: '#64748B', fontSize: '14px', lineHeight: '1.6', fontWeight: '400' }}>
-                            {quickSuggestions?.length > 0 && (
-                              <div style={{ marginBottom: '8px' }}>
-                                <div style={{ fontSize: '12px', color: '#0891b2', fontWeight: 600, marginBottom: '6px' }}>Suggested for you ★</div>
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                  {quickSuggestions.slice(0, 10).map((suggestion, idx) => {
-                                    const suggestionText = typeof suggestion === 'string' ? suggestion : suggestion?.text || suggestion?.suggestion || suggestion?.label || JSON.stringify(suggestion);
-                                    return (
-                                      <button
-                                        key={idx}
-                                        type="button"
-                                        style={{
-                                          padding: '6px 12px',
-                                          border: '1px solid #bfdbfe',
-                                          borderRadius: '8px',
-                                          background: '#ffffff',
-                                          color: '#64748b',
-                                          fontSize: '13px',
-                                          cursor: 'pointer',
-                                          transition: 'all 0.2s ease',
-                                        }}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSummaryText(prev => prev ? `${prev} ${suggestionText}` : suggestionText);
-                                        }}
-                                        onMouseEnter={(e) => {
-                                          e.target.style.borderColor = '#01549A';
-                                          e.target.style.color = '#01549A';
-                                        }}
-                                        onMouseLeave={(e) => {
-                                          e.target.style.borderColor = '#bfdbfe';
-                                          e.target.style.color = '#64748b';
-                                        }}
-                                      >
-                                        {suggestionText}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            )}
-                            <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', borderTop: quickSuggestions?.length > 0 ? '1px solid #e2e8f0' : 'none', paddingTop: quickSuggestions?.length > 0 ? '8px' : '0' }}>
+                          <div className="summary-collapsed-content">
+                            <div className="summary-collapsed-text">
                               {summaryText}
                             </div>
                           </div>
@@ -11854,35 +11801,22 @@ function PrescriptionModel() {
                               <Button size="small" type="text" style={{ color: '#ef4444' }} icon={<DislikeOutlined />} onClick={() => handleMLFeedback('rejected')}>Reject</Button>
                             </div>
                           )}
-                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                            <Button
-                              size="small"
-                              type="text"
-                              style={{ color: '#64748b', fontSize: '13px' }}
-                              onClick={() => {
-                                setSummaryText('');
-                                message.success({ content: "Summary cleared", key: "clear-all-msg" });
-                              }}
-                            >
-                              Clear
-                            </Button>
-                            <button
-                              type="button"
-                              className="summary-accordion-ai-hint"
-                              onClick={handleGenerateDualSummary}
-                              disabled={isGeneratingSummary}
-                            >
-                              <span className="summary-accordion-ai-hint-text">Tab</span>
-                              <span className="summary-accordion-ai-hint-logo-wrap">
-                                <img
-                                  src={SummaryFooterLogo}
-                                  alt="Summary footer logo"
-                                  className="summary-accordion-ai-hint-logo"
-                                />
-                              </span>
-                              <span className="summary-accordion-ai-hint-text">for AI summary</span>
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            className="summary-accordion-ai-hint"
+                            onClick={handleGenerateDualSummary}
+                            disabled={isGeneratingSummary}
+                          >
+                            <span className="summary-accordion-ai-hint-text">Tab</span>
+                            <span className="summary-accordion-ai-hint-logo-wrap">
+                              <img
+                                src={SummaryFooterLogo}
+                                alt="Summary footer logo"
+                                className="summary-accordion-ai-hint-logo"
+                              />
+                            </span>
+                            <span className="summary-accordion-ai-hint-text">for AI summary</span>
+                          </button>
                         </div>
                       </div>
                     </EMRAccordion>
