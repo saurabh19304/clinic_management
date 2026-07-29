@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Badge, Input, Select, Spin, Dropdown, Menu, Table, Modal, Form, DatePicker, Button, message } from "antd";
-import { SearchOutlined, AppstoreOutlined, DownOutlined, UnorderedListOutlined, CloseOutlined } from "@ant-design/icons";
+import { SearchOutlined, AppstoreOutlined, DownOutlined, UnorderedListOutlined, CloseOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -676,7 +676,9 @@ const PatientGrid = () => {
             />
           </div>
         </div>
-
+          <div className="vaccines flex">
+            <Button onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
+          </div>
         <div style={{ display: "flex", gap: "16px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
           {/* Spacer */}
           <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div>

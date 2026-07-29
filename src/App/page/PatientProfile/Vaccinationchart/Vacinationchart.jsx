@@ -386,6 +386,9 @@ export default function Vaccinationchart({
   onPrintPreview,
 }) {
   const navigate = useNavigate();
+  const token_auth = localStorage.getItem('authToken')
+  // console.log(token_auth);
+  
 
   const [ageColumns, setAgeColumns] = useState(INITIAL_AGE_COLUMNS);
   const [vaccineData, setVaccineData] = useState(INITIAL_VACCINE_DATA);
@@ -488,17 +491,31 @@ export default function Vaccinationchart({
 
   useEffect(() => {
     fetchVitals();
-
+    // getdataVaccination()
+    getManufacture()
     return () => {
       setVitals();
     };
   }, [patientId]);
 
   /** ---- Add Vaccination modal ---- */
-  const openAddVaccination = () => {
-    addVaccineForm.resetFields();
-    setIsAddVaccineOpen(true);
-  };
+const getManufacture= async()=>{
+  try {
+    if (!patientId) return;
+    
+    const res =  await axios.get(`/apiV1/vaccination/manufacturers/`,{
+      headers:{
+        Authorization:`Bearer ${token_auth}`
+      }
+    })
+    console.log(res.data);
+    
+  } catch (error) {
+    console.log(error);
+    
+    
+  }
+}
 
   const handleAddVaccinationSubmit = () => {
     addVaccineForm
