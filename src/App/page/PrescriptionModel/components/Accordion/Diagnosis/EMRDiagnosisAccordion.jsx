@@ -213,7 +213,6 @@ const EMRDiagnosisAccordion = forwardRef(({
           isOpen={isOpen}
           onClose={onClose}
           actions={headerActions}
-          collapsedSummary={collapsedSummary}
           collapsedActions={collapsedActions}
           showCloseButton={true}
           closeButtonClass="medical-history-close-btn"

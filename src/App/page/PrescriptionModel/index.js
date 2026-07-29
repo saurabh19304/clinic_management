@@ -11612,6 +11612,7 @@ function PrescriptionModel() {
                         onToggle={() => toggleSubSection('diagnosis')}
                         onClose={(e) => {
                           closeSubSection(e, 'diagnosis');
+                          setSelectedDiagnosisGroups([]);
                         }}
                         selectedDiagnosis={selectedDiagnosis}
                         diagnosisOptions={diagnosisOptions}
@@ -12288,7 +12289,10 @@ function PrescriptionModel() {
                       isOpen={openSubSections.has("investigations")}
                       onGroupDropdownOpen={fetchInvestigationGroups}
                       onToggle={() => toggleSubSection('investigations')}
-                      onClose={(e) => closeSubSection(e, 'investigations')}
+                      onClose={(e) => {
+                        closeSubSection(e, 'investigations');
+                        setSelectedInvestigationGroups([]);
+                      }}
                       investigations={investigations}
                       onClearAll={() => setInvestigations([])}
                       searchValue={investigationSearchInput}
@@ -12361,7 +12365,7 @@ function PrescriptionModel() {
                             const confA = a.data?.confidence ?? a.confidence ?? -1;
                             const confB = b.data?.confidence ?? b.confidence ?? -1;
                             return confB - confA;
-                          });
+                          }).slice(0, 10);
                       })()}
                       onSearchFocus={loadInvestigationsOnFocus}
                       onSearchSelect={handleHeaderInvestigationSelect}
@@ -12765,7 +12769,7 @@ function PrescriptionModel() {
                             const confA = a.data?.confidence ?? a.confidence ?? -1;
                             const confB = b.data?.confidence ?? b.confidence ?? -1;
                             return confB - confA;
-                          });
+                          }).slice(0, 10);
 
                         return (
                           <EMRInstructionsAccordion
@@ -12778,7 +12782,10 @@ function PrescriptionModel() {
                             selectedGroup={selectedInstructionGroups[0] || null}
                             onGroupChange={toggleInstructionGroupSelection}
                             groupOptions={[...INSTRUCTION_GROUP_OPTIONS, ...customInstructionGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                            onClose={(e) => closeSubSection(e, 'instructions')}
+                            onClose={(e) => {
+                              closeSubSection(e, 'instructions');
+                              setSelectedInstructionGroups([]);
+                            }}
                             inputValue={instructionSearchField}
                             onInputChange={handleInstructionSearchChange}
                             onSearchFocus={loadInstructionOnFocus}
@@ -12839,7 +12846,10 @@ function PrescriptionModel() {
                         ref={diagnosticTestsRef}
                         isOpen={openSubSections.has("diagnostic-tests")}
                         onToggle={() => toggleSubSection('diagnostic-tests')}
-                        onClose={(e) => closeSubSection(e, 'diagnostic-tests')}
+                        onClose={(e) => {
+                          closeSubSection(e, 'diagnostic-tests');
+                          setSelectedDiagnosticGroups([]);
+                        }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
                         onGroupDropdownOpen={fetchDiagnosticGroups}
@@ -12885,7 +12895,7 @@ function PrescriptionModel() {
                               const confA = a.data?.confidence ?? a.confidence ?? -1;
                               const confB = b.data?.confidence ?? b.confidence ?? -1;
                               return confB - confA;
-                            });
+                            }).slice(0, 10);
                         })()}
                         onSearchSelect={(value, option) => {
                           const testName = option.data?.name || option.data?.label || option.data?.value || value;

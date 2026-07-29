@@ -203,7 +203,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                 const res = await fetchCommonSuggestions(doctorIdStr, {
                   tab,
                   patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-                  limit: 5
+                  limit: 10
                 });
                 if (res?.suggestions?.length > 0) {
                   res.suggestions.forEach((s: any) => {
