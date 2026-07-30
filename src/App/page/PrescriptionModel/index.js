@@ -3443,18 +3443,9 @@ function PrescriptionModel() {
 
     if (groupData && groupData.complaints?.length > 0) {
       const items = groupData.complaints.map(c => typeof c === 'string' ? c : (c?.symptomes || c?.label || c?.name || ''));
-      setSelectedSymptoms(prev => {
-        const currentNames = new Set(prev.map(p => (p?.symptomes || p?.label || p?.name || '').toLowerCase()));
-        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-
-        if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} complaints from ${group}`);
-        } else {
-          message.info(`All complaints from ${group} are already added`);
-        }
-
-        return [...prev, ...newItems.map(c => ({ symptomes: c, label: c, name: c }))];
-      });
+      // Replace the current selection with the group's complaints instead of merging
+      setSelectedSymptoms(items.map(c => ({ symptomes: c, label: c, name: c })));
+      message.success(`Loaded ${items.length} complaints from ${group}`);
     } else {
       message.warning(`Group "${group}" has no complaints`);
     }
@@ -3937,6 +3928,11 @@ function PrescriptionModel() {
       saveToBackend()
         .then(() => {
           message.success(`${trimmedName} group created and saved to server`);
+          // Clear the selection state after successful group creation to prevent accumulation
+          if (section === "Complaints") {
+            setSelectedSymptoms([]);
+            setSelectedComplaintGroups([]);
+          }
         })
         .catch((err) => {
           console.error(`Failed to save ${section.toLowerCase()} group to server:`, err);
@@ -3945,6 +3941,11 @@ function PrescriptionModel() {
     } else {
       const itemsCount = newGroup.complaints?.length || newGroup.findings?.length || newGroup.diagnosis?.length || newGroup.investigations?.length || newGroup.advice?.length || newGroup.medicines?.length || newGroup.tests?.length || 0;
       message.success(`${trimmedName} group created with ${itemsCount} items`);
+      // Clear the selection state after successful group creation to prevent accumulation
+      if (section === "Complaints") {
+        setSelectedSymptoms([]);
+        setSelectedComplaintGroups([]);
+      }
     }
 
     setTargetGroups((prev) => [...(prev || []), newGroup]);
