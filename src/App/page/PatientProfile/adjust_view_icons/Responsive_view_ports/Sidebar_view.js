@@ -7,7 +7,8 @@ const SidebarView = (width = window.innerWidth) => {
       gridAutoRows: "min-content",
       columnGap: "20px",
       rowGap: "20px",
-      alignItems: "start",
+      alignItems: "start",     // keeps the 3 top-level columns from stretching to each other
+      alignContent: "start",   // prevents the whole grid from stretching to fill parent height
       width: "100%",
     };
   }
@@ -18,6 +19,7 @@ const SidebarView = (width = window.innerWidth) => {
       display: "grid",
       gridTemplateColumns: "1fr",
       gap: "16px",
+      alignItems: "start",
       width: "100%",
     };
   }

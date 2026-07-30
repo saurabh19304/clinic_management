@@ -79,6 +79,7 @@ import SidebarView from "./adjust_view_icons/Responsive_view_ports/Sidebar_view"
 import Tiled_view from "./adjust_view_icons/Responsive_view_ports/Tiled";
 import Vaccinationchart from "./Vaccinationchart/Vacinationchart";
 import { useNavigate } from "react-router-dom";
+import Sidebar from "../../component/Layout/DashboardLayout/Sidebar";
 
 
 const SkeletonAvatar = Skeleton.Avatar;
@@ -92,17 +93,22 @@ export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddM
     if (patientId) {
       setLoading(true);
       axios.get('/apiV1/prescription/', { params: { patient: patientId } })
+      
+      
         .then(res => {
           if (Array.isArray(res.data)) {
             setPrescriptionCount(res.data.length);
+          
+            
           } else if (res.data?.count !== undefined) {
             setPrescriptionCount(res.data.count);
-          } else if (res.data?.results) {
-            setPrescriptionCount(res.data.results.length);
-          }
+          } 
+          // else if (res.data?.results) {
+          //   setPrescriptionCount(res.data.results.length);
+          // }
         })
         .catch(err => console.error("Error fetching prescriptions:", err))
-        .finally(() => setLoading(false));
+        .finally(() => setLoading(false) );
     }
   }, [patientId]);
 
@@ -264,11 +270,12 @@ function PatientDetails({
     skip: false,
     skipCallback: null,
   });
+console.log(showPrescriptionHistory);
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [createConsentModalOpen, setCreateConsentModalOpen] = useState(false);
   const [shiftLoading, setShiftLoading] = useState(false);
-  const [viewLayout, setViewLayout] = useState('auto');
+  const [viewLayout, setViewLayout] = useState('tiled');
   const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportingFileId, setExportingFileId] = useState(null);
@@ -1201,7 +1208,7 @@ function PatientDetails({
         if (viewLayout === 'sidebar') {
           console.log(viewLayout);
           
-          return SidebarView()
+          return SidebarView();
         }
         if (viewLayout === 'auto')  {
                
@@ -1315,9 +1322,13 @@ if (viewLayout === 'sidebar') {
           </div>
           
           {/* LAST PRESCRIPTION PREVIEW CARD */}
-          <div style={{ gridColumn: viewLayout === 'tiled' ? "1" : viewLayout === 'spotlight' ? "2" : viewLayout === 'sidebar' ? '2':undefined, 
-             gridRow: viewLayout === 'tiled' ? "2": viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '2':undefined, 
-             backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 'fit-content', display: "flex", flexDirection: "column" }}>
+          <div style={{ gridColumn: viewLayout === 'tiled' ? "1" : 
+          viewLayout === 'spotlight' ? "2" : 
+          viewLayout === 'sidebar' ? 'span 3':undefined, 
+             gridRow: viewLayout === 'tiled' ? "2": viewLayout === 'spotlight' ? "1" 
+             : viewLayout === 'sidebar' ? '2':undefined, 
+             backgroundColor: "#fff", borderRadius: "12px", padding: "20px", paddingBottom:"20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 'fit-content', 
+             display: "flex", flexDirection: "column", height: "100%", width:"100%" }}>
             <div style={{ marginBottom: "16px", textAlign: "center" }}>
               <h6 style={{ 
                 margin: 0, 
@@ -1367,10 +1378,10 @@ if (viewLayout === 'sidebar') {
                 {/* Rx Header */}
                 <div style={{ borderBottom: "2px solid #0ea5e9", padding: "12px", backgroundColor: "#fafafa" }}>
                   <div style={{ fontWeight: "700", fontSize: "13px", color: "#1e3a8a" }}>
-                    Dr. {prescriptionHistory[0]?.prescription?.doctor_name || "Doctor"}
+                    Dr. {prescriptionHistory?.prescription?.doctor_name || "Doctor"}
                   </div>
                   <div style={{ fontSize: "10px", color: "#64748b" }}>
-                    REG NO: {prescriptionHistory[0]?.prescription?.doctor_reg_no || "N/A"}
+                    REG NO: {prescriptionHistory?.prescription?.doctor_reg_no || "N/A"}
                   </div>
                 </div>
                 
@@ -1455,7 +1466,10 @@ if (viewLayout === 'sidebar') {
           display: "flex", flexDirection: "column", minWidth: 0,
           gridColumn: viewLayout === 'auto' ? "2" : viewLayout ===  "tiled" ? "2":
           viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '2':undefined,
-          gridRow: viewLayout === 'auto' ? "1" : viewLayout ===  "tiled" ? "1":viewLayout === 'spotlight' ? "2" : viewLayout === 'sidebar' ? '1':undefined,
+          gridRow: viewLayout === 'auto' ? "1" :
+           viewLayout ===  "tiled" ? "1"
+           :viewLayout === 'spotlight' ? "2" 
+           : viewLayout === 'sidebar' ? '1':undefined,
 
         }}>
           <div style={{ backgroundColor: "#fff", borderRadius: "12px", boxShadow: "0px 4px 20px 0px #0000000F", overflow: "hidden", flex: 1 }}>
@@ -1725,7 +1739,7 @@ if (viewLayout === 'sidebar') {
   <div style={{  
   gridColumn: viewLayout === "auto" ? "1" 
     : viewLayout === 'spotlight' ? "1" 
-    : viewLayout === 'sidebar' ? '2' 
+    : viewLayout === 'sidebar' ? '1' 
     : viewLayout === 'tiled' ? "1 / span 2"   
     : "1",
   gridRow: viewLayout == "auto" ? "2" 
@@ -1738,7 +1752,7 @@ if (viewLayout === 'sidebar') {
  
 }}>
           <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F",  height:  "100%",  width:"100%"}}>
-            <div className="d-flex justify-content-between align-items-center mb-4" style={{width:"100%"}}>
+            <div className="d-flex justify-content-between align-items-center mb-4" style={{ width: "100%", gap: "12px", flexWrap: "wrap" }}>
               <h6 style={{ 
                 margin: 0, 
                 color: "#0F172A", 
@@ -1747,28 +1761,26 @@ if (viewLayout === 'sidebar') {
                 fontFamily: "Roboto",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
-                textAlign: "center",
-                display:"flex",
-                width:"100%"
+                textAlign: "left",
+                display: "flex",
+                flex: "1 1 auto"
               }}>Patient Health Trends</h6>
-              <div className="d-flex " style={{ gap: "12px", width:"100%" }}>
+              <div className="d-flex align-items-center" style={{ gap: "12px", marginLeft: "auto", flexWrap: "wrap" }}>
                 <div 
                   className="view-more-trends-btn"
                   style={{ 
-                  
                     fontWeight: "500", 
                     fontFamily: "Roboto",
                     cursor: "pointer", 
                     display: "flex", 
-
+                    alignItems: "center",
                     gap: "8px",
                     padding: "8px 16px",
                     borderRadius: "8px"
                   }} 
                   onClick={() => setShowVitalTrendsModal(true)}
                 >
-                  <EyeOutlined style={{ color: "#004E90", fontSize: "16px", }} /> View more
-                  
+                  <EyeOutlined style={{ color: "#004E90", fontSize: "16px" }} /> View more
                 </div>
                 <Button 
                   shape="circle" 
@@ -1779,17 +1791,17 @@ if (viewLayout === 'sidebar') {
               </div>
             </div>
             
-            <div className="d-flex align-items-center justify-content-between mb-4">
-              <div className="d-flex" style={{ padding: "4px" }}>
+            <div className="d-flex align-items-start mb-4" style={{ gap: "10px 12px", flexWrap: "wrap", width: "100%", overflow: "hidden" }}>
+              <div className="d-flex flex-wrap" style={{ gap: "8px", maxWidth: "100%" }}>
                 <div 
                   onClick={() => setActiveTrendTab("vitals")}
                   style={{ 
-                    padding: "6px 16px", borderRadius: "20px",  fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                    padding: "6px 16px", borderRadius: "20px", fontWeight: "600", cursor: "pointer",
                     background: activeTrendTab === "vitals" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "vitals" ? "#fff" : "#64748b",
                     border: activeTrendTab === "vitals" ? "1px solid transparent" : "1px solid #e2e8f0",
-                    whiteSpace:"nowrap",
-                    display:"flex"
+                    whiteSpace: "nowrap",
+                    display: "flex"
                   }}
                 >
                   Vitals
@@ -1797,10 +1809,11 @@ if (viewLayout === 'sidebar') {
                 <div 
                   onClick={() => setActiveTrendTab("cbc")}
                   style={{ 
-                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer", marginRight: "8px",
+                    padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
                     background: activeTrendTab === "cbc" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "cbc" ? "#fff" : "#64748b",
-                    border: activeTrendTab === "cbc" ? "1px solid transparent" : "1px solid #e2e8f0"
+                    border: activeTrendTab === "cbc" ? "1px solid transparent" : "1px solid #e2e8f0",
+                    whiteSpace: "nowrap"
                   }}
                 >
                   Investigations (CBC)
@@ -1811,14 +1824,15 @@ if (viewLayout === 'sidebar') {
                     padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
                     background: activeTrendTab === "sugar" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "sugar" ? "#fff" : "#64748b",
-                    border: activeTrendTab === "sugar" ? "1px solid transparent" : "1px solid #e2e8f0"
+                    border: activeTrendTab === "sugar" ? "1px solid transparent" : "1px solid #e2e8f0",
+                    whiteSpace: "nowrap"
                   }}
                 >
                   Blood Sugar
                 </div>
               </div>
               
-              <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", justifyContent: "flex-end", flex: 1, marginLeft: "16px" }}>
+              <div style={{ display: "flex", gap: "10px 12px", flexWrap: "wrap", alignItems: "center", flex: "1 1 100%", minWidth: 0, overflow: "hidden" }}>
                 {activeTrendTab === "vitals" && (
                   <>
                     <div className="d-flex align-items-center"><div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#3b82f6", marginRight: "6px" }}></div><span style={{ fontSize: "12px", color: "#64748b" }}>Systolic</span></div>
@@ -2008,13 +2022,13 @@ if (viewLayout === 'sidebar') {
       viewLayout === "auto" ? "1/span 2"
       : viewLayout === "tiled" ? "3"
       : viewLayout === 'spotlight' ? "1 / span 2"   // <-- add this
-      : viewLayout === 'sidebar' ? '1/-1'
+      : viewLayout === 'sidebar' ? '2'
       : viewLayout === 'sidebar' ? '2' : undefined,
     gridRow: 
       viewLayout == "auto" ? "3"
       : viewLayout === "tiled" ? "2"
       : viewLayout === 'spotlight' ? "4"            // <-- add this
-      : viewLayout === 'sidebar' ? '4' : undefined,
+      : viewLayout === 'sidebar' ? '3' : undefined,
       width:"100%",
       alignSelf: "stretch",
   }}
@@ -2105,6 +2119,7 @@ if (viewLayout === 'sidebar') {
                 {/* View Full History Button */}
             <Button
               className="gradient-btn"
+              disabled={true}
               block
               icon={<HistoryOutlined />}
               onClick={() =>navigate(`/patient-profile/details/vaccination?patientId=${patientId}`)}

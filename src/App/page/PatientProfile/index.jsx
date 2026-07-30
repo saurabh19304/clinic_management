@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { message, Spin } from "antd";
+import { message, Skeleton, Row, Col, Card } from "antd";
 import dayjs from "dayjs";
 import { now } from "../../utils/timeProvider";
 import { useData } from "../../../context/data-context";
@@ -8,6 +8,305 @@ import PatientDetails from "./PatientDetails";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/auth-context";
 import DoctorOnly from "../DoctorOnly";
+import {  Space } from "antd";
+export function PatientProfileSkeleton() {
+  return (
+    <div
+      style={{
+        padding: 16,
+        height: "calc(100vh - 64px)",
+        overflowY: "auto",
+        background: "#f5f7fb",
+      }}
+    >
+      {/* ================= HEADER ================= */}
+
+      <Card
+        bordered={false}
+        style={{
+          marginBottom: 16,
+          borderRadius: 10,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 16,
+          }}
+        >
+          <div style={{ display: "flex", gap: 16 }}>
+            <Skeleton.Avatar active size={56} />
+
+            <div>
+              <Skeleton.Input
+                active
+                style={{ width: 180, marginBottom: 10 }}
+              />
+
+              <Space wrap>
+                <Skeleton.Button active size="small" style={{ width: 60 }} />
+                <Skeleton.Button active size="small" style={{ width: 90 }} />
+                <Skeleton.Button active size="small" style={{ width: 70 }} />
+              </Space>
+            </div>
+          </div>
+
+          <Skeleton.Button
+            active
+            shape="round"
+            style={{ width: 120, height: 36 }}
+          />
+        </div>
+      </Card>
+
+      {/* ================= TOP SECTION ================= */}
+
+      <Row gutter={[16, 16]}>
+        {/* LEFT COLUMN */}
+
+        <Col xs={24} lg={8}>
+          <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+          
+          </Card>
+        </Col>
+
+        {/* CENTER COLUMN */}
+
+        <Col xs={24} lg={8}>
+        
+          <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+            {/* <Skeleton.Image
+              active
+              style={{
+                width: "100%",
+                height: 170,
+              }}
+            /> */}
+          </Card>
+        </Col>
+
+        {/* RIGHT COLUMN */}
+
+        <Col xs={24} lg={8}>
+         <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+      </Row>
+
+      {/* ================= BOTTOM SECTION ================= */}
+
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        {/* LARGE CHART */}
+
+        <Col xs={24} lg={18}>
+           <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+
+        {/* VACCINATION CARD */}
+
+        <Col xs={24} lg={6}>
+          <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+      </Row>
+       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        {/* LARGE CHART */}
+
+        <Col xs={24} lg={18}>
+           <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+
+        {/* VACCINATION CARD */}
+
+        <Col xs={24} lg={6}>
+          <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+      </Row>
+       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        {/* LARGE CHART */}
+
+        <Col xs={24} lg={18}>
+           <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+
+        {/* VACCINATION CARD */}
+
+        <Col xs={24} lg={6}>
+          <Card bordered={false} style={{ borderRadius: 10 }}>
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 12 }}
+            />
+
+            <Skeleton.Button
+              active
+              block
+              style={{ height: 40, marginBottom: 20 }}
+            />
+
+            <Skeleton.Input
+              active
+              style={{ width: 130, marginBottom: 15 }}
+            />
+
+         
+          </Card>
+        </Col>
+      </Row>
+      
+    </div>
+  );
+}
 
 function PatientProfile() {
   const authData = useAuth();
@@ -268,14 +567,7 @@ function PatientProfile() {
   }
 
   if (loading) {
-    return (
-      <div
-        className="d-flex align-items-center justify-content-center"
-        style={{ height: "calc(100vh - 64px)" }}
-      >
-        <Spin size="large" />
-      </div>
-    );
+    return <PatientProfileSkeleton />;
   }
 
   return (
