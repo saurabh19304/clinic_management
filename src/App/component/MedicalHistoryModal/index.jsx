@@ -418,11 +418,11 @@ const AddNewQuestionModal = ({
     try {
       await onSubmit(payload);
       setIsSubmitting(false);
-      onClose();
     } catch (error) {
       console.error("Error submitting medical history:", error);
       setIsSubmitting(false);
     }
+    onClose();
   };
 
   const ANSWER_TYPE_OPTIONS = [
