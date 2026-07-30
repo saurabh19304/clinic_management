@@ -176,6 +176,8 @@ function MyAccount() {
 
   const [otpSent, setOtpSent] = useState(false);
 
+  const token = localStorage.getItem('authToken')
+
   const fetchUserDetails = useCallback(() => {
     let id = authData?.currUser?.id;
     setLoading(true);
@@ -384,6 +386,10 @@ function MyAccount() {
     axios
       .post('/apiV1/send-email-verification/', {
         email: sanitizeEmail(value),
+      },{
+        headers:{
+          Authorization: `${token}`
+        }
       })
       .then(() => {
         message.success({
