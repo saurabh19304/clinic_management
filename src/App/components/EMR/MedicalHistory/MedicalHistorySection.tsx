@@ -7,6 +7,7 @@ import { CategoryModal } from './components/CategoryModal';
 import medicalHistoryService from '../../../services/medicalHistoryService';
 import { addEmrTrainingData } from '../../../services/emrTrainingDataService';
 import { fetchMedicalHistoryOnSectionOpen, fetchCommonSuggestions, searchMedicalHistory } from './api';
+// @ts-ignore
 import './MedicalHistorySectionJSX.css';
 import { useDebouncedValue } from '../shared/useDebounce';
 
@@ -452,12 +453,15 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
       const isYesNoCategory = categoryId === 'surgical_history' || categoryId === 'procedures';
 
+      // Map frontend category ID to backend expected category ID
+      const backendCategoryId = mapFrontendToBackendTab(categoryId);
+
       if (data.selectedItems && Array.isArray(data.selectedItems) && data.selectedItems.length > 0) {
         // Save each selected item separately
         for (const itemLabel of data.selectedItems) {
           const res = await medicalHistoryService.createItem(doctorIdStr, {
             name: itemLabel,
-            category_id: categoryId,
+            category_id: backendCategoryId,
             notes: data.notes || '',
             severity: data.severity || null,
             duration: data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
@@ -468,10 +472,10 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
             onSelectChip?.({
               ...res.data,
               label: itemLabel,
-              category_id: categoryId,
+              category_id: backendCategoryId,
             });
           } else {
-            onSelectChip?.({ label: itemLabel, category_id: categoryId });
+            onSelectChip?.({ label: itemLabel, category_id: backendCategoryId });
           }
         }
       } else {
@@ -481,7 +485,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
         const res = await medicalHistoryService.createItem(doctorIdStr, {
           name: displayLabel,
-          category_id: categoryId,
+          category_id: backendCategoryId,
           notes: data.notes || '',
           severity: data.severity || null,
           duration: data.durationSince ? data.durationSince.format?.('YYYY-MM-DD') : null,
@@ -492,10 +496,10 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           onSelectChip?.({
             ...res.data,
             label: displayLabel,
-            category_id: categoryId,
+            category_id: backendCategoryId,
           });
         } else {
-          onSelectChip?.({ label: displayLabel, category_id: categoryId });
+          onSelectChip?.({ label: displayLabel, category_id: backendCategoryId });
         }
       }
 
