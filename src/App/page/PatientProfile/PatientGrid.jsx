@@ -677,7 +677,7 @@ const PatientGrid = () => {
           </div>
         </div>
           <div className="vaccines flex">
-            <Button onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
+            <Button hidden onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
           </div>
         <div style={{ display: "flex", gap: "16px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
           {/* Spacer */}

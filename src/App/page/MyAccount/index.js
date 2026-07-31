@@ -347,38 +347,54 @@ function MyAccount() {
     return basePayload;
   };
 
-  const sendVerificationOtp = (field, value, isResend = false) => {
+const sendVerificationOtp = async (
+  field,
+  value,
+  isResend = false
+) => {
+  try {
     setOtpSending(true);
-    setOtpError('');
+    setOtpError("");
 
-    axios
-      .post('/apiV1/generate-otp/', getOtpPayload(field, value))
-      .then(() => {
-        setResendCountdown(OTP_RESEND_SECONDS);
-        message.success({
-          content:
-            field === 'email'
-              ? `OTP sent to ${maskEmail(value)}`
-              : `OTP sent to ${maskPhone(value)}`,
-          key: 'success-msg',
-        });
-        if (isResend) {
-          setOtpValue('');
-        }
-      })
-      .catch((err) => {
-        setOtpError(
-          err?.response?.data?.message ?? 'Unable to send OTP right now.',
-        );
-        message.error({
-          content: err?.response?.data?.message ?? 'Something went wrong!',
-          key: 'err-msg',
-        });
-      })
-      .finally(() => {
-        setOtpSending(false);
-      });
-  };
+  
+
+    await axios.post(
+      "/apiV1/generate-otp/",
+      getOtpPayload(field, value),
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    setResendCountdown(OTP_RESEND_SECONDS);
+
+    message.success({
+      content:
+        field === "email"
+          ? `OTP sent to ${maskEmail(value)}`
+          : `OTP sent to ${maskPhone(value)}`,
+      key: "success-msg",
+    });
+
+    if (isResend) {
+      setOtpValue("");
+    }
+  } catch (err) {
+    const errorMessage =
+      err?.response?.data?.message || "Unable to send OTP right now.";
+
+    setOtpError(errorMessage);
+
+    message.error({
+      content: errorMessage,
+      key: "err-msg",
+    });
+  } finally {
+    setOtpSending(false);
+  }
+};
 
   const sendEmailVerificationMail = (value) => {
     setOtpSending(true);

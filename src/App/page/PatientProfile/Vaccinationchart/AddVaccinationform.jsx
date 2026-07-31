@@ -1,5 +1,6 @@
-import { Button, Drawer, Form, Input } from 'antd';
-import React from 'react';
+import { Button, Drawer, Form, Input, message, Select } from 'antd';
+import axios from 'axios';
+import React, { useEffect, useState } from 'react';
 
 /** Simple reusable rule builder — replace with your real validation rules if you have one elsewhere */
 const getMedicineFieldRules = ({ label, required = false, max = 120 }) => {
@@ -20,10 +21,12 @@ const createFieldLabel = (label, required = false) => (
   </span>
 );
 
-const AddVaccinationform = ({ open, setOpen }) => {
+const AddVaccinationform = ({ open, setOpen,patientId }) => {
   const [form] = Form.useForm();
-  
-
+  const token = localStorage.getItem('authToken')
+const [loading, setLoading] = useState(false);
+const [vaccinename, setVaccinename] = useState([]);
+const [manufacturer, setManufacturer] = useState([]);
   const onClose = () => {
     setOpen(false);
   };
@@ -34,6 +37,95 @@ const AddVaccinationform = ({ open, setOpen }) => {
     form.resetFields();
     setOpen(false);
   };
+
+  useEffect(() => {
+    vaccineinfo()
+    manufactureinfo()
+  }, []);
+
+  const vaccineinfo = async()=>{
+      try {
+        setLoading(true)
+        const res = await axios.get(`/apiV1/vaccination/vaccines/`,{
+          headers:{
+            Authorization:`Bearer ${token}`
+          }
+        })
+      const normal = await res.data.data.map((v) => ({
+  id: v.id,
+  vaccine_name: v.name,
+  short_name: v.short_name,
+}));
+      
+      
+
+        setVaccinename(normal)
+        // console.log(res.data.data);
+        
+        
+      } catch (error) {
+        setLoading(false)
+        message.error(error)
+      }
+      finally{setLoading(false)}
+    }
+   const manufactureinfo = async()=>{
+      try {
+        setLoading(true)
+        const res = await axios.get(`/apiV1/vaccination/manufacturers/`,{
+          headers:{
+            Authorization:`Bearer ${token}`
+          }
+        })
+        ;
+        
+      const normal = await res.data.data.map((v) => ({
+  id: v.id,
+  m_name: v.name,
+ country: v.country,
+}));
+      console.log(normal)
+      
+
+       setManufacturer(normal)
+        // console.log(res.data.data);
+        
+        
+      } catch (error) {
+        setLoading(false)
+        message.error(error)
+      }
+      finally{setLoading(false)}
+    }
+
+    const getVaccineData = async()=>{
+      try {
+        setLoading(true)
+        await axios.post(`/apiV1/vaccination/chart/${patientId}`,form,{
+          headers:{
+            Authorization:`Bearer ${token}`
+          }
+        })
+
+      console.log();
+        
+        
+       
+        
+      } catch (error) {
+          setLoading(false)
+          console.log(error);
+  
+          
+          
+      } finally{ setLoading(false)}
+      
+    }
+  
+
+
+    
+
 
   return (
     <Drawer
@@ -50,23 +142,45 @@ const AddVaccinationform = ({ open, setOpen }) => {
         layout="vertical"
       >
         <Form.Item
-          label={createFieldLabel('Product Name', true)}
-          name="product_name"
-          rules={getMedicineFieldRules({ label: 'Product Name', required: true, max: 120 })}
+          label={createFieldLabel('Vaccine Name', true)}
+          name="vaccine_name"
+          // rules={getMedicineFieldRules({ label: 'Vaccine Name', required: true, max: 10 })}
         >
-          <Input type="text" maxLength={120} />
+        <Select
+  showSearch
+  placeholder="Search vaccine by name"
+  loading={loading}
+>
+  {vaccinename.map((v) => (
+    <Select.Option key={v.v_id} value={v.vaccine_name}>
+      {v.vaccine_name}
+    </Select.Option>
+  ))}
+</Select>
         </Form.Item>
 
         <Form.Item
           label={createFieldLabel('Manufacturer')}
           name="manufacturer"
-          rules={getMedicineFieldRules({ label: 'Manufacturer', max: 120 })}
+          // rules={getMedicineFieldRules({ label: 'Select Manufacturer', max: 120 })}
         >
-          <Input type="text" maxLength={120} />
+            <Select
+  showSearch
+  placeholder="Select Manufacturer"
+  loading={loading}
+
+
+>
+  {manufacturer.map((v) => (
+    <Select.Option key={v.d} value={v.m_name}>
+      {v.m_name}
+    </Select.Option>
+  ))}
+</Select>
         </Form.Item>
 
         <Form.Item
-          label={createFieldLabel('Vaccine type', true)}
+          label={createFieldLabel('Vaccine Use To treat', true)}
           name="vaccine_type"
           rules={getMedicineFieldRules({ label: 'Vaccine type', required: true, max: 80 })}
         >
@@ -117,9 +231,12 @@ const AddVaccinationform = ({ open, setOpen }) => {
           <Button
             type="primary"
             htmlType="submit"
+            loading={loading}
+            
             size="large"
             block
             style={{ borderRadius: 8, fontWeight: 600 }}
+          onClick={()=> getVaccineData()}
           >
             Add Dose
           </Button>

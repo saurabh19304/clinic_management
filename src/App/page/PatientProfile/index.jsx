@@ -46,7 +46,7 @@ export function PatientProfileSkeleton() {
                 style={{ width: 180, marginBottom: 10 }}
               />
 
-              <Space wrap>
+              <Space wrap style={{marginLeft:"1rem"}}>
                 <Skeleton.Button active size="small" style={{ width: 60 }} />
                 <Skeleton.Button active size="small" style={{ width: 90 }} />
                 <Skeleton.Button active size="small" style={{ width: 70 }} />
