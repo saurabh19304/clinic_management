@@ -274,8 +274,18 @@ const AddNewQuestionModal = ({
             }
           });
 
+          console.log('Modal fetchCommonSuggestions response for tab', tabKey, ':', suggestions);
+
           if (suggestions && Array.isArray(suggestions)) {
-            setOptions(suggestions.map(s => typeof s === "object" ? { label: s.chip_label || s.label || s.name || s.id, confidence: s.confidence } : { label: s, confidence: null }));
+            const optionsWithConfidence = suggestions.map(s => {
+              console.log('Processing suggestion:', s);
+              if (typeof s === "object") {
+                return { label: s.chip_label || s.label || s.name || s.id, confidence: s.confidence || s.relevance_score || s.ml_score || null };
+              }
+              return { label: s, confidence: null };
+            });
+            console.log('Setting options with confidence:', optionsWithConfidence);
+            setOptions(optionsWithConfidence);
             return true;
           }
         } catch (e) {
@@ -740,9 +750,9 @@ const AddNewQuestionModal = ({
 
     const rawDefaults = defaultOptions.map((opt) => {
       if (typeof opt === "string") return { label: opt, confidence: null };
-      if (typeof opt?.label === "string") return { label: opt.label, confidence: opt.confidence || null };
-      if (typeof opt?.name === "string") return { label: opt.name, confidence: opt.confidence || null };
-      if (typeof opt?.value === "string") return { label: opt.value, confidence: opt.confidence || null };
+      if (typeof opt?.label === "string") return { label: opt.label, confidence: opt.confidence ?? opt.relevance_score ?? opt.ml_score ?? opt.relevance ?? opt.confidence_score ?? opt.score ?? null };
+      if (typeof opt?.name === "string") return { label: opt.name, confidence: opt.confidence ?? opt.relevance_score ?? opt.ml_score ?? opt.relevance ?? opt.confidence_score ?? opt.score ?? null };
+      if (typeof opt?.value === "string") return { label: opt.value, confidence: opt.confidence ?? opt.relevance_score ?? opt.ml_score ?? opt.relevance ?? opt.confidence_score ?? opt.score ?? null };
       return { label: '', confidence: null };
     }).filter((opt) => typeof opt.label === "string" && opt.label.trim() !== '');
 
@@ -825,9 +835,9 @@ const AddNewQuestionModal = ({
                     }}
                   >
                     <span className="mh-dropdown-item-label">{label}</span>
-                    {confidence && (
+                    {confidence != null && (
                       <span className="emr-suggestion-confidence" style={{ marginLeft: '8px', fontSize: '10px' }}>
-                        {`${Math.round(confidence > 1 ? confidence : confidence * 100)}%`}
+                        {`${Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100)}%`}
                       </span>
                     )}
                     {selectedItems.includes(label) && (
@@ -869,9 +879,9 @@ const AddNewQuestionModal = ({
                   onClick={() => handleChipToggle(item.label)}
                 >
                   {item.label}
-                  {item.confidence && (
+                  {item.confidence != null && (
                     <span className="emr-suggestion-confidence" style={{ marginLeft: '8px', fontSize: '10px' }}>
-                      {`${Math.round(item.confidence > 1 ? item.confidence : item.confidence * 100)}%`}
+                      {`${Math.round(Number(item.confidence) > 1 ? Number(item.confidence) : Number(item.confidence) * 100)}%`}
                     </span>
                   )}
                   {selectedItems.includes(item.label) && <span className="mh-suggestion-chip-check">✓</span>}

@@ -82,16 +82,15 @@ const EMRMedicalHistoryAccordion = forwardRef(({
             const itemsArray = Array.isArray(data) ? data : (data?.results || []);
             if (itemsArray.length > 0) {
               itemsArray.forEach(item => {
+                const confidence = item.confidence ?? item.relevance_score ?? item.ml_score ?? item.relevance ?? item.confidence_score ?? item.score ?? null;
                 const flattenedItem = {
                   ...item,
                   category_name: category,
                   category_display: formatCategoryName(category),
-                  label: item.name || item.label || item.text || item.id,
-                  id: item.id || item._id || item.name
+                  label: item.chip_label || item.name || item.label || item.text || item.id,
+                  id: item.chip_id || item.id || item._id || item.name,
+                  confidence,
                 };
-                console.log('Flattened item:', flattenedItem);
-                console.log('Item has label:', !!flattenedItem.label);
-                console.log('Item label value:', flattenedItem.label);
                 flattened.push(flattenedItem);
               });
             }
@@ -261,11 +260,16 @@ const EMRMedicalHistoryAccordion = forwardRef(({
                       typeof suggestion.category === 'string' ? suggestion.category :
                         suggestion.category_label || 'Category'}
                 </span>
-                {suggestion.source && suggestion.source !== 'local' && (
-                  <span className="suggestion-source" style={{ fontSize: '10px', color: '#999', marginLeft: '8px' }}>
-                    {suggestion.source}
-                  </span>
-                )}
+                {(() => {
+                  const conf = suggestion.confidence ?? null;
+                  if (conf === null || conf === undefined || isNaN(Number(conf))) return null;
+                  const pct = Math.round(Number(conf) > 1 ? Number(conf) : Number(conf) * 100);
+                  return (
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      {pct}%
+                    </span>
+                  );
+                })()}
               </div>
             );
           })}

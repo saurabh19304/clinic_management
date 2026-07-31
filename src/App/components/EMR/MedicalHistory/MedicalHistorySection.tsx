@@ -208,10 +208,11 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                 });
                 if (res?.suggestions?.length > 0) {
                   res.suggestions.forEach((s: any) => {
+                    const confidenceValue = s.confidence || s.relevance_score || s.ml_score || null;
                     allSuggestions.push({
                       id: s.chip_id || `common-${s.chip_label}`,
                       label: s.chip_label || s.label,
-                      confidence: s.confidence || s.relevance_score || s.ml_score || null,
+                      confidence: confidenceValue,
                       category_id: tab,
                       category_display: s.tab_label || tab.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
                     });
@@ -250,6 +251,17 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQuery, doctorIdStr]);
 
+  // ── Re-trigger search when common suggestions (with confidence) load in ────
+  // commonSuggestionsWithConfidence loads asynchronously; if the user already
+  // has the dropdown open (or searchValue is empty), we need to re-run so the
+  // confidence scores actually appear in the results list.
+  useEffect(() => {
+    if (commonSuggestionsWithConfidence.length > 0 && !debouncedQuery.trim() && doctorIdStr) {
+      runSearch('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commonSuggestionsWithConfidence]);
+
   // ── Search API  POST /apiV1/medical-history/{doctorId}/intelligent-search/ ──
   const runSearch = useCallback(async (query: string) => {
     try {
@@ -271,11 +283,14 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         } else {
           const defaultSuggestions: any[] = [];
           finalModalCategories.forEach(cat => {
-            (cat.options || []).forEach((opt: string) => {
-              if (!selectedLabels.has(opt.toLowerCase().trim())) {
+            (cat.options || []).forEach((opt: string | any) => {
+              const label = typeof opt === 'string' ? opt : opt.label;
+              const confidence = typeof opt === 'object' ? opt.confidence : null;
+              if (!selectedLabels.has(label.toLowerCase().trim())) {
                 defaultSuggestions.push({
-                  id: `default-${opt.replace(/\s+/g, '_').toLowerCase()}`,
-                  label: opt,
+                  id: `default-${label.replace(/\s+/g, '_').toLowerCase()}`,
+                  label: label,
+                  confidence: confidence,
                   category_id: cat.key,
                   category_display: cat.label,
                 });
@@ -313,38 +328,40 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
       const flat: any[] = [];
 
-      if (res && Array.isArray(res.results)) {
-        res.results.forEach((item: any) => {
+      const resultsArray = res?.results || res?.data?.results || [];
+      const categoriesData = res?.results_by_category || res?.data?.results_by_category;
+
+      if (Array.isArray(resultsArray) && resultsArray.length > 0) {
+        resultsArray.forEach((item: any) => {
           const lbl = item.chip_label || item.label || item.name || item.id;
           if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
             flat.push({
               ...item,
               label: lbl,
               id: item.chip_id || item.id || item.name,
+              confidence: item.confidence ?? item.relevance_score ?? item.ml_score ?? item.relevance ?? item.confidence_score ?? item.score ?? null,
               category_id: item.category_id || null,
               category_display: item.tab_label || item.category_display || '',
             });
           }
         });
-      } else {
-        const categoriesData = res?.results_by_category || res?.data?.results_by_category;
-        if (categoriesData) {
-          Object.entries(categoriesData).forEach(([cat, data]: [string, any]) => {
-            const rows = Array.isArray(data) ? data : (data?.results || []);
-            rows.forEach((item: any) => {
-              const lbl = item.name || item.label || item.text || item.id;
-              if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
-                flat.push({
-                  ...item,
-                  label: lbl,
-                  id: item.id || item._id || item.name,
-                  category_id: item.category_id || cat || null,
-                  category_display: cat.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
-                });
-              }
-            });
+      } else if (categoriesData) {
+        Object.entries(categoriesData).forEach(([cat, data]: [string, any]) => {
+          const rows = Array.isArray(data) ? data : (data?.results || []);
+          rows.forEach((item: any) => {
+            const lbl = item.name || item.label || item.text || item.id;
+            if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
+              flat.push({
+                ...item,
+                label: lbl,
+                id: item.id || item._id || item.name,
+                confidence: item.confidence ?? item.relevance_score ?? item.ml_score ?? item.relevance ?? item.confidence_score ?? item.score ?? null,
+                category_id: item.category_id || cat || null,
+                category_display: cat.split('_').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+              });
+            }
           });
-        }
+        });
       }
 
 
@@ -373,30 +390,34 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
   }, [doctorIdStr, patientIdStr, previewItems, commonSuggestionsWithConfidence, finalModalCategories]);
 
   // ── Add item from search  POST /apiV1/medical-history/items/ ─────────────
-  const handleSuggestionClick = useCallback(async (suggestion: any) => {
+  const handleSuggestionClick = useCallback((suggestion: any) => {
     setSearchValue('');
     setShowSuggestions(false);
     setActiveIndex(-1);
-    try {
-      const name = suggestion.label || suggestion.chip_label || (typeof suggestion === 'string' ? suggestion : 'Unknown');
-      const catId = suggestion.category_id || suggestion.category || null;
+    
+    // Defer async saving and parent updates so popup closes instantly
+    setTimeout(async () => {
+      try {
+        const name = suggestion.label || suggestion.chip_label || (typeof suggestion === 'string' ? suggestion : 'Unknown');
+        const catId = suggestion.category_id || suggestion.category || null;
 
-      if (suggestion.is_new) {
-        try {
-          await addEmrTrainingData('medical_history', name);
-          message.success("Added successfully.");
-        } catch (e) {
-          message.error(e?.error || "Couldn't save, please try again.");
+        if (suggestion.is_new) {
+          try {
+            await addEmrTrainingData('medical_history', name);
+            message.success("Added successfully.");
+          } catch (e) {
+            message.error(e?.error || "Couldn't save, please try again.");
+          }
         }
-      }
 
-      await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId, patient_id: patientIdStr });
-      onSelectChip?.({ ...suggestion, label: name, category_id: catId });
-      onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
-    } catch (err) {
-      console.error('Failed to add item:', err);
-    }
-  }, [doctorIdStr, onDataChange, onSelectChip]);
+        await medicalHistoryService.createItem(doctorIdStr, { name, category_id: catId, patient_id: patientIdStr });
+        onSelectChip?.({ ...suggestion, label: name, category_id: catId });
+        onDataChange?.({ selected_items: [], custom_items: [], clinical_notes: '' });
+      } catch (err) {
+        console.error('Failed to add item:', err);
+      }
+    }, 0);
+  }, [doctorIdStr, onDataChange, onSelectChip, patientIdStr]);
 
   const handleAddAsNew = async () => {
     if (!searchValue || !searchValue.trim()) return;
@@ -581,7 +602,11 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
               setActiveIndex(-1);
             }}
             onKeyDown={handleKeyDown}
-            onFocus={() => setShowSuggestions(true)}
+            onFocus={() => {
+              setShowSuggestions(true);
+              // Re-run search on focus so dropdown gets fresh confidence-scored results
+              if (doctorIdStr) runSearch(searchValue);
+            }}
             placeholder="Enter Medical to save"
             prefix={<SearchOutlined style={{ color: '#0B57D0' }} />}
           />
@@ -603,9 +628,9 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                   <span className="suggestion-label">{s.label}</span>
                   <span className="suggestion-category">
                     {s.category_display || s.category || ''}
-                    {s.confidence !== undefined && s.confidence !== null && !isNaN(s.confidence) && (
+                    {s.confidence != null && (
                       <span className="emr-suggestion-confidence" style={{ marginLeft: '10px' }}>
-                        {`${Math.round(s.confidence > 1 ? s.confidence : s.confidence * 100)}%`}
+                        {`${Math.round(Number(s.confidence) > 1 ? Number(s.confidence) : Number(s.confidence) * 100)}%`}
                       </span>
                     )}
                   </span>
@@ -660,7 +685,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                     if (res?.suggestions?.length > 0) {
                       mlOptions = res.suggestions.map((s: any) => ({
                         label: s.chip_label || s.label,
-                        confidence: s.confidence,
+                        confidence: s.confidence || s.relevance_score || s.ml_score || null,
                         id: s.chip_id
                       })).slice(0, 10);
                     }

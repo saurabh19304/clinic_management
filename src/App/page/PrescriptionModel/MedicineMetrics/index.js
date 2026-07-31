@@ -602,11 +602,14 @@ function MedicineMetrics({
             onChange={(e, obj) => {
               handlePropertyChange(index, "frequency", e, obj, stepIndex);
               if (stepIndex === null) {
+                setDropdownVisibility(prev => ({ ...prev, dosage: false }));
                 setTimeout(() => {
                   setDropdownVisibility(prev => ({ ...prev, instruction: true }));
-                }, 100);
+                }, 50);
               }
             }}
+            open={dropdownVisibility.dosage}
+            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, dosage: open }))}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -640,11 +643,14 @@ function MedicineMetrics({
             onChange={(e, obj) => {
               handlePropertyChange(index, "Intake", e, obj, stepIndex);
               if (stepIndex === null) {
+                setDropdownVisibility(prev => ({ ...prev, instruction: false }));
                 setTimeout(() => {
                   setDropdownVisibility(prev => ({ ...prev, durationType: true }));
-                }, 100);
+                }, 50);
               }
             }}
+            open={dropdownVisibility.instruction}
+            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, instruction: open }))}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -674,11 +680,14 @@ function MedicineMetrics({
             onChange={(e) => {
               handlePropertyChange(index, "durationType", e, null, stepIndex);
               if (stepIndex === null) {
+                setDropdownVisibility(prev => ({ ...prev, durationType: false }));
                 setTimeout(() => {
                   setDropdownVisibility(prev => ({ ...prev, duration: true }));
-                }, 100);
+                }, 50);
               }
             }}
+            open={dropdownVisibility.durationType}
+            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, durationType: open }))}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -711,6 +720,8 @@ function MedicineMetrics({
             onChange={(e) => {
               handlePropertyChange(index, "durationNumber", e, null, stepIndex);
             }}
+            open={dropdownVisibility.duration}
+            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, duration: open }))}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
