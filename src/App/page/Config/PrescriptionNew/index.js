@@ -145,6 +145,7 @@ function Prescription() {
     }
 
     if (settings?.id) {
+      
       axios
         .put(`/apiV1/master-settings/${settings?.id}/`, formData)
         .then((response) => {
@@ -153,6 +154,7 @@ function Prescription() {
             fetchMasterSetting({ doctor: selectedDoctor });
             if (!skipPrint) triggerTestPrint();
           }
+          setSubmitLoading(false);
         })
         .catch((error) => {
           if (error?.response?.status === 404) {
@@ -162,6 +164,7 @@ function Prescription() {
                 message?.success("Settings updated successfully!");
                 fetchMasterSetting({ doctor: selectedDoctor });
                 if (!skipPrint) triggerTestPrint();
+               
               })
               .catch((err) =>
                 message.error(
