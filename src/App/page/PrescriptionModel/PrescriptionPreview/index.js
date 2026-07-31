@@ -1,5 +1,3 @@
-
-
 import React from "react";
 import "./index.css";
 import QRCode, { QRCodeSVG } from "qrcode.react";
@@ -557,10 +555,7 @@ function PrescriptionPreview({
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
             marginBottom: totalPages > 1 && pageNum < totalPages ? '20px' : '0',
-            paddingTop: `${topMargin ?? 0}cm`,
-            paddingBottom: `${bottomMargin ?? 0}cm`,
-            paddingLeft: `${leftMargin ?? 0}cm`,
-            paddingRight: `${rightMargin ?? 0}cm`,
+            padding: 0,
             fontFamily: "'Roboto', 'Arial', sans-serif",
             color: '#000', position: 'relative', display: 'flex', flexDirection: 'column',
             boxSizing: 'border-box',
@@ -573,7 +568,7 @@ function PrescriptionPreview({
             </div>
           )}
 
-          {/* HEADER */}
+          {/* HEADER — always flush to page edges (0 margin), independent of content margins */}
           {clHasUploadedHeader ? (
             <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && clResolvedHeaderH > 0 ? `${clResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
           ) : (
@@ -602,8 +597,22 @@ function PrescriptionPreview({
             </div>
           )}
 
+          {/* CONTENT WRAPPER — only this area respects the adjustable top/bottom/left/right margins */}
+          <div
+            className="classic-rx-content"
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              paddingTop: `${topMargin ?? 0}cm`,
+              paddingBottom: `${bottomMargin ?? 0}cm`,
+              paddingLeft: `${leftMargin ?? 0}cm`,
+              paddingRight: `${rightMargin ?? 0}cm`,
+              boxSizing: 'border-box',
+            }}
+          >
           {/* PATIENT DETAILS & BARCODE PANEL */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '12px 12px 0', border: '1px solid #C3D4EA', borderRadius: 8, display: 'flex', alignItems: 'stretch', backgroundColor: '#fff' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '12px 0 0', border: '1px solid #C3D4EA', borderRadius: 8, display: 'flex', alignItems: 'stretch', backgroundColor: '#fff' }}>
             <div style={{ padding: '12px', borderRight: '1px solid #C3D4EA', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', width: '240px', boxSizing: 'border-box' }}>
               <div style={{ fontWeight: 600, fontSize: clFs(12), color: '#111827', marginBottom: 6 }}>
                 Date - {date || '—'}
@@ -652,7 +661,7 @@ function PrescriptionPreview({
           {showVitals && (
             <>
               {clVitals.length > 0 && (
-                <div style={{ position: 'relative', zIndex: 1, margin: '10px 12px 0', border: '1px solid #C3D4EA', borderRadius: 6, backgroundColor: '#EEF3FA', display: 'flex', flexWrap: 'wrap', padding: '8px 10px', boxSizing: 'border-box' }}>
+                <div style={{ position: 'relative', zIndex: 1, margin: '10px 0 0', border: '1px solid #C3D4EA', borderRadius: 6, backgroundColor: '#EEF3FA', display: 'flex', flexWrap: 'wrap', padding: '8px 10px', boxSizing: 'border-box' }}>
                   {clVitals.map((v, idx) => (
                     <div key={v.label} style={{ flex: '1 1 0px', textAlign: 'center', borderRight: idx < clVitals.length - 1 ? '1px solid #C3D4EA' : 'none', minWidth: '70px', padding: '2px' }}>
                       <div style={{ fontSize: clFs(8.5), color: '#64748B', fontWeight: 700, letterSpacing: '0.05em' }}>{v.label}</div>
@@ -662,7 +671,7 @@ function PrescriptionPreview({
                 </div>
               )}
               {(symptoms?.length > 0 || diagnosis?.length > 0 || summary) && (
-                <div style={{ position: 'relative', zIndex: 1, margin: '12px 12px 0', border: '1px solid #C3D4EA', borderRadius: 8, display: 'grid', gridTemplateColumns: symptoms?.length > 0 && diagnosis?.length > 0 ? '1fr 1fr' : '1fr', backgroundColor: '#fff', boxSizing: 'border-box' }}>
+                <div style={{ position: 'relative', zIndex: 1, margin: '12px 0 0', border: '1px solid #C3D4EA', borderRadius: 8, display: 'grid', gridTemplateColumns: symptoms?.length > 0 && diagnosis?.length > 0 ? '1fr 1fr' : '1fr', backgroundColor: '#fff', boxSizing: 'border-box' }}>
                   {symptoms?.length > 0 && (
                     <div style={{ padding: '12px 14px', borderRight: diagnosis?.length > 0 ? '1px solid #C3D4EA' : 'none' }}>
                       <div style={{ fontSize: clFs(9.5), fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', marginBottom: 6 }}>SYMPTOMS</div>
@@ -698,7 +707,7 @@ function PrescriptionPreview({
                 </div>
               )}
               {(hasValidData(findings) || hasValidData(medicalHistory)) && (
-                <div style={{ position: 'relative', zIndex: 1, margin: '8px 14px 0', display: 'flex', flexWrap: 'wrap', gap: '20px', fontSize: clFs(11) }}>
+                <div style={{ position: 'relative', zIndex: 1, margin: '8px 2px 0', display: 'flex', flexWrap: 'wrap', gap: '20px', fontSize: clFs(11) }}>
                   {hasValidData(findings) && (
                     <div>
                       <span style={{ fontWeight: 700, color: '#64748B', letterSpacing: '0.04em' }}>FINDINGS: </span>
@@ -718,12 +727,12 @@ function PrescriptionPreview({
 
           {/* Rx MEDICINES TABLE */}
           {medsList.length > 0 && (
-            <div className="classic-rx-medicines" style={{ position: 'relative', zIndex: 1, margin: '14px 12px 0', display: 'flex', gap: '12px' }}>
+            <div className="classic-rx-medicines" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', gap: '12px' }}>
               <div style={{ width: '30px', fontSize: clFs(26), fontWeight: 700, color: '#0F2547', fontFamily: 'serif', marginTop: '4px', textAlign: 'center' }}>
                 ℞
               </div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse'  }}>
                   <thead>
                     <tr style={{ backgroundColor: '#EEF3FA' }}>
                       <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '40px', borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }}>NO.</th>
@@ -738,7 +747,7 @@ function PrescriptionPreview({
                       const dd = formatDuration(med.durationNumber, med.duration);
                       const freq = med.frequency_obj?.title || med.frequency || '';
                       return (
-                        <tr key={idx} className="classic-rx-medicine-row" style={{ borderBottom: '1px solid #e2e8f0' }}>
+                        <tr key={idx}  style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '10px 10px', fontSize: clFs(11.5), color: '#4b5563', verticalAlign: 'top' }}>{absoluteIndex}</td>
                           <td style={{ padding: '10px 10px', verticalAlign: 'top' }}>
                             <div style={{ fontWeight: 700, fontSize: clFs(12), color: '#0F2547' }}>
@@ -768,8 +777,8 @@ function PrescriptionPreview({
 
           {/* BOTTOM SECTION */}
           {showBottom && (
-            <div className="classic-rx-bottom" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '8px 16px 12px' }}>
+            <div className="classic-rx-bottom" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '8px 4px 12px', marginTop: 'auto' }}>
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
                   {hasValidData(investigations) && (
                     <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
@@ -819,9 +828,10 @@ function PrescriptionPreview({
               </div>
             </div>
           )}
+          </div>
 
-          {/* FOOTER */}
-          <div className="classic-rx-footer" style={{ position: 'absolute', bottom: `${bottomMargin ?? 0}cm`, left: `${leftMargin ?? 0}cm`, right: `${rightMargin ?? 0}cm`, zIndex: 1 }}>
+          {/* FOOTER — always flush to the page edges (0 margin), independent of content margins */}
+          <div className="classic-rx-footer" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }}>
             {clHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && clResolvedFooterH > 0 ? `${clResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
@@ -943,10 +953,7 @@ function PrescriptionPreview({
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
-            paddingTop: `${topMargin ?? 0}cm`,
-            paddingBottom: `${bottomMargin ?? 0}cm`,
-            paddingLeft: `${leftMargin ?? 0}cm`,
-            paddingRight: `${rightMargin ?? 0}cm`,
+            padding: 0,
             fontFamily: "'Roboto', 'Arial', sans-serif",
             color: '#000', position: 'relative', display: 'flex', flexDirection: 'column',
             overflow: 'hidden', boxSizing: 'border-box',
@@ -959,7 +966,7 @@ function PrescriptionPreview({
             </div>
           )}
 
-          {/* HEADER — white bg, blue doctor name, orange tag, orange bottom line */}
+          {/* HEADER — white bg, blue doctor name, orange tag, orange bottom line. Always flush (0 margin). */}
           {cHasUploadedHeader ? (
             <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && cResolvedHeaderH > 0 ? `${cResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
           ) : (
@@ -990,8 +997,22 @@ function PrescriptionPreview({
             </div>
           )}
 
+          {/* CONTENT WRAPPER — only this area respects the adjustable top/bottom/left/right margins */}
+          <div
+            className="clinical-rx-content"
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              paddingTop: `${topMargin ?? 0}cm`,
+              paddingBottom: `${bottomMargin ?? 0}cm`,
+              paddingLeft: `${leftMargin ?? 0}cm`,
+              paddingRight: `${rightMargin ?? 0}cm`,
+              boxSizing: 'border-box',
+            }}
+          >
           {/* PATIENT SECTION — barcode left, grid right */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '8px 12px 0', border: '1px solid #ddd', display: 'flex', alignItems: 'stretch' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '8px 0 0', border: '1px solid #ddd', display: 'flex', alignItems: 'stretch' }}>
             {/* Left: barcode + ABHA */}
             <div style={{ padding: '8px 10px', borderRight: '1px solid #ddd', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', minWidth: 130 }}>
               <div style={{ fontWeight: 600, fontSize: cFs(11), marginBottom: 4 }}>{cPatientName}</div>
@@ -1034,7 +1055,7 @@ function PrescriptionPreview({
 
           {/* VITALS GRID */}
           {cVitals.length > 0 && (
-            <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0', border: '1px solid #ddd', display: 'grid', gridTemplateColumns: `repeat(${cVitals.length}, 1fr)` }}>
+            <div style={{ position: 'relative', zIndex: 1, margin: '6px 0 0', border: '1px solid #ddd', display: 'grid', gridTemplateColumns: `repeat(${cVitals.length}, 1fr)` }}>
               {cVitals.map((v, i) => (
                 <div key={v.label} style={{ padding: '5px 6px', borderRight: i < cVitals.length - 1 ? '1px solid #ddd' : 'none', textAlign: 'center' }}>
                   <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 2 }}>{v.label}</div>
@@ -1045,7 +1066,7 @@ function PrescriptionPreview({
           )}
 
           {/* CLINICAL INLINE ROW */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '5px 12px 0', padding: '4px 0', borderTop: '1px solid #eee', borderBottom: '1px solid #eee', display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '5px 0 0', padding: '4px 0', borderTop: '1px solid #eee', borderBottom: '1px solid #eee', display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
             {hasValidData(symptoms) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>SYMPTOMS </span><span style={{ color: '#333' }}>{symptoms.join(', ')}</span></div>}
             {hasValidData(diagnosis) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>DIAGNOSIS </span><span style={{ color: '#e07820', fontWeight: 600 }}>{diagnosis.join(', ')}</span></div>}
             {hasValidData(summary) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>SUMMARY </span><span style={{ color: '#333' }}>{Array.isArray(summary) ? summary.join(', ') : summary}</span></div>}
@@ -1054,7 +1075,7 @@ function PrescriptionPreview({
           </div>
 
           {/* Rx MEDICINES TAB + TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '6px 12px 0' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '6px 0 0' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #ddd', borderRadius: 4, padding: '3px 10px', marginBottom: 6 }}>
               <span style={{ fontFamily: 'Times New Roman, serif', fontSize: cFs(18), fontWeight: 700, lineHeight: 1 }}>℞</span>
               <span style={{ fontSize: cFs(11), fontWeight: 600 }}>Medicines</span>
@@ -1085,7 +1106,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER INFO */}
-          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
               {revisit && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>NEXT VISIT  </span>{cFormatRevisit(revisit)}</div>}
               {hasValidData(tests) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>LAB TESTS  </span>{formatText(tests)}</div>}
@@ -1101,13 +1122,14 @@ function PrescriptionPreview({
               {cQrValue && <div style={{ padding: 2, border: '1px solid #ccc' }}><QRCodeSVG value={String(cQrValue)} size={58} level="L" includeMargin={false} /></div>}
             </div>
           </div>
+          </div>
 
-          {/* FOOTER BOTTOM */}
+          {/* FOOTER BOTTOM — always flush to the page edges (0 margin), independent of content margins */}
           <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
             {cHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && cResolvedFooterH > 0 ? `${cResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
-              <div style={{ borderTop: '1px solid #ddd', paddingTop: 5, marginTop: 4 }}>
+              <div style={{ borderTop: '1px solid #ddd', paddingTop: 5, marginTop: 4, padding: '5px 14px 0' }}>
                 <div style={{ textAlign: 'center', fontSize: cFs(11), fontWeight: 700, color: '#1a1a6e', marginBottom: 3 }}>
                   ★ &nbsp; Please bring this prescription during your next visit. &nbsp; ★
                 </div>
@@ -1219,10 +1241,7 @@ function PrescriptionPreview({
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
-            paddingTop: `${topMargin ?? 0}cm`,
-            paddingBottom: `${bottomMargin ?? 0}cm`,
-            paddingLeft: `${leftMargin ?? 0}cm`,
-            paddingRight: `${rightMargin ?? 0}cm`,
+            padding: 0,
             fontFamily: "'Roboto', 'Arial', sans-serif",
             color: '#000', position: 'relative', display: 'flex', flexDirection: 'column',
             overflow: 'hidden', boxSizing: 'border-box',
@@ -1235,7 +1254,7 @@ function PrescriptionPreview({
             </div>
           )}
 
-          {/* HEADER */}
+          {/* HEADER — always flush (0 margin) */}
           {pHasUploadedHeader ? (
             <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && pResolvedHeaderH > 0 ? `${pResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
           ) : (
@@ -1270,8 +1289,22 @@ function PrescriptionPreview({
             </div>
           )}
 
+          {/* CONTENT WRAPPER — only this area respects the adjustable top/bottom/left/right margins */}
+          <div
+            className="premium-rx-content"
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              paddingTop: `${topMargin ?? 0}cm`,
+              paddingBottom: `${bottomMargin ?? 0}cm`,
+              paddingLeft: `${leftMargin ?? 0}cm`,
+              paddingRight: `${rightMargin ?? 0}cm`,
+              boxSizing: 'border-box',
+            }}
+          >
           {/* PATIENT SECTION */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '10px 12px 0',  padding: '8px 12px', display: 'flex', gap:30, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '10px 0 0',  padding: '8px 12px', display: 'flex', gap:30, justifyContent: 'space-between', alignItems: 'flex-start' }}>
 
             {/* date and barcode */}
              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, minWidth: 160}}>
@@ -1438,10 +1471,10 @@ function PrescriptionPreview({
           </div>
 
           {/* Rx symbol */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '4px 12px 0', fontFamily: 'Times New Roman, serif', fontSize: pFs(26), fontWeight: 700, borderTop: '1px solid #ccc', paddingTop: 6 }}>&#8478;</div>
+          <div style={{ position: 'relative', zIndex: 1, margin: '4px 0 0', fontFamily: 'Times New Roman, serif', fontSize: pFs(26), fontWeight: 700, borderTop: '1px solid #ccc', paddingTop: 6 }}>&#8478;</div>
 
           {/* Rx TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '4px 12px 0' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '4px 0 0' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #555', backgroundColor:"#BFE1F8", }}>
@@ -1491,7 +1524,7 @@ function PrescriptionPreview({
           </div>
 
           {/* FOOTER INFO */}
-          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {revisit && <div style={{ fontSize: pFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333', letterSpacing: '0.04em' }}>NEXT VISIT  </span>{pFormatRevisit(revisit)}</div>}
               {hasValidData(tests) && <div style={{ fontSize: pFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333', letterSpacing: '0.04em' }}>LAB TESTS  </span>{formatText(tests)}</div>}
@@ -1507,13 +1540,14 @@ function PrescriptionPreview({
               {pQrValue && <div style={{ padding: 2, border: '1px solid #ccc' }}><QRCodeSVG value={String(pQrValue)} size={60} level="L" includeMargin={false} /></div>}
             </div>
           </div>
+          </div>
 
-          {/* FOOTER BOTTOM */}
+          {/* FOOTER BOTTOM — always flush (0 margin) */}
           <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
             {pHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && pResolvedFooterH > 0 ? `${pResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
-              <div style={{ borderTop: '1px solid #ddd', paddingTop: 6, marginTop: 6 }}>
+              <div style={{ borderTop: '1px solid #ddd', paddingTop: 6, marginTop: 6, padding: '6px 16px 0' }}>
                 <div style={{ textAlign: 'center', fontSize: pFs(11), fontWeight: 700, color: '#1a1a2e', marginBottom: 4 }}>
                   ★ &nbsp; Please bring this prescription during your next visit. &nbsp; ★
                 </div>
@@ -1805,10 +1839,7 @@ function PrescriptionPreview({
           backgroundColor: "#FFFFFF",
           marginLeft: "auto",
           marginRight: "auto",
-          paddingTop: `${topMargin ?? 0}cm`,
-          paddingBottom: `${bottomMargin ?? 0}cm`,
-          paddingLeft: `${leftMargin ?? 0}cm`,
-          paddingRight: `${rightMargin ?? 0}cm`,
+          padding: 0,
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
@@ -1816,7 +1847,7 @@ function PrescriptionPreview({
           color: '#111827'
         }}
       >
-        {/* Header Section */}
+        {/* Header Section — always flush (0 margin) */}
         {shouldRenderHeader && (
           <div style={{ width: '100%', position: 'relative', zIndex: 1 }}>
             {hasUploadedHeader ? (
@@ -1848,6 +1879,20 @@ function PrescriptionPreview({
           </div>
         )}
 
+        {/* CONTENT WRAPPER — only this area respects the adjustable top/bottom/left/right margins */}
+        <div
+          className="default-rx-content"
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            paddingTop: `${topMargin ?? 0}cm`,
+            paddingBottom: `${bottomMargin ?? 0}cm`,
+            paddingLeft: `${leftMargin ?? 0}cm`,
+            paddingRight: `${rightMargin ?? 0}cm`,
+            boxSizing: 'border-box',
+          }}
+        >
         {/* Patient Details & Barcode */}
         <div style={{ 
           display: 'flex', 
@@ -2016,8 +2061,9 @@ function PrescriptionPreview({
             )}
           </div>
         </div>
+        </div>
 
-        {/* Footer Section */}
+        {/* Footer Section — always flush (0 margin) */}
         {shouldRenderFooter && (
           <div style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 12, zIndex: 1 }}>
             {hasUploadedFooter ? (
