@@ -26,9 +26,10 @@ function printPrescription({
 
   const topMargin = settings?.topMargin ?? 0;
   const bottomMargin = settings?.bottomMargin ?? 0;
-  const leftMargin = settings?.leftMargin ?? 0;
-  const rightMargin = settings?.rightMargin ?? 0;
-
+  // const leftMargin = settings?.leftMargin ?? 0;
+  // const rightMargin = settings?.rightMargin ?? 0;
+const rightMargin = 0
+const leftMargin = 0
   // Extract all stylesheets and links from the parent head dynamically
   const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
     .map(el => el.outerHTML)
@@ -183,7 +184,7 @@ function printPrescription({
       };
     </script>
   </head>
-  <body>
+  <body >
     ${ReactDOMServer.renderToString(
       <PrescriptionPreview
         appointment_number={appointment_number}

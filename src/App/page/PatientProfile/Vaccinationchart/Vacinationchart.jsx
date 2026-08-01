@@ -46,7 +46,7 @@ const SkeletonInput = Skeleton.Input;
  * Age columns and vaccine rows both start as state now, since the user
  * can extend either one at runtime ("Add Vaccination" adds a row,
  * the "+" column adds a new age/date column).
- */
+//  */
 const INITIAL_AGE_COLUMNS = [
   "At Birth",
   "6 weeks",
@@ -54,6 +54,9 @@ const INITIAL_AGE_COLUMNS = [
   "14 weeks",
   "18 weeks",
 ];
+
+
+
 
 const INITIAL_VACCINE_DATA = [
   {
@@ -418,6 +421,7 @@ export default function Vaccinationchart({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
+  const [vaccinedata, setVaccinedata] = useState(null);
   const previewIframeRef = useRef(null);
 
   const dataValue = useData();
@@ -489,9 +493,29 @@ export default function Vaccinationchart({
     }
   }, [patientId]);
 
+
+  const getVaccineData = async()=>{
+    try {
+      
+      const res = await axios.post(`/apiV1/vaccination/chart ${patientId}`)
+      
+      console.log(res.data);
+      setPatientData(res.data)
+     
+      
+    } catch (error) {
+
+        console.log(error);
+
+        
+        
+    }
+    
+  }
   useEffect(() => {
     fetchVitals();
-    // getdataVaccination()
+    getVaccineData()
+
     getManufacture()
     return () => {
       setVitals();
@@ -867,7 +891,7 @@ const getManufacture= async()=>{
       </div>
 
       {/* ---- Add Vaccination Modal ---- */}
-      <AddVaccinationform setOpen={setOpen} open={open} />
+      <AddVaccinationform setOpen={setOpen} open={open} patientId={patientId} />
 
       {/* ---- Add Date Modal ---- */}
       <Modal
