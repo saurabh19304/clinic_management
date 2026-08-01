@@ -139,7 +139,7 @@ const MedicinesSectionContent: React.FC<MedicinesSectionProps> = ({
   if (!isOpen) return null;
 
   return (
-      <div className="medicines-section bg-white rounded-lg border border-gray-200 p-5">
+      <div className="medicines-section bg-white rounded-lg border border-gray-200 p-5" style={{ minHeight: 'auto', height: 'auto', overflow: 'visible', position: 'relative' }}>
         {/* Header */}
         <div className="flex justify-between items-center mb-6 pb-4 border-b">
           <div>

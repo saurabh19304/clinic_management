@@ -6,6 +6,8 @@
   border-radius: 0.5rem;
   border: 1px solid #e5e7eb;
   padding: 1.25rem;
+  min-height: auto;
+  height: auto;
 }
 
 /* Header styles */
@@ -39,15 +41,18 @@
 .medical-history-search-row {
   position: relative;
   margin-top: 1.5rem;
+  z-index: 100;
 }
 
 .medical-history-search-input {
   width: 100%;
+  position: relative;
+  z-index: 101;
 }
 
 .medical-history-search-suggestions {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 5px);
   left: 0;
   right: 0;
   background: white;

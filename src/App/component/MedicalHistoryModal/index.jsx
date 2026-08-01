@@ -297,13 +297,10 @@ const AddNewQuestionModal = ({
       };
       fetchDynamicOptions().then(fetched => {
         if (!fetched) {
-          const categoryOptions = getCategoryOptions(selectedCategory);
-          if (categoryOptions && categoryOptions.length > 0) {
-            setOptions(
-              categoryOptions.map((opt) =>
-                typeof opt === "object" && typeof opt.label === "string" ? opt : { label: opt, confidence: null },
-              ),
-            );
+          // Only fall back to static config if API fails
+          const config = getCategoryConfig(selectedCategory);
+          if (config?.options && config.options.length > 0) {
+            setOptions(config.options);
           } else {
             setOptions([]);
           }
@@ -1028,6 +1025,9 @@ const AddNewQuestionModal = ({
       riskFactor: "Any high risk factors",
     };
 
+    // Use options state (from API) if available, otherwise fall back to config options
+    const backendOptions = options && options.length > 0 ? options : null;
+
     // Helper: use backend options only; no hardcoded fallback chip lists.
     const resolveOptions = (backendOpts, fallbackKey) => {
       if (backendOpts && backendOpts.length > 0) return backendOpts;
@@ -1038,27 +1038,27 @@ const AddNewQuestionModal = ({
       case "medicalProblems":
         return {
           title: config?.title || defaultTitles.medicalProblems,
-          options: resolveOptions(config?.options, "medicalProblems"),
+          options: resolveOptions(backendOptions, "medicalProblems"),
         };
       case "familyHistory":
         return {
           title: config?.title || defaultTitles.familyHistory,
-          options: resolveOptions(config?.options, "familyHistory"),
+          options: resolveOptions(backendOptions, "familyHistory"),
         };
       case "lifestyle":
         return {
           title: config?.title || defaultTitles.lifestyle,
-          options: resolveOptions(config?.options, "lifestyle"),
+          options: resolveOptions(backendOptions, "lifestyle"),
         };
       case "riskFactor":
         return {
           title: config?.title || defaultTitles.riskFactor,
-          options: resolveOptions(config?.options, "riskFactor"),
+          options: resolveOptions(backendOptions, "riskFactor"),
         };
       default:
         return {
-          title: config?.title || "Add Items",
-          options: resolveOptions(config?.options, selectedCategory),
+          title: config?.title || "Add new question",
+          options: resolveOptions(backendOptions, selectedCategory),
         };
     }
   };

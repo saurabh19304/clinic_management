@@ -44,11 +44,11 @@ export const MedicineSearch: React.FC<MedicineSearchProps> = ({
   };
 
   return (
-    <div className="mb-6">
+    <div className="mb-6" style={{ position: 'relative', zIndex: 9999 }}>
       <label className="block text-sm font-medium text-gray-700 mb-2">
         Search Medicines
       </label>
-      <div className="relative">
+      <div className="relative" style={{ position: 'relative', zIndex: 10000 }}>
         <input
           type="text"
           value={query}
@@ -64,8 +64,8 @@ export const MedicineSearch: React.FC<MedicineSearchProps> = ({
       </div>
 
       {results.length > 0 && (
-        <div className="mt-2 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto">
-          {results.map((medicine) => {
+        <div className="mt-2 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto" style={{ position: 'absolute', zIndex: 10001, top: '100%', left: 0, right: 0 }}>
+          {results.slice(0, 4).map((medicine) => {
             const isSelected = selectedMedicineIds.includes(medicine.id);
             return (
               <div
