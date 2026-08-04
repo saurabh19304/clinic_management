@@ -1122,16 +1122,19 @@ const AddNewQuestionModal = ({
         <div className="mh-layout">
           <div className="mh-sidebar">
             {validatedCategories.map((cat) => (
-              <div
-                key={cat.key}
-                className={`mh-sidebar-item ${selectedCategory === cat.key ? "mh-active" : ""}`}
-                onClick={() => {
-                  setSelectedCategory(cat.key);
-                  if (onCategorySelect) onCategorySelect(cat.key);
-                }}
-              >
-                {cat.label}
-              </div>
+             <div
+  key={cat.key}
+  className={`mh-sidebar-item ${selectedCategory === cat.key ? "mh-active" : ""}`}
+  onClick={() => {
+    setSelectedCategory(cat.key);
+    if (cat.key === "custom") {
+      setOptions(["Yes", "No"]);   // ← reset to string-based options for custom form
+    }
+    if (onCategorySelect) onCategorySelect(cat.key);
+  }}
+>
+  {cat.label}
+</div>
             ))}
           </div>
 
