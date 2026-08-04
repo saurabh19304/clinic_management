@@ -88,11 +88,14 @@ const transformToModalCategories = (data: any): any[] => {
 
       type: cat.type || 'chip_selection',
 
-      options: (cat.chips || cat.options || cat.items || []).map((c: any) =>
-
-        typeof c === 'string' ? c : (c.label || c.name || c.text || '')
-
-      ).filter(Boolean),
+         options: (cat.chips || cat.options || cat.items || [])
+        .map((c: any) => {
+          if (typeof c === 'string') return { label: c, confidence: null };
+          const label = c.label || c.name || c.text || '';
+          const confidence = c.confidence ?? c.relevance_score ?? c.ml_score ?? null;
+          return label ? { label, confidence } : null;
+        })
+        .filter(Boolean),
 
     }));
 
@@ -110,11 +113,14 @@ const transformToModalCategories = (data: any): any[] => {
 
       type: 'chip_selection',
 
-      options: (catData?.results || catData?.chips || []).map((c: any) =>
-
-        typeof c === 'string' ? c : (c.label || c.name || c.text || '')
-
-      ).filter(Boolean),
+      options: (catData?.results || catData?.chips || [])
+        .map((c: any) => {
+          if (typeof c === 'string') return { label: c, confidence: null };
+          const label = c.label || c.name || c.text || '';
+          const confidence = c.confidence ?? c.relevance_score ?? c.ml_score ?? null;
+          return label ? { label, confidence } : null;
+        })
+        .filter(Boolean),
 
     }));
 
@@ -202,60 +208,40 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
   // Merge EMR ML suggestions into modalCategories options
 
-  const finalModalCategories = React.useMemo(() => {
+ const finalModalCategories = React.useMemo(() => {
+  if (!emrSuggestions || Object.keys(emrSuggestions).length === 0) return modalCategories;
 
-    if (!emrSuggestions || Object.keys(emrSuggestions).length === 0) return modalCategories;
+  // Map of Medical History modal keys to EMR ML backend keys
+  const modalKeyToMlTabMap: Record<string, string> = {
+    medicalProblems: 'medical_problem',
+    familyHistory: 'family_history',
+    lifestyle: 'lifestyle',
+    riskFactor: 'risk_factor',
+    allergies: 'allergy',
+  };
 
+  return modalCategories.map(cat => {
+    const mlTab = modalKeyToMlTabMap[cat.key];
+    if (mlTab && emrSuggestions[mlTab]) {
+      const mlChips = (emrSuggestions[mlTab] || [])
+        .map((s: any) => {
+          const label = s.label || (typeof s === 'string' ? s : '');
+          return label ? { label, confidence: s.confidence ?? null } : null;
+        })
+        .filter(Boolean);
 
+      // Combine keeping order (suggestions first)
+      const existingSet = new Set((cat.options || []).map((o: any) => o.label));
+      const suggestions = mlChips.filter((s: any) => !existingSet.has(s.label));
 
-    // Map of Medical History modal keys to EMR ML backend keys
-
-    const modalKeyToMlTabMap: Record<string, string> = {
-
-      medicalProblems: 'medical_problem',
-
-      familyHistory: 'family_history',
-
-      lifestyle: 'lifestyle',
-
-      riskFactor: 'risk_factor',
-
-      allergies: 'allergy',
-
-    };
-
-
-
-    return modalCategories.map(cat => {
-
-      const mlTab = modalKeyToMlTabMap[cat.key];
-
-      if (mlTab && emrSuggestions[mlTab]) {
-
-        const mlChips = (emrSuggestions[mlTab] || []).map((s: any) => s.label || s).filter(Boolean);
-
-        // Combine keeping order (suggestions first)
-
-        const existingSet = new Set(cat.options || []);
-
-        const suggestions = mlChips.filter(s => !existingSet.has(s));
-
-        return {
-
-          ...cat,
-
-          options: [...suggestions, ...(cat.options || [])].slice(0, 10),
-
-        };
-
-      }
-
-      return cat;
-
-    });
-
-  }, [modalCategories, emrSuggestions]);
-
+      return {
+        ...cat,
+        options: [...suggestions, ...(cat.options || [])].slice(0, 10),
+      };
+    }
+    return cat;
+  });
+}, [modalCategories, emrSuggestions]);
 
 
   // Search
@@ -413,12 +399,13 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                   limit: 10
 
                 });
-
+                 
+                  
                 if (res?.suggestions?.length > 0) {
 
                   res.suggestions.forEach((s: any) => {
 
-                    const confidenceValue = s.confidence || s.relevance_score || s.ml_score || null;
+                    const confidenceValue = s.confidence || "-";
 
                     allSuggestions.push({
 
@@ -535,7 +522,9 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
       setIsSearching(true);
 
 
-
+    
+     
+      
       const selectedLabels = new Set(
 
         (previewItems || []).map(item =>
@@ -545,6 +534,9 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
         )
 
       );
+
+ 
+      
 
 
 
@@ -561,6 +553,8 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
             .slice(0, 10);
 
           setSearchResults(filtered);
+          
+          
 
         } else {
 
@@ -569,10 +563,16 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
           finalModalCategories.forEach(cat => {
 
             (cat.options || []).forEach((opt: string | any) => {
+       
 
               const label = typeof opt === 'string' ? opt : opt.label;
 
-              const confidence = typeof opt === 'object' ? opt.confidence : null;
+              const confidence = 
+              typeof opt === "object" && opt !== null
+                                  ? opt.confidence
+                                  : null;
+              console.log('confidence is :---', confidence);
+              
 
               if (!selectedLabels.has(label.toLowerCase().trim())) {
 
