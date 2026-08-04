@@ -169,6 +169,7 @@ const CATEGORIES = [
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export const MedicalHistorySection = React.forwardRef<any, any>(({
+ 
 
   isOpen, doctorId, patientId, appointmentId,
 
@@ -181,7 +182,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 }, ref) => {
 
 
-
+const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
   const doctorIdStr =
 
     doctorId == null || doctorId === "" ? "" : String(doctorId);
@@ -1341,16 +1342,17 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
               className="medical-history-category-chip"
 
               onClick={async () => {
-
+               
                 const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
 
-
+                
 
                 // 1. Try Common/ML Suggestions API
 
                 let mlOptions: any[] | null = null;
 
                 if (patientIdStr) {
+                   
 
                   try {
 
@@ -1365,6 +1367,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                       limit: 10
 
                     });
+                    setModalCategory(cat);
 
                     if (res?.suggestions?.length > 0) {
 
@@ -1387,6 +1390,8 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                   }
 
                 }
+                 onCategoryClick?.({ id: cat.id, name: cat.label });
+                 setModalOptionsLoading(true); 
 
 
 
@@ -1425,15 +1430,15 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
                     return next;
 
                   });
+                  setModalOptionsLoading(false)
 
                 }
 
 
 
-                setModalCategory(cat);
+                
 
-                onCategoryClick?.({ id: cat.id, name: cat.label });
-
+               
               }}
 
             >

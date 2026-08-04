@@ -28,18 +28,14 @@ const CATEGORY_KEY_MAP: Record<string, string> = {
   custom_questions: 'custom',
 };
 
-// Some chips inside the open panel have their own dedicated detail modals.
-// This map covers chip-level opens (e.g. clicking "T2DM" chip to edit details).
 export type ChipModalType = 't2dm' | 'hypertension' | 'allergic' | 'drinking_water' | 'diabetes_mellitus' | 'stomach_pain' | null;
 
 interface CategoryModalProps {
-  /** Which category button was clicked  (null = closed) */
   category: { id: string; label: string } | null;
   onSave: (data: any, categoryId: string) => void;
   onClose: () => void;
-  /** Optional: backend-driven category list passed to AddNewQuestionModal */
   categories?: any[];
-  /** Optional: search handler for AddNewQuestionModal */
+  loading?: boolean;                 // ← ADDED
   onSearch: (query: string, modalKey?: string) => Promise<Array<{ id: string; name: string }>>;
   doctorId?: string | number;
   patientId?: string | number;
@@ -48,7 +44,6 @@ interface CategoryModalProps {
   onCategorySelect?: (categoryKey: string) => void;
 }
 
-/** Chip-level detail modals (opened when editing an existing chip, not from category button) */
 interface ChipDetailModalProps {
   modalType: ChipModalType;
   initialValues?: any;
@@ -81,18 +76,17 @@ export const ChipDetailModal: React.FC<ChipDetailModalProps> = ({
 
 /** Category-level modal: opened when clicking a category button (+) */
 export const CategoryModal: React.FC<CategoryModalProps> = ({
-  category, onSave, onClose, categories, onSearch, onCategorySelect, doctorId, patientId, selectedSymptoms, selectedDiagnosis
+  category, onSave, onClose, categories, loading, onSearch, onCategorySelect,
+  doctorId, patientId, selectedSymptoms, selectedDiagnosis
 }) => {
   if (!category) return null;
 
   const initialCategory = CATEGORY_KEY_MAP[category.id] ?? 'custom';
 
   const handleSubmit = (payload: any) => {
-    // Normalise payload to { label, ...rest }
     let label;
-    
+
     if (category.id === 'other_history') {
-      // For "Other Medical History", use the custom values entered by user
       const otherValues = [];
       if (payload.hospitalizationValue?.trim()) {
         otherValues.push(`Hospitalization: ${payload.hospitalizationValue.trim()}`);
@@ -126,7 +120,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       initialCategory={initialCategory}
       chipLabel=""
       categories={categories ?? null}
-      loading={false}
+      loading={loading }     
     />
   );
 };
