@@ -4806,7 +4806,7 @@ function PrescriptionModel() {
         const res = await getPrescriptionDraft(doctorId, patientId, appointmentIdForDraft);
         if (Array.isArray(res) ? res.length : res) {
           const draft = Array.isArray(res) ? res[0] : res;
-          console.info('[Draft] load -> backend draft found', draft);
+          // console.info('[Draft] load -> backend draft found', draft);
           hydrateFromDraft(draft);
           setHasRemoteDraft(true);
           baselineLoaded = true;
@@ -4833,7 +4833,7 @@ function PrescriptionModel() {
         const payload = buildDraftPayloadRef.current();
         if (payload) {
           lastSavedPayloadRef.current = JSON.stringify(payload);
-          console.info('[Draft] lastSavedPayloadRef initialized:', lastSavedPayloadRef.current);
+          // console.info('[Draft] lastSavedPayloadRef initialized:', lastSavedPayloadRef.current);
         }
       }
     }, 1000);
@@ -4914,7 +4914,7 @@ function PrescriptionModel() {
       try {
         const payload = buildDraftPayload();
         localStorage.setItem(draftStorageKey, JSON.stringify(payload));
-        console.info('[Draft] Debounced auto-save saved draft to localStorage:', payload);
+        // console.info('[Draft] Debounced auto-save saved draft to localStorage:', payload);
       } catch (e) {
         console.warn('Failed to auto-save local draft:', e);
       }
@@ -5209,7 +5209,7 @@ function PrescriptionModel() {
       if (!options?.silent) {
         message.success('Draft saved');
       }
-      console.info('[Draft] save -> success', responseData);
+      // console.info('[Draft] save -> success', responseData);
       lastSavedPayloadRef.current = currentPayloadStr;
       return { ok: true };
     } catch (e) {
@@ -9826,7 +9826,7 @@ function PrescriptionModel() {
       if (!vitalsToSave.waist) delete vitalsToSave.waist_unit;
       if (!vitalsToSave.hip) delete vitalsToSave.hip_unit;
 
-      console.log('[Vitals Save] Payload:', JSON.stringify(vitalsToSave, null, 2));
+      // console.log('[Vitals Save] Payload:', JSON.stringify(vitalsToSave, null, 2));
 
       // Use optimized patient vitals service
       const response = await patientVitalsService.savePatientVitals(
@@ -9841,7 +9841,7 @@ function PrescriptionModel() {
       }
 
       if (response) {
-        console.log('[Vitals Saved] Successfully saved vitals to patient record:', response);
+       
 
         try {
           const sectionVitalsValues = Object.entries(vitalsToSave)

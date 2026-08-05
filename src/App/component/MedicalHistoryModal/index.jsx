@@ -1134,6 +1134,7 @@ const AddNewQuestionModal = ({
   }}
 >
   {cat.label}
+  
 </div>
             ))}
           </div>

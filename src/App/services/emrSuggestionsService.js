@@ -96,7 +96,7 @@ export const fetchEMRPredictAll = async ({
         }));
       });
 
-      console.log("[EMR ML Client] Predict All retrieved successfully", Object.keys(mappedResult));
+      // console.log("[EMR ML Client] Predict All retrieved successfully", Object.keys(mappedResult));
       return mappedResult;
     }
     return {};
