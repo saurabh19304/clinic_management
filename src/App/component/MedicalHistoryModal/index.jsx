@@ -265,35 +265,40 @@ const AddNewQuestionModal = ({
         if (!tabKey || !validDynamicTabs.includes(tabKey)) return false;
         setIsSearchingBackend(true);
         try {
-          const suggestions = await fetchCommonSuggestions(doctorId, {
-            tab: tabKey,
-            patient_id: patientId,
-            selected: {
-              complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
-              diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || []
-            }
-          });
+  const response = await fetchCommonSuggestions(doctorId, {
+    tab: tabKey,
+    patient_id: patientId,
+    selected: {
+      complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
+      diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || []
+    }
+  });
 
-          console.log('Modal fetchCommonSuggestions response for tab', tabKey, ':', suggestions);
+  console.log('Modal fetchCommonSuggestions response for tab', tabKey, ':', response);
 
-          if (suggestions && Array.isArray(suggestions)) {
-            const optionsWithConfidence = suggestions.map(s => {
-              console.log('Processing suggestion:', s);
-              if (typeof s === "object") {
-                return { label: s.chip_label || s.label || s.name || s.id, confidence: s.confidence || s.relevance_score || s.ml_score || null };
-              }
-              return { label: s, confidence: null };
-            });
-            console.log('Setting options with confidence:', optionsWithConfidence);
-            setOptions(optionsWithConfidence);
-            return true;
-          }
-        } catch (e) {
-          console.error("Failed to fetch common suggestions:", e);
-        } finally {
-          setIsSearchingBackend(false);
-        }
-        return false;
+  const suggestions = Array.isArray(response) ? response : response?.suggestions;
+
+  if (suggestions && suggestions.length > 0) {
+    const optionsWithConfidence = suggestions.map(s => {
+      console.log('Processing suggestion:', s);
+      if (typeof s === "object") {
+        return {
+          label: s.chip_label || s.label || s.name || s.id,
+          confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null, // also fix || → ?? here
+        };
+      }
+      return { label: s, confidence: null };
+    });
+    console.log('Setting options with confidence:', optionsWithConfidence);
+    setOptions(optionsWithConfidence);
+    return true;
+  }
+} catch (e) {
+  console.error("Failed to fetch common suggestions:", e);
+} finally {
+  setIsSearchingBackend(false);
+}
+return false;
       };
       fetchDynamicOptions().then(fetched => {
         if (!fetched) {

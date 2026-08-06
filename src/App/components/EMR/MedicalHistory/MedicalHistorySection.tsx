@@ -1341,106 +1341,63 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
 
               className="medical-history-category-chip"
 
-              onClick={async () => {
-               
-                const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
+             onClick={async () => {
+  const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
 
-                
+  let mlOptions: any[] | null = null;
 
-                // 1. Try Common/ML Suggestions API
+  if (patientIdStr) {
+    console.log('[family_history click]', { doctorIdStr, patientIdStr, isOpen });
+    try {
+      const backendTab = mapFrontendToBackendTab(cat.id);
+      const res = await fetchCommonSuggestions(doctorIdStr, {
+        tab: backendTab,
+        patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+        limit: 10
+      });
 
-                let mlOptions: any[] | null = null;
+      if (res?.suggestions?.length > 0) {
+        mlOptions = res.suggestions.map((s: any) => ({
+          label: s.chip_label || s.label,
+          confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null, // fixed: ?? not ||
+          id: s.chip_id
+        })).slice(0, 10);
+      }
+    } catch (err) {
+      console.warn('Common suggestions failed, falling back to static catalog', err);
+    }
+  }
 
-                if (patientIdStr) {
-                   
+  setModalOptionsLoading(true);
+  onCategoryClick?.({ id: cat.id, name: cat.label });
+  setModalCategory(cat); 
+  const finalOptions = mlOptions || [];
 
-                  try {
+  // Always update state + open the modal, whether or not ML returned data.
+  // Previously setModalCategory(cat) was nested inside `if (finalOptions.length > 0)`,
+  // so a slow/empty/cold first request meant the card never opened at all.
+  setModalCategories(prev => {
+    const next = [...prev];
+    const idx = next.findIndex(c => c.key === modalKey);
+    if (idx >= 0) {
+      next[idx] = {
+        ...next[idx],
+        options: finalOptions.length > 0 ? finalOptions : next[idx].options,
+      };
+    } else {
+      next.push({
+        key: modalKey,
+        label: cat.label,
+        type: 'chip_selection',
+        options: finalOptions,
+      });
+    }
+    return next;
+  });
 
-                    const backendTab = mapFrontendToBackendTab(cat.id);
-
-                    const res = await fetchCommonSuggestions(doctorIdStr, {
-
-                      tab: backendTab,
-
-                      patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-
-                      limit: 10
-
-                    });
-                    setModalCategory(cat);
-
-                    if (res?.suggestions?.length > 0) {
-
-                      mlOptions = res.suggestions.map((s: any) => ({
-
-                        label: s.chip_label || s.label,
-
-                        confidence: s.confidence || s.relevance_score || s.ml_score || null,
-
-                        id: s.chip_id
-
-                      })).slice(0, 10);
-
-                    }
-
-                  } catch (err) {
-
-                    console.warn('Common suggestions failed, falling back to static catalog', err);
-
-                  }
-
-                }
-                 onCategoryClick?.({ id: cat.id, name: cat.label });
-                 setModalOptionsLoading(true); 
-
-
-
-                let finalOptions = mlOptions || [];
-
-
-
-                if (finalOptions && finalOptions.length > 0) {
-
-                  setModalCategories(prev => {
-
-                    const next = [...prev];
-
-                    const idx = next.findIndex(c => c.key === modalKey);
-
-                    if (idx >= 0) {
-
-                      next[idx] = { ...next[idx], options: finalOptions };
-
-                    } else {
-
-                      next.push({
-
-                        key: modalKey,
-
-                        label: cat.label,
-
-                        type: 'chip_selection',
-
-                        options: finalOptions
-
-                      });
-
-                    }
-
-                    return next;
-
-                  });
-                  setModalOptionsLoading(false)
-
-                }
-
-
-
-                
-
-               
-              }}
-
+       // now runs unconditionally — modal always opens
+  setModalOptionsLoading(false);
+}}
             >
 
               <span>{cat.label}</span>
@@ -1470,7 +1427,7 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
       {/* ── Category Modal ─────────────────────────────────────────────────── */}
 
       <CategoryModal
-
+        key={modalCategory?.id || 'closed'}
         category={modalCategory}
 
         categories={finalModalCategories}
@@ -1564,6 +1521,7 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
           try {
 
             const backendTab = mapFrontendToBackendTab(actualCatId);
+            setModalOptionsLoading(true);
 
             const res = await fetchCommonSuggestions(doctorIdStr, {
 
@@ -1578,6 +1536,7 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
             if (res?.suggestions?.length > 0) {
 
               mlOptions = res.suggestions.map((s: any) => s.chip_label || s.label).slice(0, 10);
+                setModalOptionsLoading(false);
 
             }
 
