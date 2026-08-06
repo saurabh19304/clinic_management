@@ -4,6 +4,7 @@ import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { calculateBMI } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
+import { isVitalCalculatorEnabled } from "../../../utils/vitalCalculatorVisibility";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
 import { calculateEDO } from "../../../utils/calculateEDO";
 import { calculateChildPugh } from "../../../utils/calculateChildPugh";
@@ -621,7 +622,7 @@ export default function VitalSignsInlineForm({
 
 
   const isCalculatorVisible = useCallback((calcId) => {
-    return (calculatorConfigs || []).some(c => c.id === calcId && c.visible !== false);
+    return isVitalCalculatorEnabled(calculatorConfigs, calcId);
   }, [calculatorConfigs]);
 
 
@@ -775,7 +776,7 @@ export default function VitalSignsInlineForm({
     .filter(row => row.visible !== false)
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
-  const visibleCalculators = (calculatorConfigs || []).filter(calc => calc.visible !== false);
+  const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
 
   const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
 

@@ -104,6 +104,7 @@ import { getAllTranslated } from "../../utils/getTranslations";
 import SymptomSeverityModal from "./SymptomSeverityModal/index";
 import { mapPatientPrefix, getFollowUpDisplayText } from "../../utils/constants";
 import calculateAge from "../../utils/calculateAge";
+import { isVitalCalculatorEnabled } from "../../utils/vitalCalculatorVisibility";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
@@ -11119,7 +11120,7 @@ function PrescriptionModel() {
                               />
                             }
                             collapsedActions={
-                              (vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position) ? (
+                              (vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || ((isVitalCalculatorEnabled(calculatorConfigs, 'bmi') && vitalSign.bmi) || (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && vitalSign.bsa)) || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position) ? (
                                 <Button
                                   className="medical-history-action-btn"
                                   icon={<i className="fas fa-eraser" />}
@@ -11174,7 +11175,7 @@ function PrescriptionModel() {
                               ) : null
                             }
                             ariaLabel="Close vitals section"
-                            isEmpty={!(vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || vitalSign.bmi || vitalSign.bsa || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position)}
+                            isEmpty={!(vitalSign.weight || vitalSign.height || vitalSign.temperature || vitalSign.pulse || vitalSign.respiratory_rate || vitalSign.spo2 || vitalSign.low_bp || vitalSign.high_bp || vitalSign.glucose_level || vitalSign.head_circumference || vitalSign.waist || vitalSign.hip || vitalSign.blood_group || vitalSign.allergy || vitalSign.medical_history || ((isVitalCalculatorEnabled(calculatorConfigs, 'bmi') && vitalSign.bmi) || (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && vitalSign.bsa)) || vitalSign.waist_hip || vitalSign.quicki || vitalSign.child || vitalSign.meld || vitalSign.egfr || vitalSign.lmp || vitalSign.edo || vitalSign.menstrual || vitalSign.temperature_method || vitalSign.bp_position)}
                           />
                         }
                         collapsedContent={
@@ -11256,10 +11257,10 @@ function PrescriptionModel() {
                             }
 
 
-                            if (vitalSign.bmi !== "" && vitalSign.bmi != null) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'bmi') && vitalSign.bmi !== "" && vitalSign.bmi != null) {
                               chips.push({ label: 'BMI', value: vitalSign.bmi });
                             }
-                            if (vitalSign.bsa !== "" && vitalSign.bsa != null) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && vitalSign.bsa !== "" && vitalSign.bsa != null) {
                               chips.push({ label: 'BSA', value: `${vitalSign.bsa} m²` });
                             }
                             if (vitalSign.waist_hip !== "" && vitalSign.waist_hip != null) {
