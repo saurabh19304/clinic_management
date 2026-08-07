@@ -4567,7 +4567,7 @@ function PrescriptionModel() {
         setPrescriptionIds(draft.medicine);
         console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
       }
-     if (draft.medicine_json?.notes !== undefined) {
+  if (draft.medicine_json?.notes !== undefined) {
   const restoredNote = draft.medicine_json?.notes || "";
   setMedicinalNote({ show: !!restoredNote, note: restoredNote });
 }
