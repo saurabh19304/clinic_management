@@ -819,22 +819,6 @@ function getMedicineSubmitValidationErrors(medicines) {
   return errors;
 }
 
-  const errors = [];
-  medicines.forEach((med, idx) => {
-    const name = (med?.drug_name || med?.product_name || '').toString().trim() || `Medicine ${idx + 1}`;
-    const freq = String(med?.frequency || '').trim();
-    const dn = med?.durationNumber;
-    const hasDuration = dn !== '' && dn !== null && dn !== undefined && !Number.isNaN(Number(dn)) && Number(dn) > 0;
-
-    if (!freq) {
-      errors.push(`${name}: dosage frequency is required`);
-    }
-    if (!hasDuration) {
-      errors.push(`${name}: duration is required`);
-    }
-  });
-
-  return errors;
 
 
 function formatPrescriptionApiError(data) {
