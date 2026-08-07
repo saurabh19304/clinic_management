@@ -4567,9 +4567,10 @@ function PrescriptionModel() {
         setPrescriptionIds(draft.medicine);
         console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
       }
-      if (draft.medicine_json?.notes !== undefined) {
-        setMedicinalNote(prev => ({ ...prev, note: draft.medicine_json?.notes || "" }));
-      }
+     if (draft.medicine_json?.notes !== undefined) {
+  const restoredNote = draft.medicine_json?.notes || "";
+  setMedicinalNote({ show: !!restoredNote, note: restoredNote });
+}
 
       // Restore symptoms with full data priority
       if (Array.isArray(draft.symptoms_data) && draft.symptoms_data.length) {
@@ -10835,7 +10836,7 @@ function PrescriptionModel() {
           investigations={previewInvestigations}
           findings={findings || []}
           medicalHistory={(selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)}
-          medicinalNote={medicinalNote.show ? medicinalNote.note : null}
+        medicinalNote={medicinalNote.note || null}
           symptoms={selectedSymptoms?.map((each) => {
             const severityData = symptomSeverityData[each?.id];
             const symptomName = each?.symptomes || "";
@@ -12253,7 +12254,7 @@ function PrescriptionModel() {
                                 </Button>
                                 <Button
                                   type="button"
-                                  onClick={() => setMedicinalNote({ show: true, note: "" })}
+                                onClick={() => setMedicinalNote(prev => ({ ...prev, show: true }))}
                                   style={{ height: 40, borderRadius: '8px', border: '1px solid #BFDBFE', background: '#fff', color: '#0F172A', fontSize: 16, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 10px' }}
                                 >
                                   <EditOutlined />
