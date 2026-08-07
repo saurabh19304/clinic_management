@@ -767,8 +767,57 @@ function sanitizeMedicineRowForSubmit(med) {
 
 function getMedicineSubmitValidationErrors(medicines) {
   if (!Array.isArray(medicines) || medicines.length === 0) {
-    return ['Add at least one medicine before submitting the prescription.'];
+    return ["Add at least one medicine before submitting the prescription."];
   }
+
+  const errors = [];
+
+  medicines.forEach((med, idx) => {
+    const name =
+      (med?.drug_name || med?.product_name || "").trim() ||
+      `Medicine ${idx + 1}`;
+
+    const dosage = String(
+      med?.new_dosage ||
+      med?.dosage ||
+      med?.number_of_tablets ||
+      ""
+    ).trim();
+
+    const frequency = String(
+      med?.frequency ||
+      med?.dosage_frequency ||
+      ""
+    ).trim();
+
+    const duration = Number(med?.durationNumber);
+
+    const instruction = String(
+      med?.Intake ||
+      med?.instructions ||
+      med?.intake ||
+      ""
+    ).trim();
+
+    if (!dosage) {
+      errors.push(`${name}: dosage is required`);
+    }
+
+    if (!frequency) {
+      errors.push(`${name}: frequency is required`);
+    }
+
+    if (!duration || duration <= 0) {
+      errors.push(`${name}: duration is required`);
+    }
+
+    if (!instruction) {
+      errors.push(`${name}: instruction is required`);
+    }
+  });
+
+  return errors;
+}
 
   const errors = [];
   medicines.forEach((med, idx) => {
@@ -786,7 +835,7 @@ function getMedicineSubmitValidationErrors(medicines) {
   });
 
   return errors;
-}
+
 
 function formatPrescriptionApiError(data) {
   if (!data || typeof data !== 'object') return null;
