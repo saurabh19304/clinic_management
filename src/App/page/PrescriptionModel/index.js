@@ -12230,7 +12230,7 @@ function PrescriptionModel() {
                               />
 
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
-                                <div style={{ flex: 1, position: 'relative' }}>
+                                <div style={{ flex: 1, position: 'fixed' }}>
                                   <AutoComplete
                                     ref={medicineSearchRef}
                                     style={{ width: '100%', height: 40 }}
@@ -12297,7 +12297,8 @@ function PrescriptionModel() {
                             </div>
                           )}
                           {openSubSections.has('medicine-list') && (
-                            <div className="d-flex justify-content-end mt-2 mb-2">
+                            <div 
+                            className="d-flex justify-content-end mt-10 mb-2">
                               {medicinalNote.show ? (
                                 <TextArea
                                   allowClear={{

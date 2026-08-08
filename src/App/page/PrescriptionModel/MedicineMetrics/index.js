@@ -572,8 +572,11 @@ function MedicineMetrics({
     fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
       .then((response) => {
         setRouteChoices(response.data.results || []);
+        //  console.log("the ff result --- ",response.data.results);
       })
       .catch((err) => console.error(err));
+   
+    
   };
 
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;

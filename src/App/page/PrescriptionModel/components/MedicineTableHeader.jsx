@@ -151,11 +151,27 @@ const MedicineTableHeader = ({
     label: String(idx + 1)
   }));
 
-  const routeMenuItems = routeChoices.map(r => ({
-    key: r.title,
-    label: r.title
-  }));
-
+  const routeMenuItems = [
+  { id: 1, label: "Oral (PO)" },
+  { id: 2, label: "Sublingual (SL)" },
+  { id: 3, label: "Buccal" },
+  { id: 4, label: "Topical" },
+  { id: 5, label: "Transdermal" },
+  { id: 6, label: "Inhalation" },
+  { id: 7, label: "Nasal" },
+  { id: 8, label: "Ophthalmic (Eye)" },
+  { id: 9, label: "Otic (Ear)" },
+  { id: 10, label: "Rectal (PR)" },
+  { id: 11, label: "Vaginal (PV)" },
+  { id: 12, label: "Intravenous (IV)" },
+  { id: 13, label: "Intramuscular (IM)" },
+  { id: 14, label: "Subcutaneous (SC)" },
+  { id: 15, label: "Intradermal (ID)" },
+  { id: 16, label: "Intrathecal" },
+  { id: 17, label: "Intra-articular" },
+  { id: 18, label: "Intraosseous (IO)" },
+  { id: 19, label: "Intraperitoneal (IP)" }
+];
   return (
     <div className="med-table-header" style={{ gridTemplateColumns, width: `${tableMinWidth}px`, minWidth: `${tableMinWidth}px` }}>
       <span className="drag-placeholder" />
@@ -249,6 +265,7 @@ const MedicineTableHeader = ({
           return (
             <span key={col.id} className="col-header">
               <Dropdown
+            
                 menu={{
                   items: routeMenuItems,
                   onClick: ({ key }) => handleRouteSelect(key),
