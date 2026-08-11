@@ -1,0 +1,35 @@
+.medicine-search-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Always anchored below the input — no JS-calculated placement to fight,
+   so this can never flip to the top like AntD's popup did. */
+.medicine-search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  z-index: 1050;
+  background: #fff;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.medicine-search-dropdown-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.medicine-search-dropdown-item:last-child {
+  border-bottom: none;
+}
+
+.medicine-search-dropdown-item:hover,
+.medicine-search-dropdown-item.is-active {
+  background-color: #EFF6FF;
+}

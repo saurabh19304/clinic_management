@@ -41,6 +41,7 @@ import {
   LikeOutlined,
   DislikeOutlined,
   ArrowUpOutlined,
+  PlusCircleOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -950,6 +951,7 @@ const PrescriptionPageSkeleton = () => {
 
 function PrescriptionModel() {
 
+const [dropdownOpen, setDropdownOpen] = useState(false);
 
 
 // Add this inside your component, alongside the AutoComplete
@@ -10669,24 +10671,47 @@ useEffect(() => {
     );
   }
 
-  const medicineOptions = options.map((opt) => {
-    const conf = opt.data?.confidence;
-    const confFormatted = (conf !== undefined && conf !== null && !isNaN(conf))
-      ? `${Math.round(conf > 1 ? conf : conf * 100)}%`
-      : null;
-    return {
-      value: opt.value,
-      label: (
-        <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+const medicineOptions = options.map((opt) => {
+  const conf = opt.data?.confidence;
+  const confFormatted = (conf !== undefined && conf !== null && !isNaN(conf))
+    ? `${Math.round(conf > 1 ? conf : conf * 100)}%`
+    : null;
+  return {
+    value: opt.value,
+    title: "", // suppresses AntD's auto-generated native tooltip/popover on hover
+    label: (
+      <span
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
+          overflow: 'hidden',
+        }}
+      >
+        <span
+          style={{
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
+          }}
+        >
           {highlightMatch(opt.value, value)}
-          {confFormatted && (
-            <span className="emr-suggestion-confidence" style={{ marginLeft: 8, flexShrink: 0 }}>{confFormatted}</span>
-          )}
         </span>
-      ),
-      data: opt.data,
-    };
-  });
+        {confFormatted && (
+          <span
+            className="emr-suggestion-confidence"
+            style={{ marginLeft: 8, flexShrink: 0 }}
+          >
+            {confFormatted}
+          </span>
+        )}
+      </span>
+    ),
+    data: opt.data,
+  };
+});
 
   const areAllEmrSettingsDisabled = useCallback(() => {
     if (emrSettingsLoading || !emrSettings || Object.keys(emrSettings).length === 0) {
@@ -10790,6 +10815,8 @@ useEffect(() => {
       const response = await axios.get(
         `/apiV1/medicine-composition/?search=${searchTerm}`
       );
+      
+      
 
       if (response.data && Array.isArray(response.data)) {
         setCompositionSearchResults(response.data);
@@ -12254,20 +12281,69 @@ useEffect(() => {
 
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
                                 <div style={{ flex: 1, position: 'relative' }}>
+
 <AutoComplete
+  placeholder="Add medicines"
   ref={medicineSearchRef}
+  open={dropdownOpen}
+  onOpenChange={setDropdownOpen}
   style={{ width: '100%', height: 40 }}
   options={medicineOptions}
+  placement="bottomLeft" // This is already set, but might not be working
   onSelect={onMedicineSelect}
-  onFocus={loadMedicineOnFocus}
+  onFocus={() => {
+    loadMedicineOnFocus();
+    setDropdownOpen(true);
+  }}
   backfill={true}
   value={medicineSerchValue}
   defaultActiveFirstOption={true}
   popupMatchSelectWidth={true}
   getPopupContainer={() => document.body}
-  placement="bottomLeft"
-  autoAdjustOverflow={false}
+  // Add these props to prevent flipping
+  dropdownAlign={{
+    points: ['tl', 'bl'], // Top-left of dropdown aligns with bottom-left of input
+    offset: [0, 4], // Offset from the input
+    overflow: {
+      adjustX: false, // Don't adjust horizontally
+      adjustY: false, // Don't adjust vertically (prevents flipping)
+    },
+  }}
+  // OR use this simpler approach
+  dropdownStyle={{
+    position: 'fixed', // Use fixed positioning
+    maxHeight: '300px', // Limit height
+    overflow: 'auto', // Add scroll if needed
+  }}
+  autoAdjustOverflow={false} // You already have this, but it might not be enough
   className="medicine-search-dropdown"
+  notFoundContent={
+    value && value.trim().length > 0 ? (
+      <div
+        className="medicine-search-add-new"
+        onMouseDown={(e) => {
+          e.preventDefault();
+          setOpenDrawer(true);
+          addNewDrugForm.setFieldValue("product_name", value.trim());
+          setMedicineSerchValue("");
+          setDropdownOpen(false);
+        }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '10px 12px',
+          cursor: 'pointer',
+          color: '#01549A',
+          fontSize: 14,
+          fontWeight: 500,
+        }}
+      >
+        <PlusCircleOutlined style={{ fontSize: 14 }} />
+        Add "{value.trim()}" as new medicine
+      </div>
+    ) : null
+  }
   onChange={(newValue) => {
     setMedicineSerchValue(newValue);
     setValue(newValue.trim());
@@ -12292,16 +12368,11 @@ useEffect(() => {
       setOpenDrawer(true);
       addNewDrugForm.setFieldValue("product_name", value);
       setMedicineSerchValue("");
+      setDropdownOpen(false);
     }
   }}
-  placeholder="Add medicines"
 />
-  {/* <Input
-    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
-    placeholder="Add Medicines"
-    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
-  />
-</AutoComplete> */}
+ 
                                 </div>
                                 <Button
                                   type="button"
@@ -14320,6 +14391,7 @@ useEffect(() => {
             type="primary"
             htmlType="submit"
             form="addDrugForm"
+            
           >
             Save
           </Button>,

@@ -52,6 +52,9 @@ function EqueueOnTv() {
   const fetchDoctorDetails = (params = {}) => {
     axios.get(`/apiV1/team/`, { params: { ...params } }).then((res) => {
       setSelectedDoctorDetails(res?.data[0]);
+     console.log('the doctor is--- ', res.data);
+     
+      
     });
   };
 
@@ -76,6 +79,34 @@ function EqueueOnTv() {
         // setLoading(false);
       });
   };
+  // const { doctorSlug, branchSlug } = useParams();
+ const doctorSlug =   selectedDoctorDetails?.registration?.doctor_slug
+ console.log();
+ 
+ const branchSlug =  selectedDoctorDetails?.registration?.branch_slug
+useEffect(() => {
+  if (doctorSlug) {
+    resolveDoctor();
+  }
+}, [doctorSlug]);
+const resolveDoctor = async () => {
+  try {
+    const response = await axios.post(
+      "/apiV1/qr-resolve/",
+      {
+        doctor_slug: doctorSlug,
+        // branch_slug: branchSlug,
+      }
+    );
+
+    console.log("QR Resolve:", response.data);
+  } catch (error) {
+    console.error(
+      "QR Resolve failed:",
+      error.response?.data || error.message
+    );
+  }
+};
 
   const fetchQueue = (params = {}) => {
     setLoadingQueue(true);
