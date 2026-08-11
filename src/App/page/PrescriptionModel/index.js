@@ -949,6 +949,29 @@ const PrescriptionPageSkeleton = () => {
 };
 
 function PrescriptionModel() {
+
+
+
+// Add this inside your component, alongside the AutoComplete
+const inputWrapperRef = useRef(null);
+
+useEffect(() => {
+  const forcePositionBelow = () => {
+    const dropdown = document.querySelector(".medicine-search-dropdown");
+    const inputEl = inputWrapperRef.current?.querySelector("input");
+    if (!dropdown || !inputEl) return;
+
+    const rect = inputEl.getBoundingClientRect();
+    dropdown.style.setProperty("top", `${rect.bottom + 4}px`, "important");
+    dropdown.style.setProperty("left", `${rect.left}px`, "important");
+    dropdown.style.setProperty("bottom", "auto", "important");
+  };
+
+  const observer = new MutationObserver(forcePositionBelow);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+
+  return () => observer.disconnect();
+}, []);
   const [addNewDrugForm] = Form.useForm();
   const [medicineTemplateForm] = Form.useForm();
   const [vitalsForm] = Form.useForm();
@@ -12242,12 +12265,9 @@ function PrescriptionModel() {
   defaultActiveFirstOption={true}
   popupMatchSelectWidth={true}
   getPopupContainer={() => document.body}
-  popupAlign={{
-    points: ['tl', 'bl'],       // dropdown top-left attaches to input bottom-left
-    offset: [0, 4],
-    overflow: { adjustX: 0, adjustY: 0 }, // never flip to top
-  }}
-  popupClassName="medicine-search-dropdown"
+  placement="bottomLeft"
+  autoAdjustOverflow={false}
+  className="medicine-search-dropdown"
   onChange={(newValue) => {
     setMedicineSerchValue(newValue);
     setValue(newValue.trim());
@@ -12274,13 +12294,14 @@ function PrescriptionModel() {
       setMedicineSerchValue("");
     }
   }}
->
-  <Input
+  placeholder="Add medicines"
+/>
+  {/* <Input
     prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
     placeholder="Add Medicines"
     style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
   />
-</AutoComplete>
+</AutoComplete> */}
                                 </div>
                                 <Button
                                   type="button"

@@ -87,8 +87,20 @@
 .quick-actions-container {
   width: 100%;
 }
+.medicine-search-dropdown.ant-select-dropdown {
+  top: unset !important;
+}
 
-
+.medicine-search-dropdown .ant-select-item {
+  padding: 0 12px;
+  border-bottom: 1px solid #F3F4F6;
+}
+.medicine-search-dropdown .ant-select-item:last-child {
+  border-bottom: none;
+}
+.medicine-search-dropdown .ant-select-item-option-active {
+  background-color: #EFF6FF !important;
+}
 
 .emr-patient-strip {
   display: flex;
@@ -151,6 +163,17 @@
   width: 200px;
   height: 58px;
   min-width: 0;
+}
+/* Forces the dropdown below the input no matter what inline top/bottom
+   AntD's JS sets, and no matter which placement-* class it applies. */
+body .ant-select-dropdown.medicine-search-dropdown {
+  top: var(--rc-select-dropdown-top, auto) !important;
+}
+
+/* Hard override: kill any topLeft/topRight flip variant specifically */
+body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement-topLeft,
+body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement-topRight {
+  transform-origin: center top !important;
 }
 
 .emr-strip-exit-btn {
