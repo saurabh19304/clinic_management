@@ -41,6 +41,40 @@ const formatDurationLabel = (value) => {
   return value;
 };
 
+
+const routedata = [
+  { id: 1, label: "Oral" },
+  { id: 2, label: "Sublingual" },
+  { id: 3, label: "Buccal" },
+  { id: 4, label: "Topical" },
+  { id: 5, label: "Transdermal" },
+  { id: 6, label: "Inhalation" },
+  { id: 7, label: "Nasal" },
+  { id: 8, label: "Ophthalmic" },
+  { id: 9, label: "Otic" },
+  { id: 10, label: "Rectal" },
+  { id: 11, label: "Vaginal" },
+  { id: 12, label: "Intravenous (IV)" },
+  { id: 13, label: "Intramuscular (IM)" },
+  { id: 14, label: "Subcutaneous (SC)" },
+  { id: 15, label: "Intradermal (ID)" },
+  { id: 16, label: "Intrathecal" },
+  { id: 17, label: "Intraosseous (IO)" },
+  { id: 18, label: "Epidural" },
+  { id: 19, label: "Intra-articular" },
+  { id: 20, label: "Intraperitoneal" },
+  { id: 21, label: "Intravesical" },
+  { id: 22, label: "Urethral" },
+  { id: 23, label: "Implant" },
+  { id: 24, label: "Irrigation" },
+  { id: 25, label: "Dental" },
+  { id: 26, label: "Mucosal" },
+  { id: 27, label: "Nebulization" },
+  { id: 28, label: "Endotracheal" },
+  { id: 29, label: "Percutaneous" },
+  { id: 30, label: "Intranasal Spray" }
+];
+
 const mapPredictedType = (predictedType, options) => {
   if (!predictedType || typeof predictedType !== 'string') return predictedType;
   
@@ -76,6 +110,7 @@ const mapPredictedType = (predictedType, options) => {
   
   return predictedType;
 };
+
 
 const mapPredictedInstruction = (inst, choices) => {
   if (!inst || typeof inst !== 'string') return inst;
@@ -120,6 +155,8 @@ function MedicineMetrics({
   tableMinWidth = 1243,
 }) {
   const dataValue = useData();
+  // console.log('data is here..', dataValue);
+  
   const [routeText, setRouteText] = useState(false);
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
@@ -143,7 +180,7 @@ function MedicineMetrics({
   const instructionChoicesRef = useRef(instructionChoices);
   const routeChoicesRef = useRef(routeChoices);
 
-  // Update refs when values change
+// Update refs when values change
   useEffect(() => {
     prescriptionRef.current = prescription;
   }, [prescription]);
@@ -482,6 +519,8 @@ function MedicineMetrics({
     description
   ) => {
     const { selectedDoctor } = dataValue?.dataState;
+    console.log('the doctor is:',selectedDoctor);
+    
     const updatedPrescription = [...prescription];
     let value = updatedPrescription[index][property];
     setLoading({
@@ -534,7 +573,7 @@ function MedicineMetrics({
   
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (routeText?.length > 2) {
+      if (routeText?.length > 0) {
         handleRouteSearch(routeText);
       }
     }, 300);
@@ -545,8 +584,11 @@ function MedicineMetrics({
   const handleRouteSearch = (route) => {
     const { selectedDoctor } = dataValue?.dataState;
     fetchMedicineSettingCached(selectedDoctor, 'route_of_administration', route)
+
       .then((res) => {
-        setRouteChoices(res.data.results || []);
+        // setRouteChoices(res.data.results || []);
+        setRouteChoices(routedata)
+
       })
       .catch((err) => console.error(err));
   };
@@ -571,8 +613,10 @@ function MedicineMetrics({
     // Fetch Route of Administration
     fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
       .then((response) => {
-        setRouteChoices(response.data.results || []);
-        //  console.log("the ff result --- ",response.data.results);
+        
+        // setRouteChoices(response.data.results || []);
+        setRouteChoices(routedata)
+        //  console.log("the respose result --- ",response.data.results);
       })
       .catch((err) => console.error(err));
    
@@ -828,8 +872,8 @@ function MedicineMetrics({
               popupMatchSelectWidth={false}
             >
               {routeChoices?.map((rt) => (
-                <Option obj={rt} value={rt?.title} key={rt?.id}>
-                  {rt?.title}
+                <Option obj={rt} value={rt?.label} key={rt?.id}>
+                  {rt?.label}
                 </Option>
               ))}
             </Select>

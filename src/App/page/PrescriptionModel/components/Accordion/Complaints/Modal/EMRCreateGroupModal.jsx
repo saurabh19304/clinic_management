@@ -12,22 +12,44 @@ const EMRCreateGroupModal = ({
   placeholder = "Create group name",
   saveButtonText = "Save",
   anchorEl = null, // Reference element to position dropdown under
+  existingGroupNames = [], // List of group names already present, for duplicate check
 }) => {
   const [groupName, setGroupName] = useState("");
   const [position, setPosition] = useState({ top: 0, left: 0, width: 280 });
+  const [error, setError] = useState("");
   const dropdownRef = useRef(null);
 
   const handleClose = () => {
     setGroupName("");
+    setError("");
     onClose();
   };
 
+  const isDuplicateName = (name) => {
+    const normalized = name.trim().toLowerCase();
+    return existingGroupNames.some(
+      (existing) => existing?.trim().toLowerCase() === normalized
+    );
+  };
+
   const handleSave = () => {
-    if (groupName.trim()) {
-      onSave(groupName.trim());
-      setGroupName("");
-      onClose();
+    const trimmed = groupName.trim();
+    if (!trimmed) return;
+
+    if (isDuplicateName(trimmed)) {
+      setError("A group with this name already exists");
+      return;
     }
+
+    onSave(trimmed);
+    setGroupName("");
+    setError("");
+    onClose();
+  };
+
+  const handleChange = (e) => {
+    setGroupName(e.target.value);
+    if (error) setError("");
   };
 
   const handleKeyDown = (e) => {
@@ -69,6 +91,14 @@ const EMRCreateGroupModal = ({
     }
   }, [open, anchorEl]);
 
+  // Reset local state whenever the modal is opened fresh
+  useEffect(() => {
+    if (open) {
+      setGroupName("");
+      setError("");
+    }
+  }, [open]);
+
   // Close on scroll - memoize handler to avoid re-registering listeners
   useEffect(() => {
     if (!open) return;
@@ -86,7 +116,7 @@ const EMRCreateGroupModal = ({
   useEffect(() => {
     if (!open) return;
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target) && 
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
           anchorEl && !anchorEl.contains(event.target)) {
         onClose();
       }
@@ -101,8 +131,8 @@ const EMRCreateGroupModal = ({
   const isPositionReady = position.top > 0 && position.left > 0;
 
   return (
-    <div 
-      className="emr-create-group-dropdown" 
+    <div
+      className="emr-create-group-dropdown"
       ref={dropdownRef}
       style={{
         position: 'fixed',
@@ -129,11 +159,20 @@ const EMRCreateGroupModal = ({
           <Input
             className="emr-create-group-input"
             value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
+            onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
             autoFocus
+            status={error ? "error" : undefined}
           />
+          {error && (
+            <div
+              className="emr-create-group-error"
+              style={{ color: "#ff4d4f", fontSize: 12, marginTop: 4 }}
+            >
+              {error}
+            </div>
+          )}
           <Button
             className="emr-create-group-save-btn"
             onClick={handleSave}
@@ -155,6 +194,7 @@ EMRCreateGroupModal.propTypes = {
   placeholder: PropTypes.string,
   saveButtonText: PropTypes.string,
   anchorEl: PropTypes.object,
+  existingGroupNames: PropTypes.arrayOf(PropTypes.string),
 };
 
 export default EMRCreateGroupModal;

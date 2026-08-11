@@ -12230,52 +12230,57 @@ function PrescriptionModel() {
                               />
 
                               <div className="search-row" style={{ display: 'flex', height: 40, gap: 20, alignItems: 'center', marginTop: 16, marginBottom: 16 }}>
-                                <div style={{ flex: 1, position: 'fixed' }}>
-                                  <AutoComplete
-                                    ref={medicineSearchRef}
-                                    style={{ width: '100%', height: 40 }}
-                                    options={medicineOptions}
-                                    onSelect={onMedicineSelect}
-                                    onFocus={loadMedicineOnFocus}
-                                    backfill={true}
-                                    value={medicineSerchValue}
-                                    defaultActiveFirstOption={true}
-                                    placement="bottomLeft"
-                                    popupMatchSelectWidth={true}
-                                    getPopupContainer={(triggerNode) => triggerNode.parentElement}
-                                    onChange={(newValue) => {
-                                      setMedicineSerchValue(newValue);
-                                      setValue(newValue.trim());
-                                      if (medicineOptions && medicineOptions.length > 0) {
-                                        setFirstSuggestion(medicineOptions[0]);
-                                      } else {
-                                        setFirstSuggestion(null);
-                                      }
-                                    }}
-                                    onKeyDown={(e) => {
-                                    if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
-                                      e.preventDefault();
-                                      const suggestionText = firstSuggestion.value || firstSuggestion.label;
-                                      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
-                                        setValue(suggestionText);
-                                        setMedicineSerchValue(suggestionText);
-                                      }
-                                    }
-                                  }}
-                                  onKeyPress={(e) => {
-                                    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
-                                      setOpenDrawer(true);
-                                      addNewDrugForm.setFieldValue("product_name", value);
-                                      setMedicineSerchValue("");
-                                    }
-                                  }}
-                                >
-                                  <Input
-                                    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
-                                    placeholder="Add Medicines"
-                                    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
-                                  />
-                                </AutoComplete>
+                                <div style={{ flex: 1, position: 'relative' }}>
+<AutoComplete
+  ref={medicineSearchRef}
+  style={{ width: '100%', height: 40 }}
+  options={medicineOptions}
+  onSelect={onMedicineSelect}
+  onFocus={loadMedicineOnFocus}
+  backfill={true}
+  value={medicineSerchValue}
+  defaultActiveFirstOption={true}
+  popupMatchSelectWidth={true}
+  getPopupContainer={() => document.body}
+  popupAlign={{
+    points: ['tl', 'bl'],       // dropdown top-left attaches to input bottom-left
+    offset: [0, 4],
+    overflow: { adjustX: 0, adjustY: 0 }, // never flip to top
+  }}
+  popupClassName="medicine-search-dropdown"
+  onChange={(newValue) => {
+    setMedicineSerchValue(newValue);
+    setValue(newValue.trim());
+    if (medicineOptions && medicineOptions.length > 0) {
+      setFirstSuggestion(medicineOptions[0]);
+    } else {
+      setFirstSuggestion(null);
+    }
+  }}
+  onKeyDown={(e) => {
+    if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
+      e.preventDefault();
+      const suggestionText = firstSuggestion.value || firstSuggestion.label;
+      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+        setValue(suggestionText);
+        setMedicineSerchValue(suggestionText);
+      }
+    }
+  }}
+  onKeyPress={(e) => {
+    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+      setOpenDrawer(true);
+      addNewDrugForm.setFieldValue("product_name", value);
+      setMedicineSerchValue("");
+    }
+  }}
+>
+  <Input
+    prefix={<SearchOutlined style={{ color: "#9ca3af" }} />}
+    placeholder="Add Medicines"
+    style={{ height: 40, borderRadius: 8, borderColor: '#BFDBFE', fontSize: 14 }}
+  />
+</AutoComplete>
                                 </div>
                                 <Button
                                   type="button"
