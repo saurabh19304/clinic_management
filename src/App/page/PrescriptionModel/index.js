@@ -337,7 +337,7 @@ let DIAGNOSIS_GROUP_OPTIONS = [...DEFAULT_DIAGNOSIS_GROUP_OPTIONS];
 let INVESTIGATION_GROUP_OPTIONS = [...DEFAULT_INVESTIGATION_GROUP_OPTIONS];
 let ADVICE_GROUP_OPTIONS = [...DEFAULT_ADVICE_GROUP_OPTIONS];
 let INSTRUCTION_GROUP_OPTIONS = [...DEFAULT_INSTRUCTION_GROUP_OPTIONS];
-let MEDICINE_GROUP_OPTIONS = [...DEFAULT_MEDICINE_GROUP_OPTIONS];
+// let MEDICINE_GROUP_OPTIONS = [...DEFAULT_MEDICINE_GROUP_OPTIONS];
 let DIAGNOSTIC_GROUP_OPTIONS = [...DEFAULT_DIAGNOSTIC_GROUP_OPTIONS];
 
 const DEFAULT_CALCULATOR_CONFIGS = [
@@ -950,6 +950,7 @@ const PrescriptionPageSkeleton = () => {
 };
 
 function PrescriptionModel() {
+  const [medicineGroupOptions, setMedicineGroupOptions] = useState(DEFAULT_MEDICINE_GROUP_OPTIONS);
 
 const [dropdownOpen, setDropdownOpen] = useState(false);
 
@@ -2243,30 +2244,31 @@ useEffect(() => {
     }
   }, [selectedDoctor]);
 
-  const fetchMedicineGroups = useCallback(async () => {
-    if (!selectedDoctor) return;
+ const fetchMedicineGroups = useCallback(async () => {
+  if (!selectedDoctor) return;
+
+  let groups = [];
+  try {
+    groups = await fetchMedicineGroupsApi(selectedDoctor);
+  } catch (tsError) {
+    console.warn('fetchMedicineGroupsApi failed, falling back:', tsError);
     try {
-      let groups = [];
-
-      try {
-        groups = await fetchMedicineGroupsApi(selectedDoctor);
-      } catch (tsError) {
-        // Silently fall back to legacy API
-        groups = await getMedicineGroups(selectedDoctor);
-      }
-
-      if (groups && groups.length > 0) {
-        setMedicineGroups(groups);
-        const groupNames = groups.map(g => g.name || g.label || g.value || g);
-        // Deduplicate group names
-        const uniqueGroupNames = [...new Set(groupNames)];
-        MEDICINE_GROUP_OPTIONS.length = 0;
-        MEDICINE_GROUP_OPTIONS.push(...uniqueGroupNames);
-      }
-    } catch {
-      setMedicineGroups([]);
+      groups = await getMedicineGroups(selectedDoctor);
+    } catch (legacyError) {
+      console.error('Legacy getMedicineGroups also failed:', legacyError);
+      groups = [];
     }
-  }, [selectedDoctor]);
+  }
+
+  if (groups && groups.length > 0) {
+    setMedicineGroups(groups);
+    const groupNames = groups.map(g => g.name || g.label || g.value || g);
+    setMedicineGroupOptions([...new Set(groupNames)]);
+  } else {
+    setMedicineGroups([]);
+    setMedicineGroupOptions([]);
+  }
+}, [selectedDoctor]);
 
   // Fetch investigations configuration on accordion open (lazy loading fix)
   const fetchInvestigationsConfiguration = useCallback(async () => {
@@ -3427,6 +3429,7 @@ useEffect(() => {
     if (isMountedRef.current) {
       dirtySectionsRef.current['diagnostic-tests'] = true;
     }
+      console.log('labTest updated:', labTest);
   }, [labTest]);
 
   useEffect(() => {
@@ -3516,34 +3519,51 @@ useEffect(() => {
   }, [customComplaintGroups, complaintGroups]);
 
   const toggleInvestigationGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedInvestigationGroups([]);
-      return;
-    }
-    const groupData = investigationGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customInvestigationGroups.find(g => g.name === group);
+  if (!group) {
+    setSelectedInvestigationGroups([]);
+    return;
+  }
 
-    if (groupData && groupData.investigations?.length > 0) {
-      const items = groupData.investigations.map(i => typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || ''));
-      setInvestigations(prev => {
-        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.investigation || p?.label || p?.name || '')).toLowerCase()));
-        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+  const normalize = (v) => (v ?? '').toString().trim().toLowerCase();
 
-        if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} investigations from ${group}`);
-        } else {
-          message.info(`All investigations from ${group} are already added`);
-        }
+  const groupData =
+    investigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(group)) ||
+    customInvestigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(group));
 
-        return [...prev, ...newItems];
-      });
-    } else {
-      message.warning(`Group "${group}" has no investigations`);
-    }
-    setSelectedInvestigationGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
-  }, [investigationGroups, customInvestigationGroups]);
+  // fall back to whichever array field actually holds the items
+  const rawItems =
+    groupData?.investigations ??
+    groupData?.tests ??
+    groupData?.items ??
+    groupData?.investigationList ??
+    [];
+
+  if (groupData && rawItems.length > 0) {
+    const items = rawItems.map(i =>
+      typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || '')
+    ).filter(Boolean);
+
+    setInvestigations(prev => {
+      const currentNames = new Set(
+        prev.map(p => (typeof p === 'string' ? p : (p?.investigation || p?.label || p?.name || '')).toLowerCase())
+      );
+      const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+
+      if (newItems.length > 0) {
+        message.success(`Added ${newItems.length} investigations from ${group}`);
+      } else {
+        message.info(`All investigations from ${group} are already added`);
+      }
+
+      return [...prev, ...newItems];
+    });
+  } else {
+    console.warn('No matching group or empty investigations for:', group, groupData);
+    message.warning(`Group "${group}" has no investigations`);
+  }
+
+  setSelectedInvestigationGroups(prev => (prev[0] === group ? [] : [group]));
+}, [investigationGroups, customInvestigationGroups]);
 
   const toggleAdviceGroupSelection = useCallback((group) => {
     if (!group) {
@@ -3634,67 +3654,99 @@ useEffect(() => {
     );
   }, [medicineGroups, customMedicineGroups]);
 
-  const toggleDiagnosticGroupSelection = useCallback((group) => {
-    const groupData = diagnosticGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customDiagnosticGroups?.find(g => g.name === group);
-    const rawTests = groupData?.tests || groupData?.items || groupData?.diagnostic_tests || [];
-    if (groupData && rawTests.length > 0) {
-      const items = rawTests.map(t => {
+ const toggleDiagnosticGroupSelection = useCallback((group) => {
+  if (!group) {
+    setSelectedDiagnosticGroups([]);
+    return;
+  }
+
+  const groupData = diagnosticGroups.find(g => (g.name || g.label || g.value) === group) ||
+    customDiagnosticGroups?.find(g => (g.name || g.label || g.value) === group);
+
+  const rawTests = groupData?.tests || groupData?.items || groupData?.diagnostic_tests || [];
+
+  if (groupData && rawTests.length > 0) {
+    const items = rawTests
+      .map(t => {
         const testName = typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '');
         return {
           id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          name: testName,
+          name: testName.trim(),
         };
-      }).filter(i => i.name);
+      })
+      .filter(i => i.name);
 
-      setLabTest(prev => {
-        const existingNames = new Set(prev.map(p => (p?.name || '').toLowerCase()));
-        const newTests = items.filter(i => !existingNames.has((i.name || '').toLowerCase()));
+  
 
-        if (newTests.length > 0) {
-          message.success(`Added ${newTests.length} tests from ${group}`);
-        } else {
-          message.info(`All tests from ${group} are already added`);
-        }
 
-        return [...prev, ...newTests];
+  let addedCount = 0;
+setLabTest(prev => {
+  const existingNames = new Set(prev.map(p => (p?.name || '').toLowerCase()));
+  const seen = new Set();
+  const newTests = items.filter(i => {
+    const key = i.name.toLowerCase();
+    if (existingNames.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  addedCount = newTests.length;
+  return newTests.length > 0 ? [...prev, ...newTests] : prev;
+});
+
+if (addedCount > 0) {
+  message.success(`Added ${addedCount} tests from ${group}`);
+} else {
+  message.info(`All tests from ${group} are already added`);
+}
+  } else {
+    message.warning(`Group "${group}" has no diagnostic tests`);
+  }
+
+  setSelectedDiagnosticGroups((prev) =>
+    prev[0] === group ? [] : [group]
+  );
+}, [diagnosticGroups, customDiagnosticGroups]);
+
+const toggleFindingGroupSelection = useCallback((group) => {
+  if (!group) {
+    setSelectedFindingGroups([]);
+    return;
+  }
+
+  const normalize = (f) =>
+    (typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || '')).trim();
+
+  const groupData = findingGroups.find(g => (g.name || g.label || g.value) === group) ||
+    customFindingGroups.find(g => (g.name || g.label || g.value) === group);
+
+  if (groupData && groupData.findings?.length > 0) {
+    const items = groupData.findings.map(normalize).filter(Boolean);
+
+    setFindings(prev => {
+      const currentNames = new Set(prev.map(p => normalize(p).toLowerCase()));
+      const seen = new Set();
+      const newItems = items.filter(i => {
+        const key = i.toLowerCase();
+        if (currentNames.has(key) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
       });
-    } else {
-      message.warning(`Group "${group}" has no diagnostic tests`);
-    }
 
-    setSelectedDiagnosticGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
-  }, [diagnosticGroups, customDiagnosticGroups]);
+      if (newItems.length > 0) {
+        message.success(`Added ${newItems.length} findings from ${group}`);
+      } else {
+        message.info(`All findings from ${group} are already added`);
+      }
 
-  const toggleFindingGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedFindingGroups([]);
-      return;
-    }
-    const groupData = findingGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customFindingGroups.find(g => g.name === group);
+      return newItems.length > 0 ? [...prev, ...newItems] : prev;
+    });
+  } else {
+    message.warning(`Group "${group}" has no findings`);
+  }
 
-    if (groupData && groupData.findings?.length > 0) {
-      const items = groupData.findings.map(f => typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || ''));
-      setFindings(prev => {
-        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.finding || p?.label || p?.name || '')).toLowerCase()));
-        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
-
-        if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} findings from ${group}`);
-        } else {
-          message.info(`All findings from ${group} are already added`);
-        }
-
-        return [...prev, ...newItems];
-      });
-    } else {
-      message.warning(`Group "${group}" has no findings`);
-    }
-    setSelectedFindingGroups((prev) => prev[0] === group ? [] : [group]);
-  }, [findingGroups, customFindingGroups]);
+  setSelectedFindingGroups((prev) => prev[0] === group ? [] : [group]);
+}, [findingGroups, customFindingGroups]);
 
   const toggleDiagnosisGroupSelection = useCallback((group) => {
     if (!group) {
@@ -3878,6 +3930,7 @@ useEffect(() => {
         return checkGroups(customDiagnosisGroups) || checkBackend(DIAGNOSIS_GROUP_OPTIONS);
       } else if (section === "Investigation") {
         return checkGroups(customInvestigationGroups) || checkBackend(INVESTIGATION_GROUP_OPTIONS);
+        console.log('[GroupSave] newGroup built:', JSON.stringify(newGroup, null, 2));
       } else if (section === "Advice") {
         return checkGroups(customAdviceGroups) || checkBackend(ADVICE_GROUP_OPTIONS);
       } else if (section === "Instructions") {
@@ -3961,6 +4014,9 @@ useEffect(() => {
     } else if (section === "Diagnostic Tests") {
       newGroup.tests = (labTestStateRef.current || []).map(t => typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '')).filter(Boolean);
     }
+
+  
+    
 
     if (selectedDoctor) {
       const saveToBackend = () => {
@@ -11962,12 +12018,15 @@ const medicineOptions = options.map((opt) => {
                                 >
                                   Create Group
                                 </Button>
-                                <EMRGroupDropdown
-                                  options={[...MEDICINE_GROUP_OPTIONS, ...customMedicineGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
-                                  selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
-                                  onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
-                                  onOpen={fetchMedicineGroups}
-                                />
+                              <EMRGroupDropdown
+  options={[...medicineGroupOptions, ...customMedicineGroups].map((g) => {
+    const v = g?.name || g?.label || g?.value || g;
+    return { value: v, label: v };
+  })}
+  selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
+  onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
+  onOpen={fetchMedicineGroups}
+/>
                                 <Button
                                   type="button"
                                   className="findings-open-close-btn"

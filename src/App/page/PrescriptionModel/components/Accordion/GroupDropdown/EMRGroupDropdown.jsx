@@ -6,7 +6,7 @@ import { CaretDownOutlined } from "@ant-design/icons";
 import "./EMRGroupDropdown.css";
 
 const EMRGroupDropdown = ({
-  options = [],
+  options=[],
   selectedGroups = [],
   onGroupChange,
   placeholder = "Select Group",
