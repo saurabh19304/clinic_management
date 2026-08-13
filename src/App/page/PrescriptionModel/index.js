@@ -3523,7 +3523,7 @@ useEffect(() => {
     setComplaintsGroupsMenuOpen(false);
   }, [customComplaintGroups, complaintGroups]);
 
-  const toggleInvestigationGroupSelection = useCallback((group) => {
+ const toggleInvestigationGroupSelection = useCallback((group) => {
   if (!group) {
     setSelectedInvestigationGroups([]);
     return;
@@ -3535,32 +3535,58 @@ useEffect(() => {
     investigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(group)) ||
     customInvestigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(group));
 
-  // fall back to whichever array field actually holds the items
-  const rawItems =
-    groupData?.investigations ??
-    groupData?.tests ??
-    groupData?.items ??
-    groupData?.investigationList ??
-    [];
+  // FIX: read the correct key that group-creation actually writes ("investigations"),
+  // with "items" only as a legacy fallback.
+  const rawItems = groupData?.investigations || groupData?.items || [];
 
   if (groupData && rawItems.length > 0) {
-    const items = rawItems.map(i =>
-      typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || '')
-    ).filter(Boolean);
+    const names = rawItems
+      .map(i => typeof i === 'string' ? i : (i?.parameter || i?.investigation || i?.label || i?.name || ''))
+      .filter(Boolean);
 
     setInvestigations(prev => {
       const currentNames = new Set(
-        prev.map(p => (typeof p === 'string' ? p : (p?.investigation || p?.label || p?.name || '')).toLowerCase())
+        prev.map(p => (p?.parameter || '').toLowerCase().trim())
       );
-      const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+      const newNames = names.filter(n => !currentNames.has(n.toLowerCase().trim()));
 
-      if (newItems.length > 0) {
-        message.success(`Added ${newItems.length} investigations from ${group}`);
-      } else {
+      if (newNames.length === 0) {
         message.info(`All investigations from ${group} are already added`);
+        return prev;
       }
 
-      return [...prev, ...newItems];
+      // FIX: build proper row objects, and hydrate unit/ref_range from the
+      // investigation catalog when we have a matching template (same lookup
+      // used everywhere else — handleHeaderInvestigationSelect, updateInvestigation, etc.)
+      const newRows = newNames.map((rawName) => {
+        const displayName = capitalizeFirstLetter(rawName);
+        const template = allInvestigationTemplates.find(t => {
+          const paramName = getInvestigationParameterName(t) || '';
+          return paramName.toLowerCase().trim() === rawName.toLowerCase().trim();
+        });
+
+        return {
+          id: generateId(),
+          parameter: template ? capitalizeFirstLetter(getInvestigationParameterName(template)) : displayName,
+          result: '',
+          unit: template?.unit || '',
+          ref_range: template?.ref_range || '',
+          isNewParameter: !template,
+          templateId: template?.id || null,
+          backendId: null,
+        };
+      });
+
+      // drop any leftover fully-empty placeholder row before appending
+      const nonEmptyRows = prev.filter(inv =>
+        (inv.parameter && inv.parameter.trim()) ||
+        (inv.result && inv.result.trim()) ||
+        (inv.unit && inv.unit.trim()) ||
+        (inv.ref_range && inv.ref_range.trim())
+      );
+
+      message.success(`Added ${newRows.length} investigations from ${group}`);
+      return [...nonEmptyRows, ...newRows];
     });
   } else {
     console.warn('No matching group or empty investigations for:', group, groupData);
@@ -3568,7 +3594,7 @@ useEffect(() => {
   }
 
   setSelectedInvestigationGroups(prev => (prev[0] === group ? [] : [group]));
-}, [investigationGroups, customInvestigationGroups]);
+}, [investigationGroups, customInvestigationGroups, allInvestigationTemplates]);
 
   const toggleAdviceGroupSelection = useCallback((group) => {
     if (!group) {
@@ -3938,7 +3964,7 @@ const toggleFindingGroupSelection = useCallback((group) => {
         return checkGroups(customDiagnosisGroups) || checkBackend(DIAGNOSIS_GROUP_OPTIONS);
       } else if (section === "Investigation") {
         return checkGroups(customInvestigationGroups) || checkBackend(INVESTIGATION_GROUP_OPTIONS);
-        console.log('[GroupSave] newGroup built:', JSON.stringify(newGroup, null, 2));
+        
       } else if (section === "Advice") {
         return checkGroups(customAdviceGroups) || checkBackend(ADVICE_GROUP_OPTIONS);
       } else if (section === "Instructions") {
@@ -3974,10 +4000,10 @@ const toggleFindingGroupSelection = useCallback((group) => {
       setTargetGroups = setCustomDiagnosisGroups;
       currentItems = selectedDiagnosisStateRef.current;
     } else if (section === "Investigation") {
-      targetGroups = customInvestigationGroups;
-      setTargetGroups = setCustomInvestigationGroups;
-      currentItems = investigationsDataRef.current;
-    } else if (section === "Advice") {
+  targetGroups = customInvestigationGroups;
+  setTargetGroups = setCustomInvestigationGroups;
+  currentItems = (investigationsDataRef.current || []).filter(i => i?.parameter?.trim());
+} else if (section === "Advice") {
       targetGroups = customAdviceGroups;
       setTargetGroups = setCustomAdviceGroups;
       currentItems = adviceListRef.current;
@@ -4012,8 +4038,10 @@ const toggleFindingGroupSelection = useCallback((group) => {
     } else if (section === "Diagnosis") {
       newGroup.diagnosis = selectedDiagnosisStateRef.current.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.symptomes || d?.label || d?.name || d?.value || ''));
     } else if (section === "Investigation") {
-      newGroup.investigations = investigationsDataRef.current.map(i => typeof i === 'string' ? i : (i?.investigation || i?.label || i?.name || ''));
-    } else if (section === "Advice") {
+  newGroup.investigations = investigationsDataRef.current
+    .map(i => typeof i === 'string' ? i : (i?.parameter || i?.investigation || i?.label || i?.name || ''))
+    .filter(Boolean);
+}else if (section === "Advice") {
       newGroup.advice = adviceListRef.current.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
     } else if (section === "Instructions") {
       newGroup.instructions = instructionListRef.current.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
@@ -9140,6 +9168,9 @@ const toggleFindingGroupSelection = useCallback((group) => {
   }, [dataValue?.dataState?.selectedBranch]);
 
   const handleInvestigationSelect = useCallback((investigationId, selectedOption) => {
+      console.log("Selected ID:", investigationId);
+  console.log("Selected Option:", selectedOption);
+  console.log("Template Data:", selectedOption.data);
     const templateData = selectedOption.data;
 
     setInvestigations(prev => prev.map(inv =>
