@@ -99,7 +99,7 @@ export const checkDrugInteractions = async (
 export const fetchMedicineGroups = async (doctorId: string): Promise<any[]> => {
   try {
     const response = await api.get(`/medicine-groups/`, { params: { doctor: doctorId } });
-    return response.data || [];
+    return response.data?.groups || [];
   } catch (error: any) {
     if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
       console.error('Error fetching medicine groups:', error);
@@ -200,7 +200,7 @@ export const predictMedicineUsage = async (doctorId: string, context: any): Prom
 export const searchMedicines = async (doctorId: string, query: string): Promise<any[]> => {
   try {
     const response = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(query)}`);
-    return response.data.data || [];
+    return response.data.group || [];
   } catch (error) {
     console.error('Error searching medicines:', error);
     throw error;

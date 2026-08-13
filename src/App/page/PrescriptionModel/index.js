@@ -2456,11 +2456,16 @@ useEffect(() => {
       fetchDurationConfig();
       fetchMedicineInstructions();
       fetchMedicineColumnConfig();
-      fetchMedicineGroups();
+     
       fetchSectionSuggestions('medicines');
     }
-  }, [openSubSections, selectedDoctor, fetchMedicineGroups, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
-
+  }, [openSubSections, selectedDoctor, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
+// Fetch medicine groups on mount / whenever doctor changes, not just when accordion opens
+useEffect(() => {
+  if (selectedDoctor) {
+    fetchMedicineGroups();
+  }
+}, [selectedDoctor, fetchMedicineGroups]);
   // Diagnostic Tests: lazy-load catalog + test-types when accordion opens
   const fetchDiagnosticTestsCatalog = useCallback(async () => {
     if (!selectedDoctor) return;
@@ -3625,34 +3630,37 @@ useEffect(() => {
     );
   }, [instructionGroups, customInstructionGroups]);
 
-  const toggleMedicineGroupSelection = useCallback((group) => {
-    const groupData = medicineGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customMedicineGroups.find(g => g.name === group);
-    if (groupData && groupData.medicines?.length > 0) {
-      const items = groupData.medicines.map(m => {
-        const drugName = typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || '');
-        return {
-          id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          drug_name: drugName,
-          type: "TAB",
-          frequency: "",
-          Intake: "",
-          durationNumber: "",
-          duration: "Days",
-          durationType: "days",
-          unit: "",
-          quantity: 1,
-        };
-      });
-      setPrescription(prev => [...(prev || []), ...items]);
-      message.success(`Added ${items.length} medicines from ${group}`);
-    } else {
-      message.warning(`Group "${group}" has no medicines`);
-    }
-    setSelectedMedicineGroup((prev) =>
-      prev[0] === group ? [] : [group]
-    );
-  }, [medicineGroups, customMedicineGroups]);
+const toggleMedicineGroupSelection = useCallback((group) => {
+  const groupData = medicineGroups.find(g => (g.name || g.label || g.value) === group) ||
+    customMedicineGroups.find(g => g.name === group);
+
+  const rawItems = groupData?.items || groupData?.medicines || [];  // ✅ check items first
+
+  if (groupData && rawItems.length > 0) {
+    const items = rawItems.map(m => {
+      const drugName = typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || '');
+      return {
+        id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        drug_name: drugName,
+        type: "TAB",
+        frequency: "",
+        Intake: "",
+        durationNumber: "",
+        duration: "Days",
+        durationType: "days",
+        unit: "",
+        quantity: 1,
+      };
+    });
+    setPrescription(prev => [...(prev || []), ...items]);
+    message.success(`Added ${items.length} medicines from ${group}`);
+  } else {
+    message.warning(`Group "${group}" has no medicines`);
+  }
+  setSelectedMedicineGroup((prev) =>
+    prev[0] === group ? [] : [group]
+  );
+}, [medicineGroups, customMedicineGroups]);
 
  const toggleDiagnosticGroupSelection = useCallback((group) => {
   if (!group) {

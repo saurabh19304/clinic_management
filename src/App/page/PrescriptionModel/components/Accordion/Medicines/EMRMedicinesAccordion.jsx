@@ -43,6 +43,7 @@ const EMRMedicinesAccordion = forwardRef(({
   onGroupDropdownOpen,
 }, ref) => {
   const [isAdding, setIsAdding] = React.useState(false);
+// console.log('the group option is -- ', groupOptions);
 
   const handleAddAsNew = async () => {
     if (!searchValue || !searchValue.trim()) return;
@@ -63,6 +64,13 @@ const EMRMedicinesAccordion = forwardRef(({
       setIsAdding(false);
     }
   };
+
+  const normalizedSelectedGroups = React.useMemo(() => {
+    if (!Array.isArray(selectedGroups)) return [];
+    return selectedGroups.map((g) =>
+      g && typeof g === 'object' ? g.value : g
+    );
+  }, [selectedGroups]);
 
   const headerActions = (
     <>
@@ -180,16 +188,24 @@ const EMRMedicinesAccordion = forwardRef(({
         <div className="medicines-groups-row">
           <Select
             className="medicines-groups-select medicines-groups-select--full medicine-group-dropdown"
-            value={selectedGroups}
-            onChange={onGroupsChange}
-            onDropdownVisibleChange={onGroupDropdownOpen}
+            value={normalizedSelectedGroups}
+            onChange={(values) => onGroupsChange?.(values)}
+          
+            onOpenChange={(open) => onGroupDropdownOpen?.(open)}
             placeholder="Select Groups"
             showSearch
+            filterOption={(input, option) =>
+              (option?.children ?? '')
+                .toString()
+                .toLowerCase()
+                .includes(input.toLowerCase())
+            }
             defaultActiveFirstOption={true}
             suffixIcon={<DownOutlined />}
             mode="multiple"
-            maxTagCount={0}
-            maxTagPlaceholder={() => `Select Groups`}
+            maxTagCount="responsive"
+            maxTagPlaceholder={(omittedValues) => `+${omittedValues.length} more`}
+            notFoundContent={!groupOptions?.length ? 'No groups available' : undefined}
           >
             {groupOptions?.map((opt) => (
               <Select.Option key={opt.value} value={opt.value}>
@@ -359,6 +375,7 @@ EMRMedicinesAccordion.propTypes = {
   onPastRx: PropTypes.func,
   onCreateGroup: PropTypes.func,
   onSettings: PropTypes.func,
+  onGroupDropdownOpen: PropTypes.func,
 };
 
 EMRMedicinesAccordion.defaultProps = {
