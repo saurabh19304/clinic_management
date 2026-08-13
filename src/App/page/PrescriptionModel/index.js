@@ -3641,7 +3641,7 @@ useEffect(() => {
         const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
 
         if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} instruction items from ${group}`);
+          message.success(`${newItems.length} instruction items from ${group}`);
         } else {
           message.info(`All instruction items from ${group} are already added`);
         }
@@ -3681,7 +3681,7 @@ const toggleMedicineGroupSelection = useCallback((group) => {
     setPrescription(prev => [...(prev || []), ...items]);
     message.success(`Added ${items.length} medicines from ${group}`);
   } else {
-    message.warning(`Group "${group}" has no medicines`);
+    message.warning(`Group "${group}" Added has no medicines`);
   }
   setSelectedMedicineGroup((prev) =>
     prev[0] === group ? [] : [group]
@@ -3782,33 +3782,67 @@ const toggleFindingGroupSelection = useCallback((group) => {
   setSelectedFindingGroups((prev) => prev[0] === group ? [] : [group]);
 }, [findingGroups, customFindingGroups]);
 
-  const toggleDiagnosisGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedDiagnosisGroups([]);
-      return;
-    }
-    const groupData = diagnosisGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customDiagnosisGroups.find(g => g.name === group);
+const toggleDiagnosisGroupSelection = useCallback((group) => {
+  if (!group) {
+    setSelectedDiagnosisGroups([]);
+    return;
+  }
 
-    if (groupData && groupData.diagnosis?.length > 0) {
-      const items = groupData.diagnosis.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.label || d?.name || ''));
-      _setDiagnosis(prev => {
-        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.diagnosis || p?.label || p?.name || '')).toLowerCase()));
-        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+  const groupData =
+    diagnosisGroups.find(
+      g => (g.name || g.label || g.value) === group
+    ) ||
+    customDiagnosisGroups.find(
+      g => (g.name || g.label || g.value) === group
+    );
+   
+  console.log("Selected Group:", group);
+  console.log("Group Data:", groupData);
 
-        if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} diagnoses from ${group}`);
-        } else {
-          message.info(`All diagnoses from ${group} are already added`);
-        }
+  // IMPORTANT: use items instead of diagnosis
+  if (groupData && Array.isArray(groupData.items) && groupData.items.length > 0) {
 
-        return [...prev, ...newItems];
-      });
-    } else {
-      message.warning(`Group "${group}" has no diagnosis`);
-    }
-    setSelectedDiagnosisGroups((prev) => prev[0] === group ? [] : [group]);
-  }, [diagnosisGroups, customDiagnosisGroups]);
+    const diagnosisItems = groupData.items.map(item =>
+      typeof item === "string"
+        ? item
+        : item?.diagnosis || item?.label || item?.name || ""
+    );
+
+    _setDiagnosis(prev => {
+      const existing = new Set(
+        prev.map(item =>
+          (
+            typeof item === "string"
+              ? item
+              : item?.diagnosis || item?.label || item?.name || ""
+          ).toLowerCase()
+        )
+      );
+
+      const newItems = diagnosisItems.filter(
+        item => item && !existing.has(item.toLowerCase())
+      );
+
+      if (newItems.length > 0) {
+        message.success(
+          `Added ${newItems.length} diagnoses from ${group}`
+        );
+      } else {
+        message.info("All diagnoses are already added.");
+      }
+
+      return [...prev, ...newItems];
+    });
+
+  } else {
+    message.warning(`Group "${group}" has no diagnosis items.`);
+  }
+
+  setSelectedDiagnosisGroups(prev =>
+    prev[0] === group ? [] : [group]
+  );
+
+}, [diagnosisGroups, customDiagnosisGroups]);
 
   const openVitalSettingsModal = useCallback(() => {
     setVitalSettingsDraftRows(vitalSettingRows.map((row) => ({ ...row })));
@@ -3998,7 +4032,7 @@ const toggleFindingGroupSelection = useCallback((group) => {
     } else if (section === "Diagnosis") {
       targetGroups = customDiagnosisGroups;
       setTargetGroups = setCustomDiagnosisGroups;
-      currentItems = selectedDiagnosisStateRef.current;
+      currentItems = (selectedDiagnosisStateRef.current || []).filter(i => i?.parameter?.trim())
     } else if (section === "Investigation") {
   targetGroups = customInvestigationGroups;
   setTargetGroups = setCustomInvestigationGroups;

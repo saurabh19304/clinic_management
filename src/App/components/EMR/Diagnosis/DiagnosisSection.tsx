@@ -16,6 +16,8 @@ const DiagnosisSectionContent: React.FC<DiagnosisSectionProps> = ({
   previousSectionsData,
   onDataChange,
 }) => {
+;
+  
   const {
     mlSuggestions,
     differentialAnalysis,
