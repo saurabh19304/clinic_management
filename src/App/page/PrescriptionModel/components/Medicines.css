@@ -506,7 +506,7 @@
 
 .cell .ant-select-dropdown .ant-select-item-option {
   border-radius: 0 !important;
-  z-index: 3000 !important;
+   z-index: 3000 !important;
 }
 
 .col-type {

@@ -288,14 +288,33 @@ function MedicineMetrics({
     fetchMedicineSettings();
   }, [refreshMedicineCounter]);
 
-  // Close dropdowns on scroll
+  // FIX: Robust listener for outside interactions and scroll events to frequently/properly close dropdowns
   useEffect(() => {
-    const handleScroll = () => {
+    const handleInteractionOutside = (e) => {
+      // Check if the click/touch is inside any Ant Design Select or its dropdown
+      const isInsideSelect = e.target?.closest?.('.ant-select') || e.target?.closest?.('.ant-select-dropdown');
+      if (!isInsideSelect) {
+        closeAllDropdowns();
+      }
+    };
+
+    const handleScroll = (e) => {
+      // Prevent closing if the user is scrolling inside the dropdown list itself
+      if (e.target?.closest?.('.ant-select-dropdown') || e.target?.closest?.('.rc-virtual-list')) {
+        return;
+      }
       closeAllDropdowns();
     };
 
+    document.addEventListener('mousedown', handleInteractionOutside);
+    document.addEventListener('touchstart', handleInteractionOutside);
     window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
+    
+    return () => {
+      document.removeEventListener('mousedown', handleInteractionOutside);
+      document.removeEventListener('touchstart', handleInteractionOutside);
+      window.removeEventListener('scroll', handleScroll, true);
+    };
   }, [closeAllDropdowns]);
 
   const handlePropertyChange = useCallback((index, property, value, object, stepIndex = null) => {
@@ -1049,7 +1068,7 @@ function MedicineMetrics({
                 tabIndex={0}
                 style={{ marginRight: '8px' }}
               >
-                <EditOutlined style={{ fontSize: 12, color: '#01549A' }} />
+                {/* <EditOutlined style={{ fontSize: 12, color: '#01549A' }} /> */}
               </span>
               {editingMedicineName ? (
                 <Input
@@ -1093,6 +1112,7 @@ function MedicineMetrics({
       </div>
 
       {renderStepSelects(medicine, null)}
+      {/* FIX: Corrected syntax error caused by pasted prompt text */}
       {renderOptionalCells(medicine)}
 
       <div className="cell cell-actions">
