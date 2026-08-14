@@ -990,12 +990,12 @@ function MedicineMetrics({
           }}
           open={isDropdownOpen('type', null)}
           onOpenChange={(open) => setDropdownOpen('type', null, open)}
-          getPopupContainer={(triggerNode) => triggerNode.parentElement}
+          getPopupContainer={(triggerNode) => triggerNode.closest(".emr-med-table") || document.body} // ✅ FIXES CLIPPING
           style={{ width: "100%", height: "100%" }}
           placeholder="Type"
           listHeight={200}
           popupMatchSelectWidth={false}
-          styles={{ popup: { root: { maxWidth: 80 } } }}
+          styles={{ popup: { root: { minWidth: 80 } } }} // ✅ ALLOWS PROPER SIZING
         >
           {medicineTypeOptions.map((type) => (
             <Option value={type} key={type}>
