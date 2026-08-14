@@ -875,6 +875,7 @@ function MedicineMetrics({
         return (
           <div key={col.id} className="cell">
             <RangePicker
+            disabledDate={(current) => current && current < dayjs().startOf('day')}
               value={dateRangeValue ? [dayjs(dateRangeValue[0]), dayjs(dateRangeValue[1])] : null}
               onChange={(dates) => {
                 if (dates && dates[0] && dates[1]) {
