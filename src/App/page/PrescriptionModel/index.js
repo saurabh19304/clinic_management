@@ -3659,30 +3659,55 @@ useEffect(() => {
 const toggleMedicineGroupSelection = useCallback((group) => {
   const groupData = medicineGroups.find(g => (g.name || g.label || g.value) === group) ||
     customMedicineGroups.find(g => g.name === group);
-
-  const rawItems = groupData?.items || groupData?.medicines || [];  // ✅ check items first
-
+  
+  const rawItems = groupData?.items || groupData?.medicines || [];
+  
   if (groupData && rawItems.length > 0) {
-    const items = rawItems.map(m => {
-      const drugName = typeof m === 'string' ? m : (m?.drug_name || m?.name || m?.label || '');
-      return {
+    // 1. Get a Set of all currently added drug names (normalized to lowercase & trimmed)
+    const existingDrugNames = new Set(
+      (prescriptionStateRef.current || []).map(p => 
+        (p?.drug_name || p?.product_name || '').toString().trim().toLowerCase()
+      )
+    );
+
+    // 2. Filter out any medicines that are already in the prescription table
+    const itemsToAdd = rawItems
+      .map(m => {
+        const drugName = typeof m === 'string' ? m : (m?.drug_name || m?.product_name || m?.name || m?.label || '');
+        return {
+          rawName: drugName,
+          normalized: drugName.toString().trim().toLowerCase(),
+          item: typeof m === 'object' ? m : {}
+        };
+      })
+      .filter(m => m.normalized && !existingDrugNames.has(m.normalized));
+
+    // 3. If everything is already added, show info message and abort
+    if (itemsToAdd.length === 0) {
+      message.info(`All medicines from group "${group}" are already added.`);
+    } else {
+      // 4. Map the unique items into the prescription row format
+      const newItems = itemsToAdd.map(m => ({
         id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        drug_name: drugName,
-        type: "TAB",
-        frequency: "",
-        Intake: "",
-        durationNumber: "",
-        duration: "Days",
-        durationType: "days",
-        unit: "",
-        quantity: 1,
-      };
-    });
-    setPrescription(prev => [...(prev || []), ...items]);
-    message.success(`Added ${items.length} medicines from ${group}`);
+        drug_name: m.rawName,
+        // Attempt to retain properties from the group item if they exist, else fallback to defaults
+        type: m.item?.type || m.item?.drug_form || "TAB",
+        frequency: m.item?.frequency || "",
+        Intake: m.item?.Intake || m.item?.instructions || "",
+        durationNumber: m.item?.durationNumber || "",
+        duration: m.item?.duration || "Days",
+        durationType: m.item?.durationType || "days",
+        unit: m.item?.unit || "",
+        quantity: m.item?.quantity || 1,
+      }));
+      
+      setPrescription(prev => [...(prev || []), ...newItems]);
+      message.success(`Added ${newItems.length} medicine(s) from ${group}`);
+    }
   } else {
-    message.warning(`Group "${group}" Added has no medicines`);
+    message.warning(`Group "${group}" has no medicines`);
   }
+  
   setSelectedMedicineGroup((prev) =>
     prev[0] === group ? [] : [group]
   );
@@ -14028,6 +14053,7 @@ const medicineOptions = options.map((opt) => {
                             message.info('All medicines from this visit are already added.');
                             return;
                           }
+                          else{message.info('All medicines from this visit are already added.');}
                           setPrescription(prev => [...prev, ...mapVisitMedicinesToPrescription(medsToAdd)]);
                           message.success(`Copied ${medsToAdd.length} medicine(s)`);
                         }}
