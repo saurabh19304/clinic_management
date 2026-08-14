@@ -1,4 +1,3 @@
-
 import {
   AutoComplete,
   Button,
@@ -77,14 +76,14 @@ const routedata = [
 
 const mapPredictedType = (predictedType, options) => {
   if (!predictedType || typeof predictedType !== 'string') return predictedType;
-  
+
   const clean = predictedType.toLowerCase().trim();
   const opts = Array.isArray(options) ? options : [];
-  
+
   // 1. Check direct match (case-insensitive)
   const directMatch = opts.find(opt => typeof opt === 'string' && opt.toLowerCase() === clean);
   if (directMatch) return directMatch;
-  
+
   // 2. Common mappings
   if (clean.includes("tablet") || clean === "tab") return "TAB";
   if (clean.includes("capsule") || clean === "cap") return "CAP";
@@ -99,7 +98,7 @@ const mapPredictedType = (predictedType, options) => {
   if (clean.includes("spray")) return "SPRAY";
   if (clean.includes("solution") || clean === "sol") return "SOL";
   if (clean.includes("suspension") || clean === "susp") return "SUSP";
-  
+
   // 3. Fallback: try finding an option that starts with, is contained in, or contains clean
   const partialMatch = opts.find(opt => {
     if (typeof opt !== 'string') return false;
@@ -107,21 +106,21 @@ const mapPredictedType = (predictedType, options) => {
     return clean.includes(optClean) || optClean.includes(clean);
   });
   if (partialMatch) return partialMatch;
-  
+
   return predictedType;
 };
 
 
 const mapPredictedInstruction = (inst, choices) => {
   if (!inst || typeof inst !== 'string') return inst;
-  
+
   const normalizedInst = inst.replace(/_/g, " ").toLowerCase().trim(); // "after_food" -> "after food"
   const opts = Array.isArray(choices) ? choices : [];
-  
+
   // 1. Direct matching in choices list (case-insensitive)
   const matched = opts.find(c => typeof c?.title === 'string' && c.title.toLowerCase().trim() === normalizedInst);
   if (matched) return matched.title;
-  
+
   // 2. Default Title Case fallback
   return inst
     .split("_")
@@ -156,7 +155,7 @@ function MedicineMetrics({
 }) {
   const dataValue = useData();
   // console.log('data is here..', dataValue);
-  
+
   const [routeText, setRouteText] = useState(false);
   const [routeChoices, setRouteChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
@@ -180,7 +179,7 @@ function MedicineMetrics({
   const instructionChoicesRef = useRef(instructionChoices);
   const routeChoicesRef = useRef(routeChoices);
 
-// Update refs when values change
+  // Update refs when values change
   useEffect(() => {
     prescriptionRef.current = prescription;
   }, [prescription]);
@@ -210,26 +209,26 @@ function MedicineMetrics({
       medicine?.durationNumber,
       medicine?.duration
     ];
-    
+
     const filledFields = requiredFields.filter(field => {
       if (field === null || field === undefined) return false;
       const stringValue = field.toString().trim();
       return stringValue.length > 0;
     });
-    
+
     return filledFields.length > 0 && filledFields.length < requiredFields.length;
   };
 
   const medicineHasAnyData = (medicine) => {
     if (!medicine) return false;
-    
+
     const hasData = Boolean(
       (medicine.drug_name && medicine.drug_name.toString().trim()) ||
       (medicine.frequency && medicine.frequency.toString().trim()) ||
       (medicine.Intake && medicine.Intake.toString().trim()) ||
       (medicine.durationNumber && medicine.durationNumber.toString().trim())
     );
-    
+
     return hasData;
   };
 
@@ -237,7 +236,7 @@ function MedicineMetrics({
     if (!medicine) return false;
     if (!medicineHasAnyData(medicine)) return false;
     if (!fieldValue) return true;
-    
+
     const stringValue = fieldValue.toString().trim();
     return stringValue.length === 0;
   };
@@ -245,14 +244,41 @@ function MedicineMetrics({
   const getRequiredClass = (record, fieldValue) =>
     shouldShowFieldError(record, fieldValue) ? " cell-required" : "";
 
-  const [dropdownVisibility, setDropdownVisibility] = useState({
-    type: false,
-    dosage: false,
-    instruction: false,
-    duration: false,
-    durationType: false,
-  });
-  
+  // ---------------------------------------------------------------------
+  // FIX: dropdownVisibility is now keyed by BOTH field name AND step index
+  // (base row = 'base', tapering steps = their numeric index). Previously
+  // a single flag per field (e.g. `dosage`) was shared across the base row
+  // and every tapering step's Select for that field, so opening/selecting
+  // in one step would force-close the identical dropdown in every other
+  // step (and vice-versa). Keying by step fixes the "auto hides after
+  // selecting" bug when tapering has 2+ steps.
+  // ---------------------------------------------------------------------
+  const [dropdownVisibility, setDropdownVisibility] = useState({});
+
+  const getVisKey = (field, stepIndex) =>
+    `${field}-${stepIndex === null || stepIndex === undefined ? "base" : stepIndex}`;
+
+  const isDropdownOpen = useCallback(
+    (field, stepIndex) => !!dropdownVisibility[getVisKey(field, stepIndex)],
+    [dropdownVisibility]
+  );
+
+  const setDropdownOpen = useCallback((field, stepIndex, open) => {
+    setDropdownVisibility(prev => ({
+      ...prev,
+      [getVisKey(field, stepIndex)]: open,
+    }));
+  }, []);
+
+  const closeAllDropdowns = useCallback(() => {
+    setDropdownVisibility(prev => {
+      if (Object.values(prev).every(v => !v)) return prev;
+      const cleared = {};
+      Object.keys(prev).forEach(k => { cleared[k] = false; });
+      return cleared;
+    });
+  }, []);
+
   const [loading, setLoading] = useState({
     dosage: false,
     instruction: false,
@@ -265,19 +291,12 @@ function MedicineMetrics({
   // Close dropdowns on scroll
   useEffect(() => {
     const handleScroll = () => {
-      if (Object.values(dropdownVisibility).every((v) => !v)) return;
-      setDropdownVisibility({
-        type: false,
-        dosage: false,
-        instruction: false,
-        duration: false,
-        durationType: false,
-      });
+      closeAllDropdowns();
     };
 
     window.addEventListener('scroll', handleScroll, true);
     return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [dropdownVisibility]);
+  }, [closeAllDropdowns]);
 
   const handlePropertyChange = useCallback((index, property, value, object, stepIndex = null) => {
     let actualValue = value;
@@ -292,7 +311,7 @@ function MedicineMetrics({
     }
 
     let valueToStore = actualValue;
-    
+
     if (actualObject && actualObject.title) {
         valueToStore = actualObject.title;
     }
@@ -304,7 +323,7 @@ function MedicineMetrics({
     setPrescription(prevPrescription => {
       const updatedPrescription = prevPrescription.map((med, idx) => {
         if (idx !== index) return med;
-        
+
         const updatedMed = {
           ...med,
           taperingSteps: med.taperingSteps ? med.taperingSteps.map(step => ({ ...step })) : undefined
@@ -369,10 +388,10 @@ function MedicineMetrics({
 
   useEffect(() => {
     if (!medicine?.drug_name) return;
-    
+
     // Prevent fetching ML predictions if we already fetched them
     if (mlFetchedRef.current) return;
-    
+
     // Prevent fetching if medicine already has dosage information (e.g. loaded from draft/history)
     const isDosageAlreadyFilled = medicine.frequency && medicine.Intake && medicine.durationNumber;
     if (isDosageAlreadyFilled) {
@@ -383,7 +402,7 @@ function MedicineMetrics({
     // Open dosage dropdown for new medicines without existing data
     if (!medicine.frequency) {
       setTimeout(() => {
-        setDropdownVisibility(prev => ({ ...prev, dosage: true }));
+        setDropdownOpen('dosage', null, true);
       }, 200);
     }
 
@@ -453,13 +472,13 @@ function MedicineMetrics({
       controller.abort();
     };
   }, [medicine?.drug_name]);
-  
+
 
 
   const handleToggleTapering = (index) => {
     const updatedPrescription = [...prescription];
     const med = updatedPrescription[index];
-    
+
     if (!med.isTapering) {
       med.isTapering = true;
       med.taperingSteps = [
@@ -485,9 +504,9 @@ function MedicineMetrics({
     const updatedPrescription = [...prescription];
     const med = updatedPrescription[medicineIndex];
     const steps = med.taperingSteps;
-    
-    const sourceStep = steps.length > 0 
-        ? steps[steps.length - 1] 
+
+    const sourceStep = steps.length > 0
+        ? steps[steps.length - 1]
         : med;
 
     if (sourceStep) {
@@ -520,7 +539,7 @@ function MedicineMetrics({
   ) => {
     const { selectedDoctor } = dataValue?.dataState;
     console.log('the doctor is:',selectedDoctor);
-    
+
     const updatedPrescription = [...prescription];
     let value = updatedPrescription[index][property];
     setLoading({
@@ -539,11 +558,11 @@ function MedicineMetrics({
     }
     formData.append("status", true);
     formData.append("doctor", selectedDoctor);
-    
+
     axios
       .post(`/apiV1/doctor-medicine-setting/`, formData)
       .then((res) => {
-        fetchMedicineSettings(); 
+        fetchMedicineSettings();
         updatedPrescription[index][property] = "";
         updatedPrescription[index][parent] = res.data?.id;
         if (["frequency", "Intake"].includes(parent)) {
@@ -570,7 +589,7 @@ function MedicineMetrics({
         });
       });
   };
-  
+
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (routeText?.length > 0) {
@@ -595,7 +614,7 @@ function MedicineMetrics({
 
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
-      
+
     // Fetch Dosage Frequency
     fetchMedicineSettingCached(selectedDoctor, 'dosage_frequency')
       .then((response) => {
@@ -613,24 +632,28 @@ function MedicineMetrics({
     // Fetch Route of Administration
     fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
       .then((response) => {
-        
+
         // setRouteChoices(response.data.results || []);
         setRouteChoices(routedata)
         //  console.log("the respose result --- ",response.data.results);
       })
       .catch((err) => console.error(err));
-   
-    
+
+
   };
 
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;
 
+
   const renderStepSelects = (step, stepIndex) => {
     const stepKey = getStepKey(stepIndex);
+
     return (
       <>
         <div className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}>
           <Select
+            getPopupContainer={(triggerNode) =>  triggerNode.closest(".emr-med-table")}
+
             ref={stepIndex === null ? dosageRef : null}
             key={`dosage-${index}-${stepKey}`}
             data-row={index}
@@ -648,15 +671,15 @@ function MedicineMetrics({
             value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
             onChange={(e, obj) => {
               handlePropertyChange(index, "frequency", e, obj, stepIndex);
-              if (stepIndex === null) {
-                setDropdownVisibility(prev => ({ ...prev, dosage: false }));
-                setTimeout(() => {
-                  setDropdownVisibility(prev => ({ ...prev, instruction: true }));
-                }, 50);
-              }
+              // Close this step's dosage dropdown and move focus to its
+              // instruction dropdown, without touching any other step.
+              setDropdownOpen('dosage', stepIndex, false);
+              setTimeout(() => {
+                setDropdownOpen('instruction', stepIndex, true);
+              }, 50);
             }}
-            open={dropdownVisibility.dosage}
-            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, dosage: open }))}
+            open={isDropdownOpen('dosage', stepIndex)}
+            onOpenChange={(open) => setDropdownOpen('dosage', stepIndex, open)}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -689,15 +712,13 @@ function MedicineMetrics({
             value={step.Intake || undefined}
             onChange={(e, obj) => {
               handlePropertyChange(index, "Intake", e, obj, stepIndex);
-              if (stepIndex === null) {
-                setDropdownVisibility(prev => ({ ...prev, instruction: false }));
-                setTimeout(() => {
-                  setDropdownVisibility(prev => ({ ...prev, durationType: true }));
-                }, 50);
-              }
+              setDropdownOpen('instruction', stepIndex, false);
+              setTimeout(() => {
+                setDropdownOpen('durationType', stepIndex, true);
+              }, 50);
             }}
-            open={dropdownVisibility.instruction}
-            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, instruction: open }))}
+            open={isDropdownOpen('instruction', stepIndex)}
+            onOpenChange={(open) => setDropdownOpen('instruction', stepIndex, open)}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -726,15 +747,13 @@ function MedicineMetrics({
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(e) => {
               handlePropertyChange(index, "durationType", e, null, stepIndex);
-              if (stepIndex === null) {
-                setDropdownVisibility(prev => ({ ...prev, durationType: false }));
-                setTimeout(() => {
-                  setDropdownVisibility(prev => ({ ...prev, duration: true }));
-                }, 50);
-              }
+              setDropdownOpen('durationType', stepIndex, false);
+              setTimeout(() => {
+                setDropdownOpen('duration', stepIndex, true);
+              }, 50);
             }}
-            open={dropdownVisibility.durationType}
-            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, durationType: open }))}
+            open={isDropdownOpen('durationType', stepIndex)}
+            onOpenChange={(open) => setDropdownOpen('durationType', stepIndex, open)}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -766,9 +785,10 @@ function MedicineMetrics({
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(e) => {
               handlePropertyChange(index, "durationNumber", e, null, stepIndex);
+              setDropdownOpen('duration', stepIndex, false);
             }}
-            open={dropdownVisibility.duration}
-            onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, duration: open }))}
+            open={isDropdownOpen('duration', stepIndex)}
+            onOpenChange={(open) => setDropdownOpen('duration', stepIndex, open)}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
@@ -946,9 +966,10 @@ function MedicineMetrics({
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
           onChange={(e) => {
             handlePropertyChange(index, "type", e);
+            setDropdownOpen('type', null, false);
           }}
-          open={dropdownVisibility.type}
-          onOpenChange={(open) => setDropdownVisibility(prev => ({ ...prev, type: open }))}
+          open={isDropdownOpen('type', null)}
+          onOpenChange={(open) => setDropdownOpen('type', null, open)}
           getPopupContainer={(triggerNode) => triggerNode.parentElement}
           style={{ width: "100%", height: "100%" }}
           placeholder="Type"
@@ -978,9 +999,9 @@ function MedicineMetrics({
                   onChange={(e) => handleMedicineNameChange(e.target.value)}
                   onBlur={handleMedicineNameBlur}
                   onPressEnter={handleMedicineNameBlur}
-                  style={{ 
-                    width: '200px', 
-                    height: '24px', 
+                  style={{
+                    width: '200px',
+                    height: '24px',
                     fontSize: '12px',
                     padding: '0 4px',
                     border: '1px solid #01549A',
@@ -1037,9 +1058,9 @@ function MedicineMetrics({
                   onChange={(e) => handleMedicineNameChange(e.target.value)}
                   onBlur={handleMedicineNameBlur}
                   onPressEnter={handleMedicineNameBlur}
-                  style={{ 
-                    width: '200px', 
-                    height: '24px', 
+                  style={{
+                    width: '200px',
+                    height: '24px',
                     fontSize: '12px',
                     padding: '0 4px',
                     border: '1px solid #01549A',

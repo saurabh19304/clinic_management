@@ -12099,6 +12099,7 @@ const medicineOptions = options.map((opt) => {
   selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
   onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
   onOpen={fetchMedicineGroups}
+  
 />
                                 <Button
                                   type="button"

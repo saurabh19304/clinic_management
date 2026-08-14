@@ -367,7 +367,7 @@
   border-bottom: 1px solid #E2E8F0;
   height: 100%;
   position: relative;
-  overflow: hidden;
+  overflow:visible;
   background: #FFFFFF;
 }
 
@@ -506,6 +506,7 @@
 
 .cell .ant-select-dropdown .ant-select-item-option {
   border-radius: 0 !important;
+  z-index: 3000 !important;
 }
 
 .col-type {
@@ -807,6 +808,7 @@
   font-size: 14px !important;
   display: flex !important;
   align-items: center !important;
+  z-index: 2000;
 }
 
 .group-select:hover {

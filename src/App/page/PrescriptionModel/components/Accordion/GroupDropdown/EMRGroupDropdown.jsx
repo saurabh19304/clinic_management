@@ -147,6 +147,7 @@ const EMRGroupDropdown = ({
             return (
               <button
                 key={option.value}
+                style={{zIndex:2000}}
                 type="button"
                 role="option"
                 aria-selected={isSelected}

@@ -187,6 +187,8 @@ const EMRMedicinesAccordion = forwardRef(({
         { }
         <div className="medicines-groups-row">
           <Select
+          style={{width:"100%", height:"100%"}}
+          zIndexPopup = {4000}
             className="medicines-groups-select medicines-groups-select--full medicine-group-dropdown"
             value={normalizedSelectedGroups}
             onChange={(values) => onGroupsChange?.(values)}
