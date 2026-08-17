@@ -961,7 +961,7 @@ const PrescriptionPageSkeleton = () => {
 
 function PrescriptionModel() {
   const [medicineGroupOptions, setMedicineGroupOptions] = useState(DEFAULT_MEDICINE_GROUP_OPTIONS);
-
+ const [showInlineDatePicker, setShowInlineDatePicker] = useState(false);
 const [dropdownOpen, setDropdownOpen] = useState(false);
 
 
@@ -10541,22 +10541,24 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
     });
   }
 
-  const handleSelectFollowUp = useCallback((value) => {
-    setSelectedFollowUp(value);
-    // Close accordion to show preview
-    if (openSubSections.has('followup-date')) {
-      toggleSubSection('followup-date');
-    }
-    if (value === -1) {
-      const currentDate = selectedDate && dayjs(selectedDate).isValid()
-        ? dayjs(selectedDate)
-        : dayjs();
+ const handleSelectFollowUp = useCallback((value) => {
+ 
+  setSelectedFollowUp(value);
 
-      setSelectedDate(currentDate);
-      setFollowUpDateModal(true);
-    }
-  }, [selectedDate, openSubSections, toggleSubSection]);
+  if (value === -1) {
+    // Toggle inline calendar inside the accordion — no extra popup
+    setShowInlineDatePicker((prev) => !prev);
+    const currentDate =
+      selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs();
+    setSelectedDate(currentDate);
+    return; // keep the accordion open
+  }
 
+  // For preset options, close the accordion to show preview (existing behavior)
+  if (openSubSections.has("followup-date")) {
+    toggleSubSection("followup-date");
+  }
+}, [selectedDate, openSubSections, toggleSubSection]);
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     if (next) {
@@ -12984,24 +12986,81 @@ const medicineOptions = options.map((opt) => {
 
                               {/* Custom Date Button */}
                               <div
-                                className={
-                                  selectedFollowUp === -1
-                                    ? "date-filters__button-selected"
-                                    : "date-filters__button bg-white"
-                                }
-                                key="custom-date"
-                                style={{ cursor: 'pointer' }}
-                                onClick={() => handleSelectFollowUp(-1)}
-                              >
-                                <div
-                                  className="date-filters__button__content d-flex align-items-center"
-                                >
-                                  <i className="fas fa-plus mr-1" style={{ fontSize: '10px' }}></i>
-                                  {selectedFollowUp === -1 && selectedDate
-                                    ? formatFollowUpDate(selectedDate)
-                                    : "Custom date"}
-                                </div>
-                              </div>
+  className={
+    selectedFollowUp === -1
+      ? "date-filters__button-selected"
+      : "date-filters__button bg-white"
+  }
+  key="custom-date"
+  style={{ cursor: 'pointer' }}
+  onClick={() => handleSelectFollowUp(-1)}
+>
+  <div className="date-filters__button__content d-flex align-items-center">
+    <i className="fas fa-plus mr-1" style={{ fontSize: '10px' }}></i>
+    {selectedFollowUp === -1 && selectedDate
+      ? formatFollowUpDate(selectedDate)
+      : "Custom date"}
+    {selectedFollowUp === -1 && (
+      <i
+        className={`fas fa-chevron-${showInlineDatePicker ? "up" : "down"} ml-1`}
+        style={{ fontSize: "10px" }}
+      ></i>
+    )}
+  </div>
+</div>
+{selectedFollowUp === -1 && showInlineDatePicker && (
+  <div style={{
+    marginTop: 12,
+    padding: "12px",
+    background: "#F8FAFC",
+    borderRadius: 10,
+    border: "1px solid #E2E8F0"
+  }}>
+    <DatePicker
+      className="follow-up-date-picker"
+      style={{ width: "100%" }}
+      size="large"
+      open
+      inputReadOnly
+      value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
+      onChange={(date) => {
+        if (!date || !date.isValid()) return;
+        const selectedDay = dayjs(date);
+        const dayName = selectedDay.format("dddd");
+
+        if (selectedDay.day() === 0) {
+          message.error("Clinic is closed on Sundays");
+          return;
+        }
+        if (!isDayOpen(selectedDay)) {
+          message.error(`Clinic is closed on ${dayName}s`);
+          return;
+        }
+        if (!selectedDay.isBefore(dayjs().startOf("day"))) {
+          setSelectedDate(selectedDay);
+          setSelectedFollowUp(-1);
+          setShowInlineDatePicker(false);
+          message.success(`Follow-up set for ${selectedDay.format("DD MMM YYYY (dddd)")}`);
+        } else {
+          message.error("Please select today or a future date");
+        }
+      }}
+      disabledDate={(current) => {
+        if (!current || !current.isValid()) return true;
+        const currentDate = dayjs(current);
+        return (
+          currentDate.isBefore(dayjs().startOf("day")) ||
+          currentDate.day() === 0 ||
+          !isDayOpen(currentDate)
+        );
+      }}
+      allowClear={false}
+      format="DD MMM YYYY - dddd"
+      suffixIcon={<i className="fas fa-calendar-alt" style={{ color: "#6B7280" }} />}
+      getPopupContainer={(trigger) => trigger.parentElement}
+    />
+  </div>
+)}
                             </div>
                           </div>
                           <div className="mt-2">
@@ -13349,8 +13408,8 @@ const medicineOptions = options.map((opt) => {
                   {/* Timeline / Visit History Section - After all accordions */}
                   {patientVisitHistory && patientVisitHistory.length > 0 && (
                     <div id="visit-history-timeline" className="section-container" style={{ marginTop: '40px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontStyle: 'italic' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom:"1.5rem" }}>
+                        <Typography.Text style={{ fontSize: '16px', fontWeight: 600, color: '#0F172A', fontStyle: 'italic', justifyContent:"center", alignItems:"center" }}>
                           {`Last 5 visits since ${patientVisitHistory.length > 0 ? dayjs(patientVisitHistory[patientVisitHistory.length - 1]?.date).format('MMM DD, YYYY') : dayjs().format('MMM DD, YYYY')}`}
                         </Typography.Text>
                       </div>
@@ -13946,7 +14005,7 @@ const medicineOptions = options.map((opt) => {
                             style={{
                               position: 'absolute',
                               bottom: '20px',
-                              right: '20px',
+                              right: '50%',
                               zIndex: 10,
                               background: '#1E40AF',
                               borderColor: '#1E40AF',
