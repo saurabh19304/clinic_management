@@ -4,13 +4,13 @@ import {
   HeartOutlined,
   DeleteOutlined,
   MinusOutlined,
-  DollarCircleOutlined,
+
   EditOutlined,
   FilePdfOutlined,
   HistoryOutlined,
   InfoCircleOutlined,
   LinkOutlined,
-  LogoutOutlined,
+
   PlusOutlined,
   RightOutlined,
   SearchOutlined,
@@ -744,6 +744,15 @@ function sanitizeMedicineRowForSubmit(med) {
       return sanitizedStep;
     });
   }
+        // ── FIX: ensure dosage is never empty before validation ──
+  const hasDosage = Boolean(
+    String(
+      sanitizedMed.new_dosage ||
+      sanitizedMed.dosage ||
+      sanitizedMed.number_of_tablets ||
+      ""
+    ).trim()
+  );
 
   if (!sanitizedMed.frequency || String(sanitizedMed.frequency).trim() === '') {
     if (Array.isArray(sanitizedMed.dosage) && sanitizedMed.dosage.length > 0) {
@@ -799,6 +808,7 @@ function getMedicineSubmitValidationErrors(medicines) {
       med?.intake ||
       ""
     ).trim();
+
 
     if (!dosage) {
       errors.push(`${name}: dosage is required`);
@@ -9265,63 +9275,78 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }, []);
 
   // Handler for header search - adds new investigation from template
-  const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
-    const templateData = option.data;
-    const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
+const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
+  // ✅ Safe access — option may be undefined when user presses Enter with no selection
+  const templateData = option?.data;
+  const paramName = (templateData?.parameter || value || '').toString().trim();
 
-    let finalUnit = templateData.unit || '';
-    let finalRefRange = templateData.ref_range || '';
+  if (!paramName) {
+    message.error('Please enter or select an investigation parameter');
+    return;
+  }
 
-    if (!finalUnit && !finalRefRange && templateData.parameter) {
-      try {
-        const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
-        const catalogParams = { search: templateData.parameter.trim() };
-        if (catalogBranchId) catalogParams.branch = parseInt(catalogBranchId, 10);
+  const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.()
+    ? pastDateColumns[0].date.format('DD MMM YYYY')
+    : '';
 
-        const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
-        const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+  let finalUnit = templateData?.unit || '';
+  let finalRefRange = templateData?.ref_range || '';
 
-        if (items.length > 0) {
-          const match = items.find(item =>
-            (item.parameter || item.name || '').toLowerCase() === templateData.parameter.toLowerCase()
-          ) || items[0];
+  // Only fetch from catalog if we DON'T already have unit/ref_range AND have a parameter
+  if (!finalUnit && !finalRefRange && paramName) {
+    try {
+      const catalogBranchId = dataValue?.dataState?.selectedBranch || localStorage.getItem('selectedBranch');
+      const catalogParams = { search: paramName.trim() };
+      if (catalogBranchId) catalogParams.branch = parseInt(catalogBranchId, 10);
 
-          if (match) {
-            finalUnit = match.unit || '';
-            finalRefRange = match.ref_range || '';
-          }
+      const res = await axios.get('/apiV1/investigation-catalog/', { params: catalogParams });
+      const items = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+
+      if (items.length > 0) {
+        const match = items.find(item =>
+          (item.parameter || item.name || '').toLowerCase() === paramName.toLowerCase()
+        ) || items[0];
+        if (match) {
+          finalUnit = match.unit || '';
+          finalRefRange = match.ref_range || '';
         }
-      } catch (err) {
-        console.warn('[Investigations] Failed to fetch parameter details for suggestion:', err);
       }
+    } catch (err) {
+      console.warn('[Investigations] Failed to fetch parameter details for suggestion:', err);
     }
+  }
 
-    const newInvestigation = {
-      id: generateId(),
-      parameter: capitalizeFirstLetter(templateData.parameter),
-      result: '',
-      unit: finalUnit,
-      ref_range: finalRefRange,
-      isNewParameter: false,
-      templateId: templateData.id,
-      backendId: null,
-      past_result: pastDateFormatted,
-    };
-    setInvestigations(prev => {
-      const nonEmptyRows = prev.filter(inv =>
-        (inv.parameter && inv.parameter.trim() !== '') ||
-        (inv.result && inv.result.trim() !== '') ||
-        (inv.unit && inv.unit.trim() !== '') ||
-        (inv.ref_range && inv.ref_range.trim() !== '')
-      );
-      return [...nonEmptyRows, newInvestigation];
-    });
-    setInvestigationSearchInput('');
-    message.success({
-      content: `Added investigation: ${templateData.parameter}`,
-      key: "inv-add",
-    });
-  }, [pastDateColumns, dataValue?.dataState?.selectedBranch]);
+  const newInvestigation = {
+    id: generateId(),
+    parameter: capitalizeFirstLetter(paramName),
+    result: '',
+    unit: finalUnit,
+    ref_range: finalRefRange,
+    isNewParameter: !templateData?.id,   // ✅ safe
+    templateId: templateData?.id || null, // ✅ safe
+    backendId: null,
+    past_result: pastDateFormatted,
+  };
+
+  setInvestigations(prev => {
+    // Remove fully-empty placeholder rows before appending
+    const nonEmptyRows = prev.filter(inv =>
+      (inv.parameter && inv.parameter.trim() !== '') ||
+      (inv.result && inv.result.trim() !== '') ||
+      (inv.unit && inv.unit.trim() !== '') ||
+      (inv.ref_range && inv.ref_range.trim() !== '')
+    );
+    return [...nonEmptyRows, newInvestigation];
+  });
+
+  setInvestigationSearchInput('');
+  setInvestigationOptions([]);  // ✅ clear dropdown after adding
+
+  message.success({
+    content: `Added investigation: ${capitalizeFirstLetter(paramName)}`,
+    key: "inv-add",
+  });
+}, [pastDateColumns, dataValue?.dataState?.selectedBranch]);
 
   const removeInvestigation = useCallback((id) => {
     setInvestigations(prev => {
@@ -12663,7 +12688,10 @@ const medicineOptions = options.map((opt) => {
                       onSearchSelect={handleHeaderInvestigationSelect}
                       onSearchSubmit={(value) => {
                         const trimmed = (value || '').trim();
-                        if (!trimmed) return;
+                        if (!trimmed) {
+                        message.error('Investigation parameter cannot be empty. Please enter a value before adding.');
+                        return;
+                      }
                         const exists = investigations.some(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase() === trimmed.toLowerCase());
                         if (!exists) {
                           const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
@@ -14481,7 +14509,7 @@ const medicineOptions = options.map((opt) => {
                       <h4 className="preview-section-title">Diagnostic Tests</h4>
                       <Button
                         className="past-meds-modal__copy-btn"
-                        icon={<CopyOutlined />}
+                         icon={<CopyOutlined />}
                         onClick={() => {
                           const existing = new Set(labTest.map(t => t?.name || t));
                           const toAdd = record.items.filter(t => !existing.has(t));
