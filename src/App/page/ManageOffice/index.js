@@ -1738,7 +1738,12 @@ function ManageOffice() {
     setSubmitLoader(true);
     let formData = {};
     if (newUser) {
-      formData = { branch: [storedData?.selectedBranch], ...values };
+      formData = { 
+        branch: [storedData?.selectedBranch], 
+        ...values,
+        role: inviteRole == "Doctor" ? 4 : inviteRole == "Admin" ? 8 : 6,
+        is_invitation: true,
+      };
     } else {
       formData = {
         branch: storedData?.selectedBranch,
@@ -1749,7 +1754,7 @@ function ManageOffice() {
     }
     axios
       .post(`apiV1/send-invitation/`, formData)
-      .then((res) => {
+      .then((res) => { 
         message.success(
           `${formData.role == 4
             ? "Doctor"
