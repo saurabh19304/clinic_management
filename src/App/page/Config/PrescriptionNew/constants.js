@@ -4,8 +4,8 @@ export const initialSetting = {
   pageSize: "A4",
   topMargin: 0,
   bottomMargin: 0,
-  leftMargin: 0,
-  rightMargin: 0,
+  leftMargin: 1.0,
+  rightMargin:1.0,
   format: "classic",
   communicationLanguage: "en",
   showBackground: false,
@@ -28,13 +28,13 @@ export const pageSizeMarginPresets = {
   A4: {
     topMargin: 0,
     bottomMargin: 0,
-    leftMargin: 0,
-    rightMargin: 0,
+    leftMargin: 1.0,
+    rightMargin:1.0,
   },
   A5: {
     topMargin: 0,
     bottomMargin: 0,
-    leftMargin: 0,
-    rightMargin: 0,
+    leftMargin: 1.0,
+    rightMargin: 1.0,
   },
 };

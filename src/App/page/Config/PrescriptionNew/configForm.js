@@ -305,18 +305,102 @@ function ConfigForm({ settings, handleChangeSettings }) {
           label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Prescription Template</span>}
           style={{ marginTop: '24px' }}
         >
-          <Select
-            value={format}
-            onChange={(v) => handleChangeSettings("format", v)}
-            className="default-language-select"
-            style={{ width: 306, height: 44 }}
-          >
-            {templates.map(t => (
-              <Select.Option value={t.value} key={t.value}>
-                {t.label}
-              </Select.Option>
-            ))}
-          </Select>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '12px' }}>
+            {templates.map(t => {
+              const isActive = format === t.value;
+              const color = isActive ? '#3B82F6' : '#94A3B8';
+              const bgColor = isActive ? '#DBEAFE' : '#F1F5F9';
+              
+              const renderSvg = () => {
+                switch(t.value) {
+                  case 'classic':
+                    return (
+                      <svg width="56" height="72" viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="4" width="56" height="72" rx="4" fill="#FFFFFF" stroke={color} strokeWidth="2"/>
+                        <rect x="8" y="8" width="48" height="12" rx="2" fill={bgColor}/>
+                        <rect x="8" y="24" width="48" height="16" rx="2" fill={bgColor} opacity="0.5"/>
+                        <rect x="8" y="44" width="48" height="20" rx="2" fill={bgColor} opacity="0.3"/>
+                        <rect x="8" y="68" width="48" height="4" rx="1" fill={bgColor}/>
+                      </svg>
+                    );
+                  case 'modern':
+                    return (
+                      <svg width="56" height="72" viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="4" width="56" height="72" rx="4" fill="#FFFFFF" stroke={color} strokeWidth="2"/>
+                        <path d="M4 8C4 5.79086 5.79086 4 8 4H56C58.2091 4 60 5.79086 60 8V20H4V8Z" fill={isActive ? "#134E4A" : color} opacity={isActive ? 1 : 0.5}/>
+                        <rect x="8" y="24" width="20" height="20" rx="2" fill={bgColor}/>
+                        <rect x="32" y="24" width="24" height="20" rx="2" fill={bgColor}/>
+                        <rect x="8" y="48" width="48" height="16" rx="2" fill={bgColor} opacity="0.5"/>
+                        <rect x="8" y="68" width="48" height="4" rx="1" fill={bgColor}/>
+                      </svg>
+                    );
+                  case 'clinical':
+                    return (
+                      <svg width="56" height="72" viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="4" width="56" height="72" rx="4" fill="#FFFFFF" stroke={color} strokeWidth="2"/>
+                        <rect x="8" y="8" width="48" height="8" rx="2" fill={bgColor}/>
+                        <line x1="8" y1="20" x2="56" y2="20" stroke={isActive ? "#e07820" : color} strokeWidth="1"/>
+                        <rect x="8" y="24" width="48" height="8" rx="2" fill={bgColor} opacity="0.3"/>
+                        <rect x="8" y="36" width="48" height="24" rx="2" fill={bgColor} opacity="0.5"/>
+                        <line x1="8" y1="64" x2="56" y2="64" stroke={isActive ? "#e07820" : color} strokeWidth="1"/>
+                        <rect x="8" y="68" width="48" height="4" rx="1" fill={bgColor}/>
+                      </svg>
+                    );
+                  case 'premium':
+                    return (
+                      <svg width="56" height="72" viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="4" width="56" height="72" rx="4" fill="#FFFFFF" stroke={color} strokeWidth="2"/>
+                        <path d="M4 8C4 5.79086 5.79086 4 8 4H56C58.2091 4 60 5.79086 60 8V18H4V8Z" fill="#1e293b" opacity={isActive ? 1 : 0.6}/>
+                        <rect x="8" y="22" width="48" height="12" rx="6" fill={bgColor}/>
+                        <rect x="8" y="38" width="48" height="22" rx="2" fill={bgColor} opacity="0.4"/>
+                        <rect x="8" y="64" width="48" height="8" rx="2" fill={bgColor} opacity="0.8"/>
+                      </svg>
+                    );
+                  case 'minimal':
+                    return (
+                      <svg width="56" height="72" viewBox="0 0 64 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="4" y="4" width="56" height="72" rx="4" fill="#FFFFFF" stroke={color} strokeWidth="2"/>
+                        <rect x="8" y="12" width="48" height="6" rx="2" fill={bgColor}/>
+                        <rect x="8" y="22" width="48" height="4" rx="1" fill={bgColor} opacity="0.5"/>
+                        <rect x="8" y="30" width="48" height="24" rx="2" fill={bgColor} opacity="0.3"/>
+                        <rect x="8" y="58" width="24" height="4" rx="1" fill={bgColor}/>
+                      </svg>
+                    );
+                  default:
+                    return null;
+                }
+              };
+
+              return (
+                <div 
+                  key={t.value}
+                  onClick={() => handleChangeSettings("format", t.value)}
+                  style={{
+                    border: isActive ? '2px solid #3B82F6' : '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '12px 8px',
+                    cursor: 'pointer',
+                    backgroundColor: isActive ? '#EFF6FF' : '#FFFFFF',
+                    transition: 'all 0.2s',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '12px'
+                  }}
+                >
+                  {renderSvg()}
+                  <span style={{ 
+                    fontFamily: 'Roboto', 
+                    fontWeight: isActive ? 600 : 500, 
+                    color: isActive ? '#1D4ED8' : '#475569',
+                    fontSize: '13px'
+                  }}>
+                    {t.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </Form.Item>
 
         <Form.Item

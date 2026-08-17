@@ -429,7 +429,7 @@ function PrescriptionPreview({
     if (!val) return val;
     // If already contains dashes, leave as-is
     if (val.includes("-")) return val;
-    
+
     const digits = val.replace(/\D/g, "");
     // If purely 14 digits (ABHA), format as 2-4-4-4
     if (digits.length === 14) {
@@ -480,8 +480,8 @@ function PrescriptionPreview({
 
     const clFormatRevisit = (val) => {
       if (!val) return '—';
-      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       let d = String(val).includes('/') ? (() => { const p = String(val).split('/'); return p[2]?.length === 4 ? new Date(`${p[2]}-${p[1]}-${p[0]}`) : new Date(val); })() : new Date(val);
       if (isNaN(d.getTime())) return String(val);
       return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
@@ -499,62 +499,18 @@ function PrescriptionPreview({
     const page1FixedCm = (topMargin || 0) + (bottomMargin || 0) + headerHeightCm + footerHeightCm + patientHeightCm + vitalsHeightCm + clinicalHeightCm + findingsHeightCm + 1.2;
     const availableMedsHeightCm = containerHeightCm - page1FixedCm;
 
-    const estimateMedicineHeightCm = (med) => {
-      let height = 1.1; // Base height for a single line row with padding
-      if (med.composition_name && String(med.composition_name).trim()) {
-        height += 0.45;
-      }
-      if (med.instructions && String(med.instructions).trim()) {
-        height += 0.45;
-      }
-      const drugName = med.drug_name || "";
-      const type = med.type || "";
-      const fullDrugNameLength = (type ? type.length + 2 : 0) + drugName.length;
-      if (fullDrugNameLength > 28) {
-        const extraLines = Math.floor(fullDrugNameLength / 28);
-        height += extraLines * 0.4;
-      }
-      const freq = med.frequency_obj?.title || med.frequency || "";
-      const intake = med.Intake_obj?.title || med.Intake || "";
-      const intakeLength = freq.length + intake.length + 3;
-      if (intakeLength > 30) {
-        const extraLines = Math.floor(intakeLength / 30);
-        height += extraLines * 0.4;
-      }
-      return height;
-    };
-
-    let accumulatedMedsHeight = 0;
-    let maxMedsPage1 = 0;
-    for (let i = 0; i < (prescription?.length || 0); i++) {
-      const medHeight = estimateMedicineHeightCm(prescription[i]);
-      if (accumulatedMedsHeight + medHeight <= availableMedsHeightCm) {
-        accumulatedMedsHeight += medHeight;
-        maxMedsPage1++;
-      } else {
-        break;
-      }
-    }
-    maxMedsPage1 = Math.max(2, maxMedsPage1);
-
-    const estimatedMedsHeightCm = (prescription || []).reduce((acc, med) => acc + estimateMedicineHeightCm(med), 0);
-    const bottomSectionCm = (revisit ? 0.8 : 0) + (hasValidData(tests) ? 1.2 : 0) + (hasValidData(investigations) ? 0.8 : 0) + (hasValidData(advice) ? 1.2 : 0) + (hasValidData(instruction) ? 1.2 : 0) + 2.0;
-    // Total height of the prescription content (using dynamic medicines height estimation)
-    const totalHeightCm = page1FixedCm + estimatedMedsHeightCm + bottomSectionCm;
-    const isMultiPage = totalHeightCm > containerHeightCm;
-
-    const renderClassicPage = (medsList, showVitals, showBottom, pageNum, totalPages) => {
+    const renderClassicPage = (medsList, showVitals, showBottom) => {
       return (
         <div
           className="classic-rx-container"
           style={{
             '--rx-font-scale': fontScale,
             width: isA5 ? '148mm' : '210mm',
-            height: isA5 ? '210mm' : '297mm',
+            minHeight: isA5 ? '210mm' : '297mm',
             maxWidth: '100%',
             backgroundColor: '#fff',
             marginLeft: 'auto', marginRight: 'auto',
-            marginBottom: totalPages > 1 && pageNum < totalPages ? '20px' : '0',
+            marginBottom: '0',
             padding: 0,
             fontFamily: "'Roboto', 'Arial', sans-serif",
             color: '#000', position: 'relative', display: 'flex', flexDirection: 'column',
@@ -611,227 +567,211 @@ function PrescriptionPreview({
               boxSizing: 'border-box',
             }}
           >
-          {/* PATIENT DETAILS & BARCODE PANEL */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '12px 0 0', border: '1px solid #C3D4EA', borderRadius: 8, display: 'flex', alignItems: 'stretch', backgroundColor: '#fff' }}>
-            <div style={{ padding: '12px', borderRight: '1px solid #C3D4EA', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', width: '240px', boxSizing: 'border-box' }}>
-              <div style={{ fontWeight: 600, fontSize: clFs(12), color: '#111827', marginBottom: 6 }}>
-                Date - {date || '—'}
-              </div>
-              {clBarcodeValue ? (
-                <>
-                  <img
-                    className="barcode-img"
-                    src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
-                    style={{ height: 40, display: 'block' }}
-                    alt="Barcode"
-                  />
-                  <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '1px', marginTop: 4 }}>
-                    UHID - {formatAbhaForDisplay(String(barcodeDisplaySource || clBarcodeValue))}
-                  </div>
-                </>
-              ) : (
-                <div style={{ width: 220, height: 40, border: '1.5px dashed #CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: clFs(9.5), color: '#94A3B8', borderRadius: 4 }}>
-                  UHID not linked
+            {/* PATIENT DETAILS & BARCODE PANEL */}
+            <div style={{ position: 'relative', zIndex: 1, margin: '1px 0 0', border: '1px solid #C3D4EA', display: 'grid', gridTemplateColumns: 'minmax(220px, 1.2fr) 1.5fr 1fr', backgroundColor: '#fff' }}>
+              {/* Row 1 */}
+              <div style={{ padding: '12px', borderRight: '1px solid #C3D4EA', borderBottom: '1px solid #C3D4EA', display: 'flex', alignItems: 'center' }}>
+                <div style={{ fontWeight: 600, fontSize: clFs(12), color: '#111827' }}>
+                  Date - {date || '—'}
                 </div>
-              )}
-            </div>
-            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.5fr 1fr', gridTemplateRows: '1fr 1fr', boxSizing: 'border-box' }}>
+              </div>
               <div style={{ padding: '10px 12px', borderRight: '1px solid #C3D4EA', borderBottom: '1px solid #C3D4EA', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em' }}>PATIENT NAME</div>
-                <div style={{ fontSize: clFs(12.5), fontWeight: 600, color: '#111827', marginTop: 2 }}>{clPatientName}</div>
+                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>PATIENT NAME</div>
+                <div style={{ fontSize: clFs(12), fontWeight: 600, color: '#111827', marginTop: 2 }}>{clPatientName}</div>
               </div>
               <div style={{ padding: '10px 12px', borderBottom: '1px solid #C3D4EA', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em' }}>AGE / GENDER</div>
-                <div style={{ fontSize: clFs(12.5), fontWeight: 600, color: '#111827', marginTop: 2 }}>
+                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>AGE / GENDER</div>
+                <div style={{ fontSize: clFs(12), fontWeight: 600, color: '#111827', marginTop: 2 }}>
                   {[patient?.age != null ? `${String(patient.age).split('.')[0]} Years` : null, patient?.gender ? capitalizeFirstLetter(patient.gender) : null].filter(Boolean).join(' / ') || '—'}
                 </div>
               </div>
+              {/* Row 2 */}
+              <div style={{ padding: '12px', borderRight: '1px solid #C3D4EA', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start' }}>
+                {clBarcodeValue ? (
+                  <>
+                    <img
+                      className="barcode-img"
+                      src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
+                      style={{ height: 40, display: 'block' }}
+                      alt="Barcode"
+                    />
+                    <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '1px', marginTop: 4 }}>
+                      ABHA/UHID - {formatAbhaForDisplay(String(barcodeDisplaySource || clBarcodeValue))}
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ width: 220, height: 40, border: '1.5px dashed #CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: clFs(9.5), color: '#94A3B8', borderRadius: 4 }}>
+                    UHID not linked
+                  </div>
+                )}
+              </div>
               <div style={{ padding: '10px 12px', borderRight: '1px solid #C3D4EA', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em' }}>ADDRESS</div>
-                <div style={{ fontSize: clFs(12), color: '#374151', marginTop: 2 }}>{patient?.address || '—'}</div>
+                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>ADDRESS</div>
+                <div style={{ fontSize: clFs(12), fontWeight: 600, color: '#111827', marginTop: 2 }}>{patient?.address || '—'}</div>
               </div>
               <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em' }}>REFERRED BY</div>
-                <div style={{ fontSize: clFs(12), color: '#374151', marginTop: 2 }}>{vitalSigns?.referred_by || '—'}</div>
+                <div style={{ fontSize: clFs(9), color: '#64748B', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase' }}>REFERRED BY</div>
+                <div style={{ fontSize: clFs(12), fontWeight: 600, color: '#111827', marginTop: 2 }}>{vitalSigns?.referred_by || '—'}</div>
               </div>
             </div>
-          </div>
 
-          {/* VITALS + CLINICAL GRID */}
-          {showVitals && (
-            <>
-              {clVitals.length > 0 && (
-                <div style={{ position: 'relative', zIndex: 1, margin: '10px 0 0', border: '1px solid #C3D4EA', borderRadius: 6, backgroundColor: '#EEF3FA', display: 'flex', flexWrap: 'wrap', padding: '8px 10px', boxSizing: 'border-box' }}>
-                  {clVitals.map((v, idx) => (
-                    <div key={v.label} style={{ flex: '1 1 0px', textAlign: 'center', borderRight: idx < clVitals.length - 1 ? '1px solid #C3D4EA' : 'none', minWidth: '70px', padding: '2px' }}>
-                      <div style={{ fontSize: clFs(8.5), color: '#64748B', fontWeight: 700, letterSpacing: '0.05em' }}>{v.label}</div>
-                      <div style={{ fontSize: clFs(11.5), fontWeight: 700, color: '#111827', marginTop: 3 }}>{v.value}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {(symptoms?.length > 0 || diagnosis?.length > 0 || summary) && (
-                <div style={{ position: 'relative', zIndex: 1, margin: '12px 0 0', border: '1px solid #C3D4EA', borderRadius: 8, display: 'grid', gridTemplateColumns: symptoms?.length > 0 && diagnosis?.length > 0 ? '1fr 1fr' : '1fr', backgroundColor: '#fff', boxSizing: 'border-box' }}>
-                  {symptoms?.length > 0 && (
-                    <div style={{ padding: '12px 14px', borderRight: diagnosis?.length > 0 ? '1px solid #C3D4EA' : 'none' }}>
-                      <div style={{ fontSize: clFs(9.5), fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', marginBottom: 6 }}>SYMPTOMS</div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {symptoms.map((s, idx) => (
-                          <span key={idx} style={{ background: '#F1F5F9', color: '#1E293B', fontSize: clFs(11), fontWeight: 600, padding: '4px 8px', borderRadius: 4, border: '1px solid #E2E8F0' }}>
-                            {s.symptom_name}
-                            {s.severity && <span style={{ color: '#FE0000', fontSize: clFs(9.5), marginLeft: 4 }}>({s.severity})</span>}
-                            {s.duration && <span style={{ color: '#475569', fontSize: clFs(9.5), marginLeft: 4 }}>· {s.duration}</span>}
-                          </span>
-                        ))}
+            {/* VITALS + CLINICAL GRID */}
+            {showVitals && (
+              <>
+                {clVitals.length > 0 && (
+                  <div style={{ position: 'relative', zIndex: 1, margin: '10px 0 0', borderTop: '1px solid #C3D4EA', borderBottom: '1px solid #C3D4EA', backgroundColor: '#EEF3FA', display: 'flex', flexWrap: 'wrap', padding: '8px 12px', boxSizing: 'border-box' }}>
+                    {clVitals.map((v, idx) => (
+                      <div key={v.label} style={{ flex: '1 1 0px', textAlign: 'left', minWidth: '60px', padding: '2px' }}>
+                        <div style={{ fontSize: clFs(9), color: '#4B5563', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{v.label}</div>
+                        <div style={{ fontSize: clFs(11.5), fontWeight: 700, color: '#111827', marginTop: 2 }}>{v.value}</div>
                       </div>
-                    </div>
-                  )}
-                  {diagnosis?.length > 0 && (
-                    <div style={{ padding: '12px 14px' }}>
-                      <div style={{ fontSize: clFs(9.5), fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', marginBottom: 6 }}>DIAGNOSIS</div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {diagnosis.map((d, idx) => (
-                          <span key={idx} style={{ background: '#F8FAFC', color: '#0F2547', fontSize: clFs(11), fontWeight: 600, padding: '4px 8px', borderRadius: 4, border: '1px solid #E2E8F0' }}>
-                            {d}
-                          </span>
-                        ))}
+                    ))}
+                  </div>
+                )}
+                {(symptoms?.length > 0 || diagnosis?.length > 0 || summary || hasValidData(findings) || hasValidData(medicalHistory)) && (
+                  <div style={{ position: 'relative', zIndex: 1, margin: '0', borderBottom: '1px solid #C3D4EA', display: 'flex', flexWrap: 'wrap', padding: '10px 12px', backgroundColor: '#fff', boxSizing: 'border-box', gap: '20px' }}>
+                    {symptoms?.length > 0 && (
+                      <div style={{ flex: 1, minWidth: '150px' }}>
+                        <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 4 }}>SYMPTOMS</div>
+                        <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 600 }}>{symptoms.map(s => s.symptom_name).join(', ')}</div>
                       </div>
-                    </div>
-                  )}
-                  {summary && (
-                    <div style={{ gridColumn: '1 / -1', padding: '10px 14px', borderTop: '1px solid #C3D4EA', fontSize: clFs(11.5), color: '#334155', lineHeight: 1.4 }}>
-                      <span style={{ fontWeight: 700, color: '#64748B', fontSize: clFs(9.5), letterSpacing: '0.04em', marginRight: 8 }}>CLINICAL SUMMARY:</span>
-                      {summary}
-                    </div>
-                  )}
-                </div>
-              )}
-              {(hasValidData(findings) || hasValidData(medicalHistory)) && (
-                <div style={{ position: 'relative', zIndex: 1, margin: '8px 2px 0', display: 'flex', flexWrap: 'wrap', gap: '20px', fontSize: clFs(11) }}>
-                  {hasValidData(findings) && (
-                    <div>
-                      <span style={{ fontWeight: 700, color: '#64748B', letterSpacing: '0.04em' }}>FINDINGS: </span>
-                      <span style={{ color: '#111827', fontWeight: 500 }}>{findings.join(', ')}</span>
-                    </div>
-                  )}
-                  {hasValidData(medicalHistory) && (
-                    <div>
-                      <span style={{ fontWeight: 700, color: '#64748B', letterSpacing: '0.04em' }}>MEDICAL HISTORY: </span>
-                      <span style={{ color: '#111827', fontWeight: 500 }}>{medicalHistory.join(', ')}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Rx MEDICINES TABLE */}
-          {medsList.length > 0 && (
-            <div className="classic-rx-medicines" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', gap: '12px' }}>
-              <div style={{ width: '30px', fontSize: clFs(26), fontWeight: 700, color: '#0F2547', fontFamily: 'serif', marginTop: '4px', textAlign: 'center' }}>
-                ℞
-              </div>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse'  }}>
-                  <thead>
-                    <tr style={{ backgroundColor: '#EEF3FA' }}>
-                      <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '40px', borderTopLeftRadius: 6, borderBottomLeftRadius: 6 }}>NO.</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563' }}>Drug name</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '40%' }}>Instructions / Dosage</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'right', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '100px', borderTopRightRadius: 6, borderBottomRightRadius: 6 }}>Duration</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {medsList.map((med, idx) => {
-                      const absoluteIndex = prescription.indexOf(med) + 1;
-                      const dd = formatDuration(med.durationNumber, med.duration);
-                      const freq = med.frequency_obj?.title || med.frequency || '';
-                      return (
-                        <tr key={idx}  style={{ borderBottom: '1px solid #e2e8f0' }}>
-                          <td style={{ padding: '10px 10px', fontSize: clFs(11.5), color: '#4b5563', verticalAlign: 'top' }}>{absoluteIndex}</td>
-                          <td style={{ padding: '10px 10px', verticalAlign: 'top' }}>
-                            <div style={{ fontWeight: 700, fontSize: clFs(12), color: '#0F2547' }}>
-                              {med.type ? `${med.type.toUpperCase()}. ` : ''}{med.drug_name?.toUpperCase()}
-                            </div>
-                            {med.composition_name && (
-                              <div style={{ fontSize: clFs(9.5), color: '#6b7280', marginTop: 2 }}>{med.composition_name}</div>
-                            )}
-                          </td>
-                          <td style={{ padding: '10px 10px', verticalAlign: 'top' }}>
-                            <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 500 }}>
-                              {freq ? `(${freq.replace(/^\(|\)$/g, '')}) ` : ''}{med.Intake_obj?.title || med.Intake || ''}
-                            </div>
-                            {med.instructions && (
-                              <div style={{ fontSize: clFs(9.5), color: '#6b7280', marginTop: 2 }}>Timing - {med.instructions}</div>
-                            )}
-                          </td>
-                          <td style={{ padding: '10px 10px', verticalAlign: 'top', fontSize: clFs(12), fontWeight: 600, color: '#111827', textAlign: 'right' }}>{dd}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* BOTTOM SECTION */}
-          {showBottom && (
-            <div className="classic-rx-bottom" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '8px 4px 12px', marginTop: 'auto' }}>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {hasValidData(investigations) && (
-                    <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
-                      <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>INVESTIGATIONS</span>
-                      <span style={{ fontWeight: 600, color: '#111827' }}>{investigations.map(formatInvestigation).join(', ')}</span>
-                    </div>
-                  )}
-                  {revisit && (
-                    <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
-                      <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>NEXT VISIT</span>
-                      <span style={{ fontWeight: 600, color: '#111827' }}>{clFormatRevisit(revisit)}</span>
-                    </div>
-                  )}
-                  {hasValidData(tests) && (
-                    <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
-                      <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>LAB TESTS</span>
-                      <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(tests)}</span>
-                    </div>
-                  )}
-                  {hasValidData(advice) && (
-                    <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
-                      <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>ADVICE</span>
-                      <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(advice)}</span>
-                    </div>
-                  )}
-                  {hasValidData(instruction) && (
-                    <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
-                      <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>INSTRUCTIONS</span>
-                      <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(instruction)}</span>
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end', flexShrink: 0, marginLeft: 16 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                    {signature && <img src={signature} style={{ width: 60, height: 45, objectFit: 'contain', marginBottom: 2 }} alt="Signature" />}
-                    <div style={{ fontWeight: 700, fontSize: clFs(14), color: '#111827' }}>{clDoctorNameUpper}</div>
-                    {doctor?.registration_no && (
-                      <div style={{ fontSize: clFs(10.5), color: '#6b7280' }}>(Reg No : {doctor.registration_no})</div>
+                    )}
+                    {diagnosis?.length > 0 && (
+                      <div style={{ flex: 1, minWidth: '150px' }}>
+                        <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 4 }}>DIAGNOSIS</div>
+                        <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 600 }}>{diagnosis.join(', ')}</div>
+                      </div>
+                    )}
+                    {summary && (
+                      <div style={{ flex: 1, minWidth: '150px' }}>
+                        <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 4 }}>SUMMARY</div>
+                        <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 600 }}>{Array.isArray(summary) ? summary.join(', ') : summary}</div>
+                      </div>
+                    )}
+                    {hasValidData(findings) && (
+                      <div style={{ flex: 1, minWidth: '150px' }}>
+                        <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 4 }}>FINDINGS</div>
+                        <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 600 }}>{findings.join(', ')}</div>
+                      </div>
+                    )}
+                    {hasValidData(medicalHistory) && (
+                      <div style={{ flex: 1, minWidth: '150px' }}>
+                        <div style={{ fontSize: clFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 4 }}>MEDICAL HISTORY</div>
+                        <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 600 }}>{medicalHistory.join(', ')}</div>
+                      </div>
                     )}
                   </div>
-                  {clQrValue && (
-                    <div style={{ padding: 2, border: '1px solid #cbd5e1', borderRadius: 4, backgroundColor: '#fff' }}>
-                      <QRCodeSVG value={String(clQrValue)} size={64} level="L" includeMargin={false} />
-                    </div>
-                  )}
+                )}
+              </>
+            )}
+
+            {/* Rx MEDICINES TABLE */}
+            {medsList.length > 0 && (
+              <div className="classic-rx-medicines" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0',  gap: '12px' }}>
+                <div style={{ width: '30px', fontSize: clFs(26), fontWeight: 700, color: '#0F2547', fontFamily: 'serif', marginTop: '4px', textAlign: 'center' }}>
+                  ℞
+                </div> 
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#EEF3FA' }}>
+                        <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '40px' }}>NO.</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563' }}>Drug name</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'left', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '40%' }}>Instructions / Dosage</th>
+                        <th style={{ padding: '8px 10px', textAlign: 'right', fontSize: clFs(10.5), fontWeight: 700, color: '#4b5563', width: '100px' }}>Duration</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {medsList.map((med, idx) => {
+                        const absoluteIndex = prescription.indexOf(med) + 1;
+                        const dd = formatDuration(med.durationNumber, med.duration);
+                        const freq = med.frequency_obj?.title || med.frequency || '';
+                        return (
+                          <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                            <td style={{ padding: '10px 10px', fontSize: clFs(11.5), color: '#4b5563', verticalAlign: 'top' }}>{absoluteIndex}</td>
+                            <td style={{ padding: '10px 10px', verticalAlign: 'top' }}>
+                              <div style={{ fontWeight: 700, fontSize: clFs(12), color: '#0F2547' }}>
+                                {med.type ? `${med.type.toUpperCase()}. ` : ''}{med.drug_name?.toUpperCase()}
+                              </div>
+                              {med.composition_name && (
+                                <div style={{ fontSize: clFs(9.5), color: '#6b7280', marginTop: 2 }}>{med.composition_name}</div>
+                              )}
+                            </td>
+                            <td style={{ padding: '10px 10px', verticalAlign: 'top' }}>
+                              <div style={{ fontSize: clFs(11.5), color: '#111827', fontWeight: 500 }}>
+                                {freq ? `(${freq.replace(/^\(|\)$/g, '')}) ` : ''}{med.Intake_obj?.title || med.Intake || ''}
+                              </div>
+                              {med.instructions && (
+                                <div style={{ fontSize: clFs(9.5), color: '#6b7280', marginTop: 2 }}>Timing - {med.instructions}</div>
+                              )}
+                            </td>
+                            <td style={{ padding: '10px 10px', verticalAlign: 'top', fontSize: clFs(12), fontWeight: 600, color: '#111827', textAlign: 'right' }}>{dd}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+
+            {/* BOTTOM SECTION */}
+            {showBottom && (
+              <div className="classic-rx-bottom" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '8px 4px 12px', marginTop: 'auto' }}>
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {hasValidData(investigations) && (
+                      <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
+                        <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>INVESTIGATIONS</span>
+                        <span style={{ fontWeight: 600, color: '#111827' }}>{investigations.map(formatInvestigation).join(', ')}</span>
+                      </div>
+                    )}
+                    {revisit && (
+                      <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
+                        <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>NEXT VISIT</span>
+                        <span style={{ fontWeight: 600, color: '#111827' }}>{clFormatRevisit(revisit)}</span>
+                      </div>
+                    )}
+                    {hasValidData(tests) && (
+                      <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
+                        <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>LAB TESTS</span>
+                        <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(tests)}</span>
+                      </div>
+                    )}
+                    {hasValidData(advice) && (
+                      <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
+                        <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>ADVICE</span>
+                        <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(advice)}</span>
+                      </div>
+                    )}
+                    {hasValidData(instruction) && (
+                      <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
+                        <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>INSTRUCTIONS</span>
+                        <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(instruction)}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end', flexShrink: 0, marginLeft: 16 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                      {signature && <img src={signature} style={{ width: 60, height: 45, objectFit: 'contain', marginBottom: 2 }} alt="Signature" />}
+                      <div style={{ fontWeight: 700, fontSize: clFs(14), color: '#111827' }}>{clDoctorNameUpper}</div>
+                      {doctor?.registration_no && (
+                        <div style={{ fontSize: clFs(10.5), color: '#6b7280' }}>(Reg No : {doctor.registration_no})</div>
+                      )}
+                    </div>
+                    {clQrValue && (
+                      <div style={{ padding: 2, border: '1px solid #cbd5e1', borderRadius: 4, backgroundColor: '#fff' }}>
+                        <QRCodeSVG value={String(clQrValue)} size={64} level="L" includeMargin={false} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* FOOTER — always flush to the page edges (0 margin), independent of content margins */}
-          <div className="classic-rx-footer" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 1 }}>
+          <div className="classic-rx-footer" style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
             {clHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && clResolvedFooterH > 0 ? `${clResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
@@ -861,13 +801,9 @@ function PrescriptionPreview({
             .classic-rx-container {
               width: ${isA5 ? '148mm' : '210mm'} !important;
               max-width: ${isA5 ? '148mm' : '210mm'} !important;
-              height: ${isA5 ? '210mm' : '297mm'} !important;
+              min-height: ${isA5 ? '210mm' : '297mm'} !important;
               margin: 0 auto !important;
               box-shadow: none !important;
-              page-break-inside: avoid !important;
-            }
-            .classic-rx-container:not(:last-child) {
-              page-break-after: always !important;
             }
             .classic-rx-watermark {
               position: absolute !important;
@@ -877,15 +813,8 @@ function PrescriptionPreview({
             }
           }
         `}</style>
-        
-        {isMultiPage ? (
-          <>
-            {renderClassicPage(prescription.slice(0, maxMedsPage1), true, false, 1, 2)}
-            {renderClassicPage(prescription.slice(maxMedsPage1), false, true, 2, 2)}
-          </>
-        ) : (
-          renderClassicPage(prescription, true, true, 1, 1)
-        )}
+
+        {renderClassicPage(prescription, true, true)}
       </>
     );
   }
@@ -918,7 +847,7 @@ function PrescriptionPreview({
     const cVitals = [
       { label: 'TEMP', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
       { label: 'PULSE', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
-      {label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}${vitalSigns?.bp_position ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})` : ''}` : null },
+      { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}${vitalSigns?.bp_position ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})` : ''}` : null },
       { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
       { label: 'GLUCOSE', value: vitalSigns?.glucose_level ? `${vitalSigns.glucose_level} mg/dl` : null },
       { label: 'BLOOD GRP', value: vitalSigns?.blood_group ? String(vitalSigns.blood_group).toUpperCase() : null },
@@ -928,8 +857,8 @@ function PrescriptionPreview({
 
     const cFormatRevisit = (val) => {
       if (!val) return '—';
-      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       let d = String(val).includes('/') ? (() => { const p = String(val).split('/'); return p[2]?.length === 4 ? new Date(`${p[2]}-${p[1]}-${p[0]}`) : new Date(val); })() : new Date(val);
       if (isNaN(d.getTime())) return String(val);
       return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
@@ -1011,121 +940,124 @@ function PrescriptionPreview({
               boxSizing: 'border-box',
             }}
           >
-          {/* PATIENT SECTION — barcode left, grid right */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '8px 0 0', border: '1px solid #ddd', display: 'flex', alignItems: 'stretch' }}>
-            {/* Left: barcode + ABHA */}
-            <div style={{ padding: '8px 10px', borderRight: '1px solid #ddd', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', minWidth: 130 }}>
-              <div style={{ fontWeight: 600, fontSize: cFs(11), marginBottom: 4 }}>{cPatientName}</div>
-              {cBarcodeValue ? (
-                <>
-                  <img
-                    className="barcode-img"
-                    src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
-                    style={{ height: 32 }}
-                    alt="Barcode"
-                  />
-                  <div style={{ fontSize: cFs(7.5), fontWeight: 600, color: '#4B5563', marginTop: 2, letterSpacing: '1px' }}>UHID - {formatAbhaForDisplay(String(cBarcodeValue))}</div>
-                </>
-              ) : (
-                <div style={{ width: 120, height: 34, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cFs(8), color: '#aaa' }}>No UHID</div>
-              )}
-            </div>
-            {/* Right: grid columns */}
-            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 2fr 1.2fr 1fr', alignItems: 'stretch' }}>
-              <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
-                <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>AGE/GENDER</div>
-                <div style={{ fontSize: cFs(11), fontWeight: 500 }}>
-                  {[patient?.age != null ? String(patient.age).split('.')[0] : null, patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null].filter(Boolean).join(' / ') || '—'}
+            {/* PATIENT SECTION — barcode left, grid right */}
+            <div style={{ position: 'relative', zIndex: 1, margin: '8px 0 0', border: '1px solid #ddd', display: 'flex', alignItems: 'stretch' }}>
+              {/* Left: barcode + ABHA */}
+              <div style={{ padding: '8px 10px', borderRight: '1px solid #ddd', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', minWidth: 130 }}>
+                <div style={{ fontWeight: 600, fontSize: cFs(11), marginBottom: 4 }}>{cPatientName}</div>
+                {cBarcodeValue ? (
+                  <>
+                    <img
+                      className="barcode-img"
+                      src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
+                      style={{ height: 32 }}
+                      alt="Barcode"
+                    />
+                    <div style={{ fontSize: cFs(7.5), fontWeight: 600, color: '#4B5563', marginTop: 2, letterSpacing: '1px' }}>UHID - {formatAbhaForDisplay(String(cBarcodeValue))}</div>
+                  </>
+                ) : (
+                  <div style={{ width: 120, height: 34, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cFs(8), color: '#aaa' }}>No UHID</div>
+                )}
+              </div>
+              {/* Right: grid columns */}
+              <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 2fr 1.2fr 1fr', alignItems: 'stretch' }}>
+                <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
+                  <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>AGE/GENDER</div>
+                  <div style={{ fontSize: cFs(11), fontWeight: 500 }}>
+                    {[patient?.age != null ? String(patient.age).split('.')[0] : null, patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null].filter(Boolean).join(' / ') || '—'}
+                  </div>
+                </div>
+                <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
+                  <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>ADDRESS</div>
+                  <div style={{ fontSize: cFs(10), fontWeight: 500 }}>{patient?.address || '—'}</div>
+                </div>
+                <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
+                  <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>Referral</div>
+                  <div style={{ fontSize: cFs(10), fontWeight: 500 }}>{vitalSigns?.referred_by || '—'}</div>
+                </div>
+                <div style={{ padding: '6px 8px' }}>
+                  <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>Date / Time</div>
+                  <div style={{ fontSize: cFs(10), fontWeight: 500 }}>{date || '—'}</div>
                 </div>
               </div>
-              <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
-                <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>ADDRESS</div>
-                <div style={{ fontSize: cFs(10), fontWeight: 500 }}>{patient?.address || '—'}</div>
-              </div>
-              <div style={{ padding: '6px 8px', borderRight: '1px solid #ddd' }}>
-                <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>Referral</div>
-                <div style={{ fontSize: cFs(10), fontWeight: 500 }}>{vitalSigns?.referred_by || '—'}</div>
-              </div>
-              <div style={{ padding: '6px 8px' }}>
-                <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 3 }}>Date / Time</div>
-                <div style={{ fontSize: cFs(10), fontWeight: 500 }}>{date || '—'}</div>
-              </div>
             </div>
-          </div>
 
-          {/* VITALS GRID */}
-          {cVitals.length > 0 && (
-            <div style={{ position: 'relative', zIndex: 1, margin: '6px 0 0', border: '1px solid #ddd', display: 'grid', gridTemplateColumns: `repeat(${cVitals.length}, 1fr)` }}>
-              {cVitals.map((v, i) => (
-                <div key={v.label} style={{ padding: '5px 6px', borderRight: i < cVitals.length - 1 ? '1px solid #ddd' : 'none', textAlign: 'center' }}>
-                  <div style={{ fontSize: cFs(8), color: '#888', fontWeight: 600, textTransform: 'uppercase', marginBottom: 2 }}>{v.label}</div>
-                  <div style={{ fontSize: cFs(11), fontWeight: 600 }}>{v.value}</div>
+            {/* VITALS GRID */}
+            {cVitals.length > 0 && (
+              <div style={{ position: 'relative', zIndex: 1, margin: '6px 0 0', display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+                {cVitals.map((v, i) => (
+                  <div key={v.label} style={{ padding: '4px 6px', textAlign: 'center' }}>
+                    <div style={{ fontSize: cFs(9), color: '#64748B', fontWeight: 600, textTransform: 'uppercase', marginBottom: 2 }}>{v.label}</div>
+                    <div style={{ fontSize: cFs(11.5), fontWeight: 600, color: '#111827' }}>{v.value}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* CLINICAL INLINE ROW */}
+            <div style={{ position: 'relative', zIndex: 1, margin: '12px 0 0', padding: '4px 0', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+              {hasValidData(symptoms) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>SYMPTOMS </span><span style={{ color: '#111827', fontWeight: 600 }}>{symptoms.join(', ')}</span></div>}
+              {hasValidData(diagnosis) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>DIAGNOSIS </span><span style={{ color: '#111827', fontWeight: 600 }}>{diagnosis.join(', ')}</span></div>}
+              {hasValidData(summary) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>SUMMARY </span><span style={{ color: '#111827', fontWeight: 600 }}>{Array.isArray(summary) ? summary.join(', ') : summary}</span></div>}
+              {hasValidData(findings) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>FINDINGS </span><span style={{ color: '#111827', fontWeight: 600 }}>{findings.join(', ')}</span></div>}
+              {hasValidData(medicalHistory) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>MEDICAL HISTORY </span><span style={{ color: '#111827', fontWeight: 600 }}>{medicalHistory.join(', ')}</span></div>}
+            </div>
+
+            {/* Rx MEDICINES TAB + TABLE */}
+            <div style={{ position: 'relative', zIndex: 1, margin: '16px 0 0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: 12 }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #CBD5E1', borderRadius: 20, padding: '4px 16px' }}>
+                  <span style={{ fontFamily: 'Times New Roman, serif', fontSize: cFs(22), fontWeight: 700, lineHeight: 1, color: '#111827' }}>℞</span>
+                  <span style={{ fontSize: cFs(11.5), fontWeight: 500, color: '#111827' }}>Medicines</span>
                 </div>
-              ))}
+                <div style={{ flex: 1, height: '1px', background: '#CBD5E1', marginLeft: -1, zIndex: -1 }}></div>
+              </div>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <tbody>
+                  {prescription?.map((med, i) => {
+                    const dd = formatDuration(med.durationNumber, med.duration);
+                    const freq = med.frequency_obj?.title || med.frequency || '';
+                    return (
+                      <tr key={i}>
+                        <td style={{ padding: '10px 6px', verticalAlign: 'middle', width: 40, borderBottom: 'none' }}>
+                          <div style={{ width: 28, height: 28, borderRadius: '50%', border: '1px solid #CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cFs(11), fontWeight: 600, color: '#4B5563' }}>{i + 1}</div>
+                        </td>
+                        <td style={{ padding: '10px 8px', verticalAlign: 'middle', width: '35%', borderBottom: '1px solid #E2E8F0' }}>
+                          <div style={{ fontWeight: 700, fontSize: cFs(11.5), color: '#111827' }}>{med.type ? `${med.type.toUpperCase()}. ` : ''}{med.drug_name?.toUpperCase()}</div>
+                          {med.composition_name && <div style={{ fontSize: cFs(10.5), color: '#64748B', marginTop: 2 }}>{med.composition_name}</div>}
+                        </td>
+                        <td style={{ padding: '10px 8px', verticalAlign: 'middle', fontSize: cFs(11.5), color: '#111827', borderBottom: '1px solid #E2E8F0' }}>
+                          {freq ? `(${freq.replace(/^\(|\)$/g, '')}) ` : ''}{med.Intake_obj?.title || med.Intake || ''}
+                        </td>
+                        <td style={{ padding: '10px 8px', verticalAlign: 'middle', fontSize: cFs(11.5), textAlign: 'right', fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', borderBottom: '1px solid #E2E8F0' }}>{dd}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          )}
 
-          {/* CLINICAL INLINE ROW */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '5px 0 0', padding: '4px 0', borderTop: '1px solid #eee', borderBottom: '1px solid #eee', display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-            {hasValidData(symptoms) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>SYMPTOMS </span><span style={{ color: '#333' }}>{symptoms.join(', ')}</span></div>}
-            {hasValidData(diagnosis) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>DIAGNOSIS </span><span style={{ color: '#e07820', fontWeight: 600 }}>{diagnosis.join(', ')}</span></div>}
-            {hasValidData(summary) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>SUMMARY </span><span style={{ color: '#333' }}>{Array.isArray(summary) ? summary.join(', ') : summary}</span></div>}
-            {hasValidData(findings) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>FINDINGS </span><span style={{ color: '#333' }}>{findings.join(', ')}</span></div>}
-            {hasValidData(medicalHistory) && <div style={{ fontSize: cFs(10) }}><span style={{ fontWeight: 700 }}>MEDICAL HISTORY </span><span style={{ color: '#333' }}>{medicalHistory.join(', ')}</span></div>}
-          </div>
-
-          {/* Rx MEDICINES TAB + TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '6px 0 0' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #ddd', borderRadius: 4, padding: '3px 10px', marginBottom: 6 }}>
-              <span style={{ fontFamily: 'Times New Roman, serif', fontSize: cFs(18), fontWeight: 700, lineHeight: 1 }}>℞</span>
-              <span style={{ fontSize: cFs(11), fontWeight: 600 }}>Medicines</span>
+            {/* FOOTER INFO */}
+            <div style={{ position: 'relative', zIndex: 1, margin: 'auto 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                {revisit && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>NEXT VISIT  </span>{cFormatRevisit(revisit)}</div>}
+                {hasValidData(tests) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>LAB TESTS  </span>{formatText(tests)}</div>}
+                {hasValidData(investigations) && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>INVESTIGATIONS  </span>{investigations.map(formatInvestigation).join(', ')}</div>}
+                {hasValidData(advice) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>ADVICE  </span>{formatText(advice)}</div>}
+                {hasValidData(instruction) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>INSTRUCTIONS  </span>{formatText(instruction)}</div>}
+                {medicinalNote && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>NOTE  </span>{medicinalNote}</div>}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                <div style={{ fontWeight: 700, fontSize: cFs(13), textAlign: 'right' }}>{cDoctorNameUpper}</div>
+                {doctor?.registration_no && <div style={{ fontSize: cFs(9.5), color: '#555' }}>(Reg No : {doctor.registration_no})</div>}
+                {signature && <img src={signature} style={{ width: 52, height: 52, objectFit: 'contain' }} alt="Signature" />}
+                {cQrValue && <div style={{ padding: 2, border: '1px solid #ccc' }}><QRCodeSVG value={String(cQrValue)} size={58} level="L" includeMargin={false} /></div>}
+              </div>
             </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <tbody>
-                {prescription?.map((med, i) => {
-                  const dd = formatDuration(med.durationNumber, med.duration);
-                  const freq = med.frequency_obj?.title || med.frequency || '';
-                  return (
-                    <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
-                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', width: 28 }}>
-                        <div style={{ width: 22, height: 22, borderRadius: '50%', border: '1px solid #ccc', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cFs(10), fontWeight: 600, color: '#555' }}>{i + 1}</div>
-                      </td>
-                      <td style={{ padding: '6px 8px', verticalAlign: 'middle', width: '35%' }}>
-                        <div style={{ fontWeight: 700, fontSize: cFs(11) }}>{med.type ? `${med.type.toUpperCase()}. ` : ''}{med.drug_name?.toUpperCase()}</div>
-                        {med.composition_name && <div style={{ fontSize: cFs(9), color: '#777', marginTop: 1 }}>{med.composition_name}</div>}
-                      </td>
-                      <td style={{ padding: '6px 8px', verticalAlign: 'middle', fontSize: cFs(10) }}>
-                        {freq ? `(${freq.replace(/^\(|\)$/g, '')}) ` : ''}{med.Intake_obj?.title || med.Intake || ''}
-                      </td>
-                      <td style={{ padding: '6px 8px', verticalAlign: 'middle', fontSize: cFs(10), textAlign: 'right', fontWeight: 500, whiteSpace: 'nowrap' }}>{dd}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* FOOTER INFO */}
-          <div style={{ position: 'relative', zIndex: 1, margin: 'auto 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '6px' }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {revisit && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>NEXT VISIT  </span>{cFormatRevisit(revisit)}</div>}
-              {hasValidData(tests) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>LAB TESTS  </span>{formatText(tests)}</div>}
-              {hasValidData(investigations) && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>INVESTIGATIONS  </span>{investigations.map(formatInvestigation).join(', ')}</div>}
-              {hasValidData(advice) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>ADVICE  </span>{formatText(advice)}</div>}
-              {hasValidData(instruction) && <div style={{ fontSize: cFs(10), color: '#555', whiteSpace: 'pre-wrap' }}><span style={{ fontWeight: 700, color: '#333' }}>INSTRUCTIONS  </span>{formatText(instruction)}</div>}
-              {medicinalNote && <div style={{ fontSize: cFs(10), color: '#555' }}><span style={{ fontWeight: 700, color: '#333' }}>NOTE  </span>{medicinalNote}</div>}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-              <div style={{ fontWeight: 700, fontSize: cFs(13), textAlign: 'right' }}>{cDoctorNameUpper}</div>
-              {doctor?.registration_no && <div style={{ fontSize: cFs(9.5), color: '#555' }}>(Reg No : {doctor.registration_no})</div>}
-              {signature && <img src={signature} style={{ width: 52, height: 52, objectFit: 'contain' }} alt="Signature" />}
-              {cQrValue && <div style={{ padding: 2, border: '1px solid #ccc' }}><QRCodeSVG value={String(cQrValue)} size={58} level="L" includeMargin={false} /></div>}
-            </div>
-          </div>
           </div>
 
           {/* FOOTER BOTTOM — always flush to the page edges (0 margin), independent of content margins */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
             {cHasUploadedFooter ? (
               <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && cResolvedFooterH > 0 ? `${cResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
@@ -1171,50 +1103,49 @@ function PrescriptionPreview({
       return { name: /^dr\.?\s/i.test(nm.trim()) ? nm.trim() : `Dr. ${nm.trim()}`, qualification: raw.qualification, registration_no: raw.registration_no, designation: raw.designation };
     })();
 
-   const pVitals = [
-  vitalSigns?.temperature && {
-    label: "TEMP",
-    value: `${vitalSigns.temperature}°F`,
-  },
-  vitalSigns?.height && {
-    label: "Height",
-    value: `${vitalSigns.height} ${vitalSigns.height_unit || "ft"}`,
-  },
-  vitalSigns?.pulse && {
-    label: "Pulse",
-    value: `${vitalSigns.pulse} bpm`,
-  },
-  vitalSigns?.low_bp &&
-    vitalSigns?.high_bp && {
-      label: "BP",
-      value: `${vitalSigns.high_bp}/${vitalSigns.low_bp}${
-        vitalSigns.bp_position
-          ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
-          : ""
-      }`,
-    },
-  vitalSigns?.spo2 && {
-    label: "SpO2",
-    value: `${vitalSigns.spo2}%`,
-  },
-  vitalSigns?.glucose_level && {
-    label: "Glucose",
-    value: `${vitalSigns.glucose_level} mg/dl`,
-  },
-  vitalSigns?.blood_group && {
-    label: "Blood Group",
-    value: String(vitalSigns.blood_group).toUpperCase(),
-  },
-];
+    const pVitals = [
+      vitalSigns?.temperature && {
+        label: "TEMP",
+        value: `${vitalSigns.temperature}°F`,
+      },
+      vitalSigns?.height && {
+        label: "Height",
+        value: `${vitalSigns.height} ${vitalSigns.height_unit || "ft"}`,
+      },
+      vitalSigns?.pulse && {
+        label: "Pulse",
+        value: `${vitalSigns.pulse} bpm`,
+      },
+      vitalSigns?.low_bp &&
+      vitalSigns?.high_bp && {
+        label: "BP",
+        value: `${vitalSigns.high_bp}/${vitalSigns.low_bp}${vitalSigns.bp_position
+            ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
+            : ""
+          }`,
+      },
+      vitalSigns?.spo2 && {
+        label: "SpO2",
+        value: `${vitalSigns.spo2}%`,
+      },
+      vitalSigns?.glucose_level && {
+        label: "Glucose",
+        value: `${vitalSigns.glucose_level} mg/dl`,
+      },
+      vitalSigns?.blood_group && {
+        label: "Blood Group",
+        value: String(vitalSigns.blood_group).toUpperCase(),
+      },
+    ].filter(Boolean);
 
 
     const pBmi = (() => { const cw = vitalSigns?.weight || patient?.weight; const ch = vitalSigns?.height; const hu = vitalSigns?.height_unit || 'cm'; return cw && ch ? calculateBMI(cw, ch, hu) : null; })();
-    if (pBmi) pVitals.push(`bmi  ${pBmi}`);
+    if (pBmi) pVitals.push({ label: "BMI", value: pBmi });
 
     const pFormatRevisit = (val) => {
       if (!val) return '—';
-      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       let d = String(val).includes('/') ? (() => { const p = String(val).split('/'); return p[2]?.length === 4 ? new Date(`${p[2]}-${p[1]}-${p[0]}`) : new Date(val); })() : new Date(val);
       if (isNaN(d.getTime())) return String(val);
       return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
@@ -1303,219 +1234,109 @@ function PrescriptionPreview({
               boxSizing: 'border-box',
             }}
           >
-          {/* PATIENT SECTION */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '10px 0 0',  padding: '8px 12px', display: 'flex', gap:30, justifyContent: 'space-between', alignItems: 'flex-start' }}>
-
-            {/* date and barcode */}
-             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, minWidth: 160}}>
-              <div style={{ display: 'flex', gap:1, justifyContent:"center", alignItems:"center" }}>
-                <span style={{ color: 'black', fontSize: pFs(15), fontWeight: 500, minWidth: 60 }}>Date -</span>
-                <span style={{ fontSize: pFs(15) }}>{date || '—'}</span>
+            {/* PATIENT SECTION */}
+            <div style={{ position: 'relative', zIndex: 1, margin: '10px 0 0', padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                <div style={{ fontSize: pFs(11.5), color: '#333' }}>
+                  <span style={{ color: '#1a1a2e' }}>Patient Name :</span> <span style={{ fontWeight: 600 }}>{pPatientDisplay}</span>
+                </div>
+                <div style={{ fontSize: pFs(11.5), color: '#333' }}>
+                  <span style={{ color: '#1a1a2e' }}>Date & Time :</span> <span style={{ fontWeight: 600 }}>{date || '—'}</span>
+                </div>
+                <div style={{ fontSize: pFs(11.5), color: '#333' }}>
+                  <span style={{ color: '#1a1a2e' }}>Address :</span> <span style={{ fontWeight: 600 }}>{patient?.address || '—'}</span>
+                </div>
               </div>
-              {pBarcodeValue ? (
-                <>
-                  <img
-                    className="barcode-img"
-                    src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
-                    style={{ height: 38 }}
-                    alt="Barcode"
-                  />
-                  <div style={{ fontSize: pFs(8), fontWeight: 600, color: '#4B5563', letterSpacing: '1px', marginTop: 4 }}>
-                    UHID - {formatAbhaForDisplay(String(pBarcodeValue))}
-                  </div>
-                </>
-              ) : (
-                <div style={{ width: 160, height: 42, border: '1px dashed #bbb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: pFs(9), color: '#aaa' }}>UHID not linked</div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                {pBarcodeValue ? (
+                  <>
+                    <img src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"} style={{ height: 42 }} alt="Barcode" />
+                    <div style={{ fontSize: pFs(10), fontWeight: 600, color: '#333', letterSpacing: '1px' }}>ABHA/UHID - {formatAbhaForDisplay(String(pBarcodeValue))}</div>
+                  </>
+                ) : (
+                  <div style={{ width: 140, height: 38, border: '1px dashed #ccc', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: pFs(10), color: '#999' }}>No UHID</div>
+                )}
+              </div>
+            </div>
+
+            {/* VITALS + CLINICAL */}
+            <div style={{ marginTop: 12, borderTop: '1px solid #eee', borderBottom: '1px solid #eee', padding: '8px 0' }}>
+              {pVitals.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', fontSize: pFs(10.5), color: '#111827', gap: '8px', lineHeight: 1.6 }}>
+                  {pVitals.map((v, i) => (
+                    <span key={i} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <span style={{ textTransform: 'uppercase' }}>{v.label}</span>
+                      <span style={{ marginLeft: 6 }}>{v.value}</span>
+                      {i < pVitals.length - 1 && <span style={{ marginLeft: 8, color: '#ccc' }}>|</span>}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {(hasValidData(symptoms) || hasValidData(diagnosis) || hasValidData(summary)) && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: pVitals.length > 0 ? 12 : 0 }}>
+                  {hasValidData(symptoms) && (
+                    <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
+                      <span style={{ textTransform: 'uppercase' }}>SYMPTOMS</span>
+                      <span style={{ marginLeft: 8 }}>{symptoms.map(s => s.symptom_name || s).join(", ")}</span>
+                    </div>
+                  )}
+                  {hasValidData(diagnosis) && (
+                    <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
+                      <span style={{ textTransform: 'uppercase' }}>DIAGNOSIS</span>
+                      <span style={{ marginLeft: 8 }}>{diagnosis.join(", ")}</span>
+                    </div>
+                  )}
+                  {hasValidData(summary) && (
+                    <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
+                      <span style={{ textTransform: 'uppercase' }}>SUMMARY</span>
+                      <span style={{ marginLeft: 8 }}>{Array.isArray(summary) ? summary.join(", ") : summary}</span>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-
-
-            <div style={{ flex: 1, display: 'grid',  gap: 0 }}>
-              <div style={{ display: 'flex', justifyContent:"center",
-               padding:"10px 4px 10px 5px",alignItems:"start",
-                 gridRow:"1", gridColumn:"1",  gap: 2, flexDirection:"column",border: '1px solid #ddd'}}>
-                <span style={{ color: '#888', fontSize: pFs(12), fontWeight: 500, minWidth: 72 }}>PATIENT NAME -</span>
-                <span style={{ fontSize: pFs(11), fontWeight: 600 }}>{pPatientDisplay}</span>
-              </div>
-              
-            
-                <div style={{ display: 'flex', justifyContent:"center", gridRow:"2",gridColumn:"1",  padding:"10px 4px 10px 5px",alignItems:"start",
-                   gap: 2, flexDirection:"column",border: '1px solid #ddd',  }}>
-                  <span style={{ color: '#888', fontSize: pFs(12), fontWeight: 500, minWidth: 72 }}>ADDRESS -</span>
-                  <span style={{ fontSize: pFs(11) }}>{patient.address}</span>
-                </div>
-              
-                <div style={{ display: 'flex', justifyContent:"center",  gridRow:"1",gridColumn:"2",
-                    padding:"10px 4px 10px 5px",alignItems:"start", gap: 2, flexDirection:"column",border: '1px solid #ddd',  }}>
-                  <span style={{ color: '#888', fontSize: pFs(12), fontWeight: 500, minWidth: 72 }}>AGE/GENDER -</span>
-                  <span style={{ fontSize: pFs(11) }}>{patient.age}/{patient.gender}</span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent:"center", gridRow:"2",gridColumn:"2", 
-                  padding:"10px 4px 10px 5px",alignItems:"start", gap: 2, flexDirection:"column",border: '1px solid #ddd',  }}>
-                  <span style={{ color: '#888', fontSize: pFs(12), fontWeight: 500, minWidth: 72 }}>REFERRED BY -</span>
-                  <span style={{ fontSize: pFs(11) }}>{vitalSigns?.referred_by || '—'}</span>
-                </div>
-
-
-
-            </div>
-            
-           
-          </div>
-
-          {/* VITALS + CLINICAL */}
-       <div
-  style={{
-    display: "flex",
-    flexDirection:"row",
-    alignItems: "flex-start",
-    justifyContent:"flex-start",
-    gap: 24,
-    fontSize: pFs(10),
-    color: "#333",
-    flexWrap: "wrap",
-   
-     
-  }}
->
-  <div   style={{
-    display: "flex",
-    flexDirection:"row",
-    alignItems: "flex-start",
-    justifyContent:"center",
-    gap: 24,
-    fontSize: pFs(10),
-    color: "#333",
-    flexWrap: "wrap",
-   backgroundColor:"#BFE1F8",
-   width:"100%",
-   padding:"4px 0 4px 0"
-     
-  }}>
-  {pVitals.map((v, i) => (
-    <div
-      key={i}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center", // use "flex-start" for left alignment
-        minWidth: 60,
-        gap:5,
-        
-         
-      }}
-    >
-      <span style={{ fontWeight: 600 }}>{v.label}</span>
-      <span>{v.value}</span>
-    </div>
-  ))}
-</div>
-
-  {/* --- medical history */}
-<div
-  style={{
-    display: "flex",
-    gap: 20,
-    alignItems: "flex-start",
-    flexWrap: "wrap", // remove if you always want a single row
-  }}
->
-  {hasValidData(symptoms) && (
-    <div style={{ display: "flex", flexDirection: "column", fontSize: pFs(10) }}>
-      <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-        Symptoms
-      </span>
-      <span>{symptoms.join(", ")}</span>
-    </div>
-  )}
-
-  {hasValidData(diagnosis) && (
-    <div style={{ display: "flex", flexDirection: "column", fontSize: pFs(10) }}>
-      <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-        Diagnosis
-      </span>
-      <span>{diagnosis.join(", ")}</span>
-    </div>
-  )}
-
-  {hasValidData(summary) && (
-    <div style={{ display: "flex", flexDirection: "column", fontSize: pFs(10) }}>
-      <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-        Summary
-      </span>
-      <span>{Array.isArray(summary) ? summary.join(", ") : summary}</span>
-    </div>
-  )}
-
-  {hasValidData(findings) && (
-    <div style={{ display: "flex", flexDirection: "column", fontSize: pFs(10) }}>
-      <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-        Findings
-      </span>
-      <span>{findings.join(", ")}</span>
-    </div>
-  )}
-
-  {hasValidData(medicalHistory) && (
-    <div style={{ display: "flex", flexDirection: "column", fontSize: pFs(10) }}>
-      <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-        Medical History
-      </span>
-      <span>{medicalHistory.join(", ")}</span>
-    </div>
-  )}
-</div>
-
-
-          </div>
 
           {/* Rx symbol */}
           <div style={{ position: 'relative', zIndex: 1, margin: '4px 0 0', fontFamily: 'Times New Roman, serif', fontSize: pFs(26), fontWeight: 700, borderTop: '1px solid #ccc', paddingTop: 6 }}>&#8478;</div>
 
           {/* Rx TABLE */}
-          <div style={{ position: 'relative', zIndex: 1, margin: '4px 0 0' }}>
+          <div style={{ position: 'relative', zIndex: 1, margin: '24px 0 0' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #555', backgroundColor:"#BFE1F8", }}>
-                  <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '10%' }}>No.</th>
-                  <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '28%' }}>Drug name</th>
-                  <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '16%' }}>Instructions/Dosage</th>
-                  {/* <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '18%' }}>Timing</th> */}
-                  <th style={{ padding: '5px 6px', textAlign: 'left', fontSize: pFs(10), fontWeight: 700, width: '12%' }}>Duration</th>
+                <tr style={{ borderTop: '1px solid #ddd', borderBottom: '1px solid #ddd' }}>
+                  <th style={{ padding: '8px 6px', textAlign: 'left', fontSize: pFs(10.5), fontWeight: 500, color: '#111827' }}>Drug name</th>
+                  <th style={{ padding: '8px 6px', textAlign: 'center', fontSize: pFs(10.5), fontWeight: 500, color: '#111827' }}>Dosage</th>
+                  <th style={{ padding: '8px 6px', textAlign: 'center', fontSize: pFs(10.5), fontWeight: 500, color: '#111827' }}>Instructions</th>
+                  <th style={{ padding: '8px 6px', textAlign: 'center', fontSize: pFs(10.5), fontWeight: 500, color: '#111827' }}>Timing</th>
+                  <th style={{ padding: '8px 6px', textAlign: 'right', fontSize: pFs(10.5), fontWeight: 500, color: '#111827' }}>Duration</th>
                 </tr>
               </thead>
               <tbody>
                 {prescription?.map((med, i) => {
-                  const count = 0
                   const dd = formatDuration(med.durationNumber, med.duration);
+                  const freq = med.frequency_obj?.title || med.frequency || '';
+
+                  // For PDF 4 style dosage mapping: we can use instructions and timing.
+                  // E.g., '0 -- 1--1', 'MORNING AND NIGHT', 'After Breakfast'
 
                   return (
-                    <tr key={i} style={{ borderBottom: '1px solid #eee' }}>
-                      <td style={{ padding: '6px',  verticalAlign: 'middle', fontSize: pFs(10), fontWeight: 600 }}>
-                      {med.id}
-                      </td>
-                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', fontSize: pFs(10), fontWeight: 600 }}>
+                    <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '12px 6px', verticalAlign: 'middle', fontSize: pFs(11), fontWeight: 600, color: '#111827' }}>
                         {med.type ? `${med.type.toUpperCase()}. ` : ''}{med.drug_name?.toUpperCase()}
+                        {med.composition_name && <div style={{ fontSize: pFs(10), color: '#64748B', marginTop: 2, fontWeight: 400 }}>{med.composition_name}</div>}
                       </td>
-                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', fontSize: pFs(10), display:"flex", flexDirection:"row", flex:"wrap" }}>
-                         <div
-    style={{
-      display: "flex",
-      flexDirection: "column",
-      gap: 4,
-    }}
-  >
-    <span>{med.frequency_obj?.title || med.frequency || "—"}</span>
-
-    <span>
-      <span style={{ fontWeight: 600 }}>Time:</span>{" "}
-      {med.Intake_obj?.title || med.Intake || med.instructions || "—"}
-    </span>
-  </div>
+                      <td style={{ padding: '12px 6px', verticalAlign: 'middle', fontSize: pFs(11), color: '#111827', textAlign: 'center', fontWeight: 600 }}>
+                        {freq.replace(/^\(|\)$/g, '') || '—'}
                       </td>
-                    
-                      <td style={{ padding: '6px 6px', verticalAlign: 'middle', fontSize: pFs(10) }}>{dd}</td>
+                      <td style={{ padding: '12px 6px', verticalAlign: 'middle', fontSize: pFs(11), color: '#111827', textAlign: 'center' }}>
+                        {med.Intake_obj?.title || med.Intake || '—'}
+                      </td>
+                      <td style={{ padding: '12px 6px', verticalAlign: 'middle', fontSize: pFs(11), color: '#111827', textAlign: 'center' }}>
+                        {med.instructions || '—'}
+                      </td>
+                      <td style={{ padding: '12px 6px', verticalAlign: 'middle', fontSize: pFs(11), color: '#111827', textAlign: 'right', fontWeight: 600 }}>{dd}</td>
                     </tr>
                   );
                 })}
@@ -1540,20 +1361,215 @@ function PrescriptionPreview({
               {pQrValue && <div style={{ padding: 2, border: '1px solid #ccc' }}><QRCodeSVG value={String(pQrValue)} size={60} level="L" includeMargin={false} /></div>}
             </div>
           </div>
+        </div>
+
+        {/* FOOTER BOTTOM — always flush (0 margin) */}
+        <div style={{ position: 'relative', zIndex: 1, marginTop: 'auto' }}>
+          {pHasUploadedFooter ? (
+            <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && pResolvedFooterH > 0 ? `${pResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
+          ) : (
+            <div style={{ borderTop: '1px solid #ddd', paddingTop: 6, marginTop: 6, padding: '6px 16px 0' }}>
+              <div style={{ textAlign: 'center', fontSize: pFs(11), fontWeight: 700, color: '#1a1a2e', marginBottom: 4 }}>
+                ★ &nbsp; Please bring this prescription during your next visit. &nbsp; ★
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: pFs(11), fontWeight: 600, color: '#000' }}>
+                <span>{pClinicAddress || 'Ashok Nagar, In front of Water Tank, Fashipul, Dhule - 424001'}</span>
+                <span>☎ : {pClinicPhone || '(02562) 235007'}</span>
+              </div>
+            </div>
+          )}
+        </div>
+        </div>
+      </>
+    );
+  }
+
+  if (format === 'modern') {
+    const mFs = (n) => `${n * fontScale}px`;
+    const mDoctorName = `Dr. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(' ')}`.trim();
+    const mDoctorNameUpper = mDoctorName.toUpperCase();
+    const mPatientName = [patient?.prefix ? mapPatientPrefix[patient?.prefix] : '', patient?.first_name ?? '', patient?.middle_name ?? '', patient?.last_name ?? ''].filter(Boolean).join(' ').trim() || '—';
+    const mQrValue = (patient?.public_url && String(patient.public_url).startsWith('http')) ? patient.public_url : patient?.id ? `https://welldonehealth.in/patient/${patient.id}` : null;
+    const mBarcodeValue = barcodeValue;
+    const mResolvedHeaderH = Math.max(0, Number(headerHeight) || 0);
+    const mResolvedFooterH = Math.max(0, Number(footerHeight) || 0);
+    const mHasUploadedHeader = Boolean(headerImage);
+    const mHasUploadedFooter = Boolean(footerImage);
+    const mWatermarkSrc = (backgroundGraphics && useCustomWatermark) ? (typeof backgroundGraphics === 'object' ? URL.createObjectURL(backgroundGraphics) : backgroundGraphics) : defaultWatermark;
+    const mWatermarkOpacity = (watermarkIntensity ?? 50) / 100;
+    const mClinicAddress = clinicDetails?.owner_details_address?.address || clinicDetails?.address || '';
+    const mClinicPhone = clinicDetails?.owner_details_address?.public_contact || clinicDetails?.contact || '';
+
+    const mVitals = [
+      { label: 'Temp', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
+      { label: 'Height', value: vitalSigns?.height ? `${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}` : null },
+      { label: 'Pulse', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
+      { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}` : null },
+      { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
+      { label: 'Glucose', value: vitalSigns?.glucose_level ? `${vitalSigns.glucose_level} mg/dl` : null },
+      { label: 'Blood Grp', value: vitalSigns?.blood_group ? String(vitalSigns.blood_group).toUpperCase() : null },
+      { label: 'BMI', value: (() => { const cw = vitalSigns?.weight || patient?.weight; const ch = vitalSigns?.height; const hu = vitalSigns?.height_unit || 'cm'; return cw && ch ? calculateBMI(cw, ch, hu) : null; })() },
+    ].filter(v => v.value !== null);
+
+    const mFormatRevisit = (val) => {
+      if (!val) return '—';
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      let d = String(val).includes('/') ? (() => { const p = String(val).split('/'); return p[2]?.length === 4 ? new Date(`${p[2]}-${p[1]}-${p[0]}`) : new Date(val); })() : new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    };
+
+    return (
+      <>
+        <style>{`
+          @media print {
+            @page { size: ${isA5 ? 'A5' : 'A4'} portrait; margin: 0; }
+            .modern-rx-container { width: 100% !important; margin: 0 !important; box-shadow: none !important; }
+          }
+        `}</style>
+        <div className="modern-rx-container" style={{ '--rx-font-scale': fontScale, width: isA5 ? '148mm' : '210mm', minHeight: isA5 ? '210mm' : '297mm', maxWidth: '100%', backgroundColor: '#fff', marginLeft: 'auto', marginRight: 'auto', padding: 0, fontFamily: "'Roboto', 'Arial', sans-serif", color: '#000', position: 'relative', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+          {showBackground && (
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: isA5 ? '300px' : '380px', height: isA5 ? '300px' : '380px', zIndex: 10, pointerEvents: 'none', opacity: mWatermarkOpacity, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <img src={mWatermarkSrc} style={{ width: '100%', height: 'auto' }} alt="" />
+            </div>
+          )}
+          {mHasUploadedHeader ? (
+            <img src={headerImage} alt="Header" style={{ width: '100%', height: useHeaderHeight && mResolvedHeaderH > 0 ? `${mResolvedHeaderH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
+          ) : (
+            <div style={{ background: '#114D4B', padding: '16px 24px', position: 'relative', zIndex: 1 }}>
+              <div style={{ color: '#fff', fontWeight: 700, fontSize: mFs(16), lineHeight: 1.2 }}>{mDoctorName}</div>
+            </div>
+          )}
+
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingTop: `${topMargin ?? 0}cm`, paddingBottom: `${bottomMargin ?? 0}cm`, paddingLeft: `${leftMargin ?? 0}cm`, paddingRight: `${rightMargin ?? 0}cm`, boxSizing: 'border-box' }}>
+            {/* Patient Details */}
+            <div style={{ position: 'relative', zIndex: 1, margin: '16px 0 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: mFs(11), color: '#333' }}><span style={{ color: '#64748B' }}>Patient Name : </span><span style={{ fontWeight: 600 }}>{mPatientName}</span></div>
+                <div style={{ fontSize: mFs(11), color: '#333' }}><span style={{ color: '#64748B' }}>Age / Gender : </span><span style={{ fontWeight: 600 }}>{[patient?.age != null ? `${String(patient.age).split('.')[0]} yrs` : null, patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null].filter(Boolean).join(' / ') || '—'}</span></div>
+                <div style={{ fontSize: mFs(11), color: '#333' }}><span style={{ color: '#64748B' }}>Address : </span><span style={{ fontWeight: 600 }}>{patient?.address || '—'}</span></div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                <div style={{ fontSize: mFs(12), fontWeight: 600, color: '#111827' }}>Date - {date || '—'}</div>
+                {mBarcodeValue ? (
+                  <>
+                    <img src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"} style={{ height: 40 }} alt="Barcode" />
+                    <div style={{ fontSize: mFs(9.5), fontWeight: 600, color: '#4B5563', letterSpacing: '1px' }}>ABHA/UHID - {formatAbhaForDisplay(String(mBarcodeValue))}</div>
+                  </>
+                ) : (
+                  <div style={{ width: 180, height: 40, border: '1.5px dashed #CBD5E1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: mFs(9.5), color: '#94A3B8' }}>UHID not linked</div>
+                )}
+              </div>
+            </div>
+
+            {/* Vitals */}
+            {mVitals.length > 0 && (
+              <div style={{ position: 'relative', zIndex: 1, margin: '20px 0 0', display: 'flex', flexWrap: 'wrap', gap: '16px', rowGap: '10px' }}>
+                {mVitals.map((v, idx) => (
+                  <div key={idx} style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>{v.label}</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{v.value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Clinical */}
+            {(hasValidData(symptoms) || hasValidData(diagnosis) || hasValidData(summary)) && (
+              <div style={{ position: 'relative', zIndex: 1, margin: '16px 0 0', display: 'flex', flexWrap: 'wrap', gap: '24px', rowGap: '12px' }}>
+                {hasValidData(symptoms) && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>SYMPTOMS</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{symptoms.join(', ')}</span>
+                  </div>
+                )}
+                {hasValidData(diagnosis) && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>DIAGNOSIS</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{diagnosis.join(', ')}</span>
+                  </div>
+                )}
+                {hasValidData(summary) && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>SUMMARY</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{Array.isArray(summary) ? summary.join(', ') : summary}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Rx Table */}
+            {prescription?.length > 0 && (
+              <div style={{ position: 'relative', zIndex: 1, margin: '24px 0 0' }}>
+                <div style={{ fontSize: mFs(28), fontWeight: 700, fontFamily: 'serif', marginBottom: 8, color: '#111827' }}>℞</div> <br></br>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
+                      <th style={{ padding: '10px 8px', textAlign: 'left', fontSize: mFs(11), color: '#111827', fontWeight: 600, width: '40px' }}>No.</th>
+                      <th style={{ padding: '10px 8px', textAlign: 'left', fontSize: mFs(11), color: '#111827', fontWeight: 600 }}>Drug Name</th>
+                      <th style={{ padding: '10px 8px', textAlign: 'left', fontSize: mFs(11), color: '#111827', fontWeight: 600 }}>Dosage</th>
+                      <th style={{ padding: '10px 8px', textAlign: 'left', fontSize: mFs(11), color: '#111827', fontWeight: 600 }}>Instructions</th>
+                      <th style={{ padding: '10px 8px', textAlign: 'left', fontSize: mFs(11), color: '#111827', fontWeight: 600 }}>Timing</th>
+                      <th style={{ padding: '10px 8px', textAlign: 'right', fontSize: mFs(11), color: '#111827', fontWeight: 600, width: '120px' }}>Freq - Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {prescription.map((med, idx) => {
+                      const dd = formatDuration(med.durationNumber, med.duration);
+                      const freq = med.frequency_obj?.title || med.frequency || '';
+                      return (
+                        <tr key={idx} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          <td style={{ padding: '12px 8px', fontSize: mFs(11.5), color: '#111827', verticalAlign: 'top', fontWeight: 600 }}>{idx + 1}</td>
+                          <td style={{ padding: '12px 8px', verticalAlign: 'top' }}>
+                            <div style={{ fontWeight: 700, fontSize: mFs(11.5), color: '#111827' }}>{med.type ? `${med.type.toUpperCase()}. ` : ''}{med.drug_name?.toUpperCase()}</div>
+                            {med.composition_name && <div style={{ fontSize: mFs(10.5), color: '#64748B', marginTop: 2 }}>{med.composition_name}</div>}
+                          </td>
+                          <td style={{ padding: '12px 8px', verticalAlign: 'top' }}>
+                            <div style={{ fontSize: mFs(11.5), color: '#111827' }}>{freq ? `${freq.replace(/^\(|\)$/g, '').split(")")[0]}` : ''}</div>
+                          </td>
+                          <td style={{ padding: '12px 8px', verticalAlign: 'top' }}>
+                            <div style={{ fontSize: mFs(11.5), color: '#111827' }}>{freq ? `${freq.replace(/^\(|\)$/g, '').split(")")[1]}` : ''}</div>
+                          </td>
+                          <td style={{ padding: '12px 8px', verticalAlign: 'top' }}>
+                            <div style={{ fontSize: mFs(11.5), color: '#111827' }}>{med.instructions}</div>
+                          </td>
+                          <td style={{ padding: '12px 8px', verticalAlign: 'top', fontSize: mFs(11.5), fontWeight: 600, color: '#111827', textAlign: 'right' }}>{dd}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Bottom */}
+            <div style={{ position: 'relative', zIndex: 1, margin: 'auto 0 0', paddingTop: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: '16px' }}>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {revisit && <div style={{ display: 'flex', gap: '12px', fontSize: mFs(11) }}><span style={{ fontWeight: 600, color: '#64748B', width: '80px' }}>NEXT VISIT</span><span style={{ fontWeight: 600, color: '#111827' }}>{mFormatRevisit(revisit)}</span></div>}
+                {hasValidData(tests) && <div style={{ display: 'flex', gap: '12px', fontSize: mFs(11) }}><span style={{ fontWeight: 600, color: '#64748B', width: '80px' }}>LAB TESTS</span><span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(tests)}</span></div>}
+                {hasValidData(advice) && <div style={{ display: 'flex', gap: '12px', fontSize: mFs(11) }}><span style={{ fontWeight: 600, color: '#64748B', width: '80px' }}>ADVICE</span><span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(advice)}</span></div>}
+              </div>
+              <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                  {signature && <img src={signature} style={{ width: 60, height: 45, objectFit: 'contain' }} alt="Signature" />}
+                  <div style={{ fontWeight: 700, fontSize: mFs(14), color: '#111827' }}>{mDoctorNameUpper}</div>
+                  {doctor?.registration_no && <div style={{ fontSize: mFs(10.5), color: '#64748B' }}>(Reg No : {doctor.registration_no})</div>}
+                </div>
+                {mQrValue && <div style={{ padding: 2, border: '1px solid #CBD5E1', borderRadius: 4, backgroundColor: '#fff' }}><QRCodeSVG value={String(mQrValue)} size={64} level="L" includeMargin={false} /></div>}
+              </div>
+            </div>
           </div>
 
-          {/* FOOTER BOTTOM — always flush (0 margin) */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 12 }}>
-            {pHasUploadedFooter ? (
-              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && pResolvedFooterH > 0 ? `${pResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            {mHasUploadedFooter ? (
+              <img src={footerImage} alt="Footer" style={{ width: '100%', height: useFooterHeight && mResolvedFooterH > 0 ? `${mResolvedFooterH}cm` : '86px', objectFit: 'fill', display: 'block' }} />
             ) : (
-              <div style={{ borderTop: '1px solid #ddd', paddingTop: 6, marginTop: 6, padding: '6px 16px 0' }}>
-                <div style={{ textAlign: 'center', fontSize: pFs(11), fontWeight: 700, color: '#1a1a2e', marginBottom: 4 }}>
-                  ★ &nbsp; Please bring this prescription during your next visit. &nbsp; ★
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: pFs(11), fontWeight: 600, color: '#000' }}>
-                  <span>{pClinicAddress || 'Ashok Nagar, In front of Water Tank, Fashipul, Dhule - 424001'}</span>
-                  <span>☎ : {pClinicPhone || '(02562) 235007'}</span>
+              <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 8, paddingBottom: 8, textAlign: 'center', backgroundColor: '#fff' }}>
+                <div style={{ fontSize: mFs(12), fontWeight: 700, color: '#1D4ED8', marginBottom: 4 }}>★ Please bring this prescription during your next visit. ★</div>
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, fontSize: mFs(11), fontWeight: 600, color: '#111827' }}>
+                  <span>{mClinicAddress || 'Ashok Nagar, Dhule - 424001'}</span>
+                  <span>☎ : {mClinicPhone || '(02562) 235007'}</span>
                 </div>
               </div>
             )}
@@ -1589,8 +1605,8 @@ function PrescriptionPreview({
 
     const mFormatRevisit = (val) => {
       if (!val) return '—';
-      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       let d = String(val).includes('/') ? (() => { const p = String(val).split('/'); return p[2]?.length === 4 ? new Date(`${p[2]}-${p[1]}-${p[0]}`) : new Date(val); })() : new Date(val);
       if (isNaN(d.getTime())) return String(val);
       return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
@@ -1806,7 +1822,7 @@ function PrescriptionPreview({
     : defaultWatermark;
   const watermarkOpacity = (watermarkIntensity ?? 50) / 100;
   // Render Code128 barcode using JsBarcode (svg via ref  // Default Template (Redesigned based on Figma)
-  
+
   // Redesigned Default Template
   return (
     <>
@@ -1893,174 +1909,174 @@ function PrescriptionPreview({
             boxSizing: 'border-box',
           }}
         >
-        {/* Patient Details & Barcode */}
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'flex-start',
-          padding: '20px 40px',
-          zIndex: 1
-        }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-            <div><span style={{ fontWeight: 600 }}>Patient Name :</span> {[patient?.prefix ? mapPatientPrefix[patient?.prefix] : "", patient?.first_name, patient?.middle_name, patient?.last_name].filter(Boolean).join(" ").trim() || "Mr. Navinkumar Sudhir Waghmare"}</div>
-            <div style={{ color: '#4B5563' }}>{patient?.gender ? capitalizeFirstLetter(patient?.gender) : "Male"}, {patient?.age ? String(patient.age).split('.')[0] : "22"} years</div>
-            <div style={{ color: '#4B5563' }}>Date : {date || "01-05-2026"}</div>
-            {vitalSigns?.referred_by && <div style={{ color: '#4B5563' }}>Referred By : {vitalSigns.referred_by}</div>}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-            {barcodeValue ? (
-              <>
-                <img
-                  className="barcode-img"
-                  src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
-                  style={{ height: 40 }}
-                  alt="Barcode"
-                />
-                <div style={{ fontSize: 10, marginTop: 4, letterSpacing: '1px' }}>
-                  UHID - {formatAbhaForDisplay(String(barcodeDisplaySource || barcodeValue))}
-                </div>
-              </>
-            ) : (
-              <div style={{
-                width: 220, height: 40,
-                border: '1.5px dashed #CBD5E1',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#94A3B8', fontSize: 10
-              }}>UHID not linked</div>
-            )}
-          </div>
-        </div>
-
-        {/* Vitals Inline */}
-        {vitalsBar.length > 0 && (
+          {/* Patient Details & Barcode */}
           <div style={{
-            padding: '0 40px',
-            fontSize: 12,
-            marginBottom: '20px',
-            zIndex: 1,
-            lineHeight: '1.5'
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            padding: '20px 40px',
+            zIndex: 1
           }}>
-            <span style={{ fontWeight: 700 }}>Vitals:- </span>
-            {vitalsBar.map((v, i) => (
-              <span key={i}>
-                <span style={{ fontWeight: 600, color: '#374151' }}>{v.label}</span> {v.value}
-                {i < vitalsBar.length - 1 && <span style={{ margin: '0 8px', color: '#9CA3AF' }}>|</span>}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* Symptoms, Diagnosis, Summary */}
-        <div style={{ padding: '0 40px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, marginBottom: '20px', zIndex: 1 }}>
-          {hasValidData(symptoms) && (
-            <div><span style={{ fontWeight: 600 }}>Symptoms :</span> <span style={{ color: '#4B5563' }}>{symptoms.join(", ")}</span></div>
-          )}
-          {hasValidData(diagnosis) && (
-            <div><span style={{ fontWeight: 600 }}>Diagnosis :</span> <span style={{ color: '#4B5563' }}>{diagnosis.join(", ")}</span></div>
-          )}
-          {hasValidData(summary) && (
-            <div><span style={{ fontWeight: 600 }}>Summary :</span> <span style={{ color: '#4B5563' }}>{Array.isArray(summary) ? summary.join(", ") : summary}</span></div>
-          )}
-          {hasValidData(findings) && (
-            <div><span style={{ fontWeight: 600 }}>Findings :</span> <span style={{ color: '#4B5563' }}>{findings.join(", ")}</span></div>
-          )}
-          {hasValidData(medicalHistory) && (
-            <div><span style={{ fontWeight: 600 }}>Medical History :</span> <span style={{ color: '#4B5563' }}>{medicalHistory.join(", ")}</span></div>
-          )}
-        </div>
-
-        {/* Prescription Table */}
-        <div style={{ flex: 1, padding: '0 40px', position: 'relative', zIndex: 1, display: 'flex' }}>
-          {/* Rx Symbol */}
-          <div style={{ fontSize: 32, fontWeight: 'normal', fontFamily: 'serif', marginRight: '20px', marginTop: '30px' }}>
-            &#8471;
-          </div>
-          <div style={{ flex: 1 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
-              <thead>
-                <tr style={{ borderBottom: 'none' }}>
-                  <th style={{ padding: '10px 0', textAlign: 'left', fontWeight: 600, fontSize: 13, color: '#111827' }}>Drug name</th>
-                  <th style={{ padding: '10px 0', textAlign: 'center', fontWeight: 600, fontSize: 13, color: '#111827' }}>Dosage</th>
-                  <th style={{ padding: '10px 0', textAlign: 'center', fontWeight: 600, fontSize: 13, color: '#111827' }}>Duration</th>
-                  <th style={{ padding: '10px 0', textAlign: 'right', fontWeight: 600, fontSize: 13, color: '#111827' }}>Timing</th>
-                </tr>
-              </thead>
-              <tbody>
-                {prescription?.map((each, index) => (
-                  <tr key={index}>
-                    <td style={{ padding: '15px 0', verticalAlign: 'middle', fontSize: 12 }}>
-                      <div style={{ fontWeight: 600, color: '#1F2937' }}>
-                        {each.type ? `${each.type.toUpperCase()}. ` : ""}{each.drug_name?.toUpperCase()}
-                      </div>
-                    </td>
-                    <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12 }}>
-                      <div style={{ fontWeight: 600, color: '#374151' }}>{each.frequency_obj?.title || each.frequency || "—"}</div>
-                      <div style={{ color: '#6B7280', fontSize: 10, marginTop: 4 }}>{(each.Intake_obj?.title || each.Intake || "").toUpperCase()}</div>
-                    </td>
-                    <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12, color: '#4B5563' }}>
-                      {formatDuration(each.durationNumber, each.duration)}
-                    </td>
-                    <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'right', fontSize: 12, color: '#4B5563' }}>
-                      {each.instructions || "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Bottom Section (Next Visit, Tests, Advice) */}
-        <div style={{ padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', zIndex: 1, marginBottom: '20px', marginTop: 'auto' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}>
-            {revisit && (
-              <div style={{ display: 'flex', gap: 15 }}>
-                <span style={{ color: '#6B7280', width: '130px' }}>NEXT VISIT</span>
-                <span style={{ fontWeight: 600, color: '#111827' }}>{formatDateWithDay(revisit)}</span>
-              </div>
-            )}
-            {hasValidData(tests) && (
-              <div style={{ display: 'flex', gap: 15 }}>
-                <span style={{ color: '#6B7280', width: '130px' }}>LAB TESTS</span>
-                <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(tests)}</span>
-              </div>
-            )}
-            {hasValidData(investigations) && (
-              <div style={{ display: 'flex', gap: 15 }}>
-                <span style={{ color: '#6B7280', width: '130px' }}>INVESTIGATIONS</span>
-                <span style={{ fontWeight: 600, color: '#111827' }}>{investigations.map(formatInvestigation).join(', ')}</span>
-              </div>
-            )}
-            {hasValidData(advice) && (
-              <div style={{ display: 'flex', gap: 15 }}>
-                <span style={{ color: '#6B7280', width: '130px' }}>ADVICE</span>
-                <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(advice)}</span>
-              </div>
-            )}
-            {hasValidData(instruction) && (
-              <div style={{ display: 'flex', gap: 15 }}>
-                <span style={{ color: '#6B7280', width: '130px' }}>INSTRUCTIONS</span>
-                <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(instruction)}</span>
-              </div>
-            )}
-          </div>
-          
-          <div style={{ display: 'flex', gap: 15, alignItems: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: '#111827' }}>
-                {doctor ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}` : "DR. ABC Nandre"}
-              </div>
-              <div style={{ color: '#6B7280', fontSize: 12 }}>
-                (Reg No : {doctor?.registration_no || "ABC123"})
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+              <div><span style={{ fontWeight: 600 }}>Patient Name :</span> {[patient?.prefix ? mapPatientPrefix[patient?.prefix] : "", patient?.first_name, patient?.middle_name, patient?.last_name].filter(Boolean).join(" ").trim() || "Mr. Navinkumar Sudhir Waghmare"}</div>
+              <div style={{ color: '#4B5563' }}>{patient?.gender ? capitalizeFirstLetter(patient?.gender) : "Male"}, {patient?.age ? String(patient.age).split('.')[0] : "22"} years</div>
+              <div style={{ color: '#4B5563' }}>Date : {date || "01-05-2026"}</div>
+              {vitalSigns?.referred_by && <div style={{ color: '#4B5563' }}>Referred By : {vitalSigns.referred_by}</div>}
             </div>
-            {qrValue && (
-              <div style={{ padding: 0 }}>
-                <QRCodeSVG value={String(qrValue)} size={70} level="L" includeMargin={false} />
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+              {barcodeValue ? (
+                <>
+                  <img
+                    className="barcode-img"
+                    src={barcodeDataUrl || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
+                    style={{ height: 40 }}
+                    alt="Barcode"
+                  />
+                  <div style={{ fontSize: 10, marginTop: 4, letterSpacing: '1px' }}>
+                    UHID - {formatAbhaForDisplay(String(barcodeDisplaySource || barcodeValue))}
+                  </div>
+                </>
+              ) : (
+                <div style={{
+                  width: 220, height: 40,
+                  border: '1.5px dashed #CBD5E1',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: '#94A3B8', fontSize: 10
+                }}>UHID not linked</div>
+              )}
+            </div>
+          </div>
+
+          {/* Vitals Inline */}
+          {vitalsBar.length > 0 && (
+            <div style={{
+              padding: '0 40px',
+              fontSize: 12,
+              marginBottom: '20px',
+              zIndex: 1,
+              lineHeight: '1.5'
+            }}>
+              <span style={{ fontWeight: 700 }}>Vitals:- </span>
+              {vitalsBar.map((v, i) => (
+                <span key={i}>
+                  <span style={{ fontWeight: 600, color: '#374151' }}>{v.label}</span> {v.value}
+                  {i < vitalsBar.length - 1 && <span style={{ margin: '0 8px', color: '#9CA3AF' }}>|</span>}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Symptoms, Diagnosis, Summary */}
+          <div style={{ padding: '0 40px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, marginBottom: '20px', zIndex: 1 }}>
+            {hasValidData(symptoms) && (
+              <div><span style={{ fontWeight: 600 }}>Symptoms :</span> <span style={{ color: '#4B5563' }}>{symptoms.join(", ")}</span></div>
+            )}
+            {hasValidData(diagnosis) && (
+              <div><span style={{ fontWeight: 600 }}>Diagnosis :</span> <span style={{ color: '#4B5563' }}>{diagnosis.join(", ")}</span></div>
+            )}
+            {hasValidData(summary) && (
+              <div><span style={{ fontWeight: 600 }}>Summary :</span> <span style={{ color: '#4B5563' }}>{Array.isArray(summary) ? summary.join(", ") : summary}</span></div>
+            )}
+            {hasValidData(findings) && (
+              <div><span style={{ fontWeight: 600 }}>Findings :</span> <span style={{ color: '#4B5563' }}>{findings.join(", ")}</span></div>
+            )}
+            {hasValidData(medicalHistory) && (
+              <div><span style={{ fontWeight: 600 }}>Medical History :</span> <span style={{ color: '#4B5563' }}>{medicalHistory.join(", ")}</span></div>
             )}
           </div>
-        </div>
+
+          {/* Prescription Table */}
+          <div style={{ flex: 1, padding: '0 40px', position: 'relative', zIndex: 1, display: 'flex' }}>
+            {/* Rx Symbol */}
+            <div style={{ fontSize: 32, fontWeight: 'normal', fontFamily: 'serif', marginRight: '20px', marginTop: '30px' }}>
+              &#8471;
+            </div>
+            <div style={{ flex: 1 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
+                <thead>
+                  <tr style={{ borderBottom: 'none' }}>
+                    <th style={{ padding: '10px 0', textAlign: 'left', fontWeight: 600, fontSize: 13, color: '#111827' }}>Drug name</th>
+                    <th style={{ padding: '10px 0', textAlign: 'center', fontWeight: 600, fontSize: 13, color: '#111827' }}>Dosage</th>
+                    <th style={{ padding: '10px 0', textAlign: 'center', fontWeight: 600, fontSize: 13, color: '#111827' }}>Duration</th>
+                    <th style={{ padding: '10px 0', textAlign: 'right', fontWeight: 600, fontSize: 13, color: '#111827' }}>Timing</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {prescription?.map((each, index) => (
+                    <tr key={index}>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', fontSize: 12 }}>
+                        <div style={{ fontWeight: 600, color: '#1F2937' }}>
+                          {each.type ? `${each.type.toUpperCase()}. ` : ""}{each.drug_name?.toUpperCase()}
+                        </div>
+                      </td>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12 }}>
+                        <div style={{ fontWeight: 600, color: '#374151' }}>{each.frequency_obj?.title || each.frequency || "—"}</div>
+                        <div style={{ color: '#6B7280', fontSize: 10, marginTop: 4 }}>{(each.Intake_obj?.title || each.Intake || "").toUpperCase()}</div>
+                      </td>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'center', fontSize: 12, color: '#4B5563' }}>
+                        {formatDuration(each.durationNumber, each.duration)}
+                      </td>
+                      <td style={{ padding: '15px 0', verticalAlign: 'middle', textAlign: 'right', fontSize: 12, color: '#4B5563' }}>
+                        {each.instructions || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Bottom Section (Next Visit, Tests, Advice) */}
+          <div style={{ padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', zIndex: 1, marginBottom: '20px', marginTop: 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}>
+              {revisit && (
+                <div style={{ display: 'flex', gap: 15 }}>
+                  <span style={{ color: '#6B7280', width: '130px' }}>NEXT VISIT</span>
+                  <span style={{ fontWeight: 600, color: '#111827' }}>{formatDateWithDay(revisit)}</span>
+                </div>
+              )}
+              {hasValidData(tests) && (
+                <div style={{ display: 'flex', gap: 15 }}>
+                  <span style={{ color: '#6B7280', width: '130px' }}>LAB TESTS</span>
+                  <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(tests)}</span>
+                </div>
+              )}
+              {hasValidData(investigations) && (
+                <div style={{ display: 'flex', gap: 15 }}>
+                  <span style={{ color: '#6B7280', width: '130px' }}>INVESTIGATIONS</span>
+                  <span style={{ fontWeight: 600, color: '#111827' }}>{investigations.map(formatInvestigation).join(', ')}</span>
+                </div>
+              )}
+              {hasValidData(advice) && (
+                <div style={{ display: 'flex', gap: 15 }}>
+                  <span style={{ color: '#6B7280', width: '130px' }}>ADVICE</span>
+                  <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(advice)}</span>
+                </div>
+              )}
+              {hasValidData(instruction) && (
+                <div style={{ display: 'flex', gap: 15 }}>
+                  <span style={{ color: '#6B7280', width: '130px' }}>INSTRUCTIONS</span>
+                  <span style={{ fontWeight: 600, color: '#111827', whiteSpace: 'pre-wrap' }}>{formatText(instruction)}</span>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 15, alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#111827' }}>
+                  {doctor ? `DR. ${[doctor?.first_name, doctor?.middle_name, doctor?.last_name].filter(Boolean).join(" ").toUpperCase()}` : "DR. ABC Nandre"}
+                </div>
+                <div style={{ color: '#6B7280', fontSize: 12 }}>
+                  (Reg No : {doctor?.registration_no || "ABC123"})
+                </div>
+              </div>
+              {qrValue && (
+                <div style={{ padding: 0 }}>
+                  <QRCodeSVG value={String(qrValue)} size={70} level="L" includeMargin={false} />
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Footer Section — always flush (0 margin) */}
@@ -2076,9 +2092,9 @@ function PrescriptionPreview({
               <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 40px', borderTop: '1px solid #E5E7EB' }}>
                 {/* Left Mini QR */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 60, height: 60, border: '2px solid #93C5FD', padding: 4 }}>
-                  {qrValue ? <QRCodeSVG value={String(qrValue)} size={50} level="L" /> : <div style={{width: 50, height: 50, background: '#EFF6FF'}}></div>}
+                  {qrValue ? <QRCodeSVG value={String(qrValue)} size={50} level="L" /> : <div style={{ width: 50, height: 50, background: '#EFF6FF' }}></div>}
                 </div>
-                
+
                 {/* Center Clinic Details */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center', fontSize: 11, fontWeight: 600, color: '#1F2937' }}>
                   <div style={{ fontSize: 14 }}>{clinicDetails?.establishment_name || "KRISHANA CLINIC"}</div>

@@ -1427,10 +1427,33 @@ function ManageOffice() {
   const [invitationPageSize, setInvitationPageSize] = useState(5);
 
   const showManageOfficeError = (error, key = "manage-office-error") => {
+    let errorMsg = "Something went wrong!";
+    if (error?.response?.data) {
+      const data = error.response.data;
+      if (typeof data === 'string') {
+        errorMsg = data;
+      } else if (data.developer) {
+        errorMsg = `${data.message || 'Error'}: ${data.developer}`;
+      } else if (data.message && data.message !== "Something went wrong!") {
+        errorMsg = data.message;
+      } else if (data.detail) {
+        errorMsg = data.detail;
+      } else if (data.error) {
+        errorMsg = data.error;
+      } else {
+        const parts = [];
+        Object.entries(data).forEach(([k, v]) => {
+          if (Array.isArray(v)) parts.push(`${k}: ${v.join(', ')}`);
+          else if (typeof v === 'string') parts.push(v);
+        });
+        if (parts.length > 0) errorMsg = parts.join('; ');
+      }
+    }
+    
     message.open({
       key,
       type: "error",
-      content: error?.response?.data?.message ?? "Something went wrong!",
+      content: errorMsg,
       duration: 3,
     });
   };
@@ -1737,21 +1760,28 @@ function ManageOffice() {
   const referDocAndStaff = (values, newUser) => {
     setSubmitLoader(true);
     let formData = {};
+    const finalRole = values?.role || (inviteRole == "Doctor" ? 4 : inviteRole == "Admin" ? 8 : 6);
+    
     if (newUser) {
       formData = { 
-        branch: [storedData?.selectedBranch], 
+        branch: storedData?.selectedBranch, 
         ...values,
-        role: inviteRole == "Doctor" ? 4 : inviteRole == "Admin" ? 8 : 6,
+        phone_number: values?.contact,
+        role: finalRole,
         is_invitation: true,
       };
+      delete formData.contact;
     } else {
       formData = {
         branch: storedData?.selectedBranch,
         ...values,
-        role: inviteRole == "Doctor" ? 4 : inviteRole == "Admin" ? 8 : 6,
+        role: finalRole,
         is_invitation: true,
       };
     }
+    
+    console.log("SENDING INVITATION PAYLOAD:", formData);
+
     axios
       .post(`apiV1/send-invitation/`, formData)
       .then((res) => { 
@@ -1780,6 +1810,7 @@ function ManageOffice() {
         refreshData();
       })
       .catch((err) => {
+        console.error("SEND INVITATION ERROR RESPONSE:", err?.response?.data);
         showManageOfficeError(err, "manage-office-send-invite-error");
       })
       .finally(() => {
@@ -2402,12 +2433,12 @@ function ManageOffice() {
                         required
                       >
                         {inviteRole == "Doctor" ? (
-                          <Radio.Group defaultValue={4}>
+                          <Radio.Group>
                             <Radio value={7}>Administrator (Full access)</Radio>
                             <Radio value={4}>Doctor (Clinical access)</Radio>
                           </Radio.Group>
                         ) : (
-                          <Radio.Group defaultValue={6}>
+                          <Radio.Group>
                             <Radio value={6}>Reception (Limited access)</Radio>
                           </Radio.Group>
                         )}
