@@ -3723,59 +3723,102 @@ const toggleMedicineGroupSelection = useCallback((group) => {
   );
 }, [medicineGroups, customMedicineGroups]);
 
- const toggleDiagnosticGroupSelection = useCallback((group) => {
-  if (!group) {
-    setSelectedDiagnosticGroups([]);
-    return;
-  }
+const toggleDiagnosticGroupSelection = useCallback((group) => {
+    // ── FIX 1: normalize input — the accordion/dropdown emits an ARRAY of
+    // selected group names (multi-select). Stringifying it produced the
+    // bogus "213,shubham,1323133,1323133" group name.
+    let groupName = group;
+    if (Array.isArray(groupName)) {
+      if (groupName.length === 0) {
+        setSelectedDiagnosticGroups([]);
+        return;
+      }
+      // Prefer the newly added group vs. current selection, else the last one
+      const newlyAdded = groupName.find(
+        (g) => !selectedDiagnosticGroups.includes(g)
+      );
+      groupName = newlyAdded ?? groupName[groupName.length - 1];
+    }
+    if (!groupName) {
+      setSelectedDiagnosticGroups([]);
+      return;
+    }
+    groupName = String(groupName).trim();
 
-  const groupData = diagnosticGroups.find(g => (g.name || g.label || g.value) === group) ||
-    customDiagnosticGroups?.find(g => (g.name || g.label || g.value) === group);
+    const normalize = (v) => (v ?? "").toString().trim().toLowerCase();
 
-  const rawTests = groupData?.tests || groupData?.items || groupData?.diagnostic_tests || [];
+    const groupData =
+      diagnosticGroups.find(
+        (g) => normalize(g?.name || g?.label || g?.value) === normalize(groupName)
+      ) ||
+      (customDiagnosticGroups || []).find(
+        (g) => normalize(g?.name || g?.label || g?.value) === normalize(groupName)
+      );
 
-  if (groupData && rawTests.length > 0) {
-    const items = rawTests
-      .map(t => {
-        const testName = typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '');
-        return {
-          id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          name: testName.trim(),
-        };
-      })
-      .filter(i => i.name);
+    // ── FIX 2: resolve tests from every key the backend / local create flow may use
+    let rawTests =
+      groupData?.tests ||
+      groupData?.items ||
+      groupData?.diagnostic_tests ||
+      groupData?.test_names ||
+      groupData?.group_tests ||
+      [];
 
-  
+    // Last resort: scan the group object for an array of strings / named objects
+    if ((!rawTests || rawTests.length === 0) && groupData) {
+      const fallback = Object.entries(groupData).find(
+        ([, v]) =>
+          Array.isArray(v) &&
+          v.length > 0 &&
+          v.every(
+            (x) =>
+              typeof x === "string" ||
+              (x && typeof x === "object" && (x.name || x.label || x.value))
+          )
+      );
+      rawTests = fallback ? fallback[1] : [];
+    }
 
+    if (groupData && rawTests.length > 0) {
+      const items = rawTests
+        .map((t) => {
+          const testName =
+            typeof t === "string" ? t : t?.name || t?.label || t?.value || "";
+          return {
+            id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            name: testName.trim(),
+          };
+        })
+        .filter((i) => i.name);
 
-  let addedCount = 0;
-setLabTest(prev => {
-  const existingNames = new Set(prev.map(p => (p?.name || '').toLowerCase()));
-  const seen = new Set();
-  const newTests = items.filter(i => {
-    const key = i.name.toLowerCase();
-    if (existingNames.has(key) || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+      let addedCount = 0;
+      setLabTest((prev) => {
+        const existingNames = new Set(prev.map((p) => (p?.name || "").toLowerCase()));
+        const seen = new Set();
+        const newTests = items.filter((i) => {
+          const key = i.name.toLowerCase();
+          if (existingNames.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        addedCount = newTests.length;
+        return newTests.length > 0 ? [...prev, ...newTests] : prev;
+      });
 
-  addedCount = newTests.length;
-  return newTests.length > 0 ? [...prev, ...newTests] : prev;
-});
+      if (addedCount > 0) {
+        message.success(`Added ${addedCount} tests from ${groupName}`);
+      } else {
+        message.info(`All tests from ${groupName} are already added`);
+      }
+    } else {
+      console.warn("[DiagnosticTests] No tests resolved for group:", groupName, groupData);
+      message.warning(`Group "${groupName}" has no diagnostic tests`);
+    }
 
-if (addedCount > 0) {
-  message.success(`Added ${addedCount} tests from ${group}`);
-} else {
-  message.info(`All tests from ${group} are already added`);
-}
-  } else {
-    message.warning(`Group "${group}" has no diagnostic tests`);
-  }
-
-  setSelectedDiagnosticGroups((prev) =>
-    prev[0] === group ? [] : [group]
-  );
-}, [diagnosticGroups, customDiagnosticGroups]);
+    setSelectedDiagnosticGroups((prev) =>
+      prev[0] === groupName ? [] : [groupName]
+    );
+  }, [diagnosticGroups, customDiagnosticGroups, selectedDiagnosticGroups]);
 
 const toggleFindingGroupSelection = useCallback((group) => {
   if (!group) {
