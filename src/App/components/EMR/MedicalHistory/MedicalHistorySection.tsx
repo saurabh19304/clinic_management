@@ -1239,7 +1239,7 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
 
             }}
 
-            placeholder="Enter Medical to save"
+            placeholder="Type & add medical history"
 
             prefix={<SearchOutlined style={{ color: '#0B57D0' }} />}
 

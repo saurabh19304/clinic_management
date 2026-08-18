@@ -20,6 +20,7 @@ export const fetchDiagnosticTestsOnSectionOpen = async (
   }
 };
 
+
 export const saveDiagnosticTestsSectionState = async (
   doctorId: string,
   data: SaveSectionStateRequest
