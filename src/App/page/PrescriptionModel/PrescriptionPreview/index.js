@@ -1665,19 +1665,19 @@ function PrescriptionPreview({
 
           {/* Vitals inline pipe-separated */}
           {mVitals.length > 0 && (
-            <div style={{ position: 'relative', zIndex: 1, marginTop: 12, paddingTop: 8, paddingBottom: 8, fontSize: mFs(11), lineHeight: 1.7 }}>
+            <div style={{ position: 'relative', zIndex: 1, marginTop: 4, marginBottom: 0, paddingTop: 4, paddingBottom: 0, fontSize: mFs(11), lineHeight: 1.7 }}>
               <span style={{ fontWeight: 700 }}>Vitals:- </span>
               {mVitals.map((v, i) => (
                 <React.Fragment key={i}>
                   <span>{v}</span>
-                  {i < mVitals.length - 1 && <span style={{ margin: '0 6px', color: '#888' }}>|</span>}
+                  {i < mVitals.length - 1 && <span style={{ margin: '0 8px', color: '#888' }}>|</span>}
                 </React.Fragment>
               ))}
             </div>
           )}
 
           {/* Clinical labels */}
-          <div style={{ position: 'relative', zIndex: 1, marginTop: 10, paddingTop: 8, paddingBottom: 8, display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div style={{ position: 'relative', zIndex: 1, marginTop: 2, paddingTop: 2, paddingBottom: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
             {hasValidData(symptoms) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Symptoms : </span>{symptoms.join(', ')}</div>}
             {hasValidData(diagnosis) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Diagnosis : </span>{diagnosis.join(', ')}</div>}
             {hasValidData(summary) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Summary : </span>{Array.isArray(summary) ? summary.join(', ') : summary}</div>}
