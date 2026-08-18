@@ -1823,53 +1823,48 @@ useEffect(() => {
 
 
 
-  const fetchComplaintsConfig = useCallback(async () => {
+ const fetchComplaintsConfig = useCallback(async () => {
     if (!selectedDoctor) return;
     setComplaintsConfigLoading(true);
     try {
-      // Use new backend-aligned approach
-      const [groupsData] = await Promise.all([
-        // getComplaintDefaultsApi(selectedDoctor), // Commented out default chips API
-        fetchComplaintGroupsApi(selectedDoctor)
-      ]);
+        const [groupsData] = await Promise.all([
+            fetchComplaintGroupsApi(selectedDoctor)
+        ]);
+        
+        if (groupsData && groupsData.success && groupsData.data) {
+            const groups = groupsData.data.groups || [];
+            
+            // ✅ FIX: Populate the React state so the UI re-renders and toggleComplaintGroupSelection can find the data
+                    setComplaintGroups(groups); 
+            
+            const groupNames = groups.map(g => g.name || g.label || g.value || g);
+            // Deduplicate group names
+            const uniqueGroupNames = [...new Set(groupNames)];
+            COMPLAINT_GROUP_OPTIONS.length = 0;
+            COMPLAINT_GROUP_OPTIONS.push(...uniqueGroupNames);
 
-      // if (defaultsData && defaultsData.success && defaultsData.data) {
-      //   const complaintNames = defaultsData.data.default_complaints.map(c => c.label || c.name || c.value || c);
-      //   setComplaintOptions(complaintNames);
-      // }
-
-      if (groupsData && groupsData.success && groupsData.data) {
-        const groupNames = groupsData.data.groups.map(g => g.name || g.label || g.value || g);
-        // Deduplicate group names
-        const uniqueGroupNames = [...new Set(groupNames)];
-        COMPLAINT_GROUP_OPTIONS.length = 0;
-        COMPLAINT_GROUP_OPTIONS.push(...uniqueGroupNames);
-
-        const customGroups = groupsData.data.groups.filter(g => g.is_custom || g.isCustom || g.complaints);
-        if (customGroups.length > 0) {
-          setCustomComplaintGroups(customGroups.map(g => ({
-            name: g.name,
-            complaints: g.complaints || []
-          })));
+            const customGroups = groups.filter(g => g.is_custom || g.isCustom || g.complaints);
+            if (customGroups.length > 0) {
+                setCustomComplaintGroups(customGroups.map(g => ({
+                    name: g.name,
+                    complaints: g.complaints || []
+                })));
+            }
         }
-      }
-
-      setComplaintsConfig({
-        defaults: null,
-        groups: groupsData?.data?.groups || []
-      });
-
-      return { defaults: null, groups: groupsData?.data?.groups || [] };
+        setComplaintsConfig({
+            defaults: null,
+            groups: groupsData?.data?.groups || []
+        });
+        return { defaults: null, groups: groupsData?.data?.groups || [] };
     } catch (error) {
-      console.warn("Complaints config not found, using defaults:", error);
-      setComplaintsConfig(null);
-
-      COMPLAINT_GROUP_OPTIONS.length = 0;
-      return null;
+        console.warn("Complaints config not found, using defaults:", error);
+        setComplaintsConfig(null);
+        COMPLAINT_GROUP_OPTIONS.length = 0;
+        return null;
     } finally {
-      setComplaintsConfigLoading(false);
+        setComplaintsConfigLoading(false);
     }
-  }, [selectedDoctor]);
+}, [selectedDoctor]);
 
   // Fetch finding defaults (backend-aligned approach)
   const fetchFindingDefaults = useCallback(async () => {
@@ -4069,8 +4064,8 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       const checkBackend = (options) => options.some(o => { const v = o.value || o.label || o.name || (typeof o === 'string' ? o : ''); return typeof v === 'string' && v.toLowerCase() === normalized; });
 
       if (section === "Complaints") {
-        return checkGroups(customComplaintGroups) || checkBackend(COMPLAINT_GROUP_OPTIONS);
-      } else if (section === "Findings") {
+      return checkGroups(customComplaintGroups) || checkBackend(complaintGroups);
+    } else if (section === "Findings") {
         return checkGroups(customFindingGroups) || checkBackend(FINDING_GROUP_OPTIONS);
       } else if (section === "Diagnosis") {
         return checkGroups(customDiagnosisGroups) || checkBackend(DIAGNOSIS_GROUP_OPTIONS);
@@ -11727,7 +11722,12 @@ const medicineOptions = options.map((opt) => {
                         onSearchSelect={onSymptomSelect}
                         selectedGroup={selectedComplaintGroups[0] || null}
                         onGroupChange={(group) => toggleComplaintGroupSelection(group)}
-                        groupOptions={[...COMPLAINT_GROUP_OPTIONS, ...customComplaintGroups.map(g => g.name || g)].map((g) => ({ value: g, label: g }))}
+                          // ✅ FIX: Use the complaintGroups state instead of COMPLAINT_GROUP_OPTIONS
+                        groupOptions={[
+                            ...complaintGroups.map(g => g.name || g.label || g.value || g), 
+                            ...customComplaintGroups.map(g => g.name || g)
+                        ].map((g) => ({ value: g, label: g }))}
+
                         mlSuggestions={(emrSuggestions['complaints'] || []).filter(s => {
                           const label = (s.label || '').toLowerCase();
                           return !selectedSymptoms.some(sd =>
