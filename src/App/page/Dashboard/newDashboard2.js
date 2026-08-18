@@ -644,12 +644,12 @@ const NewDashboard2 = () => {
               height: '200px',
               padding: '0px',
             }}
-            bodyStyle={{
+            styles={{ body: {
               display: 'flex',
               flexDirection: 'column',
               height: '100%',
               padding: '12px',
-            }}
+            }}}
           >
             <div
               className='shortcuts-header'
@@ -807,14 +807,14 @@ const NewDashboard2 = () => {
               borderRadius: '16px',
               border: '1px solid rgba(148, 163, 184, 0.18)',
             }}
-            bodyStyle={{
+            styles={{ body: {
               display: 'flex',
               flexDirection: 'column',
               height: '100%',
               padding: '20px',
               justifyContent: 'space-between',
               flex: 1,
-            }}
+            }}}
           >
             <div className='software-linkage-launcher-content' style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* Header */}
@@ -1106,7 +1106,7 @@ const NewDashboard2 = () => {
         width={340}
         centered
         destroyOnHidden
-        bodyStyle={{ padding: 24, textAlign: 'center', background: '#F8FAFC', borderRadius: '16px' }}
+        styles={{ body: { padding: 24, textAlign: 'center', background: '#F8FAFC', borderRadius: '16px' } }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div style={{ fontSize: '16px', fontWeight: 700, color: '#1E293B', marginBottom: '16px' }}>

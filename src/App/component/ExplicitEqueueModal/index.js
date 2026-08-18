@@ -509,7 +509,8 @@ const ExplicitEqueueModal = ({
       });
   };
 
-  const dateRender = (current) => {
+  const cellRender = (current, info) => {
+    if (info.type !== 'date') return info.originNode;
     const holidayInfo = getHolidayInfo(current);
     if (holidayInfo) {
       return (
@@ -545,6 +546,7 @@ const ExplicitEqueueModal = ({
   return (
     <Modal
       open={open}
+      destroyOnClose
       closeIcon={null}
       title={
         <Row align={'middle'} justify={'space-between'} gutter={[0, 10]}>
@@ -682,7 +684,7 @@ const ExplicitEqueueModal = ({
                       size={isMobile ? 'small' : 'middle'}
                       onChange={handleMobileStartDateChange}
                       defaultPickerValue={dayjs()}
-                      dateRender={dateRender}
+                      cellRender={cellRender}
                     />
                   </Form.Item>
                   <Form.Item
@@ -698,7 +700,7 @@ const ExplicitEqueueModal = ({
                       size={isMobile ? 'small' : 'middle'}
                       onChange={handleMobileEndDateChange}
                       defaultPickerValue={dayjs().add(14, 'day')}
-                      dateRender={dateRender}
+                      cellRender={cellRender}
                     />
                   </Form.Item>
                 </div>
@@ -717,10 +719,10 @@ const ExplicitEqueueModal = ({
                       'End date (auto-set to 15 days)',
                     ]}
                     onChange={handleDateRangeChange}
-                    value={dateRange}
+                    value={dateRange.length === 0 ? null : dateRange}
                     size={isMobile ? 'small' : 'middle'}
                     defaultPickerValue={[dayjs(), dayjs().add(14, 'day')]}
-                    dateRender={dateRender}
+                    cellRender={cellRender}
                   />
                 </Form.Item>
               )}

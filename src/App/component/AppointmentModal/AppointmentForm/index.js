@@ -1406,7 +1406,7 @@ export default function AppointmentForm({
                     ))}
 
                     {}
-                    <Option disabled className='select-divider'>
+                    <Option disabled value="divider" className='select-divider'>
                       ───────────
                     </Option>
 
