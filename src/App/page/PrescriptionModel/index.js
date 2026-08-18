@@ -9662,6 +9662,11 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
             revisit={prescription?.next_follow_up || "No Follow Up"}
             advice={prescription?.advice}
             followupNote={prescription?.followup_note}
+            symptoms={prescription?.symptoms || []}
+            findings={prescription?.findings || []}
+            observations={prescription?.observations || []}
+            medicalHistory={prescription?.medical_history || []}
+            medicinalNote={prescription?.medicinalNote || ''}
             date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
             {...settings}
           />
@@ -16092,6 +16097,7 @@ const medicineOptions = options.map((opt) => {
                 tests={selectedVisitForPreview.tests_for_next_visit || []}
                 followupNote={selectedVisitForPreview.followup_note || ''}
                 medicinalNote={selectedVisitForPreview.medicinal_note || ''}
+                medicalHistory={selectedVisitForPreview.medical_history || []}
               />
             )}
           </div>

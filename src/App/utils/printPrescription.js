@@ -21,8 +21,8 @@ function printPrescription({
   
   const barcodeValue = resolvePatientBarcodeRaw(patient);
   const pageSize = settings?.pageSize || "A4";
-  const isA5 = String(pageSize).toUpperCase() === "A5";
-  const paperWidth = isA5 ? "148mm" : "210mm";
+  const isA5 = false; // Forced to A4
+  const paperWidth = '210mm';
 
   const topMargin = settings?.topMargin ?? 0;
   const bottomMargin = settings?.bottomMargin ?? 0;
@@ -64,8 +64,6 @@ const leftMargin = 0
       .minimal-rx-container {
         width: ${paperWidth} !important;
         max-width: ${paperWidth} !important;
-        min-height: auto !important;
-        height: auto !important;
         margin: 0 auto !important;
         box-shadow: none !important;
         border: none !important;
@@ -93,8 +91,6 @@ const leftMargin = 0
         .minimal-rx-container {
           width: ${paperWidth} !important;
           max-width: ${paperWidth} !important;
-          min-height: auto !important;
-          height: auto !important;
           margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
@@ -205,10 +201,12 @@ const leftMargin = 0
         findings={prescriptionDetails?.findings}
         observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
+        medicalHistory={prescriptionDetails?.medical_history}
         followupNote={prescriptionDetails?.followup_note}
         medicinalNote={prescriptionDetails?.medicinalNote}
         date={date}
         isPrint={true}
+        pageSize="A4"
         {...settings}
       />
     )}

@@ -398,6 +398,7 @@ function PrescriptionHistory({
                     )}
                     followupNote={prescriptionDetails?.followup_note}
                     medicinalNote={prescriptionDetails?.medicinalNote}
+                    medicalHistory={prescriptionDetails?.medical_history}
                     {...settings}
                   />
                 </div>
