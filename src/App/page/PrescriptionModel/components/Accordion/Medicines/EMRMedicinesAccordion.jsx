@@ -43,6 +43,13 @@ const EMRMedicinesAccordion = forwardRef(({
   onGroupDropdownOpen,
 }, ref) => {
   const [isAdding, setIsAdding] = React.useState(false);
+    const handleScroll = (e) => {
+    const { target } = e;
+    // Check if the user reached the bottom of the dropdown
+    if (target.scrollTop + target.offsetHeight === target.scrollHeight) {
+      console.log('Load more options...');
+    }
+  };
 // console.log('the group option is -- ', groupOptions);
 
   const handleAddAsNew = async () => {
@@ -244,7 +251,19 @@ const EMRMedicinesAccordion = forwardRef(({
                   className="medicines-type-select"
                   value={medicine.type}
                   onChange={(val) => onMedicineChange(index, 'type', val)}
-                  showSearch
+                    onPopupScroll={handleScroll}
+   onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      
+      if (document.activeElement) {
+        document.activeElement.blur();
+      }
+      
+
+      onMedicineChange(index, 'type', medicine.type);
+    }
+  }}       showSearch
                   defaultActiveFirstOption={true}
                   options={[
                     { value: 'TAB', label: 'TAB' },
@@ -261,6 +280,19 @@ const EMRMedicinesAccordion = forwardRef(({
               <div className="medicines-td medicines-td-drug">
                 <Input
                   className="medicines-drug-input"
+                     onPopupScroll={handleScroll}
+   onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      
+      if (document.activeElement) {
+        document.activeElement.blur();
+      }
+      
+
+      onMedicineChange(index, 'type', medicine.type);
+    }
+  }} 
                   value={medicine.name}
                   onChange={(e) => onMedicineChange(index, 'name', e.target.value)}
                   placeholder="Enter drug name"
@@ -288,6 +320,19 @@ const EMRMedicinesAccordion = forwardRef(({
 
               <div className="medicines-td medicines-td-unit">
                 <Input
+                   onPopupScroll={handleScroll}
+   onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      
+      if (document.activeElement) {
+        document.activeElement.blur();
+      }
+      
+
+      onMedicineChange(index, 'type', medicine.type);
+    }
+  }} 
                   className="medicines-unit-input"
                   value={medicine.unit}
                   onChange={(e) => onMedicineChange(index, 'unit', e.target.value)}
@@ -296,6 +341,19 @@ const EMRMedicinesAccordion = forwardRef(({
 
               <div className="medicines-td medicines-td-instruction">
                 <Select
+                   onPopupScroll={handleScroll}
+   onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      
+      if (document.activeElement) {
+        document.activeElement.blur();
+      }
+      
+
+      onMedicineChange(index, 'type', medicine.type);
+    }
+  }} 
                   className="medicines-instruction-select"
                   value={medicine.instruction}
                   onChange={(val) => onMedicineChange(index, 'instruction', val)}
@@ -327,6 +385,19 @@ const EMRMedicinesAccordion = forwardRef(({
 
               <div className="medicines-td medicines-td-quantity">
                 <Input
+                   onPopupScroll={handleScroll}
+   onKeyDown={(e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      
+      if (document.activeElement) {
+        document.activeElement.blur();
+      }
+      
+
+      onMedicineChange(index, 'type', medicine.type);
+    }
+  }} 
                   className="medicines-quantity-input"
                   value={medicine.quantity}
                   onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
