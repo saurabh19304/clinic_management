@@ -5786,7 +5786,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         .map(t => {
           const lbl = (t.name || '').toLowerCase();
           const conf = diagConfMap[lbl] !== undefined ? diagConfMap[lbl] : (t.confidence ?? t.relevance_score ?? t.score);
-          return { value: t.name, label: t.name, data: { ...t, confidence: conf }, confidence: conf };
+          return { value: t.name, label: t.name, service:t.service_option, data: { ...t, confidence: conf }, confidence: conf };
         })
         .sort((a, b) => {
           const confA = a.data?.confidence ?? a.confidence ?? -1;
@@ -13320,9 +13320,11 @@ const medicineOptions = options.map((opt) => {
                             const mlOpts = (emrSuggestions['diagnostic-tests'] || []).map(s => {
                               const lbl = s.label || s.name || s.value || (typeof s === 'string' ? s : '');
                               const conf = s.confidence ?? s.relevance_score ?? s.score;
+                              const service = s.service;
                               return {
                                 value: lbl,
                                 label: lbl,
+                                services:service,
                                 data: { ...s, confidence: conf },
                                 confidence: conf
                               };

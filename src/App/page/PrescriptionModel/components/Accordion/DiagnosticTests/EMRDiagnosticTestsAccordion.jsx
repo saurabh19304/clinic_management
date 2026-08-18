@@ -11,6 +11,7 @@
  * - onSearchSubmit    : Callback when user presses Enter in search input
  * - onClearAll        : Callback to clear all selected tests (collapsed state)
  * - onRemoveTest      : Callback to remove a specific test (takes precedence over onToggleTest)
+ * - service           : The current service context (e.g., 'radiology', 'pathology')
  */
 
 import React, { forwardRef, useState, useEffect, useRef, useMemo } from "react";
@@ -29,9 +30,6 @@ import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 import { createDiagnosticTestItem } from "../../../../../services/diagnosticTestsService";
-
-// No fallback list used - we rely strictly on backend ML suggestions and catalog
-
 
 const DEFAULT_TEST_TYPES = [
   { id: 'requested',  name: 'Tests Requested' },
@@ -71,6 +69,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   crossOthers = [],
   doctorId,
   patientId,
+  service, // <-- NEW: service field
 }, ref) => {
   const searchRowRef = useRef(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -106,9 +105,14 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   const sourceTests = useMemo(() => {
     if (suggestedTests?.length > 0) return suggestedTests;
     if (catalogTests?.length > 0) return catalogTests;
-    if (emrSuggestions?.length > 0) return emrSuggestions.map(s => ({ id: s.id, name: s.label, category_id: s.category || 'other' }));
+    if (emrSuggestions?.length > 0) return emrSuggestions.map(s => ({ 
+      id: s.id, 
+      name: s.label, 
+      category_id: s.category || 'other',
+      service: s.service || service // <-- Attach service to fallback suggestions
+    }));
     return [];
-  }, [suggestedTests, catalogTests, emrSuggestions]);
+  }, [suggestedTests, catalogTests, emrSuggestions, service]);
 
   // Build displayed chips: dedup against selected, apply category filter
   const displayedTests = useMemo(() => {
@@ -140,11 +144,10 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
       if (res.success) {
         message.success(res.message || "Added successfully.");
         // Add the new item to diagnostic tests
-        await createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId });
+        await createDiagnosticTestItem(doctorId, { name: value, patient_id: patientId, service }); // <-- Included service
         // Use the existing selection logic
         if (onSearchSelect) {
-          // The component expects onSearchSelect(value, option)
-          onSearchSelect(value, { value, label: value });
+          onSearchSelect(value, { value, label: value, service }); // <-- Included service
           setShowSuggestions(false);
         }
       }
@@ -276,7 +279,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
         )}
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          onSelect={(s) => onToggleTest({ id: s.id, name: s.label })}
+          onSelect={(s) => onToggleTest({ id: s.id, name: s.label, service: s.service || service })} // <-- Included service
           selectedItems={(selectedTests || []).map(t => t.name)}
         />
 
@@ -316,6 +319,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
             placeholder="Search for test"
             prefix={<SearchOutlined className="diagnostic-search-icon" />}
           />
+          
           {/* Search suggestions dropdown */}
           {showSuggestions && searchOptions?.length > 0 && (
             <div className="diagnostic-search-suggestions">
@@ -325,24 +329,56 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                 const confPercent = parsedConf !== undefined && parsedConf !== null && !isNaN(parsedConf)
                   ? `${Math.round(parsedConf > 1 ? parsedConf : parsedConf * 100)}%`
                   : null;
+                
+                // Resolve service from option or nested data
+                const displayService = option.service || option.data?.service;
+
                 return (
                 <div
                   key={index}
                   className="diagnostic-suggestion-item"
-                  style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                  style={{ 
+                    backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
                   onClick={() => {
                     if (onSearchSelect) onSearchSelect(option.value, option);
                     setShowSuggestions(false);
                   }}
                 >
-                  <span className="diagnostic-suggestion-text">
+                  <span className="diagnostic-suggestion-text" style={{ flex: 1 }}>
                     <HighlightedText text={option.label || option.value} highlight={searchValue} />
                   </span>
+                  
                   {option.data?.category_name && (
-                    <span className="diagnostic-suggestion-category">{option.data.category_name}</span>
+                    <span className="diagnostic-suggestion-category" style={{ fontSize: '12px', color: '#666' }}>
+                      {option.data.category_name}
+                    </span>
                   )}
+                  
+                  {/* NEW: Display Service Type Badge */}
+                  {displayService && (
+                    <span 
+                      className="diagnostic-suggestion-service"
+                      style={{ 
+                        color: '#f97316', // Orange accent
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        backgroundColor: '#fff7ed',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        textTransform: 'capitalize',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {displayService}
+                    </span>
+                  )}
+
                   {confPercent && (
-                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                    <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px', fontSize: '12px', color: '#888' }}>
                       {confPercent}
                     </span>
                   )}
@@ -353,6 +389,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               )})}
             </div>
           )}
+          
           {/* Empty state */}
           {showSuggestions && searchOptions?.length === 0 && searchValue?.length > 0 && (
             <div className="diagnostic-search-suggestions">
@@ -362,6 +399,8 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                   color: '#f97316',
                   cursor: isAdding ? 'not-allowed' : 'pointer',
                   justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: '8px',
                   fontWeight: 500,
                   opacity: isAdding ? 0.6 : 1
                 }}
@@ -373,6 +412,23 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                 <span className="diagnostic-suggestion-text">
                   {isAdding ? 'Adding...' : `Add "${searchValue}" as new`}
                 </span>
+                
+                {/* NEW: Show current service context in "Add as new" state */}
+                {service && (
+                  <span 
+                    style={{ 
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      backgroundColor: '#fff7ed',
+                      color: '#f97316',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      textTransform: 'capitalize'
+                    }}
+                  >
+                    {service}
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -397,18 +453,13 @@ EMRDiagnosticTestsAccordion.propTypes = {
   groupOptions: PropTypes.array,
   testType: PropTypes.string,
   onTestTypeChange: PropTypes.func,
-  /** Backend-loaded test type options. Falls back to 2-item hardcoded list if empty. */
   testTypeOptions: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string.isRequired,
     name: PropTypes.string.isRequired,
   })),
-  /** Backend-loaded categorised tests for the chip grid. Falls back to hardcoded list if empty. */
   catalogTests: PropTypes.array,
-  /** Backend-loaded categories for the filter bar. */
   catalogCategories: PropTypes.array,
-  /** Whether the catalog is currently loading (shows spinner instead of chips). */
   catalogLoading: PropTypes.bool,
-  /** Legacy: smart-suggested tests (higher priority than catalogTests for chip display). */
   suggestedTests: PropTypes.array,
   onToggleTest: PropTypes.func,
   selectedTests: PropTypes.array,
@@ -423,6 +474,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   onGroupDropdownOpen: PropTypes.func,
   doctorId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   patientId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  service: PropTypes.string, // <-- NEW: service prop type
 };
 
 EMRDiagnosticTestsAccordion.defaultProps = {
@@ -437,6 +489,7 @@ EMRDiagnosticTestsAccordion.defaultProps = {
   suggestedTests: [],
   selectedTests: [],
   emrSuggestions: [],
+  service: '', // <-- NEW: service default prop
 };
 
 export default EMRDiagnosticTestsAccordion;

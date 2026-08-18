@@ -333,6 +333,7 @@ const EMRMedicinesAccordion = forwardRef(({
       onMedicineChange(index, 'type', medicine.type);
     }
   }} 
+         
                   className="medicines-unit-input"
                   value={medicine.unit}
                   onChange={(e) => onMedicineChange(index, 'unit', e.target.value)}
@@ -360,6 +361,7 @@ const EMRMedicinesAccordion = forwardRef(({
                   placeholder="Select"
                   showSearch
                   defaultActiveFirstOption={true}
+                    placement="bottomLeft"
                 >
                   <Select.Option value="before-food">Before Food</Select.Option>
                   <Select.Option value="after-food">After Food</Select.Option>
