@@ -7,6 +7,7 @@ import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStat
 import { Button } from "antd";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import "./EMRMedicalHistoryAccordion.css";
+import { HistoryOutlined } from "@ant-design/icons";
 
 /**
  * Unified Medical History Component
@@ -17,6 +18,7 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
   isOpen,
   onToggle,
   onClose,
+  onPastMedicalHistory,
   doctorId,
   patientId,
   appointmentId,
@@ -41,7 +43,19 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
 
   const headerActions = (
     <>
-      {/* Clear button removed from open state - only visible when closed */}
+      {onPastMedicalHistory && (
+        <Button
+          type="button"
+          className="findings-open-action-btn"
+          icon={<HistoryOutlined/>}
+          onClick={(e) => {
+            e.stopPropagation(); // Prevent accordion from toggling
+            onPastMedicalHistory(e);
+          }}
+        >
+          Past
+        </Button>
+      )}
     </>
   );
 
@@ -164,6 +178,7 @@ EMRMedicalHistoryAccordionJSX.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onToggle: PropTypes.func.isRequired,
   onClose: PropTypes.func,
+  onPastMedicalHistory: PropTypes.func, 
   doctorId: idPropType,
   patientId: idPropType,
   appointmentId: idPropType,

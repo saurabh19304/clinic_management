@@ -11347,53 +11347,77 @@ const medicineOptions = options.map((opt) => {
                   {/* Accordions — full width, no connector line */}
                   <div id="clinic-notes" ref={clinicNotesRef} className="section-container" style={{ marginTop: 0, display: 'flex', flexDirection: 'column' }}>
                     {getEmrSetting('medical_history', 'show') && (
-                      <EMRMedicalHistoryAccordionJSX
-                        ref={medicalHistoryRef}
-                        isOpen={openSubSections.has("medical-history")}
-                        onToggle={() => toggleSubSection('medical-history')}
-                        onClose={async (e) => {
-                          closeSubSection(e, 'medical-history');
-                          if (selectedDoctor) {
-                            try {
-                              await saveMedicalHistorySectionStateApi(String(selectedDoctor), {
-                                patient_id: patient?.id,
-                                appointment_id: patient?.appointment_id,
-                                section_data: {
-                                  selected_chips: selectedMedicalHistoryMostUsed || [],
-                                  custom_entries: [],
-                                  modal_data: {},
-                                }
-                              });
-                            } catch (err) {
-                              console.warn('Medical history section save failed on close', err);
-                            }
-                          }
-                        }}
-                        doctorId={selectedDoctor}
-                        patientId={patient?.id}
-                        appointmentId={patient?.appointment_id}
-                        previewItems={selectedMedicalHistoryMostUsed}
-                        onSelectChip={_addMedicalHistorySelected}
-                        onRemoveChip={async (chip) => {
-                          const chipId = typeof chip === 'object' && chip !== null && chip.id ? chip.id : (typeof chip === 'object' && chip !== null ? (chip.label || chip.name) : chip);
-                          const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
-                            const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
-                            return itemId !== chipId;
-                          });
-                          setSelectedMedicalHistoryMostUsed(newMostUsed);
-                          setSavedMedicalHistoryMostUsed(newMostUsed);
-                        }}
-                        onClearAll={async () => {
-                          setSelectedMedicalHistoryMostUsed([]);
-                          setSavedMedicalHistoryMostUsed([]);
-                          message.success({ content: "Medical History cleared", key: "clear-all-msg" });
-                        }}
-                        emrSuggestions={emrSuggestions}
-                        medicalHistorySaving={medicalHistorySaving}
-                        selectedSymptoms={selectedSymptoms}
-                        selectedDiagnosis={selectedDiagnosis}
-                        {...getCrossRecProps('medical-history')}
-                      />
+<EMRMedicalHistoryAccordionJSX
+    ref={medicalHistoryRef}
+    isOpen={openSubSections.has("medical-history")}
+    onToggle={() => toggleSubSection('medical-history')}
+    onClose={async (e) => {
+        closeSubSection(e, 'medical-history');
+        if (selectedDoctor) {
+            try {
+                await saveMedicalHistorySectionStateApi(String(selectedDoctor), {
+                    patient_id: patient?.id,
+                    appointment_id: patient?.appointment_id,
+                    section_data: {
+                        selected_chips: selectedMedicalHistoryMostUsed || [],
+                        custom_entries: [],
+                        modal_data: {},
+                    }
+                });
+            } catch (err) {
+                console.warn('Medical history section save failed on close', err);
+            }
+        }
+    }}
+    doctorId={selectedDoctor}
+    patientId={patient?.id}
+    appointmentId={patient?.appointment_id}
+    previewItems={selectedMedicalHistoryMostUsed}
+    onSelectChip={_addMedicalHistorySelected}
+    onRemoveChip={async (chip) => {
+        const chipId = typeof chip === 'object' && chip !== null && chip.id ? chip.id : (typeof chip === 'object' && chip !== null ? (chip.label || chip.name) : chip);
+        const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
+            const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
+            return itemId !== chipId;
+        });
+        setSelectedMedicalHistoryMostUsed(newMostUsed);
+        setSavedMedicalHistoryMostUsed(newMostUsed);
+    }}
+    onClearAll={async () => {
+        setSelectedMedicalHistoryMostUsed([]);
+        setSavedMedicalHistoryMostUsed([]);
+        message.success({ content: "Medical History cleared", key: "clear-all-msg" });
+    }}
+    emrSuggestions={emrSuggestions}
+    medicalHistorySaving={medicalHistorySaving}
+    selectedSymptoms={selectedSymptoms}
+    selectedDiagnosis={selectedDiagnosis}
+    
+    // ✅ ADDing this
+    onPastMedicalHistory={(e) => {
+        if (e) e.stopPropagation();
+        setPastSectionModal({ open: true, section: 'medical-history', title: 'Medical History', data: [], loading: true });
+        fetchHistoryData()
+            .then(res => {
+                const data = (res || []).map(r => {
+                    // Medical history can be stored at the root or inside the prescription blob
+                    const rawHistory = r.medical_history || r.prescription?.medical_history || [];
+                    const items = Array.isArray(rawHistory) 
+                        ? rawHistory.map(item => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)
+                        : [];
+                    return {
+                        date: moment(r.created_at).format('D MMMM YYYY'),
+                        doctor: r.doctor?.name || null,
+                        items,
+                    };
+                }).filter(r => r.items.length > 0);
+                setPastSectionModal(s => ({ ...s, data, loading: false }));
+            })
+            .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
+    }}
+
+    {...getCrossRecProps('medical-history')}
+/>
                     )}
 
                     {getEmrSetting('vitals', 'show') && (
