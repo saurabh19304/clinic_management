@@ -41,7 +41,7 @@ function printPrescription({
     <style>
       /* Apply print-specific styles here */
       @page {
-        size: ${pageSize || "A4"};
+        size: A4 portrait;
       }                      
       @media print {
         body {
@@ -139,12 +139,16 @@ function printPrescription({
         findings={prescriptionDetails?.findings}
         observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
+        medicalHistory={prescriptionDetails?.medical_history}
+        followupNote={prescriptionDetails?.followup_note}
+        medicinalNote={prescriptionDetails?.medicinalNote}
         date={date}
         image={
           layoutLogo ??
           `https://dev-welldone.s3.ap-south-1.amazonaws.com/welldone/images/logo.png`
         }
         layout={prescriptionLayout}
+        pageSize="A4"
       />
     )}
   </body>

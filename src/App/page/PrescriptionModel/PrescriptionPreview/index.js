@@ -346,6 +346,10 @@ function PrescriptionPreview({
         value: String(vitalSigns.blood_group).toUpperCase(),
       });
     }
+    if (vitalSigns?.respiratory_rate) { rows.push({ label: 'RR', value: `${vitalSigns.respiratory_rate} bpm` }); }
+    if (vitalSigns?.head_circumference) { rows.push({ label: 'Head Circ', value: `${vitalSigns.head_circumference}` }); }
+    if (vitalSigns?.lmp) { rows.push({ label: 'LMP', value: `${vitalSigns.lmp}` }); }
+    if (vitalSigns?.edo) { rows.push({ label: 'EDO', value: `${vitalSigns.edo}` }); }
     const cw = vitalSigns?.weight || patient?.weight;
     const ch = vitalSigns?.height;
     const hu = vitalSigns?.height_unit || "cm";
@@ -473,9 +477,13 @@ function PrescriptionPreview({
       { label: 'HEIGHT', value: vitalSigns?.height ? `${vitalSigns.height} ${vitalSigns.height_unit || 'cm'}` : null },
       { label: 'TEMP', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
       { label: 'PULSE', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
+      { label: 'RR', value: vitalSigns?.respiratory_rate ? `${vitalSigns.respiratory_rate} bpm` : null },
       { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}${vitalSigns?.bp_position ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})` : ''}` : null },
       { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
       { label: 'BLOOD GRP', value: vitalSigns?.blood_group ? String(vitalSigns.blood_group).toUpperCase() : null },
+      { label: 'HEAD CIRC', value: vitalSigns?.head_circumference ? `${vitalSigns.head_circumference}` : null },
+      { label: 'LMP', value: vitalSigns?.lmp ? `${vitalSigns.lmp}` : null },
+      { label: 'EDO', value: vitalSigns?.edo ? `${vitalSigns.edo}` : null },
       { label: 'BMI', value: (() => { const cw = vitalSigns?.weight || patient?.weight; const ch = vitalSigns?.height; const hu = vitalSigns?.height_unit || 'cm'; return cw && ch ? calculateBMI(cw, ch, hu) : null; })() },
     ].filter(v => v.value !== null);
 
@@ -641,6 +649,24 @@ function PrescriptionPreview({
               <div className="classic-rx-bottom" style={{ position: 'relative', zIndex: 1, margin: '14px 0 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', padding: '8px 4px 12px', marginTop: 'auto' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: '24px', marginBottom: '24px' }}>
+                    {hasValidData(findings) && (
+                      <div style={{ display: 'flex', gap: 15, fontSize: clFs(11) }}>
+                        <span style={{ color: '#111827', width: '130px', fontWeight: 700 }}>FINDINGS</span>
+                        <span style={{ fontWeight: 600, color: '#111827' }}>{findings.join(', ')}</span>
+                      </div>
+                    )}
+                    {hasValidData(observations) && (
+                      <div style={{ display: 'flex', gap: 15, fontSize: clFs(11) }}>
+                        <span style={{ color: '#111827', width: '130px', fontWeight: 700 }}>OBSERVATIONS</span>
+                        <span style={{ fontWeight: 600, color: '#111827' }}>{observations.join(', ')}</span>
+                      </div>
+                    )}
+                    {hasValidData(medicalHistory) && (
+                      <div style={{ display: 'flex', gap: 15, fontSize: clFs(11) }}>
+                        <span style={{ color: '#111827', width: '130px', fontWeight: 700 }}>MEDICAL HISTORY</span>
+                        <span style={{ fontWeight: 600, color: '#111827' }}>{medicalHistory.join(', ')}</span>
+                      </div>
+                    )}
                     {hasValidData(investigations) && (
                       <div style={{ display: 'flex', gap: '10px', fontSize: clFs(11) }}>
                         <span style={{ fontWeight: 700, color: '#64748B', minWidth: '110px', textTransform: 'uppercase', flexShrink: 0 }}>INVESTIGATIONS</span>
@@ -775,10 +801,14 @@ function PrescriptionPreview({
     const cVitals = [
       { label: 'TEMP', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
       { label: 'PULSE', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
+      { label: 'RR', value: vitalSigns?.respiratory_rate ? `${vitalSigns.respiratory_rate} bpm` : null },
       { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}${vitalSigns?.bp_position ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})` : ''}` : null },
       { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
       { label: 'GLUCOSE', value: vitalSigns?.glucose_level ? `${vitalSigns.glucose_level} mg/dl` : null },
       { label: 'BLOOD GRP', value: vitalSigns?.blood_group ? String(vitalSigns.blood_group).toUpperCase() : null },
+      { label: 'HEAD CIRC', value: vitalSigns?.head_circumference ? `${vitalSigns.head_circumference}` : null },
+      { label: 'LMP', value: vitalSigns?.lmp ? `${vitalSigns.lmp}` : null },
+      { label: 'EDO', value: vitalSigns?.edo ? `${vitalSigns.edo}` : null },
       { label: 'HEIGHT', value: vitalSigns?.height ? `${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}` : null },
       { label: 'BMI', value: (() => { const cw = vitalSigns?.weight || patient?.weight; const ch = vitalSigns?.height; const hu = vitalSigns?.height_unit || 'cm'; return cw && ch ? calculateBMI(cw, ch, hu) : null; })() },
     ].filter(v => v.value !== null);
@@ -885,6 +915,7 @@ function PrescriptionPreview({
             {/* CLINICAL INLINE ROW */}
             <div style={{ position: 'relative', zIndex: 1, margin: '12px 0 0', padding: '4px 0', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
               {hasValidData(findings) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>FINDINGS </span><span style={{ color: '#111827', fontWeight: 600 }}>{findings.join(', ')}</span></div>}
+              {hasValidData(observations) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>OBSERVATIONS </span><span style={{ color: '#111827', fontWeight: 600 }}>{observations.join(', ')}</span></div>}
               {hasValidData(medicalHistory) && <div style={{ fontSize: cFs(11) }}><span style={{ fontWeight: 600, color: '#64748B' }}>MEDICAL HISTORY </span><span style={{ color: '#111827', fontWeight: 600 }}>{medicalHistory.join(', ')}</span></div>}
             </div>
 
@@ -1029,6 +1060,10 @@ function PrescriptionPreview({
         label: "Pulse",
         value: `${vitalSigns.pulse} bpm`,
       },
+      vitalSigns?.respiratory_rate && {
+        label: "RR",
+        value: `${vitalSigns.respiratory_rate} bpm`,
+      },
       vitalSigns?.low_bp &&
       vitalSigns?.high_bp && {
         label: "BP",
@@ -1048,6 +1083,18 @@ function PrescriptionPreview({
       vitalSigns?.blood_group && {
         label: "Blood Group",
         value: String(vitalSigns.blood_group).toUpperCase(),
+      },
+      vitalSigns?.head_circumference && {
+        label: "Head Circ",
+        value: `${vitalSigns.head_circumference}`,
+      },
+      vitalSigns?.lmp && {
+        label: "LMP",
+        value: `${vitalSigns.lmp}`,
+      },
+      vitalSigns?.edo && {
+        label: "EDO",
+        value: `${vitalSigns.edo}`,
       },
     ].filter(Boolean);
 
@@ -1187,7 +1234,7 @@ function PrescriptionPreview({
                 </div>
               )}
 
-              {(hasValidData(symptoms) || hasValidData(diagnosis) || hasValidData(summary)) && (
+              {(hasValidData(symptoms) || hasValidData(diagnosis) || hasValidData(summary) || hasValidData(findings) || hasValidData(observations) || hasValidData(medicalHistory)) && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: pVitals.length > 0 ? 12 : 0 }}>
                   {hasValidData(symptoms) && (
                     <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
@@ -1205,6 +1252,24 @@ function PrescriptionPreview({
                     <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
                       <span style={{ textTransform: 'uppercase' }}>SUMMARY</span>
                       <span style={{ marginLeft: 8 }}>{Array.isArray(summary) ? summary.join(", ") : summary}</span>
+                    </div>
+                  )}
+                  {hasValidData(findings) && (
+                    <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
+                      <span style={{ textTransform: 'uppercase' }}>FINDINGS</span>
+                      <span style={{ marginLeft: 8 }}>{findings.join(", ")}</span>
+                    </div>
+                  )}
+                  {hasValidData(observations) && (
+                    <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
+                      <span style={{ textTransform: 'uppercase' }}>OBSERVATIONS</span>
+                      <span style={{ marginLeft: 8 }}>{observations.join(", ")}</span>
+                    </div>
+                  )}
+                  {hasValidData(medicalHistory) && (
+                    <div style={{ fontSize: pFs(10.5), color: '#111827' }}>
+                      <span style={{ textTransform: 'uppercase' }}>MEDICAL HISTORY</span>
+                      <span style={{ marginLeft: 8 }}>{medicalHistory.join(", ")}</span>
                     </div>
                   )}
                 </div>
@@ -1345,10 +1410,14 @@ function PrescriptionPreview({
       { label: 'Temp', value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null },
       { label: 'Height', value: vitalSigns?.height ? `${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}` : null },
       { label: 'Pulse', value: vitalSigns?.pulse ? `${vitalSigns.pulse} bpm` : null },
+      { label: 'RR', value: vitalSigns?.respiratory_rate ? `${vitalSigns.respiratory_rate} bpm` : null },
       { label: 'BP', value: vitalSigns?.low_bp && vitalSigns?.high_bp ? `${vitalSigns.high_bp}/${vitalSigns.low_bp}` : null },
       { label: 'SPO2', value: vitalSigns?.spo2 ? `${vitalSigns.spo2}%` : null },
       { label: 'Glucose', value: vitalSigns?.glucose_level ? `${vitalSigns.glucose_level} mg/dl` : null },
       { label: 'Blood Grp', value: vitalSigns?.blood_group ? String(vitalSigns.blood_group).toUpperCase() : null },
+      { label: 'Head Circ', value: vitalSigns?.head_circumference ? `${vitalSigns.head_circumference}` : null },
+      { label: 'LMP', value: vitalSigns?.lmp ? `${vitalSigns.lmp}` : null },
+      { label: 'EDO', value: vitalSigns?.edo ? `${vitalSigns.edo}` : null },
       { label: 'BMI', value: (() => { const cw = vitalSigns?.weight || patient?.weight; const ch = vitalSigns?.height; const hu = vitalSigns?.height_unit || 'cm'; return cw && ch ? calculateBMI(cw, ch, hu) : null; })() },
     ].filter(v => v.value !== null);
 
@@ -1417,7 +1486,7 @@ function PrescriptionPreview({
             )}
 
             {/* Clinical */}
-            {(hasValidData(symptoms) || hasValidData(diagnosis) || hasValidData(summary)) && (
+            {(hasValidData(symptoms) || hasValidData(diagnosis) || hasValidData(summary) || hasValidData(findings) || hasValidData(observations) || hasValidData(medicalHistory)) && (
               <div style={{ position: 'relative', zIndex: 1, margin: '16px 0 0', display: 'flex', flexWrap: 'wrap', gap: '24px', rowGap: '12px' }}>
                 {hasValidData(symptoms) && (
                   <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
@@ -1435,6 +1504,24 @@ function PrescriptionPreview({
                   <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
                     <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>SUMMARY</span>
                     <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{Array.isArray(summary) ? summary.join(', ') : summary}</span>
+                  </div>
+                )}
+                {hasValidData(findings) && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>FINDINGS</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{findings.join(', ')}</span>
+                  </div>
+                )}
+                {hasValidData(observations) && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>OBSERVATIONS</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{observations.join(', ')}</span>
+                  </div>
+                )}
+                {hasValidData(medicalHistory) && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                    <span style={{ fontSize: mFs(10.5), color: '#64748B', textTransform: 'uppercase' }}>MEDICAL HISTORY</span>
+                    <span style={{ fontSize: mFs(11.5), fontWeight: 500, color: '#111827' }}>{medicalHistory.join(', ')}</span>
                   </div>
                 )}
               </div>
@@ -1575,10 +1662,14 @@ function PrescriptionPreview({
     if (vitalSigns?.temperature) mVitals.push(`Temp  ${vitalSigns.temperature}°F`);
     if (vitalSigns?.height) mVitals.push(`Height  ${vitalSigns.height} ${vitalSigns.height_unit || 'ft'}`);
     if (vitalSigns?.pulse) mVitals.push(`Pulse  ${vitalSigns.pulse}bpm`);
+    if (vitalSigns?.respiratory_rate) mVitals.push(`RR  ${vitalSigns.respiratory_rate} bpm`);
     if (vitalSigns?.low_bp && vitalSigns?.high_bp) mVitals.push(`Bp  ${vitalSigns.high_bp}/${vitalSigns.low_bp}${vitalSigns?.bp_position ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})` : ''}`);
     if (vitalSigns?.spo2) mVitals.push(`Spo2  ${vitalSigns.spo2}%`);
     if (vitalSigns?.glucose_level) mVitals.push(`Glucose  ${vitalSigns.glucose_level} mg/dl`);
     if (vitalSigns?.blood_group) mVitals.push(`Blood grp  ${String(vitalSigns.blood_group).toUpperCase()}`);
+    if (vitalSigns?.head_circumference) mVitals.push(`Head Circ  ${vitalSigns.head_circumference}`);
+    if (vitalSigns?.lmp) mVitals.push(`LMP  ${vitalSigns.lmp}`);
+    if (vitalSigns?.edo) mVitals.push(`EDO  ${vitalSigns.edo}`);
     const mBmi = (() => { const cw = vitalSigns?.weight || patient?.weight; const ch = vitalSigns?.height; const hu = vitalSigns?.height_unit || 'cm'; return cw && ch ? calculateBMI(cw, ch, hu) : null; })();
     if (mBmi) mVitals.push(`bmi  ${mBmi}`);
 
@@ -1682,6 +1773,7 @@ function PrescriptionPreview({
             {hasValidData(diagnosis) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Diagnosis : </span>{diagnosis.join(', ')}</div>}
             {hasValidData(summary) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Summary : </span>{Array.isArray(summary) ? summary.join(', ') : summary}</div>}
             {hasValidData(findings) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Findings : </span>{findings.join(', ')}</div>}
+            {hasValidData(observations) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Observations : </span>{observations.join(', ')}</div>}
             {hasValidData(medicalHistory) && <div style={{ fontSize: mFs(11) }}><span style={{ fontWeight: 600 }}>Medical History : </span>{medicalHistory.join(', ')}</div>}
           </div>
 
@@ -1963,6 +2055,9 @@ function PrescriptionPreview({
             )}
             {hasValidData(findings) && (
               <div><span style={{ fontWeight: 600 }}>Findings :</span> <span style={{ color: '#4B5563' }}>{findings.join(", ")}</span></div>
+            )}
+            {hasValidData(observations) && (
+              <div><span style={{ fontWeight: 600 }}>Observations :</span> <span style={{ color: '#4B5563' }}>{observations.join(", ")}</span></div>
             )}
             {hasValidData(medicalHistory) && (
               <div><span style={{ fontWeight: 600 }}>Medical History :</span> <span style={{ color: '#4B5563' }}>{medicalHistory.join(", ")}</span></div>
