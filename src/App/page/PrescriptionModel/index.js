@@ -810,9 +810,10 @@ function getMedicineSubmitValidationErrors(medicines) {
     ).trim();
 
 
-    if (!dosage) {
-      errors.push(`${name}: dosage is required`);
-    }
+    // Dosage is no longer strictly required
+    // if (!dosage) {
+    //   errors.push(`${name}: dosage is required`);
+    // }
 
     if (!frequency) {
       errors.push(`${name}: frequency is required`);
@@ -822,9 +823,10 @@ function getMedicineSubmitValidationErrors(medicines) {
       errors.push(`${name}: duration is required`);
     }
 
-    if (!instruction) {
-      errors.push(`${name}: instruction is required`);
-    }
+    // Instruction is no longer strictly required
+    // if (!instruction) {
+    //   errors.push(`${name}: instruction is required`);
+    // }
   });
 
   return errors;

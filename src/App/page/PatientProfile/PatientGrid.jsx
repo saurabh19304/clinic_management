@@ -416,35 +416,34 @@ const PatientGrid = () => {
     );
   };
 
-  const viewMenu = (
-    <Menu
-      style={{
-        padding: "8px",
-        borderRadius: "8px",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-        minWidth: "120px"
-      }}
-      onClick={(e) => {
-        if (e.key === "1") setViewMode("details");
-        if (e.key === "2") setViewMode("tiles");
-      }}
-    >
-      <Menu.Item 
-        key="1" 
-        icon={<UnorderedListOutlined style={{ fontSize: "16px", color: viewMode === "details" ? "#3B82F6" : "#6B7280" }} />}
-        style={{ fontSize: "14px", color: viewMode === "details" ? "#3B82F6" : "#4B5563", padding: "8px 12px", borderRadius: "6px", backgroundColor: viewMode === "details" ? "#EFF6FF" : "transparent" }}
-      >
-        Details
-      </Menu.Item>
-      <Menu.Item 
-        key="2" 
-        icon={<AppstoreOutlined style={{ fontSize: "16px", color: viewMode === "tiles" ? "#3B82F6" : "#6B7280" }} />}
-        style={{ fontSize: "14px", color: viewMode === "tiles" ? "#3B82F6" : "#4B5563", padding: "8px 12px", borderRadius: "6px", backgroundColor: viewMode === "tiles" ? "#EFF6FF" : "transparent" }}
-      >
-        Tiles
-      </Menu.Item>
-    </Menu>
-  );
+  const viewMenuItems = [
+    {
+      key: "1",
+      icon: <UnorderedListOutlined style={{ fontSize: "16px", color: viewMode === "details" ? "#3B82F6" : "#6B7280" }} />,
+      label: "Details",
+      style: { fontSize: "14px", color: viewMode === "details" ? "#3B82F6" : "#4B5563", padding: "8px 12px", borderRadius: "6px", backgroundColor: viewMode === "details" ? "#EFF6FF" : "transparent" }
+    },
+    {
+      key: "2",
+      icon: <AppstoreOutlined style={{ fontSize: "16px", color: viewMode === "tiles" ? "#3B82F6" : "#6B7280" }} />,
+      label: "Tiles",
+      style: { fontSize: "14px", color: viewMode === "tiles" ? "#3B82F6" : "#4B5563", padding: "8px 12px", borderRadius: "6px", backgroundColor: viewMode === "tiles" ? "#EFF6FF" : "transparent" }
+    }
+  ];
+
+  const viewMenuProps = {
+    items: viewMenuItems,
+    onClick: (e) => {
+      if (e.key === "1") setViewMode("details");
+      if (e.key === "2") setViewMode("tiles");
+    },
+    style: {
+      padding: "8px",
+      borderRadius: "8px",
+      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
+      minWidth: "120px"
+    }
+  };
 
   const tableColumns = [
     {
@@ -683,7 +682,7 @@ const PatientGrid = () => {
           {/* Spacer */}
           <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div>
           
-          <Dropdown overlay={viewMenu} trigger={['click']}>
+          <Dropdown menu={viewMenuProps} trigger={['click']}>
             <div style={{
               display: "flex",
               alignItems: "center",

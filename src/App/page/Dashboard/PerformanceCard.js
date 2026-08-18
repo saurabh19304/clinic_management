@@ -89,6 +89,7 @@ const OnlineServicesCard = ({ performanceData }) => {
     (e) => e?.total_paid
   );
   const chartOptions = {
+    accessibility: { enabled: false },
     chart: {
       type: "spline",
       backgroundColor: null, // Transparent background
@@ -324,6 +325,7 @@ const DailyServicesCard = ({ performanceData }) => {
   );
   const remainingData = netAmounts.map((value) => maxValue - value);
   const chartOptions = {
+    accessibility: { enabled: false },
     chart: {
       type: "column",
       polar: false,

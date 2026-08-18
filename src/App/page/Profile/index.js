@@ -194,7 +194,7 @@ const Profile = () => {
                 type="dashboard"
                 percent={profileCompletion.overall}
                 gapDegree={30}
-                width={120}
+                size={120}
                 strokeColor={{
                   '0%': '#108ee9',
                   '100%': '#87d068',
@@ -286,7 +286,7 @@ const Profile = () => {
               }
               extra={<Text type="secondary">{category.items.filter(item => item.completed).length}/{category.items.length} completed</Text>}
               style={{ height: '100%', borderRadius: '12px' }}
-              headStyle={{ borderBottom: `2px solid ${category.color}20` }}
+              styles={{ header: { borderBottom: `2px solid ${category.color}20` } }}
             >
               <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                 <Text type="secondary">{category.description}</Text>
@@ -301,7 +301,7 @@ const Profile = () => {
                       borderLeft: `4px solid ${item.completed ? '#52c41a' : '#d9d9d9'}`,
                       borderRadius: '8px'
                     }}
-                    bodyStyle={{ padding: '16px' }}
+                    styles={{ body: { padding: '16px' } }}
                   >
                     <Row justify="space-between" align="middle">
                       <Col flex="auto">

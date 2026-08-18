@@ -296,6 +296,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
       <div className=''>
         <Modal
           open={modalVisible}
+          destroyOnClose
           closable={null}
           style={{
             top: '20px',
