@@ -1,4 +1,3 @@
-// CategoryModal.tsx - Uses the existing AddNewQuestionModal for all 9 categories
 import React from 'react';
 // @ts-ignore
 import AddNewQuestionModal from '../../../../component/MedicalHistoryModal';
@@ -32,22 +31,23 @@ export type ChipModalType = 't2dm' | 'hypertension' | 'allergic' | 'drinking_wat
 
 interface CategoryModalProps {
   category: { id: string; label: string } | null;
-  onSave: (data: any, categoryId: string) => void;
+  onSave: (_data: any, _categoryId: string) => void;
   onClose: () => void;
   categories?: any[];
-  loading?: boolean;                 // ← ADDED
-  onSearch: (query: string, modalKey?: string) => Promise<Array<{ id: string; name: string }>>;
-  doctorId?: string | number;
-  patientId?: string | number;
-  selectedSymptoms?: any[];
-  selectedDiagnosis?: any[];
-  onCategorySelect?: (categoryKey: string) => void;
+  initialCategory?: string; // Optional override
+  chipLabel?: string;       // Matches AddNewQuestionModal usage in main file
+  onSearch: (_query: string, _modalKey?: string) => Promise<any>;
+  onCategorySelect: (_modalKey: string, _category: any) => void;
+  doctorId: any;
+  patientId: any;
+  selectedSymptoms: any;
+  selectedDiagnosis: any;
 }
 
 interface ChipDetailModalProps {
   modalType: ChipModalType;
   initialValues?: any;
-  onSave: (data: any) => void;
+  onSave: (_data: any) => void;
   onDelete: () => void;
   onClose: () => void;
 }
@@ -76,12 +76,22 @@ export const ChipDetailModal: React.FC<ChipDetailModalProps> = ({
 
 /** Category-level modal: opened when clicking a category button (+) */
 export const CategoryModal: React.FC<CategoryModalProps> = ({
-  category, onSave, onClose, categories, loading, onSearch, onCategorySelect,
-  doctorId, patientId, selectedSymptoms, selectedDiagnosis
+  category,
+  onSave,
+  onClose,
+  categories,
+  initialCategory: propInitialCategory,
+  chipLabel,
+  onSearch,
+  onCategorySelect,
+  doctorId,
+  patientId,
+  selectedSymptoms,
+  selectedDiagnosis,
 }) => {
   if (!category) return null;
 
-  const initialCategory = CATEGORY_KEY_MAP[category.id] ?? 'custom';
+  const initialCategory = propInitialCategory || CATEGORY_KEY_MAP[category.id] || 'custom';
 
   const handleSubmit = (payload: any) => {
     let label;
@@ -111,16 +121,15 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       open={true}
       onClose={onClose}
       onSubmit={handleSubmit}
+      initialCategory={initialCategory}
+      chipLabel={chipLabel}
+      categories={categories ?? null}
       onSearch={onSearch}
+      onCategorySelect={onCategorySelect}
       doctorId={doctorId}
       patientId={patientId}
       selectedSymptoms={selectedSymptoms}
       selectedDiagnosis={selectedDiagnosis}
-      onCategorySelect={onCategorySelect}
-      initialCategory={initialCategory}
-      chipLabel=""
-      categories={categories ?? null}
-      loading={loading }     
     />
   );
 };
