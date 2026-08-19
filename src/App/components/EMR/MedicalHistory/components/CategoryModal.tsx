@@ -39,6 +39,8 @@ interface CategoryModalProps {
   onSearch: (_query: string, _modalKey?: string) => Promise<any>;
   onCategorySelect: (_modalKey: string, _category: any) => void;
   doctorId: any;
+  branchId?: any;           // ✅ ADDED: Optional branchId
+  questionId?: any;         // ✅ ADDED: Optional questionId (for editing existing questions)
   patientId: any;
   selectedSymptoms: any;
   selectedDiagnosis: any;
@@ -85,6 +87,8 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   onSearch,
   onCategorySelect,
   doctorId,
+  branchId,       // ✅ ADDED
+  questionId,     // ✅ ADDED
   patientId,
   selectedSymptoms,
   selectedDiagnosis,
@@ -127,6 +131,8 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       onSearch={onSearch}
       onCategorySelect={onCategorySelect}
       doctorId={doctorId}
+      branchId={branchId}       // ✅ ADDED: Passed down to modal
+      questionId={questionId}   // ✅ ADDED: Passed down to modal
       patientId={patientId}
       selectedSymptoms={selectedSymptoms}
       selectedDiagnosis={selectedDiagnosis}
