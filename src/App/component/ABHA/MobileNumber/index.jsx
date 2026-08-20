@@ -94,11 +94,11 @@ const MobileNumber = () => {
             const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
                 txnId: currentTxnId,
                 abhaNumber: abhaNumber,
-                // Ttoken: xToken
-            },{
-                headers: {
-                    'T-token': `Bearer ${xToken}`,
-                },
+                Ttoken: xToken
+            // },{
+            //     headers: {
+            //         'T-token': `Bearer ${xToken}`,
+            //     },
             
             });
 
