@@ -92,10 +92,6 @@ const MobileNumber = () => {
         setVerifying(true);
         try {
 
-             console.log("currentTxnId:", currentTxnId);
-             console.log("abhaNumber:", abhaNumber);
-             console.log("xToken:", xToken);
-
 
             const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
                 txnId: currentTxnId,
