@@ -184,7 +184,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setQuestionText("");
       setAnswerType("multi_select");
       setOptions(["Yes", "No"]);
-      setSelectedOption(null);
+      // setSelectedOption(null);
       setRequired(false);
       setSearchValue("");
       setSelectedItems([]);
