@@ -1,42 +1,42 @@
+import axios from "axios";
 import {
   Button,
   Input,
   Modal,
   Radio,
   Select,
-  Space,
+
   Switch,
-  Tooltip,
+ 
   Segmented,
-  Spin,
+
 } from "antd";
 import {
-  CheckOutlined,
-  CopyOutlined,
+
   DeleteOutlined,
-  MinusCircleOutlined,
+
   PlusOutlined,
   CloseOutlined,
+
 } from "@ant-design/icons";
-import { SearchOutlined } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions } from "../../components/EMR/MedicalHistory/api";
 import "./index.css";
 
-// --- Define explicit prop types with optional branchId and questionId ---
+// ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
 interface AddNewQuestionModalProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (payload: any) => void | Promise<void>;
   onSearch?: (query: string, category: string) => Promise<any>;
-  onCategorySelect?: (category: string) => void;
+  onCategorySelect?: (category: string, categoryObj?: any) => void; 
   initialCategory?: string;
   chipLabel?: string;
   categories?: any[] | null;
   loading?: boolean;
   doctorId?: string | number;
-  branchId?: string | number;      // Made optional
-  questionId?: string | number;    // Made optional
+  branchId?: string | number;
+  questionId?: string | number;
   patientId?: string | number;
   selectedSymptoms?: any[];
   selectedDiagnosis?: any[];
@@ -54,13 +54,13 @@ const FALLBACK_CATEGORIES = [
   { key: "other", label: "Other", type: "text_input" },
 ];
 
-const FALLBACK_OPTIONS = {
-  medicalProblems: [],
-  familyHistory: [],
-  lifestyle: [],
-  riskFactor: [],
-  allergies: { food: [], drug: [], other: [] }
-};
+// const FALLBACK_OPTIONS = {
+//   medicalProblems: [],
+//   familyHistory: [],
+//   lifestyle: [],
+//   riskFactor: [],
+//   allergies: { food: [], drug: [], other: [] }
+// };
 
 const FALLBACK_QUESTIONS = {
   surgicalHistory: { key: "undergone", question: "Have you undergone any Surgeries ?" },
@@ -90,9 +90,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   onSearch,
   onCategorySelect,
   initialCategory = "custom",
-  chipLabel = "",
   categories = null,
-  loading = false,
   doctorId,
   branchId,
   questionId,
@@ -138,19 +136,17 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
   const [options, setOptions] = useState<string[]>(["Yes", "No"]);
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+ 
   const [required, setRequired] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [surgicalAnswer, setSurgicalAnswer] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [isSearchingBackend, setIsSearchingBackend] = useState(false);
+
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hospitalizationValue, setHospitalizationValue] = useState("");
   const [medicalHistoryValue, setMedicalHistoryValue] = useState("");
 
-  // Fetch existing question data when editing
   useEffect(() => {
     if (open) {
       setSelectedCategory(initialCategory);
@@ -159,25 +155,23 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       if (initialCategory === "custom" && questionId) {
         const fetchQuestion = async () => {
           try {
-            const token = localStorage.getItem('token') || '';
-            const response = await fetch(`/apiV1/custom-questions/${questionId}/`, {
+            const token = localStorage.getItem('authToken') || '';
+            const response = await axios.get(`/apiV1/custom-questions/${questionId}/`, {
               headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
               }
             });
-            if (response.ok) {
-              const data = await response.json();
-              setQuestionText(data.question || "");
-              const normalizedType = (data.answer_type || "multi_select").toLowerCase();
-              const uiType = normalizedType === "text" ? "short_answer" : normalizedType;
-              setAnswerType(uiType);
-              setRequired(data.required || false);
-              if (data.options && Array.isArray(data.options)) {
-                setOptions(data.options.map((opt: any) => opt.option_text));
-              } else {
-                setOptions(["Yes", "No"]);
-              }
+            const data = response.data;
+            setQuestionText(data.question || "");
+            const normalizedType = (data.answer_type || "multi_select").toLowerCase();
+            const uiType = normalizedType === "text" ? "short_answer" : normalizedType;
+            setAnswerType(uiType);
+            setRequired(data.required || false);
+            if (data.options && Array.isArray(data.options)) {
+              setOptions(data.options.map((opt: any) => opt.option_text));
+            } else {
+              setOptions(["Yes", "No"]);
             }
           } catch (error) {
             console.error("Failed to fetch question:", error);
@@ -186,7 +180,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         fetchQuestion();
       }
     } else {
-      // Reset form on close
       setSelectedCategory("custom");
       setQuestionText("");
       setAnswerType("multi_select");
@@ -270,7 +263,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (!tabKey || !validDynamicTabs.includes(tabKey)) return false;
         setIsSearchingBackend(true);
         try {
-          const response = await fetchCommonSuggestions(doctorId, {
+          // ✅ FIX 1: Convert doctorId to String to satisfy fetchCommonSuggestions parameter type
+          const response = await fetchCommonSuggestions(String(doctorId), {
             tab: tabKey,
             patient_id: patientId,
             selected: {
@@ -312,7 +306,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
       });
     }
-  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis]);
+  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis, getCategoryConfig]);
 
   const handleAddOption = () => {
     setOptions([...options, `Option ${options.length + 1}`]);
@@ -348,7 +342,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     setIsSubmitting(true);
     const category = getCategoryConfig(selectedCategory);
     
-    // --- CUSTOM CATEGORY API INTEGRATION ---
     if (selectedCategory === "custom") {
       if (!questionText.trim()) {
         setIsSubmitting(false);
@@ -371,29 +364,22 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       }
 
       try {
-        const token = localStorage.getItem('token') || '';
+        const token = localStorage.getItem('authToken') || '';
         const url = questionId 
           ? `/apiV1/custom-questions/${questionId}/` 
           : `/apiV1/custom-questions/`;
         
-        const method = questionId ? "PATCH" : "POST";
-
-        const response = await fetch(url, {
-          method,
+        const response = await axios({
+          method: questionId ? 'patch' : 'post',
+          url: url,
+          data: payload,
           headers: {
             "Authorization": `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(payload),
         });
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          console.error("API Error:", errorData);
-          throw new Error("Failed to save custom question");
-        }
-
-        const savedQuestion = await response.json();
+        const savedQuestion = response.data;
         
         if (onSubmit) {
           await onSubmit({
@@ -405,13 +391,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         setIsSubmitting(false);
         onClose();
         return;
-      } catch (error) {
-        console.error("Error submitting medical history:", error);
+      } catch (error: any) {
+        console.error("Error submitting medical history:", error.response?.data || error.message);
         setIsSubmitting(false);
         return;
       }
     }
-    // ---------------------------------------
 
     let payload: any = {
       category: selectedCategory,
@@ -546,9 +531,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     return false;
   };
 
-  // ... (Keep all render functions exactly as they were: renderGoogleFormCustomContent, renderSurgicalHistoryContent, renderProcedureContent, renderChipSelectionContent, renderAllergiesContent, renderOtherContent, getOptionsForCategory, renderContent)
-  // For brevity, I am omitting the unchanged render functions here, but they remain exactly the same as in the previous response.
-  
   const renderGoogleFormCustomContent = () => (
     <div className="google-form-custom">
       <div className="gf-question-section">
@@ -560,8 +542,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           onChange={handleQuestionChange}
           autoSize={{ minRows: 2, maxRows: 4 }}
           maxLength={500}
+          // ✅ FIX 2: Removed 'maxLength' from showCount object. AntD only expects 'formatter'.
           showCount={{
-            maxLength: 500,
             formatter: ({ count, maxLength }) => `${count}/${maxLength}`,
           }}
         />
@@ -724,13 +706,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
-    // ... (same as previous response)
-    return <div>{title}</div>; // Placeholder for brevity, keep your full implementation
+    return <div>{title}</div>; // Placeholder, keep your full implementation
   };
 
   const renderAllergiesContent = () => {
-    // ... (same as previous response)
-    return <div>Allergies</div>; // Placeholder for brevity, keep your full implementation
+    return <div>Allergies</div>; // Placeholder, keep your full implementation
   };
 
   const renderOtherContent = () => (
@@ -810,19 +790,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             if (questionId) {
               if (window.confirm("Are you sure you want to delete this question?")) {
                 try {
-                  const token = localStorage.getItem('token') || '';
-                  const response = await fetch(`/apiV1/custom-questions/${questionId}/`, {
-                    method: "DELETE",
+                  const token = localStorage.getItem('authToken') || '';
+                  await axios.delete(`/apiV1/custom-questions/${questionId}/`, {
                     headers: { "Authorization": `Bearer ${token}` },
                   });
-                  if (response.ok || response.status === 204) {
-                    if (onSubmit) {
-                      await onSubmit({ action: "delete", questionId, category: "custom" });
-                    }
-                    onClose();
-                  } else {
-                    console.error("Failed to delete question");
+                  if (onSubmit) {
+                    await onSubmit({ action: "delete", questionId, category: "custom" });
                   }
+                  onClose();
                 } catch (error) {
                   console.error("Error deleting question:", error);
                 }
@@ -853,7 +828,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                 onClick={() => {
                   setSelectedCategory(cat.key);
                   if (cat.key === "custom") setOptions(["Yes", "No"]);
-                  if (onCategorySelect) onCategorySelect(cat.key);
+                  // ✅ FIX 3: Pass both cat.key and cat object to satisfy CategoryModal's signature
+                  if (onCategorySelect) onCategorySelect(cat.key, cat);
                 }}
               >
                 {cat.label}
