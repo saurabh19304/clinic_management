@@ -155,15 +155,19 @@ const MobileNumber = () => {
                 if (accountsList.length === 0) {
                     if (res.data.profile) {
                         localStorage.setItem('token', xToken);
-                        localStorage.setItem('abha_profile', JSON.stringify(res.data.profile));
+                        localStorage.setItem(
+                                'abha_profile',
+                                JSON.stringify(res.data.profile)
+                        );
+
                         notifyABHAVerificationUpdate();
                         navigate('/abha/profile');
-                    } else {
-                        // alert('No ABHA accounts found linked to this mobile number.');
-                        alert('No ABHA found');
-                    }
-                    return;
+                } else {
+                    alert('No ABHA found');
                 }
+
+                return;
+            }
 
                 if (accountsList.length === 1) {
                     await finalizeUserVerification(updatedTxnId, accountsList[0].ABHANumber, xToken);
