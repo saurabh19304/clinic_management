@@ -1825,47 +1825,143 @@ useEffect(() => {
 
 
 
- const fetchComplaintsConfig = useCallback(async () => {
-    if (!selectedDoctor) return;
-    setComplaintsConfigLoading(true);
-    try {
-        const [groupsData] = await Promise.all([
-            fetchComplaintGroupsApi(selectedDoctor)
-        ]);
-        
-        if (groupsData && groupsData.success && groupsData.data) {
-            const groups = groupsData.data.groups || [];
-            
-            // ✅ FIX: Populate the React state so the UI re-renders and toggleComplaintGroupSelection can find the data
-                    setComplaintGroups(groups); 
-            
-            const groupNames = groups.map(g => g.name || g.label || g.value || g);
-            // Deduplicate group names
-            const uniqueGroupNames = [...new Set(groupNames)];
-            COMPLAINT_GROUP_OPTIONS.length = 0;
-            COMPLAINT_GROUP_OPTIONS.push(...uniqueGroupNames);
+const fetchComplaintsConfig = useCallback(async () => {
+  if (!selectedDoctor) {
+    console.warn("[Complaints] No selectedDoctor");
+    return [];
+  }
 
-            const customGroups = groups.filter(g => g.is_custom || g.isCustom || g.complaints);
-            if (customGroups.length > 0) {
-                setCustomComplaintGroups(customGroups.map(g => ({
-                    name: g.name,
-                    complaints: g.complaints || []
-                })));
-            }
-        }
-        setComplaintsConfig({
-            defaults: null,
-            groups: groupsData?.data?.groups || []
-        });
-        return { defaults: null, groups: groupsData?.data?.groups || [] };
-    } catch (error) {
-        console.warn("Complaints config not found, using defaults:", error);
-        setComplaintsConfig(null);
-        COMPLAINT_GROUP_OPTIONS.length = 0;
-        return null;
-    } finally {
-        setComplaintsConfigLoading(false);
+  setComplaintsConfigLoading(true);
+
+  try {
+    console.log(
+      "[Complaints] Fetching groups for doctor:",
+      selectedDoctor
+    );
+
+    const result = await fetchComplaintGroupsApi(selectedDoctor);
+
+    console.log(
+      "[Complaints] RAW group API response:",
+      result
+    );
+
+    // Handle ALL possible response structures
+    let groups = [];
+
+    if (Array.isArray(result)) {
+      groups = result;
+    } else if (Array.isArray(result?.data?.groups)) {
+      groups = result.data.groups;
+    } else if (Array.isArray(result?.data)) {
+      groups = result.data;
+    } else if (Array.isArray(result?.groups)) {
+      groups = result.groups;
+    } else {
+      groups = [];
     }
+
+    console.log(
+      "[Complaints] Parsed groups:",
+      groups
+    );
+
+    // Always update state, even when empty
+    setComplaintGroups(groups);
+
+    // Build dropdown names
+    const groupNames = groups
+      .map((group) => {
+        if (typeof group === "string") {
+          return group;
+        }
+
+        return (
+          group?.name ||
+          group?.label ||
+          group?.value ||
+          ""
+        );
+      })
+      .filter(Boolean);
+
+    const uniqueGroupNames = [
+      ...new Set(groupNames)
+    ];
+
+    console.log(
+      "[Complaints] Dropdown group names:",
+      uniqueGroupNames
+    );
+
+    // Update legacy options too
+    COMPLAINT_GROUP_OPTIONS.length = 0;
+    COMPLAINT_GROUP_OPTIONS.push(
+      ...uniqueGroupNames
+    );
+
+    // Custom groups
+    const customGroups = groups.filter(
+      (group) =>
+        typeof group === "object" &&
+        group !== null &&
+        (
+          group.is_custom === true ||
+          group.isCustom === true ||
+          Array.isArray(group.complaints) ||
+          Array.isArray(group.items)
+        )
+    );
+
+    setCustomComplaintGroups(
+      customGroups.map((group) => ({
+        ...group,
+        name:
+          group.name ||
+          group.label ||
+          group.value ||
+          "",
+        complaints:
+          group.complaints ||
+          group.items ||
+          [],
+      }))
+    );
+
+    setComplaintsConfig({
+      defaults: null,
+      groups,
+    });
+
+    return groups;
+
+  } catch (error) {
+    console.error(
+      "[Complaints] Failed to fetch complaint groups:",
+      error
+    );
+
+    console.error(
+      "[Complaints] Backend error:",
+      error?.response?.data
+    );
+
+    console.error(
+      "[Complaints] HTTP status:",
+      error?.response?.status
+    );
+
+    setComplaintGroups([]);
+    setCustomComplaintGroups([]);
+    setComplaintsConfig(null);
+
+    COMPLAINT_GROUP_OPTIONS.length = 0;
+
+    return [];
+
+  } finally {
+    setComplaintsConfigLoading(false);
+  }
 }, [selectedDoctor]);
 
   // Fetch finding defaults (backend-aligned approach)
@@ -2382,14 +2478,36 @@ useEffect(() => {
     }
   }, [isVitalsOpen, patient?.id]);
 
-  const isComplaintsOpen = openSubSections.has('complaints');
-  useEffect(() => {
-    if (isComplaintsOpen && selectedDoctor && !loadedOnceRef.current['complaints']) {
-      fetchComplaintMlSuggestions();
-      fetchMostUsedSymptom({ frequent: true, doctor_id: selectedDoctor });
-      loadedOnceRef.current['complaints'] = true;
-    }
-  }, [isComplaintsOpen, selectedDoctor, fetchComplaintMlSuggestions]);
+const isComplaintsOpen = openSubSections.has("complaints");
+
+useEffect(() => {
+  if (
+    !isComplaintsOpen ||
+    !selectedDoctor ||
+    loadedOnceRef.current["complaints"]
+  ) {
+    return;
+  }
+
+  // Fetch complaint groups from backend
+  fetchComplaintsConfig();
+
+  // Fetch ML suggestions
+  fetchComplaintMlSuggestions();
+
+  // Fetch most-used complaints
+  fetchMostUsedSymptom({
+    frequent: true,
+    doctor_id: selectedDoctor,
+  });
+
+  loadedOnceRef.current["complaints"] = true;
+}, [
+  isComplaintsOpen,
+  selectedDoctor,
+  fetchComplaintsConfig,
+  fetchComplaintMlSuggestions,
+]);
 
   const isFindingsOpen = openSubSections.has('findings');
   useEffect(() => {
@@ -2454,7 +2572,6 @@ useEffect(() => {
       fetchSectionSuggestions('followup');
     }
   }, [isFollowUpOpen, selectedDoctor, fetchFollowUpConfiguration]);
-
   useEffect(() => {
     const isMedicineOpen = openSubSections.has('medicine-list');
     if (isMedicineOpen && selectedDoctor && !loadedOnceRef.current['medicine-list']) {
@@ -3504,31 +3621,119 @@ useEffect(() => {
     }
   }, [openSubSections]);
 
-  const toggleComplaintGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedComplaintGroups([]);
-      setComplaintsGroupsMenuOpen(false);
-      return;
-    }
-
-    // Search in both custom groups and backend groups
-    const groupData = customComplaintGroups.find(g => g.name === group) ||
-      complaintGroups.find(g => (g.name || g.label) === group);
-
-    if (groupData && groupData.complaints?.length > 0) {
-      const items = groupData.complaints.map(c => typeof c === 'string' ? c : (c?.symptomes || c?.label || c?.name || ''));
-      // Replace the current selection with the group's complaints instead of merging
-      setSelectedSymptoms(items.map(c => ({ symptomes: c, label: c, name: c })));
-      message.success(`Loaded ${items.length} complaints from ${group}`);
-    } else {
-      message.warning(`Group "${group}" has no complaints`);
-    }
-
-    setSelectedComplaintGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
+ const toggleComplaintGroupSelection = useCallback((group) => {
+  if (!group) {
+    setSelectedComplaintGroups([]);
     setComplaintsGroupsMenuOpen(false);
-  }, [customComplaintGroups, complaintGroups]);
+    return;
+  }
+
+  console.log(
+    "[Complaints] Selected group:",
+    group
+  );
+
+  const getGroupName = (g) => {
+    if (!g) return "";
+
+    if (typeof g === "string") {
+      return g;
+    }
+
+    return (
+      g.name ||
+      g.label ||
+      g.value ||
+      ""
+    );
+  };
+
+  const groupData =
+    customComplaintGroups.find(
+      (g) => getGroupName(g) === group
+    ) ||
+    complaintGroups.find(
+      (g) => getGroupName(g) === group
+    );
+
+  console.log(
+    "[Complaints] Selected group data:",
+    groupData
+  );
+
+  if (!groupData) {
+    console.warn(
+      "[Complaints] Group not found:",
+      group
+    );
+
+    console.warn(
+      "[Complaints] Available groups:",
+      complaintGroups
+    );
+
+    return;
+  }
+
+  const rawItems =
+    groupData.complaints ||
+    groupData.items ||
+    [];
+
+  const items = Array.isArray(rawItems)
+    ? rawItems
+        .map((c) => {
+          if (typeof c === "string") {
+            return c;
+          }
+
+          return (
+            c?.symptomes ||
+            c?.symptoms ||
+            c?.complaint ||
+            c?.label ||
+            c?.name ||
+            c?.value ||
+            ""
+          );
+        })
+        .filter(Boolean)
+    : [];
+
+  console.log(
+    "[Complaints] Group complaints:",
+    items
+  );
+
+  if (items.length > 0) {
+    setSelectedSymptoms(
+      items.map((complaint) => ({
+        symptomes: complaint,
+        label: complaint,
+        name: complaint,
+      }))
+    );
+
+    message.success(
+      `Loaded ${items.length} complaints from ${group}`
+    );
+  } else {
+    message.warning(
+      `Group "${group}" has no complaints`
+    );
+  }
+
+  setSelectedComplaintGroups((prev) =>
+    prev[0] === group
+      ? []
+      : [group]
+  );
+
+  setComplaintsGroupsMenuOpen(false);
+}, [
+  customComplaintGroups,
+  complaintGroups,
+]);
 
  const toggleInvestigationGroupSelection = useCallback((group) => {
   if (!group) {
@@ -11682,6 +11887,8 @@ const medicineOptions = options.map((opt) => {
                         isOpen={openSubSections.has("complaints")}
                         onGroupDropdownOpen={fetchComplaintsConfig}
                         onToggle={() => toggleSubSection('complaints')}
+                            onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Complaints')} 
+
                         onClose={async (e) => {
                           closeSubSection(e, 'complaints');
                           if (selectedDoctor) {
@@ -11826,6 +12033,7 @@ const medicineOptions = options.map((opt) => {
                         ref={findingsRef}
                         isOpen={openSubSections.has("findings")}
                         onToggle={() => toggleSubSection('findings')}
+                         onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Findings')}
                         onClose={async (e) => {
                           closeSubSection(e, 'findings');
                           setSelectedFindingGroups([]);
@@ -11949,6 +12157,8 @@ const medicineOptions = options.map((opt) => {
                       <EMRDiagnosisAccordion
                         ref={diagnosisRef}
                         isOpen={openSubSections.has("diagnosis")}
+                            onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Diagnosis')} // 👈 ADD THIS
+
                         onGroupDropdownOpen={fetchDiagnosisGroups}
                         onToggle={() => toggleSubSection('diagnosis')}
                         onClose={(e) => {
@@ -12225,7 +12435,7 @@ const medicineOptions = options.map((opt) => {
   selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
   onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
   onOpen={fetchMedicineGroups}
-  
+   onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Medicines')}
 />
                                 <Button
                                   type="button"
@@ -12686,6 +12896,7 @@ const medicineOptions = options.map((opt) => {
                         closeSubSection(e, 'investigations');
                         setSelectedInvestigationGroups([]);
                       }}
+                       onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Investigation')}
                       investigations={investigations}
                       onClearAll={() => setInvestigations([])}
                       searchValue={investigationSearchInput}
@@ -13147,6 +13358,7 @@ const medicineOptions = options.map((opt) => {
                             onInputChange={_handleAdviceSearchChange}
                             onSearchFocus={loadAdviceOnFocus}
                             searchOptions={currentAdviceSearchOptions}
+                            onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Advice')} 
                             onSearchSelect={(value) => {
                               if (advice.includes(value)) {
                                 setAdvice(advice.filter(item => item !== value));
@@ -13234,6 +13446,7 @@ const medicineOptions = options.map((opt) => {
                             onGroupDropdownOpen={fetchInstructionGroups}
                             selectedGroup={selectedInstructionGroups[0] || null}
                             onGroupChange={toggleInstructionGroupSelection}
+                            onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Instructions')}
                             groupOptions={[...INSTRUCTION_GROUP_OPTIONS, ...customInstructionGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                             onClose={(e) => {
                               closeSubSection(e, 'instructions');
@@ -13303,6 +13516,7 @@ const medicineOptions = options.map((opt) => {
                           closeSubSection(e, 'diagnostic-tests');
                           setSelectedDiagnosticGroups([]);
                         }}
+                         onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Diagnostic Tests')}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnostic Tests", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs["Diagnostic Tests"]}
                         onGroupDropdownOpen={fetchDiagnosticGroups}
