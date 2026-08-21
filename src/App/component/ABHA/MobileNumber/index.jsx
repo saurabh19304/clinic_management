@@ -159,7 +159,8 @@ const MobileNumber = () => {
                         notifyABHAVerificationUpdate();
                         navigate('/abha/profile');
                     } else {
-                        alert('No ABHA accounts found linked to this mobile number.');
+                        // alert('No ABHA accounts found linked to this mobile number.');
+                        alert('No ABHA found');
                     }
                     return;
                 }
