@@ -270,133 +270,40 @@ const MobileNumber = () => {
             }
         );
 
-        console.log('OTP verification response:', res.data);
+        console.log('========== OTP RESPONSE ==========');
+        console.log(res);
+        console.log('res.data =', res.data);
+        console.log('authResult =', res.data?.authResult);
+        console.log('abhaToken =', res.data?.abhaToken);
+        console.log('accounts =', res.data?.accounts);
+        console.log('profile =', res.data?.profile);
+        console.log('txnId =', res.data?.txnId);
+        console.log('===================================');
 
-        if (res.data.authResult !== 'success') {
-            alert(
-                res.data.message ||
-                'OTP verification failed. Please try again.'
-            );
-            return;
-        }
-
-        // Get ABHA token from response
-        const xToken = res.data.abhaToken || res.data.token;
-
-        if (!xToken) {
-            alert('ABHA token was not received.');
-            return;
-        }
-
-        // Check if accounts are directly returned by backend
-        const accountsList = res.data.accounts || [];
-
-        // --------------------------------------------------
-        // CASE 1: Backend returned ABHA accounts
-        // --------------------------------------------------
-        if (accountsList.length > 0) {
-
-            const updatedTxnId = res.data.txnId || txnId;
-
-            setTxnId(updatedTxnId);
-
-            // Only one ABHA account
-            if (accountsList.length === 1) {
-                await finalizeUserVerification(
-                    updatedTxnId,
-                    accountsList[0].ABHANumber,
-                    xToken
-                );
-            }
-
-            // Multiple ABHA accounts
-            else {
-                setAccounts(accountsList);
-                setXTokenStore(xToken);
-                setViewMode('select-account');
-            }
-
-            return;
-        }
-
-        // --------------------------------------------------
-        // CASE 2: No accounts returned
-        // Extract ABHA number and txnId from ABHA token
-        // --------------------------------------------------
-
-        const decodeJwtPayload = (token) => {
-            try {
-                const payload = token.split('.')[1];
-
-                const base64 = payload
-                    .replace(/-/g, '+')
-                    .replace(/_/g, '/');
-
-                const decodedPayload = atob(base64);
-
-                return JSON.parse(decodedPayload);
-            } catch (error) {
-                console.error('Error decoding ABHA token:', error);
-                return null;
-            }
-        };
-
-        const tokenPayload = decodeJwtPayload(xToken);
-
-        console.log('Decoded ABHA token:', tokenPayload);
-
-        if (!tokenPayload) {
-            alert('Unable to read ABHA token.');
-            return;
-        }
-
-        // Get ABHA number from token
-        const extractedAbhaNumber = tokenPayload.abhaNumber;
-
-        // Get transaction ID from token
-        const extractedTxnId =
-            tokenPayload.txnId ||
-            res.data.txnId ||
-            txnId;
-
-        console.log('Extracted ABHA Number:', extractedAbhaNumber);
-        console.log('Extracted Transaction ID:', extractedTxnId);
-
-        if (!extractedAbhaNumber) {
-            alert('ABHA number was not found in the verification response.');
-            return;
-        }
-
-        if (!extractedTxnId) {
-            alert('Transaction ID was not found in the verification response.');
-            return;
-        }
-
-        setTxnId(extractedTxnId);
-        setXTokenStore(xToken);
-
-        // Finalize ABHA verification
-        await finalizeUserVerification(
-            extractedTxnId,
-            extractedAbhaNumber,
-            xToken
+        alert(
+            'OTP API RESPONSE:\n\n' +
+            JSON.stringify(res.data, null, 2)
         );
+
+        return;
 
     } catch (err) {
         console.error(
-            'Error in OTP verification:',
+            'OTP verification error:',
             err.response?.data || err
         );
 
         alert(
-            err.response?.data?.message ||
-            'Error in OTP verification. Please try again.'
+            JSON.stringify(
+                err.response?.data || err.message,
+                null,
+                2
+            )
         );
     } finally {
         setVerifying(false);
     }
 };
-
 
     
     const handleMobileNumberChange = (e) => {
