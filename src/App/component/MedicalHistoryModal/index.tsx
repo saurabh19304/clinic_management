@@ -21,7 +21,7 @@ import {
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions } from "../../components/EMR/MedicalHistory/api";
-import "./index.css";
+// import "./index.css";
 
 // ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
 interface AddNewQuestionModalProps {
@@ -200,11 +200,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const debouncedSearch = useCallback((query: string, category: string) => {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     if (!query || query.trim().length < 2 || !onSearch) {
-      setSearchResults([]);
-      setIsSearchingBackend(false);
+      // setSearchResults([]);
+      // setIsSearchingBackend(false);
       return;
     }
-    setIsSearchingBackend(true);
+    // setIsSearchingBackend(true);
     searchTimerRef.current = setTimeout(async () => {
       try {
         const results = await onSearch(query.trim(), category);
@@ -223,21 +223,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (results?.results_by_category) {
           const allResults = Object.values(results.results_by_category)
             .flatMap((cat: any) => (cat.results || cat || []).map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })));
-          setSearchResults(allResults.filter((r: any) => r.label));
+          // setSearchResults(allResults.filter((r: any) => r.label));
         } else if (Array.isArray(results)) {
-          setSearchResults(results.map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })).filter((r: any) => r.label));
+          // setSearchResults(results.map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })).filter((r: any) => r.label));
         } else if (results && typeof results === 'object') {
           const allResults = Object.values(results)
             .flatMap((arr: any) => Array.isArray(arr) ? arr.map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })) : []);
-          setSearchResults(allResults.filter((r: any) => r.label));
+          // setSearchResults(allResults.filter((r: any) => r.label));
         } else {
-          setSearchResults([]);
+          // setSearchResults([]);
         }
       } catch (err) {
         console.error('[Medical History Modal] Search error:', err);
-        setSearchResults([]);
+        // setSearchResults([]);
       } finally {
-        setIsSearchingBackend(false);
+        // setIsSearchingBackend(false);
       }
     }, 400);
   }, [onSearch]);
@@ -261,16 +261,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         const tabKey = mapping[selectedCategory];
 
         if (!tabKey || !validDynamicTabs.includes(tabKey)) return false;
-        setIsSearchingBackend(true);
+        // setIsSearchingBackend(true);
         try {
           // ✅ FIX 1: Convert doctorId to String to satisfy fetchCommonSuggestions parameter type
           const response = await fetchCommonSuggestions(String(doctorId), {
             tab: tabKey,
-            patient_id: patientId,
-            selected: {
-              complaints: selectedSymptoms?.map(s => (s as any).name || (s as any).label || s) || [],
-              diagnosis: selectedDiagnosis?.map(d => (d as any).name || (d as any).label || d) || []
-            }
+            // patient_id: patientId,
+            // selected: {
+            //   complaints: selectedSymptoms?.map(s => (s as any).name || (s as any).label || s) || [],
+            //   diagnosis: selectedDiagnosis?.map(d => (d as any).name || (d as any).label || d) || []
+            // }
           });
 
           const suggestions = Array.isArray(response) ? response : (response as any)?.suggestions;
@@ -291,7 +291,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         } catch (e) {
           console.error("Failed to fetch common suggestions:", e);
         } finally {
-          setIsSearchingBackend(false);
+          // setIsSearchingBackend(false);
         }
         return false;
       };
@@ -805,7 +805,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             } else {
               setQuestionText("");
               setOptions(["Yes", "No"]);
-              setSelectedOption(null);
+              // setSelectedOption(null);
               setSelectedItems([]);
               setSearchValue("");
               setSurgicalAnswer(null);
