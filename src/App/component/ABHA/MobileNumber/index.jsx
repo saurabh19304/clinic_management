@@ -153,21 +153,21 @@ const MobileNumber = () => {
                 const accountsList = res.data.accounts || [];
 
                 if (accountsList.length === 0) {
-                    if (res.data.profile) {
-                        localStorage.setItem('token', xToken);
-                        localStorage.setItem(
-                                'abha_profile',
-                                JSON.stringify(res.data.profile)
-                        );
+    if (res.data.profile) {
+        localStorage.setItem('token', xToken);
+        localStorage.setItem(
+            'abha_profile',
+            JSON.stringify(res.data.profile)
+        );
 
-                        notifyABHAVerificationUpdate();
-                        navigate('/abha/profile');
-                } else {
-                    alert('No ABHA found');
-                }
+        notifyABHAVerificationUpdate();
+        navigate('/abha/profile');
+    } else {
+        alert('No ABHA found');
+    }
 
-                return;
-            }
+    return;
+}
 
                 if (accountsList.length === 1) {
                     await finalizeUserVerification(updatedTxnId, accountsList[0].ABHANumber, xToken);
