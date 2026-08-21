@@ -144,11 +144,7 @@ const MobileNumber = () => {
             const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
-          console.log('OTP verification response:', res.data);
-          console.log('Available keys:', Object.keys(res.data));
-          console.log('accounts:', res.data.accounts);
-          console.log('profile:', res.data.profile);
-
+         
             const updatedTxnId = res.data.txnId;
             setTxnId(updatedTxnId);
 
