@@ -189,7 +189,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSearchValue("");
       setSelectedItems([]);
       setSurgicalAnswer(null);
-      setSearchResults([]);
+      // setSearchResults([]);
       setIsSearchingBackend(false);
       setHospitalizationValue("");
       setMedicalHistoryValue("");
