@@ -72,7 +72,7 @@ const MobileNumber = () => {
         setOtp(Array(6).fill(''));
 
         try {
-            const res = await axios.post('apiV1/abdm/verification/mobile-otp-generation/', {
+            const res = await axios.post('/apiV1/abdm/verification/mobile-otp-generation/', {
                 loginId: mobileNumber,
             });
             setTxnId(res.data.txnId);
@@ -93,7 +93,7 @@ const MobileNumber = () => {
         try {
 
 
-            const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
+            const newResponse = await axios.post('/apiV1/abdm/verification/user-verification/', {
                 txnId: currentTxnId,
                 abhaNumber: abhaNumber,
                 Ttoken: xToken
@@ -121,12 +121,12 @@ const MobileNumber = () => {
     };
 
 
-   
-
     const handleAccountConfirm = () => {
         if (!selectedAccount) return;
         finalizeUserVerification(txnId, selectedAccount.ABHANumber, xTokenStore);
     };
+
+  
 
     const verifyOTP = async () => {
         const otpValue = getOtpString(otp);
@@ -141,7 +141,7 @@ const MobileNumber = () => {
         setVerifying(true);
 
         try {
-            const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
+            const res = await axios.post('/apiV1/abdm/verification/mobile-otp-verify/', {
                 txnId, otp: otpValue,
             });
          
@@ -162,15 +162,17 @@ const MobileNumber = () => {
 
                         notifyABHAVerificationUpdate();
                         navigate('/abha/profile');
-            } else {
-                alert('No ABHA found');
-            }
-
-            return;
-        }
-
+                    } else {
+                        // alert('No ABHA accounts found linked to this mobile number.');
+                        alert('No ABHA found');
+                    }
+                    return;
+                }
                 if (accountsList.length === 1) {
                     await finalizeUserVerification(updatedTxnId, accountsList[0].ABHANumber, xToken);
+
+               
+
                 } else {
                     setAccounts(accountsList);
                     setXTokenStore(xToken);
