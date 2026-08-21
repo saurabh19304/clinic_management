@@ -1,7 +1,6 @@
 import {
   AutoComplete,
   Button,
-  Divider,
   Input,
   InputNumber,
   Modal,
@@ -28,18 +27,17 @@ import {
 import { getTimestamp } from "../../../utils/timeProvider";
 import { Cross, X } from "lucide-react";
 import { fetchMedicineSettingCached } from "../components/medicineSettingsCache";
+
 const { Option } = Select;
 
 const formatDurationLabel = (value) => {
   if (!value) return value;
-
   const normalized = value.toString().trim().toLowerCase();
   if (normalized === "days") return "Daily";
   if (normalized === "weeks") return "Weekly";
   if (normalized === "months") return "Monthly";
   return value;
 };
-
 
 const routedata = [
   { id: 1, label: "Oral" },
@@ -76,15 +74,12 @@ const routedata = [
 
 const mapPredictedType = (predictedType, options) => {
   if (!predictedType || typeof predictedType !== 'string') return predictedType;
-
   const clean = predictedType.toLowerCase().trim();
   const opts = Array.isArray(options) ? options : [];
 
-  // 1. Check direct match (case-insensitive)
   const directMatch = opts.find(opt => typeof opt === 'string' && opt.toLowerCase() === clean);
   if (directMatch) return directMatch;
 
-  // 2. Common mappings
   if (clean.includes("tablet") || clean === "tab") return "TAB";
   if (clean.includes("capsule") || clean === "cap") return "CAP";
   if (clean.includes("syrup") || clean === "syp") return "SYP";
@@ -99,7 +94,6 @@ const mapPredictedType = (predictedType, options) => {
   if (clean.includes("solution") || clean === "sol") return "SOL";
   if (clean.includes("suspension") || clean === "susp") return "SUSP";
 
-  // 3. Fallback: try finding an option that starts with, is contained in, or contains clean
   const partialMatch = opts.find(opt => {
     if (typeof opt !== 'string') return false;
     const optClean = opt.toLowerCase();
@@ -110,22 +104,18 @@ const mapPredictedType = (predictedType, options) => {
   return predictedType;
 };
 
-
 const mapPredictedInstruction = (inst, choices) => {
   if (!inst || typeof inst !== 'string') return inst;
-
-  const normalizedInst = inst.replace(/_/g, " ").toLowerCase().trim(); // "after_food" -> "after food"
+  const normalizedInst = inst.replace(/_/g, " ").toLowerCase().trim();
   const opts = Array.isArray(choices) ? choices : [];
 
-  // 1. Direct matching in choices list (case-insensitive)
   const matched = opts.find(c => typeof c?.title === 'string' && c.title.toLowerCase().trim() === normalizedInst);
   if (matched) return matched.title;
 
-  // 2. Default Title Case fallback
   return inst
     .split("_")
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" "); // "after_food" -> "After Food"
+    .join(" ");
 };
 
 const normalizeDosageFrequencyLabel = (value) => {
@@ -154,7 +144,6 @@ function MedicineMetrics({
   tableMinWidth = 1243,
 }) {
   const dataValue = useData();
-  // console.log('data is here..', dataValue);
 
   const [routeText, setRouteText] = useState(false);
   const [routeChoices, setRouteChoices] = useState([]);
@@ -172,91 +161,51 @@ function MedicineMetrics({
 
   const [editingMedicineName, setEditingMedicineName] = useState(false);
 
-  // Refs to track latest values for drug prediction useEffect
   const prescriptionRef = useRef(prescription);
   const indexRef = useRef(index);
   const dosageChoicesRef = useRef(dosageChoices);
   const instructionChoicesRef = useRef(instructionChoices);
   const routeChoicesRef = useRef(routeChoices);
 
-  // Update refs when values change
-  useEffect(() => {
-    prescriptionRef.current = prescription;
-  }, [prescription]);
-
-  useEffect(() => {
-    indexRef.current = index;
-  }, [index]);
-
-  useEffect(() => {
-    dosageChoicesRef.current = dosageChoices;
-  }, [dosageChoices]);
-
-  useEffect(() => {
-    instructionChoicesRef.current = instructionChoices;
-  }, [instructionChoices]);
-
-  useEffect(() => {
-    routeChoicesRef.current = routeChoices;
-  }, [routeChoices]);
+  useEffect(() => { prescriptionRef.current = prescription; }, [prescription]);
+  useEffect(() => { indexRef.current = index; }, [index]);
+  useEffect(() => { dosageChoicesRef.current = dosageChoices; }, [dosageChoices]);
+  useEffect(() => { instructionChoicesRef.current = instructionChoices; }, [instructionChoices]);
+  useEffect(() => { routeChoicesRef.current = routeChoices; }, [routeChoices]);
 
   const isMedicineIncomplete = (medicine) => {
     const requiredFields = [
-      medicine?.drug_name,
-      medicine?.type,
-      medicine?.frequency,
-      medicine?.Intake,
-      medicine?.durationNumber,
-      medicine?.duration
+      medicine?.drug_name, medicine?.type, medicine?.frequency,
+      medicine?.Intake, medicine?.durationNumber, medicine?.duration
     ];
-
     const filledFields = requiredFields.filter(field => {
       if (field === null || field === undefined) return false;
-      const stringValue = field.toString().trim();
-      return stringValue.length > 0;
+      return field.toString().trim().length > 0;
     });
-
     return filledFields.length > 0 && filledFields.length < requiredFields.length;
   };
 
   const medicineHasAnyData = (medicine) => {
     if (!medicine) return false;
-
-    const hasData = Boolean(
+    return Boolean(
       (medicine.drug_name && medicine.drug_name.toString().trim()) ||
       (medicine.frequency && medicine.frequency.toString().trim()) ||
       (medicine.Intake && medicine.Intake.toString().trim()) ||
       (medicine.durationNumber && medicine.durationNumber.toString().trim())
     );
-
-    return hasData;
   };
 
   const shouldShowFieldError = (medicine, fieldValue) => {
-    if (!medicine) return false;
-    if (!medicineHasAnyData(medicine)) return false;
+    if (!medicine || !medicineHasAnyData(medicine)) return false;
     if (!fieldValue) return true;
-
-    const stringValue = fieldValue.toString().trim();
-    return stringValue.length === 0;
+    return fieldValue.toString().trim().length === 0;
   };
 
   const getRequiredClass = (record, fieldValue) =>
     shouldShowFieldError(record, fieldValue) ? " cell-required" : "";
 
-  // ---------------------------------------------------------------------
-  // FIX: dropdownVisibility is now keyed by BOTH field name AND step index
-  // (base row = 'base', tapering steps = their numeric index). Previously
-  // a single flag per field (e.g. `dosage`) was shared across the base row
-  // and every tapering step's Select for that field, so opening/selecting
-  // in one step would force-close the identical dropdown in every other
-  // step (and vice-versa). Keying by step fixes the "auto hides after
-  // selecting" bug when tapering has 2+ steps.
-  // ---------------------------------------------------------------------
   const [dropdownVisibility, setDropdownVisibility] = useState({});
-
-  const getVisKey = (field, stepIndex) =>
-    `${field}-${stepIndex === null || stepIndex === undefined ? "base" : stepIndex}`;
+  const getVisKey = (field, stepIndex) => `${field}-${stepIndex === null || stepIndex === undefined ? "base" : stepIndex}`;
 
   const isDropdownOpen = useCallback(
     (field, stepIndex) => !!dropdownVisibility[getVisKey(field, stepIndex)],
@@ -264,10 +213,7 @@ function MedicineMetrics({
   );
 
   const setDropdownOpen = useCallback((field, stepIndex, open) => {
-    setDropdownVisibility(prev => ({
-      ...prev,
-      [getVisKey(field, stepIndex)]: open,
-    }));
+    setDropdownVisibility(prev => ({ ...prev, [getVisKey(field, stepIndex)]: open }));
   }, []);
 
   const closeAllDropdowns = useCallback(() => {
@@ -279,30 +225,19 @@ function MedicineMetrics({
     });
   }, []);
 
-  const [loading, setLoading] = useState({
-    dosage: false,
-    instruction: false,
-  });
+  const [loading, setLoading] = useState({ dosage: false, instruction: false });
 
   useEffect(() => {
     fetchMedicineSettings();
   }, [refreshMedicineCounter]);
 
-  // FIX: Robust listener for outside interactions and scroll events to frequently/properly close dropdowns
   useEffect(() => {
     const handleInteractionOutside = (e) => {
-      // Check if the click/touch is inside any Ant Design Select or its dropdown
       const isInsideSelect = e.target?.closest?.('.ant-select') || e.target?.closest?.('.ant-select-dropdown');
-      if (!isInsideSelect) {
-        closeAllDropdowns();
-      }
+      if (!isInsideSelect) closeAllDropdowns();
     };
-
     const handleScroll = (e) => {
-      // Prevent closing if the user is scrolling inside the dropdown list itself
-      if (e.target?.closest?.('.ant-select-dropdown') || e.target?.closest?.('.rc-virtual-list')) {
-        return;
-      }
+      if (e.target?.closest?.('.ant-select-dropdown') || e.target?.closest?.('.rc-virtual-list')) return;
       closeAllDropdowns();
     };
 
@@ -322,25 +257,13 @@ function MedicineMetrics({
     let actualObject = null;
 
     if (typeof object === 'object' && object !== null) {
-        if (object.obj) {
-            actualObject = object.obj;
-        } else {
-            actualObject = object;
-        }
+      actualObject = object.obj ? object.obj : object;
     }
 
-    let valueToStore = actualValue;
-
-    if (actualObject && actualObject.title) {
-        valueToStore = actualObject.title;
-    }
-
-    if (valueToStore === undefined) {
-        valueToStore = "";
-    }
+    let valueToStore = actualObject && actualObject.title ? actualObject.title : (actualValue === undefined ? "" : actualValue);
 
     setPrescription(prevPrescription => {
-      const updatedPrescription = prevPrescription.map((med, idx) => {
+      return prevPrescription.map((med, idx) => {
         if (idx !== index) return med;
 
         const updatedMed = {
@@ -380,9 +303,7 @@ function MedicineMetrics({
         }
         return updatedMed;
       });
-      return updatedPrescription;
     });
-
   }, [setPrescription]);
 
   const handleEditMedicineName = () => {
@@ -405,94 +326,120 @@ function MedicineMetrics({
 
   const mlFetchedRef = useRef(false);
 
+  // ---------------------------------------------------------------------
+  // NEW: Fetch Dosage Recommendations API
+  // ---------------------------------------------------------------------
   useEffect(() => {
     if (!medicine?.drug_name) return;
-
-    // Prevent fetching ML predictions if we already fetched them
     if (mlFetchedRef.current) return;
 
-    // Prevent fetching if medicine already has dosage information (e.g. loaded from draft/history)
     const isDosageAlreadyFilled = medicine.frequency && medicine.Intake && medicine.durationNumber;
     if (isDosageAlreadyFilled) {
       mlFetchedRef.current = true;
       return;
     }
 
-    // Open dosage dropdown for new medicines without existing data
     if (!medicine.frequency) {
-      setTimeout(() => {
-        setDropdownOpen('dosage', null, true);
-      }, 200);
+      setTimeout(() => setDropdownOpen('dosage', null, true), 200);
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => { controller.abort(); }, 15000);
+    const timeoutId = setTimeout(() => { controller.abort(); }, 10000);
 
-    const fetchDrugPredictions = async () => {
+    const fetchDosageRecommendations = async () => {
       try {
         mlFetchedRef.current = true;
-        const response = await axios.post(
-          "/apiV1/ml/dosage/",
-          {
-            product_name: medicine.drug_name,
-            composition: medicine.composition || medicine.drug_name,
-            patient_id: medicine.patient_id || undefined,
-            appointment_id: medicine.appointment_id || undefined,
-          },
-          { signal: controller.signal }
-        );
+        
+        const params = new URLSearchParams({
+          medicine: medicine.composition || medicine.drug_name,
+        });
+        if (medicine.patient_id) {
+          params.append('patient_id', medicine.patient_id);
+        }
+
+        const response = await axios.get(`/apiV1/dosage-recommendations/?${params.toString()}`, {
+          signal: controller.signal,
+        });
 
         clearTimeout(timeoutId);
+        const data = response.data;
 
-        const data = response.data?.data;
-        if (data && data.ml_available) {
+        if (data && data.success) {
           const currentPrescription = prescriptionRef.current;
           const currentIndex = indexRef.current;
+          const currentMed = currentPrescription[currentIndex];
 
-          if (data.dosage && !currentPrescription[currentIndex].frequency) {
-            handlePropertyChange(currentIndex, "frequency", data.dosage);
+          // 1. Update dropdown options with API suggestions
+          if (data.options && data.options.available_frequencies) {
+            const apiFrequencies = data.options.available_frequencies.map((freq, idx) => ({
+              id: `api-freq-${idx}`,
+              title: freq,
+            }));
+            
+            setDosageChoices((prev) => {
+              const existingTitles = new Set(prev.map((c) => c.title));
+              const uniqueNew = apiFrequencies.filter((f) => !existingTitles.has(f.title));
+              return [...prev, ...uniqueNew];
+            });
           }
 
-          if (data.instruction && !currentPrescription[currentIndex].Intake) {
-            const mappedInstruction = mapPredictedInstruction(data.instruction, instructionChoicesRef.current);
-            handlePropertyChange(currentIndex, "Intake", mappedInstruction);
-          }
+          // 2. Auto-fill fields from the top recommendation if they are empty
+          if (data.recommendations && data.recommendations.length > 0) {
+            const topRec = data.recommendations[0];
 
-          if (data.route && !currentPrescription[currentIndex].route_of_administration) {
-            handlePropertyChange(currentIndex, "route_of_administration", data.route);
-          }
-
-          if (data.type && !currentPrescription[currentIndex].type) {
-            const mappedType = mapPredictedType(data.type, medicineTypeOptions);
-            handlePropertyChange(currentIndex, "type", mappedType);
-          }
-
-          if (data.duration && data.duration > 0 && !currentPrescription[currentIndex].durationNumber) {
-            handlePropertyChange(currentIndex, "durationNumber", data.duration);
-          }
-          if (data.duration_type && data.duration_type !== 'ongoing' && !currentPrescription[currentIndex].durationType) {
-            handlePropertyChange(currentIndex, "durationType", data.duration_type.toLowerCase());
-            handlePropertyChange(currentIndex, "duration", data.duration_type);
+            if (!currentMed.frequency && topRec.frequency) {
+              handlePropertyChange(currentIndex, "frequency", topRec.frequency);
+            }
+            if (!currentMed.Intake && topRec.instructions) {
+              const mappedInstruction = mapPredictedInstruction(topRec.instructions, instructionChoicesRef.current);
+              handlePropertyChange(currentIndex, "Intake", mappedInstruction);
+            }
+            if (!currentMed.route_of_administration && topRec.route_of_administration) {
+              handlePropertyChange(currentIndex, "route_of_administration", topRec.route_of_administration);
+            }
+            if (!currentMed.type && topRec.dosage_form) {
+              const mappedType = mapPredictedType(topRec.dosage_form, medicineTypeOptions);
+              handlePropertyChange(currentIndex, "type", mappedType);
+            }
+            if (!currentMed.durationNumber && topRec.duration) {
+              handlePropertyChange(currentIndex, "durationNumber", topRec.duration);
+            }
+            if (!currentMed.durationType && topRec.duration_type) {
+              handlePropertyChange(currentIndex, "durationType", topRec.duration_type.toLowerCase());
+              handlePropertyChange(currentIndex, "duration", topRec.duration_type);
+            }
+            if (!currentMed.quantity && topRec.quantity) {
+              handlePropertyChange(currentIndex, "quantity", topRec.quantity);
+            }
+            if (topRec.strength && !currentMed.strength) {
+              handlePropertyChange(currentIndex, "strength", topRec.strength);
+            }
+            if (topRec.strength_unit && !currentMed.strength_unit) {
+              handlePropertyChange(currentIndex, "strength_unit", topRec.strength_unit);
+            }
+            
+            // Store the recommendation ID for saving later
+            if (!currentMed.dosage_recommendation_id) {
+              handlePropertyChange(currentIndex, "dosage_recommendation_id", topRec.id);
+            }
           }
         }
       } catch (error) {
         if (axios.isCancel(error)) {
-          console.log("ML dosage API took too long - falling back to manual flow");
+          console.log("Dosage recommendations API request cancelled or timed out");
         } else {
-          console.log("ML dosage prediction error:", error);
+          console.log("Dosage recommendations API error:", error);
         }
       }
     };
 
-      fetchDrugPredictions();
+    fetchDosageRecommendations();
 
     return () => {
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [medicine?.drug_name]);
-
-
+  }, [medicine?.drug_name, medicine?.composition, medicine?.patient_id, handlePropertyChange, medicineTypeOptions]);
 
   const handleToggleTapering = (index) => {
     const updatedPrescription = [...prescription];
@@ -524,21 +471,19 @@ function MedicineMetrics({
     const med = updatedPrescription[medicineIndex];
     const steps = med.taperingSteps;
 
-    const sourceStep = steps.length > 0
-        ? steps[steps.length - 1]
-        : med;
+    const sourceStep = steps.length > 0 ? steps[steps.length - 1] : med;
 
     if (sourceStep) {
-        med.taperingSteps.push({
-            frequency: sourceStep.frequency || "",
-            frequency_obj: sourceStep.frequency_obj || null,
-            Intake: sourceStep.Intake || "",
-            Intake_obj: sourceStep.Intake_obj || null,
-            durationNumber: sourceStep.durationNumber || "",
-            duration: sourceStep.duration || "Days",
-            durationType: sourceStep.durationType || "days",
-        });
-        setPrescription(updatedPrescription);
+      med.taperingSteps.push({
+        frequency: sourceStep.frequency || "",
+        frequency_obj: sourceStep.frequency_obj || null,
+        Intake: sourceStep.Intake || "",
+        Intake_obj: sourceStep.Intake_obj || null,
+        durationNumber: sourceStep.durationNumber || "",
+        duration: sourceStep.duration || "Days",
+        durationType: sourceStep.durationType || "days",
+      });
+      setPrescription(updatedPrescription);
     }
   };
 
@@ -549,37 +494,27 @@ function MedicineMetrics({
     setPrescription(updatedPrescription);
   };
 
-  const handleAddNewSetting = (
-    index,
-    property_type,
-    property,
-    parent,
-    description
-  ) => {
+  const handleAddNewSetting = (index, property_type, property, parent, description) => {
     const { selectedDoctor } = dataValue?.dataState;
-    console.log('the doctor is:',selectedDoctor);
-
     const updatedPrescription = [...prescription];
     let value = updatedPrescription[index][property];
+    
     setLoading({
       dosage: property_type === "dosage_frequency",
       instruction: property_type === "instruction",
     });
+    
     let formData = new FormData();
     formData.append("title", value);
     formData.append("setting_type", property_type);
     if (property_type === "route_of_administration") {
       formData.append("description", updatedPrescription[index][description]);
-      formData.append(
-        "description1",
-        updatedPrescription[index]["new_route_sub_type"]
-      );
+      formData.append("description1", updatedPrescription[index]["new_route_sub_type"]);
     }
     formData.append("status", true);
     formData.append("doctor", selectedDoctor);
 
-    axios
-      .post(`/apiV1/doctor-medicine-setting/`, formData)
+    axios.post(`/apiV1/doctor-medicine-setting/`, formData)
       .then((res) => {
         fetchMedicineSettings();
         updatedPrescription[index][property] = "";
@@ -596,73 +531,44 @@ function MedicineMetrics({
         message.success("Medicine setting added successfully");
       })
       .catch((res) => {
-        message.error(
-          res?.response?.data?.message ??
-            "Medicine setting not added successfully"
-        );
+        message.error(res?.response?.data?.message ?? "Medicine setting not added successfully");
       })
       .finally(() => {
-        setLoading({
-          dosage: false,
-          instruction: false,
-        });
+        setLoading({ dosage: false, instruction: false });
       });
   };
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (routeText?.length > 0) {
-        handleRouteSearch(routeText);
-      }
+      if (routeText?.length > 0) handleRouteSearch(routeText);
     }, 300);
-
     return () => clearTimeout(debounceTimer);
   }, [routeText]);
 
   const handleRouteSearch = (route) => {
     const { selectedDoctor } = dataValue?.dataState;
     fetchMedicineSettingCached(selectedDoctor, 'route_of_administration', route)
-
-      .then((res) => {
-        // setRouteChoices(res.data.results || []);
-        setRouteChoices(routedata)
-
-      })
+      .then((res) => setRouteChoices(routedata))
       .catch((err) => console.error(err));
   };
 
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
 
-    // Fetch Dosage Frequency
     fetchMedicineSettingCached(selectedDoctor, 'dosage_frequency')
-      .then((response) => {
-        setDosageChoices(response.data.results || []);
-      })
+      .then((response) => setDosageChoices(response.data.results || []))
       .catch((err) => console.error(err));
 
-    // Fetch Instruction
     fetchMedicineSettingCached(selectedDoctor, 'instruction')
-      .then((response) => {
-        setInstructionChoices(response.data.results || []);
-      })
+      .then((response) => setInstructionChoices(response.data.results || []))
       .catch((err) => console.error(err));
 
-    // Fetch Route of Administration
     fetchMedicineSettingCached(selectedDoctor, 'route_of_administration')
-      .then((response) => {
-
-        // setRouteChoices(response.data.results || []);
-        setRouteChoices(routedata)
-        //  console.log("the respose result --- ",response.data.results);
-      })
+      .then((response) => setRouteChoices(routedata))
       .catch((err) => console.error(err));
-
-
   };
 
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;
-
 
   const renderStepSelects = (step, stepIndex) => {
     const stepKey = getStepKey(stepIndex);
@@ -671,8 +577,7 @@ function MedicineMetrics({
       <>
         <div className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}>
           <Select
-            getPopupContainer={(triggerNode) =>  triggerNode.closest(".emr-med-table")}
-
+            getPopupContainer={(triggerNode) => triggerNode.closest(".emr-med-table")}
             ref={stepIndex === null ? dosageRef : null}
             key={`dosage-${index}-${stepKey}`}
             data-row={index}
@@ -683,15 +588,19 @@ function MedicineMetrics({
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder="Dose"
+            // ALLOW TYPING AND SELECTING CUSTOM OPTIONS
             onSearch={(value) => {
               setDosageFreqSearchInput(value);
-              handlePropertyChange(index, "new_dosage", value, null, stepIndex);
+              if (value && !dosageChoices.some((c) => c.title?.toLowerCase() === value.toLowerCase())) {
+                setDosageChoices((prev) => {
+                  if (prev.some((c) => c.title === value)) return prev;
+                  return [...prev, { id: `custom-${Date.now()}`, title: value }];
+                });
+              }
             }}
             value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
-            onChange={(e, obj) => {
-              handlePropertyChange(index, "frequency", e, obj, stepIndex);
-              // Close this step's dosage dropdown and move focus to its
-              // instruction dropdown, without touching any other step.
+            onChange={(value, obj) => {
+              handlePropertyChange(index, "frequency", value, obj, stepIndex);
               setDropdownOpen('dosage', stepIndex, false);
               setTimeout(() => {
                 setDropdownOpen('instruction', stepIndex, true);
@@ -729,8 +638,8 @@ function MedicineMetrics({
               handlePropertyChange(index, "new_instruction", value, null, stepIndex);
             }}
             value={step.Intake || undefined}
-            onChange={(e, obj) => {
-              handlePropertyChange(index, "Intake", e, obj, stepIndex);
+            onChange={(value, obj) => {
+              handlePropertyChange(index, "Intake", value, obj, stepIndex);
               setDropdownOpen('instruction', stepIndex, false);
               setTimeout(() => {
                 setDropdownOpen('durationType', stepIndex, true);
@@ -764,8 +673,8 @@ function MedicineMetrics({
             defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            onChange={(e) => {
-              handlePropertyChange(index, "durationType", e, null, stepIndex);
+            onChange={(value) => {
+              handlePropertyChange(index, "durationType", value, null, stepIndex);
               setDropdownOpen('durationType', stepIndex, false);
               setTimeout(() => {
                 setDropdownOpen('duration', stepIndex, true);
@@ -802,8 +711,8 @@ function MedicineMetrics({
             defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            onChange={(e) => {
-              handlePropertyChange(index, "durationNumber", e, null, stepIndex);
+            onChange={(value) => {
+              handlePropertyChange(index, "durationNumber", value, null, stepIndex);
               setDropdownOpen('duration', stepIndex, false);
             }}
             open={isDropdownOpen('duration', stepIndex)}
@@ -825,15 +734,9 @@ function MedicineMetrics({
 
   const totalRows = 1 + (medicine.taperingSteps?.length || 0);
   const gridTemplateColumns = [
-    "35px",
-    "112px",
-    "minmax(184px, 1.25fr)",
-    "minmax(220px, 1.5fr)",
-    "minmax(184px, 1.25fr)",
-    "minmax(184px, 1.25fr)",
-    "minmax(236px, 1.45fr)",
-    ...visibleOptionalColumns.map(() => "minmax(184px, 1.15fr)"),
-    "56px",
+    "35px", "112px", "minmax(184px, 1.25fr)", "minmax(220px, 1.5fr)",
+    "minmax(184px, 1.25fr)", "minmax(184px, 1.25fr)", "minmax(236px, 1.45fr)",
+    ...visibleOptionalColumns.map(() => "minmax(184px, 1.15fr)"), "56px",
   ].join(" ");
 
   const renderOptionalCells = (record, isTaperStep = false) => {
@@ -875,7 +778,7 @@ function MedicineMetrics({
         return (
           <div key={col.id} className="cell">
             <RangePicker
-            disabledDate={(current) => current && current < dayjs().startOf('day')}
+              disabledDate={(current) => current && current < dayjs().startOf('day')}
               value={dateRangeValue ? [dayjs(dateRangeValue[0]), dayjs(dateRangeValue[1])] : null}
               onChange={(dates) => {
                 if (dates && dates[0] && dates[1]) {
@@ -921,8 +824,6 @@ function MedicineMetrics({
         );
       }
 
-
-
       return (
         <div key={col.id} className="cell">
           <Input
@@ -957,7 +858,6 @@ function MedicineMetrics({
       }}
       onDragEnd={() => onDragOver?.(null)}
     >
-      {/* Base row cells */}
       <span className="row-bullet row-drag-handle">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="9" cy="6.75" r="1.5" fill="#9CA3AF" />
@@ -984,23 +884,21 @@ function MedicineMetrics({
           defaultActiveFirstOption={true}
           variant="borderless"
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-          onChange={(e) => {
-            handlePropertyChange(index, "type", e);
+          onChange={(value) => {
+            handlePropertyChange(index, "type", value);
             setDropdownOpen('type', null, false);
           }}
           open={isDropdownOpen('type', null)}
           onOpenChange={(open) => setDropdownOpen('type', null, open)}
-          getPopupContainer={(triggerNode) => triggerNode.closest(".emr-med-table") || document.body} // ✅ FIXES CLIPPING
+          getPopupContainer={(triggerNode) => triggerNode.closest(".emr-med-table") || document.body}
           style={{ width: "100%", height: "100%" }}
           placeholder="Type"
           listHeight={200}
           popupMatchSelectWidth={false}
-          styles={{ popup: { root: { minWidth: 80 } } }} // ✅ ALLOWS PROPER SIZING
+          styles={{ popup: { root: { minWidth: 80 } } }}
         >
           {medicineTypeOptions.map((type) => (
-            <Option value={type} key={type}>
-               {type}
-            </Option>
+            <Option value={type} key={type}>{type}</Option>
           ))}
         </Select>
       </div>
@@ -1019,58 +917,27 @@ function MedicineMetrics({
                   onChange={(e) => handleMedicineNameChange(e.target.value)}
                   onBlur={handleMedicineNameBlur}
                   onPressEnter={handleMedicineNameBlur}
-                  style={{
-                    width: '200px',
-                    height: '24px',
-                    fontSize: '12px',
-                    padding: '0 4px',
-                    border: '1px solid #01549A',
-                    borderRadius: '2px'
-                  }}
+                  style={{ width: '200px', height: '24px', fontSize: '12px', padding: '0 4px', border: '1px solid #01549A', borderRadius: '2px' }}
                 />
               ) : (
-                <Tooltip
-                  title={medicine?.drug_name || "Drug"}
-                  placement="top"
-                  mouseEnterDelay={0.25}
-                >
+                <Tooltip title={medicine?.drug_name || "Drug"} placement="top" mouseEnterDelay={0.25}>
                   <span className="med-drug-name med-drug-name--taper">{medicine?.drug_name}</span>
                 </Tooltip>
               )}
               <div className="med-drug-taper-actions">
-                <span
-                  className="med-taper-pencil"
-                  role="button"
-                  tabIndex={0}
-                  onClick={handleEditMedicineName}
-                >
+                <span className="med-taper-pencil" role="button" tabIndex={0} onClick={handleEditMedicineName}>
                   <EditOutlined style={{ fontSize: 14, color: '#01549A' }} />
                 </span>
               </div>
-              <span
-                className="med-dose-badge"
-                onClick={() => handleAddTaperStep(index)}
-                role="button"
-                tabIndex={0}
-              >
-                <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} />
-                Dose
+              <span className="med-dose-badge" onClick={() => handleAddTaperStep(index)} role="button" tabIndex={0}>
+                <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} /> Dose
               </span>
             </div>
-
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
             <div className="med-drug-badge-wrap">
-              <span
-                className="med-drug-edit-icon"
-                onClick={handleEditMedicineName}
-                role="button"
-                tabIndex={0}
-                style={{ marginRight: '8px' }}
-              >
-                {/* <EditOutlined style={{ fontSize: 12, color: '#01549A' }} /> */}
-              </span>
+              <span className="med-drug-edit-icon" onClick={handleEditMedicineName} role="button" tabIndex={0} style={{ marginRight: '8px' }} />
               {editingMedicineName ? (
                 <Input
                   ref={medicineNameInputRef}
@@ -1078,55 +945,34 @@ function MedicineMetrics({
                   onChange={(e) => handleMedicineNameChange(e.target.value)}
                   onBlur={handleMedicineNameBlur}
                   onPressEnter={handleMedicineNameBlur}
-                  style={{
-                    width: '200px',
-                    height: '24px',
-                    fontSize: '12px',
-                    padding: '0 4px',
-                    border: '1px solid #01549A',
-                    borderRadius: '2px'
-                  }}
+                  style={{ width: '200px', height: '24px', fontSize: '12px', padding: '0 4px', border: '1px solid #01549A', borderRadius: '2px' }}
                 />
               ) : (
-                <Tooltip
-                  title={medicine?.drug_name || "Drug"}
-                  placement="top"
-                  mouseEnterDelay={0.25}
-                >
+                <Tooltip title={medicine?.drug_name || "Drug"} placement="top" mouseEnterDelay={0.25}>
                   <span className="med-drug-name">{medicine?.drug_name}</span>
                 </Tooltip>
               )}
-              <span
-                className="med-dose-badge"
-                onClick={() => handleToggleTapering(index)}
-                role="button"
-                tabIndex={0}
-                style={{ marginLeft: '8px' }}
-              >
-                <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} />
-                Dose
+              <span className="med-dose-badge" onClick={() => handleToggleTapering(index)} role="button" tabIndex={0} style={{ marginLeft: '8px' }}>
+                <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} /> Dose
               </span>
             </div>
-
           </div>
         )}
       </div>
 
       {renderStepSelects(medicine, null)}
-      {/* FIX: Corrected syntax error caused by pasted prompt text */}
       {renderOptionalCells(medicine)}
 
       <div className="cell cell-actions">
         <Button
-            type="text"
-            danger
-            onClick={() => handleRemovePrescrip(index)}
-            icon={<DeleteOutlined style={{ fontSize: '16px', color: '#FF0000' }} />}
-            className="med-delete-btn"
+          type="text"
+          danger
+          onClick={() => handleRemovePrescrip(index)}
+          icon={<DeleteOutlined style={{ fontSize: '16px', color: '#FF0000' }} />}
+          className="med-delete-btn"
         />
       </div>
 
-      {/* Tapering row cells */}
       {medicine.isTapering && medicine.taperingSteps?.map((step, stepIndex) => (
         <React.Fragment key={`taper-${index}-${stepIndex}`}>
           <span className="row-bullet row-drag-placeholder" />

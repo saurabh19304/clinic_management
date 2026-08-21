@@ -57,7 +57,7 @@ const OtherMedicineConfigs = () => {
       setting_type: settingTypeFilter,
       page_size: pagination.pageSize,
     });
-  }, [settingTypeFilter]);
+  });
 
   const handleTableChange = (pagination) => {
     fetchData({
@@ -232,7 +232,7 @@ const OtherMedicineConfigs = () => {
         title={editingItem ? "Edit Medicine" : "Add Medicine"}
         width={400}
         onClose={() => setIsDrawerOpen(false)}
-        visible={isDrawerOpen}
+      open={isDrawerOpen}
       >
         <Form
           layout="vertical"
