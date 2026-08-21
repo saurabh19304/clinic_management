@@ -190,9 +190,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSelectedItems([]);
       setSurgicalAnswer(null);
       // setSearchResults([]);
-      setIsSearchingBackend(false);
-      setHospitalizationValue("");
-      setMedicalHistoryValue("");
+      // setIsSearchingBackend(false);
+      // setHospitalizationValue("");
+      // setMedicalHistoryValue("");
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
   }, [open, initialCategory, questionId]);
