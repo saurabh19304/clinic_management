@@ -88,38 +88,104 @@ const MobileNumber = () => {
         }
     };
 
-    const finalizeUserVerification = async (currentTxnId, abhaNumber, xToken) => {
-        setVerifying(true);
-        try {
+    // const finalizeUserVerification = async (currentTxnId, abhaNumber, xToken) => {
+    //     setVerifying(true);
+    //     try {
 
 
-            const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
+    //         const newResponse = await axios.post('apiV1/abdm/verification/user-verification/', {
+    //             txnId: currentTxnId,
+    //             abhaNumber: abhaNumber,
+    //             Ttoken: xToken
+    //         });
+
+    //         const abhaToken = newResponse.data.abhaToken || newResponse.data.token;
+    //         if (!abhaToken) {
+    //             alert('Could not retrieve ABHA token. Please try again.');
+    //             return;
+    //         }
+    //         localStorage.setItem('token', abhaToken);
+
+    //         if (newResponse.data.profile) {
+    //             localStorage.setItem('abha_profile', JSON.stringify(newResponse.data.profile));
+    //         }
+
+    //         notifyABHAVerificationUpdate();
+    //         navigate('/abha/profile');
+    //     } catch (error) {
+    //         console.error('Error in user verification:', error);
+    //         alert('Error in user verification. Please try again later.');
+    //     } finally {
+    //         setVerifying(false);
+    //     }
+    // };
+
+    const finalizeUserVerification = async (
+    currentTxnId,
+    abhaNumber,
+    xToken
+) => {
+    setVerifying(true);
+
+    try {
+        console.log('Finalizing ABHA verification:', {
+            txnId: currentTxnId,
+            abhaNumber: abhaNumber,
+            hasToken: !!xToken
+        });
+
+        const newResponse = await axios.post(
+            'apiV1/abdm/verification/user-verification/',
+            {
                 txnId: currentTxnId,
                 abhaNumber: abhaNumber,
                 Ttoken: xToken
-            });
-
-            const abhaToken = newResponse.data.abhaToken || newResponse.data.token;
-            if (!abhaToken) {
-                alert('Could not retrieve ABHA token. Please try again.');
-                return;
             }
-            localStorage.setItem('token', abhaToken);
+        );
 
-            if (newResponse.data.profile) {
-                localStorage.setItem('abha_profile', JSON.stringify(newResponse.data.profile));
-            }
+        console.log(
+            'User verification response:',
+            newResponse.data
+        );
 
-            notifyABHAVerificationUpdate();
-            navigate('/abha/profile');
-        } catch (error) {
-            console.error('Error in user verification:', error);
-            alert('Error in user verification. Please try again later.');
-        } finally {
-            setVerifying(false);
+        const abhaToken =
+            newResponse.data.abhaToken ||
+            newResponse.data.token;
+
+        if (!abhaToken) {
+            alert(
+                newResponse.data.message ||
+                'Could not retrieve ABHA token. Please try again.'
+            );
+            return;
         }
-    };
 
+        localStorage.setItem('token', abhaToken);
+
+        if (newResponse.data.profile) {
+            localStorage.setItem(
+                'abha_profile',
+                JSON.stringify(newResponse.data.profile)
+            );
+        }
+
+        notifyABHAVerificationUpdate();
+        navigate('/abha/profile');
+
+    } catch (error) {
+        console.error(
+            'Error in user verification:',
+            error.response?.data || error
+        );
+
+        alert(
+            error.response?.data?.message ||
+            'Error in user verification. Please try again later.'
+        );
+    } finally {
+        setVerifying(false);
+    }
+};
 
    
 
@@ -128,59 +194,208 @@ const MobileNumber = () => {
         finalizeUserVerification(txnId, selectedAccount.ABHANumber, xTokenStore);
     };
 
-    const verifyOTP = async () => {
-        const otpValue = getOtpString(otp);
+    // const verifyOTP = async () => {
+    //     const otpValue = getOtpString(otp);
 
-        if (otpValue.length !== 6 || verifying) {
-            if (otpValue.length !== 6) {
-                alert('Enter a Valid OTP!');
+    //     if (otpValue.length !== 6 || verifying) {
+    //         if (otpValue.length !== 6) {
+    //             alert('Enter a Valid OTP!');
+    //         }
+    //         return;
+    //     }
+
+    //     setVerifying(true);
+
+    //     try {
+    //         const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
+    //             txnId, otp: otpValue,
+    //         });
+         
+    //         const updatedTxnId = res.data.txnId;
+    //         setTxnId(updatedTxnId);
+
+    //         if (res.data.authResult === 'success') {
+    //             const xToken = res.data.abhaToken || res.data.token;
+    //             const accountsList = res.data.accounts || [];
+
+    //             if (accountsList.length === 0) {
+    //                 if (res.data.profile) {
+    //                     localStorage.setItem('token', xToken);
+    //                     localStorage.setItem('abha_profile', JSON.stringify(res.data.profile));
+    //                     notifyABHAVerificationUpdate();
+    //                     navigate('/abha/profile');
+    //                 } else {
+    //                     alert('No ABHA accounts found linked to this mobile number.');
+    //                 }
+    //                 return;
+    //             }
+
+    //             if (accountsList.length === 1) {
+    //                 await finalizeUserVerification(updatedTxnId, accountsList[0].ABHANumber, xToken);
+    //             } else {
+    //                 setAccounts(accountsList);
+    //                 setXTokenStore(xToken);
+    //                 setViewMode('select-account');
+    //             }
+    //         } else {
+    //             alert(res.data.message || 'OTP verification failed. Please try again.');
+    //         }
+    //     } catch (err) {
+    //         console.error('Error in OTP verification:', err);
+    //         alert('Error in OTP verification. Please try again.');
+    //     } finally {
+    //         setVerifying(false);
+    //     }
+    // };
+
+
+    const verifyOTP = async () => {
+    const otpValue = getOtpString(otp);
+
+    if (otpValue.length !== 6 || verifying) {
+        if (otpValue.length !== 6) {
+            alert('Enter a Valid OTP!');
+        }
+        return;
+    }
+
+    setVerifying(true);
+
+    try {
+        const res = await axios.post(
+            'apiV1/abdm/verification/mobile-otp-verify/',
+            {
+                txnId: txnId,
+                otp: otpValue,
             }
+        );
+
+        console.log('OTP verification response:', res.data);
+
+        if (res.data.authResult !== 'success') {
+            alert(
+                res.data.message ||
+                'OTP verification failed. Please try again.'
+            );
             return;
         }
 
-        setVerifying(true);
+        // Get ABHA token from response
+        const xToken = res.data.abhaToken || res.data.token;
 
-        try {
-            const res = await axios.post('apiV1/abdm/verification/mobile-otp-verify/', {
-                txnId, otp: otpValue,
-            });
-         
-            const updatedTxnId = res.data.txnId;
+        if (!xToken) {
+            alert('ABHA token was not received.');
+            return;
+        }
+
+        // Check if accounts are directly returned by backend
+        const accountsList = res.data.accounts || [];
+
+        // --------------------------------------------------
+        // CASE 1: Backend returned ABHA accounts
+        // --------------------------------------------------
+        if (accountsList.length > 0) {
+
+            const updatedTxnId = res.data.txnId || txnId;
+
             setTxnId(updatedTxnId);
 
-            if (res.data.authResult === 'success') {
-                const xToken = res.data.abhaToken || res.data.token;
-                const accountsList = res.data.accounts || [];
-
-                if (accountsList.length === 0) {
-                    if (res.data.profile) {
-                        localStorage.setItem('token', xToken);
-                        localStorage.setItem('abha_profile', JSON.stringify(res.data.profile));
-                        notifyABHAVerificationUpdate();
-                        navigate('/abha/profile');
-                    } else {
-                        alert('No ABHA accounts found linked to this mobile number.');
-                    }
-                    return;
-                }
-
-                if (accountsList.length === 1) {
-                    await finalizeUserVerification(updatedTxnId, accountsList[0].ABHANumber, xToken);
-                } else {
-                    setAccounts(accountsList);
-                    setXTokenStore(xToken);
-                    setViewMode('select-account');
-                }
-            } else {
-                alert(res.data.message || 'OTP verification failed. Please try again.');
+            // Only one ABHA account
+            if (accountsList.length === 1) {
+                await finalizeUserVerification(
+                    updatedTxnId,
+                    accountsList[0].ABHANumber,
+                    xToken
+                );
             }
-        } catch (err) {
-            console.error('Error in OTP verification:', err);
-            alert('Error in OTP verification. Please try again.');
-        } finally {
-            setVerifying(false);
+
+            // Multiple ABHA accounts
+            else {
+                setAccounts(accountsList);
+                setXTokenStore(xToken);
+                setViewMode('select-account');
+            }
+
+            return;
         }
-    };
+
+        // --------------------------------------------------
+        // CASE 2: No accounts returned
+        // Extract ABHA number and txnId from ABHA token
+        // --------------------------------------------------
+
+        const decodeJwtPayload = (token) => {
+            try {
+                const payload = token.split('.')[1];
+
+                const base64 = payload
+                    .replace(/-/g, '+')
+                    .replace(/_/g, '/');
+
+                const decodedPayload = atob(base64);
+
+                return JSON.parse(decodedPayload);
+            } catch (error) {
+                console.error('Error decoding ABHA token:', error);
+                return null;
+            }
+        };
+
+        const tokenPayload = decodeJwtPayload(xToken);
+
+        console.log('Decoded ABHA token:', tokenPayload);
+
+        if (!tokenPayload) {
+            alert('Unable to read ABHA token.');
+            return;
+        }
+
+        // Get ABHA number from token
+        const extractedAbhaNumber = tokenPayload.abhaNumber;
+
+        // Get transaction ID from token
+        const extractedTxnId =
+            tokenPayload.txnId ||
+            res.data.txnId ||
+            txnId;
+
+        console.log('Extracted ABHA Number:', extractedAbhaNumber);
+        console.log('Extracted Transaction ID:', extractedTxnId);
+
+        if (!extractedAbhaNumber) {
+            alert('ABHA number was not found in the verification response.');
+            return;
+        }
+
+        if (!extractedTxnId) {
+            alert('Transaction ID was not found in the verification response.');
+            return;
+        }
+
+        setTxnId(extractedTxnId);
+        setXTokenStore(xToken);
+
+        // Finalize ABHA verification
+        await finalizeUserVerification(
+            extractedTxnId,
+            extractedAbhaNumber,
+            xToken
+        );
+
+    } catch (err) {
+        console.error(
+            'Error in OTP verification:',
+            err.response?.data || err
+        );
+
+        alert(
+            err.response?.data?.message ||
+            'Error in OTP verification. Please try again.'
+        );
+    } finally {
+        setVerifying(false);
+    }
+};
 
 
     
