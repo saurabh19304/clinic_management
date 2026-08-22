@@ -2,15 +2,16 @@ import React, { forwardRef, useMemo, useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { message, Button, Input } from "antd";
 import {
-  ClearOutlined,
+  // ClearOutlined,
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
+  DeleteOutlined
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import EMRGroupDropdown from "../GroupDropdown/EMRGroupDropdown";
-import EMRSuggestionChips from "../EMRSuggestionChips";
+// import EMRSuggestionChips from "../EMRSuggestionChips";
 import EMRCrossRecommendChips from "../EMRCrossRecommendChips";
 import HighlightedText from "../../HighlightedText";
 import "./EMRComplaintsAccordion.css";
@@ -33,6 +34,7 @@ const EMRComplaintsAccordion = forwardRef(({
   selectedGroup,
   onGroupChange,
   groupOptions,
+  onDeleteGroup,
   selectedComplaints,
   onComplaintToggle,
   complaintOptions,
@@ -40,7 +42,7 @@ const EMRComplaintsAccordion = forwardRef(({
   onCreateGroup,
   createGroupButtonRef,
   onClearAll,
-  emrSuggestions,
+  // emrSuggestions,
   crossRecommended = [],
   crossOthers = [],
   onSearchFocus,

@@ -1,6 +1,6 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { message, Button, Input, Select, AutoComplete, Spin, Empty } from "antd";
+import { message, Button, Input, Select, AutoComplete, Spin, Empty, Tooltip, Tag } from "antd";
 
 import {
   LinkOutlined,
@@ -18,6 +18,7 @@ import {
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
+import axios from "axios";
 
 // ---------------------------------------------------------------------------
 // Dosage Recommendations API
@@ -37,31 +38,32 @@ const getAuthToken = () => {
 };
 
 const fetchDosageRecommendations = async (params) => {
-  const query = new URLSearchParams(
-    Object.entries(params).reduce((acc, [key, val]) => {
+  try {
+    const queryParams = Object.entries(params).reduce((acc, [key, val]) => {
       if (val !== undefined && val !== null && val !== "") {
         acc[key] = val;
       }
       return acc;
-    }, {})
-  ).toString();
+    }, {});
 
-  const res = await fetch(`/apiV1/dosage-recommendations/?${query}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${getAuthToken()}`,
-      "Content-Type": "application/json",
-    },
-  });
+    const response = await axios.get("/apiV1/dosage-recommendations/", {
+      params: queryParams,
+      headers: {
+        Authorization: `Bearer ${getAuthToken()}`,
+        "Content-Type": "application/json",
+      },
+    });
 
-  const data = await res.json().catch(() => null);
+    return response.data;
+  } catch (error) {
+    const msg =
+      error.response?.data?.message ||
+      error.response?.data?.detail ||
+      error.message ||
+      `Request failed (${error.response?.status || "unknown"})`;
 
-  if (!res.ok) {
-    const msg = data?.message || `Request failed (${res.status})`;
     throw new Error(msg);
   }
-
-  return data;
 };
 
 // Robust ID generator to avoid key collisions
@@ -76,14 +78,31 @@ const generateId = () => `${Date.now()}-${++idCounter}`;
 // hardcoded fallbacks, so manual selection is API-driven once the doctor has
 // picked a medicine, same shape/values the API gives — with sane defaults
 // before any API call has happened (or if a medicine has no data).
+//
+// IMPORTANT: Type / Frequency / Strength / Instruction / Route are all
+// SINGLE-value fields (one type, one frequency, etc. per medicine row) — the
+// underlying medicine object stores a plain string/number for each, and the
+// save API expects a plain string/number back. AntD's `mode="tags"` (or the
+// invalid `mode="tag"`) turns a Select into a MULTI-value control that always
+// stores/emits an ARRAY, which silently corrupts these fields and breaks the
+// save payload. To let the doctor pick from a list *or* type their own value
+// on a single-value field, use AutoComplete instead — it keeps value/onChange
+// as plain scalars while still allowing free text. All five fields below use
+// AutoComplete for that reason. Groups is a genuine multi-select (a row can
+// belong to several groups) so it correctly stays a `Select mode="tags"`.
 // ---------------------------------------------------------------------------
 
 const DEFAULT_TYPE_OPTIONS = ['TAB', 'CAP', 'INJ', 'SYR', 'DROP', 'CREAM', 'GEL'];
 const DEFAULT_FREQUENCY_OPTIONS = ['OD', 'BD', 'TDS', 'QID', 'SOS', 'STAT'];
 const DEFAULT_ROUTE_OPTIONS = ['Oral', 'Topical', 'IV', 'IM', 'Subcutaneous'];
+const DEFAULT_INSTRUCTION_OPTIONS = [
+  { value: 'before-food', label: 'Before Food' },
+  { value: 'after-food', label: 'After Food' },
+  { value: 'with-water', label: 'With Water' },
+  { value: 'as-directed', label: 'As Directed' },
+];
 
-const toOptionList = (values = []) =>
-  values.map((v) => ({ value: v, label: v }));
+const toOptionList = (values = []) => values.map((v) => ({ value: v, label: v }));
 
 const mergeOptionLists = (apiValues = [], defaults = []) => {
   const seen = new Set();
@@ -108,10 +127,45 @@ const buildRouteOptions = (rowRec) =>
 
 const buildStrengthOptions = (rowRec) => {
   const apiStrengths = rowRec?.options?.available_strengths || [];
+  if (apiStrengths.length === 0) return [];
   return apiStrengths.map((s) => ({
     value: s.value,
     label: s.display || `${s.value}${s.unit ? ` ${s.unit}` : ''}`,
   }));
+};
+
+// Instruction has no API-driven options today (the recommendations endpoint
+// doesn't return an available_instructions list) — always the fixed default
+// list, but as AutoComplete so the doctor can still type something custom.
+const buildInstructionOptions = () => DEFAULT_INSTRUCTION_OPTIONS;
+
+// Case-insensitive "contains" filter shared by every AutoComplete field below.
+const filterByLabel = (input, option) =>
+  (option?.label ?? '').toString().toLowerCase().includes(input.toLowerCase());
+
+// Confidence score badge — used both inside each recommendation card and
+// next to the frequency field once a recommendation has been applied to a row.
+// `score` here is expected as a 0-1 confidence_score (raw ML confidence),
+// distinct from the per-request `match_score` (0-100, patient-adjusted).
+const ConfidenceBadge = ({ score, size = 'default' }) => {
+  if (score === undefined || score === null || Number.isNaN(Number(score))) return null;
+  const pct = Math.round(Number(score) * 100);
+  let color = 'default';
+  if (pct >= 80) color = 'green';
+  else if (pct >= 50) color = 'gold';
+  else color = 'volcano';
+
+  return (
+    <Tooltip title="Model confidence for this dosage suggestion">
+      <Tag
+        color={color}
+        className={`medicines-confidence-badge ${size === 'small' ? 'medicines-confidence-badge--sm' : ''}`}
+        style={{ marginLeft: 6, marginRight: 0 }}
+      >
+        {pct}% confidence
+      </Tag>
+    </Tooltip>
+  );
 };
 
 const EMRMedicinesAccordion = forwardRef(({
@@ -138,14 +192,17 @@ const EMRMedicinesAccordion = forwardRef(({
 }, ref) => {
   const [isAdding, setIsAdding] = React.useState(false);
 
-  // Per-row dosage recommendation state, keyed by medicine index.
-  // { [index]: { loading, error, recommendations, options, openIndex } }
   const [recsByRow, setRecsByRow] = React.useState({});
   const [openRecIndex, setOpenRecIndex] = React.useState(null);
 
+  // Tracks the confidence_score of whichever recommendation was last applied
+  // to a given row, so it can be shown next to the frequency field even
+  // after the suggestions panel is closed. Cleared if the doctor changes
+  // frequency manually afterward (since the score no longer reflects their edit).
+  const [confidenceByRow, setConfidenceByRow] = React.useState({});
+
   const handleScroll = (e) => {
     const { target } = e;
-    // Check if the user reached the bottom of the dropdown
     if (target.scrollTop + target.offsetHeight === target.scrollHeight) {
       console.log('Load more options...');
     }
@@ -159,7 +216,6 @@ const EMRMedicinesAccordion = forwardRef(({
       const res = await addEmrTrainingData('medicines', value);
       if (res.success) {
         message.success(res.message || "Added successfully.");
-        // Use the existing selection logic
         if (onSearchSelect) {
           onSearchSelect(value, { value, label: value });
         }
@@ -171,11 +227,12 @@ const EMRMedicinesAccordion = forwardRef(({
     }
   };
 
+  // Groups is a genuine multi-select (a medicine/prescription row can belong
+  // to several groups at once) so it legitimately stays an array-valued
+  // `Select mode="tags"` — unlike the single-value fields further down.
   const normalizedSelectedGroups = React.useMemo(() => {
     if (!Array.isArray(selectedGroups)) return [];
-    return selectedGroups.map((g) =>
-      g && typeof g === 'object' ? g.value : g
-    );
+    return selectedGroups.map((g) => (g && typeof g === 'object' ? g.value : g));
   }, [selectedGroups]);
 
   // ---------------------------------------------------------------------
@@ -243,8 +300,6 @@ const EMRMedicinesAccordion = forwardRef(({
     onMedicineChange(index, 'type', rec.dosage_form || medicines[index]?.type);
     onMedicineChange(index, 'dose', rec.dose);
     onMedicineChange(index, 'dose_unit', rec.dose_unit);
-    // Also reflect the recommended dose amount into the first dosage slot
-    // as a manual value (e.g. "1" or "5ml"), leaving the rest for the doctor.
     if (rec.dose !== undefined && rec.dose !== null) {
       const currentDosage = medicines[index]?.dosage || [0, 0, 0, 0];
       const newDosage = [...currentDosage];
@@ -262,8 +317,28 @@ const EMRMedicinesAccordion = forwardRef(({
     onMedicineChange(index, 'max_daily_dose', rec.max_daily_dose);
     onMedicineChange(index, 'dosage_recommendation_id', rec.id);
 
+    // Remember this recommendation's confidence so it can be shown next to
+    // the frequency field, since frequency is the field the doctor edits most.
+    setConfidenceByRow((prev) => ({
+      ...prev,
+      [index]: { confidence_score: rec.confidence_score, match_score: rec.match_score },
+    }));
+
     message.success(`Applied recommendation for ${recsByRow[index]?.medicine || 'medicine'}`);
     setOpenRecIndex(null);
+  };
+
+  // Doctor changed frequency by hand (typed or re-picked) after a
+  // recommendation was applied — the confidence score no longer describes
+  // their edited value, so clear the badge for that row.
+  const handleFrequencyChange = (index, val) => {
+    onMedicineChange(index, 'dosage_frequency', val);
+    setConfidenceByRow((prev) => {
+      if (!prev[index]) return prev;
+      const next = { ...prev };
+      delete next[index];
+      return next;
+    });
   };
 
   const headerActions = (
@@ -306,28 +381,13 @@ const EMRMedicinesAccordion = forwardRef(({
           <Input prefix={<SearchOutlined className="medicines-search-icon" />} />
         </AutoComplete>
       </div>
-      <Button
-        type="button"
-        className="medicines-action-btn"
-        icon={<LinkOutlined />}
-        onClick={onAddDrug}
-      >
+      <Button type="button" className="medicines-action-btn" icon={<LinkOutlined />} onClick={onAddDrug}>
         Add Drug
       </Button>
-      <Button
-        type="button"
-        className="medicines-action-btn"
-        icon={<FileTextOutlined />}
-        onClick={onPastRx}
-      >
+      <Button type="button" className="medicines-action-btn" icon={<FileTextOutlined />} onClick={onPastRx}>
         Past RX
       </Button>
-      <Button
-        type="button"
-        className="medicines-action-btn"
-        icon={<PlusOutlined />}
-        onClick={onCreateGroup}
-      >
+      <Button type="button" className="medicines-action-btn" icon={<PlusOutlined />} onClick={onCreateGroup}>
         Create Group
       </Button>
       <Button
@@ -369,36 +429,32 @@ const EMRMedicinesAccordion = forwardRef(({
               </span>
             ))}
             {medicines.length > 3 && (
-              <span className="medicine-summary-more">
-                +{medicines.length - 3} more
-              </span>
+              <span className="medicine-summary-more">+{medicines.length - 3} more</span>
             )}
           </div>
         )
       }
     >
       <div className="medicines-open-panel">
-        { }
+        {/* Groups — genuine multi-select, correctly array-valued. Kept as
+            Select mode="tags" (note: plural "tags", not "tag") so the doctor
+            can also type a brand-new group name that isn't in groupOptions. */}
         <div className="medicines-groups-row">
           <Select
-          style={{width:"100%", height:"100%"}}
-          zIndexPopup = {4000}
+            mode="tags"
+            style={{ width: "100%", height: "100%" }}
+            zIndexPopup={4000}
             className="medicines-groups-select medicines-groups-select--full medicine-group-dropdown"
             value={normalizedSelectedGroups}
             onChange={(values) => onGroupsChange?.(values)}
-          
             onOpenChange={(open) => onGroupDropdownOpen?.(open)}
             placeholder="Select Groups"
             showSearch
             filterOption={(input, option) =>
-              (option?.children ?? '')
-                .toString()
-                .toLowerCase()
-                .includes(input.toLowerCase())
+              (option?.children ?? '').toString().toLowerCase().includes(input.toLowerCase())
             }
             defaultActiveFirstOption={true}
             suffixIcon={<DownOutlined />}
-            mode="multiple"
             maxTagCount="responsive"
             maxTagPlaceholder={(omittedValues) => `+${omittedValues.length} more`}
             notFoundContent={!groupOptions?.length ? 'No groups available' : undefined}
@@ -411,7 +467,6 @@ const EMRMedicinesAccordion = forwardRef(({
           </Select>
         </div>
 
-        { }
         <div className="medicines-table-header">
           <div className="medicines-th medicines-th-drag" />
           <div className="medicines-th medicines-th-type">Type</div>
@@ -426,337 +481,309 @@ const EMRMedicinesAccordion = forwardRef(({
           <div className="medicines-th medicines-th-actions" />
         </div>
 
-        { }
         <div className="medicines-table-body">
           {medicines?.map((medicine, index) => {
             const rowRec = recsByRow[index];
             const showPanel = openRecIndex === index && rowRec;
+            const rowConfidence = confidenceByRow[index];
 
             return (
-            <div key={medicine.id || medicine._tempId || generateId()} className="medicines-row-wrapper">
-              <div className="medicines-row">
-              <div className="medicines-td medicines-td-drag">
-                <HolderOutlined className="medicines-drag-handle" />
-              </div>
+              <div key={medicine.id || medicine._tempId || generateId()} className="medicines-row-wrapper">
+                <div className="medicines-row">
+                  <div className="medicines-td medicines-td-drag">
+                    <HolderOutlined className="medicines-drag-handle" />
+                  </div>
 
-              <div className="medicines-td medicines-td-type">
-                <Select
-                  className="medicines-type-select"
-                  value={medicine.type}
-                  onChange={(val) => onMedicineChange(index, 'type', val)}
-                    onPopupScroll={handleScroll}
-   onKeyDown={(e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      
-      if (document.activeElement) {
-        document.activeElement.blur();
-      }
-      
+                  {/* Type — single value. AutoComplete: pick from
+                      buildTypeOptions (API-driven once a medicine is looked
+                      up, default list before that) or type any value. */}
+                  <div className="medicines-td medicines-td-type">
+                    <AutoComplete
+                      className="medicines-type-select"
+                      value={medicine.type}
+                      onChange={(val) => onMedicineChange(index, 'type', val)}
+                      onSelect={(val) => onMedicineChange(index, 'type', val)}
+                      options={buildTypeOptions(rowRec)}
+                      filterOption={filterByLabel}
+                      onPopupScroll={handleScroll}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (document.activeElement) document.activeElement.blur();
+                          onMedicineChange(index, 'type', medicine.type);
+                        }
+                      }}
+                      placeholder="Type"
+                    />
+                  </div>
 
-      onMedicineChange(index, 'type', medicine.type);
-    }
-  }}       showSearch
-                  defaultActiveFirstOption={true}
-                  options={buildTypeOptions(rowRec)}
-                />
-              </div>
+                  <div className="medicines-td medicines-td-drug">
+                    <Input
+                      className="medicines-drug-input"
+                      suffix={
+                        rowRec?.loading ? (
+                          <Spin size="small" />
+                        ) : medicine.name ? (
+                          <ThunderboltOutlined
+                            title="View dosage suggestions"
+                            style={{ color: '#0B57D0', cursor: 'pointer' }}
+                            onClick={() => {
+                              if (rowRec?.recommendations) {
+                                setOpenRecIndex(openRecIndex === index ? null : index);
+                              } else {
+                                handleDrugNameCommitted(index, medicine.name);
+                              }
+                            }}
+                          />
+                        ) : null
+                      }
+                      onPopupScroll={handleScroll}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (document.activeElement) document.activeElement.blur();
+                          handleDrugNameCommitted(index, medicine.name);
+                        }
+                      }}
+                      value={medicine.name}
+                      onChange={(e) => onMedicineChange(index, 'name', e.target.value)}
+                      onBlur={(e) => handleDrugNameCommitted(index, e.target.value)}
+                      placeholder="Enter drug name"
+                    />
+                  </div>
 
-              <div className="medicines-td medicines-td-drug">
-                <Input
-                  className="medicines-drug-input"
-                  suffix={
-                    rowRec?.loading ? (
-                      <Spin size="small" />
-                    ) : medicine.name ? (
-                      <ThunderboltOutlined
-                        title="View dosage suggestions"
-                        style={{ color: '#0B57D0', cursor: 'pointer' }}
-                        onClick={() => {
-                          if (rowRec?.recommendations) {
-                            setOpenRecIndex(openRecIndex === index ? null : index);
-                          } else {
-                            handleDrugNameCommitted(index, medicine.name);
-                          }
-                        }}
+                  <div className="medicines-td medicines-td-dosage">
+                    <div className="medicines-dosage-circles">
+                      {[0, 1, 2, 3].map((doseIdx) => {
+                        const rawVal = medicine.dosage?.[doseIdx];
+                        const isQuickOn = rawVal === 1 || rawVal === '1';
+                        const isManualValue = rawVal && rawVal !== 1 && rawVal !== '1' && rawVal !== 0;
+
+                        return (
+                          <input
+                            key={doseIdx}
+                            type="text"
+                            className={`medicines-dose-circle medicines-dose-input ${isQuickOn ? 'active' : ''} ${isManualValue ? 'manual' : ''}`}
+                            value={isQuickOn ? '✓' : (rawVal || '')}
+                            placeholder=""
+                            onFocus={() => {
+                              if (isQuickOn) {
+                                const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
+                                newDosage[doseIdx] = '';
+                                onMedicineChange(index, 'dosage', newDosage);
+                              }
+                            }}
+                            onChange={(e) => {
+                              const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
+                              newDosage[doseIdx] = e.target.value;
+                              onMedicineChange(index, 'dosage', newDosage);
+                            }}
+                            onClick={() => {
+                              if (!rawVal) {
+                                const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
+                                newDosage[doseIdx] = 1;
+                                onMedicineChange(index, 'dosage', newDosage);
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                e.target.blur();
+                              }
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    {/* Frequency — single value. AutoComplete: pick from the
+                        API-driven suggestion list (available_frequencies) or
+                        type any value directly. The confidence score of
+                        whichever recommendation was last applied to this row
+                        shows alongside it, and clears the moment the doctor
+                        edits the value themselves since it no longer
+                        describes their (possibly-changed) choice. */}
+                    <div className="medicines-frequency-row" style={{ display: 'flex', alignItems: 'center', marginTop: 4 }}>
+                      <AutoComplete
+                        className="medicines-frequency-select"
+                        value={medicine.dosage_frequency}
+                        onChange={(val) => handleFrequencyChange(index, val)}
+                        onSelect={(val) => handleFrequencyChange(index, val)}
+                        options={buildFrequencyOptions(rowRec)}
+                        filterOption={filterByLabel}
+                        placeholder="Frequency (select or type)"
+                        allowClear
+                        size="small"
+                        style={{ width: '100%' }}
                       />
-                    ) : null
-                  }
-                     onPopupScroll={handleScroll}
-   onKeyDown={(e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      
-      if (document.activeElement) {
-        document.activeElement.blur();
-      }
-      
-      handleDrugNameCommitted(index, medicine.name);
-    }
-  }} 
-                  value={medicine.name}
-                  onChange={(e) => onMedicineChange(index, 'name', e.target.value)}
-                  onBlur={(e) => handleDrugNameCommitted(index, e.target.value)}
-                  placeholder="Enter drug name"
-                />
-              </div>
+                      {rowConfidence && (
+                        <ConfidenceBadge score={rowConfidence.confidence_score} size="small" />
+                      )}
+                    </div>
+                  </div>
 
-              <div className="medicines-td medicines-td-dosage">
-                <div className="medicines-dosage-circles">
-                  {[0, 1, 2, 3].map((doseIdx) => {
-                    const rawVal = medicine.dosage?.[doseIdx];
-                    // Supports three input styles in the same slot:
-                    // - untouched (0/undefined) -> empty, click to quick-toggle to "1"
-                    // - quick-toggled "1" -> shows a checkmark, click again to clear
-                    // - manual entry -> doctor types any value directly (e.g. "1/2", "5ml", "10")
-                    //   which is preserved as-is instead of being coerced to 0/1
-                    const isQuickOn = rawVal === 1 || rawVal === '1';
-                    const isManualValue = rawVal && rawVal !== 1 && rawVal !== '1' && rawVal !== 0;
+                  {/* Strength/Unit — single value. AutoComplete once the API
+                      has known strengths for this medicine; falls back to a
+                      free-text AutoComplete (no options) before that, so
+                      the doctor can always type — never blocked by an empty list. */}
+                  <div className="medicines-td medicines-td-unit">
+                    <AutoComplete
+                      className="medicines-unit-select"
+                      value={buildStrengthOptions(rowRec).length > 0 ? medicine.strength : medicine.unit}
+                      onChange={(val) => {
+                        if (buildStrengthOptions(rowRec).length > 0) {
+                          onMedicineChange(index, 'strength', val);
+                        } else {
+                          onMedicineChange(index, 'unit', val);
+                        }
+                      }}
+                      onSelect={(val) => {
+                        if (buildStrengthOptions(rowRec).length > 0) {
+                          onMedicineChange(index, 'strength', val);
+                        } else {
+                          onMedicineChange(index, 'unit', val);
+                        }
+                      }}
+                      options={buildStrengthOptions(rowRec)}
+                      filterOption={filterByLabel}
+                      placeholder="Strength"
+                      allowClear
+                      onPopupScroll={handleScroll}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (document.activeElement) document.activeElement.blur();
+                        }
+                      }}
+                    />
+                  </div>
 
-                    return (
-                      <input
-                        key={doseIdx}
-                        type="text"
-                        className={`medicines-dose-circle medicines-dose-input ${isQuickOn ? 'active' : ''
-                          } ${isManualValue ? 'manual' : ''}`}
-                        value={isQuickOn ? '✓' : (rawVal || '')}
-                        placeholder=""
-                        onFocus={(e) => {
-                          // Clear the quick-toggle checkmark on focus so the
-                          // doctor can type a real value (e.g. ml amount) in its place.
-                          if (isQuickOn) {
-                            const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
-                            newDosage[doseIdx] = '';
-                            onMedicineChange(index, 'dosage', newDosage);
-                          }
-                        }}
-                        onChange={(e) => {
-                          const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
-                          newDosage[doseIdx] = e.target.value;
-                          onMedicineChange(index, 'dosage', newDosage);
-                        }}
-                        onClick={(e) => {
-                          // Only quick-toggle on click when the slot is still
-                          // empty/untouched — once it holds a manual value,
-                          // clicking just places the cursor to keep editing.
-                          if (!rawVal) {
-                            const newDosage = [...(medicine.dosage || [0, 0, 0, 0])];
-                            newDosage[doseIdx] = 1;
-                            onMedicineChange(index, 'dosage', newDosage);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            e.target.blur();
-                          }
-                        }}
-                      />
-                    );
-                  })}
+                  {/* Instruction — single value. AutoComplete over the fixed
+                      default list (no API-driven options for this field
+                      today) so the doctor can still type something custom. */}
+                  <div className="medicines-td medicines-td-instruction">
+                    <AutoComplete
+                      className="medicines-instruction-select"
+                      value={medicine.instruction}
+                      onChange={(val) => onMedicineChange(index, 'instruction', val)}
+                      onSelect={(val) => onMedicineChange(index, 'instruction', val)}
+                      options={buildInstructionOptions()}
+                      filterOption={filterByLabel}
+                      placeholder="Select"
+                      onPopupScroll={handleScroll}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (document.activeElement) document.activeElement.blur();
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div className="medicines-td medicines-td-dates">
+                    <button className="medicines-date-btn">
+                      <span className="medicines-date-label">
+                        {medicine.dateRange ? medicine.dateRange : 'Set Dates'}
+                      </span>
+                      <CalendarOutlined className="medicines-date-icon" />
+                    </button>
+                  </div>
+
+                  <div className="medicines-td medicines-td-duration">
+                    <span className="medicines-duration-text">{medicine.duration || '5 Days'}</span>
+                  </div>
+
+                  <div className="medicines-td medicines-td-quantity">
+                    <Input
+                      onPopupScroll={handleScroll}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (document.activeElement) document.activeElement.blur();
+                          onMedicineChange(index, 'type', medicine.type);
+                        }
+                      }}
+                      className="medicines-quantity-input"
+                      value={medicine.quantity}
+                      onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
+                      min={1}
+                    />
+                  </div>
+
+                  {/* Route — single value. AutoComplete: pick from the
+                      API-driven list (available_routes) or type any value. */}
+                  <div className="medicines-td medicines-td-route">
+                    <AutoComplete
+                      className="medicines-route-select"
+                      value={medicine.route_of_administration}
+                      onChange={(val) => onMedicineChange(index, 'route_of_administration', val)}
+                      onSelect={(val) => onMedicineChange(index, 'route_of_administration', val)}
+                      options={buildRouteOptions(rowRec)}
+                      filterOption={filterByLabel}
+                      placeholder="Route"
+                      allowClear
+                      size="small"
+                    />
+                  </div>
+
+                  <div className="medicines-td medicines-td-actions">
+                    <button type="button" className="medicines-delete-btn" onClick={() => onDeleteMedicine(index)}>
+                      <DeleteOutlined />
+                    </button>
+                    <button type="button" className="medicines-add-row-btn" onClick={() => onAddMedicine(index)}>
+                      <PlusOutlined />
+                    </button>
+                  </div>
                 </div>
-                {/* Manual frequency selection — options come from the dosage
-                    recommendations API (available_frequencies) once a medicine
-                    has been looked up, falling back to a standard list before that. */}
-                <Select
-                  className="medicines-frequency-select"
-                  value={medicine.dosage_frequency}
-                  onChange={(val) => onMedicineChange(index, 'dosage_frequency', val)}
-                  placeholder="Frequency"
-                  showSearch
-                  allowClear
-                  size="small"
-                  style={{ marginTop: 4, width: '100%' }}
-                  options={buildFrequencyOptions(rowRec)}
-                />
-              </div>
 
-              <div className="medicines-td medicines-td-unit">
-                {buildStrengthOptions(rowRec).length > 0 ? (
-                  // Once the API has returned known strengths for this
-                  // medicine, manual entry becomes a dropdown of exactly
-                  // those values (same shape the API gives) instead of free text.
-                  <Select
-                    className="medicines-unit-select"
-                    value={medicine.strength}
-                    onChange={(val) => onMedicineChange(index, 'strength', val)}
-                    placeholder="Strength"
-                    showSearch
-                    allowClear
-                    options={buildStrengthOptions(rowRec)}
-                  />
-                ) : (
-                  <Input
-                     onPopupScroll={handleScroll}
-   onKeyDown={(e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      
-      if (document.activeElement) {
-        document.activeElement.blur();
-      }
-      
+                {showPanel && (
+                  <div className="medicines-dosage-recs-panel">
+                    {rowRec.error && <div className="medicines-dosage-recs-error">{rowRec.error}</div>}
 
-      onMedicineChange(index, 'type', medicine.type);
-    }
-  }} 
-           
-                    className="medicines-unit-input"
-                    value={medicine.unit}
-                    onChange={(e) => onMedicineChange(index, 'unit', e.target.value)}
-                  />
+                    {!rowRec.error && rowRec.recommendations?.length === 0 && (
+                      <Empty
+                        description="No dosage suggestions for this medicine yet — fill in manually."
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        style={{ margin: '8px 0' }}
+                      />
+                    )}
+
+                    {!rowRec.error && rowRec.recommendations?.length > 0 && (
+                      <div className="medicines-dosage-recs-list">
+                        {rowRec.recommendations.map((rec) => (
+                          <button
+                            type="button"
+                            key={rec.id}
+                            className="medicines-dosage-rec-card"
+                            onClick={() => applyRecommendation(index, rec)}
+                          >
+                            <div className="medicines-dosage-rec-card-top">
+                              <span className="medicines-dosage-rec-rank">#{rec.rank}</span>
+                              <span className="medicines-dosage-rec-strength">
+                                {rec.display_strength || `${rec.strength} ${rec.strength_unit}`}
+                              </span>
+                              <span className="medicines-dosage-rec-form">{rec.dosage_form}</span>
+                              {typeof rec.match_score === 'number' && (
+                                <span className="medicines-dosage-rec-match">{rec.match_score}% match</span>
+                              )}
+                            </div>
+                            <div className="medicines-dosage-rec-card-body">
+                              <span className="medicines-dosage-rec-frequency">
+                                {rec.frequency}
+                                <ConfidenceBadge score={rec.confidence_score} size="small" />
+                              </span>
+                              {rec.timing && <span>· {rec.timing}</span>}
+                              {rec.days_range && <span>· {rec.days_range}</span>}
+                              {rec.quantity && <span>· Qty {rec.quantity}</span>}
+                            </div>
+                            <CheckCircleFilled className="medicines-dosage-rec-check" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-
-              <div className="medicines-td medicines-td-instruction">
-                <Select
-                   onPopupScroll={handleScroll}
-   onKeyDown={(e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      
-      if (document.activeElement) {
-        document.activeElement.blur();
-      }
-      
-
-      onMedicineChange(index, 'type', medicine.type);
-    }
-  }} 
-                  className="medicines-instruction-select"
-                  value={medicine.instruction}
-                  onChange={(val) => onMedicineChange(index, 'instruction', val)}
-                  placeholder="Select"
-                  showSearch
-                  defaultActiveFirstOption={true}
-                    placement="bottomLeft"
-                >
-                  <Select.Option value="before-food">Before Food</Select.Option>
-                  <Select.Option value="after-food">After Food</Select.Option>
-                  <Select.Option value="with-water">With Water</Select.Option>
-                  <Select.Option value="as-directed">As Directed</Select.Option>
-                </Select>
-              </div>
-
-              <div className="medicines-td medicines-td-dates">
-                <button className="medicines-date-btn">
-                  <span className="medicines-date-label">
-                    {medicine.dateRange ? medicine.dateRange : 'Set Dates'}
-                  </span>
-                  <CalendarOutlined className="medicines-date-icon" />
-                </button>
-              </div>
-
-              <div className="medicines-td medicines-td-duration">
-                <span className="medicines-duration-text">
-                  {medicine.duration || '5 Days'}
-                </span>
-              </div>
-
-              <div className="medicines-td medicines-td-quantity">
-                <Input
-                   onPopupScroll={handleScroll}
-   onKeyDown={(e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      
-      if (document.activeElement) {
-        document.activeElement.blur();
-      }
-      
-
-      onMedicineChange(index, 'type', medicine.type);
-    }
-  }} 
-                  className="medicines-quantity-input"
-                  value={medicine.quantity}
-                  onChange={(e) => onMedicineChange(index, 'quantity', e.target.value)}
-                  min={1}
-                />
-              </div>
-
-              <div className="medicines-td medicines-td-route">
-                <Select
-                  className="medicines-route-select"
-                  value={medicine.route_of_administration}
-                  onChange={(val) => onMedicineChange(index, 'route_of_administration', val)}
-                  placeholder="Route"
-                  showSearch
-                  allowClear
-                  size="small"
-                  options={buildRouteOptions(rowRec)}
-                />
-              </div>
-
-              <div className="medicines-td medicines-td-actions">
-                <button
-                  type="button"
-                  className="medicines-delete-btn"
-                  onClick={() => onDeleteMedicine(index)}
-                >
-                  <DeleteOutlined />
-                </button>
-                <button
-                  type="button"
-                  className="medicines-add-row-btn"
-                  onClick={() => onAddMedicine(index)}
-                >
-                  <PlusOutlined />
-                </button>
-              </div>
-              </div>
-
-              { showPanel && (
-                <div className="medicines-dosage-recs-panel">
-                  {rowRec.error && (
-                    <div className="medicines-dosage-recs-error">
-                      {rowRec.error}
-                    </div>
-                  )}
-
-                  {!rowRec.error && rowRec.recommendations?.length === 0 && (
-                    <Empty
-                      description="No dosage suggestions for this medicine yet — fill in manually."
-                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      style={{ margin: '8px 0' }}
-                    />
-                  )}
-
-                  {!rowRec.error && rowRec.recommendations?.length > 0 && (
-                    <div className="medicines-dosage-recs-list">
-                      {rowRec.recommendations.map((rec) => (
-                        <button
-                          type="button"
-                          key={rec.id}
-                          className="medicines-dosage-rec-card"
-                          onClick={() => applyRecommendation(index, rec)}
-                        >
-                          <div className="medicines-dosage-rec-card-top">
-                            <span className="medicines-dosage-rec-rank">#{rec.rank}</span>
-                            <span className="medicines-dosage-rec-strength">
-                              {rec.display_strength || `${rec.strength} ${rec.strength_unit}`}
-                            </span>
-                            <span className="medicines-dosage-rec-form">{rec.dosage_form}</span>
-                            {typeof rec.match_score === 'number' && (
-                              <span className="medicines-dosage-rec-match">
-                                {rec.match_score}% match
-                              </span>
-                            )}
-                          </div>
-                          <div className="medicines-dosage-rec-card-body">
-                            <span>{rec.frequency}</span>
-                            {rec.timing && <span>· {rec.timing}</span>}
-                            {rec.days_range && <span>· {rec.days_range}</span>}
-                            {rec.quantity && <span>· Qty {rec.quantity}</span>}
-                          </div>
-                          <CheckCircleFilled className="medicines-dosage-rec-check" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
             );
           })}
         </div>
