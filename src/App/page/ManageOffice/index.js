@@ -1361,11 +1361,17 @@ import TabPane from "antd/es/tabs/TabPane";
 import dayjs from "dayjs";
 import { useAuth } from "../../../context/auth-context";
 
+// const roles = {
+//   All: null,
+//   Doctor: 4,
+//   Staff: 6,
+//   Admin: 8,
+// };
 const roles = {
   All: null,
-  Doctor: 4,
-  Staff: 6,
-  Admin: 8,
+  Doctor: [4, 7],
+  Staff: [6],
+  Admin: [8],
 };
 
 const access = {
@@ -1478,11 +1484,12 @@ function ManageOffice() {
         setTotalCount(res?.data?.count);
         
 
-        const roleFilter = roles[activeTab];
-        const filtered = roleFilter === null 
-          ? members 
-          : members.filter(member => member.roles === roleFilter);
-        setOfficeMembers(filtered);
+        // const roleFilter = roles[activeTab];
+        // const filtered = roleFilter === null 
+        //   ? members 
+        //   : members.filter(member => member.roles === roleFilter);
+        // setOfficeMembers(filtered);
+       setAllOfficeMembers(members);
       })
       .catch((err) => {
         showManageOfficeError(err, "manage-office-members-error");
@@ -1493,13 +1500,22 @@ function ManageOffice() {
   };
 
 
-  const filterOfficeMembers = useMemo(() => {
-    const roleFilter = roles[activeTab];
-    return roleFilter === null 
-      ? allOfficeMembers 
-      : allOfficeMembers.filter(member => member.roles === roleFilter);
-  }, [allOfficeMembers, activeTab]);
+  // const filterOfficeMembers = useMemo(() => {
+  //   const roleFilter = roles[activeTab];
+  //   return roleFilter === null 
+  //     ? allOfficeMembers 
+  //     : allOfficeMembers.filter(member => member.roles === roleFilter);
+  // }, [allOfficeMembers, activeTab]);
+ const filterOfficeMembers = useMemo(() => {
+  const roleFilter = roles[activeTab];
 
+  if (roleFilter === null) {
+    return allOfficeMembers;
+  }
+
+  return allOfficeMembers.filter(member => roleFilter.includes(member.roles)
+  );
+}, [allOfficeMembers, activeTab]);
 
   useEffect(() => {
     setOfficeMembers(filterOfficeMembers);
@@ -2071,14 +2087,24 @@ function ManageOffice() {
           loading={branchLoading}
           dataSource={officeMembers}
           rowKey="id"
+          // pagination={{
+          //   pageSize: pageSize,
+          //   total: officeMembers.length, // Use filtered count
+          //   onChange: (newPage, newPageSize) => {
+          //     setPage(newPage);
+          //     setPageSize(newPageSize);
+          //   },
+          // }}
+
           pagination={{
-            pageSize: pageSize,
-            total: officeMembers.length, // Use filtered count
-            onChange: (newPage, newPageSize) => {
-              setPage(newPage);
-              setPageSize(newPageSize);
-            },
-          }}
+          current: page,
+          pageSize: pageSize,
+          total: totalCount,
+          onChange: (newPage, newPageSize) => {
+          setPage(newPage);
+          setPageSize(newPageSize);
+  },
+}}
           style={{ borderRadius: '8px', overflow: 'hidden' }}
         />
       </Card>
