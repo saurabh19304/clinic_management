@@ -8,6 +8,8 @@ import { AuthProvider } from "./context/auth-context";
 import { DataProvider } from "./context/data-context";
 import { ProgressProvider } from "./context/ProgressContext";
 import { SubscriptionDataProvider } from "./context/subscription-data-context";
+import { Provider } from "react-redux";
+import { store } from "./App/redux/store";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <ProgressProvider>
@@ -15,7 +17,9 @@ root.render(
       <DataProvider>
         <SubscriptionDataProvider>
           <Router>
-            <App/>      
+            <Provider store={store}>
+            <App/>
+            </Provider>      
           </Router>
         </SubscriptionDataProvider>
       </DataProvider>

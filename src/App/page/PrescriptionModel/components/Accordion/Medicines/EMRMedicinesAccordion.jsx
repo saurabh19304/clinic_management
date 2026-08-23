@@ -19,6 +19,8 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
 import axios from "axios";
+import { useDispatch } from "react-redux";
+import { setMedcineInfo } from "../../../../../redux/features/searchDataSlicer";
 
 // ---------------------------------------------------------------------------
 // Dosage Recommendations API
@@ -31,10 +33,9 @@ import axios from "axios";
 // file only depends on the function's return shape, not on how it fetches.
 // ---------------------------------------------------------------------------
 
-const getAuthToken = () => {
-  // Adjust this to however your app actually stores the JWT
-  // (e.g. redux store, cookie, context) if not localStorage.
-  return localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+export const getAuthToken = () => {
+
+  return localStorage.getItem("authToken") || "";
 };
 
 const fetchDosageRecommendations = async (params) => {
@@ -53,7 +54,8 @@ const fetchDosageRecommendations = async (params) => {
         "Content-Type": "application/json",
       },
     });
-
+    console.log('the data is-----',response.data);
+    
     return response.data;
   } catch (error) {
     const msg =
@@ -195,10 +197,7 @@ const EMRMedicinesAccordion = forwardRef(({
   const [recsByRow, setRecsByRow] = React.useState({});
   const [openRecIndex, setOpenRecIndex] = React.useState(null);
 
-  // Tracks the confidence_score of whichever recommendation was last applied
-  // to a given row, so it can be shown next to the frequency field even
-  // after the suggestions panel is closed. Cleared if the doctor changes
-  // frequency manually afterward (since the score no longer reflects their edit).
+  const dispatch = useDispatch()
   const [confidenceByRow, setConfidenceByRow] = React.useState({});
 
   const handleScroll = (e) => {
@@ -253,6 +252,14 @@ const EMRMedicinesAccordion = forwardRef(({
         patient_id: patientId,
         ...extraParams,
       });
+
+
+      dispatch(setMedcineInfo({
+         medicineName,
+         patientId,
+      }))
+
+
 
       setRecsByRow((prev) => ({
         ...prev,
@@ -596,13 +603,6 @@ const EMRMedicinesAccordion = forwardRef(({
                       })}
                     </div>
 
-                    {/* Frequency — single value. AutoComplete: pick from the
-                        API-driven suggestion list (available_frequencies) or
-                        type any value directly. The confidence score of
-                        whichever recommendation was last applied to this row
-                        shows alongside it, and clears the moment the doctor
-                        edits the value themselves since it no longer
-                        describes their (possibly-changed) choice. */}
                     <div className="medicines-frequency-row" style={{ display: 'flex', alignItems: 'center', marginTop: 4 }}>
                       <AutoComplete
                         className="medicines-frequency-select"

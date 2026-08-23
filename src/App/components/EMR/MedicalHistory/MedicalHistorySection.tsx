@@ -21,6 +21,7 @@ import { fetchMedicalHistoryOnSectionOpen, fetchCommonSuggestions, searchMedical
 import './MedicalHistorySectionJSX.css';
 
 import { useDebouncedValue } from '../shared/useDebounce';
+import axios from 'axios';
 
 
 
@@ -183,6 +184,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(({
 
 
 const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
+const [mldata, setMldata] = useState([]);
   const doctorIdStr =
 
     doctorId == null || doctorId === "" ? "" : String(doctorId);
@@ -204,7 +206,7 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
   // Modal category options (from ML API or catalog API fallback)
 
   const [modalCategories, setModalCategories] = useState<any[]>([]);
-
+const token  = localStorage.getItem('authToken')
 
 
   // Merge EMR ML suggestions into modalCategories options
@@ -220,7 +222,23 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
     riskFactor: 'risk_factor',
     allergies: 'allergy',
   };
+  const MlRecommendation = async ()=>{
+    const res   =  await axios.get('/apiV1/dosage-recommendations/',{
+      headers:{
+        Authorization: `Bearer ${token}`
+      }
+    })
+    console.log('the data is-------',res.data);
+    setMldata(res.data)
+    
+  }
 
+  useEffect(() => {
+    
+    MlRecommendation()
+    console.log();
+    
+  }, []);
   return modalCategories.map(cat => {
     const mlTab = modalKeyToMlTabMap[cat.key];
     if (mlTab && emrSuggestions[mlTab]) {
@@ -790,31 +808,7 @@ const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
     setShowSuggestions(false);
 
     setActiveIndex(-1);
-
-    const routeOfAdministration = [
-  { id: 1, label: "Oral (PO)" },
-  { id: 2, label: "Sublingual (SL)" },
-  { id: 3, label: "Buccal" },
-  { id: 4, label: "Topical" },
-  { id: 5, label: "Transdermal" },
-  { id: 6, label: "Inhalation" },
-  { id: 7, label: "Nasal" },
-  { id: 8, label: "Ophthalmic (Eye)" },
-  { id: 9, label: "Otic (Ear)" },
-  { id: 10, label: "Rectal (PR)" },
-  { id: 11, label: "Vaginal (PV)" },
-  { id: 12, label: "Intravenous (IV)" },
-  { id: 13, label: "Intramuscular (IM)" },
-  { id: 14, label: "Subcutaneous (SC)" },
-  { id: 15, label: "Intradermal (ID)" },
-  { id: 16, label: "Intrathecal" },
-  { id: 17, label: "Intra-articular" },
-  { id: 18, label: "Intraosseous (IO)" },
-  { id: 19, label: "Intraperitoneal (IP)" }
-];
-
-    
-
+ 
     // Defer async saving and parent updates so popup closes instantly
 
     setTimeout(async () => {

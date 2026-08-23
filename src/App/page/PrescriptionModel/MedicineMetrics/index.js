@@ -1,13 +1,12 @@
 import {
-  AutoComplete,
   Button,
   Input,
-  InputNumber,
-  Modal,
   Select,
   Skeleton,
-  Switch,
   Tooltip,
+  Popover,
+  Tag,
+  Empty,
   message,
   DatePicker,
 } from "antd";
@@ -17,15 +16,13 @@ import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import {
   DeleteOutlined,
-  UnorderedListOutlined,
   PlusCircleOutlined,
-  MinusCircleOutlined,
   CaretDownOutlined,
   EditOutlined,
-  ExclamationCircleOutlined,
+  BulbOutlined,
+  CheckCircleFilled,
 } from "@ant-design/icons";
-import { getTimestamp } from "../../../utils/timeProvider";
-import { Cross, X } from "lucide-react";
+
 import { fetchMedicineSettingCached } from "../components/medicineSettingsCache";
 
 const { Option } = Select;
@@ -123,6 +120,14 @@ const normalizeDosageFrequencyLabel = (value) => {
   return value.toString().replace(/-{2,}/g, "-");
 };
 
+// Score -> color bucket, used for both the confidence and match % tags
+const scoreColor = (pct) => {
+  if (pct === null || pct === undefined || isNaN(pct)) return "default";
+  if (pct >= 80) return "green";
+  if (pct >= 55) return "gold";
+  return "orange";
+};
+
 function MedicineMetrics({
   medicine,
   prescription,
@@ -151,6 +156,14 @@ function MedicineMetrics({
   const [dosageChoices, setDosageChoices] = useState([]);
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
+
+  // --- Dosage recommendations (ML suggestions) state ---
+  const [dosageRecommendations, setDosageRecommendations] = useState([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsOpen, setRecommendationsOpen] = useState(false);
+  const [appliedRecommendationId, setAppliedRecommendationId] = useState(
+    medicine?.dosage_recommendation_id || null
+  );
 
   const dosageRef = useRef(null);
   const instructionRef = useRef(null);
@@ -324,23 +337,28 @@ function MedicineMetrics({
     setEditingMedicineName(false);
   };
 
-  const mlFetchedRef = useRef(false);
+  // FIX 1: Change ref to track string instead of boolean to prevent caching bugs
+  const mlFetchedRef = useRef(null);
 
   // ---------------------------------------------------------------------
-  // NEW: Fetch Dosage Recommendations API
+  // Fetch Dosage Recommendations API (GET /apiV1/dosage-recommendations/)
   // ---------------------------------------------------------------------
   useEffect(() => {
-    if (!medicine?.drug_name) return;
-    if (mlFetchedRef.current) return;
+    // FIX 2: Use composition or drug_name as the unique identifier
+    const drugIdentifier = medicine?.composition || medicine?.drug_name;
+    if (!drugIdentifier) return;
+    
+    // Only skip if we have ALREADY fetched for this EXACT medicine
+    if (mlFetchedRef.current === drugIdentifier) return;
 
     const isDosageAlreadyFilled = medicine.frequency && medicine.Intake && medicine.durationNumber;
-    if (isDosageAlreadyFilled) {
-      mlFetchedRef.current = true;
-      return;
-    }
 
     if (!medicine.frequency) {
-      setTimeout(() => setDropdownOpen('dosage', null, true), 200);
+      setTimeout(() => {
+        setDropdownOpen('dosage', null, true);
+        // FIX 3: Automatically open the ML suggestions popover
+        setRecommendationsOpen(true); 
+      }, 200);
     }
 
     const controller = new AbortController();
@@ -348,10 +366,12 @@ function MedicineMetrics({
 
     const fetchDosageRecommendations = async () => {
       try {
-        mlFetchedRef.current = true;
-        
+        // Mark as fetched for THIS specific drug
+        mlFetchedRef.current = drugIdentifier; 
+        setRecommendationsLoading(true);
+
         const params = new URLSearchParams({
-          medicine: medicine.composition || medicine.drug_name,
+          medicine: drugIdentifier,
         });
         if (medicine.patient_id) {
           params.append('patient_id', medicine.patient_id);
@@ -369,13 +389,14 @@ function MedicineMetrics({
           const currentIndex = indexRef.current;
           const currentMed = currentPrescription[currentIndex];
 
-          // 1. Update dropdown options with API suggestions
+          setDosageRecommendations(Array.isArray(data.recommendations) ? data.recommendations : []);
+
           if (data.options && data.options.available_frequencies) {
             const apiFrequencies = data.options.available_frequencies.map((freq, idx) => ({
               id: `api-freq-${idx}`,
               title: freq,
             }));
-            
+
             setDosageChoices((prev) => {
               const existingTitles = new Set(prev.map((c) => c.title));
               const uniqueNew = apiFrequencies.filter((f) => !existingTitles.has(f.title));
@@ -383,8 +404,7 @@ function MedicineMetrics({
             });
           }
 
-          // 2. Auto-fill fields from the top recommendation if they are empty
-          if (data.recommendations && data.recommendations.length > 0) {
+          if (!isDosageAlreadyFilled && data.recommendations && data.recommendations.length > 0) {
             const topRec = data.recommendations[0];
 
             if (!currentMed.frequency && topRec.frequency) {
@@ -417,10 +437,19 @@ function MedicineMetrics({
             if (topRec.strength_unit && !currentMed.strength_unit) {
               handlePropertyChange(currentIndex, "strength_unit", topRec.strength_unit);
             }
-            
-            // Store the recommendation ID for saving later
+            if (topRec.timing && !currentMed.timing) {
+              handlePropertyChange(currentIndex, "timing", topRec.timing);
+            }
+            if (topRec.max_daily_dose && !currentMed.max_daily_dose) {
+              handlePropertyChange(currentIndex, "max_daily_dose", topRec.max_daily_dose);
+            }
+            if (topRec.days_range && !currentMed.days_range) {
+              handlePropertyChange(currentIndex, "days_range", topRec.days_range);
+            }
+
             if (!currentMed.dosage_recommendation_id) {
               handlePropertyChange(currentIndex, "dosage_recommendation_id", topRec.id);
+              setAppliedRecommendationId(topRec.id);
             }
           }
         }
@@ -430,6 +459,8 @@ function MedicineMetrics({
         } else {
           console.log("Dosage recommendations API error:", error);
         }
+      } finally {
+        setRecommendationsLoading(false);
       }
     };
 
@@ -439,7 +470,39 @@ function MedicineMetrics({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [medicine?.drug_name, medicine?.composition, medicine?.patient_id, handlePropertyChange, medicineTypeOptions]);
+    // FIX 4: Correct dependency array to listen to medicine changes properly
+  }, [medicine?.drug_name, medicine?.composition, medicine?.patient_id]);
+
+  const applyRecommendation = (rec) => {
+    if (!rec) return;
+
+    if (rec.frequency) handlePropertyChange(index, "frequency", rec.frequency);
+    if (rec.instructions) {
+      const mappedInstruction = mapPredictedInstruction(rec.instructions, instructionChoicesRef.current);
+      handlePropertyChange(index, "Intake", mappedInstruction);
+    }
+    if (rec.route_of_administration) handlePropertyChange(index, "route_of_administration", rec.route_of_administration);
+    if (rec.dosage_form) {
+      const mappedType = mapPredictedType(rec.dosage_form, medicineTypeOptions);
+      handlePropertyChange(index, "type", mappedType);
+    }
+    if (rec.duration) handlePropertyChange(index, "durationNumber", rec.duration);
+    if (rec.duration_type) {
+      handlePropertyChange(index, "durationType", rec.duration_type.toLowerCase());
+      handlePropertyChange(index, "duration", rec.duration_type);
+    }
+    if (rec.quantity) handlePropertyChange(index, "quantity", rec.quantity);
+    if (rec.strength) handlePropertyChange(index, "strength", rec.strength);
+    if (rec.strength_unit) handlePropertyChange(index, "strength_unit", rec.strength_unit);
+    if (rec.timing) handlePropertyChange(index, "timing", rec.timing);
+    if (rec.max_daily_dose) handlePropertyChange(index, "max_daily_dose", rec.max_daily_dose);
+    if (rec.days_range) handlePropertyChange(index, "days_range", rec.days_range);
+
+    handlePropertyChange(index, "dosage_recommendation_id", rec.id);
+    setAppliedRecommendationId(rec.id);
+    setRecommendationsOpen(false);
+    message.success(`Applied suggestion for ${medicine?.drug_name || "medicine"}`);
+  };
 
   const handleToggleTapering = (index) => {
     const updatedPrescription = [...prescription];
@@ -494,64 +557,6 @@ function MedicineMetrics({
     setPrescription(updatedPrescription);
   };
 
-  const handleAddNewSetting = (index, property_type, property, parent, description) => {
-    const { selectedDoctor } = dataValue?.dataState;
-    const updatedPrescription = [...prescription];
-    let value = updatedPrescription[index][property];
-    
-    setLoading({
-      dosage: property_type === "dosage_frequency",
-      instruction: property_type === "instruction",
-    });
-    
-    let formData = new FormData();
-    formData.append("title", value);
-    formData.append("setting_type", property_type);
-    if (property_type === "route_of_administration") {
-      formData.append("description", updatedPrescription[index][description]);
-      formData.append("description1", updatedPrescription[index]["new_route_sub_type"]);
-    }
-    formData.append("status", true);
-    formData.append("doctor", selectedDoctor);
-
-    axios.post(`/apiV1/doctor-medicine-setting/`, formData)
-      .then((res) => {
-        fetchMedicineSettings();
-        updatedPrescription[index][property] = "";
-        updatedPrescription[index][parent] = res.data?.id;
-        if (["frequency", "Intake"].includes(parent)) {
-          updatedPrescription[index][`${parent}_obj`] = res?.data;
-        }
-        if (property_type === "route_of_administration") {
-          updatedPrescription[index][description] = "";
-          updatedPrescription[index]["route_obj"] = res?.data;
-          updatedPrescription[index]["new_route_sub_type"] = "";
-        }
-        setPrescription(updatedPrescription);
-        message.success("Medicine setting added successfully");
-      })
-      .catch((res) => {
-        message.error(res?.response?.data?.message ?? "Medicine setting not added successfully");
-      })
-      .finally(() => {
-        setLoading({ dosage: false, instruction: false });
-      });
-  };
-
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (routeText?.length > 0) handleRouteSearch(routeText);
-    }, 300);
-    return () => clearTimeout(debounceTimer);
-  }, [routeText]);
-
-  const handleRouteSearch = (route) => {
-    const { selectedDoctor } = dataValue?.dataState;
-    fetchMedicineSettingCached(selectedDoctor, 'route_of_administration', route)
-      .then((res) => setRouteChoices(routedata))
-      .catch((err) => console.error(err));
-  };
-
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
 
@@ -569,6 +574,114 @@ function MedicineMetrics({
   };
 
   const getStepKey = (stepIndex) => stepIndex === null ? 'base' : stepIndex;
+
+  const renderRecommendationCard = (rec) => {
+    const confidencePct = rec.confidence_score !== undefined && rec.confidence_score !== null
+      ? Math.round(rec.confidence_score * 100)
+      : null;
+    const matchPct = rec.match_score !== undefined && rec.match_score !== null
+      ? Math.round(rec.match_score)
+      : null;
+    const isApplied = appliedRecommendationId === rec.id;
+
+    return (
+      <div
+        key={rec.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => applyRecommendation(rec)}
+        className={`dosage-rec-card${isApplied ? ' dosage-rec-card--applied' : ''}`}
+        style={{
+          border: isApplied ? "1px solid #01549A" : "1px solid #E5E7EB",
+          borderRadius: 8,
+          padding: "8px 10px",
+          marginBottom: 8,
+          cursor: "pointer",
+          background: isApplied ? "#F0F7FF" : "#fff",
+          transition: "background 0.15s, border-color 0.15s",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+          <span style={{ fontWeight: 600, fontSize: 13, color: "#111827" }}>
+            {rec.rank ? `#${rec.rank} · ` : ""}
+            {rec.display_strength || (rec.strength ? `${rec.strength} ${rec.strength_unit || ""}` : "")}{" "}
+            {rec.dosage_form || ""}
+            {isApplied && <CheckCircleFilled style={{ color: "#01549A", marginLeft: 6, fontSize: 13 }} />}
+          </span>
+          <div style={{ display: "flex", gap: 4 }}>
+            {matchPct !== null && (
+              <Tag color={scoreColor(matchPct)} style={{ margin: 0, fontSize: 11 }}>
+                {matchPct}% match
+              </Tag>
+            )}
+            {confidencePct !== null && (
+              <Tag color={scoreColor(confidencePct)} style={{ margin: 0, fontSize: 11 }}>
+                {confidencePct}% confidence
+              </Tag>
+            )}
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: "#4B5563", lineHeight: 1.5 }}>
+          {rec.frequency && <span>{rec.frequency}</span>}
+          {rec.timing && <span> · {rec.timing}</span>}
+          {rec.instructions && <span> · {mapPredictedInstruction(rec.instructions, instructionChoicesRef.current)}</span>}
+          {(rec.duration || rec.days_range) && (
+            <span> · {rec.days_range || `${rec.duration} ${rec.duration_type || ""}`}</span>
+          )}
+          {rec.quantity ? <span> · Qty {rec.quantity}</span> : null}
+          {rec.route_of_administration ? <span> · {rec.route_of_administration}</span> : null}
+        </div>
+        {rec.indication && (
+          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>
+            For: {rec.indication}
+            {rec.max_daily_dose ? ` · Max ${rec.max_daily_dose}/day` : ""}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const recommendationsPopoverContent = (
+    <div style={{ width: 320, maxHeight: 360, overflowY: "auto" }}>
+      {recommendationsLoading ? (
+        <Skeleton active paragraph={{ rows: 3 }} />
+      ) : dosageRecommendations.length === 0 ? (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="No dosage suggestions found for this medicine"
+          style={{ margin: "16px 0" }}
+        />
+      ) : (
+        dosageRecommendations.map((rec) => renderRecommendationCard(rec))
+      )}
+    </div>
+  );
+
+  // Helper function to calculate score for Instruction dropdown
+  const getScoreForInstruction = useCallback((instruction) => {
+    if (!instruction) return null;
+
+    if (instruction.match_score !== undefined && instruction.match_score !== null) {
+      return Math.round(instruction.match_score);
+    }
+    if (instruction.confidence_score !== undefined && instruction.confidence_score !== null) {
+      return Math.round(instruction.confidence_score * 100);
+    }
+
+    if (dosageRecommendations && dosageRecommendations.length > 0 && instruction?.title) {
+      const match = dosageRecommendations.find(rec => {
+        const mappedInst = mapPredictedInstruction(rec.instructions, instructionChoicesRef.current);
+        return mappedInst && mappedInst.toLowerCase() === instruction.title.toLowerCase();
+      });
+      
+      if (match) {
+        if (match.match_score !== undefined && match.match_score !== null) return Math.round(match.match_score);
+        if (match.confidence_score !== undefined && match.confidence_score !== null) return Math.round(match.confidence_score * 100);
+      }
+    }
+
+    return null;
+  }, [dosageRecommendations]);
 
   const renderStepSelects = (step, stepIndex) => {
     const stepKey = getStepKey(stepIndex);
@@ -588,7 +701,6 @@ function MedicineMetrics({
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder="Dose"
-            // ALLOW TYPING AND SELECTING CUSTOM OPTIONS
             onSearch={(value) => {
               setDosageFreqSearchInput(value);
               if (value && !dosageChoices.some((c) => c.title?.toLowerCase() === value.toLowerCase())) {
@@ -633,6 +745,7 @@ function MedicineMetrics({
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder="Instruction"
+            optionLabelProp="label"
             onSearch={(value) => {
               setInstructionSearchInput(value);
               handlePropertyChange(index, "new_instruction", value, null, stepIndex);
@@ -652,11 +765,40 @@ function MedicineMetrics({
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 140 } } }}
           >
-            {instructionChoices?.map((instruction) => (
-              <Option obj={instruction} value={instruction?.title} key={instruction?.id}>
-                {instruction?.title}
-              </Option>
-            ))}
+            {instructionChoices?.map((instruction) => {
+              const score = getScoreForInstruction(instruction);
+              const colorName = scoreColor(score);
+
+              return (
+                <Option 
+                  obj={instruction} 
+                  value={instruction?.title} 
+                  key={instruction?.id}
+                  label={instruction?.title}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {instruction?.title}
+                    </span>
+                    {score !== null && colorName !== 'default' && (
+                      <Tag 
+                        color={colorName} 
+                        style={{ 
+                          margin: 0, 
+                          fontSize: '11px', 
+                          lineHeight: '16px', 
+                          padding: '0 4px', 
+                          marginLeft: '8px', 
+                          flexShrink: 0 
+                        }}
+                      >
+                        {score}%
+                      </Tag>
+                    )}
+                  </div>
+                </Option>
+              );
+            })}
           </Select>
         </div>
 
@@ -955,6 +1097,43 @@ function MedicineMetrics({
               <span className="med-dose-badge" onClick={() => handleToggleTapering(index)} role="button" tabIndex={0} style={{ marginLeft: '8px' }}>
                 <PlusCircleOutlined style={{ fontSize: 12, color: '#008A5C' }} /> Dose
               </span>
+
+              {(recommendationsLoading || dosageRecommendations.length > 0) && (
+                <Popover
+                  content={recommendationsPopoverContent}
+                  title={
+                    <span style={{ fontSize: 13 }}>
+                      Suggested dosages{recommendationsLoading ? "" : ` (${dosageRecommendations.length})`}
+                    </span>
+                  }
+                  trigger="click"
+                  open={recommendationsOpen}
+                  onOpenChange={setRecommendationsOpen}
+                  placement="bottomLeft"
+                >
+                  <span
+                    className="med-suggestions-badge"
+                    role="button"
+                    tabIndex={0}
+                    style={{
+                      marginLeft: 8,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "1px 7px",
+                      borderRadius: 10,
+                      fontSize: 11,
+                      cursor: "pointer",
+                      color: "#B45309",
+                      background: "#FEF3C7",
+                      border: "1px solid #FDE68A",
+                    }}
+                  >
+                    <BulbOutlined style={{ fontSize: 12 }} />
+                    {recommendationsLoading ? "Loading…" : `${dosageRecommendations.length} suggestion${dosageRecommendations.length === 1 ? "" : "s"}`}
+                  </span>
+                </Popover>
+              )}
             </div>
           </div>
         )}
