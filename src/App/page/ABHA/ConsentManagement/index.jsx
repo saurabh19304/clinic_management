@@ -626,12 +626,78 @@ function CareContextsTab() {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const TABS = ['Request Consent', 'Consent Status', 'Health Records', 'Care Contexts'];
 
+// export default function ConsentManagement({ facilityId, onBack }) {
+//     const [activeTab, setActiveTab] = useState(0);
+//     const [refreshKey, setRefreshKey] = useState(0);
+
+//     return (
+//         <div className="consent-management">
+//             <div className="consent-header">
+//                 {onBack && (
+//                     <button className="back-btn" onClick={onBack}>
+//                         <ArrowLeft size={16} />
+//                         Back
+//                     </button>
+//                 )}
+//                 <h1>Consent Management</h1>
+//                 {/* <button className="refresh-btn" onClick={() => setActiveTab(t => t)}>
+//                     <RefreshCw size={16} />
+//                 </button> */}
+//               <button
+//     className="refresh-btn"
+//     onClick={() => setRefreshKey(key => key + 1)}
+//     title="Refresh"
+// >
+//     <RefreshCw size={16} />
+// </button>
+//             </div>
+
+//             <div className="consent-tabs">
+//                 {TABS.map((tab, i) => (
+//                     <button
+//                         key={tab}
+//                         className={`consent-tab ${activeTab === i ? 'active' : ''}`}
+//                         onClick={() => setActiveTab(i)}
+//                     >
+//                         {tab}
+//                     </button>
+//                 ))}
+//             </div>
+
+//             {/* <div className="consent-content">
+//                 {activeTab === 0 && <RequestConsentTab facilityId={facilityId} />}
+//                 {activeTab === 1 && <ConsentStatusTab />}
+//                 {activeTab === 2 && <HealthRecordsTab />}
+//                 {activeTab === 3 && <CareContextsTab />}
+//             </div> */}
+//             {activeTab === 0 && (
+//     <RequestConsentTab
+//         key={refreshKey}
+//         facilityId={facilityId}
+//     />
+// )}
+
+// {activeTab === 1 && (
+//     <ConsentStatusTab key={refreshKey} />
+// )}
+
+// {activeTab === 2 && (
+//     <HealthRecordsTab key={refreshKey} />
+// )}
+
+// {activeTab === 3 && (
+//     <CareContextsTab key={refreshKey} />
+// )}
+//         </div>
+//     );
+// }
 export default function ConsentManagement({ facilityId, onBack }) {
     const [activeTab, setActiveTab] = useState(0);
     const [refreshKey, setRefreshKey] = useState(0);
 
     return (
         <div className="consent-management">
+
             <div className="consent-header">
                 {onBack && (
                     <button className="back-btn" onClick={onBack}>
@@ -639,24 +705,25 @@ export default function ConsentManagement({ facilityId, onBack }) {
                         Back
                     </button>
                 )}
+
                 <h1>Consent Management</h1>
-                {/* <button className="refresh-btn" onClick={() => setActiveTab(t => t)}>
-                    <RefreshCw size={16} />
-                </button> */}
+
                 <button
-                   className="refresh-btn"
-                   onClick={() => setRefreshKey(key => key + 1)}
-                   title="Refresh"
->
-                <RefreshCw size={16} />
-              </button>
+                    className="refresh-btn"
+                    onClick={() => setRefreshKey(prev => prev + 1)}
+                    title="Refresh"
+                >
+                    <RefreshCw size={16} />
+                </button>
             </div>
 
             <div className="consent-tabs">
                 {TABS.map((tab, i) => (
                     <button
                         key={tab}
-                        className={`consent-tab ${activeTab === i ? 'active' : ''}`}
+                        className={`consent-tab ${
+                            activeTab === i ? 'active' : ''
+                        }`}
                         onClick={() => setActiveTab(i)}
                     >
                         {tab}
@@ -664,30 +731,27 @@ export default function ConsentManagement({ facilityId, onBack }) {
                 ))}
             </div>
 
-            {/* <div className="consent-content">
-                {activeTab === 0 && <RequestConsentTab facilityId={facilityId} />}
-                {activeTab === 1 && <ConsentStatusTab />}
-                {activeTab === 2 && <HealthRecordsTab />}
-                {activeTab === 3 && <CareContextsTab />}
-            </div> */}
-            {activeTab === 0 && (
-    <RequestConsentTab
-        key={refreshKey}
-        facilityId={facilityId}
-    />
-)}
+            <div className="consent-content">
+                {activeTab === 0 && (
+                    <RequestConsentTab
+                        key={refreshKey}
+                        facilityId={facilityId}
+                    />
+                )}
 
-{activeTab === 1 && (
-    <ConsentStatusTab key={refreshKey} />
-)}
+                {activeTab === 1 && (
+                    <ConsentStatusTab key={refreshKey} />
+                )}
 
-{activeTab === 2 && (
-    <HealthRecordsTab key={refreshKey} />
-)}
+                {activeTab === 2 && (
+                    <HealthRecordsTab key={refreshKey} />
+                )}
 
-{activeTab === 3 && (
-    <CareContextsTab key={refreshKey} />
-)}
+                {activeTab === 3 && (
+                    <CareContextsTab key={refreshKey} />
+                )}
+            </div>
+
         </div>
     );
 }
