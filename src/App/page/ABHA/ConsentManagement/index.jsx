@@ -299,7 +299,8 @@ function RequestConsentTab({ facilityId }) {
 
             <div className="form-row">
                 <div className="form-group">
-                    <label>Requester Name <span>*</span></label>
+                    {/* <label>Requester Name <span>*</span></label> */}
+                     <label>Requestiiier Name <span>*</span></label>
                     <input
                         placeholder="Doctor name"
                         value={form.requesterName}
