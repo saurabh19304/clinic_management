@@ -211,10 +211,10 @@ function RequestConsentTab({ facilityId }) {
             permission: {
                 accessMode: 'VIEW',
 
-                dateRange: {
-                    from: new Date(form.fromDate).toISOString(),
-                    to: new Date(form.toDate).toISOString(),
-                },
+              dateRange: {
+                 from_field: new Date(form.fromDate).toISOString(),
+                 to: new Date(form.toDate).toISOString(),
+},
 
                 dataEraseAt: new Date(
                     form.dataEraseAt
