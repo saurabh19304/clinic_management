@@ -130,51 +130,53 @@ function RequestConsentTab({ facilityId }) {
             p => p.code === form.purposeCode
         );
 
-        const payload = {
-            patient: form.patient.trim(),
 
-            purpose: {
-                text: purpose?.text,
-                code: purpose?.code,
-                refUri:
-                    'http://terminology.hl7.org/CodeSystem/v3-ActReason',
-            },
 
-            hiTypes: form.hiTypes,
 
-            hiu: form.hiu.trim(),
-            hip: form.hip.trim(),
+const payload = {
+    patient: form.patient.trim(),
 
-            careContexts: [],
+    purpose: {
+        text: purpose?.text,
+        code: purpose?.code,
+        refUri: 'http://terminology.hl7.org/CodeSystem/v3-ActReason',
+    },
 
-            requester: {
-                name: form.requesterName.trim(),
-                identifier: {
-                    type: 'REGNO',
-                    value: form.requesterRegNo.trim() || 'NA',
-                    system: 'https://www.mciindia.org',
-                },
-            },
+    hiTypes: form.hiTypes,
 
-            permission: {
-                accessMode: 'VIEW',
+    hiu: form.hiu.trim(),
+    hip: form.hip.trim(),
 
-              dateRange: {
-                 from_field: new Date(form.fromDate).toISOString(),
-                 to: new Date(form.toDate).toISOString(),
-},
+    careContexts: [],
 
-                dataEraseAt: new Date(
-                    form.dataEraseAt
-                ).toISOString(),
+    requester: {
+        name: form.requesterName.trim(),
+        identifier: {
+            type: 'REGNO',
+            value: form.requesterRegNo.trim() || 'NA',
+            system: 'https://www.mciindia.org',
+        },
+    },
 
-                frequency: {
-                    unit: 'HOUR',
-                    value: 1,
-                    repeats: 0,
-                },
-            },
-        };
+    permission: {
+        accessMode: 'VIEW',
+
+        dateRange: {
+            from_field: new Date(`${form.fromDate}T00:00:00.000Z`).toISOString(),
+            to: new Date(`${form.toDate}T00:00:00.000Z`).toISOString(),
+        },
+
+        dataEraseAt: new Date(
+            `${form.dataEraseAt}T00:00:00.000Z`
+        ).toISOString(),
+
+        frequency: {
+            unit: 'HOUR',
+            value: 1,
+            repeats: 0,
+        },
+    },
+};
 
         console.log("Consent API URL:");
         console.log(`${BASE_URL}apiV1/abdm/consent/request/init/`);
