@@ -619,7 +619,7 @@ function MedicineMetrics({
   if (!Number.isInteger(numericValue) || numericValue <= 0) {
     message.error(`${field === "duration" ? "Duration" : "Quantity"} must be a positive number`);
     return;
-  }
+  } 
   if (numericValue > 32767) {
     message.error("Value cannot be greater than 32767");
     return;
@@ -1044,9 +1044,9 @@ function MedicineMetrics({
           className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}
         >
           <Select
-            getPopupContainer={(triggerNode) =>
-              triggerNode.closest(".emr-med-table")
-            }
+            // getPopupContainer={(triggerNode) =>
+            //   triggerNode.closest(".emr-med-table")
+            // }
             ref={stepIndex === null ? dosageRef : null}
             key={`dosage-${index}-${stepKey}`}
             data-row={index}
@@ -1589,9 +1589,9 @@ function MedicineMetrics({
           }}
           open={isDropdownOpen("type", null)}
           onOpenChange={(open) => setDropdownOpen("type", null, open)}
-          getPopupContainer={(triggerNode) =>
-            triggerNode.closest(".emr-med-table") || document.body
-          }
+          // getPopupContainer={(triggerNode) =>
+          //   triggerNode.closest(".emr-med-table") || document.body
+          // }
           style={{ width: "100%", height: "100%" }}
           placeholder="Type"
           listHeight={200}
