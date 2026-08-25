@@ -986,54 +986,24 @@ function MedicineMetrics({
   );
 
   // Helper function to calculate score for Instruction dropdown
-  const getScoreForInstruction = useCallback(
-    (instruction) => {
-      if (!instruction) return null;
+  const getConfidenceForInstruction = useCallback(
+  (instruction) => {
+    if (!instruction?.title || !dosageRecommendations?.length) return null;
 
-      if (
-        instruction.match_score !== undefined &&
-        instruction.match_score !== null
-      ) {
-        return Math.round(instruction.match_score);
-      }
-      if (
-        instruction.confidence_score !== undefined &&
-        instruction.confidence_score !== null
-      ) {
-        return Math.round(instruction.confidence_score * 100);
-      }
+    const match = dosageRecommendations.find((rec) => {
+      const mappedInst = mapPredictedInstruction(
+        rec.instructions,
+        instructionChoicesRef.current,
+      );
+      return mappedInst?.toLowerCase() === instruction.title.toLowerCase();
+    });
 
-      if (
-        dosageRecommendations &&
-        dosageRecommendations.length > 0 &&
-        instruction?.title
-      ) {
-        const match = dosageRecommendations.find((rec) => {
-          const mappedInst = mapPredictedInstruction(
-            rec.instructions,
-            instructionChoicesRef.current,
-          );
-          return (
-            mappedInst &&
-            mappedInst.toLowerCase() === instruction.title.toLowerCase()
-          );
-        });
-
-        if (match) {
-          if (match.match_score !== undefined && match.match_score !== null)
-            return Math.round(match.match_score);
-          if (
-            match.confidence_score !== undefined &&
-            match.confidence_score !== null
-          )
-            return Math.round(match.confidence_score * 100);
-        }
-      }
-
-      return null;
-    },
-    [dosageRecommendations],
-  );
+    return match?.confidence_score != null
+      ? Math.round(match.confidence_score * 100)
+      : null;
+  },
+  [dosageRecommendations],
+);
 
   const renderStepSelects = (step, stepIndex) => {
     const stepKey = getStepKey(stepIndex);
@@ -1161,7 +1131,7 @@ function MedicineMetrics({
             styles={{ popup: { root: { maxWidth: 140 } } }}
           >
             {instructionChoices?.map((instruction) => {
-              const score = getScoreForInstruction(instruction);
+              const score = getConfidenceForInstruction(instruction);
               const colorName = scoreColor(score);
 
               return (
@@ -1200,7 +1170,7 @@ function MedicineMetrics({
                           flexShrink: 0,
                         }}
                       >
-                        {score}%
+                        {score}% confidence
                       </Tag>
                     )}
                   </div>

@@ -7227,11 +7227,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         }
       }
 
-      if (results.length === 0) {
-        const res = await axios.get(`/apiV1/medicine-catlog/`, { params: { ...params } });
-        results = res?.data || [];
-      }
-
+     
       const medRecs = crossRecommendations?.['medicines']?.recommended || [];
       const medConfMap = {};
       medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
@@ -11202,25 +11198,25 @@ const medicineOptions = options.map((opt) => {
         console.warn("TSX medicine search API failed, falling back to legacy API:", tsxError);
       }
 
-      if (normalizedResults.length === 0) {
-        const params = {
-          doctor_id: doctorId,
-        };
-        if (searchTerm?.length) {
-          params["search"] = searchTerm;
-        }
+      // if (normalizedResults.length === 0) {
+      //   const params = {
+      //     doctor_id: doctorId,
+      //   };
+      //   if (searchTerm?.length) {
+      //     params["search"] = searchTerm;
+      //   }
 
-        const response = await axios.get(`/apiV1/medicine-catlog/`, { params });
+      //   const response = await axios.get(`/apiV1/medicine-catlog/`, { params });
 
-        if (response.data && Array.isArray(response.data)) {
-          normalizedResults = response.data.map((medicine) => ({
-            ...medicine,
-            product_name: medicine.product_name || medicine.label || "",
-            composition_name: medicine.composition_name || medicine.generic_name || "",
-            drug_form: medicine.drug_form || medicine.dosage_form || medicine.category || "",
-          }));
-        }
-      }
+      //   if (response.data && Array.isArray(response.data)) {
+      //     normalizedResults = response.data.map((medicine) => ({
+      //       ...medicine,
+      //       product_name: medicine.product_name || medicine.label || "",
+      //       composition_name: medicine.composition_name || medicine.generic_name || "",
+      //       drug_form: medicine.drug_form || medicine.dosage_form || medicine.category || "",
+      //     }));
+      //   }
+      // }
 
       setMedicineSearchResults(normalizedResults);
       if (process.env.NODE_ENV === 'development') {
