@@ -172,6 +172,7 @@ function MedicineMetrics({
   const doctorId = dataValue?.dataState?.selectedDoctor;
   const [durationTypeChoices, setDurationTypeChoices] = useState([]);
   const [durationChoices, setDurationChoices] = useState([]);
+  const [quantityChoices, setQuantityChoices] = useState([]);
 
   // --- Dosage recommendations (ML suggestions) state ---
   const [dosageRecommendations, setDosageRecommendations] = useState([]);
@@ -613,26 +614,24 @@ function MedicineMetrics({
     }
 
     // Duration must be > 0
-    if (field === "duration") {
-      const numericValue = Number(value);
-
-      if (!Number.isInteger(numericValue) || numericValue <= 0) {
-        message.error("Duration must be a positive number");
-        return;
-      }
-
-      if (numericValue > 32767) {
-        message.error("Duration cannot be greater than 32767");
-        return;
-      }
-    }
+    if (field === "duration" || field === "quantity") {
+  const numericValue = Number(value);
+  if (!Number.isInteger(numericValue) || numericValue <= 0) {
+    message.error(`${field === "duration" ? "Duration" : "Quantity"} must be a positive number`);
+    return;
+  }
+  if (numericValue > 32767) {
+    message.error("Value cannot be greater than 32767");
+    return;
+  }
+}
 
     setAddNewLoading(true);
 
     try {
       const res = await addDosageFieldValue({
         field,
-        value: field === "duration" ? Number(value) : value,
+        value: field === "duration" || field === "quantity" ? Number(value) : value,
         doctor: doctorId,
         drug: medicine?.drug_name,
       });
@@ -860,6 +859,10 @@ function MedicineMetrics({
     fetchMedicineSettingCached(selectedDoctor, "duration") // ADD
       .then((r) => setDurationChoices(r.data.results || []))
       .catch(console.error);
+
+      fetchMedicineSettingCached(selectedDoctor, "quantity")
+  .then((r) => setQuantityChoices(r.data.results || []))
+  .catch(console.error);
   };
 
   const getStepKey = (stepIndex) => (stepIndex === null ? "base" : stepIndex);
@@ -1413,6 +1416,12 @@ function MedicineMetrics({
               placeholder="Quantity"
               showSearch
               defaultActiveFirstOption={true}
+              dropdownRender={(menu) => (
+    <>
+      {menu}
+      {addNewFooter("quantity", setQuantityChoices, "quantity")}
+    </>
+  )}
               value={record?.quantity ?? undefined}
               onChange={(value) =>
                 handlePropertyChange(index, "quantity", value ?? "")
@@ -1473,6 +1482,12 @@ function MedicineMetrics({
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Route"
               onSearch={(val) => setRouteText(val)}
+              dropdownRender={(menu) => (
+    <>
+      {menu}
+      {addNewFooter("route", setRouteChoices, "route_of_administration")}
+    </>
+  )}
               value={record?.route_of_administration || undefined}
               onChange={(value, obj) => {
                 handlePropertyChange(
@@ -1487,10 +1502,10 @@ function MedicineMetrics({
               popupMatchSelectWidth={false}
             >
               {routeChoices?.map((rt) => (
-                <Option obj={rt} value={rt?.label} key={rt?.id}>
-                  {rt?.label}
-                </Option>
-              ))}
+  <Option obj={rt} value={rt?.label || rt?.title} key={rt?.id}>
+    {rt?.label || rt?.title}
+  </Option>
+))}
             </Select>
           </div>
         );
