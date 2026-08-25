@@ -16415,4 +16415,3 @@ const medicineOptions = options.map((opt) => {
 }
 
 export default PrescriptionModel;
-

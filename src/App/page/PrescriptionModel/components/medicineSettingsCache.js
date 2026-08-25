@@ -34,3 +34,10 @@ export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchTe
   pendingRequests[key] = promise;
   return promise;
 };
+
+
+export const invalidateMedicineSettingCache = (selectedDoctor, settingType) => {
+  Object.keys(cache).forEach((k) => {
+    if (k.startsWith(`${selectedDoctor}_${settingType}`)) delete cache[k];
+  });
+};
