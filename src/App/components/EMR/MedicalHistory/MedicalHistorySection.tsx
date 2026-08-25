@@ -184,26 +184,25 @@ export const MedicalHistorySection = React.forwardRef<any, any>(
 
     // Merge EMR ML suggestions into modalCategories options
 
-   const MlRecommendation = async () => {
+const MlRecommendation = useCallback(async () => {
   try {
-    const res = await axios.get("/apiV1/dosage-recommendations/", {
+    const res = await axios.get('/apiV1/dosage-recommendations/', {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     });
 
-    console.log("the data is-------", res.data);
+    console.log('the data is-------', res.data);
     setMldata(res.data);
-  } catch (error) {
-    console.error("Error fetching ML recommendations:", error);
-  }
-};
-
-useEffect(() => {
-  if (token) {
-    MlRecommendation();
+  } catch (err) {
+    console.error('Failed to fetch dosage recommendations:', err);
   }
 }, [token]);
+
+useEffect(() => {
+  MlRecommendation();
+}, [MlRecommendation]);
+
 
 const finalModalCategories = React.useMemo(() => {
   if (!emrSuggestions || Object.keys(emrSuggestions).length === 0) {
@@ -219,13 +218,17 @@ const finalModalCategories = React.useMemo(() => {
     allergies: "allergy",
   };
 
-  return modalCategories.map((cat) => {
+
+  return modalCategories.map(cat => {
+
     const mlTab = modalKeyToMlTabMap[cat.key];
 
     if (mlTab && emrSuggestions[mlTab]) {
       const mlChips = (emrSuggestions[mlTab] || [])
         .map((s: any) => {
-          const label = s.label || (typeof s === "string" ? s : "");
+
+          const label = s.label || (typeof s === 'string' ? s : '');
+
 
           return label
             ? {
