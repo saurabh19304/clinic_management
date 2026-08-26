@@ -8,8 +8,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.option-more-btn { opacity: 0; transition: opacity .15s; padding: 2px; }
-.option-row-hoverable:hover .option-more-btn { opacity: 1; }
+
 
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {

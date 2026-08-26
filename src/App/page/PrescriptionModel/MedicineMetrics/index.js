@@ -10,6 +10,7 @@ import {
   message,
   DatePicker,
 } from "antd";
+import "./index.css";
 import { MoreOutlined, CloseOutlined } from "@ant-design/icons";
 import axios from "axios";
 import React, { useEffect, useRef, useState, useCallback } from "react";
@@ -169,7 +170,7 @@ function MedicineMetrics({
   const [dosageChoices, setDosageChoices] = useState([]);
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
   const [durationTypeSearchInput, setDurationTypeSearchInput] = useState("");
-const [durationSearchInput, setDurationSearchInput] = useState("");
+  const [durationSearchInput, setDurationSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
   const [addNewInput, setAddNewInput] = useState("");
   const [addNewLoading, setAddNewLoading] = useState(false);
@@ -674,8 +675,11 @@ const [durationSearchInput, setDurationSearchInput] = useState("");
           {extraNode}
           <Popover
             trigger="click"
+            placement="right"
+            align={{ offset: [24, 0] }} 
             open={openMenuKey === rowKey}
             onOpenChange={(o) => setOpenMenuKey(o ? rowKey : null)}
+            overlayClassName="option-delete-popover"
             content={
               <Button
                 size="small"
