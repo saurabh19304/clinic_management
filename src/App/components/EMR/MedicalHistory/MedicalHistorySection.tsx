@@ -300,7 +300,7 @@ const finalModalCategories = React.useMemo(() => {
     // ── Load modal catalog options when section opens ────────────────────────
 
     useEffect(() => {
-      if (!isOpen || !doctorIdStr) return;
+  if (!isOpen || !doctorIdStr || !patientIdStr || !appointmentIdStr) return;
 
       const load = async () => {
         // 3. Category chip options for modals

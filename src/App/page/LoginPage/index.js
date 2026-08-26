@@ -824,13 +824,38 @@ const LoginPage = () => {
     );
   };
 
-  const handleLoginContactChange = (e) => {
-    const contact = e.target.value;
-    handleFormFieldChange('contact', contact);
-    if (!register && !loginOTP) {
-      setLoginContactToCheck(contact);
-    }
-  };
+  
+//   const handleLoginContactChange = (e) => {
+//   // Sirf digits allow karo, aur max 10 tak hi rakho
+//   const sanitizedContact = e.target.value.replace(/\D/g, '').slice(0, 10);
+//   handleFormFieldChange('contact', sanitizedContact);
+//   if (!register && !loginOTP) {
+//     setLoginContactToCheck(sanitizedContact);
+//   }
+// };
+
+
+const handleLoginContactChange = (e) => {
+  const rawValue = e.target.value;
+  const hasNonDigitChars = /[^\d]/.test(rawValue);
+  const sanitizedContact = rawValue.replace(/\D/g, '').slice(0, 10);
+
+  handleFormFieldChange('contact', sanitizedContact);
+
+  if (hasNonDigitChars) {
+    // manually show the red error text below the field
+    loginForm.setFields([
+      {
+        name: 'contact',
+        errors: ['Please enter a valid 10-digit number'],
+      },
+    ]);
+  }
+
+  if (!register && !loginOTP) {
+    setLoginContactToCheck(sanitizedContact);
+  }
+};
 
   const sendLoginOTP = (contact) => {
     setLoading(true);
@@ -1379,54 +1404,74 @@ const LoginPage = () => {
                     },
                   ]}
                 >
+                
                   <Input
-                    disabled={loginOTPReceived}
-                    onChange={handleLoginContactChange}
-                    suffix={
-                      loginUserCheckLoading ? <span>Checking...</span> : null
-                    }
-                    inputMode='numeric'
-                    pattern='[0-9]*'
-                    style={{
-                      fontSize: '16px',
-                      minHeight: '44px', // iOS minimum touch target
+                     disabled={loginOTPReceived}
+                     onChange={handleLoginContactChange}
+                     maxLength={10}
+                     suffix={
+                     loginUserCheckLoading ? <span>Checking...</span> : null
+                         }
+                     inputMode='numeric'
+                     pattern='[0-9]*'
+                     style={{
+                     fontSize: '16px',
+                     minHeight: '44px',
                     }}
-                  />
+                   />
                 </Form.Item>
 
                 {!loginOTP ? (
+
                   <Form.Item
-                    label='Password'
-                    name='password'
-                    rules={[
-                      {
-                        required: true,
-                        message: 'Please input your password!',
-                        validator: (_, value) => {
-                          if (!value || value.trim() === '') {
-                            return Promise.reject(
-                              'Please input your password!',
-                            );
-                          }
-                          return Promise.resolve();
-                        },
-                      },
-                    ]}
-                  >
+                     label='Password'
+                     name='password'
+                     rules={[
+                    { required: true, message: 'Please input your password!' },
+                 {
+                     validator: (_, value) => {
+                     if (!value) {
+                     return Promise.resolve(); // required rule already handles empty
+                   }
+                     if (/\s/.test(value)) {
+                     return Promise.reject('Password cannot contain spaces.');
+                 }
+                     return Promise.resolve();
+                 },
+                 },
+                 ]}
+                     >
+                      
+
                     <Input.Password
                       style={{
-                        fontSize: '16px',
-                        minHeight: '44px', // iOS minimum touch target
-                      }}
+                      fontSize: '16px',
+                      minHeight: '44px',
+                    }}
                       value={loginData.password}
-                      onChange={(e) => {
-                        handleFormFieldChange('password', e.target.value);
-                      }}
-                      onBlur={() => {
+                      onKeyDown={(e) => {
+                      if (e.key === ' ') {
+                      e.preventDefault();
+                      loginForm.setFields([
+                   {
+                      name: 'password',
+                      errors: ['Password cannot contain spaces.'],
+                   },
+                 ]);
+                  }
+                 }}
+                     onChange={(e) => {
+                     const noSpaces = e.target.value.replace(/\s/g, '');
+                     handleFormFieldChange('password', noSpaces);
+                 }}
+                     onBlur={() => {
+                     loginForm.validateFields(['password']);
+                }}
+             />
 
-                        loginForm.validateFields(['password']);
-                      }}
-                    />
+
+
+
                   </Form.Item>
                 ) : loginOTPReceived ? (
                   <Form.Item
