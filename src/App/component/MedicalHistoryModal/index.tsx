@@ -126,11 +126,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     return merged;
   }, [validBackendCategories]);
 
-  const getCategoryConfig = (key: string) => {
-    const category = categoryList?.find((c: any) => c.key === key);
-    if (category) return category;
-    return FALLBACK_CATEGORIES.find((c: any) => c.key === key);
-  };
+  const getCategoryConfig = useCallback((key: string) => {
+  const category = categoryList?.find((c: any) => c.key === key);
+  if (category) return category;
+  return FALLBACK_CATEGORIES.find((c: any) => c.key === key);
+}, [categoryList]);
 
   const validatedCategories = categoryList;
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -265,14 +265,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         // setIsSearchingBackend(true);
         try {
           // ✅ FIX 1: Convert doctorId to String to satisfy fetchCommonSuggestions parameter type
-          const response = await fetchCommonSuggestions(String(doctorId), {
-            tab: tabKey,
-            // patient_id: patientId,
-            // selected: {
-            //   complaints: selectedSymptoms?.map(s => (s as any).name || (s as any).label || s) || [],
-            //   diagnosis: selectedDiagnosis?.map(d => (d as any).name || (d as any).label || d) || []
-            // }
-          });
+         const response = await fetchCommonSuggestions(String(doctorId), {
+  tab: tabKey,
+  patient_id: Number(patientId),
+  patient_context: {
+    complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
+    diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || []
+  }
+});
 
           const suggestions = Array.isArray(response) ? response : (response as any)?.suggestions;
 
@@ -706,9 +706,59 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     );
   };
 
-  const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
-    return <div>{title}</div>; // Placeholder, keep your full implementation
+const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
+  const filtered = searchValue.trim()
+    ? defaultOptions.filter((opt: any) => {
+        const label = typeof opt === "string" ? opt : opt.label;
+        return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
+      })
+    : defaultOptions;
+
+  const handleSearchEnter = () => {
+    const val = searchValue.trim();
+    if (!val) return;
+    const exists = defaultOptions.some((opt: any) => {
+      const label = typeof opt === "string" ? opt : opt.label;
+      return label?.toLowerCase() === val.toLowerCase();
+    });
+    if (!exists) handleChipToggle(val); // adds it and marks selected
+    setSearchValue("");
   };
+
+  return (
+    <div className="chip-selection-content">
+      <div className="chip-section-title">{title}</div>
+      <Input
+        className="chip-search-input"
+        placeholder="Type & Search Press enter to add"
+        value={searchValue}
+        onChange={(e) => setSearchValue(e.target.value)}
+        onPressEnter={handleSearchEnter}
+      />
+      <div className="mh-chip-container" style={{ marginTop: 12 }}>
+        {filtered.map((opt: any, i: number) => {
+          const label = typeof opt === "string" ? opt : opt.label;
+          const confidence = typeof opt === "object" ? opt.confidence : null;
+          const selected = selectedItems.includes(label);
+          return (
+            <div
+              key={`${label}-${i}`}
+              className={`mh-chip${selected ? " mh-selected" : ""}`}
+              onClick={() => handleChipToggle(label)}
+            >
+              {label}
+              {confidence != null && (
+                <span style={{ marginLeft: 6, fontSize: 10, opacity: 0.7 }}>
+                  {Math.round(confidence > 1 ? confidence : confidence * 100)}%
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
   const renderAllergiesContent = () => {
     return <div>Allergies</div>; // Placeholder, keep your full implementation
