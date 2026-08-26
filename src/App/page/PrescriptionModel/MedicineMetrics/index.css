@@ -1,0 +1,21 @@
+.option-delete-popover .ant-popover-inner {
+  padding: 4px;
+  border-radius: 6px;
+}
+.option-delete-popover .ant-popover-inner-content {
+  padding: 0;
+}
+.option-delete-popover .ant-btn {
+  height: 26px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+
+.option-more-btn {
+  opacity: 0;
+  transition: opacity 0.15s;
+  padding: 2px;
+}
+.option-row-hoverable:hover .option-more-btn {
+  opacity: 1;
+}

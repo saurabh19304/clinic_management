@@ -364,6 +364,23 @@ export const usePrescriptionCanvas = (options = {}) => {
         ctx.font = `${fontSize.normal}px Arial`;
         ctx.fillStyle = colors.text;
       }
+       
+      // Extra fields: route, quantity, unit, date range
+const extraParts = [];
+if (med.route_of_administration) extraParts.push(`Route: ${med.route_of_administration}`);
+if (med.quantity) extraParts.push(`Qty: ${med.quantity}${med.unit ? ` ${med.unit}` : ''}`);
+if (med.date_range) extraParts.push(`Dates: ${med.date_range}`);
+if (med.notes) extraParts.push(`Note: ${med.notes}`);
+
+if (extraParts.length) {
+  ctx.font = `${fontSize.small}px Arial`;
+  ctx.fillStyle = colors.lightText;
+  ctx.fillText(extraParts.join('  •  '), layoutWidth / 2, currentY + 26);
+  ctx.font = `${fontSize.normal}px Arial`;
+  ctx.fillStyle = colors.text;
+  currentY += 12; // extra row height for this line
+}
+
 
       // Days
       const duration = med.durationNumber && med.duration
@@ -371,7 +388,7 @@ export const usePrescriptionCanvas = (options = {}) => {
         : '-';
       ctx.fillText(duration, layoutWidth - margin - 60, currentY);
 
-      currentY += isTapering ? 35 : 28;
+      currentY += isTapering ? 47 : 40;
 
       // Tapering steps
       if (isTapering && steps && steps.length > 0) {
