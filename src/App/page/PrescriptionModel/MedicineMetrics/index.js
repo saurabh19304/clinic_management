@@ -10,6 +10,7 @@ import {
   message,
   DatePicker,
 } from "antd";
+import { MoreOutlined, CloseOutlined } from "@ant-design/icons";
 import axios from "axios";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import dayjs from "dayjs";
@@ -167,6 +168,8 @@ function MedicineMetrics({
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
+  const [durationTypeSearchInput, setDurationTypeSearchInput] = useState("");
+const [durationSearchInput, setDurationSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
   const [addNewInput, setAddNewInput] = useState("");
   const [addNewLoading, setAddNewLoading] = useState(false);
@@ -174,7 +177,7 @@ function MedicineMetrics({
   const [durationTypeChoices, setDurationTypeChoices] = useState([]);
   const [durationChoices, setDurationChoices] = useState([]);
   const [quantityChoices, setQuantityChoices] = useState([]);
-
+  const [openMenuKey, setOpenMenuKey] = useState(null);
   // --- Dosage recommendations (ML suggestions) state ---
   const [dosageRecommendations, setDosageRecommendations] = useState([]);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
@@ -613,13 +616,111 @@ function MedicineMetrics({
     }
   };
 
+  const handleEnterToAdd = (
+    searchValue,
+    choices,
+    field,
+    setChoices,
+    propertyName,
+    stepIndex,
+    e,
+  ) => {
+    const val = searchValue?.trim();
+    if (!val) return;
+    const exists = choices.some(
+      (c) => String(c.title).toLowerCase() === val.toLowerCase(),
+    );
+    if (exists) return; // let antd select it normally
+    e.preventDefault();
+    handleAddNew(field, setChoices, propertyName, stepIndex, val);
+  };
+
+  const renderDeletableOption = (
+    label,
+    item,
+    setChoices,
+    settingType,
+    extraNode = null,
+  ) => {
+    const rowKey = `${settingType}-${item.id}`;
+    return (
+      <div
+        className="option-row-hoverable"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          width: "100%",
+        }}
+      >
+        <span
+          style={{
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {label}
+        </span>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            flexShrink: 0,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {extraNode}
+          <Popover
+            trigger="click"
+            open={openMenuKey === rowKey}
+            onOpenChange={(o) => setOpenMenuKey(o ? rowKey : null)}
+            content={
+              <Button
+                size="small"
+                danger
+                onClick={(e) => {
+                  handleDeleteChoice(e, item, setChoices, settingType);
+                  setOpenMenuKey(null);
+                }}
+              >
+                Delete
+              </Button>
+            }
+          >
+            <MoreOutlined
+              className="option-more-btn"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </Popover>
+        </div>
+      </div>
+    );
+  };
+
+  const closeDropdownHeader = (field, stepIndex) => (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "flex-end",
+        padding: "2px 6px",
+      }}
+    >
+      <CloseOutlined
+        style={{ cursor: "pointer", fontSize: 12, color: "#94A3B8" }}
+        onClick={() => setDropdownOpen(field, stepIndex, false)}
+      />
+    </div>
+  );
   const handleAddNew = async (
     field,
     setChoices,
     propertyName,
     stepIndex = null,
+    valueOverride = null,
   ) => {
-    const value = addNewInput.trim();
+    const value = (valueOverride ?? addNewInput).trim();
 
     if (!value) {
       message.warning("Please enter a value");
@@ -1030,9 +1131,6 @@ function MedicineMetrics({
           className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}
         >
           <Select
-            // getPopupContainer={(triggerNode) =>
-            //   triggerNode.closest(".emr-med-table")
-            // }
             ref={stepIndex === null ? dosageRef : null}
             key={`dosage-${index}-${stepKey}`}
             data-row={index}
@@ -1046,8 +1144,8 @@ function MedicineMetrics({
             optionLabelProp="label"
             dropdownRender={(menu) => (
               <>
+                {closeDropdownHeader("dosage", stepIndex)}
                 {menu}
-
                 {addNewFooter(
                   "frequency",
                   setDosageChoices,
@@ -1056,6 +1154,18 @@ function MedicineMetrics({
                 )}
               </>
             )}
+            onInputKeyDown={(e) => {
+              if (e.key === "Enter")
+                handleEnterToAdd(
+                  dosageFreqSearchInput,
+                  dosageChoices,
+                  "frequency",
+                  setDosageChoices,
+                  "frequency",
+                  stepIndex,
+                  e,
+                );
+            }}
             onSearch={(value) => {
               setDosageFreqSearchInput(value);
               if (!value) return;
@@ -1075,9 +1185,10 @@ function MedicineMetrics({
             onChange={(value, obj) => {
               handlePropertyChange(index, "frequency", value, obj, stepIndex);
               setDropdownOpen("dosage", stepIndex, false);
-              setTimeout(() => {
-                setDropdownOpen("instruction", stepIndex, true);
-              }, 50);
+              setTimeout(
+                () => setDropdownOpen("instruction", stepIndex, true),
+                50,
+              );
             }}
             open={isDropdownOpen("dosage", stepIndex)}
             onOpenChange={(open) => setDropdownOpen("dosage", stepIndex, open)}
@@ -1093,26 +1204,12 @@ function MedicineMetrics({
                 label={normalizeDosageFrequencyLabel(dosage?.title)}
                 key={dosage?.id}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <span>{normalizeDosageFrequencyLabel(dosage?.title)}</span>
-                  <DeleteOutlined
-                    style={{ color: "#E11D48", fontSize: 14 }}
-                    onClick={(e) =>
-                      handleDeleteChoice(
-                        e,
-                        dosage,
-                        setDosageChoices,
-                        "dosage_frequency",
-                      )
-                    }
-                  />
-                </div>
+                {renderDeletableOption(
+                  normalizeDosageFrequencyLabel(dosage?.title),
+                  dosage,
+                  setDosageChoices,
+                  "dosage_frequency",
+                )}
               </Option>
             ))}
           </Select>
@@ -1132,6 +1229,7 @@ function MedicineMetrics({
             variant="borderless"
             dropdownRender={(menu) => (
               <>
+                {closeDropdownHeader("instruction", stepIndex)}
                 {menu}
                 {addNewFooter(
                   "instruction",
@@ -1141,6 +1239,18 @@ function MedicineMetrics({
                 )}
               </>
             )}
+            onInputKeyDown={(e) => {
+              if (e.key === "Enter")
+                handleEnterToAdd(
+                  instructionSearchInput,
+                  instructionChoices,
+                  "instruction",
+                  setInstructionChoices,
+                  "Intake",
+                  stepIndex,
+                  e,
+                );
+            }}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder="Instruction"
             optionLabelProp="label"
@@ -1158,9 +1268,10 @@ function MedicineMetrics({
             onChange={(value, obj) => {
               handlePropertyChange(index, "Intake", value, obj, stepIndex);
               setDropdownOpen("instruction", stepIndex, false);
-              setTimeout(() => {
-                setDropdownOpen("durationType", stepIndex, true);
-              }, 50);
+              setTimeout(
+                () => setDropdownOpen("durationType", stepIndex, true),
+                50,
+              );
             }}
             open={isDropdownOpen("instruction", stepIndex)}
             onOpenChange={(open) =>
@@ -1174,7 +1285,6 @@ function MedicineMetrics({
             {instructionChoices?.map((instruction) => {
               const score = getConfidenceForInstruction(instruction);
               const colorName = scoreColor(score);
-
               return (
                 <Option
                   obj={instruction}
@@ -1182,56 +1292,24 @@ function MedicineMetrics({
                   key={instruction?.id}
                   label={instruction?.title}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      width: "100%",
-                    }}
-                  >
-                    <span
-                      style={{
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {instruction?.title}
-                    </span>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {score !== null && colorName !== "default" && (
-                        <Tag
-                          color={colorName}
-                          style={{
-                            margin: 0,
-                            fontSize: "11px",
-                            padding: "0 4px",
-                          }}
-                        >
-                          {score}% confidence
-                        </Tag>
-                      )}
-                      <DeleteOutlined
-                        style={{ color: "#E11D48", fontSize: 14 }}
-                        onClick={(e) =>
-                          handleDeleteChoice(
-                            e,
-                            instruction,
-                            setInstructionChoices,
-                            "instruction",
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
+                  {renderDeletableOption(
+                    instruction?.title,
+                    instruction,
+                    setInstructionChoices,
+                    "instruction",
+                    score !== null && colorName !== "default" && (
+                      <Tag
+                        color={colorName}
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
+                        {score}% confidence
+                      </Tag>
+                    ),
+                  )}
                 </Option>
               );
             })}
@@ -1253,11 +1331,10 @@ function MedicineMetrics({
             defaultActiveFirstOption={true}
             variant="borderless"
             optionLabelProp="label"
-
             dropdownRender={(menu) => (
               <>
+                {closeDropdownHeader("durationType", stepIndex)}
                 {menu}
-
                 {addNewFooter(
                   "durationType",
                   setDurationTypeChoices,
@@ -1266,9 +1343,20 @@ function MedicineMetrics({
                 )}
               </>
             )}
-
+            onInputKeyDown={(e) => {
+              if (e.key === "Enter")
+                handleEnterToAdd(
+                  durationTypeSearchInput,
+                  durationTypeChoices,
+                  "durationType",
+                  setDurationTypeChoices,
+                  "durationType",
+                  stepIndex,
+                  e,
+                );
+            }}
+            onSearch={(value) => setDurationTypeSearchInput(value)}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-
             onChange={(value) => {
               handlePropertyChange(
                 index,
@@ -1277,37 +1365,21 @@ function MedicineMetrics({
                 null,
                 stepIndex,
               );
-
               setDropdownOpen("durationType", stepIndex, false);
-
-              setTimeout(() => {
-                setDropdownOpen("duration", stepIndex, true);
-              }, 50);
+              setTimeout(
+                () => setDropdownOpen("duration", stepIndex, true),
+                50,
+              );
             }}
-
             open={isDropdownOpen("durationType", stepIndex)}
-
             onOpenChange={(open) =>
               setDropdownOpen("durationType", stepIndex, open)
             }
-
-            style={{
-              width: "100%",
-              height: "100%",
-            }}
-
+            style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-
-            styles={{
-              popup: {
-                root: {
-                  maxWidth: 90,
-                },
-              },
-            }}
+            styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {/* Existing duration types */}
             {durationTypes.length > 0 ? (
               durationTypes.map((type) => (
                 <Option
@@ -1331,34 +1403,18 @@ function MedicineMetrics({
                 </Option>
               </>
             )}
-
-            {/* Newly added duration types */}
             {durationTypeChoices.map((type) => (
               <Option
                 key={`custom-duration-type-${type.id}`}
                 value={type.title}
                 label={formatDurationLabel(type.title)}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <span>{formatDurationLabel(type.title)}</span>
-                  <DeleteOutlined
-                    style={{ color: "#E11D48", fontSize: 14 }}
-                    onClick={(e) =>
-                      handleDeleteChoice(
-                        e,
-                        type,
-                        setDurationTypeChoices,
-                        "duration_type",
-                      )
-                    }
-                  />
-                </div>
+                {renderDeletableOption(
+                  formatDurationLabel(type.title),
+                  type,
+                  setDurationTypeChoices,
+                  "duration_type",
+                )}
               </Option>
             ))}
           </Select>
@@ -1382,8 +1438,8 @@ function MedicineMetrics({
             optionLabelProp="label"
             dropdownRender={(menu) => (
               <>
+                {closeDropdownHeader("duration", stepIndex)}
                 {menu}
-
                 {addNewFooter(
                   "duration",
                   setDurationChoices,
@@ -1392,6 +1448,19 @@ function MedicineMetrics({
                 )}
               </>
             )}
+            onInputKeyDown={(e) => {
+              if (e.key === "Enter")
+                handleEnterToAdd(
+                  durationSearchInput,
+                  durationChoices,
+                  "duration",
+                  setDurationChoices,
+                  "durationNumber",
+                  stepIndex,
+                  e,
+                );
+            }}
+            onSearch={(value) => setDurationSearchInput(value)}
             onChange={(value) => {
               handlePropertyChange(
                 index,
@@ -1400,36 +1469,36 @@ function MedicineMetrics({
                 null,
                 stepIndex,
               );
-
               setDropdownOpen("duration", stepIndex, false);
             }}
             open={isDropdownOpen("duration", stepIndex)}
             onOpenChange={(open) =>
               setDropdownOpen("duration", stepIndex, open)
             }
-            style={{
-              width: "100%",
-              height: "100%",
-            }}
+            style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{
-              popup: {
-                root: {
-                  maxWidth: 90,
-                },
-              },
-            }}
+            styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {Array.from({ length: 30 }, (_, idx) => idx + 1).map((each) => <Option key={each} value={each} label={each}>{each}</Option>)}
-  {durationChoices.map((item) => (
-    <Option key={`custom-duration-${item.id}`} value={Number(item.title)} label={item.title}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{item.title}</span>
-        <DeleteOutlined style={{ color: "#E11D48", fontSize: 14 }} onClick={(e) => handleDeleteChoice(e, item, setDurationChoices, "duration")} />
-      </div>
-    </Option>
-  ))}
+            {Array.from({ length: 30 }, (_, idx) => idx + 1).map((each) => (
+              <Option key={each} value={each} label={each}>
+                {each}
+              </Option>
+            ))}
+            {durationChoices.map((item) => (
+              <Option
+                key={`custom-duration-${item.id}`}
+                value={Number(item.title)}
+                label={item.title}
+              >
+                {renderDeletableOption(
+                  item.title,
+                  item,
+                  setDurationChoices,
+                  "duration",
+                )}
+              </Option>
+            ))}
           </Select>
         </div>
       </>
@@ -1469,7 +1538,7 @@ function MedicineMetrics({
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Quantity"
-               optionLabelProp="label"
+              optionLabelProp="label"
               showSearch
               defaultActiveFirstOption={true}
               dropdownRender={(menu) => (
@@ -1486,15 +1555,39 @@ function MedicineMetrics({
               listHeight={200}
               popupMatchSelectWidth={false}
             >
-              {Array.from({ length: 100 }, (_, idx) => idx + 1).map((each) => <Option key={each} value={each} label={each}>{each}</Option>)}
-  {quantityChoices.map((item) => (
-    <Option key={`custom-qty-${item.id}`} value={Number(item.title)} label={item.title}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{item.title}</span>
-        <DeleteOutlined style={{ color: "#E11D48", fontSize: 14 }} onClick={(e) => handleDeleteChoice(e, item, setQuantityChoices, "quantity")} />
-      </div>
-    </Option>
-  ))}
+              {Array.from({ length: 100 }, (_, idx) => idx + 1).map((each) => (
+                <Option key={each} value={each} label={each}>
+                  {each}
+                </Option>
+              ))}
+              {quantityChoices.map((item) => (
+                <Option
+                  key={`custom-qty-${item.id}`}
+                  value={Number(item.title)}
+                  label={item.title}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span>{item.title}</span>
+                    <DeleteOutlined
+                      style={{ color: "#E11D48", fontSize: 14 }}
+                      onClick={(e) =>
+                        handleDeleteChoice(
+                          e,
+                          item,
+                          setQuantityChoices,
+                          "quantity",
+                        )
+                      }
+                    />
+                  </div>
+                </Option>
+              ))}
             </Select>
           </div>
         );
@@ -1541,7 +1634,7 @@ function MedicineMetrics({
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Route"
-               optionLabelProp="label"
+              optionLabelProp="label"
               onSearch={(val) => setRouteText(val)}
               dropdownRender={(menu) => (
                 <>
@@ -1567,13 +1660,34 @@ function MedicineMetrics({
               popupMatchSelectWidth={false}
             >
               {routeChoices?.map((rt) => (
-    <Option obj={rt} value={rt?.label || rt?.title} label={rt?.label || rt?.title} key={rt?.id}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span>{rt?.label || rt?.title}</span>
-        <DeleteOutlined style={{ color: "#E11D48", fontSize: 14 }} onClick={(e) => handleDeleteChoice(e, rt, setRouteChoices, "route_of_administration")} />
-      </div>
-    </Option>
-  ))}
+                <Option
+                  obj={rt}
+                  value={rt?.label || rt?.title}
+                  label={rt?.label || rt?.title}
+                  key={rt?.id}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span>{rt?.label || rt?.title}</span>
+                    <DeleteOutlined
+                      style={{ color: "#E11D48", fontSize: 14 }}
+                      onClick={(e) =>
+                        handleDeleteChoice(
+                          e,
+                          rt,
+                          setRouteChoices,
+                          "route_of_administration",
+                        )
+                      }
+                    />
+                  </div>
+                </Option>
+              ))}
             </Select>
           </div>
         );

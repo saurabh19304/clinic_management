@@ -25,7 +25,7 @@ import {
 import "./MedicalHistorySectionJSX.css";
 
 import { useDebouncedValue } from "../shared/useDebounce";
-import axios from "axios";
+// import axios from "axios";
 
 // Maps frontend category ID to backend expected tab name
 
@@ -165,7 +165,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(
     ref,
   ) => {
     const [modalOptionsLoading, setModalOptionsLoading] = useState(false);
-    const [mldata, setMldata] = useState([]);
+    // const [mldata, setMldata] = useState([]);
     const doctorIdStr =
       doctorId == null || doctorId === "" ? "" : String(doctorId);
 
@@ -180,28 +180,28 @@ export const MedicalHistorySection = React.forwardRef<any, any>(
     // Modal category options (from ML API or catalog API fallback)
 
     const [modalCategories, setModalCategories] = useState<any[]>([]);
-    const token = localStorage.getItem("authToken");
+    // const token = localStorage.getItem("authToken");
 
     // Merge EMR ML suggestions into modalCategories options
 
-const MlRecommendation = useCallback(async () => {
-  try {
-    const res = await axios.get('/apiV1/dosage-recommendations/', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+// const MlRecommendation = useCallback(async () => {
+//   try {
+//     const res = await axios.get('/apiV1/dosage-recommendations/', {
+//       headers: {
+//         Authorization: `Bearer ${token}`,
+//       },
+//     });
 
-    console.log('the data is-------', res.data);
-    setMldata(res.data);
-  } catch (err) {
-    console.error('Failed to fetch dosage recommendations:', err);
-  }
-}, [token]);
+//     console.log('the data is-------', res.data);
+//     setMldata(res.data);
+//   } catch (err) {
+//     console.error('Failed to fetch dosage recommendations:', err);
+//   }
+// }, [token]);
 
-useEffect(() => {
-  MlRecommendation();
-}, [MlRecommendation]);
+// useEffect(() => {
+//   MlRecommendation();
+// }, [MlRecommendation]);
 
 
 const finalModalCategories = React.useMemo(() => {
