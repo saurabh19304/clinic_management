@@ -135,7 +135,6 @@ console.log(announcementImg);
     }
     return Promise.reject('Please enter a valid URL');
   };
-  console.log(formData);
   
 
   return (
