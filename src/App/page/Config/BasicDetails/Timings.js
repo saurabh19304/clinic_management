@@ -116,6 +116,21 @@
 //             }
 //         });
 //         form.setFieldsValue(newValues);
+
+//         switch (type) {
+//             case 'startTime':
+//                 setAllDaysStartTime(time);
+
+//             case 'endTime':
+//                 setAllDaysEndTime(time);
+
+//             case 'lunchStartTime':
+//                 setAllDaysLunchStartTime(time);
+
+//             case 'lunchEndTime':
+//                 setAllDaysLunchEndTime(time);
+
+//         }
 //     };
 
 //     const SetTimeForAllDays = ({ form, setAllDaysTiming, allDaysLunchBreak, setAllDaysLunchBreak, allDaysOpen, setAllDaysOpen }) => {
@@ -726,7 +741,7 @@ const Timings = () => {
                 </Form>
             </Card>
             <Card
-                title={<span style={{ fontWeight: 600 }}>Need Help?</span>}
+                title={<span style={{ fontWeight: 600, display: 'block', textAlign: 'center' }}>Need Help?</span>}
                 style={{
                     margin: '20px',
                     marginTop: 0,
@@ -735,8 +750,8 @@ const Timings = () => {
                     border: '1px dashed #b7eb8f'
                 }}
             >
-                <Row align="middle" gutter={16}>
-                    <Col flex="none">
+                <Row align="middle" justify="center" gutter={[16, 16]} style={{ textAlign: 'center' }}>
+                    <Col xs={24} sm={4} md={3} style={{ display: 'flex', justifyContent: 'center' }}>
                         <div style={{
                             background: '#52c41a',
                             borderRadius: '50%',
@@ -751,13 +766,13 @@ const Timings = () => {
                             <InfoCircleOutlined />
                         </div>
                     </Col>
-                    <Col flex="auto">
+                    <Col xs={24} sm={12} md={13}>
                         <Text style={{ color: '#595959', fontSize: '14px' }}>
                             If you are unsure how to configure establishment timings, use the help options below for quick assistance.
                         </Text>
                     </Col>
-                    <Col flex="none">
-                        <div className="d-flex align-items-center" style={{ gap: '12px' }}>
+                    <Col xs={24} sm={8} md={8}>
+                        <div className="d-flex align-items-center justify-content-center" style={{ gap: '12px' }}>
                             <Button
                                 type="link"
                                 icon={<PlayCircleOutlined />}
