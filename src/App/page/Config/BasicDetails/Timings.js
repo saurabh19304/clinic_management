@@ -355,6 +355,7 @@ const Timings = () => {
     const [allDaysEndTime, setAllDaysEndTime] = useState(null);
     const [allDaysLunchStartTime, setAllDaysLunchStartTime] = useState(null);
     const [allDaysLunchEndTime, setAllDaysLunchEndTime] = useState(null);
+    const [contactSupportPending, setContactSupportPending] = useState(false);
 
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const dayColors = {
@@ -447,6 +448,26 @@ const Timings = () => {
         } finally {
             setSubmitLoading(false);
         }
+    };
+
+    const handleContactSupport = () => {
+        // Guard against rapid repeat clicks so we don't fire this multiple
+        // times before the mail client has a chance to open.
+        if (contactSupportPending) return;
+        setContactSupportPending(true);
+
+        // Using a fixed key means a repeated call updates the same toast
+        // instead of queuing a new one on top of it (which is what was
+        // causing the messages to stack).
+        message.info({
+            content: 'Contact support at support@welldonehealth.in for assistance',
+            key: 'contact-support-timings',
+            duration: 3,
+        });
+
+        window.location.href = 'mailto:support@welldonehealth.in?subject=Support%20Request%20-%20Establishment%20Timings';
+
+        setTimeout(() => setContactSupportPending(false), 2000);
     };
 
     // const setAllDaysTiming = (time, type) => {
@@ -742,7 +763,11 @@ const Timings = () => {
                                 icon={<PlayCircleOutlined />}
                                 style={{ color: '#1677ff', padding: 0 }}
                                 onClick={() =>
-                                    message.info('Tutorial: Set opening/closing times, then add optional lunch breaks per day.')
+                                    message.info({
+                                        content: 'Tutorial: Set opening/closing times, then add optional lunch breaks per day.',
+                                        key: 'quick-tutorial-timings',
+                                        duration: 3,
+                                    })
                                 }
                             >
                                 Quick Tutorial
@@ -751,7 +776,8 @@ const Timings = () => {
                                 type="link"
                                 icon={<MessageOutlined />}
                                 style={{ color: '#1677ff', padding: 0 }}
-                                href="mailto:support@welldonehealth.in?subject=Support%20Request%20-%20Establishment%20Timings"
+                                disabled={contactSupportPending}
+                                onClick={handleContactSupport}
                             >
                                 Contact Support
                             </Button>
