@@ -178,7 +178,7 @@ const MedicineList = () => {
 
   const handleSearch = (value) => {
     if (!value?.trim()) {
-      message.warning("Please enter a search term");
+      message.warning({ content: "Please enter a search term", key: "medicine-search-warning" });
       return;
     }
 
@@ -518,11 +518,6 @@ const MedicineList = () => {
           onChange={(e) => setSearchTerm(e.target.value)}
           onSearch={handleSearch}
           onClear={handleSearchClear}
-          onPressEnter={(e) => {
-            if (!e.target.value?.trim()) {
-              message.warning("Please enter a search term");
-            }
-          }}
           style={{ maxWidth: 400 }}
         />
       </div>
