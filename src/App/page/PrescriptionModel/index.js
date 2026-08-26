@@ -4393,11 +4393,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       saveToBackend()
         .then(() => {
           message.success(`${trimmedName} group created and saved to server`);
-          // Clear the selection state after successful group creation to prevent accumulation
-          if (section === "Complaints") {
-            setSelectedSymptoms([]);
-            setSelectedComplaintGroups([]);
-          }
         })
         .catch((err) => {
           console.error(`Failed to save ${section.toLowerCase()} group to server:`, err);
@@ -4406,11 +4401,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     } else {
       const itemsCount = newGroup.complaints?.length || newGroup.findings?.length || newGroup.diagnosis?.length || newGroup.investigations?.length || newGroup.advice?.length || newGroup.medicines?.length || newGroup.tests?.length || 0;
       message.success(`${trimmedName} group created with ${itemsCount} items`);
-      // Clear the selection state after successful group creation to prevent accumulation
-      if (section === "Complaints") {
-        setSelectedSymptoms([]);
-        setSelectedComplaintGroups([]);
-      }
     }
 
     setTargetGroups((prev) => [...(prev || []), newGroup]);
@@ -4418,9 +4408,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }, [createGroupModal.section, closeCreateGroupModal, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customMedicineGroups, customDiagnosticGroups, diagnosticGroups, selectedDoctor]);
 
   const _deleteCustomGroup = useCallback((groupName, section) => {
-    const confirmDelete = window.confirm(`Delete "${groupName}" group?`);
-    if (!confirmDelete) return;
-
     const deleteFromBackend = (groupToDelete, deleteFn) => {
       if (groupToDelete?.id && selectedDoctor) {
         deleteFn(selectedDoctor, groupToDelete.id)
@@ -12008,6 +11995,7 @@ const medicineOptions = options.map((opt) => {
                             .catch(() => setPastSectionModal(s => ({ ...s, loading: false })));
                         }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Complaints", anchorEl)}
+                        onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, "Complaints")}
                         createGroupButtonRef={createGroupBtnRefs.Complaints}
                         onClearAll={() => {
                           setSelectedSymptoms([]);
