@@ -169,6 +169,7 @@ function MedicineMetrics({
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [dosageChoices, setDosageChoices] = useState([]);
   const [dosageFreqSearchInput, setDosageFreqSearchInput] = useState("");
+  const [quantitySearchInput, setQuantitySearchInput] = useState("");
   const [durationTypeSearchInput, setDurationTypeSearchInput] = useState("");
   const [durationSearchInput, setDurationSearchInput] = useState("");
   const [instructionSearchInput, setInstructionSearchInput] = useState("");
@@ -256,6 +257,18 @@ function MedicineMetrics({
     shouldShowFieldError(record, fieldValue) ? " cell-required" : "";
 
   const [dropdownVisibility, setDropdownVisibility] = useState({});
+  const closeMenuTimerRef = useRef(null);
+
+  const scheduleMenuClose = (rowKey) => {
+    if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
+    closeMenuTimerRef.current = setTimeout(() => {
+      setOpenMenuKey((prev) => (prev === rowKey ? null : prev));
+    }, 400); // adjust delay as needed
+  };
+
+  const cancelMenuClose = () => {
+    if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
+  };
   const getVisKey = (field, stepIndex) =>
     `${field}-${stepIndex === null || stepIndex === undefined ? "base" : stepIndex}`;
 
@@ -269,6 +282,7 @@ function MedicineMetrics({
       ...prev,
       [getVisKey(field, stepIndex)]: open,
     }));
+    if (!open) setOpenMenuKey(null);
   }, []);
 
   const closeAllDropdowns = useCallback(() => {
@@ -671,26 +685,34 @@ function MedicineMetrics({
             flexShrink: 0,
           }}
           onClick={(e) => e.stopPropagation()}
+          onMouseEnter={cancelMenuClose}
+          onMouseLeave={() => scheduleMenuClose(rowKey)}
         >
           {extraNode}
           <Popover
             trigger="click"
-            placement="right"
-            align={{ offset: [24, 0] }} 
+            placement="top"
+            destroyTooltipOnHide
             open={openMenuKey === rowKey}
             onOpenChange={(o) => setOpenMenuKey(o ? rowKey : null)}
             overlayClassName="option-delete-popover"
             content={
-              <Button
-                size="small"
-                danger
-                onClick={(e) => {
-                  handleDeleteChoice(e, item, setChoices, settingType);
-                  setOpenMenuKey(null);
-                }}
+              <div
+                onMouseEnter={cancelMenuClose}
+                onMouseLeave={() => scheduleMenuClose(rowKey)}
               >
-                Delete
-              </Button>
+                <Button
+                  size="small"
+                  danger
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenMenuKey(null); // close immediately, before the async delete resolves
+                    handleDeleteChoice(e, item, setChoices, settingType);
+                  }}
+                >
+                  Delete
+                </Button>
+              </div>
             }
           >
             <MoreOutlined
@@ -1547,10 +1569,24 @@ function MedicineMetrics({
               defaultActiveFirstOption={true}
               dropdownRender={(menu) => (
                 <>
+                  {closeDropdownHeader("quantity", null)}
                   {menu}
                   {addNewFooter("quantity", setQuantityChoices, "quantity")}
                 </>
               )}
+              onInputKeyDown={(e) => {
+                if (e.key === "Enter")
+                  handleEnterToAdd(
+                    quantitySearchInput,
+                    quantityChoices,
+                    "quantity",
+                    setQuantityChoices,
+                    "quantity",
+                    null,
+                    e,
+                  );
+              }}
+              onSearch={(value) => setQuantitySearchInput(value)}
               value={record?.quantity ?? undefined}
               onChange={(value) =>
                 handlePropertyChange(index, "quantity", value ?? "")
@@ -1570,26 +1606,12 @@ function MedicineMetrics({
                   value={Number(item.title)}
                   label={item.title}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <span>{item.title}</span>
-                    <DeleteOutlined
-                      style={{ color: "#E11D48", fontSize: 14 }}
-                      onClick={(e) =>
-                        handleDeleteChoice(
-                          e,
-                          item,
-                          setQuantityChoices,
-                          "quantity",
-                        )
-                      }
-                    />
-                  </div>
+                  {renderDeletableOption(
+                    item.title,
+                    item,
+                    setQuantityChoices,
+                    "quantity",
+                  )}
                 </Option>
               ))}
             </Select>
@@ -1642,6 +1664,7 @@ function MedicineMetrics({
               onSearch={(val) => setRouteText(val)}
               dropdownRender={(menu) => (
                 <>
+                  {closeDropdownHeader("route", null)}
                   {menu}
                   {addNewFooter(
                     "route",
@@ -1650,6 +1673,18 @@ function MedicineMetrics({
                   )}
                 </>
               )}
+              onInputKeyDown={(e) => {
+                if (e.key === "Enter")
+                  handleEnterToAdd(
+                    routeText,
+                    routeChoices,
+                    "route",
+                    setRouteChoices,
+                    "route_of_administration",
+                    null,
+                    e,
+                  );
+              }}
               value={record?.route_of_administration || undefined}
               onChange={(value, obj) => {
                 handlePropertyChange(
@@ -1670,26 +1705,12 @@ function MedicineMetrics({
                   label={rt?.label || rt?.title}
                   key={rt?.id}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <span>{rt?.label || rt?.title}</span>
-                    <DeleteOutlined
-                      style={{ color: "#E11D48", fontSize: 14 }}
-                      onClick={(e) =>
-                        handleDeleteChoice(
-                          e,
-                          rt,
-                          setRouteChoices,
-                          "route_of_administration",
-                        )
-                      }
-                    />
-                  </div>
+                  {renderDeletableOption(
+                    rt?.label || rt?.title,
+                    rt,
+                    setRouteChoices,
+                    "route_of_administration",
+                  )}
                 </Option>
               ))}
             </Select>
