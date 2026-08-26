@@ -41,3 +41,5 @@ export const invalidateMedicineSettingCache = (selectedDoctor, settingType) => {
     if (k.startsWith(`${selectedDoctor}_${settingType}`)) delete cache[k];
   });
 };
+
+export const deleteMedicineSetting = (id) => axios.delete(`/apiV1/doctor-medicine-setting/${id}/`);
