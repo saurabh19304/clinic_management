@@ -39,6 +39,7 @@ const SocialMedia = () => {
   const [id, setId] = useState();
   const authData = useAuth();
 
+console.log(announcementImg);
 
 
   useEffect(() => {
@@ -79,19 +80,20 @@ const SocialMedia = () => {
       instagram: data?.instagram,
       youtube: data?.youtube,
       twitter: data?.twitter,
-      linkedin: data?.linkedin,
+      linkedin: data?.linkedin, //fixes
     });
-    setAnnouncementImg(data?.announcement ?? "");
+    setAnnouncementImg(data?.announcement ?? null); //from "" to null
   };
 
 
   const handleSubmit = () => {
-    const { website, google_business, facebook, instagram, twitter, youtube,   linkedin} =
+    // create linkedin var
+    const { website, google_business, facebook, instagram, twitter, youtube, linkedin } =
       form.getFieldsValue();
     let formData = new FormData();
     formData.append("website", website);
 
-    if (announcementImg && announcementImg instanceof File) {
+    if (announcementImg instanceof File) {
       formData.append("announcement", announcementImg, announcementImg.name);
     } else if (announcementImg === null) {
       formData.append("announcement", "");
@@ -101,8 +103,8 @@ const SocialMedia = () => {
     formData.append("facebook", facebook || "");
     formData.append("instagram", instagram || "");
     formData.append("youtube", youtube || "");
-    formData.append("twitter", twitter || ""); 
-      formData.append("linkedin",   linkedin || ""); //add
+    formData.append("twitter", twitter || "");
+    formData.append("linkedin", linkedin || ""); //fixes 
 
     setSubmitLoading(true);
     const apiCall = isPrefill
@@ -115,7 +117,12 @@ const SocialMedia = () => {
         message.success("Successfully Submitted");
         navigate('/config/office-profile', { state: "3" });
       })
-      .catch((error) => console.log(error))
+      .catch((error) => {
+        console.log(error)
+        message.error(
+        error?.response?.data?.detail || "Failed to save. Please check the form"
+      );
+      })
       .finally(() => {
         setSubmitLoading(false);
       });
@@ -128,6 +135,8 @@ const SocialMedia = () => {
     }
     return Promise.reject('Please enter a valid URL');
   };
+  console.log(formData);
+  
 
   return (
     <>
@@ -193,12 +202,13 @@ const SocialMedia = () => {
                 { validator: validateUrl }
               ]} >
                 <Input
-                  placeholder="Website URL"
+                  placeholder="Website URL" //  fixe
                   style={{ borderRadius: "5px" }}
                   prefix={<LinkedinOutlined style={{ color: "#EA4335" }} />}
                 />
               </Form.Item>
             </Col>
+
             <Col xs={24} sm={12} md={12} lg={8} xl={8}>
               <Form.Item name="facebook" label="Facebook" rules={[
                 { validator: validateUrl }
