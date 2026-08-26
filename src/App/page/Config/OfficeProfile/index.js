@@ -1,6 +1,5 @@
-
 import React from "react";
-import { Card, Typography, Row, Col, Button, Tag, Space } from "antd";
+import { Card, Typography, Row, Col, Button, Tag, Space, Divider } from "antd";
 import { useNavigate } from "react-router-dom";
 import {
   LaptopOutlined,
@@ -194,15 +193,18 @@ const OfficeProfile = () => {
         ))}
       </Row>
 
-      {/* Additional Info Section */}
-      <Card 
+      {/* Additional Info Section (Footer) */}
+      <Divider style={{ marginTop: '40px', marginBottom: '24px' }} />
+      <Card
         bordered={false}
-        style={{ 
-          marginTop: '32px',
+        style={{
+          marginTop: '0px',
+          marginBottom: '24px',
           background: 'linear-gradient(135deg, #f6ffed 0%, #f9f9f9 100%)',
           borderRadius: '12px',
           border: '1px dashed #b7eb8f'
         }}
+        bodyStyle={{ padding: '24px' }}
       >
         <Row align="middle" gutter={16}>
           <Col flex="none">
