@@ -1,6 +1,12 @@
+.option-delete-popover {
+  z-index: 3100 !important;
+}
 .option-delete-popover .ant-popover-inner {
   padding: 4px;
   border-radius: 6px;
+  opacity: 1 !important;
+  background: #fff !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18) !important;
 }
 .option-delete-popover .ant-popover-inner-content {
   padding: 0;
