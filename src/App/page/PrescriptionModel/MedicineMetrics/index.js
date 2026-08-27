@@ -148,6 +148,7 @@ function MedicineMetrics({
   setPrescription,
   index,
   handleRemovePrescrip,
+  setRefreshMedicineCounter,
   refreshMedicineCounter,
   focusOnMedicineSearch = () => {},
   onDragReorder,
@@ -621,12 +622,16 @@ function MedicineMetrics({
 
   const handleDeleteChoice = async (e, item, setChoices, settingType) => {
     e.stopPropagation();
+    setOpenMenuKey(null);
+    cancelMenuClose();
+    setChoices((prev) => prev.filter((c) => c.id !== item.id));
     try {
       await deleteMedicineSetting(item.id);
-      setChoices((prev) => prev.filter((c) => c.id !== item.id));
       invalidateMedicineSettingCache(doctorId, settingType);
+      setRefreshMedicineCounter?.((prev) => (prev || 0) + 1);
       message.success(`${item.title} removed`);
     } catch (err) {
+      fetchMedicineSettings();
       message.error("Failed to delete");
     }
   };
@@ -692,7 +697,7 @@ function MedicineMetrics({
           <Popover
             trigger="click"
             placement="top"
-            destroyTooltipOnHide
+            getPopupContainer={() => document.body}
             open={openMenuKey === rowKey}
             onOpenChange={(o) => setOpenMenuKey(o ? rowKey : null)}
             overlayClassName="option-delete-popover"
@@ -706,7 +711,6 @@ function MedicineMetrics({
                   danger
                   onClick={(e) => {
                     e.stopPropagation();
-                    setOpenMenuKey(null); // close immediately, before the async delete resolves
                     handleDeleteChoice(e, item, setChoices, settingType);
                   }}
                 >
@@ -717,7 +721,10 @@ function MedicineMetrics({
           >
             <MoreOutlined
               className="option-more-btn"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenuKey((prev) => (prev === rowKey ? null : rowKey));
+              }}
             />
           </Popover>
         </div>
@@ -795,6 +802,7 @@ function MedicineMetrics({
         unit: "unit",
       };
       invalidateMedicineSettingCache(doctorId, settingTypeMap[field]);
+      setRefreshMedicineCounter?.((prev) => (prev || 0) + 1);
 
       /*
        * Add returned value to dropdown.

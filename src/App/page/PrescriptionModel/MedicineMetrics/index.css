@@ -2,14 +2,16 @@
   opacity: 0;
   transition: opacity 0.15s;
   padding: 2px;
+  cursor: pointer;
 }
 
-.option-row-hoverable:hover .option-more-btn {
+.option-row-hoverable:hover .option-more-btn,
+.ant-popover-open .option-more-btn {
   opacity: 1;
 }
 
 .option-delete-popover {
-  z-index: 3100;
+  z-index: 9999 !important;
 }
 
 .option-delete-popover .ant-popover-inner {

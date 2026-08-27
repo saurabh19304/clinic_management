@@ -37,6 +37,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   selectedGroup,
   onGroupChange,
   groupOptions,
+  onDeleteGroup,
   diagnosisOptions,
   mlSuggestions,
 
@@ -146,6 +147,7 @@ const EMRDiagnosisAccordion = forwardRef(({
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="diagnosis-group-dropdown diagnosis-group-dropdown--header"
         onOpen={onGroupDropdownOpen}
@@ -392,9 +394,9 @@ EMRDiagnosisAccordion.propTypes = {
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   diagnosisOptions: PropTypes.array,
   mlSuggestions: PropTypes.array,
-  onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   synonymsLoading: PropTypes.bool,
   isSynonymMode: PropTypes.bool,

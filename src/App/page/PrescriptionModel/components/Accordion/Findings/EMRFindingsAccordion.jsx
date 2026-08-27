@@ -37,6 +37,7 @@ const EMRFindingsAccordion = forwardRef(({
   onGroupChange,
   onGroupDropdownOpen,
   groupOptions,
+  onDeleteGroup,
   selectedFindings,
   onFindingToggle,
   findingOptions,
@@ -141,6 +142,7 @@ const EMRFindingsAccordion = forwardRef(({
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="findings-group-dropdown findings-group-dropdown--header"
         onOpen={onGroupDropdownOpen}
@@ -403,13 +405,13 @@ EMRFindingsAccordion.propTypes = {
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   selectedFindings: PropTypes.array,
   onFindingToggle: PropTypes.func,
   findingOptions: PropTypes.array,
   onPastFindings: PropTypes.func,
   onCreateGroup: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
-  onClearAll: PropTypes.func,
   onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
   onSearchFocus: PropTypes.func,

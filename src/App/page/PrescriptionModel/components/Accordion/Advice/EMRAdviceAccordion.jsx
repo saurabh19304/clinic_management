@@ -33,6 +33,7 @@ const EMRAdviceAccordion = forwardRef(({
   selectedGroup,
   onGroupChange,
   groupOptions,
+  onDeleteGroup,
   onClearAll,
   emrSuggestions,
   crossRecommended = [],
@@ -109,6 +110,7 @@ const EMRAdviceAccordion = forwardRef(({
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="advice-group-dropdown"
         onOpen={onGroupDropdownOpen}
@@ -313,6 +315,7 @@ EMRAdviceAccordion.propTypes = {
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   onClearAll: PropTypes.func,
   emrSuggestions: PropTypes.array,
 };

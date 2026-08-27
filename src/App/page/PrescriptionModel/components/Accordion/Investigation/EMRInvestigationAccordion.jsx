@@ -37,6 +37,7 @@ const EMRInvestigationAccordion = forwardRef(({
   onGroupChange,
   onGroupDropdownOpen,
   groupOptions,
+  onDeleteGroup,
   renderInvestigationRows,
   showDateRange,
   pastDateColumns,
@@ -107,6 +108,7 @@ const EMRInvestigationAccordion = forwardRef(({
         options={groupOptions}
         selectedGroups={selectedGroup ? [selectedGroup] : []}
         onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="investigation-group-dropdown"
         onOpen={onGroupDropdownOpen}
@@ -425,6 +427,7 @@ EMRInvestigationAccordion.propTypes = {
   selectedGroup: PropTypes.string,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   renderInvestigationRows: PropTypes.func,
   showDateRange: PropTypes.bool,
   /** Array of { id: string, date: dayjs } — one per past-result column */

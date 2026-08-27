@@ -21,22 +21,8 @@ const WelcomeScreen = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 1. Check if there is an active patient in sessionStorage
-    const appointmentDetailsStr = sessionStorage.getItem("appointmentDetails");
-    if (appointmentDetailsStr) {
-      try {
-        const appointmentDetails = JSON.parse(appointmentDetailsStr);
-        const activePatientId = appointmentDetails?.patient;
-        if (activePatientId) {
-          navigate(`/patient-profile/details?patientId=${activePatientId}`, { replace: true });
-          return;
-        }
-      } catch (err) {
-        console.error("Error parsing appointmentDetails from sessionStorage:", err);
-      }
-    }
-
-    // 2. If no active patient, check today's queue
+    // Always navigate to the patients list; never auto-redirect to a specific patient's detail page
+    // (sessionStorage may still hold appointmentDetails for the prescription page, but we don't use it here)
     if (selectedDoctor) {
       axios
         .get(`/apiV1/appointment-received/`, {
@@ -59,10 +45,8 @@ const WelcomeScreen = () => {
           const totalPatientsCount = inQueue.length + recentList.length + delayList.length;
 
           if (totalPatientsCount > 0) {
-            // There are patients, redirect to patient grid/list
             navigate("/patient-profile/patients", { replace: true });
           } else {
-            // No patients, stop loading and show welcome screen
             setLoading(false);
           }
         })

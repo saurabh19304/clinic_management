@@ -10,7 +10,8 @@ const MedicineTableHeader = ({
   visibleOptionalColumns = [],
   tableMinWidth = 1243,
   prescription = [],
-  setPrescription
+  setPrescription,
+  refreshMedicineCounter = 0,
 }) => {
   const dataValue = useData();
   const [dosageChoices, setDosageChoices] = useState([]);
@@ -38,7 +39,7 @@ const MedicineTableHeader = ({
         setRouteChoices(response.data.results || []);
       })
       .catch((err) => console.error(err));
-  }, [dataValue?.dataState?.selectedDoctor]);
+  }, [dataValue?.dataState?.selectedDoctor, refreshMedicineCounter]);
 
   const updateAllRows = (property, value, extraPropertyUpdates = null) => {
     if (!setPrescription || !prescription || prescription.length === 0) return;
