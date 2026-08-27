@@ -1081,7 +1081,10 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
       
       if (payload) {
 
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Show a clear "sending" state for ~5 seconds before confirming
+        // success/scheduled, so the user gets real feedback that the
+        // campaign is being processed rather than an instant flip.
+        await new Promise(resolve => setTimeout(resolve, 5000));
         
 
         const response = await axios.post('/apiV1/patient-count/', payload);
@@ -2903,7 +2906,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
     } else if (hasFetchedCount) {
 
       const actionText = sendType === "later" ? getLanguageText('schedule') : getLanguageText('send');
-      buttonText = `${actionText} to ${patientCount} Patients`;
+      buttonText = isSending ? getLanguageText('sending') : `${actionText} to ${patientCount} Patients`;
       buttonStyle = {
         backgroundColor: insufficientCredits ? '#d9d9d9' : '#1890ff',
         borderColor: insufficientCredits ? '#d9d9d9' : '#1890ff',
@@ -3374,7 +3377,7 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
                 <Radio value="sms" disabled>
                   <Space>
                     <MessageOutlined />
-                    <Text>SMS</Text>
+                    <Text>SMS</Text> 
                     <Text type="secondary">{smsCreditsNum.toFixed(2)} Credits</Text>
                   </Space>
                 </Radio>
