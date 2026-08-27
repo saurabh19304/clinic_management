@@ -2933,9 +2933,16 @@ const MessageComponentDrawer = ({ visible, onClose, selectedCampaign, onSaveTemp
   }
 
 
-  const isButtonDisabled = isSpecialTemplate 
-    ? (!isFormValid || saving || isSending || insufficientCredits) 
-    : (saving || isSending);
+  // Previously this only respected `isFormValid` for the two "special"
+  // templates (Medical Camp / Clinic Closure), even though
+  // `checkFormValidity` already validates required fields for several
+  // other template types (Preventive Follow-Up, Appointment
+  // Confirmation, Appointment Reminder, Prescription Send). Those
+  // templates' Send/Schedule button was never actually disabled for an
+  // incomplete form. `checkFormValidity` already defaults `isValid` to
+  // true for template types with no specific requirements, so this is
+  // safe to apply universally.
+  const isButtonDisabled = !isFormValid || saving || isSending || insufficientCredits;
 
 
   const renderFooter = () => {

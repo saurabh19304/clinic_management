@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import {
   Form,
@@ -561,13 +560,19 @@ const Biography = () => {
         setSpecialtyList([...specialtyList, specialty_treatment]);
         form.setFieldsValue({ specialty_treatment: "" });
       } else {
-        message.destroy()
-        message.warning("This specialty already exists");
+        message.destroy("duplicate-specialty");
+        message.warning({
+          content: "This specialty already exists",
+          key: "duplicate-specialty",
+        });
       }
     } else {
       focusInput();
-      message.destroy()
-      message.warning("Please enter a specialty");
+      message.destroy("duplicate-specialty");
+      message.warning({
+        content: "Please enter a specialty",
+        key: "duplicate-specialty",
+      });
     }
   };
 
@@ -578,13 +583,19 @@ const Biography = () => {
         setSelectedLanguage([...selectedLanguage, language]);
         form.setFieldsValue({ language: "" });
       } else {
-        message.destroy()
-        message.warning("This language already exists");
+        message.destroy("duplicate-language");
+        message.warning({
+          content: "This language already exists",
+          key: "duplicate-language",
+        });
       }
     } else {
       focusInputLanguage();
-      message.destroy()
-      message.warning("Please enter a language");
+      message.destroy("duplicate-language");
+      message.warning({
+        content: "Please enter a language",
+        key: "duplicate-language",
+      });
     }
   };
 

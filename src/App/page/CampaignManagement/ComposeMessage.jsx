@@ -2625,7 +2625,8 @@ const ComposeMessage = () => {
                       marginTop: "16px", 
                       display: "flex", 
                       gap: "8px",
-                      flexDirection: isMobile ? "column" : "row"
+                      flexDirection: isMobile ? "column" : "row",
+                      flexWrap: "wrap"
                     }}>
                       {isSpecialTemplate && (
                         <Button
@@ -2646,7 +2647,8 @@ const ComposeMessage = () => {
                             alignItems: "center",
                             justifyContent: "center",
                             gap: "6px",
-                            flex: 1,
+                            flex: "1 1 140px",
+                            minWidth: "140px",
                             boxShadow: "0 2px 4px rgba(2, 132, 199, 0.2)"
                           }}
                         >
@@ -2655,7 +2657,7 @@ const ComposeMessage = () => {
                       )}
                       
                       {isActive ? (
-                        <div style={{ display: "flex", gap: "8px", flex: 1 }}>
+                        <div style={{ display: "flex", gap: "8px", flex: 1, flexWrap: "wrap" }}>
                           <Button
                             icon={<CheckOutlined style={{ fontSize: "14px" }} />}
                             onClick={(e) => {
@@ -2674,7 +2676,8 @@ const ComposeMessage = () => {
                               alignItems: "center",
                               justifyContent: "center",
                               gap: "6px",
-                              flex: 1,
+                              flex: "1 1 120px",
+                              minWidth: "120px",
                               boxShadow: "0 2px 4px rgba(16, 185, 129, 0.2)"
                             }}
                           >
@@ -2702,7 +2705,8 @@ const ComposeMessage = () => {
                                 alignItems: "center",
                                 justifyContent: "center",
                                 gap: "6px",
-                                flex: 1,
+                                flex: "1 1 120px",
+                                minWidth: "120px",
                                 boxShadow: "none"
                               }}
                             >
