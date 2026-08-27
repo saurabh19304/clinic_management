@@ -245,8 +245,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               onChange={(v) => patch({ low_bp: v })}
               controls={false}
               type="number"
-              min={20}
-              max={200}
             />
             <span className="vs-bp-slash">/</span>
             <InputNumber
@@ -257,8 +255,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               onChange={(v) => patch({ high_bp: v })}
               controls={false}
               type="number"
-              min={40}
-              max={300}
             />
             <span className="vs-value-unit__divider" aria-hidden />
             <Select
@@ -384,7 +380,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
           onUnitChange={handleUnitChange}
           unitOptions={options}
           unitDropdownClassName={isHeightField ? 'vs-unit-dropdown' : ''}
-          min={0}
           disabled={readOnly}
           error={validationError}
         />

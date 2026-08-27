@@ -402,7 +402,7 @@ const finalModalCategories = React.useMemo(() => {
 
                   if (res?.suggestions?.length > 0) {
                     res.suggestions.forEach((s: any) => {
-                      const confidenceValue = s.confidence || "-";
+                      const confidenceValue = s.confidence != null ? s.confidence : null;
 
                       allSuggestions.push({
                         id: s.chip_id || `common-${s.chip_label}`,
@@ -529,7 +529,6 @@ const finalModalCategories = React.useMemo(() => {
                     typeof opt === "object" && opt !== null
                       ? opt.confidence
                       : null;
-                  console.log("confidence is :---", confidence);
 
                   if (!selectedLabels.has(label.toLowerCase().trim())) {
                     defaultSuggestions.push({

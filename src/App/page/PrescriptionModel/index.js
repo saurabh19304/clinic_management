@@ -67,6 +67,7 @@ import {
   Popconfirm,
   Avatar,
   Typography,
+  Dropdown,
 } from "antd";
 
 import axios from "axios";
@@ -3177,32 +3178,52 @@ useEffect(() => {
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [vitalSettingsModalOpen, setVitalSettingsModalOpen] = useState(false);
   const [vitalSettingsActiveTab, setVitalSettingsActiveTab] = useState("configure");
-  // Vitals fields based on standard template, updated per patient
-  const [vitalSettingRows, setVitalSettingRows] = useState(() =>
-    STANDARD_VITAL_FIELDS.map((row) => ({ ...row }))
-  );
+  // Vitals fields based on standard template, updated per patient & persisted in localStorage
+  const [vitalSettingRows, setVitalSettingRows] = useState(() => {
+    try {
+      const docId = selectedDoctor || 'default';
+      const saved = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config_default');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn("Failed to load saved vital settings from localStorage", e);
+    }
+    return STANDARD_VITAL_FIELDS.map((row) => ({ ...row }));
+  });
 
   const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
 
-  // Update vital fields visibility based on patient data
+  // Update vital fields visibility based on patient data while preserving user configurations
   useEffect(() => {
-    if (!patient) return;
+    let baseRows = STANDARD_VITAL_FIELDS.map(row => ({ ...row }));
+    try {
+      const docId = selectedDoctor || 'default';
+      const saved = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config_default');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          baseRows = parsed;
+        }
+      }
+    } catch (e) {}
 
-    const updatedFields = STANDARD_VITAL_FIELDS.map(field => {
+    const updatedFields = baseRows.map(field => {
       const updatedField = { ...field };
 
-      // Show head circumference for pediatric patients (age < 18)
-      if (field.id === 'head_circumference') {
-        updatedField.visible = patient.age && patient.age < 18;
+      // Show head circumference for pediatric patients (age < 18) unless explicitly hidden
+      if (field.id === 'head_circumference' && patient?.age && patient.age < 18) {
+        if (field.visible === undefined) updatedField.visible = true;
       }
 
-      // Show menstrual cycle for female patients
-      if (field.id === 'menstrual') {
-        updatedField.visible = patient.gender === 'female';
+      // Show menstrual cycle for female patients unless explicitly hidden
+      if (field.id === 'menstrual' && patient?.gender === 'female') {
+        if (field.visible === undefined) updatedField.visible = true;
       }
 
-      // Show optional fields if patient has data
-      if (vitalSign && vitalSign[field.id]) {
+      // Show optional fields if patient has active entered data
+      if (vitalSign && vitalSign[field.id] !== "" && vitalSign[field.id] != null && vitalSign[field.id] !== 0 && vitalSign[field.id] !== "0") {
         updatedField.visible = true;
       }
 
@@ -3210,7 +3231,7 @@ useEffect(() => {
     });
 
     setVitalSettingRows(updatedFields);
-  }, [patient, vitalSign]);
+  }, [patient, vitalSign, selectedDoctor]);
 
   const [calculatorConfigs, setCalculatorConfigs] = useState(DEFAULT_CALCULATOR_CONFIGS);
 
@@ -4533,6 +4554,13 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     }
 
     try {
+      const docId = selectedDoctor || 'default';
+      localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(rowsWithSequence));
+    } catch (e) {
+      console.warn("Failed to persist vital settings to localStorage:", e);
+    }
+
+    try {
       await axios.post(`/apiV1/vital-settings-config/${selectedDoctor}/`, {
         vital_rows: rowsWithSequence
       });
@@ -4923,10 +4951,30 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
             ref_range: inv.ref_range || ''
           })),
         investigations_data: (investigationsStateRef.current || []),
-        vital_sign: {
-          ...vitalSign,
-          weight_unit: vitalSign.weight_unit || "kg"
-        },
+        vital_sign: (() => {
+          const sanitizedVitals = { ...vitalSign };
+          const VITAL_MINS = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+          Object.entries(VITAL_MINS).forEach(([k, minV]) => {
+            if (sanitizedVitals[k] !== undefined && sanitizedVitals[k] !== null && sanitizedVitals[k] !== '') {
+              const num = parseFloat(sanitizedVitals[k]);
+              if (isNaN(num) || num < minV) delete sanitizedVitals[k];
+            }
+          });
+          if (sanitizedVitals.temperature !== undefined && sanitizedVitals.temperature !== null && sanitizedVitals.temperature !== '') {
+            const tempNum = parseFloat(sanitizedVitals.temperature);
+            const isC = sanitizedVitals.temperature_unit === '°C' || sanitizedVitals.temperature_unit === 'c';
+            if (isNaN(tempNum) || tempNum < (isC ? 30 : 85)) delete sanitizedVitals.temperature;
+          }
+          return {
+            ...sanitizedVitals,
+            weight_unit: sanitizedVitals.weight_unit || "kg",
+            temperature_method: sanitizedVitals.temperature_method,
+            head_circumference: sanitizedVitals.head_circumference,
+            head_circumference_unit: sanitizedVitals.head_circumference_unit,
+          };
+        })(),
+        medicinalNote: medicinalNote?.note || '',
+        medicinal_note: medicinalNote?.note || '',
       };
       return payload;
     } catch (e) {
@@ -4964,10 +5012,21 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     try {
 
       if (draft.vital_sign) {
+        const hydratedVitals = { ...draft.vital_sign };
+        const VITAL_MINS = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+        Object.entries(VITAL_MINS).forEach(([k, minV]) => {
+          if (hydratedVitals[k] !== undefined && hydratedVitals[k] !== null && hydratedVitals[k] !== '') {
+            const num = parseFloat(hydratedVitals[k]);
+            if (isNaN(num) || num < minV) hydratedVitals[k] = '';
+          }
+        });
         setVitalSign(prev => ({
           ...prev,
-          ...draft.vital_sign,
-          weight_unit: draft.vital_sign.weight_unit || "kg"
+          ...hydratedVitals,
+          temperature_method: hydratedVitals.temperature_method ?? prev.temperature_method,
+          head_circumference: hydratedVitals.head_circumference ?? prev.head_circumference,
+          head_circumference_unit: hydratedVitals.head_circumference_unit ?? prev.head_circumference_unit,
+          weight_unit: hydratedVitals.weight_unit || "kg"
         }));
       }
       const details = (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length)
@@ -5018,10 +5077,10 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         setPrescriptionIds(draft.medicine);
         console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
       }
-  if (draft.medicine_json?.notes !== undefined) {
-  const restoredNote = draft.medicine_json?.notes || "";
-  setMedicinalNote({ show: !!restoredNote, note: restoredNote });
-}
+      if (draft.medicine_json?.notes !== undefined || draft.medicinalNote !== undefined || draft.medicinal_note !== undefined) {
+        const restoredNote = draft.medicine_json?.notes || draft.medicinalNote || draft.medicinal_note || "";
+        setMedicinalNote({ show: Boolean(restoredNote && String(restoredNote).trim() !== ""), note: String(restoredNote) });
+      }
 
       // Restore symptoms with full data priority
       if (Array.isArray(draft.symptoms_data) && draft.symptoms_data.length) {
@@ -10267,6 +10326,7 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
         spo2: vitalSign.spo2,
         bp_unit: vitalSign.bp_unit,
         bp_position: vitalSign.bp_position,
+        temperature_method: vitalSign.temperature_method,
         head_circumference: vitalSign.head_circumference,
         waist: vitalSign.waist,
         hip: vitalSign.hip,
@@ -10281,6 +10341,38 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
         activity_level: vitalSign.activity_level,
         notes: vitalSign.notes,
       };
+
+      // Filter out values below minimum validation range (e.g. 0 values)
+      const VITAL_MIN_RANGES = {
+        weight: 0.5,
+        height: 10,
+        pulse: 30,
+        respiratory_rate: 5,
+        spo2: 50,
+        low_bp: 20,
+        high_bp: 40,
+        head_circumference: 10,
+        waist: 20,
+        hip: 20,
+        glucose_level: 20,
+      };
+
+      Object.entries(VITAL_MIN_RANGES).forEach(([field, minVal]) => {
+        if (vitalsToSave[field] !== undefined && vitalsToSave[field] !== null && vitalsToSave[field] !== '') {
+          const num = parseFloat(vitalsToSave[field]);
+          if (isNaN(num) || num < minVal) {
+            delete vitalsToSave[field];
+          }
+        }
+      });
+      if (vitalsToSave.temperature !== undefined && vitalsToSave.temperature !== null && vitalsToSave.temperature !== '') {
+        const tempNum = parseFloat(vitalsToSave.temperature);
+        const isC = vitalSign.temperature_unit === '°C' || vitalSign.temperature_unit === 'c';
+        const minTemp = isC ? 30 : 85;
+        if (isNaN(tempNum) || tempNum < minTemp) {
+          delete vitalsToSave.temperature;
+        }
+      }
 
       // Remove empty strings and nulls to keep payload clean
       Object.keys(vitalsToSave).forEach(key => {
@@ -10633,10 +10725,27 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
   );
 
   function getMinimisedPrescription() {
+    const sanitizedVitals = { ...vitalSign };
+    const VITAL_MINS = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+    Object.entries(VITAL_MINS).forEach(([k, minV]) => {
+      if (sanitizedVitals[k] !== undefined && sanitizedVitals[k] !== null && sanitizedVitals[k] !== '') {
+        const num = parseFloat(sanitizedVitals[k]);
+        if (isNaN(num) || num < minV) delete sanitizedVitals[k];
+      }
+    });
+    if (sanitizedVitals.temperature !== undefined && sanitizedVitals.temperature !== null && sanitizedVitals.temperature !== '') {
+      const tempNum = parseFloat(sanitizedVitals.temperature);
+      const isC = sanitizedVitals.temperature_unit === '°C' || sanitizedVitals.temperature_unit === 'c';
+      if (isNaN(tempNum) || tempNum < (isC ? 30 : 85)) delete sanitizedVitals.temperature;
+    }
+
     return {
       vital_sign: {
-        ...vitalSign,
-        weight_unit: vitalSign.weight_unit || "kg"
+        ...sanitizedVitals,
+        weight_unit: sanitizedVitals.weight_unit || "kg",
+        temperature_method: sanitizedVitals.temperature_method,
+        head_circumference: sanitizedVitals.head_circumference,
+        head_circumference_unit: sanitizedVitals.head_circumference_unit,
       },
       medical_history: (selectedMedicalHistoryMostUsed || [])
         .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
@@ -10705,6 +10814,7 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
       }),
       followup_note: followupNote,
       medicinalNote: medicinalNote.note,
+      medicinal_note: medicinalNote.note,
     };
   }
 
@@ -11870,8 +11980,6 @@ const medicineOptions = options.map((opt) => {
                         isOpen={openSubSections.has("complaints")}
                         onGroupDropdownOpen={fetchComplaintsConfig}
                         onToggle={() => toggleSubSection('complaints')}
-                            onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Complaints')} 
-
                         onClose={async (e) => {
                           closeSubSection(e, 'complaints');
                           if (selectedDoctor) {
@@ -12141,8 +12249,7 @@ const medicineOptions = options.map((opt) => {
                       <EMRDiagnosisAccordion
                         ref={diagnosisRef}
                         isOpen={openSubSections.has("diagnosis")}
-                            onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Diagnosis')} // 👈 ADD THIS
-
+                        onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Diagnosis')}
                         onGroupDropdownOpen={fetchDiagnosisGroups}
                         onToggle={() => toggleSubSection('diagnosis')}
                         onClose={(e) => {
@@ -12419,8 +12526,64 @@ const medicineOptions = options.map((opt) => {
   selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
   onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
   onOpen={fetchMedicineGroups}
-   onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Medicines')}
+  onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Medicines')}
 />
+                                {prescription && prescription.length > 0 && (
+                                  <div className="d-flex align-items-center" onClick={(e) => e.stopPropagation()}>
+                                    <Button
+                                      icon={<i className="fas fa-eraser" />}
+                                      style={{ borderRadius: '8px 0 0 8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setPrescription([]);
+                                      }}
+                                    >
+                                      Clear all
+                                    </Button>
+                                    <Dropdown
+                                      menu={{
+                                        items: [
+                                          {
+                                            key: 'add-drug',
+                                            label: 'Add Drug',
+                                            icon: <LinkOutlined />,
+                                            onClick: () => setOpenDrawer(true),
+                                          },
+                                          {
+                                            key: 'add-notes',
+                                            label: 'Add Notes',
+                                            icon: <EditOutlined />,
+                                            onClick: () => setMedicinalNote(prev => ({ ...prev, show: true })),
+                                          },
+                                          {
+                                            key: 'create-group',
+                                            label: 'Create Group',
+                                            icon: <PlusOutlined />,
+                                            onClick: (e) => openCreateGroupModal("Medicines", e.domEvent?.currentTarget),
+                                          },
+                                          {
+                                            type: 'divider',
+                                          },
+                                          {
+                                            key: 'clear-all',
+                                            label: 'Clear All Medicines',
+                                            icon: <i className="fas fa-eraser" />,
+                                            danger: true,
+                                            onClick: () => setPrescription([]),
+                                          },
+                                        ]
+                                      }}
+                                      trigger={['click']}
+                                      placement="bottomRight"
+                                    >
+                                      <Button
+                                        icon={<CaretDownOutlined style={{ fontSize: '10px' }} />}
+                                        style={{ borderRadius: '0 8px 8px 0', borderColor: '#bfdbfe', borderLeft: 'none', height: 32, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                                        title="Medicine add/fill options"
+                                      />
+                                    </Dropdown>
+                                  </div>
+                                )}
                                 <Button
                                   type="button"
                                   className="findings-open-close-btn"
@@ -12434,16 +12597,60 @@ const medicineOptions = options.map((opt) => {
                             ) : (
                               <div className="d-flex align-items-center gap-2">
                                 {prescription && prescription.length > 0 && (
-                                  <Button
-                                    icon={<i className="fas fa-eraser" />}
-                                    style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 14px', boxShadow: 'none' }}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setPrescription([]);
-                                    }}
-                                  >
-                                    Clear all
-                                  </Button>
+                                  <div className="d-flex align-items-center" onClick={(e) => e.stopPropagation()}>
+                                    <Button
+                                      icon={<i className="fas fa-eraser" />}
+                                      style={{ borderRadius: '8px 0 0 8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setPrescription([]);
+                                      }}
+                                    >
+                                      Clear all
+                                    </Button>
+                                    <Dropdown
+                                      menu={{
+                                        items: [
+                                          {
+                                            key: 'add-drug',
+                                            label: 'Add Drug',
+                                            icon: <LinkOutlined />,
+                                            onClick: () => setOpenDrawer(true),
+                                          },
+                                          {
+                                            key: 'add-notes',
+                                            label: 'Add Notes',
+                                            icon: <EditOutlined />,
+                                            onClick: () => setMedicinalNote(prev => ({ ...prev, show: true })),
+                                          },
+                                          {
+                                            key: 'create-group',
+                                            label: 'Create Group',
+                                            icon: <PlusOutlined />,
+                                            onClick: (e) => openCreateGroupModal("Medicines", e.domEvent?.currentTarget),
+                                          },
+                                          {
+                                            type: 'divider',
+                                          },
+                                          {
+                                            key: 'clear-all',
+                                            label: 'Clear All Medicines',
+                                            icon: <i className="fas fa-eraser" />,
+                                            danger: true,
+                                            onClick: () => setPrescription([]),
+                                          },
+                                        ]
+                                      }}
+                                      trigger={['click']}
+                                      placement="bottomRight"
+                                    >
+                                      <Button
+                                        icon={<CaretDownOutlined style={{ fontSize: '10px' }} />}
+                                        style={{ borderRadius: '0 8px 8px 0', borderColor: '#bfdbfe', borderLeft: 'none', height: 32, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                                        title="Medicine add/fill options"
+                                      />
+                                    </Dropdown>
+                                  </div>
                                 )}
                                 {(!prescription || prescription.length === 0) && (
                                   <span className="clinic-notes-empty-label">Empty</span>
@@ -12669,6 +12876,7 @@ const medicineOptions = options.map((opt) => {
                                 setRefreshMedicineCounter={
                                   setRefreshMedicineCounter
                                 }
+                                refreshMedicineCounter={refreshMedicineCounter}
                                 onAddMedicine={openMedicineSettingsModal}
                                 visibleOptionalColumns={visibleOptionalMedicineColumns}
                                 tableMinWidth={medicineTableMinWidth}
@@ -12682,6 +12890,7 @@ const medicineOptions = options.map((opt) => {
                                     index={originalIndex}
                                     medicine={each}
                                     handleRemovePrescrip={handleRemovePrescrip}
+                                    setRefreshMedicineCounter={setRefreshMedicineCounter}
                                     refreshMedicineCounter={refreshMedicineCounter}
                                     focusOnMedicineSearch={() => medicineSearchRef.current?.focus()}
                                     onDragReorder={() => { }}
@@ -12847,20 +13056,61 @@ const medicineOptions = options.map((opt) => {
                             </div>
                           )}
                           {openSubSections.has('medicine-list') && (
-                            <div 
-                            className="d-flex justify-content-end mt-10 mb-2">
+                            <div className="d-flex justify-content-end mt-2 mb-3 w-100">
                               {medicinalNote.show ? (
-                                <TextArea
-                                  allowClear={{
-                                    clearIcon: (
-                                      <CloseCircleFilled onClick={() => setMedicinalNote({ show: false, note: "" })} />
-                                    ),
-                                  }}
-                                  value={medicinalNote.note}
-                                  onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
-                                  placeholder="Medicinal Note"
-                                  style={{ borderColor: '#BFDBFE' }}
-                                />
+                                <div className="medicinal-note-card w-100 d-flex flex-column gap-2" style={{ maxWidth: '600px', background: '#F8FAFC', padding: '14px', borderRadius: '10px', border: '1px solid #BFDBFE', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+                                  <div className="d-flex justify-content-between align-items-center mb-1">
+                                    <span style={{ fontWeight: 600, fontSize: '14px', color: '#1E293B', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      <EditOutlined style={{ color: '#006CC7' }} /> Medicine Note
+                                    </span>
+                                    <Button
+                                      type="text"
+                                      size="small"
+                                      icon={<CloseOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
+                                      onClick={() => setMedicinalNote({ show: false, note: "" })}
+                                      title="Close note"
+                                    />
+                                  </div>
+                                  <TextArea
+                                    rows={3}
+                                    allowClear={{
+                                      clearIcon: (
+                                        <CloseCircleFilled onClick={() => setMedicinalNote((prev) => ({ ...prev, note: "" }))} />
+                                      ),
+                                    }}
+                                    value={medicinalNote.note}
+                                    onChange={(e) => setMedicinalNote((prev) => ({ ...prev, note: e.target.value }))}
+                                    placeholder="Enter medicine note here..."
+                                    style={{ borderColor: '#CBD5E1', borderRadius: '6px', fontSize: '14px' }}
+                                  />
+                                  <div className="d-flex justify-content-end gap-2 mt-1">
+                                    <Button
+                                      size="small"
+                                      style={{ borderRadius: '6px' }}
+                                      onClick={() => setMedicinalNote({ show: false, note: "" })}
+                                    >
+                                      Cancel
+                                    </Button>
+                                    <Button
+                                      type="primary"
+                                      size="small"
+                                      icon={<CheckOutlined />}
+                                      style={{ background: '#006CC7', borderColor: '#006CC7', borderRadius: '6px', fontWeight: 500 }}
+                                      onClick={() => {
+                                        if (medicinalNote.note && medicinalNote.note.trim()) {
+                                          message.success("Medicine note saved successfully!");
+                                        } else {
+                                          message.info("Medicine note updated.");
+                                        }
+                                        if (typeof _handleSaveDraftClick === 'function') {
+                                          _handleSaveDraftClick({ silent: true });
+                                        }
+                                      }}
+                                    >
+                                      Save Note
+                                    </Button>
+                                  </div>
+                                </div>
                               ) : null}
                             </div>
                           )}
@@ -15282,7 +15532,7 @@ const medicineOptions = options.map((opt) => {
 
         <div className="vital-config-modal__footer">
           {vitalSettingsActiveTab === "vitals" ? (
-            <Button className="vital-config-modal__add-btn" onClick={addNewVitalSettingRow} disabled>
+            <Button className="vital-config-modal__add-btn" onClick={addNewVitalSettingRow}>
               <PlusOutlined /> Add new vital
             </Button>
           ) : (

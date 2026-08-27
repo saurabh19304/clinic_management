@@ -293,24 +293,27 @@ export const mockPatientVitalsService = {
     // Transform frontend format to database schema
     const updatedVitals = { ...patientData.vitals };
     
+    const nonNumericTextKeys = ['temperature_method', 'bp_position', 'blood_group', 'allergy', 'medical_history', 'notes', 'referred_by', 'menstrual'];
+
     Object.entries(vitalsData).forEach(([key, value]) => {
-      if (value === null || value === undefined) {
+      if (value === null || value === undefined || value === '') {
         updatedVitals[key] = null;
       } else if (key === 'high_bp' || key === 'low_bp') {
-        // Handle BP fields
         if (!updatedVitals.bp) updatedVitals.bp = {};
-        updatedVitals.bp[key === 'high_bp' ? 'systolic' : 'diastolic'] = value;
+        updatedVitals.bp[key === 'high_bp' ? 'systolic' : 'diastolic'] = parseFloat(value);
         updatedVitals.bp.unit = vitalsData.bp_unit || 'mmHg';
         updatedVitals.bp.position = vitalsData.bp_position || 'sitting';
         updatedVitals.bp.recorded_at = new Date().toISOString();
-      } else if (typeof value === 'number') {
-        // Numeric fields
+      } else if (
+        typeof value === 'number' ||
+        (typeof value === 'string' && !nonNumericTextKeys.includes(key) && !isNaN(parseFloat(value)) && isFinite(value))
+      ) {
+        const numValue = parseFloat(value);
         if (!updatedVitals[key]) updatedVitals[key] = {};
-        updatedVitals[key].value_numeric = value;
+        updatedVitals[key].value_numeric = numValue;
         updatedVitals[key].unit = vitalsData[`${key}_unit`] || getDefaultUnit(key);
         updatedVitals[key].recorded_at = new Date().toISOString();
       } else if (typeof value === 'string') {
-        // Text/Date fields
         if (!updatedVitals[key]) updatedVitals[key] = {};
         if (key.includes('lmp') || key.includes('edo')) {
           updatedVitals[key].value_date = value;

@@ -47,6 +47,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
   selectedGroups,
   onGroupsChange,
   groupOptions,
+  onDeleteGroup,
   onSearchFocus,
   testType,
   onTestTypeChange,
@@ -179,6 +180,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
         options={groupOptions}
         selectedGroups={selectedGroups}
         onGroupChange={onGroupsChange}
+        onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="diagnostic-group-dropdown"
         onOpen={onGroupDropdownOpen}
@@ -451,6 +453,7 @@ EMRDiagnosticTestsAccordion.propTypes = {
   selectedGroups: PropTypes.array,
   onGroupsChange: PropTypes.func,
   groupOptions: PropTypes.array,
+  onDeleteGroup: PropTypes.func,
   testType: PropTypes.string,
   onTestTypeChange: PropTypes.func,
   testTypeOptions: PropTypes.arrayOf(PropTypes.shape({
