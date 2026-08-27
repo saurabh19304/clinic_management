@@ -654,83 +654,53 @@ function MedicineMetrics({
     e.preventDefault();
     handleAddNew(field, setChoices, propertyName, stepIndex, val);
   };
-
-  const renderDeletableOption = (
-    label,
-    item,
-    setChoices,
-    settingType,
-    extraNode = null,
-  ) => {
-    const rowKey = `${settingType}-${item.id}`;
-    return (
+const renderDeletableOption = (label, item, setChoices, settingType, extraNode = null) => {
+  const rowKey = `${settingType}-${item.id}`;
+  const showDelete = openMenuKey === rowKey;
+  return (
+    <div className="emr-group-row" style={{ width: "100%" }}>
+      <span className="emr-group-label" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {label}
+      </span>
+      {extraNode}
       <div
-        className="option-row-hoverable"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          width: "100%",
-        }}
+        className="emr-group-actions"
+        style={{ visibility: "visible" }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
-        <span
-          style={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {label}
-        </span>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            flexShrink: 0,
-          }}
-          onClick={(e) => e.stopPropagation()}
-          onMouseEnter={cancelMenuClose}
-          onMouseLeave={() => scheduleMenuClose(rowKey)}
-        >
-          {extraNode}
-          <Popover
-            trigger="click"
-            placement="top"
-            getPopupContainer={() => document.body}
-            open={openMenuKey === rowKey}
-            onOpenChange={(o) => setOpenMenuKey(o ? rowKey : null)}
-            overlayClassName="option-delete-popover"
-            content={
-              <div
-                onMouseEnter={cancelMenuClose}
-                onMouseLeave={() => scheduleMenuClose(rowKey)}
-              >
-                <Button
-                  size="small"
-                  danger
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteChoice(e, item, setChoices, settingType);
-                  }}
-                >
-                  Delete
-                </Button>
-              </div>
-            }
+        {showDelete ? (
+          <button
+            type="button"
+            className="emr-group-delete-confirm-btn"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpenMenuKey(null);
+              handleDeleteChoice(e, item, setChoices, settingType);
+            }}
           >
-            <MoreOutlined
-              className="option-more-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpenMenuKey((prev) => (prev === rowKey ? null : rowKey));
-              }}
-            />
-          </Popover>
-        </div>
+            <DeleteOutlined style={{ fontSize: 11 }} />
+            <span>Delete</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="emr-group-more-btn"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpenMenuKey((prev) => (prev === rowKey ? null : rowKey));
+            }}
+            title="More"
+          >
+            &#8942;
+          </button>
+        )}
       </div>
-    );
-  };
+    </div>
+  );
+};
 
   const closeDropdownHeader = (field, stepIndex) => (
     <div
