@@ -4973,9 +4973,12 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
             head_circumference_unit: sanitizedVitals.head_circumference_unit,
           };
         })(),
-        medicinalNote: medicinalNote?.note || '',
-        medicinal_note: medicinalNote?.note || '',
+        summary: summaryText || '',
+        medical_history: (selectedMedicalHistoryMostUsed || [])
+          .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
+          .filter(item => item && item.trim && item.trim() !== '')
       };
+
       return payload;
     } catch (e) {
       console.warn('Failed to build draft payload', e);
@@ -4991,12 +4994,15 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     selectedSymptoms,
     selectedDiagnosis,
     findings,
+    investigations,
     labTest,
     advice,
     instruction,
     days,
     selectedDate,
+    selectedFollowUp,
     followupNote,
+    summaryText,
     symptomSeverityData,
     symptomFile,
     vitalSign,
@@ -5029,32 +5035,104 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           weight_unit: hydratedVitals.weight_unit || "kg"
         }));
       }
-      const details = (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length)
-        ? draft.medicine_json.details
-        : (Array.isArray(draft.medicine_details) && draft.medicine_details.length)
-          ? draft.medicine_details
-          : (Array.isArray(draft.medicine_data) && draft.medicine_data.length)
-            ? draft.medicine_data
-            : null;
-      if (Array.isArray(details)) {
-        setPrescription(details.map(m => {
-          const durationVal = m?.duration ?? m?.additional?.duration ?? "Days";
+
+      let details = null;
+      if (Array.isArray(draft?.medicine_details) && draft.medicine_details.length) {
+        details = draft.medicine_details;
+      } else if (Array.isArray(draft?.medicine_data) && draft.medicine_data.length) {
+        details = draft.medicine_data;
+      } else if (Array.isArray(draft?.prescription) && draft.prescription.length) {
+        details = draft.prescription;
+      } else if (Array.isArray(draft?.medicines) && draft.medicines.length) {
+        details = draft.medicines;
+      } else if (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length) {
+        details = draft.medicine_json.details;
+      } else if (Array.isArray(draft?.medicine_json) && draft.medicine_json.length) {
+        details = draft.medicine_json;
+      } else if (Array.isArray(draft?.medicine) && draft.medicine.length && typeof draft.medicine[0] === 'object') {
+        details = draft.medicine;
+      }
+
+      if (Array.isArray(details) && details.length > 0) {
+        const hydratedMedicines = details.map(m => {
+          const drug_name = m?.drug_name ?? m?.product_name ?? m?.name ?? m?.medicine_name ?? (typeof m === 'string' ? m : '');
+          const type = m?.type ?? m?.drug_form ?? m?.drug_type ?? '';
+
+          let frequency = m?.frequency ?? m?.dosage_frequency ?? m?.additional?.frequency ?? '';
+          let frequency_obj = m?.frequency_obj ?? m?.additional?.frequency_obj ?? null;
+          if (frequency_obj && frequency_obj.title) {
+            frequency = frequency_obj.title;
+          } else if (typeof frequency === 'string' && /^\d+$/.test(frequency.trim())) {
+            frequency = parseInt(frequency.trim(), 10);
+          }
+
+          let Intake = m?.Intake ?? m?.instructions ?? m?.intake ?? m?.instruction ?? m?.additional?.Intake ?? '';
+          let Intake_obj = m?.Intake_obj ?? m?.additional?.Intake_obj ?? null;
+          if (Intake_obj && Intake_obj.title) {
+            Intake = Intake_obj.title;
+          } else if (typeof Intake === 'string' && /^\d+$/.test(Intake.trim())) {
+            Intake = parseInt(Intake.trim(), 10);
+          }
+
+          let durationNumber = m?.durationNumber ?? m?.duration_number ?? m?.additional?.durationNumber ?? '';
+          let durationVal = m?.duration ?? m?.duration_display ?? m?.additional?.duration ?? "Days";
+          let durationType = m?.durationType ?? m?.additional?.durationType ?? (
+            String(durationVal).toLowerCase().includes('week') ? 'weeks' :
+              String(durationVal).toLowerCase().includes('month') ? 'months' : 'days'
+          );
+
+          if (!durationNumber && typeof durationVal === 'string' && durationVal.trim()) {
+            const trimmed = durationVal.trim();
+            const match = trimmed.match(/^(\d+)\s*(.*)$/);
+            if (match) {
+              durationNumber = parseInt(match[1], 10);
+              const unit = (match[2] || 'Days').trim();
+              durationVal = unit;
+              durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
+            }
+          }
+
+          const rawTapering = m?.taperingSteps ?? m?.tapering_steps ?? [];
+          const taperingSteps = Array.isArray(rawTapering) ? rawTapering.map((step) => {
+            let stepFreq = step?.frequency ?? step?.dosage_frequency ?? '';
+            let stepIntake = step?.Intake ?? step?.instructions ?? step?.intake ?? '';
+            let stepDurNum = step?.durationNumber ?? step?.duration_number ?? '';
+            let stepDur = step?.duration ?? step?.duration_display ?? 'Days';
+            let stepDurType = step?.durationType ?? (
+              String(stepDur).toLowerCase().includes('week') ? 'weeks' :
+                String(stepDur).toLowerCase().includes('month') ? 'months' : 'days'
+            );
+            if (!stepDurNum && typeof stepDur === 'string' && stepDur.trim()) {
+              const match = stepDur.trim().match(/^(\d+)\s*(.*)$/);
+              if (match) {
+                stepDurNum = parseInt(match[1], 10);
+                stepDur = (match[2] || 'Days').trim();
+                stepDurType = stepDur.toLowerCase().includes('week') ? 'weeks' : stepDur.toLowerCase().includes('month') ? 'months' : 'days';
+              }
+            }
+            return {
+              ...step,
+              frequency: stepFreq,
+              Intake: stepIntake,
+              durationNumber: stepDurNum,
+              duration: stepDur,
+              durationType: stepDurType,
+            };
+          }) : [];
+
           return {
             id: m?.id ?? null,
-            drug_name: m?.drug_name ?? m?.product_name ?? '',
-            type: m?.type ?? m?.drug_form ?? '',
+            drug_name,
+            type,
             composition_name: m?.composition_name ?? '',
             number_of_tablets: m?.number_of_tablets ?? null,
-            frequency: m?.frequency ?? m?.additional?.frequency ?? '',
-            frequency_obj: m?.frequency_obj ?? m?.additional?.frequency_obj ?? null,
-            Intake: m?.Intake ?? m?.additional?.Intake ?? '',
-            Intake_obj: m?.Intake_obj ?? m?.additional?.Intake_obj ?? null,
-            durationNumber: m?.durationNumber ?? m?.additional?.durationNumber ?? '',
+            frequency,
+            frequency_obj,
+            Intake,
+            Intake_obj,
+            durationNumber,
             duration: durationVal,
-            durationType: m?.durationType ?? m?.additional?.durationType ?? (
-              durationVal.toLowerCase().includes('week') ? 'weeks' :
-                durationVal.toLowerCase().includes('month') ? 'months' : 'days'
-            ),
+            durationType,
             new_dosage: m?.new_dosage ?? '',
             new_route: m?.new_route ?? '',
             new_route_type: m?.new_route_type ?? '',
@@ -5062,27 +5140,28 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
             new_instruction: m?.new_instruction ?? '',
             route_of_administration: m?.route_of_administration ?? '',
             route_obj: m?.route_obj ?? '',
-            isTapering: m?.isTapering ?? false,
-            taperingSteps: m?.taperingSteps ?? [],
+            isTapering: Boolean(m?.isTapering ?? m?.is_tapering ?? (taperingSteps.length > 0)),
+            taperingSteps,
             quantity: m?.quantity ?? null,
             unit: m?.unit ?? '',
             date_range: m?.date_range ?? '',
             internal_notes: m?.internal_notes ?? '',
             dose_unit_mapping: m?.dose_unit_mapping ?? '',
           };
-        }));
-        setPrescriptionIds(details.map(m => m?.id).filter(Boolean));
-        console.info(`[Draft] hydrateFromDraft -> restored ${details.length} medicine rows`);
-      } else if (Array.isArray(draft.medicine)) {
+        });
+
+        setPrescription(hydratedMedicines);
+        setPrescriptionIds(hydratedMedicines.map(m => m?.id).filter(Boolean));
+        console.info(`[Draft] hydrateFromDraft -> restored ${hydratedMedicines.length} medicine rows`);
+      } else if (Array.isArray(draft.medicine) && draft.medicine.length) {
         setPrescriptionIds(draft.medicine);
         console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
       }
-      if (draft.medicine_json?.notes !== undefined || draft.medicinalNote !== undefined || draft.medicinal_note !== undefined) {
-        const restoredNote = draft.medicine_json?.notes || draft.medicinalNote || draft.medicinal_note || "";
+      if (draft.medicine_json?.notes !== undefined || draft.medicinalNote !== undefined || draft.medicinal_note !== undefined || draft.medical_note !== undefined) {
+        const restoredNote = draft.medicine_json?.notes || draft.medicinalNote || draft.medicinal_note || draft.medical_note || "";
         setMedicinalNote({ show: Boolean(restoredNote && String(restoredNote).trim() !== ""), note: String(restoredNote) });
       }
 
-      // Restore symptoms with full data priority
       if (Array.isArray(draft.symptoms_data) && draft.symptoms_data.length) {
         // Priority 1: Full symptom data with names
         const normalizedSymptoms = draft.symptoms_data
@@ -12575,11 +12654,13 @@ const medicineOptions = options.map((opt) => {
                                       }}
                                       trigger={['click']}
                                       placement="bottomRight"
+                                      getPopupContainer={() => document.body}
                                     >
                                       <Button
                                         icon={<CaretDownOutlined style={{ fontSize: '10px' }} />}
                                         style={{ borderRadius: '0 8px 8px 0', borderColor: '#bfdbfe', borderLeft: 'none', height: 32, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                                         title="Medicine add/fill options"
+                                        onClick={(e) => e.stopPropagation()}
                                       />
                                     </Dropdown>
                                   </div>
@@ -12643,11 +12724,13 @@ const medicineOptions = options.map((opt) => {
                                       }}
                                       trigger={['click']}
                                       placement="bottomRight"
+                                      getPopupContainer={() => document.body}
                                     >
                                       <Button
                                         icon={<CaretDownOutlined style={{ fontSize: '10px' }} />}
                                         style={{ borderRadius: '0 8px 8px 0', borderColor: '#bfdbfe', borderLeft: 'none', height: 32, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                                         title="Medicine add/fill options"
+                                        onClick={(e) => e.stopPropagation()}
                                       />
                                     </Dropdown>
                                   </div>
@@ -12694,7 +12777,7 @@ const medicineOptions = options.map((opt) => {
                                 ...activePreviewCols.map(col => {
                                   if (col.id === "drug") return "minmax(184px, 1.25fr)";
                                   if (col.id === "dosage_frequency") return "minmax(220px, 1.5fr)";
-                                  if (col.id === "type") return "80px";
+                                  if (col.id === "type") return "minmax(110px, 1fr)";
                                   if (col.id === "duration_type") return "minmax(120px, 1fr)";
                                   if (col.id === "duration") return "minmax(120px, 1fr)";
                                   if (col.id === "quantity") return "minmax(100px, 0.8fr)";
@@ -12710,7 +12793,7 @@ const medicineOptions = options.map((opt) => {
                                     {activePreviewCols.map((col, colIndex) => {
                                       const isLast = colIndex === activePreviewCols.length - 1;
                                       return (
-                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
+                                        <div key={col.id} className="med-preview-header" style={{ justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center', borderRight: isLast ? 'none' : '1px solid #BFDBFE' }}>
                                           {col.label}
                                         </div>
                                       );
@@ -12786,22 +12869,36 @@ const medicineOptions = options.map((opt) => {
                                                 const colIndex = colIndexMap[col.id];
                                                 const isLastCol = colIndex === activePreviewCols.length + 1;
 
+                                                let renderCellContent = content;
+                                                if (col.id === "type" && med.type) {
+                                                  renderCellContent = (
+                                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                                      {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280' }} />
+                                                    </span>
+                                                  );
+                                                } else if (col.id === "drug" && med.drug_name) {
+                                                  renderCellContent = (
+                                                    <Tooltip title={med.drug_name} placement="topLeft">
+                                                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', textAlign: 'left', display: 'inline-block' }}>
+                                                        {med.drug_name}
+                                                      </span>
+                                                    </Tooltip>
+                                                  );
+                                                }
+
                                                 return (
                                                   <div
                                                     key={col.id}
                                                     style={{
                                                       gridRow: `span ${steps.length}`,
                                                       gridColumn: colIndex,
-                                                      justifyContent: col.id === 'drug' ? 'flex-start' : 'center',
+                                                      justifyContent: col.id === 'drug' || col.id === 'type' ? 'flex-start' : 'center',
                                                       borderBottom: isLastMed ? 'none' : '1px solid #BFDBFE',
-                                                      borderRight: isLastCol ? 'none' : rightBorder
+                                                      borderRight: isLastCol ? 'none' : rightBorder,
+                                                      textAlign: col.id === 'drug' || col.id === 'type' ? 'left' : 'center'
                                                     }}
                                                   >
-                                                    {col.id === "type" && med.type ? (
-                                                      <>
-                                                        {med.type} <CaretDownOutlined style={{ fontSize: 10, color: '#6B7280', marginLeft: 8 }} />
-                                                      </>
-                                                    ) : content}
+                                                    {renderCellContent}
                                                   </div>
                                                 );
                                               } else {
@@ -12856,6 +12953,11 @@ const medicineOptions = options.map((opt) => {
                                       });
                                     })}
                                   </div>
+                                  {Boolean((medicinalNote?.note || "").trim()) && (
+                                    <div style={{ marginTop: '8px', fontSize: '13px', color: '#475569', textAlign: 'left', paddingLeft: '4px' }}>
+                                      <span style={{ fontWeight: 600, color: '#0f172a' }}>Medicine Note :</span> {medicinalNote.note}
+                                    </div>
+                                  )}
                                 </div>
                               );
                             })() : null}
@@ -13067,7 +13169,7 @@ const medicineOptions = options.map((opt) => {
                                       type="text"
                                       size="small"
                                       icon={<CloseOutlined style={{ fontSize: '12px', color: '#64748B' }} />}
-                                      onClick={() => setMedicinalNote({ show: false, note: "" })}
+                                      onClick={() => setMedicinalNote(prev => ({ ...prev, show: Boolean(prev.note && prev.note.trim()) }))}
                                       title="Close note"
                                     />
                                   </div>
@@ -13087,7 +13189,7 @@ const medicineOptions = options.map((opt) => {
                                     <Button
                                       size="small"
                                       style={{ borderRadius: '6px' }}
-                                      onClick={() => setMedicinalNote({ show: false, note: "" })}
+                                      onClick={() => setMedicinalNote(prev => ({ ...prev, show: Boolean(prev.note && prev.note.trim()) }))}
                                     >
                                       Cancel
                                     </Button>
@@ -14257,7 +14359,7 @@ const medicineOptions = options.map((opt) => {
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Medicine</Typography.Text>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Medicines</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => { setPrescription([...prescription, ...mapVisitMedicinesToPrescription(visit.medicines || [])]); message.success('Medicines copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>

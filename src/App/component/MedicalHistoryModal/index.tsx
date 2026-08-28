@@ -320,6 +320,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
   };
 
+
   const handleOptionChange = (index: number, value: string) => {
     const newOptions = [...options];
     newOptions[index] = value;

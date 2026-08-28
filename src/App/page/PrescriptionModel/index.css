@@ -10481,33 +10481,43 @@ textarea.prescription-figma-drawer-input {
 
 .add-drug-drawer .ant-form-item {
   margin-bottom: 20px !important;
-  position: static !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 
 .add-drug-drawer .ant-form-item.ant-form-item-has-error,
 .add-drug-drawer .ant-form-item-with-help {
-  margin-bottom: 24px !important;
+  margin-bottom: 22px !important;
 }
 
 .add-drug-drawer .ant-form-item-row {
   display: flex !important;
   flex-direction: column !important;
+  width: 100% !important;
 }
 
 .add-drug-drawer .ant-form-item-control {
   display: flex !important;
   flex-direction: column !important;
+  width: 100% !important;
+}
+
+.add-drug-drawer .ant-form-item-control-input {
+  min-height: 38px !important;
 }
 
 .add-drug-drawer .ant-form-item-explain,
-.add-drug-drawer .ant-form-item-explain-error {
-  position: static !important;
-  margin-top: 6px !important;
-  margin-bottom: 0px !important;
+.add-drug-drawer .ant-form-item-explain-error,
+.add-drug-drawer .ant-form-item-explain-connected {
+  position: relative !important;
+  margin-top: 5px !important;
+  margin-bottom: 2px !important;
   font-size: 12px !important;
   color: #ff4d4f !important;
   line-height: 1.4 !important;
   display: block !important;
+  min-height: 18px !important;
   clear: both !important;
 }
 

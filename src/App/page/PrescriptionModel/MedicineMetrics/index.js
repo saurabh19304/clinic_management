@@ -1512,7 +1512,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   const totalRows = 1 + (medicine.taperingSteps?.length || 0);
   const gridTemplateColumns = [
     "35px",
-    "112px",
+    "minmax(110px, 1fr)",
     "minmax(184px, 1.25fr)",
     "minmax(220px, 1.5fr)",
     "minmax(184px, 1.25fr)",
@@ -1852,16 +1852,9 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           </div>
         ) : (
           <div
-            style={{ display: "flex", flexDirection: "column", width: "100%" }}
+            style={{ display: "flex", flexDirection: "column", width: "100%", textAlign: "left" }}
           >
-            <div className="med-drug-badge-wrap">
-              <span
-                className="med-drug-edit-icon"
-                onClick={handleEditMedicineName}
-                role="button"
-                tabIndex={0}
-                style={{ marginRight: "8px" }}
-              />
+            <div className="med-drug-badge-wrap" style={{ textAlign: "left", justifyContent: "flex-start" }}>
               {editingMedicineName ? (
                 <Input
                   ref={medicineNameInputRef}
@@ -1870,29 +1863,47 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   onBlur={handleMedicineNameBlur}
                   onPressEnter={handleMedicineNameBlur}
                   style={{
-                    width: "200px",
+                    width: "100%",
+                    maxWidth: "220px",
                     height: "24px",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     padding: "0 4px",
                     border: "1px solid #01549A",
-                    borderRadius: "2px",
+                    borderRadius: "4px",
                   }}
                 />
               ) : (
                 <Tooltip
                   title={medicine?.drug_name || "Drug"}
-                  placement="top"
+                  placement="topLeft"
                   mouseEnterDelay={0.25}
                 >
-                  <span className="med-drug-name">{medicine?.drug_name}</span>
+                  <span
+                    className="med-drug-name"
+                    onDoubleClick={handleEditMedicineName}
+                    style={{ cursor: "default", textAlign: "left" }}
+                    title=""
+                  >
+                    {medicine?.drug_name}
+                  </span>
                 </Tooltip>
               )}
+              <span
+                className="med-drug-edit-icon"
+                onClick={handleEditMedicineName}
+                role="button"
+                tabIndex={0}
+                title="Edit drug name"
+                style={{ marginLeft: "2px" }}
+              >
+                <EditOutlined style={{ fontSize: 13, color: "#64748B" }} />
+              </span>
               <span
                 className="med-dose-badge"
                 onClick={() => handleToggleTapering(index)}
                 role="button"
                 tabIndex={0}
-                style={{ marginLeft: "8px" }}
+                style={{ marginLeft: "auto" }}
               >
                 <PlusCircleOutlined
                   style={{ fontSize: 12, color: "#008A5C" }}

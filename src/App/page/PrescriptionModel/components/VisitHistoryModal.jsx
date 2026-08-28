@@ -395,7 +395,7 @@ const VisitHistoryModal = ({
                 <MedicineBoxOutlined className="section-icon" />
               </div>
               <div className="section-body full-width">
-                <div className="section-title">Medicine</div>
+                <div className="section-title">Medicines</div>
                 <Table
                   dataSource={data?.medicines || []}
                   columns={medicineColumns}
