@@ -673,7 +673,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           <button
             type="button"
             className="emr-group-delete-confirm-btn"
-            onMouseDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               setOpenMenuKey(null);
@@ -1801,50 +1801,18 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             <div className="med-drug-badge-wrap med-drug-badge-wrap--taper">
               <div className="med-drug-main-row" style={{ display: "flex", alignItems: "center", width: "100%", overflow: "hidden" }}>
-                {editingMedicineName ? (
-                  <Input
-                    ref={medicineNameInputRef}
-                    value={medicine?.drug_name || ""}
-                    onChange={(e) => handleMedicineNameChange(e.target.value)}
-                    onBlur={handleMedicineNameBlur}
-                    onPressEnter={handleMedicineNameBlur}
-                    style={{
-                      width: "100%",
-                      height: "26px",
-                      fontSize: "13px",
-                      padding: "2px 6px",
-                      border: "1px solid #01549A",
-                      borderRadius: "4px",
-                    }}
-                  />
-                ) : (
-                  <>
-                    <Tooltip
-                      title={medicine?.drug_name || "Drug"}
-                      placement="topLeft"
-                      mouseEnterDelay={0.25}
-                    >
-                      <span
-                        className="med-drug-name med-drug-name--taper"
-                        onDoubleClick={handleEditMedicineName}
-                        style={{ cursor: "default", textAlign: "left", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                      >
-                        {medicine?.drug_name}
-                      </span>
-                    </Tooltip>
-                    <div className="med-drug-taper-actions" style={{ marginLeft: "4px", flexShrink: 0 }}>
-                      <span
-                        className="med-taper-pencil"
-                        role="button"
-                        tabIndex={0}
-                        onClick={handleEditMedicineName}
-                        title="Edit drug name"
-                      >
-                        <EditOutlined style={{ fontSize: 13, color: "#64748B" }} />
-                      </span>
-                    </div>
-                  </>
-                )}
+                <Tooltip
+                  title={medicine?.drug_name || "Drug"}
+                  placement="topLeft"
+                  mouseEnterDelay={0.25}
+                >
+                  <span
+                    className="med-drug-name med-drug-name--taper"
+                    style={{ textAlign: "left", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                  >
+                    {medicine?.drug_name}
+                  </span>
+                </Tooltip>
               </div>
               <div className="med-drug-sub-badges" style={{ position: "absolute", left: 0, right: 0, bottom: -18, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
                 <span
@@ -1868,50 +1836,19 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             <div className="med-drug-badge-wrap" style={{ textAlign: "left", justifyContent: "flex-start", width: "100%", position: "relative" }}>
               <div className="med-drug-main-row" style={{ display: "flex", alignItems: "center", width: "100%", overflow: "hidden" }}>
-                {editingMedicineName ? (
-                  <Input
-                    ref={medicineNameInputRef}
-                    value={medicine?.drug_name || ""}
-                    onChange={(e) => handleMedicineNameChange(e.target.value)}
-                    onBlur={handleMedicineNameBlur}
-                    onPressEnter={handleMedicineNameBlur}
-                    style={{
-                      width: "100%",
-                      height: "26px",
-                      fontSize: "13px",
-                      padding: "2px 6px",
-                      border: "1px solid #01549A",
-                      borderRadius: "4px",
-                    }}
-                  />
-                ) : (
-                  <>
-                    <Tooltip
-                      title={medicine?.drug_name || "Drug"}
-                      placement="topLeft"
-                      mouseEnterDelay={0.25}
-                    >
-                      <span
-                        className="med-drug-name"
-                        onDoubleClick={handleEditMedicineName}
-                        style={{ cursor: "default", textAlign: "left", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                        title=""
-                      >
-                        {medicine?.drug_name}
-                      </span>
-                    </Tooltip>
-                    <span
-                      className="med-drug-edit-icon"
-                      onClick={handleEditMedicineName}
-                      role="button"
-                      tabIndex={0}
-                      title="Edit drug name"
-                      style={{ marginLeft: "4px", flexShrink: 0, cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                    >
-                      <EditOutlined style={{ fontSize: 13, color: "#64748B" }} />
-                    </span>
-                  </>
-                )}
+                <Tooltip
+                  title={medicine?.drug_name || "Drug"}
+                  placement="topLeft"
+                  mouseEnterDelay={0.25}
+                >
+                  <span
+                    className="med-drug-name"
+                    style={{ textAlign: "left", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    title=""
+                  >
+                    {medicine?.drug_name}
+                  </span>
+                </Tooltip>
               </div>
 
               <div className="med-drug-sub-badges" style={{ position: "absolute", left: 0, right: 0, bottom: -18, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>

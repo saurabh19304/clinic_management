@@ -6,22 +6,18 @@ import {
   Modal,
   Radio,
   Select,
-
   Switch,
- 
   Segmented,
-
+  Spin,
 } from "antd";
 import {
-
   DeleteOutlined,
-
   PlusOutlined,
   CloseOutlined,
-
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { fetchCommonSuggestions } from "../../components/EMR/MedicalHistory/api";
+import { fetchCommonSuggestions, searchMedicalHistory } from "../../components/EMR/MedicalHistory/api";
+import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
 // import "./index.css";
 
 // ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
@@ -54,14 +50,6 @@ const FALLBACK_CATEGORIES = [
   { key: "procedure", label: "Procedure", type: "yes_no_question" },
   { key: "other", label: "Other", type: "text_input" },
 ];
-
-// const FALLBACK_OPTIONS = {
-//   medicalProblems: [],
-//   familyHistory: [],
-//   lifestyle: [],
-//   riskFactor: [],
-//   allergies: { food: [], drug: [], other: [] }
-// };
 
 const FALLBACK_QUESTIONS = {
   surgicalHistory: { key: "undergone", question: "Have you undergone any Surgeries ?" },
@@ -136,13 +124,18 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
-  const [options, setOptions] = useState<string[]>(["Yes", "No"]);
+  const [options, setOptions] = useState<any[]>(["Yes", "No"]);
  
   const [required, setRequired] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [surgicalAnswer, setSurgicalAnswer] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [backendSearchResults, setBackendSearchResults] = useState<{label: string; confidence: number | null}[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const debouncedSearchValue = useDebouncedValue(searchValue, 300);
+  const debouncedSelectedItems = useDebouncedValue(selectedItems, 300);
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [hospitalizationValue, setHospitalizationValue] = useState("");
@@ -152,6 +145,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     if (open) {
       setSelectedCategory(initialCategory);
       setSurgicalAnswer(null);
+      setBackendSearchResults(null);
+      setIsSearching(false);
       
       if (initialCategory === "custom" && questionId) {
         const fetchQuestion = async () => {
@@ -185,27 +180,76 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setQuestionText("");
       setAnswerType("multi_select");
       setOptions(["Yes", "No"]);
-      // setSelectedOption(null);
       setRequired(false);
       setSearchValue("");
       setSelectedItems([]);
       setSurgicalAnswer(null);
-      // setSearchResults([]);
-      // setIsSearchingBackend(false);
-      // setHospitalizationValue("");
-      // setMedicalHistoryValue("");
+      setBackendSearchResults(null);
+      setIsSearching(false);
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
   }, [open, initialCategory, questionId]);
 
+  // Intelligent Search against real emr_training_data
+  useEffect(() => {
+    const term = debouncedSearchValue.trim();
+    if (!term || term.length < 2 || !doctorId) {
+      setBackendSearchResults(null);
+      setIsSearching(false);
+      return;
+    }
+    const mapping: Record<string, string> = {
+      medicalProblems: "medical_problems",
+      surgicalHistory: "surgical_history",
+      familyHistory: "family_history",
+      riskFactor: "risk_factors",
+      lifestyle: "lifestyle",
+      allergies: "allergies",
+      procedure: "procedure",
+      other: "other_history",
+    };
+    const tabKey = mapping[selectedCategory];
+    if (!tabKey) {
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearching(true);
+    searchMedicalHistory(String(doctorId), {
+      query: term,
+      tab: tabKey,
+      patient_id: patientId ? Number(patientId) : undefined,
+      limit: 15,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        const results = res?.results || [];
+        setBackendSearchResults(
+          results.map((r: any) => ({
+            label: r.chip_label || r.label || r.name,
+            confidence: r.ml_score ?? r.relevance ?? r.confidence ?? null,
+          }))
+        );
+      })
+      .catch((e) => {
+        console.error("Medical history intelligent search failed:", e);
+        if (!cancelled) setBackendSearchResults(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsSearching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearchValue, selectedCategory, doctorId, patientId]);
+
   const debouncedSearch = useCallback((query: string, category: string) => {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     if (!query || query.trim().length < 2 || !onSearch) {
-      // setSearchResults([]);
-      // setIsSearchingBackend(false);
       return;
     }
-    // setIsSearchingBackend(true);
     searchTimerRef.current = setTimeout(async () => {
       try {
         const results = await onSearch(query.trim(), category);
@@ -224,21 +268,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (results?.results_by_category) {
           const allResults = Object.values(results.results_by_category)
             .flatMap((cat: any) => (cat.results || cat || []).map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })));
-          // setSearchResults(allResults.filter((r: any) => r.label));
         } else if (Array.isArray(results)) {
-          // setSearchResults(results.map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })).filter((r: any) => r.label));
         } else if (results && typeof results === 'object') {
           const allResults = Object.values(results)
             .flatMap((arr: any) => Array.isArray(arr) ? arr.map((r: any) => ({ label: extractLabel(r), confidence: extractConfidence(r) })) : []);
-          // setSearchResults(allResults.filter((r: any) => r.label));
-        } else {
-          // setSearchResults([]);
         }
       } catch (err) {
         console.error('[Medical History Modal] Search error:', err);
-        // setSearchResults([]);
-      } finally {
-        // setIsSearchingBackend(false);
       }
     }, 400);
   }, [onSearch]);
@@ -250,29 +286,29 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
         const validDynamicTabs = ["medical_problems", "surgical_history", "family_history", "risk_factors", "lifestyle", "allergies", "procedure", "other_history"];
         const mapping: Record<string, string> = {
-          "medicalProblems": "medical_problems",
-          "surgicalHistory": "surgical_history",
-          "familyHistory": "family_history",
-          "riskFactor": "risk_factors",
-          "lifestyle": "lifestyle",
-          "allergies": "allergies",
-          "procedure": "procedure",
-          "other": "other_history",
+          medicalProblems: "medical_problems",
+          surgicalHistory: "surgical_history",
+          familyHistory: "family_history",
+          riskFactor: "risk_factors",
+          lifestyle: "lifestyle",
+          allergies: "allergies",
+          procedure: "procedure",
+          other: "other_history",
         };
         const tabKey = mapping[selectedCategory];
 
         if (!tabKey || !validDynamicTabs.includes(tabKey)) return false;
-        // setIsSearchingBackend(true);
         try {
-          // ✅ FIX 1: Convert doctorId to String to satisfy fetchCommonSuggestions parameter type
-         const response = await fetchCommonSuggestions(String(doctorId), {
-  tab: tabKey,
-  patient_id: Number(patientId),
-  patient_context: {
-    complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
-    diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || []
-  }
-});
+          const response = await fetchCommonSuggestions(String(doctorId), {
+            tab: tabKey,
+            patient_id: Number(patientId),
+            patient_context: {
+              complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
+              diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || [],
+              [tabKey]: debouncedSelectedItems,
+              selected_items: debouncedSelectedItems,
+            }
+          });
 
           const suggestions = Array.isArray(response) ? response : (response as any)?.suggestions;
 
@@ -286,13 +322,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               }
               return { label: s, confidence: null };
             });
-            setOptions(optionsWithConfidence.map((o: any) => o.label));
+            setOptions(optionsWithConfidence);
             return true;
           }
         } catch (e) {
           console.error("Failed to fetch common suggestions:", e);
-        } finally {
-          // setIsSearchingBackend(false);
         }
         return false;
       };
@@ -300,14 +334,17 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (!fetched) {
           const config = getCategoryConfig(selectedCategory);
           if (config?.options && config.options.length > 0) {
-            setOptions(config.options.map((o: any) => typeof o === 'string' ? o : o.label));
+            setOptions(config.options.map((o: any) => {
+              if (typeof o === 'string') return { label: o, confidence: null };
+              return { label: o.label || o.name, confidence: o.confidence ?? null };
+            }));
           } else {
             setOptions([]);
           }
         }
       });
     }
-  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis, getCategoryConfig]);
+  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis, getCategoryConfig, debouncedSelectedItems]);
 
   const handleAddOption = () => {
     setOptions([...options, `Option ${options.length + 1}`]);
@@ -709,20 +746,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
 const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
   const filtered = searchValue.trim()
-    ? defaultOptions.filter((opt: any) => {
+    ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
         const label = typeof opt === "string" ? opt : opt.label;
         return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
-      })
+      }))
     : defaultOptions;
 
   const handleSearchEnter = () => {
     const val = searchValue.trim();
     if (!val) return;
-    const exists = defaultOptions.some((opt: any) => {
-      const label = typeof opt === "string" ? opt : opt.label;
-      return label?.toLowerCase() === val.toLowerCase();
-    });
-    if (!exists) handleChipToggle(val); // adds it and marks selected
+    handleChipToggle(val);
     setSearchValue("");
   };
 
@@ -735,7 +768,13 @@ const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
         value={searchValue}
         onChange={(e) => setSearchValue(e.target.value)}
         onPressEnter={handleSearchEnter}
+        suffix={isSearching ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
       />
+      {isSearching && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12, color: "#64748B" }}>
+          <Spin size="small" /> Searching training data...
+        </div>
+      )}
       <div className="mh-chip-container" style={{ marginTop: 12 }}>
         {filtered.map((opt: any, i: number) => {
           const label = typeof opt === "string" ? opt : opt.label;
@@ -749,7 +788,7 @@ const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
             >
               {label}
               {confidence != null && (
-                <span style={{ marginLeft: 6, fontSize: 10, opacity: 0.7 }}>
+                <span style={{ marginLeft: 6, fontSize: 10, opacity: 0.75, fontWeight: 600 }}>
                   {Math.round(confidence > 1 ? confidence : confidence * 100)}%
                 </span>
               )}

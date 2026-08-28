@@ -702,18 +702,31 @@ const finalModalCategories = React.useMemo(() => {
       ],
     );
 
-    // ── Add item from search  POST /apiV1/medical-history/items/ ─────────────
-
     const handleSuggestionClick = useCallback(
       (suggestion: any) => {
         setSearchValue("");
 
-        setShowSuggestions(false);
+        setShowSuggestions(true);
 
         setActiveIndex(-1);
 
-        // Defer async saving and parent updates so popup closes instantly
+        const newlySelectedLabel = (
+          suggestion.label ||
+          suggestion.chip_label ||
+          (typeof suggestion === "string" ? suggestion : "")
+        ).toLowerCase().trim();
 
+        // Immediately filter out the newly selected item from visible suggestions
+        setSearchResults((prev) =>
+          prev.filter((item) => {
+            const lbl = (item.label || item.chip_label || "")
+              .toLowerCase()
+              .trim();
+            return lbl && lbl !== newlySelectedLabel;
+          }),
+        );
+
+        // Defer async saving and parent updates
         setTimeout(async () => {
           try {
             const name =
@@ -1060,6 +1073,10 @@ const finalModalCategories = React.useMemo(() => {
 
               onKeyDown={handleKeyDown}
 
+              onClick={() => {
+                setShowSuggestions(true);
+                if (doctorIdStr) runSearch(searchValue);
+              }}
               onFocus={() => {
                 setShowSuggestions(true);
 
@@ -1177,6 +1194,11 @@ const finalModalCategories = React.useMemo(() => {
                         patient_id: patientIdStr
                           ? Number(patientIdStr)
                           : undefined,
+                        patient_context: {
+                          complaints: (selectedSymptoms || []).map((c: any) => c.name || c.label || c),
+                          diagnosis: (selectedDiagnosis || []).map((d: any) => d.name || d.label || d),
+                          selected_items: (previewItems || []).map((p: any) => typeof p === 'string' ? p : (p.label || p.name || '')),
+                        },
                         limit: 10,
                       });
 
@@ -1188,7 +1210,7 @@ const finalModalCategories = React.useMemo(() => {
                               s.confidence ??
                               s.relevance_score ??
                               s.ml_score ??
-                              null, // fixed: ?? not ||
+                              null,
                             id: s.chip_id,
                           }))
                           .slice(0, 10);
@@ -1349,15 +1371,22 @@ const finalModalCategories = React.useMemo(() => {
 
               const res = await fetchCommonSuggestions(doctorIdStr, {
                 tab: backendTab,
-
                 patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-
+                patient_context: {
+                  complaints: (selectedSymptoms || []).map((c: any) => c.name || c.label || c),
+                  diagnosis: (selectedDiagnosis || []).map((d: any) => d.name || d.label || d),
+                  selected_items: (previewItems || []).map((p: any) => typeof p === 'string' ? p : (p.label || p.name || '')),
+                },
                 limit: 10,
               });
 
               if (res?.suggestions?.length > 0) {
                 mlOptions = res.suggestions
-                  .map((s: any) => s.chip_label || s.label)
+                  .map((s: any) => ({
+                    label: s.chip_label || s.label,
+                    confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null,
+                    id: s.chip_id,
+                  }))
                   .slice(0, 10);
                 setModalOptionsLoading(false);
               }
