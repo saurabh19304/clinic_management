@@ -683,20 +683,56 @@
 
 .med-drug-badge-wrap {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
   width: 100%;
   height: 100%;
   position: relative;
   text-align: left;
+  overflow: visible;
+}
+
+.med-drug-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
   overflow: hidden;
+  gap: 4px;
+}
+
+.med-drug-sub-badges {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.med-suggestions-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #B45309;
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  height: 18px;
+  line-height: 18px;
+  white-space: nowrap;
 }
 
 .med-dose-badge {
-  position: absolute;
-  right: 0;
-  bottom: -18px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
