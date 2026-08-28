@@ -8329,7 +8329,7 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
   visibility: visible !important;
 }
 
-/* Fix notification/message overlapping */
+/* Enhanced notification/message toast styling */
 .ant-message {
   z-index: 9999 !important;
 }
@@ -8339,13 +8339,37 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
 }
 
 .ant-message-notice {
-  margin-bottom: 8px !important;
+  margin-bottom: 12px !important;
 }
 
-/* Prevent multiple message stacking */
 .ant-message-notice-content {
-  border-radius: 8px !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+  padding: 12px 22px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.ant-message-custom-content {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.ant-message-custom-content .anticon {
+  font-size: 20px !important;
+}
+
+.ant-message-warning .ant-message-notice-content {
+  background: #FFFBEB !important;
+  border: 1.5px solid #FDE68A !important;
+  color: #92400E !important;
+}
+
+.ant-message-warning .ant-message-custom-content .anticon {
+  color: #D97706 !important;
 }
 
 /* --- Left Vertical Timeline for EMR Accordions --- */

@@ -14,11 +14,12 @@ import {
   DeleteOutlined,
   PlusOutlined,
   CloseOutlined,
+  CheckCircleFilled,
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions, searchMedicalHistory } from "../../components/EMR/MedicalHistory/api";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
-// import "./index.css";
+import "../../page/PrescriptionModel/components/Accordion/EMRSuggestionChips.css";
 
 // ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
 interface AddNewQuestionModalProps {
@@ -762,6 +763,37 @@ const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
   return (
     <div className="chip-selection-content">
       <div className="chip-section-title">{title}</div>
+      
+      {selectedItems.length > 0 && (
+        <div className="mh-selected-section" style={{ marginBottom: 14 }}>
+          <div className="mh-selected-header" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 13, fontWeight: 600, color: '#01549A' }}>
+            <CheckCircleFilled style={{ color: '#01549A' }} />
+            <span>Selected ({selectedItems.length})</span>
+          </div>
+          <div className="mh-chip-container mh-selected-chip-list">
+            {selectedItems.map((item: string, idx: number) => (
+              <div
+                key={`selected-${item}-${idx}`}
+                className="mh-chip mh-selected-chip"
+                onClick={() => handleChipToggle(item)}
+                style={{
+                  background: '#E7F2FF',
+                  borderColor: '#C3D4EA',
+                  color: '#01549A',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>{item}</span>
+                <CloseOutlined style={{ fontSize: 11, color: '#01549A' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <Input
         className="chip-search-input"
         placeholder="Type & Search Press enter to add"
@@ -786,9 +818,9 @@ const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
               className={`mh-chip${selected ? " mh-selected" : ""}`}
               onClick={() => handleChipToggle(label)}
             >
-              {label}
+              <span>{label}</span>
               {confidence != null && (
-                <span style={{ marginLeft: 6, fontSize: 10, opacity: 0.75, fontWeight: 600 }}>
+                <span className="emr-suggestion-confidence" style={{ marginLeft: 6 }}>
                   {Math.round(confidence > 1 ? confidence : confidence * 100)}%
                 </span>
               )}

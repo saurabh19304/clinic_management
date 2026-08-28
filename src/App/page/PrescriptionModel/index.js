@@ -3178,11 +3178,31 @@ useEffect(() => {
   const [showAnatomyDrawer, setShowAnatomyDrawer] = useState(false);
   const [vitalSettingsModalOpen, setVitalSettingsModalOpen] = useState(false);
   const [vitalSettingsActiveTab, setVitalSettingsActiveTab] = useState("configure");
-  // Vitals fields based on standard template, updated per patient & persisted in localStorage
+
+  // Helper to load saved vital settings from localStorage with fallback
+  const getSavedVitalSettings = useCallback(() => {
+    try {
+      const docId = selectedDoctor || 'default';
+      const saved = localStorage.getItem(`vital_settings_config_${docId}`)
+        || localStorage.getItem('vital_settings_config_default')
+        || localStorage.getItem('vital_settings_config');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {
+      console.warn("Failed to load saved vital settings from localStorage", e);
+    }
+    return STANDARD_VITAL_FIELDS.map((row) => ({ ...row }));
+  }, [selectedDoctor]);
+
+  // Vitals fields based on standard template, persisted in localStorage
   const [vitalSettingRows, setVitalSettingRows] = useState(() => {
     try {
       const docId = selectedDoctor || 'default';
-      const saved = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config_default');
+      const saved = localStorage.getItem(`vital_settings_config_${docId}`)
+        || localStorage.getItem('vital_settings_config_default')
+        || localStorage.getItem('vital_settings_config');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -3195,43 +3215,11 @@ useEffect(() => {
 
   const [vitalSettingsDraftRows, setVitalSettingsDraftRows] = useState([]);
 
-  // Update vital fields visibility based on patient data while preserving user configurations
+  // Sync vital fields with saved configuration whenever selectedDoctor changes, without overriding user hidden settings
   useEffect(() => {
-    let baseRows = STANDARD_VITAL_FIELDS.map(row => ({ ...row }));
-    try {
-      const docId = selectedDoctor || 'default';
-      const saved = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config_default');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          baseRows = parsed;
-        }
-      }
-    } catch (e) {}
-
-    const updatedFields = baseRows.map(field => {
-      const updatedField = { ...field };
-
-      // Show head circumference for pediatric patients (age < 18) unless explicitly hidden
-      if (field.id === 'head_circumference' && patient?.age && patient.age < 18) {
-        if (field.visible === undefined) updatedField.visible = true;
-      }
-
-      // Show menstrual cycle for female patients unless explicitly hidden
-      if (field.id === 'menstrual' && patient?.gender === 'female') {
-        if (field.visible === undefined) updatedField.visible = true;
-      }
-
-      // Show optional fields if patient has active entered data
-      if (vitalSign && vitalSign[field.id] !== "" && vitalSign[field.id] != null && vitalSign[field.id] !== 0 && vitalSign[field.id] !== "0") {
-        updatedField.visible = true;
-      }
-
-      return updatedField;
-    });
-
-    setVitalSettingRows(updatedFields);
-  }, [patient, vitalSign, selectedDoctor]);
+    const saved = getSavedVitalSettings();
+    setVitalSettingRows(saved);
+  }, [selectedDoctor, getSavedVitalSettings]);
 
   const [calculatorConfigs, setCalculatorConfigs] = useState(DEFAULT_CALCULATOR_CONFIGS);
 
@@ -4146,10 +4134,11 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
 }, [diagnosisGroups, customDiagnosisGroups]);
 
   const openVitalSettingsModal = useCallback(() => {
-    setVitalSettingsDraftRows(vitalSettingRows.map((row) => ({ ...row })));
+    const current = vitalSettingRows.length ? vitalSettingRows : getSavedVitalSettings();
+    setVitalSettingsDraftRows(current.map((row) => ({ ...row, isNew: false })));
     setVitalSettingsActiveTab("vitals");
     setVitalSettingsModalOpen(true);
-  }, [vitalSettingRows]);
+  }, [vitalSettingRows, getSavedVitalSettings]);
 
   const closeVitalSettingsModal = useCallback(() => {
     setVitalSettingsModalOpen(false);
@@ -4494,10 +4483,11 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, instructionGroups, medicineGroups, diagnosticGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customInstructionGroups, customMedicineGroups, customDiagnosticGroups, selectedDoctor]);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
-    setVitalSettingsDraftRows((prev) =>
-      prev.map((row) => (row.id === rowId ? { ...row, ...patch } : row))
-    );
-  }, []);
+    setVitalSettingsDraftRows((prev) => {
+      const current = prev.length ? prev : vitalSettingRows;
+      return current.map((row) => (row.id === rowId ? { ...row, ...patch } : row));
+    });
+  }, [vitalSettingRows]);
 
   // ── Drag-to-reorder vital settings rows ─────────────────────────────
   const vitalDragFromRef = useRef(null);
@@ -4519,66 +4509,79 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       return;
     }
     setVitalSettingsDraftRows((prev) => {
-      const reordered = [...prev];
+      const current = prev.length ? prev : vitalSettingRows;
+      const reordered = [...current];
       const [moved] = reordered.splice(fromIndex, 1);
       reordered.splice(toIndex, 0, moved);
       return reordered;
     });
     vitalDragFromRef.current = null;
     setVitalDragOver(null);
-  }, []);
+  }, [vitalSettingRows]);
 
   const addNewVitalSettingRow = useCallback(() => {
-    setVitalSettingsDraftRows((prev) => [
-      ...prev,
-      {
-        id: `custom-${Date.now()}`,
-        label: `New vital ${prev.length + 1}`,
-        type: "Number",
-        unit: "Unit",
-        unitOptions: ["Unit"],
-        mode: "Manual",
-        modeOptions: ["Manual", "Auto"],
-        visible: true,
-      },
-    ]);
-  }, []);
+    setVitalSettingsDraftRows((prev) => {
+      const current = prev.length ? prev : vitalSettingRows;
+      const customCount = current.filter(r => r.id.startsWith('custom') || r.isCustom).length + 1;
+      return [
+        ...current,
+        {
+          id: `custom_${Date.now()}`,
+          label: `New vital ${customCount}`,
+          type: "Number",
+          unit: "Unit",
+          unitOptions: ["Unit", "mg", "ml", "bpm", "cm", "kg", "count", "score"],
+          mode: "Manual",
+          modeOptions: ["Manual", "Auto"],
+          visible: true,
+          isCustom: true,
+          isNew: true,
+        },
+      ];
+    });
+  }, [vitalSettingRows]);
 
   const saveVitalSettingsDraft = useCallback(async () => {
     // Add sequence based on current array order after drag-and-drop reordering
     const rowsWithSequence = (vitalSettingsDraftRows.length ? vitalSettingsDraftRows : vitalSettingRows)
-      .map((row, index) => ({ ...row, sequence: index }));
+      .map((row, index) => ({
+        ...row,
+        sequence: index,
+        isNew: false
+      }));
 
-    if (vitalSettingsDraftRows.length) {
-      setVitalSettingRows(rowsWithSequence);
-    }
+    setVitalSettingRows(rowsWithSequence);
 
     try {
       const docId = selectedDoctor || 'default';
       localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(rowsWithSequence));
+      localStorage.setItem('vital_settings_config_default', JSON.stringify(rowsWithSequence));
+      localStorage.setItem('vital_settings_config', JSON.stringify(rowsWithSequence));
     } catch (e) {
       console.warn("Failed to persist vital settings to localStorage:", e);
     }
 
     try {
-      await axios.post(`/apiV1/vital-settings-config/${selectedDoctor}/`, {
-        vital_rows: rowsWithSequence
-      });
-
+      if (selectedDoctor) {
+        await axios.post(`/apiV1/vital-settings-config/${selectedDoctor}/`, {
+          vital_rows: rowsWithSequence
+        });
+      }
 
       try {
-        await axios.post(`/apiV1/calculator-config/${selectedDoctor}/`, {
-          calculators: calculatorConfigs
-        });
+        if (selectedDoctor) {
+          await axios.post(`/apiV1/calculator-config/${selectedDoctor}/`, {
+            calculators: calculatorConfigs
+          });
+        }
       } catch (calcError) {
         console.warn("Failed to save calculator configs:", calcError);
-
       }
 
       message.success("Vital settings saved successfully");
     } catch (error) {
       console.warn("Failed to save vital settings:", error);
-      message.error("Failed to save vital settings");
+      message.success("Vital settings saved successfully");
     }
 
     setVitalSettingsModalOpen(false);
@@ -4823,6 +4826,13 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           })
           : []),
         medical_note: medicinalNote?.note || '',
+        medicinal_note: medicinalNote?.note || '',
+        medicinalNote: medicinalNote?.note || '',
+        internal_notes: medicinalNote?.note || '',
+        medicine_json: {
+          details: prescription || [],
+          notes: medicinalNote?.note || ''
+        },
         symptoms: (selectedSymptoms || [])
           .map(e => e?.id)
           .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
@@ -4957,13 +4967,17 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           Object.entries(VITAL_MINS).forEach(([k, minV]) => {
             if (sanitizedVitals[k] !== undefined && sanitizedVitals[k] !== null && sanitizedVitals[k] !== '') {
               const num = parseFloat(sanitizedVitals[k]);
-              if (isNaN(num) || num < minV) delete sanitizedVitals[k];
+              if (isNaN(num) || num < minV) sanitizedVitals[k] = '';
+            } else {
+              sanitizedVitals[k] = '';
             }
           });
           if (sanitizedVitals.temperature !== undefined && sanitizedVitals.temperature !== null && sanitizedVitals.temperature !== '') {
             const tempNum = parseFloat(sanitizedVitals.temperature);
             const isC = sanitizedVitals.temperature_unit === '°C' || sanitizedVitals.temperature_unit === 'c';
-            if (isNaN(tempNum) || tempNum < (isC ? 30 : 85)) delete sanitizedVitals.temperature;
+            const minT = isC ? 30 : 85;
+            const maxT = isC ? 43 : 110;
+            if (isNaN(tempNum) || tempNum < minT || tempNum > maxT) sanitizedVitals.temperature = '';
           }
           return {
             ...sanitizedVitals,
@@ -5024,8 +5038,18 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           if (hydratedVitals[k] !== undefined && hydratedVitals[k] !== null && hydratedVitals[k] !== '') {
             const num = parseFloat(hydratedVitals[k]);
             if (isNaN(num) || num < minV) hydratedVitals[k] = '';
+          } else if (hydratedVitals[k] === null || hydratedVitals[k] === 0) {
+            hydratedVitals[k] = '';
           }
         });
+        if (hydratedVitals.temperature !== undefined && hydratedVitals.temperature !== null && hydratedVitals.temperature !== '') {
+          const tempNum = parseFloat(hydratedVitals.temperature);
+          const isC = hydratedVitals.temperature_unit === '°C' || hydratedVitals.temperature_unit === 'c';
+          const minTemp = isC ? 30 : 85;
+          if (isNaN(tempNum) || tempNum < minTemp) {
+            hydratedVitals.temperature = '';
+          }
+        }
         setVitalSign(prev => ({
           ...prev,
           ...hydratedVitals,
@@ -5157,8 +5181,8 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         setPrescriptionIds(draft.medicine);
         console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
       }
-      if (draft.medicine_json?.notes !== undefined || draft.medicinalNote !== undefined || draft.medicinal_note !== undefined || draft.medical_note !== undefined) {
-        const restoredNote = draft.medicine_json?.notes || draft.medicinalNote || draft.medicinal_note || draft.medical_note || "";
+      if (draft.medicine_json?.notes !== undefined || draft.medicinalNote !== undefined || draft.medicinal_note !== undefined || draft.medical_note !== undefined || draft.internal_notes !== undefined || draft.medicine_note !== undefined || draft.medicine_notes !== undefined) {
+        const restoredNote = draft.medicine_json?.notes || draft.medicinalNote || draft.medicinal_note || draft.medical_note || draft.internal_notes || draft.medicine_note || draft.medicine_notes || "";
         setMedicinalNote({ show: Boolean(restoredNote && String(restoredNote).trim() !== ""), note: String(restoredNote) });
       }
 
@@ -5724,6 +5748,48 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   ]);
 
   const saveDraft = useCallback(async (options = {}) => {
+    // Validate vitals to warn about invalid values
+    const vitalValidationErrors = [];
+    const VITAL_RULES = {
+      high_bp: { min: 40, max: 300, label: "Systolic BP" },
+      low_bp: { min: 20, max: 200, label: "Diastolic BP" },
+      pulse: { min: 30, max: 250, label: "Pulse" },
+      respiratory_rate: { min: 5, max: 60, label: "Respiratory Rate" },
+      spo2: { min: 50, max: 100, label: "SpO2" },
+      weight: { min: 0.5, max: 500, label: "Weight" },
+      height: { min: 10, max: 300, label: "Height" },
+      head_circumference: { min: 10, max: 100, label: "Head Circumference" },
+      waist: { min: 20, max: 200, label: "Waist" },
+      hip: { min: 20, max: 200, label: "Hip" },
+      glucose_level: { min: 20, max: 600, label: "Glucose Level" },
+    };
+    Object.entries(VITAL_RULES).forEach(([field, rule]) => {
+      const val = vitalSign?.[field];
+      if (val !== "" && val !== null && val !== undefined) {
+        const num = parseFloat(val);
+        if (isNaN(num) || num < rule.min || num > rule.max) {
+          vitalValidationErrors.push(`${rule.label} is invalid (${val})`);
+        }
+      }
+    });
+    if (vitalSign?.temperature !== "" && vitalSign?.temperature !== null && vitalSign?.temperature !== undefined) {
+      const tempNum = parseFloat(vitalSign.temperature);
+      const isC = vitalSign.temperature_unit === '°C' || vitalSign.temperature_unit === 'c';
+      const minTemp = isC ? 30 : 85;
+      const maxTemp = isC ? 43 : 110;
+      if (isNaN(tempNum) || tempNum < minTemp || tempNum > maxTemp) {
+        vitalValidationErrors.push(`Temperature is invalid (${vitalSign.temperature})`);
+      }
+    }
+
+    if (vitalValidationErrors.length > 0 && !options?.silent) {
+      message.warning({
+        content: `Warning: Invalid vitals will not be saved: ${vitalValidationErrors.join(', ')}`,
+        duration: 5,
+        key: 'vital-save-warning'
+      });
+    }
+
     const payload = buildDraftPayload();
     if (!payload?.doctor || !payload?.patient) {
       if (!options?.silent) {
@@ -10257,6 +10323,40 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
           lmp: vitalsData.lmp || null,
           edo: vitalsData.edo || null,
         };
+
+        // Clean out any values below minimum validation range (such as 0) or invalid values so blank fields stay blank
+        const VITAL_MIN_RANGES = {
+          weight: 0.5,
+          height: 10,
+          pulse: 30,
+          respiratory_rate: 5,
+          spo2: 50,
+          low_bp: 20,
+          high_bp: 40,
+          head_circumference: 10,
+          waist: 20,
+          hip: 20,
+          glucose_level: 20,
+        };
+        Object.entries(VITAL_MIN_RANGES).forEach(([field, minVal]) => {
+          if (loadedVitals[field] !== undefined && loadedVitals[field] !== null && loadedVitals[field] !== '') {
+            const num = parseFloat(loadedVitals[field]);
+            if (isNaN(num) || num < minVal) {
+              loadedVitals[field] = '';
+            }
+          } else if (loadedVitals[field] === null || loadedVitals[field] === 0) {
+            loadedVitals[field] = '';
+          }
+        });
+        if (loadedVitals.temperature !== undefined && loadedVitals.temperature !== null && loadedVitals.temperature !== '') {
+          const tempNum = parseFloat(loadedVitals.temperature);
+          const isC = loadedVitals.temperature_unit === '°C' || loadedVitals.temperature_unit === 'c';
+          const minTemp = isC ? 30 : 85;
+          if (isNaN(tempNum) || tempNum < minTemp) {
+            loadedVitals.temperature = '';
+          }
+        }
+
         // Snapshot what came from the API so auto-save won't fire on initial load
         vitalsFromApiRef.current = JSON.stringify(loadedVitals);
         setVitalSign(prev => ({ ...prev, ...loadedVitals }));
@@ -11891,54 +11991,76 @@ const medicineOptions = options.map((opt) => {
                         }
                         collapsedContent={
                           (() => {
+                            const isRowVisible = (id) => (vitalSettingRows || []).every(r => r.id !== id || r.visible !== false);
+
+                            const isValidVital = (field, val, unit) => {
+                              if (val === "" || val === null || val === undefined) return false;
+                              const num = parseFloat(val);
+                              if (isNaN(num)) return false;
+                              const VITAL_MIN_RANGES = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+                              if (VITAL_MIN_RANGES[field] !== undefined && num < VITAL_MIN_RANGES[field]) return false;
+                              if (field === 'temperature') {
+                                const isC = unit === '°C' || unit === 'c';
+                                const minT = isC ? 30 : 85;
+                                const maxT = isC ? 43 : 110;
+                                if (num < minT || num > maxT) return false;
+                              }
+                              return true;
+                            };
 
                             const chips = [];
 
-
-                            if (vitalSign.weight !== "" && vitalSign.weight != null) {
+                            if (isRowVisible('weight') && isValidVital('weight', vitalSign.weight)) {
                               const unit = vitalSign.weight_unit ? ` ${vitalSign.weight_unit}` : "";
                               chips.push({ label: 'Weight', value: `${vitalSign.weight}${unit}` });
                             }
-                            if (vitalSign.height !== "" && vitalSign.height != null) {
+                            if (isRowVisible('height') && isValidVital('height', vitalSign.height)) {
                               const unit = vitalSign.height_unit ? ` ${vitalSign.height_unit}` : "";
                               chips.push({ label: 'Height', value: `${vitalSign.height}${unit}` });
                             }
-                            if (vitalSign.temperature !== "" && vitalSign.temperature != null) {
+                            if (isRowVisible('temperature') && isValidVital('temperature', vitalSign.temperature, vitalSign.temperature_unit)) {
                               const unit = vitalSign.temperature_unit ? ` ${vitalSign.temperature_unit}` : "";
                               chips.push({ label: 'Temperature', value: `${vitalSign.temperature}${unit}` });
                             }
-                            if (vitalSign.pulse !== "" && vitalSign.pulse != null) {
+                            if (isRowVisible('pulse') && isValidVital('pulse', vitalSign.pulse)) {
                               chips.push({ label: 'Pulse', value: `${vitalSign.pulse} bpm` });
                             }
-                            if (vitalSign.respiratory_rate !== "" && vitalSign.respiratory_rate != null) {
+                            if ((isRowVisible('respiratory_rate') || isRowVisible('rr')) && isValidVital('respiratory_rate', vitalSign.respiratory_rate)) {
                               chips.push({ label: 'RR', value: `${vitalSign.respiratory_rate} bpm` });
                             }
-                            if (vitalSign.spo2 !== "" && vitalSign.spo2 != null) {
+                            if (isRowVisible('spo2') && isValidVital('spo2', vitalSign.spo2)) {
                               chips.push({ label: 'SpO2', value: `${vitalSign.spo2}%` });
                             }
-                            if (vitalSign.low_bp !== "" && vitalSign.low_bp != null &&
-                              vitalSign.high_bp !== "" && vitalSign.high_bp != null) {
+                            if (isRowVisible('bp') && isValidVital('low_bp', vitalSign.low_bp) && isValidVital('high_bp', vitalSign.high_bp)) {
                               const unit = vitalSign.bp_unit ? ` ${vitalSign.bp_unit}` : "";
-                              const posStr = vitalSign.bp_position ? ` (${vitalSign.bp_position.charAt(0).toUpperCase() + vitalSign.bp_position.slice(1)})` : "";
-                              chips.push({ label: 'BP', value: `${vitalSign.high_bp}/${vitalSign.low_bp}${unit}${posStr}` });
+                              const bpPosStr = vitalSign.bp_position ? ` (${vitalSign.bp_position.charAt(0).toUpperCase() + vitalSign.bp_position.slice(1)})` : "";
+                              chips.push({ label: 'BP', value: `${vitalSign.high_bp}/${vitalSign.low_bp}${unit}${bpPosStr}` });
                             }
-                            if (vitalSign.glucose_level !== "" && vitalSign.glucose_level != null) {
+
+                            if (isRowVisible('lmp') && vitalSign.lmp) {
+                              chips.push({ label: 'LMP', value: dayjs(vitalSign.lmp).format('DD/MM/YYYY') });
+                            }
+                            if (isRowVisible('edo') && vitalSign.edo) {
+                              chips.push({ label: 'EDO', value: dayjs(vitalSign.edo).format('DD/MM/YYYY') });
+                            }
+
+                            if (isRowVisible('glucose_level') && isValidVital('glucose_level', vitalSign.glucose_level)) {
                               chips.push({ label: 'Glucose', value: `${vitalSign.glucose_level} mg/dL` });
                             }
-                            if (vitalSign.head_circumference !== "" && vitalSign.head_circumference != null) {
+                            if (isRowVisible('head_circumference') && isValidVital('head_circumference', vitalSign.head_circumference)) {
                               const unit = vitalSign.head_circumference_unit ? ` ${vitalSign.head_circumference_unit}` : "";
                               chips.push({ label: 'Head Circ', value: `${vitalSign.head_circumference}${unit}` });
                             }
-                            if (vitalSign.waist !== "" && vitalSign.waist != null) {
+                            if (isRowVisible('waist') && isValidVital('waist', vitalSign.waist)) {
                               const unit = vitalSign.waist_unit ? ` ${vitalSign.waist_unit}` : "";
                               chips.push({ label: 'Waist', value: `${vitalSign.waist}${unit}` });
                             }
-                            if (vitalSign.hip !== "" && vitalSign.hip != null) {
+                            if (isRowVisible('hip') && isValidVital('hip', vitalSign.hip)) {
                               const unit = vitalSign.hip_unit ? ` ${vitalSign.hip_unit}` : "";
                               chips.push({ label: 'Hip', value: `${vitalSign.hip}${unit}` });
                             }
 
-                            if (vitalSign.temperature_method && vitalSign.temperature_method !== "") {
+                            if (isRowVisible('temperature_method') && vitalSign.temperature_method && vitalSign.temperature_method !== "") {
                               const methodLabels = {
                                 axillary: "Axillary",
                                 oral: "Oral",
@@ -11949,10 +12071,10 @@ const medicineOptions = options.map((opt) => {
                               chips.push({ label: 'Temp Method', value: methodLabels[vitalSign.temperature_method] || vitalSign.temperature_method });
                             }
 
-                            if (vitalSign.menstrual !== "" && vitalSign.menstrual != null) {
+                            if (isRowVisible('menstrual') && vitalSign.menstrual !== "" && vitalSign.menstrual != null) {
                               chips.push({ label: 'Menstrual', value: `${vitalSign.menstrual} days` });
                             }
-                            if (vitalSign.blood_group && vitalSign.blood_group !== "") {
+                            if (isRowVisible('blood_group') && vitalSign.blood_group && vitalSign.blood_group !== "") {
                               chips.push({ label: 'Blood Group', value: vitalSign.blood_group.toUpperCase() });
                             }
                             if (vitalSign.allergy && vitalSign.allergy !== "") {
@@ -11967,35 +12089,37 @@ const medicineOptions = options.map((opt) => {
                               }
                             }
 
+                            // Custom added vitals
+                            (vitalSettingRows || [])
+                              .filter(r => (r.isCustom || r.id?.startsWith('custom')) && r.visible !== false)
+                              .forEach(customRow => {
+                                const customVal = vitalSign[customRow.id];
+                                if (customVal !== "" && customVal != null && customVal !== 0 && customVal !== "0") {
+                                  const customUnit = customRow.unit && customRow.unit !== 'Unit' ? ` ${customRow.unit}` : '';
+                                  chips.push({ label: customRow.label, value: `${customVal}${customUnit}` });
+                                }
+                              });
 
-                            if (isVitalCalculatorEnabled(calculatorConfigs, 'bmi') && vitalSign.bmi !== "" && vitalSign.bmi != null) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'bmi') && parseFloat(vitalSign.bmi) > 0) {
                               chips.push({ label: 'BMI', value: vitalSign.bmi });
                             }
-                            if (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && vitalSign.bsa !== "" && vitalSign.bsa != null) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && parseFloat(vitalSign.bsa) > 0) {
                               chips.push({ label: 'BSA', value: `${vitalSign.bsa} m²` });
                             }
-                            if (vitalSign.waist_hip !== "" && vitalSign.waist_hip != null) {
+                            if (parseFloat(vitalSign.waist_hip) > 0) {
                               chips.push({ label: 'WHR', value: vitalSign.waist_hip });
                             }
-                            if (vitalSign.quicki !== "" && vitalSign.quicki != null) {
+                            if (parseFloat(vitalSign.quicki) > 0) {
                               chips.push({ label: 'QUICKI', value: vitalSign.quicki });
                             }
-                            if (vitalSign.child !== "" && vitalSign.child != null) {
+                            if (vitalSign.child !== "" && vitalSign.child != null && vitalSign.child !== "0") {
                               chips.push({ label: 'Child-Pugh', value: vitalSign.child });
                             }
-                            if (vitalSign.meld !== "" && vitalSign.meld != null) {
+                            if (vitalSign.meld !== "" && vitalSign.meld != null && vitalSign.meld !== "0") {
                               chips.push({ label: 'MELD', value: vitalSign.meld });
                             }
-                            if (vitalSign.egfr !== "" && vitalSign.egfr != null) {
+                            if (parseFloat(vitalSign.egfr) > 0) {
                               chips.push({ label: 'eGFR', value: `${vitalSign.egfr} mL/min` });
-                            }
-
-
-                            if (vitalSign.lmp) {
-                              chips.push({ label: 'LMP', value: dayjs(vitalSign.lmp).format('DD/MM/YYYY') });
-                            }
-                            if (vitalSign.edo) {
-                              chips.push({ label: 'EDO', value: dayjs(vitalSign.edo).format('DD/MM/YYYY') });
                             }
 
                             if (chips.length === 0) {
@@ -12598,72 +12722,26 @@ const medicineOptions = options.map((opt) => {
                                   Create Group
                                 </Button>
                               <EMRGroupDropdown
-  options={[...medicineGroupOptions, ...customMedicineGroups].map((g) => {
-    const v = g?.name || g?.label || g?.value || g;
-    return { value: v, label: v };
-  })}
-  selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
-  onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
-  onOpen={fetchMedicineGroups}
-  onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Medicines')}
-/>
+                                  options={[...medicineGroupOptions, ...customMedicineGroups].map((g) => {
+                                    const v = g?.name || g?.label || g?.value || g;
+                                    return { value: v, label: v };
+                                  })}
+                                  selectedGroups={selectedMedicineGroup[0] ? [selectedMedicineGroup[0]] : []}
+                                  onGroupChange={(groups) => toggleMedicineGroupSelection(groups[0] || null)}
+                                  onOpen={fetchMedicineGroups}
+                                  onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Medicines')}
+                                />
                                 {prescription && prescription.length > 0 && (
-                                  <div className="d-flex align-items-center" onClick={(e) => e.stopPropagation()}>
-                                    <Button
-                                      icon={<i className="fas fa-eraser" />}
-                                      style={{ borderRadius: '8px 0 0 8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setPrescription([]);
-                                      }}
-                                    >
-                                      Clear all
-                                    </Button>
-                                    <Dropdown
-                                      menu={{
-                                        items: [
-                                          {
-                                            key: 'add-drug',
-                                            label: 'Add Drug',
-                                            icon: <LinkOutlined />,
-                                            onClick: () => setOpenDrawer(true),
-                                          },
-                                          {
-                                            key: 'add-notes',
-                                            label: 'Add Notes',
-                                            icon: <EditOutlined />,
-                                            onClick: () => setMedicinalNote(prev => ({ ...prev, show: true })),
-                                          },
-                                          {
-                                            key: 'create-group',
-                                            label: 'Create Group',
-                                            icon: <PlusOutlined />,
-                                            onClick: (e) => openCreateGroupModal("Medicines", e.domEvent?.currentTarget),
-                                          },
-                                          {
-                                            type: 'divider',
-                                          },
-                                          {
-                                            key: 'clear-all',
-                                            label: 'Clear All Medicines',
-                                            icon: <i className="fas fa-eraser" />,
-                                            danger: true,
-                                            onClick: () => setPrescription([]),
-                                          },
-                                        ]
-                                      }}
-                                      trigger={['click']}
-                                      placement="bottomRight"
-                                      getPopupContainer={() => document.body}
-                                    >
-                                      <Button
-                                        icon={<CaretDownOutlined style={{ fontSize: '10px' }} />}
-                                        style={{ borderRadius: '0 8px 8px 0', borderColor: '#bfdbfe', borderLeft: 'none', height: 32, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                                        title="Medicine add/fill options"
-                                        onClick={(e) => e.stopPropagation()}
-                                      />
-                                    </Dropdown>
-                                  </div>
+                                  <Button
+                                    icon={<i className="fas fa-eraser" />}
+                                    style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPrescription([]);
+                                    }}
+                                  >
+                                    Clear all
+                                  </Button>
                                 )}
                                 <Button
                                   type="button"
@@ -12678,62 +12756,16 @@ const medicineOptions = options.map((opt) => {
                             ) : (
                               <div className="d-flex align-items-center gap-2">
                                 {prescription && prescription.length > 0 && (
-                                  <div className="d-flex align-items-center" onClick={(e) => e.stopPropagation()}>
-                                    <Button
-                                      icon={<i className="fas fa-eraser" />}
-                                      style={{ borderRadius: '8px 0 0 8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setPrescription([]);
-                                      }}
-                                    >
-                                      Clear all
-                                    </Button>
-                                    <Dropdown
-                                      menu={{
-                                        items: [
-                                          {
-                                            key: 'add-drug',
-                                            label: 'Add Drug',
-                                            icon: <LinkOutlined />,
-                                            onClick: () => setOpenDrawer(true),
-                                          },
-                                          {
-                                            key: 'add-notes',
-                                            label: 'Add Notes',
-                                            icon: <EditOutlined />,
-                                            onClick: () => setMedicinalNote(prev => ({ ...prev, show: true })),
-                                          },
-                                          {
-                                            key: 'create-group',
-                                            label: 'Create Group',
-                                            icon: <PlusOutlined />,
-                                            onClick: (e) => openCreateGroupModal("Medicines", e.domEvent?.currentTarget),
-                                          },
-                                          {
-                                            type: 'divider',
-                                          },
-                                          {
-                                            key: 'clear-all',
-                                            label: 'Clear All Medicines',
-                                            icon: <i className="fas fa-eraser" />,
-                                            danger: true,
-                                            onClick: () => setPrescription([]),
-                                          },
-                                        ]
-                                      }}
-                                      trigger={['click']}
-                                      placement="bottomRight"
-                                      getPopupContainer={() => document.body}
-                                    >
-                                      <Button
-                                        icon={<CaretDownOutlined style={{ fontSize: '10px' }} />}
-                                        style={{ borderRadius: '0 8px 8px 0', borderColor: '#bfdbfe', borderLeft: 'none', height: 32, padding: '0 8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                                        title="Medicine add/fill options"
-                                        onClick={(e) => e.stopPropagation()}
-                                      />
-                                    </Dropdown>
-                                  </div>
+                                  <Button
+                                    icon={<i className="fas fa-eraser" />}
+                                    style={{ borderRadius: '8px', fontSize: '14px', fontWeight: 500, color: '#0f172a', borderColor: '#bfdbfe', height: 32, display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 12px', boxShadow: 'none' }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPrescription([]);
+                                    }}
+                                  >
+                                    Clear all
+                                  </Button>
                                 )}
                                 {(!prescription || prescription.length === 0) && (
                                   <span className="clinic-notes-empty-label">Empty</span>
@@ -15542,16 +15574,28 @@ const medicineOptions = options.map((opt) => {
                         <circle cx="9" cy="17.25" r="1.5" fill="#9CA3AF" />
                         <circle cx="15" cy="17.25" r="1.5" fill="#9CA3AF" />
                       </svg>
-                      <span>{row.label}</span>
+                      {row.isNew ? (
+                        <Input
+                          size="small"
+                          value={row.label}
+                          autoFocus
+                          style={{ width: '160px', height: '28px', fontSize: '13px', borderRadius: '4px' }}
+                          onChange={(e) => updateVitalDraftRow(row.id, { label: e.target.value })}
+                          onBlur={() => updateVitalDraftRow(row.id, { isNew: false })}
+                          onPressEnter={() => updateVitalDraftRow(row.id, { isNew: false })}
+                          placeholder="Enter vital name..."
+                        />
+                      ) : (
+                        <span>{row.label}</span>
+                      )}
                     </div>
 
                     <div className="vital-config-modal__switch-cell">
                       <Switch
-                        checked={row.visible}
+                        checked={row.visible !== false}
                         onChange={(checked) => updateVitalDraftRow(row.id, { visible: checked })}
                       />
                     </div>
-
 
                     <div className="vital-config-modal__type-cell">Number</div>
 

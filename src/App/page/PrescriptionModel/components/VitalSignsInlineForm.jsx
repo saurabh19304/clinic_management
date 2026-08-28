@@ -91,6 +91,7 @@ function SplitField({ label, children, className = "" }) {
 function ValueUnitSplit({
   value,
   onChange,
+  onBlur,
   unitValue,
   onUnitChange,
   unitOptions,
@@ -114,6 +115,7 @@ function ValueUnitSplit({
         step={step}
         value={value}
         onChange={onChange}
+        onBlur={onBlur}
         controls={false}
         placeholder={placeholder}
         type="number"
@@ -168,7 +170,7 @@ function ValueUnitSplit({
   );
 }
 
-function ValueUnitText({ value, onChange, unitLabel, placeholder, disabled = false, error = null }) {
+function ValueUnitText({ value, onChange, onBlur, unitLabel, placeholder, disabled = false, error = null }) {
   return (
     <div className={`vs-value-unit ${disabled ? 'vs-value-unit--disabled' : ''} ${error ? 'vs-value-unit--error' : ''}`}>
       <InputNumber
@@ -176,6 +178,7 @@ function ValueUnitText({ value, onChange, unitLabel, placeholder, disabled = fal
         variant="borderless"
         value={value}
         onChange={onChange}
+        onBlur={onBlur}
         controls={false}
         placeholder={placeholder}
         type="number"
@@ -224,9 +227,67 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       if (onManualEdit && v !== "" && v !== null && v !== undefined) {
         onManualEdit();
       }
+      if (v !== "" && v !== null && v !== undefined) {
+        const error = validateVital(row.id, v, d(unitKey) || row.unit);
+        if (error) {
+          message.warning({
+            content: `${row.label || row.id}: ${error}`,
+            key: `vital-val-${row.id}`,
+            duration: 3,
+          });
+        }
+      }
     }
   };
 
+
+  const handleBlur = () => {
+    if (readOnly) return;
+    const currentVal = d(row.id);
+    if (currentVal !== "" && currentVal !== null && currentVal !== undefined) {
+      const error = validateVital(row.id, currentVal, d(unitKey) || row.unit);
+      if (error) {
+        patch({ [row.id]: '' });
+        message.warning({
+          content: `Invalid ${row.label || row.id}: ${error}. Please enter a valid value.`,
+          key: `vital-val-${row.id}`,
+          duration: 4,
+        });
+      }
+    }
+  };
+
+  const handleLowBpBlur = () => {
+    if (readOnly) return;
+    const lowVal = d('low_bp');
+    if (lowVal !== "" && lowVal !== null && lowVal !== undefined) {
+      const err = validateVital('low_bp', lowVal);
+      if (err) {
+        patch({ low_bp: '' });
+        message.warning({
+          content: `Invalid Diastolic BP: ${err}. Please enter a valid value.`,
+          key: 'vital-val-low_bp',
+          duration: 4,
+        });
+      }
+    }
+  };
+
+  const handleHighBpBlur = () => {
+    if (readOnly) return;
+    const highVal = d('high_bp');
+    if (highVal !== "" && highVal !== null && highVal !== undefined) {
+      const err = validateVital('high_bp', highVal);
+      if (err) {
+        patch({ high_bp: '' });
+        message.warning({
+          content: `Invalid Systolic BP: ${err}. Please enter a valid value.`,
+          key: 'vital-val-high_bp',
+          duration: 4,
+        });
+      }
+    }
+  };
 
   if (row.id === "bp") {
     const lowBpError = validateVital('low_bp', d('low_bp'));
@@ -242,7 +303,20 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               variant="borderless"
               value={d("low_bp")}
               placeholder=""
-              onChange={(v) => patch({ low_bp: v })}
+              onChange={(v) => {
+                patch({ low_bp: v });
+                if (v !== "" && v !== null && v !== undefined) {
+                  const err = validateVital('low_bp', v);
+                  if (err) {
+                    message.warning({
+                      content: `Diastolic BP: ${err}`,
+                      key: 'vital-val-low_bp',
+                      duration: 3,
+                    });
+                  }
+                }
+              }}
+              onBlur={handleLowBpBlur}
               controls={false}
               type="number"
             />
@@ -252,7 +326,20 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               variant="borderless"
               value={d("high_bp")}
               placeholder=""
-              onChange={(v) => patch({ high_bp: v })}
+              onChange={(v) => {
+                patch({ high_bp: v });
+                if (v !== "" && v !== null && v !== undefined) {
+                  const err = validateVital('high_bp', v);
+                  if (err) {
+                    message.warning({
+                      content: `Systolic BP: ${err}`,
+                      key: 'vital-val-high_bp',
+                      duration: 3,
+                    });
+                  }
+                }
+              }}
+              onBlur={handleHighBpBlur}
               controls={false}
               type="number"
             />
@@ -376,6 +463,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
           value={d(row.id)}
           placeholder={readOnly ? '0' : p(row.id)}
           onChange={handleChange}
+          onBlur={handleBlur}
           unitValue={currentUnit}
           onUnitChange={handleUnitChange}
           unitOptions={options}
@@ -510,6 +598,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
         value={d(row.id)}
         placeholder={readOnly ? '0' : p(row.id)}
         onChange={handleChange}
+        onBlur={handleBlur}
         unitLabel={row.unit}
         disabled={readOnly}
         error={validationError}
