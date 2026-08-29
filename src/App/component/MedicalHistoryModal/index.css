@@ -1291,4 +1291,14 @@
 .mh-add-new-text {
   font-size: 13px;
   color: inherit;
-}
+}
+
+.chip-search-input:focus {
+  border-color: #01549a !important;
+  box-shadow: 0 0 0 2px rgba(1, 84, 154, 0.1) !important;
+}
+
+.chip-search-input::placeholder {
+  color: #9ca3af;
+}
+

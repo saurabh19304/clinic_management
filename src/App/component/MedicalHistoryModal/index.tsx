@@ -983,41 +983,68 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         )}
 
         <div ref={searchContainerRef} className="mh-search-wrapper" style={{ position: "relative", width: "100%" }}>
-          <Input
-            ref={searchInputRef}
-            className="chip-search-input"
-            placeholder="Type & Search Press enter to add"
-            value={searchValue}
-            onChange={(e) => {
-              setSearchValue(e.target.value);
-              setShowDropdown(true);
-              setHighlightedIndex(-1);
-            }}
-            onFocus={() => {
-              setShowDropdown(true);
-              setHighlightedIndex(-1);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setHighlightedIndex((i) => Math.min(i + 1, filtered.length - 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setHighlightedIndex((i) => Math.max(i - 1, 0));
-              } else if (e.key === "Enter") {
-                e.preventDefault();
-                if (highlightedIndex >= 0 && highlightedIndex < filtered.length) {
-                  handleSelectOption(filtered[highlightedIndex].label);
-                } else if (queryTrimmed) {
-                  handleAddNew(queryTrimmed);
-                }
-              } else if (e.key === "Escape") {
-                setShowDropdown(false);
+          <div style={{ position: "relative", width: "100%" }}>
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="ant-input chip-search-input"
+              placeholder="Type & Search Press enter to add"
+              value={searchValue}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                setShowDropdown(true);
                 setHighlightedIndex(-1);
-              }
-            }}
-            suffix={isSearching ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
-          />
+              }}
+              onFocus={() => {
+                setShowDropdown(true);
+                setHighlightedIndex(-1);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setHighlightedIndex((i) => Math.min(i + 1, filtered.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setHighlightedIndex((i) => Math.max(i - 1, 0));
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (highlightedIndex >= 0 && highlightedIndex < filtered.length) {
+                    handleSelectOption(filtered[highlightedIndex].label);
+                  } else if (queryTrimmed) {
+                    handleAddNew(queryTrimmed);
+                  }
+                } else if (e.key === "Escape") {
+                  setShowDropdown(false);
+                  setHighlightedIndex(-1);
+                }
+              }}
+              style={{
+                width: "100%",
+                paddingRight: isSearching ? "36px" : "12px",
+                borderRadius: "8px",
+                border: "1px solid #bfdbfe",
+                height: "40px",
+                fontSize: "14px",
+                boxSizing: "border-box",
+                outline: "none",
+              }}
+            />
+            {isSearching && (
+              <div
+                style={{
+                  position: "absolute",
+                  right: "12px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  pointerEvents: "none",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <Spin size="small" style={{ color: "#0B57D0" }} />
+              </div>
+            )}
+          </div>
 
           {/* Search Dropdown for Top 10 Confidence Score Suggestions & Add New Button */}
           {showDropdown && (filtered.length > 0 || queryTrimmed.length > 0) && (
