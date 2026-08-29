@@ -851,6 +851,23 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         return;
       }
 
+      // Check required / mandatory validation for all custom questions
+      for (const item of itemsToSubmit) {
+        if (item.required) {
+          const rawAns = item.userAnswer ?? item.answer ?? item.selectedAnswer;
+          const isAnswered = Array.isArray(rawAns)
+            ? rawAns.length > 0
+            : (rawAns !== undefined && rawAns !== null && String(rawAns).trim().length > 0);
+
+          if (!isAnswered) {
+            setIsSubmitting(false);
+            const qTitle = item.question || item.questionText || "Question";
+            message.error(`"${qTitle}" is mandatory. Please select or enter an answer in the live preview before submitting.`);
+            return;
+          }
+        }
+      }
+
       try {
         if (onSubmit) {
           const mainItem = itemsToSubmit[0];
