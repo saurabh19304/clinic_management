@@ -42,14 +42,121 @@ interface AddNewQuestionModalProps {
 
 const FALLBACK_CATEGORIES = [
   { key: "custom", label: "Custom", type: "custom" },
-  { key: "medicalProblems", label: "Medical Problems", type: "chip_selection" },
-  { key: "surgicalHistory", label: "Surgical History", type: "yes_no_question" },
-  { key: "familyHistory", label: "Family History", type: "chip_selection" },
-  { key: "riskFactor", label: "Risk Factor", type: "chip_selection" },
-  { key: "lifestyle", label: "Lifestyle", type: "chip_selection" },
-  { key: "allergies", label: "Allergies", type: "grouped_chip_selection" },
-  { key: "procedure", label: "Procedure", type: "yes_no_question" },
-  { key: "other", label: "Other", type: "text_input" },
+  {
+    key: "medicalProblems",
+    label: "Medical Problems",
+    type: "chip_selection",
+    title: "Add Illnesses",
+    options: [
+      "Diabetes Mellitus",
+      "Hypertension",
+      "Asthma",
+      "COPD",
+      "CAD",
+      "CHF",
+      "Atrial Fibrillation",
+      "Stroke",
+      "Chronic Kidney Disease",
+      "Liver Cirrhosis",
+      "Hypothyroidism",
+    ],
+  },
+  {
+    key: "surgicalHistory",
+    label: "Surgical History",
+    type: "yes_no_question",
+    question: "Have you undergone any Surgeries ?",
+    answers: ["Yes", "No", "Don't know"],
+  },
+  {
+    key: "familyHistory",
+    label: "Family History",
+    type: "chip_selection",
+    title: "What are the illnesses that run in your family?",
+    options: [
+      "Hypertension",
+      "Hypothyroidism",
+      "Hyperthyroidism",
+      "Diabetes",
+      "Heart Disease",
+      "Stroke",
+      "Cancer",
+      "Asthma",
+      "Obesity",
+      "Mental Illness",
+      "CAD",
+      "Kidney Disease",
+      "High Cholesterol",
+      "Arthritis",
+    ],
+  },
+  {
+    key: "riskFactor",
+    label: "Risk Factor",
+    type: "chip_selection",
+    title: "Any high risk factors",
+    options: [
+      "Obesity",
+      "Family History CAD",
+      "Dyslipidemia",
+      "Smoking",
+      "Physical Inactivity",
+      "Stress",
+      "Occupational Risk",
+      "Previous DVT",
+      "Immobility",
+      "Hormone Therapy",
+    ],
+  },
+  {
+    key: "lifestyle",
+    label: "Lifestyle",
+    type: "chip_selection",
+    title: "Lifestyle details",
+    options: [
+      "Smoking",
+      "Alcohol Consumption",
+      "Sedentary Lifestyle",
+      "Unhealthy Diet",
+      "Stress",
+      "Lack of Sleep",
+      "Physical Inactivity",
+      "Drug Abuse",
+      "Occupational Hazards",
+    ],
+  },
+  {
+    key: "allergies",
+    label: "Allergies",
+    type: "chip_selection",
+    title: "Allergic details",
+    options: [
+      "Penicillin",
+      "Sulfonamides",
+      "NSAIDs",
+      "Aspirin",
+      "Codeine",
+      "Morphine",
+      "Latex",
+      "Pollen",
+      "Dust Mites",
+      "Animal Dander",
+      "Food Allergy",
+    ],
+  },
+  {
+    key: "procedure",
+    label: "Procedure",
+    type: "yes_no_question",
+    question: "Have you undergone any procedures ?",
+    answers: ["Yes", "No", "Don't know"],
+  },
+  {
+    key: "other",
+    label: "Other",
+    type: "text_input",
+    title: "Other Medical History",
+  },
 ];
 
 const FALLBACK_QUESTIONS = {
@@ -106,7 +213,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         return {
           ...fallbackCat,
           ...backendCat,
-          options: backendCat.options || fallbackCat.options || [],
+          options: (backendCat.options && backendCat.options.length > 0)
+            ? backendCat.options
+            : (fallbackCat.options || []),
         };
       }
       return fallbackCat;
@@ -394,8 +503,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         doctor: doctorId,
         branch: branchId,
         question: questionText.trim(),
+        questionText: questionText.trim(),
+        label: questionText.trim(),
         answer_type: apiAnswerType,
         category: "custom",
+        categoryLabel: "Custom",
         required: required,
       };
 
@@ -403,6 +515,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         payload.options = options.filter(Boolean).map(opt => ({ option_text: opt }));
       }
 
+      let savedQuestion: any = null;
       try {
         const token = localStorage.getItem('authToken') || '';
         const url = questionId 
@@ -419,23 +532,34 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           },
         });
 
-        const savedQuestion = response.data;
-        
+        savedQuestion = response.data;
+      } catch (error: any) {
+        console.warn("Custom questions API not available or error, falling back locally:", error.response?.data || error.message);
+      }
+
+      try {
         if (onSubmit) {
           await onSubmit({
-            ...savedQuestion,
+            ...(savedQuestion || {}),
+            ...payload,
+            id: savedQuestion?.id || questionId || `custom-${Date.now()}`,
+            label: questionText.trim(),
             category: "custom",
             categoryLabel: "Custom",
           });
         }
-        setIsSubmitting(false);
-        onClose();
-        return;
-      } catch (error: any) {
-        console.error("Error submitting medical history:", error.response?.data || error.message);
-        setIsSubmitting(false);
-        return;
+      } catch (submitErr) {
+        console.error("Error in custom question onSubmit:", submitErr);
       }
+
+      setIsSubmitting(false);
+      onClose();
+      return;
+    }
+
+    const finalSelectedItems = [...selectedItems];
+    if (searchValue.trim() && !finalSelectedItems.includes(searchValue.trim())) {
+      finalSelectedItems.push(searchValue.trim());
     }
 
     let payload: any = {
@@ -466,20 +590,20 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         surgicalAnswer,
       };
     } else if (selectedCategory === "allergies") {
-      payload = { ...payload, selectedItems, searchQuery: searchValue };
+      payload = { ...payload, selectedItems: finalSelectedItems, searchQuery: searchValue };
     } else if (selectedCategory === "other") {
       const otherItems = [];
       if (hospitalizationValue.trim()) otherItems.push(hospitalizationValue.trim());
       if (medicalHistoryValue.trim()) otherItems.push(medicalHistoryValue.trim());
       payload = {
         ...payload,
-        selectedItems: otherItems.length > 0 ? otherItems : selectedItems,
+        selectedItems: otherItems.length > 0 ? otherItems : finalSelectedItems,
         searchQuery: searchValue,
         hospitalizationValue,
         medicalHistoryValue,
       };
     } else {
-      payload = { ...payload, selectedItems, searchQuery: searchValue };
+      payload = { ...payload, selectedItems: finalSelectedItems, searchQuery: searchValue };
     }
 
     if (!onSubmit) {
@@ -556,7 +680,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       if (selectedCategory === "other") {
         return !hospitalizationValue.trim() && !medicalHistoryValue.trim();
       }
-      return false;
+      // For chip selection categories (medicalProblems, familyHistory, lifestyle, riskFactor, allergies)
+      // Must not allow submit if no item is selected and search value is empty
+      return selectedItems.length === 0 && !searchValue.trim();
     }
 
     const trimmedQuestion = questionText.trim();
@@ -582,7 +708,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           onChange={handleQuestionChange}
           autoSize={{ minRows: 2, maxRows: 4 }}
           maxLength={500}
-          // ✅ FIX 2: Removed 'maxLength' from showCount object. AntD only expects 'formatter'.
           showCount={{
             formatter: ({ count, maxLength }) => `${count}/${maxLength}`,
           }}
@@ -745,95 +870,96 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     );
   };
 
-const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
-  const filtered = searchValue.trim()
-    ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
-        const label = typeof opt === "string" ? opt : opt.label;
-        return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
-      }))
-    : defaultOptions;
+  const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
+    const filtered = searchValue.trim()
+      ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
+          const label = typeof opt === "string" ? opt : opt.label;
+          return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
+        }))
+      : defaultOptions;
 
-  const handleSearchEnter = () => {
-    const val = searchValue.trim();
-    if (!val) return;
-    handleChipToggle(val);
-    setSearchValue("");
+    const handleSearchEnter = () => {
+      const val = searchValue.trim();
+      if (!val) return;
+      handleChipToggle(val);
+      setSearchValue("");
+    };
+
+    return (
+      <div className="chip-selection-content">
+        <div className="chip-section-title">{title}</div>
+        
+        {selectedItems.length > 0 && (
+          <div className="mh-selected-section" style={{ marginBottom: 14 }}>
+            <div className="mh-selected-header" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 13, fontWeight: 600, color: '#01549A' }}>
+              <CheckCircleFilled style={{ color: '#01549A' }} />
+              <span>Selected ({selectedItems.length})</span>
+            </div>
+            <div className="mh-chip-container mh-selected-chip-list">
+              {selectedItems.map((item: string, idx: number) => (
+                <div
+                  key={`selected-${item}-${idx}`}
+                  className="mh-chip mh-selected-chip"
+                  onClick={() => handleChipToggle(item)}
+                  style={{
+                    background: '#E7F2FF',
+                    borderColor: '#C3D4EA',
+                    color: '#01549A',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <span>{item}</span>
+                  <CloseOutlined style={{ fontSize: 11, color: '#01549A' }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <Input
+          className="chip-search-input"
+          placeholder="Type & Search Press enter to add"
+          value={searchValue}
+          onChange={(e) => setSearchValue(e.target.value)}
+          onPressEnter={handleSearchEnter}
+          suffix={isSearching ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
+        />
+        {isSearching && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12, color: "#64748B" }}>
+            <Spin size="small" /> Searching training data...
+          </div>
+        )}
+        <div className="mh-chip-container" style={{ marginTop: 12 }}>
+          {filtered.map((opt: any, i: number) => {
+            const label = typeof opt === "string" ? opt : opt.label;
+            const confidence = typeof opt === "object" ? opt.confidence : null;
+            const selected = selectedItems.includes(label);
+            return (
+              <div
+                key={`${label}-${i}`}
+                className={`mh-chip${selected ? " mh-selected" : ""}`}
+                onClick={() => handleChipToggle(label)}
+              >
+                <span>{label}</span>
+                {confidence != null && (
+                  <span className="emr-suggestion-confidence" style={{ marginLeft: 6 }}>
+                    {Math.round(confidence > 1 ? confidence : confidence * 100)}%
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
-  return (
-    <div className="chip-selection-content">
-      <div className="chip-section-title">{title}</div>
-      
-      {selectedItems.length > 0 && (
-        <div className="mh-selected-section" style={{ marginBottom: 14 }}>
-          <div className="mh-selected-header" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 13, fontWeight: 600, color: '#01549A' }}>
-            <CheckCircleFilled style={{ color: '#01549A' }} />
-            <span>Selected ({selectedItems.length})</span>
-          </div>
-          <div className="mh-chip-container mh-selected-chip-list">
-            {selectedItems.map((item: string, idx: number) => (
-              <div
-                key={`selected-${item}-${idx}`}
-                className="mh-chip mh-selected-chip"
-                onClick={() => handleChipToggle(item)}
-                style={{
-                  background: '#E7F2FF',
-                  borderColor: '#C3D4EA',
-                  color: '#01549A',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <span>{item}</span>
-                <CloseOutlined style={{ fontSize: 11, color: '#01549A' }} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <Input
-        className="chip-search-input"
-        placeholder="Type & Search Press enter to add"
-        value={searchValue}
-        onChange={(e) => setSearchValue(e.target.value)}
-        onPressEnter={handleSearchEnter}
-        suffix={isSearching ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
-      />
-      {isSearching && (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12, color: "#64748B" }}>
-          <Spin size="small" /> Searching training data...
-        </div>
-      )}
-      <div className="mh-chip-container" style={{ marginTop: 12 }}>
-        {filtered.map((opt: any, i: number) => {
-          const label = typeof opt === "string" ? opt : opt.label;
-          const confidence = typeof opt === "object" ? opt.confidence : null;
-          const selected = selectedItems.includes(label);
-          return (
-            <div
-              key={`${label}-${i}`}
-              className={`mh-chip${selected ? " mh-selected" : ""}`}
-              onClick={() => handleChipToggle(label)}
-            >
-              <span>{label}</span>
-              {confidence != null && (
-                <span className="emr-suggestion-confidence" style={{ marginLeft: 6 }}>
-                  {Math.round(confidence > 1 ? confidence : confidence * 100)}%
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
   const renderAllergiesContent = () => {
-    return <div>Allergies</div>; // Placeholder, keep your full implementation
+    const { title, options: categoryOptions } = getOptionsForCategory();
+    return renderChipSelectionContent(title, categoryOptions);
   };
 
   const renderOtherContent = () => (
@@ -866,15 +992,17 @@ const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
       familyHistory: "What are the illnesses that run in your family?",
       lifestyle: "Lifestyle details",
       riskFactor: "Any high risk factors",
+      allergies: "Allergic details",
     };
-    const backendOptions = options && options.length > 0 ? options : null;
-    const resolveOptions = (backendOpts: any[] | null) => (backendOpts && backendOpts.length > 0 ? backendOpts : []);
+    const backendOptions = options && options.length > 0 ? options : (config?.options || []);
+    const resolveOptions = (backendOpts: any[] | null) => (backendOpts && backendOpts.length > 0 ? backendOpts : (config?.options || []));
 
     switch (selectedCategory) {
       case "medicalProblems": return { title: config?.title || defaultTitles.medicalProblems, options: resolveOptions(backendOptions) };
       case "familyHistory": return { title: config?.title || defaultTitles.familyHistory, options: resolveOptions(backendOptions) };
       case "lifestyle": return { title: config?.title || defaultTitles.lifestyle, options: resolveOptions(backendOptions) };
       case "riskFactor": return { title: config?.title || defaultTitles.riskFactor, options: resolveOptions(backendOptions) };
+      case "allergies": return { title: config?.title || defaultTitles.allergies, options: resolveOptions(backendOptions) };
       default: return { title: config?.title || "Add new question", options: resolveOptions(backendOptions) };
     }
   };

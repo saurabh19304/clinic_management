@@ -100,7 +100,9 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   const handleSubmit = (payload: any) => {
     let label;
 
-    if (category.id === 'other_history') {
+    if (payload?.category === 'custom' || payload?.category_id === 'custom_questions' || payload?.question || payload?.questionText) {
+      label = payload.question || payload.questionText || payload.label || 'Custom Medical History';
+    } else if (category.id === 'other_history') {
       const otherValues = [];
       if (payload.hospitalizationValue?.trim()) {
         otherValues.push(`Hospitalization: ${payload.hospitalizationValue.trim()}`);
@@ -117,7 +119,11 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
         category.label;
     }
 
-    return onSave({ ...payload, label }, category.id);
+    const targetCategoryId = (payload?.category === 'custom' || payload?.category_id === 'custom_questions') 
+      ? 'custom_questions' 
+      : category.id;
+
+    return onSave({ ...payload, label }, targetCategoryId);
   };
 
   return (

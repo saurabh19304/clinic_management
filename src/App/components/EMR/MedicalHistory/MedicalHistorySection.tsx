@@ -838,71 +838,83 @@ const finalModalCategories = React.useMemo(() => {
         try {
           const categoryLabelMap: Record<string, string> = {
             medical_problems: "Medical Problems",
-
             surgical_history: "Surgical History",
-
             family_history: "Family History",
-
             lifestyle: "Life Style",
-
             risk_factors: "Risk Factors",
-
             allergies: "Allergic Information",
-
             procedures: "Procedure",
-
             other_history: "Other Medical History",
-
             custom_questions: "Custom Questions",
           };
 
           const formatAnswerLabel = (value: any) => {
             if (!value) return "";
-
             const normalized = String(value).replace(/_/g, " ").trim();
-
             return normalized.charAt(0).toUpperCase() + normalized.slice(1);
           };
 
+          const isCustom = categoryId === "custom_questions" || data.category === "custom";
           const isYesNoCategory =
             categoryId === "surgical_history" || categoryId === "procedures";
 
-          // Map frontend category ID to backend expected category ID
+          const effectiveCategoryId = isCustom ? "custom_questions" : categoryId;
+          const backendCategoryId = mapFrontendToBackendTab(effectiveCategoryId);
 
-          const backendCategoryId = mapFrontendToBackendTab(categoryId);
+          if (isCustom) {
+            const displayLabel = data.question || data.questionText || data.label || "Custom Medical History";
+            try {
+              await addEmrTrainingData("medical_history", displayLabel);
+            } catch (e) {
+              // ignore training error
+            }
 
-          if (
+            const res = await medicalHistoryService.createItem(doctorIdStr, {
+              name: displayLabel,
+              category_id: backendCategoryId,
+              notes: data.notes || "",
+              severity: data.severity || null,
+              duration: data.durationSince
+                ? data.durationSince.format?.("YYYY-MM-DD")
+                : null,
+              secondary: data.secondaryYesNo || null,
+              patient_id: patientIdStr,
+            });
+
+            const chipPayload = {
+              id: res?.data?.id || data.id || `custom-${Date.now()}`,
+              ...(res?.data || {}),
+              label: displayLabel,
+              name: displayLabel,
+              category_id: backendCategoryId,
+              category: "custom",
+            };
+
+            onSelectChip?.(chipPayload);
+            message.success("Custom medical history added successfully.");
+          } else if (
             data.selectedItems &&
             Array.isArray(data.selectedItems) &&
             data.selectedItems.length > 0
           ) {
             // Save each selected item separately
-
             for (const itemLabel of data.selectedItems) {
               const res = await medicalHistoryService.createItem(doctorIdStr, {
                 name: itemLabel,
-
                 category_id: backendCategoryId,
-
                 notes: data.notes || "",
-
                 severity: data.severity || null,
-
                 duration: data.durationSince
                   ? data.durationSince.format?.("YYYY-MM-DD")
                   : null,
-
                 secondary: data.secondaryYesNo || null,
-
                 patient_id: patientIdStr,
               });
 
               if (res?.success && res.data) {
                 onSelectChip?.({
                   ...res.data,
-
                   label: itemLabel,
-
                   category_id: backendCategoryId,
                 });
               } else {
@@ -921,28 +933,20 @@ const finalModalCategories = React.useMemo(() => {
 
             const res = await medicalHistoryService.createItem(doctorIdStr, {
               name: displayLabel,
-
               category_id: backendCategoryId,
-
               notes: data.notes || "",
-
               severity: data.severity || null,
-
               duration: data.durationSince
                 ? data.durationSince.format?.("YYYY-MM-DD")
                 : null,
-
               secondary: data.secondaryYesNo || null,
-
               patient_id: patientIdStr,
             });
 
             if (res?.success && res.data) {
               onSelectChip?.({
                 ...res.data,
-
                 label: displayLabel,
-
                 category_id: backendCategoryId,
               });
             } else {
@@ -964,7 +968,7 @@ const finalModalCategories = React.useMemo(() => {
           setModalCategory(null);
         }
       },
-      [doctorIdStr, onDataChange, onSelectChip],
+      [doctorIdStr, onDataChange, onSelectChip, patientIdStr],
     );
 
     // ── Keyboard nav ──────────────────────────────────────────────────────────
