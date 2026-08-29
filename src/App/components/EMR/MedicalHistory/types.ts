@@ -158,10 +158,12 @@ export interface SaveSectionStateRequest {
 
 export interface IntelligentSearchRequest {
   query: string;
-  context: {
-    patient_age: number;
-    gender: string;
-    complaints: string[];
+  tab?: string;
+  patient_id?: number | string;
+  context?: {
+    patient_age?: number;
+    gender?: string;
+    complaints?: string[];
   };
   limit?: number;
 }

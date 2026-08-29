@@ -36,11 +36,16 @@ export const saveComplaintsSectionState = async (
   data: SaveSectionStateRequest
 ): Promise<{ success: boolean; message: string }> => {
   try {
-    const response = await api.post(`/complaints/${doctorId}/save-section-state`, data);
+    const response = await api.post(`/complaints/${doctorId}/save-section-state/`, data);
     return response.data;
   } catch (error) {
-    console.error('Error saving complaints:', error);
-    throw error;
+    try {
+      const fallbackResponse = await api.post(`/complaints/${doctorId}/save-section-state`, data);
+      return fallbackResponse.data;
+    } catch (e) {
+      console.error('Error saving complaints:', error);
+      throw error;
+    }
   }
 };
 

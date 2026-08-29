@@ -116,7 +116,7 @@ const MedicineTableHeader = ({
 
   const gridTemplateColumns = [
     "35px",
-    "112px",
+    "minmax(110px, 1fr)",
     "minmax(184px, 1.25fr)",
     "minmax(220px, 1.5fr)",
     "minmax(184px, 1.25fr)",

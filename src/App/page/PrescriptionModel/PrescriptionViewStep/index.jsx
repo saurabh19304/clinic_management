@@ -605,7 +605,7 @@ function PrescriptionViewStep({
             )}
             {translatedData?.prescription?.length > 0 && (
               <div>
-                <strong>Medicine -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
+                <strong>Medicines -</strong> {translatedData.prescription.map(p => p?.drug_name || p?.product_name || p?.medicine_name || p).filter(Boolean).join(', ')}
               </div>
             )}
             {tests?.length > 0 && (

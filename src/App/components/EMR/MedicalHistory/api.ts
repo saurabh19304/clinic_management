@@ -56,21 +56,37 @@ export const saveMedicalHistorySectionState = async (
 
 /**
  * Intelligent Search API - Search medical history items with ML ranking
- * Considers patient context (age, gender, complaints) for better results
  */
 export const searchMedicalHistory = async (
   doctorId: string,
   params: IntelligentSearchRequest
 ): Promise<IntelligentSearchResponse> => {
+  const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
+  const payload = {
+    doctor_id: docId,
+    patient_id: params.patient_id,
+    tab: params.tab,
+    query: params.query,
+    limit: params.limit || 10,
+  };
+
   try {
     const response = await api.post<IntelligentSearchResponse>(
-      `/medical-history/${doctorId}/intelligent-search`,
-      params
+      `/medical-history/${docId}/intelligent-search`,
+      payload
     );
     return response.data;
   } catch (error) {
-    console.error('Error searching medical history:', error);
-    throw error;
+    try {
+      const fallbackResponse = await api.post<IntelligentSearchResponse>(
+        `/emr-training-data/intelligent-search/`,
+        payload
+      );
+      return fallbackResponse.data;
+    } catch (e) {
+      console.error('Error searching medical history:', error);
+      throw error;
+    }
   }
 };
 
@@ -153,12 +169,27 @@ export const fetchCommonSuggestions = async (
     limit?: number;
   }
 ): Promise<any> => {
+  const docId = String(doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || '1');
+  const payload = {
+    doctor_id: docId,
+    tab: params.tab,
+    tabs: params.tabs,
+    patient_id: params.patient_id,
+    patient_context: params.patient_context || {},
+    limit: params.limit || 10,
+  };
+
   try {
-    const response = await api.post(`/medical-history/${doctorId}/common-suggestions/`, params);
+    const response = await api.post(`/medical-history/${docId}/common-suggestions/`, payload);
     return response.data;
   } catch (error) {
-    console.error('Error fetching common suggestions:', error);
-    throw error;
+    try {
+      const fallbackResponse = await api.post(`/emr-training-data/common-suggestions/`, payload);
+      return fallbackResponse.data;
+    } catch (e) {
+      console.error('Error fetching common suggestions:', error);
+      throw error;
+    }
   }
 };
 

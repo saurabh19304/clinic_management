@@ -1,35 +1,44 @@
+import axios from 'axios';
+
 export const addEmrTrainingData = async (section, value) => {
-  const token = localStorage.getItem('authToken') || localStorage.getItem('jwt_token');
-  if (!token) {
-    throw new Error('Authentication token not found');
+  if (!value || typeof value !== 'string' || !value.trim()) return null;
+  const token = localStorage.getItem('jwt_token') || localStorage.getItem('authToken');
+
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const baseUrl = process.env.REACT_APP_API_URL || 'https://staging-api.welldonehealth.in';
-  const url = `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}/apiV1/emr-training-data/add/`;
+  // Canonical section mapping
+  const sectionMap = {
+    allergies: 'allergic_information',
+    allergy: 'allergic_information',
+    medicalProblems: 'medical_problems',
+    medical_problem: 'medical_problems',
+    familyHistory: 'family_history',
+    riskFactor: 'risk_factors',
+    risk_factor: 'risk_factors',
+    lifestyle: 'lifestyle',
+    surgicalHistory: 'surgical_history',
+    procedures: 'procedure',
+    other: 'other_medical_history',
+    other_history: 'other_medical_history',
+  };
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ section, value })
-  });
+  const canonicalSection = sectionMap[section] || section;
 
-  if (!response.ok) {
-    let errorData = {};
-    try {
-      errorData = await response.json();
-    } catch (e) {
-      errorData = { error: `HTTP error! status: ${response.status}` };
-    }
-    
-    throw {
-      status: response.status,
-      error: errorData.error || errorData.detail || errorData.message || 'Couldn\'t save, please try again.',
-      data: errorData
-    };
+  try {
+    const response = await axios.post('/apiV1/emr-training-data/add/', {
+      section: canonicalSection,
+      value: value.trim()
+    }, { headers });
+
+    return response.data;
+  } catch (error) {
+    console.warn('emr-training-data/add notice:', error?.response?.data || error?.message);
+    return null;
   }
-
-  return response.json();
 };
+
