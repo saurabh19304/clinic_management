@@ -488,6 +488,27 @@ const finalModalCategories = React.useMemo(() => {
 
     // ── Search API  POST /apiV1/medical-history/{doctorId}/intelligent-search/ ──
 
+    const TAB_DISPLAY_MAP: Record<string, string> = {
+      medical_problems: "Medical Problems",
+      medicalProblems: "Medical Problems",
+      surgical_history: "Surgical History",
+      surgicalHistory: "Surgical History",
+      family_history: "Family History",
+      familyHistory: "Family History",
+      lifestyle: "Life Style",
+      risk_factors: "Risk Factors",
+      riskFactor: "Risk Factors",
+      allergic_information: "Allergic Information",
+      allergies: "Allergic Information",
+      procedure: "Procedure",
+      procedures: "Procedure",
+      other_medical_history: "Other Medical History",
+      other_history: "Other Medical History",
+      other: "Other Medical History",
+      custom_questions: "Custom Questions",
+      custom: "Custom Questions",
+    };
+
     const runSearch = useCallback(
       async (query: string) => {
         try {
@@ -504,53 +525,42 @@ const finalModalCategories = React.useMemo(() => {
             ),
           );
 
-          // Empty query: show common suggestions WITH confidence if available, else fall back to modal options
-
+          // Empty query: show balanced common suggestions across ALL categories with confidence
           if (!query.trim()) {
+            let suggestionsList: any[] = [];
             if (commonSuggestionsWithConfidence.length > 0) {
-              const filtered = commonSuggestionsWithConfidence
-
-                .filter(
-                  (s) =>
-                    !selectedLabels.has((s.label || "").toLowerCase().trim()),
-                )
-
-                .slice(0, 10);
-
-              setSearchResults(filtered);
+              suggestionsList = [...commonSuggestionsWithConfidence];
             } else {
-              const defaultSuggestions: any[] = [];
-
+              // Gather balanced options across all finalModalCategories
               finalModalCategories.forEach((cat) => {
-                (cat.options || []).forEach((opt: string | any) => {
+                const categoryDisplay = TAB_DISPLAY_MAP[cat.key] || cat.label || cat.key;
+                (cat.options || []).slice(0, 3).forEach((opt: string | any) => {
                   const label = typeof opt === "string" ? opt : opt.label;
-
-                  const confidence =
-                    typeof opt === "object" && opt !== null
-                      ? opt.confidence
-                      : null;
-
-                  if (!selectedLabels.has(label.toLowerCase().trim())) {
-                    defaultSuggestions.push({
-                      id: `default-${label.replace(/\s+/g, "_").toLowerCase()}`,
-
-                      label: label,
-
-                      confidence: confidence,
-
-                      category_id: cat.key,
-
-                      category_display: cat.label,
-                    });
-                  }
+                  const confidence = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                  suggestionsList.push({
+                    id: `default-${cat.key}-${label.replace(/\s+/g, "_").toLowerCase()}`,
+                    label,
+                    confidence,
+                    category_id: cat.key,
+                    category_display: categoryDisplay,
+                  });
                 });
               });
-
-              setSearchResults(defaultSuggestions.slice(0, 10));
             }
 
-            setIsSearching(false);
+            // Filter selected and format category display
+            const filtered = suggestionsList
+              .filter((s) => !selectedLabels.has((s.label || "").toLowerCase().trim()))
+              .map((s) => ({
+                ...s,
+                category_display: TAB_DISPLAY_MAP[s.category_id] || s.category_display || "Medical History",
+              }));
 
+            // Sort by confidence descending
+            filtered.sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
+
+            setSearchResults(filtered.slice(0, 10));
+            setIsSearching(false);
             return;
           }
 
@@ -559,7 +569,6 @@ const finalModalCategories = React.useMemo(() => {
           try {
             res = await searchMedicalHistory(doctorIdStr, {
               query,
-
               patient_id: patientIdStr ? Number(patientIdStr) : undefined,
             } as any);
           } catch (mlErr) {
@@ -570,7 +579,6 @@ const finalModalCategories = React.useMemo(() => {
           }
 
           // Fallback: If ML search failed or returned empty results, query the database search API
-
           if (!res || !Array.isArray(res.results) || res.results.length === 0) {
             try {
               const dbRes = await medicalHistoryService.searchItems(
@@ -587,24 +595,20 @@ const finalModalCategories = React.useMemo(() => {
           }
 
           const flat: any[] = [];
-
           const resultsArray = res?.results || res?.data?.results || [];
-
           const categoriesData =
             res?.results_by_category || res?.data?.results_by_category;
 
           if (Array.isArray(resultsArray) && resultsArray.length > 0) {
             resultsArray.forEach((item: any) => {
               const lbl = item.chip_label || item.label || item.name || item.id;
+              const catId = item.category_id || item.tab || item.category || "medical_problems";
 
               if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
                 flat.push({
                   ...item,
-
                   label: lbl,
-
                   id: item.chip_id || item.id || item.name,
-
                   confidence:
                     item.confidence ??
                     item.relevance_score ??
@@ -613,11 +617,12 @@ const finalModalCategories = React.useMemo(() => {
                     item.confidence_score ??
                     item.score ??
                     null,
-
-                  category_id: item.category_id || null,
-
+                  category_id: catId,
                   category_display:
-                    item.tab_label || item.category_display || "",
+                    TAB_DISPLAY_MAP[catId] ||
+                    item.tab_label ||
+                    item.category_display ||
+                    "Medical Problems",
                 });
               }
             });
@@ -632,11 +637,8 @@ const finalModalCategories = React.useMemo(() => {
                   if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
                     flat.push({
                       ...item,
-
                       label: lbl,
-
                       id: item.id || item._id || item.name,
-
                       confidence:
                         item.confidence ??
                         item.relevance_score ??
@@ -645,15 +647,15 @@ const finalModalCategories = React.useMemo(() => {
                         item.confidence_score ??
                         item.score ??
                         null,
-
                       category_id: item.category_id || cat || null,
-
-                      category_display: cat
-                        .split("_")
-                        .map(
-                          (w: string) => w.charAt(0).toUpperCase() + w.slice(1),
-                        )
-                        .join(" "),
+                      category_display:
+                        TAB_DISPLAY_MAP[item.category_id || cat] ||
+                        cat
+                          .split("_")
+                          .map(
+                            (w: string) => w.charAt(0).toUpperCase() + w.slice(1),
+                          )
+                          .join(" "),
                     });
                   }
                 });
@@ -661,33 +663,31 @@ const finalModalCategories = React.useMemo(() => {
             );
           }
 
-          // Allow adding custom history if exact match not found
+          // Sort by confidence descending
+          flat.sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
+          const topResults = flat.slice(0, 10);
 
+          // Allow adding custom history if exact match not found
           if (query && query.trim().length > 0) {
             const exactMatch =
-              flat.some(
+              topResults.some(
                 (s) => s.label?.toLowerCase() === query.trim().toLowerCase(),
               ) || selectedLabels.has(query.trim().toLowerCase());
 
             if (!exactMatch) {
-              flat.push({
+              topResults.push({
                 id: "custom-" + Date.now(),
-
                 label: query.trim(),
-
                 category_id: "custom_questions",
-
                 category_display: `Add "${query.trim()}" as new`,
-
                 is_new: true,
               });
             }
           }
 
-          setSearchResults(flat);
+          setSearchResults(topResults);
         } catch (err) {
           console.error("Search error:", err);
-
           setSearchResults([]);
         } finally {
           setIsSearching(false);
@@ -1106,26 +1106,24 @@ const finalModalCategories = React.useMemo(() => {
                 {searchResults.map((s: any, i: number) => (
                   <div
                     key={`${s.id}-${i}`}
-
                     className={`medical-history-suggestion-item${i === activeIndex ? " selected" : ""}`}
-
                     onMouseDown={(e) => {
                       e.preventDefault();
                       handleSuggestionClick(s);
                     }}
-
                     onMouseEnter={() => setActiveIndex(i)}
                   >
                     <span className="suggestion-label">{s.label}</span>
 
-                    <span className="suggestion-category">
-                      {s.category_display || s.category || ""}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+                      {s.category_display && (
+                        <span className="suggestion-category">
+                          {s.category_display}
+                        </span>
+                      )}
 
                       {s.confidence != null && (
-                        <span
-                          className="emr-suggestion-confidence"
-                          style={{ marginLeft: "10px" }}
-                        >
+                        <span className="emr-suggestion-confidence">
                           {`${Math.round(Number(s.confidence) > 1 ? Number(s.confidence) : Number(s.confidence) * 100)}%`}
                         </span>
                       )}

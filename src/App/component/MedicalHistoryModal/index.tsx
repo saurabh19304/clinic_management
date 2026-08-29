@@ -18,6 +18,7 @@ import {
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions, searchMedicalHistory } from "../../components/EMR/MedicalHistory/api";
+import { addEmrTrainingData } from "../../services/emrTrainingDataService";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
 import "../../page/PrescriptionModel/components/Accordion/EMRSuggestionChips.css";
 
@@ -243,6 +244,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [backendSearchResults, setBackendSearchResults] = useState<{label: string; confidence: number | null}[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const searchInputRef = useRef<any>(null);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const debouncedSearchValue = useDebouncedValue(searchValue, 300);
   const debouncedSelectedItems = useDebouncedValue(selectedItems, 300);
@@ -251,12 +257,25 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [hospitalizationValue, setHospitalizationValue] = useState("");
   const [medicalHistoryValue, setMedicalHistoryValue] = useState("");
 
+  // Close dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   useEffect(() => {
     if (open) {
       setSelectedCategory(initialCategory);
       setSurgicalAnswer(null);
       setBackendSearchResults(null);
       setIsSearching(false);
+      setShowDropdown(false);
+      setHighlightedIndex(-1);
       
       if (initialCategory === "custom" && questionId) {
         const fetchQuestion = async () => {
@@ -296,6 +315,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSurgicalAnswer(null);
       setBackendSearchResults(null);
       setIsSearching(false);
+      setShowDropdown(false);
+      setHighlightedIndex(-1);
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
   }, [open, initialCategory, questionId]);
@@ -330,24 +351,27 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       query: term,
       tab: tabKey,
       patient_id: patientId ? Number(patientId) : undefined,
-      limit: 15,
+      limit: 10,
     })
       .then((res) => {
         if (cancelled) return;
         const results = res?.results || [];
-        setBackendSearchResults(
-          results.map((r: any) => ({
-            label: r.chip_label || r.label || r.name,
-            confidence: r.ml_score ?? r.relevance ?? r.confidence ?? null,
-          }))
-        );
+        const mapped = results.map((r: any) => ({
+          label: r.chip_label || r.label || r.name,
+          confidence: r.ml_score ?? r.relevance ?? r.confidence ?? null,
+        }));
+        // Sort descending by confidence score
+        mapped.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
+        setBackendSearchResults(mapped.slice(0, 10));
       })
       .catch((e) => {
         console.error("Medical history intelligent search failed:", e);
         if (!cancelled) setBackendSearchResults(null);
       })
       .finally(() => {
-        if (!cancelled) setIsSearching(false);
+        if (!cancelled) {
+          setIsSearching(false);
+        }
       });
 
     return () => {
@@ -871,18 +895,53 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
-    const filtered = searchValue.trim()
+    const rawOptions = searchValue.trim()
       ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
           const label = typeof opt === "string" ? opt : opt.label;
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
       : defaultOptions;
 
-    const handleSearchEnter = () => {
-      const val = searchValue.trim();
+    // Normalize and sort by confidence score descending
+    const sortedOptions = [...rawOptions].map((opt: any) => {
+      const label = typeof opt === "string" ? opt : opt.label;
+      const confidence = typeof opt === "object" ? opt.confidence : null;
+      return { label, confidence };
+    });
+    sortedOptions.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
+
+    // Cap at top 10 suggestions max
+    const filtered = sortedOptions.slice(0, 10);
+
+    const queryTrimmed = searchValue.trim();
+    const hasExactMatch = filtered.some(
+      (opt: any) => opt.label.toLowerCase() === queryTrimmed.toLowerCase()
+    ) || selectedItems.some((s) => s.toLowerCase() === queryTrimmed.toLowerCase());
+
+    const handleSelectOption = (label: string) => {
+      handleChipToggle(label);
+      setSearchValue("");
+      setShowDropdown(false);
+      setHighlightedIndex(-1);
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 0);
+    };
+
+    const handleAddNew = async (val: string) => {
       if (!val) return;
       handleChipToggle(val);
+      try {
+        await addEmrTrainingData("medical_history", val);
+      } catch (err) {
+        // ignore training error
+      }
       setSearchValue("");
+      setShowDropdown(false);
+      setHighlightedIndex(-1);
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 0);
     };
 
     return (
@@ -900,7 +959,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                 <div
                   key={`selected-${item}-${idx}`}
                   className="mh-chip mh-selected-chip"
-                  onClick={() => handleChipToggle(item)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    handleChipToggle(item);
+                    searchInputRef.current?.focus();
+                  }}
                   style={{
                     background: '#E7F2FF',
                     borderColor: '#C3D4EA',
@@ -919,34 +982,104 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           </div>
         )}
 
-        <Input
-          className="chip-search-input"
-          placeholder="Type & Search Press enter to add"
-          value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
-          onPressEnter={handleSearchEnter}
-          suffix={isSearching ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
-        />
+        <div ref={searchContainerRef} className="mh-search-wrapper" style={{ position: "relative", width: "100%" }}>
+          <Input
+            ref={searchInputRef}
+            className="chip-search-input"
+            placeholder="Type & Search Press enter to add"
+            value={searchValue}
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+              setShowDropdown(true);
+              setHighlightedIndex(-1);
+            }}
+            onFocus={() => {
+              setShowDropdown(true);
+              setHighlightedIndex(-1);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setHighlightedIndex((i) => Math.min(i + 1, filtered.length - 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setHighlightedIndex((i) => Math.max(i - 1, 0));
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                if (highlightedIndex >= 0 && highlightedIndex < filtered.length) {
+                  handleSelectOption(filtered[highlightedIndex].label);
+                } else if (queryTrimmed) {
+                  handleAddNew(queryTrimmed);
+                }
+              } else if (e.key === "Escape") {
+                setShowDropdown(false);
+                setHighlightedIndex(-1);
+              }
+            }}
+            suffix={isSearching ? <Spin size="small" style={{ color: "#0B57D0" }} /> : null}
+          />
+
+          {/* Search Dropdown for Top 10 Confidence Score Suggestions & Add New Button */}
+          {showDropdown && (filtered.length > 0 || queryTrimmed.length > 0) && (
+            <div className="mh-search-suggestions">
+              {filtered.map((opt: any, idx: number) => {
+                const isSelected = selectedItems.includes(opt.label);
+                return (
+                  <div
+                    key={`dropdown-sugg-${opt.label}-${idx}`}
+                    className={`mh-suggestion-item${idx === highlightedIndex ? " selected" : ""}${isSelected ? " mh-already-selected" : ""}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleSelectOption(opt.label)}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                  >
+                    <span className="mh-suggestion-label">{opt.label}</span>
+                    {opt.confidence != null && (
+                      <span className="emr-suggestion-confidence">
+                        {Math.round(opt.confidence > 1 ? opt.confidence : opt.confidence * 100)}%
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Add As New option if search does not match existing suggestions */}
+              {queryTrimmed.length > 0 && !hasExactMatch && (
+                <div
+                  className="mh-suggestion-item mh-add-new-suggestion"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleAddNew(queryTrimmed)}
+                >
+                  <span className="mh-add-new-text">Add "{queryTrimmed}" as new</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {isSearching && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12, color: "#64748B" }}>
             <Spin size="small" /> Searching training data...
           </div>
         )}
-        <div className="mh-chip-container" style={{ marginTop: 12 }}>
+
+        {/* Suggestion Chips Below Search Box (Max 10 with Confidence Scores) */}
+        <div className="mh-chip-container" style={{ marginTop: 14 }}>
           {filtered.map((opt: any, i: number) => {
-            const label = typeof opt === "string" ? opt : opt.label;
-            const confidence = typeof opt === "object" ? opt.confidence : null;
-            const selected = selectedItems.includes(label);
+            const selected = selectedItems.includes(opt.label);
             return (
               <div
-                key={`${label}-${i}`}
+                key={`${opt.label}-${i}`}
                 className={`mh-chip${selected ? " mh-selected" : ""}`}
-                onClick={() => handleChipToggle(label)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  handleChipToggle(opt.label);
+                  searchInputRef.current?.focus();
+                }}
               >
-                <span>{label}</span>
-                {confidence != null && (
+                <span>{opt.label}</span>
+                {opt.confidence != null && (
                   <span className="emr-suggestion-confidence" style={{ marginLeft: 6 }}>
-                    {Math.round(confidence > 1 ? confidence : confidence * 100)}%
+                    {Math.round(opt.confidence > 1 ? opt.confidence : opt.confidence * 100)}%
                   </span>
                 )}
               </div>

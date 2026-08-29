@@ -1217,3 +1217,78 @@
   font-size: 12px;
   color: #5f6368;
 }
+
+/* Modal Search Suggestions Dropdown */
+.mh-search-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.mh-search-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.mh-suggestion-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f3f4f6;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  font-size: 13px;
+  color: #1f2937;
+}
+
+.mh-suggestion-item:hover,
+.mh-suggestion-item.selected {
+  background-color: #f0f7ff;
+  color: #01549a;
+}
+
+.mh-suggestion-item.mh-already-selected {
+  background-color: #f8fafc;
+  color: #01549a;
+  font-weight: 500;
+}
+
+.mh-suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.mh-suggestion-label {
+  font-size: 13px;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mh-add-new-suggestion {
+  color: #0b57d0;
+  font-weight: 500;
+  justify-content: center;
+  cursor: pointer;
+  padding: 10px 12px;
+  background: #fafafa;
+}
+
+.mh-add-new-suggestion:hover {
+  background-color: #eff6ff;
+  color: #004e90;
+}
+
+.mh-add-new-text {
+  font-size: 13px;
+  color: inherit;
+}
