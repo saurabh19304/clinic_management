@@ -13,6 +13,26 @@
     <meta name="format-detection" content="telephone=no">
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Welldone Healthcare EMR — intelligent prescription, investigation, and clinical management for doctors and clinics." />
+
+    <!-- Open Graph / social sharing preview (site-wide fallback — doctor
+         and clinic profile pages override og:title/og:description with
+         page-specific values via useDocumentMeta at runtime). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Welldone Healthcare" />
+    <meta property="og:title" content="Welldone Healthcare" />
+    <meta property="og:description" content="Welldone Healthcare EMR — intelligent prescription, investigation, and clinical management for doctors and clinics." />
+    <!-- This placeholder can be replaced by: the confirmed production domain (currently using https://testing.d1vox2pf0boeym.amplifyapp.com, which is an unconfirmed testing link, not verified production) -->
+    <meta property="og:url" content="https://testing.d1vox2pf0boeym.amplifyapp.com/" />
+    <!-- This placeholder can be replaced by: a real 1200x630 social preview image uploaded to this path (no /og-image.png file exists in this project yet), on the confirmed production domain -->
+    <meta property="og:image" content="https://testing.d1vox2pf0boeym.amplifyapp.com/og-image.png" />
+    <meta property="og:locale" content="en_IN" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Welldone Healthcare" />
+    <meta name="twitter:description" content="Welldone Healthcare EMR — intelligent prescription, investigation, and clinical management for doctors and clinics." />
+    <!-- This placeholder can be replaced by: a real 1200x630 social preview image uploaded to this path (no /og-image.png file exists in this project yet), on the confirmed production domain -->
+    <meta name="twitter:image" content="https://testing.d1vox2pf0boeym.amplifyapp.com/og-image.png" />
+
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/favicon.svg" />
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
@@ -69,6 +89,21 @@
       crossorigin="anonymous"
     />
     <title>Welldone Healthcare</title>
+
+    <!-- Site-wide structured data. Doctor and clinic profile pages
+         inject their own, more specific JSON-LD via useSchemaMarkup
+         at runtime (see src/shared/hooks/useSchemaMarkup.js) — this
+         one just identifies the organization/site itself. -->
+    <!-- This placeholder can be replaced by: the confirmed production domain (currently using https://testing.d1vox2pf0boeym.amplifyapp.com, which is an unconfirmed testing link, not verified production) — see the "url" field just below -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "MedicalOrganization",
+        "name": "Welldone Healthcare",
+        "url": "https://testing.d1vox2pf0boeym.amplifyapp.com/",
+        "description": "Welldone Healthcare EMR — intelligent prescription, investigation, and clinical management for doctors and clinics."
+      }
+    </script>
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap");
       @import url("https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");

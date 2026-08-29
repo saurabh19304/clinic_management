@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import useSchemaMarkup from '../../../shared/hooks/useSchemaMarkup';
+import useDocumentMeta from '../../../shared/hooks/useDocumentMeta';
 
 // Constants
 const REQUEST_TIMEOUT = 10000; // 10 seconds
@@ -41,6 +42,28 @@ const ClinicPublicProfile = () => {
   useSchemaMarkup('clinic', slug, { 
     useDedicatedEndpoint: true,
     enabled: !loading && !error && !!clinicData 
+  });
+
+  // Per-page title/description so this page can rank for searches
+  // specific to this clinic (e.g. "<clinic name> <city>") instead of
+  // every clinic profile sharing the app's generic title.
+  const clinicDisplayName = clinicData?.clinic_name || clinicData?.name;
+  const clinicLocationPart = [clinicData?.city, clinicData?.state].filter(Boolean).join(', ');
+  const clinicMetaTitle = clinicDisplayName
+    ? `${clinicDisplayName}${clinicLocationPart ? ` - ${clinicLocationPart}` : ''} | Welldone Health`
+    : undefined;
+  const clinicMetaDescription = clinicDisplayName
+    ? `${clinicDisplayName}${clinicLocationPart ? ` in ${clinicLocationPart}` : ''}${
+        clinicData?.type ? ` — ${clinicData.type}` : ''
+      }. Book an appointment on Welldone Health.`
+    : undefined;
+
+  useDocumentMeta({
+    title: clinicMetaTitle,
+    description: clinicMetaDescription,
+    index: true,
+    canonicalUrl: typeof window !== 'undefined' && slug ? `${window.location.origin}/clinic/${slug}` : undefined,
+    enabled: !loading && !error && !!clinicData,
   });
 
   const cleanup = useCallback(() => {

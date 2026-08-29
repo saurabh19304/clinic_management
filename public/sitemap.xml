@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  This file only lists the static, always-present public routes.
+  The /doctor/:slug and /clinic/:slug pages are dynamic — their
+  slugs live in the backend database, not in this frontend project,
+  so this static file can't enumerate them. To have those pages
+  properly indexed, generate their <url> entries from the backend
+  (e.g. a Django management command or an API endpoint such as
+  /apiV1/sitemap.xml that lists every active, public doctor/clinic
+  slug with its last-updated timestamp) and either merge that output
+  into this file at deploy time or point search engines at it
+  directly with an additional `Sitemap:` line in robots.txt.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <!-- This placeholder can be replaced by: the confirmed production domain (currently using https://testing.d1vox2pf0boeym.amplifyapp.com, which is an unconfirmed testing link, not verified production) -->
+    <loc>https://testing.d1vox2pf0boeym.amplifyapp.com/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <!-- This placeholder can be replaced by: the confirmed production domain (currently using https://testing.d1vox2pf0boeym.amplifyapp.com, which is an unconfirmed testing link, not verified production) -->
+    <loc>https://testing.d1vox2pf0boeym.amplifyapp.com/login</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
+  </url>
+</urlset>
