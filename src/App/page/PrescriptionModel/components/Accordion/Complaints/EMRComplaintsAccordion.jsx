@@ -305,9 +305,9 @@ const EMRComplaintsAccordion = forwardRef(({
                 </div>
               )}
               {searchOptions.map((option, index) => {
-                const confidence = option.data?.confidence ?? option.confidence;
-                const confPercent = confidence !== undefined && confidence !== null && !isNaN(confidence)
-                  ? `${Math.round(confidence > 1 ? confidence : confidence * 100)}%`
+                const rawConfidence = option.data?.confidence ?? option.confidence ?? option.data?.relevance_score ?? option.relevance_score;
+                const confPercent = (rawConfidence !== undefined && rawConfidence !== null && !isNaN(Number(rawConfidence)))
+                  ? `${Math.round(Number(rawConfidence) > 1 ? Number(rawConfidence) : Number(rawConfidence) * 100)}%`
                   : null;
                 const usageCount = option.data?.usage_count ?? option.usage_count;
                 const isPopular = usageCount && usageCount >= 30;
@@ -329,7 +329,7 @@ const EMRComplaintsAccordion = forwardRef(({
                         Popular
                       </span>
                     )}
-                    {confPercent && (
+                    {confPercent !== null && (
                       <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
                         {confPercent}
                       </span>

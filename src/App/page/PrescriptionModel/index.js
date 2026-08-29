@@ -5855,7 +5855,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
 
       try {
-        const sectionSave = await persistAllEmrSectionStates();
+        const sectionSave = await persistAllEmrSectionStates({ forceAll: true });
         if (!sectionSave?.ok) {
           console.warn('[Draft] section-state partial failure', sectionSave);
         }
@@ -8167,12 +8167,37 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     setIsSynonymMode(false);
     setSymptomOptions([]);
     setSymptoms(prev => [...prev, selectedValue]);
-    setSelectedSymptoms(prev => [...prev, selectedObj?.data]);
 
-    // Feedback logging disabled - backend endpoints not available yet
-    // if (feedbackLogger.current && selectedObj?.data) {
-    //   feedbackLogger.current.logBatch('symptoms', selectedObj.data, selectedValue, false);
-    // }
+    const newSymptomObj = selectedObj?.data || {
+      id: `complaint-${Date.now()}`,
+      label: selectedValue,
+      symptomes: selectedValue,
+      name: selectedValue,
+    };
+    const updatedSymptoms = [...selectedSymptoms, newSymptomObj];
+    setSelectedSymptoms(updatedSymptoms);
+
+    // Trigger backend Complaints selection event so confidence accumulates
+    if (selectedDoctor) {
+      const patientIdVal = patient?.id || patientId;
+      const appointmentIdVal = patient?.appointment_id || patient?.appointment || "";
+      if (patientIdVal) {
+        saveComplaintSectionStateApi(selectedDoctor, {
+          patient_id: patientIdVal,
+          appointment_id: appointmentIdVal,
+          complaints_data: {
+            selected_complaints: updatedSymptoms.map((s, idx) => ({
+              id: s?.id || `temp-${idx}`,
+              label: s?.label || s?.symptomes || s?.name || s,
+              symptomes: s?.symptomes || s?.label || s?.name || s,
+              name: s?.name || s?.label || s?.symptomes || s,
+            })),
+            custom_complaints: [],
+            complaint_groups: [],
+          },
+        }).catch(err => console.warn('[Complaints Selection Event] save-section-state notice:', err));
+      }
+    }
 
     fetchPrefilledDiagnosis({
       is_diagnosis: true,
@@ -12209,11 +12234,34 @@ const medicineOptions = options.map((opt) => {
                           const trimmed = (value || '').trim();
                           if (!trimmed) return;
                           const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name || '').toLowerCase() === trimmed.toLowerCase());
+                          let updated = selectedSymptoms;
                           if (!exists) {
-                            setSelectedSymptoms(prev => [...prev, { symptomes: trimmed, label: trimmed, name: trimmed }]);
+                            updated = [...selectedSymptoms, { symptomes: trimmed, label: trimmed, name: trimmed, id: `complaint-${Date.now()}` }];
+                            setSelectedSymptoms(updated);
                           }
                           setSymptomFieldValue("");
                           setSymptomOptions([]);
+
+                          if (selectedDoctor) {
+                            const patientIdVal = patient?.id || patientId;
+                            const appointmentIdVal = patient?.appointment_id || patient?.appointment || "";
+                            if (patientIdVal) {
+                              saveComplaintSectionStateApi(selectedDoctor, {
+                                patient_id: patientIdVal,
+                                appointment_id: appointmentIdVal,
+                                complaints_data: {
+                                  selected_complaints: updated.map((s, idx) => ({
+                                    id: s?.id || `temp-${idx}`,
+                                    label: s?.label || s?.symptomes || s?.name || s,
+                                    symptomes: s?.symptomes || s?.label || s?.name || s,
+                                    name: s?.name || s?.label || s?.symptomes || s,
+                                  })),
+                                  custom_complaints: [],
+                                  complaint_groups: [],
+                                },
+                              }).catch(err => console.warn('[Complaints Selection Event] save-section-state notice:', err));
+                            }
+                          }
                         }}
                         searchOptions={(() => {
                           const selectedLabels = new Set(
@@ -12274,9 +12322,11 @@ const medicineOptions = options.map((opt) => {
                         selectedComplaints={selectedSymptoms.map(s => s?.symptomes || s?.label || s?.name || '')}
                         onComplaintToggle={(complaint) => {
                           const exists = selectedSymptoms.some(s => (s?.symptomes || s?.label || s?.name) === complaint);
+                          let updatedSymptoms = selectedSymptoms;
                           if (exists) {
                             // Deselect: remove from selected, clear search bar if it matches
-                            setSelectedSymptoms(selectedSymptoms.filter(s => (s?.symptomes || s?.label || s?.name) !== complaint));
+                            updatedSymptoms = selectedSymptoms.filter(s => (s?.symptomes || s?.label || s?.name) !== complaint);
+                            setSelectedSymptoms(updatedSymptoms);
                             if (symptomFieldValue.toLowerCase() === complaint.toLowerCase()) {
                               setSymptomFieldValue('');
                               setIsSynonymMode(false);
@@ -12284,12 +12334,33 @@ const medicineOptions = options.map((opt) => {
                             }
                           } else {
                             // Select from Suggestions panel: add chip, clear search bar, disable synonym mode
-                            setSelectedSymptoms([...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint }]);
+                            updatedSymptoms = [...selectedSymptoms, { symptomes: complaint, label: complaint, name: complaint, id: `complaint-${Date.now()}` }];
+                            setSelectedSymptoms(updatedSymptoms);
                             setSymptomFieldValue('');
                             setIsSynonymMode(false);
                             setSymptomOptions([]);
                           }
-                          // context-update globally handles predictions automatically
+
+                          if (selectedDoctor) {
+                            const patientIdVal = patient?.id || patientId;
+                            const appointmentIdVal = patient?.appointment_id || patient?.appointment || "";
+                            if (patientIdVal) {
+                              saveComplaintSectionStateApi(selectedDoctor, {
+                                patient_id: patientIdVal,
+                                appointment_id: appointmentIdVal,
+                                complaints_data: {
+                                  selected_complaints: updatedSymptoms.map((s, idx) => ({
+                                    id: s?.id || `temp-${idx}`,
+                                    label: s?.label || s?.symptomes || s?.name || s,
+                                    symptomes: s?.symptomes || s?.label || s?.name || s,
+                                    name: s?.name || s?.label || s?.symptomes || s,
+                                  })),
+                                  custom_complaints: [],
+                                  complaint_groups: [],
+                                },
+                              }).catch(err => console.warn('[Complaints Selection Event] save-section-state notice:', err));
+                            }
+                          }
                         }}
                         onPastComplaints={(e) => {
                           if (e) e.stopPropagation();

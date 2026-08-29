@@ -40,8 +40,9 @@ const EMRSuggestionChips = ({
   }, [selectedItems]);
 
   const formatConfidence = (confidence) => {
-    if (confidence === undefined || confidence === null || isNaN(confidence)) return null;
-    const score = confidence > 1 ? confidence : confidence * 100;
+    if (confidence === undefined || confidence === null || isNaN(Number(confidence))) return null;
+    const num = Number(confidence);
+    const score = num > 1 ? num : num * 100;
     return `${Math.round(score)}%`;
   };
 
@@ -77,13 +78,8 @@ const EMRSuggestionChips = ({
                   onClick={() => onSelect(suggestion)}
                   type="button"
                 >
-                  <span>{suggestion.label}</span>
-                  {/* {suggestion.sublabel && (
-                    <span className="emr-suggestion-sublabel">
-                      {suggestion.sublabel}
-                    </span>
-                  )} */}
-                  {confPercent && (
+                  <span className="emr-chip-label">{suggestion.label}</span>
+                  {confPercent !== null && (
                     <span className="emr-suggestion-confidence">
                       {confPercent}
                     </span>
