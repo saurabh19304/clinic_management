@@ -25,6 +25,7 @@ import MyDesktop from '../../component/UtilComponents/MyDesktop';
 import { YoutubeFilled } from '@ant-design/icons';
 import Logo from '../../assest/images/welldone.png';
 import { BASE_URL } from '../../utils/apiConfig';
+import ForgotPasswordModal from './ForgotPasswordModal';
 
 const MOBILE_LOGIN_VERIFIED_CONTACT_KEY = 'mobileLoginVerifiedContact';
 
@@ -133,6 +134,7 @@ const LoginPage = () => {
 
   const [loginOTP, setLoginOTP] = useState(false);
   const [loginOTPReceived, setLoginOTPReceived] = useState(false);
+  const [forgotPasswordVisible, setForgotPasswordVisible] = useState(false);
   const [loginContact, setLoginContact] = useState('');
   const [loginForm] = Form.useForm();
 
@@ -1319,6 +1321,7 @@ const handleLoginContactChange = (e) => {
   ];
 
   return (
+    <>
     <Row
       className='bg-white'
       style={{
@@ -1469,8 +1472,19 @@ const handleLoginContactChange = (e) => {
                 }}
              />
 
-
-
+                  <div style={{ textAlign: 'right', marginTop: '4px' }}>
+                    <a
+                      className="th-pointer"
+                      data-touchable="true"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setForgotPasswordVisible(true);
+                      }}
+                      style={{ fontSize: '13px', fontWeight: 500 }}
+                    >
+                      Forgot password?
+                    </a>
+                  </div>
 
                   </Form.Item>
                 ) : loginOTPReceived ? (
@@ -1894,6 +1908,16 @@ const handleLoginContactChange = (e) => {
         </Col>
       </MyDesktop>
     </Row>
+
+    <ForgotPasswordModal
+      open={forgotPasswordVisible}
+      onClose={() => setForgotPasswordVisible(false)}
+      onSuccess={(contact) => {
+        // Prefill the login form with the phone number they just reset the password for.
+        handleFormFieldChange('contact', contact);
+      }}
+    />
+    </>
   );
 };
 

@@ -17,6 +17,7 @@ import { BASE_URL } from "./utils/apiConfig";
 import "./utils/axiosInterceptor"; // Set up axios interceptors for authentication
 import PrivateRoutes from "./utils/PrivateRoutes";
 import LoginPage from "./page/LoginPage";
+import AcceptInvite from "./page/AcceptInvite";
 import { useAuth } from "../context/auth-context";
 import { useData } from "../context/data-context";
 import ChangePasswordModal from "./component/Dashboard/ResetPassword";
@@ -632,6 +633,7 @@ function App() {
         <Routes>
           <Route element={<PublicRoutes />}>
             <Route exact path="login" element={<LoginPage />} />
+            <Route exact path="accept-invite" element={<AcceptInvite />} />
             <Route exact path="code" element={<ScanRedirect />} />
 
             {/* Public Profile Routes - for Google Rich Results / SEO */}
