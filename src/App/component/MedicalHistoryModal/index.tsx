@@ -285,9 +285,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   // Fetch all saved custom questions
   const fetchSavedCustomQuestions = useCallback(async () => {
+    const docId = doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || localStorage.getItem('user_id') || '1';
+    const brId = branchId || localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || '1';
+
     try {
       const token = localStorage.getItem('authToken') || '';
       const response = await axios.get('/apiV1/custom-questions/', {
+        params: {
+          doctor: docId,
+          branch: brId,
+        },
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -296,9 +303,20 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       const data = response.data;
       const questionsList = Array.isArray(data) ? data : data?.results || data?.data || [];
       if (questionsList.length > 0) {
-        setSavedCustomQuestions(questionsList);
+        const normalized = questionsList.map((q: any) => {
+          const rawType = (q.answer_type || "MULTI_SELECT").toLowerCase();
+          const uiType = rawType === "text" ? "short_answer" : rawType;
+          return {
+            ...q,
+            answer_type: uiType,
+            options: Array.isArray(q.options)
+              ? q.options.map((opt: any) => typeof opt === "string" ? { option_text: opt } : opt)
+              : [],
+          };
+        });
+        setSavedCustomQuestions(normalized);
         try {
-          localStorage.setItem('emr_custom_questions', JSON.stringify(questionsList));
+          localStorage.setItem('emr_custom_questions', JSON.stringify(normalized));
         } catch (e) {}
         return;
       }
@@ -313,7 +331,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         setSavedCustomQuestions(JSON.parse(cached));
       }
     } catch (e) {}
-  }, []);
+  }, [doctorId, branchId]);
 
   useEffect(() => {
     if (open) {
@@ -570,10 +588,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     setIsSavingQuestion(true);
 
+    const docId = doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || localStorage.getItem('user_id') || '1';
+    const brId = branchId || localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || '1';
+
     const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
     const payload: any = {
-      doctor: doctorId,
-      branch: branchId,
+      doctor: docId,
+      branch: brId,
       question: trimmedQuestion,
       questionText: trimmedQuestion,
       label: trimmedQuestion,
@@ -621,9 +642,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     setSavedCustomQuestions((prev) => {
       let updated;
       if (editingQuestionId) {
-        updated = prev.map((q) => (q.id === editingQuestionId ? finalQuestion : q));
+        updated = prev.map((q) => (String(q.id) === String(editingQuestionId) ? finalQuestion : q));
       } else {
-        const exists = prev.some((q) => q.id === finalQuestion.id || (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase()));
+        const exists = prev.some((q) => String(q.id) === String(finalQuestion.id) || (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase()));
         updated = exists 
           ? prev.map((q) => (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase() ? finalQuestion : q))
           : [finalQuestion, ...prev];
@@ -636,10 +657,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     // Auto-select this question
     setSelectedCustomQuestionIds((prev) => Array.from(new Set([...prev, finalQuestion.id])));
-
-    try {
-      await addEmrTrainingData("medical_history", trimmedQuestion);
-    } catch (e) {}
 
     message.success(editingQuestionId ? "Question updated successfully!" : "Question saved to custom questions!");
 
