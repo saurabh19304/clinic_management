@@ -9,16 +9,25 @@ import {
   Switch,
   Segmented,
   Spin,
+  Checkbox,
+  message,
 } from "antd";
 import {
   DeleteOutlined,
   PlusOutlined,
   CloseOutlined,
   CheckCircleFilled,
+  EditOutlined,
+  SaveOutlined,
+  EyeOutlined,
+  CheckOutlined,
+  FormOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions, searchMedicalHistory } from "../../components/EMR/MedicalHistory/api";
 import { addEmrTrainingData } from "../../services/emrTrainingDataService";
+import medicalHistoryService from "../../services/medicalHistoryService";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
 import "../../page/PrescriptionModel/components/Accordion/EMRSuggestionChips.css";
 
@@ -247,6 +256,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [showDropdown, setShowDropdown] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
+  // Saved Custom Questions state
+  const [savedCustomQuestions, setSavedCustomQuestions] = useState<any[]>([]);
+  const [selectedCustomQuestionIds, setSelectedCustomQuestionIds] = useState<any[]>([]);
+  const [editingQuestionId, setEditingQuestionId] = useState<string | number | null>(null);
+  const [isSavingQuestion, setIsSavingQuestion] = useState(false);
+
   const searchInputRef = useRef<any>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
@@ -268,6 +283,38 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Fetch all saved custom questions
+  const fetchSavedCustomQuestions = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('authToken') || '';
+      const response = await axios.get('/apiV1/custom-questions/', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = response.data;
+      const questionsList = Array.isArray(data) ? data : data?.results || data?.data || [];
+      if (questionsList.length > 0) {
+        setSavedCustomQuestions(questionsList);
+        try {
+          localStorage.setItem('emr_custom_questions', JSON.stringify(questionsList));
+        } catch (e) {}
+        return;
+      }
+    } catch (err) {
+      console.warn("Could not fetch custom questions from API, loading local storage fallback:", err);
+    }
+
+    // Local storage fallback
+    try {
+      const cached = localStorage.getItem('emr_custom_questions');
+      if (cached) {
+        setSavedCustomQuestions(JSON.parse(cached));
+      }
+    } catch (e) {}
+  }, []);
+
   useEffect(() => {
     if (open) {
       setSelectedCategory(initialCategory);
@@ -277,6 +324,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setShowDropdown(false);
       setHighlightedIndex(-1);
       
+      fetchSavedCustomQuestions();
+
       if (initialCategory === "custom" && questionId) {
         const fetchQuestion = async () => {
           try {
@@ -288,13 +337,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               }
             });
             const data = response.data;
+            setEditingQuestionId(questionId ? String(questionId) : null);
             setQuestionText(data.question || "");
             const normalizedType = (data.answer_type || "multi_select").toLowerCase();
             const uiType = normalizedType === "text" ? "short_answer" : normalizedType;
             setAnswerType(uiType);
             setRequired(data.required || false);
             if (data.options && Array.isArray(data.options)) {
-              setOptions(data.options.map((opt: any) => opt.option_text));
+              setOptions(data.options.map((opt: any) => typeof opt === "string" ? opt : opt.option_text || opt.label || ""));
             } else {
               setOptions(["Yes", "No"]);
             }
@@ -317,9 +367,10 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setIsSearching(false);
       setShowDropdown(false);
       setHighlightedIndex(-1);
+      setEditingQuestionId(null);
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
-  }, [open, initialCategory, questionId]);
+  }, [open, initialCategory, questionId, fetchSavedCustomQuestions]);
 
   // Intelligent Search against real emr_training_data
   useEffect(() => {
@@ -492,6 +543,178 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
 
+  const handleSaveCustomQuestion = async () => {
+    const trimmedQuestion = questionText.trim();
+    if (!trimmedQuestion) {
+      message.warning("Please enter question text before saving");
+      return;
+    }
+
+    if (["yes_no", "single_select", "multi_select"].includes(answerType)) {
+      const validOptions = options.filter((opt) => opt && opt.trim());
+      if (validOptions.length === 0) {
+        message.warning("Please add at least one option");
+        return;
+      }
+      if (hasDuplicateOptions()) {
+        message.warning("Duplicate options detected. Please make all options unique.");
+        return;
+      }
+    }
+
+    setIsSavingQuestion(true);
+
+    const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
+    const payload: any = {
+      doctor: doctorId,
+      branch: branchId,
+      question: trimmedQuestion,
+      questionText: trimmedQuestion,
+      label: trimmedQuestion,
+      answer_type: apiAnswerType,
+      category: "custom",
+      categoryLabel: "Custom",
+      required: required,
+    };
+
+    if (["multi_select", "single_select", "yes_no"].includes(apiAnswerType)) {
+      payload.options = options.filter(Boolean).map((opt) => ({ option_text: typeof opt === "string" ? opt : opt.option_text || opt.label }));
+    }
+
+    let savedItem: any = null;
+    try {
+      const token = localStorage.getItem('authToken') || '';
+      const url = editingQuestionId 
+        ? `/apiV1/custom-questions/${editingQuestionId}/` 
+        : `/apiV1/custom-questions/`;
+      
+      const response = await axios({
+        method: editingQuestionId ? 'patch' : 'post',
+        url: url,
+        data: payload,
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      savedItem = response.data;
+    } catch (error: any) {
+      console.warn("Custom questions API error, saving locally:", error.response?.data || error.message);
+    }
+
+    const finalQuestion = {
+      ...(savedItem || {}),
+      ...payload,
+      id: savedItem?.id || editingQuestionId || `custom-${Date.now()}`,
+      options: (["multi_select", "single_select", "yes_no"].includes(apiAnswerType))
+        ? options.filter(Boolean).map((opt) => typeof opt === "string" ? { option_text: opt } : opt)
+        : [],
+    };
+
+    setSavedCustomQuestions((prev) => {
+      let updated;
+      if (editingQuestionId) {
+        updated = prev.map((q) => (q.id === editingQuestionId ? finalQuestion : q));
+      } else {
+        const exists = prev.some((q) => q.id === finalQuestion.id || (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase()));
+        updated = exists 
+          ? prev.map((q) => (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase() ? finalQuestion : q))
+          : [finalQuestion, ...prev];
+      }
+      try {
+        localStorage.setItem('emr_custom_questions', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+
+    // Auto-select this question
+    setSelectedCustomQuestionIds((prev) => Array.from(new Set([...prev, finalQuestion.id])));
+
+    try {
+      await addEmrTrainingData("medical_history", trimmedQuestion);
+    } catch (e) {}
+
+    message.success(editingQuestionId ? "Question updated successfully!" : "Question saved to custom questions!");
+
+    // Reset builder form for adding another question
+    setQuestionText("");
+    setAnswerType("multi_select");
+    setOptions(["Yes", "No"]);
+    setRequired(false);
+    setEditingQuestionId(null);
+    setIsSavingQuestion(false);
+  };
+
+  const handleAddNewQuestionClick = () => {
+    setEditingQuestionId(null);
+    setQuestionText("");
+    setAnswerType("multi_select");
+    setOptions(["Yes", "No"]);
+    setRequired(false);
+    setTimeout(() => {
+      const inputEl = document.getElementById("gf-question-textarea");
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 50);
+  };
+
+  const handleEditSavedQuestion = (q: any) => {
+    setEditingQuestionId(q.id);
+    setQuestionText(q.question || q.questionText || q.label || "");
+    const normalizedType = (q.answer_type || "multi_select").toLowerCase();
+    const uiType = normalizedType === "text" ? "short_answer" : normalizedType;
+    setAnswerType(uiType);
+    setRequired(q.required || false);
+    if (q.options && Array.isArray(q.options)) {
+      setOptions(q.options.map((opt: any) => (typeof opt === "string" ? opt : opt.option_text || opt.label || "")));
+    } else {
+      setOptions(["Yes", "No"]);
+    }
+    setTimeout(() => {
+      const formEl = document.getElementById("gf-builder-form-card");
+      if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      const inputEl = document.getElementById("gf-question-textarea");
+      if (inputEl) inputEl.focus();
+    }, 100);
+  };
+
+  const handleDeleteSavedQuestion = async (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    try {
+      const token = localStorage.getItem('authToken') || '';
+      await axios.delete(`/apiV1/custom-questions/${id}/`, {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+    } catch (err) {
+      console.warn("Delete custom question API failed, removing locally:", err);
+    }
+
+    setSavedCustomQuestions((prev) => {
+      const updated = prev.filter((q) => q.id !== id);
+      try {
+        localStorage.setItem('emr_custom_questions', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    setSelectedCustomQuestionIds((prev) => prev.filter((item) => item !== id));
+    if (editingQuestionId === id) {
+      handleAddNewQuestionClick();
+    }
+    message.info("Question deleted");
+  };
+
+  const handleToggleSelectCustomQuestion = (id: string) => {
+    setSelectedCustomQuestionIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
   const handleOptionChange = (index: number, value: string) => {
     const newOptions = [...options];
     newOptions[index] = value;
@@ -516,60 +739,51 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const category = getCategoryConfig(selectedCategory);
     
     if (selectedCategory === "custom") {
-      if (!questionText.trim()) {
+      // If there is active text in the builder, save it first
+      let currentDraftPayload: any = null;
+      if (questionText.trim()) {
+        const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
+        currentDraftPayload = {
+          doctor: doctorId,
+          branch: branchId,
+          question: questionText.trim(),
+          questionText: questionText.trim(),
+          label: questionText.trim(),
+          answer_type: apiAnswerType,
+          category: "custom",
+          categoryLabel: "Custom",
+          required: required,
+        };
+        if (["multi_select", "single_select", "yes_no"].includes(apiAnswerType)) {
+          currentDraftPayload.options = options.filter(Boolean).map(opt => ({ option_text: typeof opt === "string" ? opt : opt.option_text || opt.label }));
+        }
+      }
+
+      // Collect all selected saved questions
+      const selectedQuestions = savedCustomQuestions.filter((q) =>
+        selectedCustomQuestionIds.includes(q.id)
+      );
+
+      const itemsToSubmit = currentDraftPayload 
+        ? [currentDraftPayload, ...selectedQuestions.filter(q => q.question?.toLowerCase() !== currentDraftPayload.question?.toLowerCase())]
+        : selectedQuestions;
+
+      if (itemsToSubmit.length === 0) {
         setIsSubmitting(false);
+        message.warning("Please save or select at least one custom question");
         return;
-      }
-
-      const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
-
-      const payload: any = {
-        doctor: doctorId,
-        branch: branchId,
-        question: questionText.trim(),
-        questionText: questionText.trim(),
-        label: questionText.trim(),
-        answer_type: apiAnswerType,
-        category: "custom",
-        categoryLabel: "Custom",
-        required: required,
-      };
-
-      if (["multi_select", "single_select", "yes_no"].includes(apiAnswerType)) {
-        payload.options = options.filter(Boolean).map(opt => ({ option_text: opt }));
-      }
-
-      let savedQuestion: any = null;
-      try {
-        const token = localStorage.getItem('authToken') || '';
-        const url = questionId 
-          ? `/apiV1/custom-questions/${questionId}/` 
-          : `/apiV1/custom-questions/`;
-        
-        const response = await axios({
-          method: questionId ? 'patch' : 'post',
-          url: url,
-          data: payload,
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
-
-        savedQuestion = response.data;
-      } catch (error: any) {
-        console.warn("Custom questions API not available or error, falling back locally:", error.response?.data || error.message);
       }
 
       try {
         if (onSubmit) {
+          const mainItem = itemsToSubmit[0];
           await onSubmit({
-            ...(savedQuestion || {}),
-            ...payload,
-            id: savedQuestion?.id || questionId || `custom-${Date.now()}`,
-            label: questionText.trim(),
+            ...mainItem,
+            id: mainItem.id || `custom-${Date.now()}`,
+            label: mainItem.question || mainItem.questionText || mainItem.label,
             category: "custom",
             categoryLabel: "Custom",
+            allSelectedQuestions: itemsToSubmit,
           });
         }
       } catch (submitErr) {
@@ -647,9 +861,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const ANSWER_TYPE_OPTIONS = [
-    { label: "Yes / No", value: "yes_no", icon: "✓" },
-    { label: "Single choice", value: "single_select", icon: "◯" },
     { label: "Multiple choice", value: "multi_select", icon: "☐" },
+    { label: "Single choice", value: "single_select", icon: "◯" },
+    { label: "Yes / No", value: "yes_no", icon: "✓" },
     { label: "Short answer", value: "short_answer", icon: "▭" },
     { label: "Paragraph", value: "paragraph", icon: "▯" },
   ];
@@ -660,13 +874,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     if (newType === "yes_no") {
       setOptions(["Yes", "No"]);
     } else if (newType === "single_select" || newType === "multi_select") {
-      const filteredOptions = options.filter((opt) => opt && opt.trim());
+      const filteredOptions = options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim()));
       if (filteredOptions.length === 0) {
         setOptions(["Option 1", "Option 2"]);
       } else if (filteredOptions.length === 1) {
-        setOptions([filteredOptions[0], "Option 2"]);
+        setOptions([typeof filteredOptions[0] === "string" ? filteredOptions[0] : filteredOptions[0].option_text, "Option 2"]);
       } else {
-        setOptions(filteredOptions.slice(0, 10));
+        setOptions(filteredOptions.slice(0, 10).map((opt) => typeof opt === "string" ? opt : opt.option_text));
       }
     } else {
       setOptions([]);
@@ -691,8 +905,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const hasDuplicateOptions = () => {
-    const validOptions = options.filter((opt) => opt && opt.trim());
-    const uniqueOptions = new Set(validOptions.map((opt) => opt.toLowerCase()));
+    const validOptions = options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim()));
+    const uniqueOptions = new Set(validOptions.map((opt) => (typeof opt === "string" ? opt.toLowerCase() : opt.option_text?.toLowerCase())));
     return uniqueOptions.size !== validOptions.length;
   };
 
@@ -704,16 +918,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       if (selectedCategory === "other") {
         return !hospitalizationValue.trim() && !medicalHistoryValue.trim();
       }
-      // For chip selection categories (medicalProblems, familyHistory, lifestyle, riskFactor, allergies)
-      // Must not allow submit if no item is selected and search value is empty
       return selectedItems.length === 0 && !searchValue.trim();
     }
 
+    // Custom questions: enabled if there are selected questions or valid question text in form
+    if (selectedCustomQuestionIds.length > 0) return false;
     const trimmedQuestion = questionText.trim();
     if (!trimmedQuestion) return true;
 
     if (["yes_no", "single_select", "multi_select"].includes(answerType)) {
-      const validOptions = options.filter((opt) => opt && opt.trim());
+      const validOptions = options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim()));
       if (validOptions.length === 0) return true;
       if (hasDuplicateOptions()) return true;
     }
@@ -723,136 +937,377 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   const renderGoogleFormCustomContent = () => (
     <div className="google-form-custom">
-      <div className="gf-question-section">
-        <div className="gf-question-label">Question</div>
-        <Input.TextArea
-          className="gf-question-input"
-          placeholder="Enter your question here..."
-          value={questionText}
-          onChange={handleQuestionChange}
-          autoSize={{ minRows: 2, maxRows: 4 }}
-          maxLength={500}
-          showCount={{
-            formatter: ({ count, maxLength }) => `${count}/${maxLength}`,
-          }}
-        />
-      </div>
-      <div className="gf-answer-type-section">
-        <div className="gf-section-label">Answer type</div>
-        <Select
-          className="gf-answer-type-select"
-          value={answerType}
-          onChange={handleAnswerTypeChange}
-          options={ANSWER_TYPE_OPTIONS.map((opt) => ({
-            label: (
-              <span className="gf-option-item">
-                <span className="gf-option-icon">{opt.icon}</span>
-                {opt.label}
-              </span>
-            ),
-            value: opt.value,
-          }))}
-        />
-      </div>
-      {(answerType === "yes_no" || answerType === "single_select" || answerType === "multi_select") && (
-        <div className="gf-options-section">
-          <div className="gf-section-label">Options</div>
-          <div className="gf-options-list">
-            {options.map((opt, index) => (
-              <div key={index} className="gf-option-row">
-                <span className="gf-option-bullet">
-                  {answerType === "multi_select" ? "☐" : "◯"}
-                </span>
-                <Input
-                  className="gf-option-input"
-                  value={opt}
-                  placeholder={`Option ${index + 1}`}
-                  onChange={(e) => handleOptionChange(index, validateOption(e.target.value))}
-                  maxLength={100}
-                />
-                {options.length > 1 && (
-                  <Button
-                    type="text"
-                    className="gf-option-delete"
-                    icon={<DeleteOutlined />}
-                    onClick={() => handleRemoveOption(index)}
-                  />
-                )}
-              </div>
-            ))}
-            {options.filter((opt) => opt && opt.trim()).length < 10 && (
-              <Button
-                type="dashed"
-                className="gf-add-option-btn"
-                icon={<PlusOutlined />}
-                onClick={handleAddOption}
-              >
-                Add option
-              </Button>
-            )}
+      {/* ── 1. Previously Saved Questions (Top of tab) ── */}
+      <div className="gf-saved-questions-section">
+        <div className="gf-saved-questions-header">
+          <div className="gf-saved-questions-title">
+            <FileTextOutlined style={{ color: "#673ab7" }} />
+            <span>Saved Questions</span>
+            <span className="gf-saved-badge">{savedCustomQuestions.length}</span>
           </div>
+          <Button
+            type="dashed"
+            icon={<PlusOutlined />}
+            onClick={handleAddNewQuestionClick}
+            className="gf-top-add-btn"
+          >
+            Add New Question
+          </Button>
         </div>
-      )}
-      {answerType === "short_answer" && (
-        <div className="gf-text-answer-preview">
-          <Input className="gf-short-answer-input" placeholder="Short answer text" disabled />
+
+        {savedCustomQuestions.length > 0 ? (
+          <div className="gf-saved-cards-list">
+            {savedCustomQuestions.map((q: any, idx: number) => {
+              const isSelected = selectedCustomQuestionIds.includes(q.id);
+              const isEditingThis = editingQuestionId === q.id;
+              const qText = q.question || q.questionText || q.label || "Untitled Question";
+              const qType = q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
+              const typeLabel = ANSWER_TYPE_OPTIONS.find((t) => t.value === qType)?.label || "Multiple choice";
+              const opts = Array.isArray(q.options)
+                ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
+                : [];
+
+              return (
+                <div
+                  key={q.id || `saved-${idx}`}
+                  className={`gf-saved-card${isSelected ? " selected" : ""}${isEditingThis ? " editing" : ""}`}
+                >
+                  <div className="gf-saved-card-header">
+                    <div
+                      className="gf-saved-card-left"
+                      onClick={() => handleToggleSelectCustomQuestion(q.id)}
+                    >
+                      <Checkbox checked={isSelected} className="gf-saved-card-checkbox" />
+                      <span className="gf-saved-card-question-text">
+                        {qText}
+                        {q.required && <span className="gf-required-star"> *</span>}
+                      </span>
+                      <span className="gf-type-tag">{typeLabel}</span>
+                      {isSelected && (
+                        <span className="gf-selected-tag">
+                          <CheckOutlined style={{ fontSize: 10 }} /> Selected
+                        </span>
+                      )}
+                    </div>
+                    <div className="gf-saved-card-actions">
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<EditOutlined style={{ color: "#673ab7" }} />}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditSavedQuestion(q);
+                        }}
+                        title="Edit question"
+                        className="gf-action-btn"
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        onClick={(e) => handleDeleteSavedQuestion(q.id, e)}
+                        title="Delete question"
+                        className="gf-action-btn"
+                      />
+                    </div>
+                  </div>
+                  {opts.length > 0 && (
+                    <div className="gf-saved-card-options">
+                      {opts.filter(Boolean).map((opt: string, optIdx: number) => (
+                        <span key={optIdx} className="gf-saved-option-chip">
+                          {opt}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="gf-saved-empty-state">
+            <FormOutlined style={{ fontSize: 24, color: "#94a3b8", marginBottom: 6 }} />
+            <div>No saved custom questions yet. Use the form below to create one.</div>
+          </div>
+        )}
+      </div>
+
+      {/* ── 2. The Form for Creating / Editing Custom Questions (Google Form Card) ── */}
+      <div id="gf-builder-form-card" className="gf-builder-card">
+        <div className="gf-builder-stripe" />
+        
+        <div className="gf-builder-header">
+          <div className="gf-builder-title">
+            <FormOutlined style={{ color: "#673ab7" }} />
+            <span>{editingQuestionId ? "Edit Custom Question" : "Create New Custom Question"}</span>
+          </div>
+          {editingQuestionId && (
+            <Button
+              type="text"
+              size="small"
+              onClick={handleAddNewQuestionClick}
+              className="gf-cancel-edit-btn"
+            >
+              Cancel Edit
+            </Button>
+          )}
         </div>
-      )}
-      {answerType === "paragraph" && (
-        <div className="gf-text-answer-preview">
+
+        <div className="gf-question-section">
+          <div className="gf-question-label">Question</div>
           <Input.TextArea
-            className="gf-paragraph-input"
-            placeholder="Long answer text"
-            autoSize={{ minRows: 3, maxRows: 6 }}
-            disabled
+            id="gf-question-textarea"
+            className="gf-question-input"
+            placeholder="Enter your question here..."
+            value={questionText}
+            onChange={handleQuestionChange}
+            autoSize={{ minRows: 2, maxRows: 4 }}
+            maxLength={500}
+          />
+          <div className="gf-char-counter">{questionText.length}/500</div>
+        </div>
+
+        <div className="gf-answer-type-section">
+          <div className="gf-section-label">Answer type</div>
+          <Select
+            className="gf-answer-type-select"
+            value={answerType}
+            onChange={handleAnswerTypeChange}
+            options={ANSWER_TYPE_OPTIONS.map((opt) => ({
+              label: (
+                <span className="gf-option-item">
+                  <span className="gf-option-icon">{opt.icon}</span>
+                  {opt.label}
+                </span>
+              ),
+              value: opt.value,
+            }))}
           />
         </div>
-      )}
-      <div className="gf-required-section">
-        <span className="gf-required-label">Required</span>
-        <Switch checked={required} onChange={setRequired} className="gf-required-switch" />
-      </div>
-      {hasDuplicateOptions() && (
-        <div className="gf-warning-message">
-          ⚠️ Duplicate options detected. Please make all options unique.
-        </div>
-      )}
-      <div className="gf-preview-section">
-        <div className="gf-preview-label">
-          <span className="gf-preview-icon">👁</span> Preview
-        </div>
-        <div className="gf-preview-card">
-          <div className="gf-preview-question">
-            {sanitizeInput(questionText) || "Untitled question"}
-            {required && <span className="gf-required-star"> *</span>}
+
+        {(answerType === "yes_no" || answerType === "single_select" || answerType === "multi_select") && (
+          <div className="gf-options-section">
+            <div className="gf-section-label">Options</div>
+            <div className="gf-options-list">
+              {options.map((opt, index) => {
+                const optVal = typeof opt === "string" ? opt : opt.option_text || "";
+                return (
+                  <div key={index} className="gf-option-row">
+                    <span className="gf-option-bullet">
+                      {answerType === "multi_select" ? "☐" : "◯"}
+                    </span>
+                    <Input
+                      className="gf-option-input"
+                      value={optVal}
+                      placeholder={`Option ${index + 1}`}
+                      onChange={(e) => handleOptionChange(index, validateOption(e.target.value))}
+                      maxLength={100}
+                    />
+                    {options.length > 1 && (
+                      <Button
+                        type="text"
+                        className="gf-option-delete"
+                        icon={<DeleteOutlined />}
+                        onClick={() => handleRemoveOption(index)}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+              {options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim())).length < 10 && (
+                <Button
+                  type="dashed"
+                  className="gf-add-option-btn"
+                  icon={<PlusOutlined />}
+                  onClick={handleAddOption}
+                >
+                  Add option
+                </Button>
+              )}
+            </div>
           </div>
-          <div className="gf-preview-answers">
-            {(answerType === "yes_no" || answerType === "single_select") && (
-              <Radio.Group className="gf-preview-radio-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {options.filter(Boolean).map((opt, i) => (
-                  <Radio key={i} value={opt} className="gf-preview-radio-live">{opt}</Radio>
-                ))}
-              </Radio.Group>
-            )}
-            {answerType === "multi_select" && (
-              <div className="gf-preview-checkbox-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {options.filter(Boolean).map((opt, i) => (
-                  <label key={i} className="gf-preview-checkbox-live" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
-                    <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#673ab7' }} />
-                    <span>{opt}</span>
-                  </label>
-                ))}
+        )}
+
+        {answerType === "short_answer" && (
+          <div className="gf-text-answer-preview">
+            <Input className="gf-short-answer-input" placeholder="Short answer text" disabled />
+          </div>
+        )}
+
+        {answerType === "paragraph" && (
+          <div className="gf-text-answer-preview">
+            <Input.TextArea
+              className="gf-paragraph-input"
+              placeholder="Long answer text"
+              autoSize={{ minRows: 3, maxRows: 6 }}
+              disabled
+            />
+          </div>
+        )}
+
+        <div className="gf-required-section">
+          <span className="gf-required-label">Required</span>
+          <Switch checked={required} onChange={setRequired} className="gf-required-switch" />
+        </div>
+
+        {hasDuplicateOptions() && (
+          <div className="gf-warning-message">
+            ⚠️ Duplicate options detected. Please make all options unique.
+          </div>
+        )}
+
+        {/* Action Button Row */}
+        <div className="gf-builder-btn-row">
+          <Button
+            type="primary"
+            icon={<SaveOutlined />}
+            loading={isSavingQuestion}
+            onClick={handleSaveCustomQuestion}
+            className="gf-save-btn"
+          >
+            {editingQuestionId ? "Update Question" : "Save Question"}
+          </Button>
+
+          <Button
+            icon={<PlusOutlined />}
+            onClick={handleAddNewQuestionClick}
+            className="gf-new-btn"
+          >
+            Add New Question
+          </Button>
+
+          {editingQuestionId && (
+            <Button onClick={handleAddNewQuestionClick} className="gf-cancel-btn">
+              Cancel
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* ── 3. Live Preview of ALL Selected Questions & Current Draft (Bottom of tab) ── */}
+      {(() => {
+        const selectedQuestions = savedCustomQuestions.filter((q) =>
+          selectedCustomQuestionIds.includes(q.id)
+        );
+        const hasDraft = questionText.trim().length > 0;
+        const totalToPreview = selectedQuestions.length + (hasDraft ? 1 : 0);
+
+        return (
+          <div className="gf-preview-section">
+            <div className="gf-preview-label">
+              <EyeOutlined style={{ color: "#01549A" }} />
+              <span>Live Preview ({totalToPreview} Question{totalToPreview !== 1 ? "s" : ""})</span>
+            </div>
+
+            {totalToPreview === 0 ? (
+              <div className="gf-preview-empty">
+                <EyeOutlined style={{ fontSize: 22, color: "#94a3b8", marginBottom: 6 }} />
+                <div>Select saved questions above or start drafting a question in the form to see preview here.</div>
+              </div>
+            ) : (
+              <div className="gf-preview-cards-container">
+                {/* 1. Preview of all selected saved questions */}
+                {selectedQuestions.map((q: any, qIdx: number) => {
+                  const qText = q.question || q.questionText || q.label || "Untitled Question";
+                  const qType = q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
+                  const opts = Array.isArray(q.options)
+                    ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
+                    : [];
+
+                  return (
+                    <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card">
+                      <div className="gf-preview-card-header">
+                        <div className="gf-preview-question">
+                          <span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}
+                          {q.required && <span className="gf-required-star"> *</span>}
+                        </div>
+                        <span className="gf-type-tag">
+                          {ANSWER_TYPE_OPTIONS.find((t) => t.value === qType)?.label || "Multiple choice"}
+                        </span>
+                      </div>
+
+                      <div className="gf-preview-answers">
+                        {(qType === "yes_no" || qType === "single_select") && (
+                          <Radio.Group className="gf-preview-radio-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {opts.filter(Boolean).map((val: string, i: number) => (
+                              <Radio key={i} value={val} className="gf-preview-radio-live">{val}</Radio>
+                            ))}
+                          </Radio.Group>
+                        )}
+                        {qType === "multi_select" && (
+                          <div className="gf-preview-checkbox-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {opts.filter(Boolean).map((val: string, i: number) => (
+                              <label key={i} className="gf-preview-checkbox-live" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
+                                <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#01549A' }} />
+                                <span>{val}</span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                        {qType === "short_answer" && (
+                          <Input className="gf-preview-short-input" placeholder="Your answer" style={{ maxWidth: '50%', borderTop: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14 }} />
+                        )}
+                        {qType === "paragraph" && (
+                          <Input.TextArea className="gf-preview-paragraph-input" placeholder="Your answer" autoSize={{ minRows: 2, maxRows: 4 }} style={{ border: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14, resize: 'none' }} />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* 2. Preview of active form draft if non-empty */}
+                {hasDraft && (
+                  <div className="gf-preview-card gf-preview-draft-card">
+                    <div className="gf-preview-card-header">
+                      <div className="gf-preview-question">
+                        <span className="gf-preview-num">Q{selectedQuestions.length + 1}.</span> {sanitizeInput(questionText)}
+                        {required && <span className="gf-required-star"> *</span>}
+                        <span className="gf-draft-tag">Active Draft</span>
+                      </div>
+                      <span className="gf-type-tag">
+                        {ANSWER_TYPE_OPTIONS.find((t) => t.value === answerType)?.label || "Multiple choice"}
+                      </span>
+                    </div>
+
+                    <div className="gf-preview-answers">
+                      {(answerType === "yes_no" || answerType === "single_select") && (
+                        <Radio.Group className="gf-preview-radio-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          {options.filter(Boolean).map((opt, i) => {
+                            const val = typeof opt === "string" ? opt : opt.option_text || "";
+                            return <Radio key={i} value={val} className="gf-preview-radio-live">{val}</Radio>;
+                          })}
+                        </Radio.Group>
+                      )}
+                      {answerType === "multi_select" && (
+                        <div className="gf-preview-checkbox-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          {options.filter(Boolean).map((opt, i) => {
+                            const val = typeof opt === "string" ? opt : opt.option_text || "";
+                            return (
+                              <label key={i} className="gf-preview-checkbox-live" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
+                                <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#01549A' }} />
+                                <span>{val}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {answerType === "short_answer" && (
+                        <Input className="gf-preview-short-input" placeholder="Your answer" style={{ maxWidth: '50%', borderTop: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14 }} />
+                      )}
+                      {answerType === "paragraph" && (
+                        <Input.TextArea className="gf-preview-paragraph-input" placeholder="Your answer" autoSize={{ minRows: 2, maxRows: 4 }} style={{ border: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14, resize: 'none' }} />
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
-            {answerType === "short_answer" && (
-              <Input className="gf-preview-short-input" placeholder="Your answer" style={{ maxWidth: '50%', borderTop: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14 }} />
-            )}
-            {answerType === "paragraph" && (
-              <Input.TextArea className="gf-preview-paragraph-input" placeholder="Your answer" autoSize={{ minRows: 3, maxRows: 6 }} style={{ border: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14, resize: 'none' }} />
-            )}
           </div>
-        </div>
-      </div>
+        );
+      })()}
     </div>
   );
 
@@ -895,12 +1350,41 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const renderChipSelectionContent = (title: string, defaultOptions: any[]) => {
+    const mapping: Record<string, string> = {
+      medicalProblems: "medical_problems",
+      surgicalHistory: "surgical_history",
+      familyHistory: "family_history",
+      riskFactor: "risk_factors",
+      lifestyle: "lifestyle",
+      allergies: "allergic_information",
+      procedure: "procedure",
+      other: "other_medical_history",
+      custom: "custom_questions",
+    };
+    const tabKey = mapping[selectedCategory] || selectedCategory;
+
+    // Load custom added items for this specific tab
+    let localCustomItems: any[] = [];
+    try {
+      const key = `emr_custom_items_${tabKey}`;
+      localCustomItems = JSON.parse(localStorage.getItem(key) || "[]");
+    } catch (e) {}
+
+    // Combine custom items + default options
+    const combinedOptions = [
+      ...localCustomItems,
+      ...defaultOptions.filter((d: any) => {
+        const dLabel = typeof d === "string" ? d : d.label;
+        return !localCustomItems.some((c: any) => (typeof c === "string" ? c : c.label).toLowerCase() === dLabel.toLowerCase());
+      }),
+    ];
+
     const rawOptions = searchValue.trim()
-      ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
+      ? (backendSearchResults ?? combinedOptions.filter((opt: any) => {
           const label = typeof opt === "string" ? opt : opt.label;
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
-      : defaultOptions;
+      : combinedOptions;
 
     // Normalize and sort by confidence score descending
     const sortedOptions = [...rawOptions].map((opt: any) => {
@@ -931,11 +1415,35 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const handleAddNew = async (val: string) => {
       if (!val) return;
       handleChipToggle(val);
+
+      // 1. Train ML backend for general medical history AND this specific tab
       try {
         await addEmrTrainingData("medical_history", val);
-      } catch (err) {
-        // ignore training error
-      }
+        if (tabKey !== "medical_history") {
+          await addEmrTrainingData(tabKey, val);
+        }
+      } catch (err) {}
+
+      // 2. Persist locally to tab's custom items with 100% confidence
+      try {
+        const key = `emr_custom_items_${tabKey}`;
+        const existing = JSON.parse(localStorage.getItem(key) || "[]");
+        if (!existing.some((x: any) => (typeof x === "string" ? x : x.label).toLowerCase() === val.toLowerCase())) {
+          const updated = [{ label: val, confidence: 1.0 }, ...existing];
+          localStorage.setItem(key, JSON.stringify(updated));
+        }
+      } catch (e) {}
+
+      // 3. Create item in backend catalog via medicalHistoryService
+      try {
+        if (doctorId) {
+          await medicalHistoryService.createItem(String(doctorId), {
+            name: val,
+            category_id: tabKey,
+          });
+        }
+      } catch (e) {}
+
       setSearchValue("");
       setShowDropdown(false);
       setHighlightedIndex(-1);
