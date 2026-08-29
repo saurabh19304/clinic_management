@@ -867,7 +867,15 @@ const finalModalCategories = React.useMemo(() => {
               : [data];
 
             for (const item of allItems) {
-              const displayLabel = item.question || item.questionText || item.label || "Custom Medical History";
+              const qText = item.question || item.questionText || item.label || "Custom Medical History";
+              const ans = item.answer || item.selectedAnswer || item.userAnswer;
+              let ansText = "";
+              if (Array.isArray(ans)) {
+                ansText = ans.filter(Boolean).join(", ");
+              } else if (ans !== undefined && ans !== null && String(ans).trim()) {
+                ansText = String(ans).trim();
+              }
+              const displayLabel = item.label || (ansText ? `${qText}: ${ansText}` : qText);
               try {
                 await addEmrTrainingData("medical_history", displayLabel);
               } catch (e) {}

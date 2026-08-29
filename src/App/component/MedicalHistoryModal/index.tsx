@@ -261,6 +261,20 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [selectedCustomQuestionIds, setSelectedCustomQuestionIds] = useState<any[]>([]);
   const [editingQuestionId, setEditingQuestionId] = useState<string | number | null>(null);
   const [isSavingQuestion, setIsSavingQuestion] = useState(false);
+  const [previewAnswers, setPreviewAnswers] = useState<Record<string | number, any>>({});
+
+  const handlePreviewAnswerChange = (questionKey: string | number, value: any, type: string) => {
+    setPreviewAnswers((prev) => {
+      if (type === "multi_select") {
+        const currentList: string[] = Array.isArray(prev[questionKey]) ? prev[questionKey] : [];
+        const updatedList = currentList.includes(value)
+          ? currentList.filter((item) => item !== value)
+          : [...currentList, value];
+        return { ...prev, [questionKey]: updatedList };
+      }
+      return { ...prev, [questionKey]: value };
+    });
+  };
 
   const searchInputRef = useRef<any>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -762,16 +776,32 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const category = getCategoryConfig(selectedCategory);
     
     if (selectedCategory === "custom") {
-      // If there is active text in the builder, save it first
+      // If there is active text in the builder, format it with its preview answer
       let currentDraftPayload: any = null;
       if (questionText.trim()) {
         const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
+        const draftAns = previewAnswers["draft"];
+        let formattedDraftAns = "";
+        if (Array.isArray(draftAns)) {
+          formattedDraftAns = draftAns.filter(Boolean).join(", ");
+        } else if (draftAns !== undefined && draftAns !== null && String(draftAns).trim()) {
+          formattedDraftAns = String(draftAns).trim();
+        }
+
+        const finalDraftLabel = formattedDraftAns
+          ? `${questionText.trim()}: ${formattedDraftAns}`
+          : questionText.trim();
+
         currentDraftPayload = {
           doctor: doctorId,
           branch: branchId,
           question: questionText.trim(),
           questionText: questionText.trim(),
-          label: questionText.trim(),
+          label: finalDraftLabel,
+          name: finalDraftLabel,
+          answer: formattedDraftAns,
+          selectedAnswer: formattedDraftAns,
+          userAnswer: draftAns,
           answer_type: apiAnswerType,
           category: "custom",
           categoryLabel: "Custom",
@@ -782,13 +812,37 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
       }
 
-      // Collect all selected saved questions
-      const selectedQuestions = savedCustomQuestions.filter((q) =>
-        selectedCustomQuestionIds.includes(q.id)
-      );
+      // Collect all selected saved questions and format with their preview answers
+      const selectedQuestions = savedCustomQuestions
+        .filter((q) => selectedCustomQuestionIds.includes(q.id))
+        .map((q) => {
+          const qText = q.question || q.questionText || q.label || "Untitled Question";
+          const rawAns = previewAnswers[q.id];
+          let formattedAns = "";
+          if (Array.isArray(rawAns)) {
+            formattedAns = rawAns.filter(Boolean).join(", ");
+          } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
+            formattedAns = String(rawAns).trim();
+          }
+
+          const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
+
+          return {
+            ...q,
+            label: finalLabel,
+            name: finalLabel,
+            question: qText,
+            questionText: qText,
+            answer: formattedAns,
+            selectedAnswer: formattedAns,
+            userAnswer: rawAns,
+            category: "custom",
+            categoryLabel: "Custom",
+          };
+        });
 
       const itemsToSubmit = currentDraftPayload 
-        ? [currentDraftPayload, ...selectedQuestions.filter(q => q.question?.toLowerCase() !== currentDraftPayload.question?.toLowerCase())]
+        ? [currentDraftPayload, ...selectedQuestions.filter(q => (q.question || q.label)?.toLowerCase() !== (currentDraftPayload.question || currentDraftPayload.label)?.toLowerCase())]
         : selectedQuestions;
 
       if (itemsToSubmit.length === 0) {
@@ -803,7 +857,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           await onSubmit({
             ...mainItem,
             id: mainItem.id || `custom-${Date.now()}`,
-            label: mainItem.question || mainItem.questionText || mainItem.label,
+            label: mainItem.label,
+            name: mainItem.label,
             category: "custom",
             categoryLabel: "Custom",
             allSelectedQuestions: itemsToSubmit,
@@ -1239,6 +1294,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                   const opts = Array.isArray(q.options)
                     ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
                     : [];
+                  const currentAnswer = previewAnswers[q.id];
 
                   return (
                     <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card">
@@ -1254,27 +1310,75 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
                       <div className="gf-preview-answers">
                         {(qType === "yes_no" || qType === "single_select") && (
-                          <Radio.Group className="gf-preview-radio-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          <Radio.Group
+                            value={currentAnswer || ""}
+                            onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, qType)}
+                            className="gf-preview-radio-group-live"
+                            style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                          >
                             {opts.filter(Boolean).map((val: string, i: number) => (
-                              <Radio key={i} value={val} className="gf-preview-radio-live">{val}</Radio>
+                              <Radio key={i} value={val} className="gf-preview-radio-live">
+                                {val}
+                              </Radio>
                             ))}
                           </Radio.Group>
                         )}
                         {qType === "multi_select" && (
-                          <div className="gf-preview-checkbox-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            {opts.filter(Boolean).map((val: string, i: number) => (
-                              <label key={i} className="gf-preview-checkbox-live" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
-                                <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#01549A' }} />
-                                <span>{val}</span>
-                              </label>
-                            ))}
+                          <div className="gf-preview-checkbox-group-live" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                            {opts.filter(Boolean).map((val: string, i: number) => {
+                              const isChecked = Array.isArray(currentAnswer) && currentAnswer.includes(val);
+                              return (
+                                <label
+                                  key={i}
+                                  className="gf-preview-checkbox-live"
+                                  style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14 }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => handlePreviewAnswerChange(q.id, val, "multi_select")}
+                                    style={{ width: 18, height: 18, accentColor: "#01549A", cursor: "pointer" }}
+                                  />
+                                  <span>{val}</span>
+                                </label>
+                              );
+                            })}
                           </div>
                         )}
                         {qType === "short_answer" && (
-                          <Input className="gf-preview-short-input" placeholder="Your answer" style={{ maxWidth: '50%', borderTop: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14 }} />
+                          <Input
+                            className="gf-preview-short-input"
+                            placeholder="Your answer"
+                            value={currentAnswer || ""}
+                            onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "short_answer")}
+                            style={{
+                              maxWidth: "60%",
+                              borderTop: "none",
+                              borderLeft: "none",
+                              borderRight: "none",
+                              borderBottom: "1px solid #01549A",
+                              borderRadius: 0,
+                              padding: "6px 0",
+                              fontSize: 14,
+                            }}
+                          />
                         )}
                         {qType === "paragraph" && (
-                          <Input.TextArea className="gf-preview-paragraph-input" placeholder="Your answer" autoSize={{ minRows: 2, maxRows: 4 }} style={{ border: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14, resize: 'none' }} />
+                          <Input.TextArea
+                            className="gf-preview-paragraph-input"
+                            placeholder="Your answer"
+                            value={currentAnswer || ""}
+                            onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "paragraph")}
+                            autoSize={{ minRows: 2, maxRows: 4 }}
+                            style={{
+                              border: "none",
+                              borderBottom: "1px solid #01549A",
+                              borderRadius: 0,
+                              padding: "6px 0",
+                              fontSize: 14,
+                              resize: "none",
+                            }}
+                          />
                         )}
                       </div>
                     </div>
@@ -1297,20 +1401,39 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
                     <div className="gf-preview-answers">
                       {(answerType === "yes_no" || answerType === "single_select") && (
-                        <Radio.Group className="gf-preview-radio-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <Radio.Group
+                          value={previewAnswers["draft"] || ""}
+                          onChange={(e) => handlePreviewAnswerChange("draft", e.target.value, answerType)}
+                          className="gf-preview-radio-group-live"
+                          style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                        >
                           {options.filter(Boolean).map((opt, i) => {
                             const val = typeof opt === "string" ? opt : opt.option_text || "";
-                            return <Radio key={i} value={val} className="gf-preview-radio-live">{val}</Radio>;
+                            return (
+                              <Radio key={i} value={val} className="gf-preview-radio-live">
+                                {val}
+                              </Radio>
+                            );
                           })}
                         </Radio.Group>
                       )}
                       {answerType === "multi_select" && (
-                        <div className="gf-preview-checkbox-group-live" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div className="gf-preview-checkbox-group-live" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                           {options.filter(Boolean).map((opt, i) => {
                             const val = typeof opt === "string" ? opt : opt.option_text || "";
+                            const isChecked = Array.isArray(previewAnswers["draft"]) && previewAnswers["draft"].includes(val);
                             return (
-                              <label key={i} className="gf-preview-checkbox-live" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
-                                <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#01549A' }} />
+                              <label
+                                key={i}
+                                className="gf-preview-checkbox-live"
+                                style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14 }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => handlePreviewAnswerChange("draft", val, "multi_select")}
+                                  style={{ width: 18, height: 18, accentColor: "#01549A", cursor: "pointer" }}
+                                />
                                 <span>{val}</span>
                               </label>
                             );
@@ -1318,10 +1441,39 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                         </div>
                       )}
                       {answerType === "short_answer" && (
-                        <Input className="gf-preview-short-input" placeholder="Your answer" style={{ maxWidth: '50%', borderTop: 'none', borderLeft: 'none', borderRight: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14 }} />
+                        <Input
+                          className="gf-preview-short-input"
+                          placeholder="Your answer"
+                          value={previewAnswers["draft"] || ""}
+                          onChange={(e) => handlePreviewAnswerChange("draft", e.target.value, "short_answer")}
+                          style={{
+                            maxWidth: "60%",
+                            borderTop: "none",
+                            borderLeft: "none",
+                            borderRight: "none",
+                            borderBottom: "1px solid #01549A",
+                            borderRadius: 0,
+                            padding: "6px 0",
+                            fontSize: 14,
+                          }}
+                        />
                       )}
                       {answerType === "paragraph" && (
-                        <Input.TextArea className="gf-preview-paragraph-input" placeholder="Your answer" autoSize={{ minRows: 2, maxRows: 4 }} style={{ border: 'none', borderBottom: '1px solid #dadce0', borderRadius: 0, padding: '8px 0', fontSize: 14, resize: 'none' }} />
+                        <Input.TextArea
+                          className="gf-preview-paragraph-input"
+                          placeholder="Your answer"
+                          value={previewAnswers["draft"] || ""}
+                          onChange={(e) => handlePreviewAnswerChange("draft", e.target.value, "paragraph")}
+                          autoSize={{ minRows: 2, maxRows: 4 }}
+                          style={{
+                            border: "none",
+                            borderBottom: "1px solid #01549A",
+                            borderRadius: 0,
+                            padding: "6px 0",
+                            fontSize: 14,
+                            resize: "none",
+                          }}
+                        />
                       )}
                     </div>
                   </div>

@@ -101,7 +101,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
     let label;
 
     if (payload?.category === 'custom' || payload?.category_id === 'custom_questions' || payload?.question || payload?.questionText) {
-      label = payload.question || payload.questionText || payload.label || 'Custom Medical History';
+      label = payload.label || payload.name || payload.question || payload.questionText || 'Custom Medical History';
     } else if (category.id === 'other_history') {
       const otherValues = [];
       if (payload.hospitalizationValue?.trim()) {
