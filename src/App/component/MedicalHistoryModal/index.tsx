@@ -324,6 +324,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setShowDropdown(false);
       setHighlightedIndex(-1);
       
+      try {
+        ["medical_problems", "surgical_history", "family_history", "risk_factors", "lifestyle", "allergies", "allergic_information", "procedure", "other_history"].forEach(k => {
+          localStorage.removeItem(`emr_custom_items_${k}`);
+        });
+      } catch (e) {}
+
       fetchSavedCustomQuestions();
 
       if (initialCategory === "custom" && questionId) {
@@ -1356,40 +1362,25 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       familyHistory: "family_history",
       riskFactor: "risk_factors",
       lifestyle: "lifestyle",
-      allergies: "allergic_information",
+      allergies: "allergies",
+      allergic_information: "allergies",
       procedure: "procedure",
-      other: "other_medical_history",
+      other: "other_history",
       custom: "custom_questions",
     };
     const tabKey = mapping[selectedCategory] || selectedCategory;
 
-    // Load custom added items for this specific tab
-    let localCustomItems: any[] = [];
-    try {
-      const key = `emr_custom_items_${tabKey}`;
-      localCustomItems = JSON.parse(localStorage.getItem(key) || "[]");
-    } catch (e) {}
-
-    // Combine custom items + default options
-    const combinedOptions = [
-      ...localCustomItems,
-      ...defaultOptions.filter((d: any) => {
-        const dLabel = typeof d === "string" ? d : d.label;
-        return !localCustomItems.some((c: any) => (typeof c === "string" ? c : c.label).toLowerCase() === dLabel.toLowerCase());
-      }),
-    ];
-
     const rawOptions = searchValue.trim()
-      ? (backendSearchResults ?? combinedOptions.filter((opt: any) => {
+      ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
           const label = typeof opt === "string" ? opt : opt.label;
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
-      : combinedOptions;
+      : defaultOptions;
 
     // Normalize and sort by confidence score descending
     const sortedOptions = [...rawOptions].map((opt: any) => {
       const label = typeof opt === "string" ? opt : opt.label;
-      const confidence = typeof opt === "object" ? opt.confidence : null;
+      const confidence = typeof opt === "object" ? (opt.confidence ?? null) : null;
       return { label, confidence };
     });
     sortedOptions.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
@@ -1424,17 +1415,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
       } catch (err) {}
 
-      // 2. Persist locally to tab's custom items with 100% confidence
-      try {
-        const key = `emr_custom_items_${tabKey}`;
-        const existing = JSON.parse(localStorage.getItem(key) || "[]");
-        if (!existing.some((x: any) => (typeof x === "string" ? x : x.label).toLowerCase() === val.toLowerCase())) {
-          const updated = [{ label: val, confidence: 1.0 }, ...existing];
-          localStorage.setItem(key, JSON.stringify(updated));
-        }
-      } catch (e) {}
-
-      // 3. Create item in backend catalog via medicalHistoryService
+      // 2. Create item in backend catalog via medicalHistoryService
       try {
         if (doctorId) {
           await medicalHistoryService.createItem(String(doctorId), {

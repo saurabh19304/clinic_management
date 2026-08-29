@@ -862,36 +862,49 @@ const finalModalCategories = React.useMemo(() => {
           const backendCategoryId = mapFrontendToBackendTab(effectiveCategoryId);
 
           if (isCustom) {
-            const displayLabel = data.question || data.questionText || data.label || "Custom Medical History";
-            try {
-              await addEmrTrainingData("medical_history", displayLabel);
-            } catch (e) {
-              // ignore training error
+            const allItems = (data.allSelectedQuestions && Array.isArray(data.allSelectedQuestions) && data.allSelectedQuestions.length > 0)
+              ? data.allSelectedQuestions
+              : [data];
+
+            for (const item of allItems) {
+              const displayLabel = item.question || item.questionText || item.label || "Custom Medical History";
+              try {
+                await addEmrTrainingData("medical_history", displayLabel);
+              } catch (e) {}
+
+              const res = await medicalHistoryService.createItem(doctorIdStr, {
+                name: displayLabel,
+                category_id: backendCategoryId,
+                notes: item.notes || "",
+                severity: item.severity || null,
+                duration: item.durationSince
+                  ? item.durationSince.format?.("YYYY-MM-DD")
+                  : null,
+                secondary: item.secondaryYesNo || null,
+                patient_id: patientIdStr,
+              });
+
+              const chipPayload = {
+                id: res?.data?.id || item.id || `custom-${Date.now()}-${Math.random()}`,
+                ...(res?.data || {}),
+                label: displayLabel,
+                name: displayLabel,
+                category_id: backendCategoryId,
+                category: "custom",
+                question: displayLabel,
+                questionText: displayLabel,
+                answer_type: item.answer_type,
+                options: item.options,
+                required: item.required,
+              };
+
+              onSelectChip?.(chipPayload);
             }
-
-            const res = await medicalHistoryService.createItem(doctorIdStr, {
-              name: displayLabel,
-              category_id: backendCategoryId,
-              notes: data.notes || "",
-              severity: data.severity || null,
-              duration: data.durationSince
-                ? data.durationSince.format?.("YYYY-MM-DD")
-                : null,
-              secondary: data.secondaryYesNo || null,
-              patient_id: patientIdStr,
-            });
-
-            const chipPayload = {
-              id: res?.data?.id || data.id || `custom-${Date.now()}`,
-              ...(res?.data || {}),
-              label: displayLabel,
-              name: displayLabel,
-              category_id: backendCategoryId,
-              category: "custom",
-            };
-
-            onSelectChip?.(chipPayload);
-            message.success("Custom medical history added successfully.");
+            message.success(
+              allItems.length > 1
+                ? `${allItems.length} custom questions added successfully.`
+                : "Custom medical history added successfully."
+            );
           } else if (
             data.selectedItems &&
             Array.isArray(data.selectedItems) &&
