@@ -869,37 +869,56 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     }
   };
 
-  const addNewFooter = (field, setChoices, propertyName, stepIndex = null) => (
-    <div
-      style={{
-        display: "flex",
-        gap: 4,
-        padding: 8,
-        borderTop: "1px solid #f0f0f0",
-      }}
-      onMouseDown={(e) => {
-        e.stopPropagation();
-      }}
-    >
-      <Input
-        size="small"
-        placeholder={field === "duration" ? "Enter number" : "Type new value"}
-        value={addNewInput}
-        onChange={(e) => setAddNewInput(e.target.value)}
-        onPressEnter={() =>
-          handleAddNew(field, setChoices, propertyName, stepIndex)
-        }
-      />
+  const addNewFooter = (field, setChoices, propertyName, stepIndex = null) => {
+    const isDurationTypeNumber = field === "durationType" && /^\d+$/.test(addNewInput?.trim() || "");
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 4,
+          padding: 8,
+          borderTop: "1px solid #f0f0f0",
+        }}
+        onMouseDown={(e) => {
+          e.stopPropagation();
+        }}
+      >
+        {isDurationTypeNumber && (
+          <div style={{ color: "#DC2626", fontSize: "11px", fontWeight: 500 }}>
+            Numbers are not valid duration types
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 4 }}>
+          <Input
+            size="small"
+            placeholder={
+              field === "duration"
+                ? "Enter number"
+                : field === "durationType"
+                ? "Enter unit (e.g. Daily)"
+                : "Type new value"
+            }
+            value={addNewInput}
+            status={isDurationTypeNumber ? "error" : ""}
+            onChange={(e) => setAddNewInput(e.target.value)}
+            onPressEnter={() =>
+              handleAddNew(field, setChoices, propertyName, stepIndex)
+            }
+          />
 
-      <Button
-        size="small"
-        type="primary"
-        loading={addNewLoading}
-        icon={<PlusOutlined />}
-        onClick={() => handleAddNew(field, setChoices, propertyName, stepIndex)}
-      />
-    </div>
-  );
+          <Button
+            size="small"
+            type="primary"
+            loading={addNewLoading}
+            disabled={isDurationTypeNumber}
+            icon={<PlusOutlined />}
+            onClick={() => handleAddNew(field, setChoices, propertyName, stepIndex)}
+          />
+        </div>
+      </div>
+    );
+  };
 
   const applyRecommendation = (rec) => {
     if (!rec) return;
@@ -1187,6 +1206,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       <>
         <div
           className={`cell cell-dosage${getRequiredClass(step, step.frequency)}`}
+          title={shouldShowFieldError(step, step.frequency) ? "Dosage frequency is required" : undefined}
         >
           <Select
             ref={stepIndex === null ? dosageRef : null}
@@ -1198,7 +1218,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            placeholder="Dose"
+            placeholder={shouldShowFieldError(step, step.frequency) ? "Dose (Required)" : "Dose"}
             optionLabelProp="label"
             dropdownRender={(menu) => (
               <>
@@ -1231,17 +1251,21 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 doctorId,
                 "dosage_frequency",
                 value,
-              ).then((r) => {
-                const results = r.data.results || [];
-                setDosageChoices((prev) => {
-                  const ids = new Set(prev.map((c) => c.id));
-                  return [...prev, ...results.filter((x) => !ids.has(x.id))];
-                });
+              ).then((response) => {
+                setDosageChoices(response.data.results || []);
               });
             }}
-            value={normalizeDosageFrequencyLabel(step.frequency) || undefined}
-            onChange={(value, obj) => {
-              handlePropertyChange(index, "frequency", value, obj, stepIndex);
+            onChange={(value) => {
+              const selectedObject = dosageChoices.find(
+                (item) => item.title === value,
+              );
+              handlePropertyChange(
+                index,
+                "frequency",
+                value,
+                selectedObject,
+                stepIndex,
+              );
               setDropdownOpen("dosage", stepIndex, false);
               setTimeout(
                 () => setDropdownOpen("instruction", stepIndex, true),
@@ -1253,28 +1277,44 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{ popup: { root: { maxWidth: 140 } } }}
+            styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {dosageChoices?.map((dosage) => (
-              <Option
-                obj={dosage}
-                value={dosage?.title}
-                label={normalizeDosageFrequencyLabel(dosage?.title)}
-                key={dosage?.id}
-              >
-                {renderDeletableOption(
-                  normalizeDosageFrequencyLabel(dosage?.title),
-                  dosage,
-                  setDosageChoices,
-                  "dosage_frequency",
-                )}
-              </Option>
-            ))}
+            {dosageChoices.map((item) => {
+              const score = getConfidenceForDosage(item);
+              const colorName = scoreColor(score);
+              return (
+                <Option
+                  key={`custom-dosage-${item.id}`}
+                  value={item.title}
+                  label={item.title}
+                >
+                  {renderDeletableOption(
+                    item.title,
+                    item,
+                    setDosageChoices,
+                    "dosage_frequency",
+                    score != null && (
+                      <Tag
+                        color={colorName}
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
+                        {score}% confidence
+                      </Tag>
+                    ),
+                  )}
+                </Option>
+              );
+            })}
           </Select>
         </div>
 
         <div
           className={`cell cell-instruction${getRequiredClass(step, step.Intake)}`}
+          title={shouldShowFieldError(step, step.Intake) ? "Instruction is required" : undefined}
         >
           <Select
             ref={stepIndex === null ? instructionRef : null}
@@ -1285,6 +1325,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             showSearch
             defaultActiveFirstOption={true}
             variant="borderless"
+            placeholder={shouldShowFieldError(step, step.Intake) ? "Instruction (Required)" : "Instructions"}
             dropdownRender={(menu) => (
               <>
                 {closeDropdownHeader("instruction", stepIndex)}
@@ -1309,22 +1350,27 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   e,
                 );
             }}
-            suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            placeholder="Instruction"
-            optionLabelProp="label"
             onSearch={(value) => {
               setInstructionSearchInput(value);
-              handlePropertyChange(
-                index,
-                "new_instruction",
-                value,
-                null,
-                stepIndex,
+              if (!value) return;
+              fetchMedicineSettingCached(doctorId, "instruction", value).then(
+                (response) => {
+                  setInstructionChoices(response.data.results || []);
+                },
               );
             }}
-            value={step.Intake || undefined}
-            onChange={(value, obj) => {
-              handlePropertyChange(index, "Intake", value, obj, stepIndex);
+            suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
+            onChange={(value) => {
+              const selectedObject = instructionChoices.find(
+                (item) => item.title === value,
+              );
+              handlePropertyChange(
+                index,
+                "Intake",
+                value,
+                selectedObject,
+                stepIndex,
+              );
               setDropdownOpen("instruction", stepIndex, false);
               setTimeout(
                 () => setDropdownOpen("durationType", stepIndex, true),
@@ -1338,24 +1384,23 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{ popup: { root: { maxWidth: 140 } } }}
+            styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {instructionChoices?.map((instruction) => {
-              const score = getConfidenceForInstruction(instruction);
+            {instructionChoices.map((item) => {
+              const score = getConfidenceForInstruction(item);
               const colorName = scoreColor(score);
               return (
                 <Option
-                  obj={instruction}
-                  value={instruction?.title}
-                  key={instruction?.id}
-                  label={instruction?.title}
+                  key={`custom-instruction-${item.id}`}
+                  value={item.title}
+                  label={item.title}
                 >
                   {renderDeletableOption(
-                    instruction?.title,
-                    instruction,
+                    item.title,
+                    item,
                     setInstructionChoices,
                     "instruction",
-                    score !== null && colorName !== "default" && (
+                    score != null && (
                       <Tag
                         color={colorName}
                         style={{
@@ -1376,6 +1421,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
 
         <div
           className={`cell cell-durationtype${getRequiredClass(step, step.duration || step.durationType)}`}
+          title={shouldShowFieldError(step, step.duration || step.durationType) ? "Duration type is required" : undefined}
         >
           <Select
             ref={stepIndex === null ? durationTypeRef : null}
@@ -1384,23 +1430,43 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-select="durationType"
             data-step={stepKey}
             value={normalizeDurationTypeValue(step.durationType)}
-            placeholder="Select"
+            placeholder={shouldShowFieldError(step, step.duration || step.durationType) ? "Select (Required)" : "Select"}
             showSearch
             defaultActiveFirstOption={true}
             variant="borderless"
             optionLabelProp="label"
-            dropdownRender={(menu) => (
-              <>
-                {closeDropdownHeader("durationType", stepIndex)}
-                {menu}
-                {addNewFooter(
-                  "durationType",
-                  setDurationTypeChoices,
-                  "durationType",
-                  stepIndex,
-                )}
-              </>
-            )}
+            dropdownRender={(menu) => {
+              const isInvalid = /^\d+$/.test(durationTypeSearchInput?.trim() || "");
+              return (
+                <>
+                  {closeDropdownHeader("durationType", stepIndex)}
+                  {isInvalid && (
+                    <div
+                      style={{
+                        padding: "6px 10px",
+                        background: "#FEF2F2",
+                        borderBottom: "1px solid #FCA5A5",
+                        color: "#DC2626",
+                        fontSize: "11px",
+                        fontWeight: 600,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <span>⚠️ Numbers are not valid duration types</span>
+                    </div>
+                  )}
+                  {menu}
+                  {addNewFooter(
+                    "durationType",
+                    setDurationTypeChoices,
+                    "durationType",
+                    stepIndex,
+                  )}
+                </>
+              );
+            }}
             onInputKeyDown={(e) => {
               if (e.key === "Enter")
                 handleEnterToAdd(
@@ -1484,6 +1550,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
 
         <div
           className={`cell cell-duration${getRequiredClass(step, step.durationNumber)}`}
+          title={shouldShowFieldError(step, step.durationNumber) ? "Duration number is required" : undefined}
         >
           <Select
             ref={stepIndex === null ? durationRef : null}
@@ -1496,7 +1563,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-            placeholder="Duration"
+            placeholder={shouldShowFieldError(step, step.durationNumber) ? "Duration (Required)" : "Duration"}
             optionLabelProp="label"
             dropdownRender={(menu) => (
               <>
@@ -1814,6 +1881,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       <div
         className={`cell cell-type${medicine?.isTapering ? " cell-type--taper" : ""}${getRequiredClass(medicine, medicine?.type)}`}
         style={medicine?.isTapering ? { gridRow: `span ${totalRows}` } : {}}
+        title={shouldShowFieldError(medicine, medicine?.type) ? "Drug type is required" : undefined}
       >
         <Select
           id={`type-select-row-${index}`}
@@ -1836,7 +1904,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           //   triggerNode.closest(".emr-med-table") || document.body
           // }
           style={{ width: "100%", height: "100%" }}
-          placeholder="Type"
+          placeholder={shouldShowFieldError(medicine, medicine?.type) ? "Type (Required)" : "Type"}
           listHeight={200}
           popupMatchSelectWidth={false}
           styles={{ popup: { root: { minWidth: 80 } } }}
