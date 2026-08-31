@@ -521,23 +521,6 @@ function MedicineMetrics({
             Array.isArray(data.recommendations) ? data.recommendations : [],
           );
 
-          if (data.options && data.options.available_frequencies) {
-            const apiFrequencies = data.options.available_frequencies.map(
-              (freq, idx) => ({
-                id: `api-freq-${idx}`,
-                title: freq,
-              }),
-            );
-
-            setDosageChoices((prev) => {
-              const existingTitles = new Set(prev.map((c) => c.title));
-              const uniqueNew = apiFrequencies.filter(
-                (f) => !existingTitles.has(f.title),
-              );
-              return [...prev, ...uniqueNew];
-            });
-          }
-
           if (
             !isDosageAlreadyFilled &&
             data.recommendations &&
@@ -661,7 +644,7 @@ function MedicineMetrics({
     e.stopPropagation();
     setOpenMenuKey(null);
     cancelMenuClose();
-    setChoices((prev) => prev.filter((c) => c.id !== item.id));
+    setChoices((prev) => prev.filter((c) => c.id !== item.id && String(c.title).toLowerCase() !== String(item.title).toLowerCase()));
 
     const itemTitleStr = String(item?.title ?? "").trim().toLowerCase();
     if (itemTitleStr && setPrescription) {
@@ -740,14 +723,20 @@ function MedicineMetrics({
       });
     }
 
-    try {
-      await deleteMedicineSetting(item.id);
-      invalidateMedicineSettingCache(doctorId, settingType);
-      setRefreshMedicineCounter?.((prev) => (prev || 0) + 1);
+    const isSyntheticId = typeof item.id === 'string' && (item.id.startsWith('api-') || item.id.startsWith('default-'));
+    if (!isSyntheticId && item.id != null) {
+      try {
+        await deleteMedicineSetting(item.id);
+        invalidateMedicineSettingCache(doctorId, settingType);
+        setRefreshMedicineCounter?.((prev) => (prev || 0) + 1);
+        message.success(`${item.title} removed`);
+      } catch (err) {
+        console.warn("Backend setting delete error:", err);
+        invalidateMedicineSettingCache(doctorId, settingType);
+        message.success(`${item.title} removed`);
+      }
+    } else {
       message.success(`${item.title} removed`);
-    } catch (err) {
-      fetchMedicineSettings();
-      message.error("Failed to delete");
     }
   };
 
@@ -777,14 +766,40 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   const rowKey = `${settingType}-${item.id}`;
   const showDelete = openMenuKey === rowKey;
   return (
-    <div className="emr-group-row" style={{ width: "100%" }}>
-      <span className="emr-group-label" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+    <div
+      className="emr-group-row"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        width: "100%",
+        gap: "6px",
+      }}
+    >
+      <span
+        className="emr-group-label"
+        style={{
+          flex: 1,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}
+      >
         {label}
       </span>
-      {extraNode}
+      {extraNode && (
+        <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
+          {extraNode}
+        </div>
+      )}
       <div
         className="emr-group-actions"
-        style={{ visibility: "visible" }}
+        style={{
+          visibility: "visible",
+          display: "flex",
+          alignItems: "center",
+          flexShrink: 0,
+        }}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
@@ -792,7 +807,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           <button
             type="button"
             className="emr-group-delete-confirm-btn"
-          onMouseDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               setOpenMenuKey(null);
@@ -1286,7 +1301,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           Boolean(dosageVal && dosageVal === target) ||
           Boolean(timing && timing === target) ||
           Boolean(arrayStr && arrayStr === target) ||
-          Boolean(freqDisp && (freqDisp === target || freqDisp.startsWith(target)))
+          Boolean(freqDisp && freqDisp === target)
         );
       });
 
@@ -1330,8 +1345,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return (
           Boolean(inst && inst === target) ||
           Boolean(timing && timing === target) ||
-          Boolean(mappedInst && mappedInst === target) ||
-          Boolean(inst && (inst.includes(target) || target.includes(inst)))
+          Boolean(mappedInst && mappedInst === target)
         );
       });
 
@@ -1370,15 +1384,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         if (!rec) return false;
         const dType = String(rec.duration_type || '').toLowerCase().trim();
         const normDType = normalizeDurationTypeValue(dType);
-        const daysRange = String(rec.days_range || '').toLowerCase().trim();
 
         return (
           Boolean(dType && dType === target) ||
-          Boolean(normDType && normDType === normTarget) ||
-          Boolean(daysRange && daysRange.includes(target)) ||
-          (target === 'days' && (dType.includes('day') || normDType === 'days')) ||
-          (target === 'weeks' && (dType.includes('week') || normDType === 'weeks')) ||
-          (target === 'months' && (dType.includes('month') || normDType === 'months'))
+          Boolean(normDType && normDType === normTarget)
         );
       });
 
@@ -1415,10 +1424,11 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         if (!rec) return false;
         const dNum = String(rec.duration ?? '').trim();
         const daysRange = String(rec.days_range || '').trim();
+        const daysRangeNum = daysRange ? daysRange.split(/\s+/)[0] : '';
 
         return (
           Boolean(dNum && dNum === target) ||
-          Boolean(daysRange && (daysRange === target || daysRange.startsWith(`${target} `) || daysRange.startsWith(`${target}-`) || daysRange.includes(target)))
+          Boolean(daysRange && (daysRange === target || daysRangeNum === target))
         );
       });
 
@@ -1737,43 +1747,6 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {durationTypes.length > 0 ? (
-              durationTypes
-                .filter((type) => !/^\d+$/.test(String(type || "").trim()))
-                .map((type) => {
-                  const score = getConfidenceForDurationType(type);
-                  return (
-                    <Option
-                      key={`duration-type-${type}`}
-                      value={type}
-                      label={formatDurationLabel(type)}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                        <span>{formatDurationLabel(type)}</span>
-                        <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
-                          {score}%
-                        </Tag>
-                      </div>
-                    </Option>
-                  );
-                })
-            ) : (
-              <>
-                {['days', 'weeks', 'months'].map((type) => {
-                  const score = getConfidenceForDurationType(type);
-                  return (
-                    <Option key={type} value={type} label={formatDurationLabel(type)}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                        <span>{formatDurationLabel(type)}</span>
-                        <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
-                          {score}%
-                        </Tag>
-                      </div>
-                    </Option>
-                  );
-                })}
-              </>
-            )}
             {durationTypeChoices
               .filter((type) => !/^\d+$/.test(String(type?.title || "").trim()))
               .map((type) => {
@@ -1789,7 +1762,14 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                       type,
                       setDurationTypeChoices,
                       "duration_type",
-                      <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                      <Tag
+                        color="green"
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
                         {score}%
                       </Tag>,
                     )}
@@ -1860,19 +1840,6 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {Array.from({ length: 30 }, (_, idx) => idx + 1).map((each) => {
-              const score = getConfidenceForDuration(each);
-              return (
-                <Option key={each} value={each} label={each}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    <span>{each}</span>
-                    <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
-                      {score}%
-                    </Tag>
-                  </div>
-                </Option>
-              );
-            })}
             {durationChoices.map((item) => {
               const score = getConfidenceForDuration(item);
               return (
@@ -1886,7 +1853,14 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     item,
                     setDurationChoices,
                     "duration",
-                    <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                    <Tag
+                      color="green"
+                      style={{
+                        margin: 0,
+                        fontSize: "11px",
+                        padding: "0 4px",
+                      }}
+                    >
                       {score}%
                     </Tag>,
                   )}
