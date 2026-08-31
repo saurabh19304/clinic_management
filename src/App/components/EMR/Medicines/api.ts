@@ -197,15 +197,66 @@ export const predictMedicineUsage = async (doctorId: string, context: any): Prom
   }
 };
 
-export const searchMedicines = async (doctorId: string, query: string): Promise<any[]> => {
+export interface IntelligentMedicineSearchParams {
+  search_query: string;
+  patient_id?: string | number;
+  appointment_id?: string | number;
+  selected_symptoms?: string[];
+  selected_diagnosis?: string[];
+  limit?: number;
+}
+
+export const searchMedicinesIntelligent = async (
+  doctorId: string,
+  paramsOrQuery: IntelligentMedicineSearchParams | string,
+  contextOpts?: {
+    patient_id?: string | number;
+    appointment_id?: string | number;
+    selected_symptoms?: string[];
+    selected_diagnosis?: string[];
+    limit?: number;
+  }
+): Promise<any[]> => {
   try {
-    const response = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(query)}`);
-    return response.data.group || [];
+    const payload: Record<string, any> = typeof paramsOrQuery === 'string'
+      ? {
+          search_query: paramsOrQuery,
+          patient_id: contextOpts?.patient_id ? String(contextOpts.patient_id) : undefined,
+          appointment_id: contextOpts?.appointment_id ? String(contextOpts.appointment_id) : undefined,
+          selected_symptoms: contextOpts?.selected_symptoms || [],
+          selected_diagnosis: contextOpts?.selected_diagnosis || [],
+          limit: contextOpts?.limit || 20,
+        }
+      : {
+          search_query: paramsOrQuery.search_query,
+          patient_id: paramsOrQuery.patient_id ? String(paramsOrQuery.patient_id) : undefined,
+          appointment_id: paramsOrQuery.appointment_id ? String(paramsOrQuery.appointment_id) : undefined,
+          selected_symptoms: paramsOrQuery.selected_symptoms || [],
+          selected_diagnosis: paramsOrQuery.selected_diagnosis || [],
+          limit: paramsOrQuery.limit || 20,
+        };
+
+    const response = await api.post(`/medicines/${doctorId}/intelligent-search`, payload);
+    const results =
+      response.data?.results ||
+      response.data?.data?.results ||
+      response.data?.data ||
+      response.data?.group ||
+      [];
+    return Array.isArray(results) ? results : [];
   } catch (error) {
-    console.error('Error searching medicines:', error);
-    throw error;
+    console.warn('Intelligent medicine search fallback to legacy search:', error);
+    try {
+      const q = typeof paramsOrQuery === 'string' ? paramsOrQuery : paramsOrQuery.search_query;
+      const fallback = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(q || '')}`);
+      return fallback.data?.group || fallback.data?.results || [];
+    } catch {
+      throw error;
+    }
   }
 };
+
+export const searchMedicines = searchMedicinesIntelligent;
 
 /**
  * Fetch ML medicine details

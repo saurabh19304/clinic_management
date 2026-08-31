@@ -7472,7 +7472,18 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       let results = [];
       if (searchText?.length >= 2 && doctorId) {
         try {
-          const apiResults = await searchMedicinesApi(doctorId, searchText);
+          const symptomsList = (symptoms || []).map(s => typeof s === 'string' ? s : s?.symptomes || s?.name || s?.value).filter(Boolean);
+          const diagnosisList = (selectedDiagnosis || []).map(d => typeof d === 'string' ? d : d?.symptomes || d?.name || d?.value).filter(Boolean);
+          const patientId = patient?.id;
+          const appointmentId = patient?.appointment_id || patient?.appointment;
+
+          const apiResults = await searchMedicinesApi(doctorId, searchText, {
+            patient_id: patientId,
+            appointment_id: appointmentId,
+            selected_symptoms: symptomsList,
+            selected_diagnosis: diagnosisList,
+            limit: 20,
+          });
           if (apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
             results = apiResults;
           }
@@ -7487,16 +7498,22 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
 
       const mappedOptions = results.map((each) => {
-        const pName = each?.product_name || each?.label || "";
+        const pName = each?.drug_name || each?.product_name || each?.label || each?.brand_name || "";
         const conf = medConfMap[pName.toLowerCase()];
-        const finalConf = conf !== undefined ? conf : (each.confidence ?? each.relevance_score ?? each.score);
+        const finalConf = conf !== undefined ? conf : (each.confidence ?? each.confidence_score ?? each.relevance_score ?? each.score);
 
         let labelNode = pName;
         if (finalConf !== undefined && finalConf !== null && !isNaN(finalConf)) {
+          const scoreVal = Math.round(finalConf > 1 ? finalConf : finalConf * 100);
           labelNode = (
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pName}</span>
-              <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{Math.round(finalConf > 1 ? finalConf : finalConf * 100)}%</span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {pName}
+                {each.is_popular && (
+                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>Popular</span>
+                )}
+              </span>
+              <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{scoreVal}%</span>
             </div>
           );
         }
@@ -7510,14 +7527,13 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       });
 
       setOptions(mappedOptions);
-      console.log('Medicine options first confidence:', mappedOptions[0]?.confidence);
       if (!searchText?.length) {
         setPreLoadedPresMedicineList(mappedOptions);
       }
     } catch (err) {
       console.error('[Medicine Search] Error:', err);
     }
-  }, [dataValue?.dataState?.selectedDoctor, crossRecommendations]);
+  }, [dataValue?.dataState?.selectedDoctor, crossRecommendations, symptoms, selectedDiagnosis, patient]);
 
   // Load ML medicine suggestions on focus (when search bar is empty)
   const loadMedicineOnFocus = useCallback(() => {
@@ -7604,9 +7620,10 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     setMedicineSerchValue("");
     setValue("");
     const selId = selectedDrug?.data?.id;
-    const frequencyTitle = selectedDrug?.data?.additional?.frequency_obj?.title || "";
+    const defaultDosage = selectedDrug?.data?.default_dosage;
+    const frequencyTitle = defaultDosage?.frequency || selectedDrug?.data?.additional?.frequency_obj?.title || "";
 
-    let cleanDrugName = selectedValue;
+    let cleanDrugName = selectedDrug?.data?.drug_name || selectedValue;
     const drugForm = selectedDrug?.data?.drug_form;
     if (drugForm && typeof cleanDrugName === 'string') {
       // Remove the drug form from the end of the name, handling optional spaces
@@ -7614,18 +7631,25 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       cleanDrugName = cleanDrugName.replace(regex, '').trim();
     }
 
-    const durationVal = selectedDrug?.data?.additional?.duration ?? "Days";
+    const durationVal = defaultDosage?.duration_type || selectedDrug?.data?.additional?.duration || "Days";
+    const durationNumberVal = defaultDosage?.duration || selectedDrug?.data?.additional?.durationNumber;
+    const intakeVal = defaultDosage?.instruction || selectedDrug?.data?.additional?.Intake_obj?.title || "";
+
     const newDrug = {
       id: selId,
       drug_name: cleanDrugName,
       type: mapPredictedType(drugForm, medicineTypeOptions),
       composition_name: selectedDrug?.data?.composition_name,
+      brand_name: selectedDrug?.data?.brand_name,
+      strength: selectedDrug?.data?.strength,
+      strength_unit: selectedDrug?.data?.strength_unit,
+      confidence: selectedDrug?.data?.confidence ?? selectedDrug?.confidence,
       number_of_tablets: null,
       frequency: frequencyTitle,
       frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
-      Intake: selectedDrug?.data?.additional?.Intake_obj?.title || "",
+      Intake: intakeVal,
       Intake_obj: selectedDrug?.data?.additional?.Intake_obj,
-      durationNumber: selectedDrug?.data?.additional?.durationNumber,
+      durationNumber: durationNumberVal,
       duration: durationVal,
       durationType: selectedDrug?.data?.additional?.durationType ?? (
         durationVal.toLowerCase().includes('week') ? 'weeks' :
@@ -7636,7 +7660,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       new_route_type: "",
       new_route_sub_type: "",
       new_instruction: "",
-      route_of_administration: "",
+      route_of_administration: defaultDosage?.route || "",
       route_obj: "",
     };
 
