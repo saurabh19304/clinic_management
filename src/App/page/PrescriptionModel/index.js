@@ -788,46 +788,73 @@ function getMedicineSubmitValidationErrors(medicines) {
       (med?.drug_name || med?.product_name || "").trim() ||
       `Medicine ${idx + 1}`;
 
-    const dosage = String(
-      med?.new_dosage ||
-      med?.dosage ||
-      med?.number_of_tablets ||
-      ""
-    ).trim();
+    if (!med?.drug_name || !String(med.drug_name).trim()) {
+      errors.push(`Medicine ${idx + 1}: drug name is required`);
+    }
+
+    const type = String(med?.type || "").trim();
+    if (!type || type === '-') {
+      errors.push(`${name}: type (e.g. TAB, CAP) is required`);
+    }
 
     const frequency = String(
       med?.frequency ||
       med?.dosage_frequency ||
+      med?.frequency_obj?.title ||
       ""
     ).trim();
-
-    const duration = Number(med?.durationNumber);
+    if (!frequency || frequency === '-') {
+      errors.push(`${name}: dosage frequency is required`);
+    }
 
     const instruction = String(
       med?.Intake ||
       med?.instructions ||
       med?.intake ||
+      med?.Intake_obj?.title ||
       ""
     ).trim();
-
-
-    // Dosage is no longer strictly required
-    // if (!dosage) {
-    //   errors.push(`${name}: dosage is required`);
-    // }
-
-    if (!frequency) {
-      errors.push(`${name}: frequency is required`);
+    if (!instruction || instruction === '-') {
+      errors.push(`${name}: instruction / intake is required`);
     }
 
-    if (!duration || duration <= 0) {
-      errors.push(`${name}: duration is required`);
+    const durationNum = med?.durationNumber;
+    if (
+      durationNum === undefined ||
+      durationNum === null ||
+      String(durationNum).trim() === '' ||
+      String(durationNum).trim() === '-' ||
+      Number(durationNum) <= 0
+    ) {
+      errors.push(`${name}: duration number is required`);
     }
 
-    // Instruction is no longer strictly required
-    // if (!instruction) {
-    //   errors.push(`${name}: instruction is required`);
-    // }
+    const durationType = String(med?.durationType || med?.duration || "").trim();
+    if (!durationType || durationType === '-' || /^\d+$/.test(durationType)) {
+      errors.push(`${name}: duration type (Daily/Weekly/Monthly) is required`);
+    }
+
+    if (med?.isTapering && Array.isArray(med?.taperingSteps) && med.taperingSteps.length > 0) {
+      med.taperingSteps.forEach((step, sIdx) => {
+        const stepName = `${name} (Dose ${sIdx + 2})`;
+        const sFreq = String(step?.frequency || step?.dosage_frequency || step?.frequency_obj?.title || "").trim();
+        if (!sFreq || sFreq === '-') {
+          errors.push(`${stepName}: dosage frequency is required`);
+        }
+        const sIntake = String(step?.Intake || step?.instructions || step?.intake || step?.Intake_obj?.title || "").trim();
+        if (!sIntake || sIntake === '-') {
+          errors.push(`${stepName}: instruction is required`);
+        }
+        const sDurNum = step?.durationNumber;
+        if (sDurNum === undefined || sDurNum === null || String(sDurNum).trim() === '' || Number(sDurNum) <= 0) {
+          errors.push(`${stepName}: duration number is required`);
+        }
+        const sDurType = String(step?.durationType || step?.duration || "").trim();
+        if (!sDurType || sDurType === '-' || /^\d+$/.test(sDurType)) {
+          errors.push(`${stepName}: duration type is required`);
+        }
+      });
+    }
   });
 
   return errors;
@@ -6826,6 +6853,29 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }, [saveMedicalHistory]);
 
   const toggleSubSection = useCallback((sectionName) => {
+    if (openSubSections.has('medicine-list') && sectionName !== 'medicine-list') {
+      const medErrors = getMedicineSubmitValidationErrors(prescription);
+      if (prescription && prescription.length > 0 && medErrors.length > 0) {
+        message.error({
+          content: `Please fill required medicine fields before navigating: ${medErrors[0]}`,
+          key: 'med-validation-err',
+          duration: 4,
+        });
+        return;
+      }
+    }
+    if (sectionName === 'medicine-list' && openSubSections.has('medicine-list')) {
+      const medErrors = getMedicineSubmitValidationErrors(prescription);
+      if (prescription && prescription.length > 0 && medErrors.length > 0) {
+        message.error({
+          content: `Please fill required fields before closing: ${medErrors[0]}`,
+          key: 'med-validation-err',
+          duration: 4,
+        });
+        return;
+      }
+    }
+
     setOpenSubSections((prev) => {
       const next = new Set(prev);
       const sectionGroups = [
@@ -6849,7 +6899,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
       return next;
     });
-  }, []);
+  }, [openSubSections, prescription]);
 
   useEffect(() => {
     const storedPatient = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
@@ -6941,6 +6991,18 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
 
   const closeSubSection = async (e, sectionName) => {
     if (e) e.stopPropagation();
+
+    if (sectionName === 'medicine-list') {
+      const medErrors = getMedicineSubmitValidationErrors(prescription);
+      if (prescription && prescription.length > 0 && medErrors.length > 0) {
+        message.error({
+          content: `Please fill required fields before closing: ${medErrors[0]}`,
+          key: 'med-validation-err',
+          duration: 4,
+        });
+        return;
+      }
+    }
 
     if (sectionName === 'complaints') {
       await fetchComplaintPatternAnalysis();
@@ -8869,8 +8931,17 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }, [patient?.id]);
 
   const handleSubmit = useCallback(() => {
+    const medErrors = getMedicineSubmitValidationErrors(prescription);
+    if (prescription && prescription.length > 0 && medErrors.length > 0) {
+      message.error({
+        content: `Cannot preview: ${medErrors[0]}`,
+        key: 'med-validation-err',
+        duration: 4,
+      });
+      return;
+    }
     setPreviewModal(true);
-  }, []);
+  }, [prescription]);
 
   const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en') => {
     const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
@@ -12851,6 +12922,46 @@ const medicineOptions = options.map((opt) => {
                         {!openSubSections.has('medicine-list') ? (
                           <>
                             {prescription && prescription.length > 0 ? (() => {
+                              const medErrors = getMedicineSubmitValidationErrors(prescription);
+                              if (medErrors.length > 0) {
+                                return (
+                                  <div
+                                    className="medicine-list-collapsed-preview"
+                                    style={{
+                                      marginTop: '12px',
+                                      padding: '12px 16px',
+                                      background: '#FEF2F2',
+                                      border: '1px solid #FCA5A5',
+                                      borderRadius: '8px',
+                                      color: '#DC2626',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      cursor: 'pointer',
+                                    }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleSubSection('medicine-list');
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 500, fontSize: '13px' }}>
+                                      <span>⚠️ Incomplete prescription: {medErrors[0]}</span>
+                                    </div>
+                                    <Button
+                                      size="small"
+                                      type="primary"
+                                      danger
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleSubSection('medicine-list');
+                                      }}
+                                    >
+                                      Complete Required Fields
+                                    </Button>
+                                  </div>
+                                );
+                              }
+
                               const getActivePreviewColumns = () => {
                                 const defaultCols = [
                                   { id: "type", label: "Type", visible: true, sequence: 0 },

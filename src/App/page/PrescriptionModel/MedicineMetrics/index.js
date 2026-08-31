@@ -661,6 +661,84 @@ function MedicineMetrics({
     setOpenMenuKey(null);
     cancelMenuClose();
     setChoices((prev) => prev.filter((c) => c.id !== item.id));
+
+    const itemTitleStr = String(item?.title ?? "").trim().toLowerCase();
+    if (itemTitleStr && setPrescription) {
+      setPrescription((prev) => {
+        if (!Array.isArray(prev)) return prev;
+        return prev.map((med) => {
+          const updatedMed = { ...med };
+          let medChanged = false;
+
+          const matchesItem = (val) => {
+            if (val === undefined || val === null) return false;
+            return String(val).trim().toLowerCase() === itemTitleStr;
+          };
+
+          if (settingType === "duration") {
+            if (matchesItem(med.durationNumber)) {
+              updatedMed.durationNumber = "";
+              medChanged = true;
+            }
+          } else if (settingType === "dosage_frequency") {
+            if (matchesItem(med.frequency) || updatedMed.frequency_obj?.id === item.id || matchesItem(updatedMed.frequency_obj?.title)) {
+              updatedMed.frequency = "";
+              updatedMed.frequency_obj = null;
+              medChanged = true;
+            }
+          } else if (settingType === "instruction") {
+            if (matchesItem(med.Intake) || updatedMed.Intake_obj?.id === item.id || matchesItem(updatedMed.Intake_obj?.title)) {
+              updatedMed.Intake = "";
+              updatedMed.Intake_obj = null;
+              medChanged = true;
+            }
+          } else if (settingType === "duration_type") {
+            if (matchesItem(med.durationType) || matchesItem(med.duration)) {
+              updatedMed.durationType = "";
+              updatedMed.duration = "";
+              medChanged = true;
+            }
+          } else if (settingType === "quantity") {
+            if (matchesItem(med.quantity)) {
+              updatedMed.quantity = "";
+              medChanged = true;
+            }
+          } else if (settingType === "route_of_administration") {
+            if (matchesItem(med.route_of_administration) || updatedMed.route_obj?.id === item.id) {
+              updatedMed.route_of_administration = "";
+              updatedMed.route_obj = null;
+              medChanged = true;
+            }
+          }
+
+          if (Array.isArray(updatedMed.taperingSteps)) {
+            updatedMed.taperingSteps = updatedMed.taperingSteps.map((step) => {
+              const updatedStep = { ...step };
+              if (settingType === "duration" && matchesItem(step.durationNumber)) {
+                updatedStep.durationNumber = "";
+                medChanged = true;
+              } else if (settingType === "dosage_frequency" && matchesItem(step.frequency)) {
+                updatedStep.frequency = "";
+                updatedStep.frequency_obj = null;
+                medChanged = true;
+              } else if (settingType === "instruction" && matchesItem(step.Intake)) {
+                updatedStep.Intake = "";
+                updatedStep.Intake_obj = null;
+                medChanged = true;
+              } else if (settingType === "duration_type" && (matchesItem(step.durationType) || matchesItem(step.duration))) {
+                updatedStep.durationType = "";
+                updatedStep.duration = "";
+                medChanged = true;
+              }
+              return updatedStep;
+            });
+          }
+
+          return medChanged ? updatedMed : med;
+        });
+      });
+    }
+
     try {
       await deleteMedicineSetting(item.id);
       invalidateMedicineSettingCache(doctorId, settingType);
@@ -1179,6 +1257,25 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     </div>
   );
 
+  // Helper function to calculate score for Dosage dropdown
+  const getConfidenceForDosage = useCallback(
+    (dosage) => {
+      if (!dosage?.title || !dosageRecommendations?.length) return null;
+
+      const match = dosageRecommendations.find((rec) => {
+        return (
+          rec.frequency?.toLowerCase() === dosage.title.toLowerCase() ||
+          rec.dosage?.toLowerCase() === dosage.title.toLowerCase()
+        );
+      });
+
+      return match?.confidence_score != null
+        ? Math.round(match.confidence_score * 100)
+        : null;
+    },
+    [dosageRecommendations],
+  );
+
   // Helper function to calculate score for Instruction dropdown
   const getConfidenceForInstruction = useCallback(
     (instruction) => {
@@ -1214,6 +1311,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-row={index}
             data-select="dosage"
             data-step={stepKey}
+            value={step.frequency || undefined}
             showSearch
             defaultActiveFirstOption={true}
             variant="borderless"
@@ -1322,9 +1420,11 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-row={index}
             data-select="instruction"
             data-step={stepKey}
+            value={step.Intake || undefined}
             showSearch
             defaultActiveFirstOption={true}
             variant="borderless"
+            optionLabelProp="label"
             placeholder={shouldShowFieldError(step, step.Intake) ? "Instruction (Required)" : "Instructions"}
             dropdownRender={(menu) => (
               <>
