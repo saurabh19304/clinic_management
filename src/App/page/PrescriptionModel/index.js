@@ -11377,34 +11377,32 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
                   key={each?.value}
                   title={each?.value}
                   color={""}
-                  style={{ cursor: "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
+                  style={{ cursor: isSelected ? "default" : "pointer", fontSize: "14px", display: "inline-flex", alignItems: "center" }}
                   className={`th-pointer accordion-shared-chip findings-open-chip-tag ${isSelected ? "is-selected" : ""}`}
-                  onClick={() => {
+                  closable={isSelected}
+                  onClose={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
                     const valueToToggle = each?.value;
-                    if (
-                      selectedDiagnosis?.some(
+                    setSelectedDiagnosis(
+                      selectedDiagnosis.filter(
                         (item) =>
-                          item?.symptomes === valueToToggle ||
-                          item?.value === valueToToggle
+                          item?.symptomes !== valueToToggle &&
+                          item?.value !== valueToToggle
                       )
-                    ) {
-                      setSelectedDiagnosis(
-                        selectedDiagnosis.filter(
-                          (item) =>
-                            item?.symptomes !== valueToToggle &&
-                            item?.value !== valueToToggle
-                        )
-                      );
-                    } else {
-                      setSelectedDiagnosis([
-                        ...selectedDiagnosis,
-                        {
-                          symptomes: valueToToggle,
-                          id: each?.id,
-                          value: each?.value,
-                        },
-                      ]);
-                    }
+                    );
+                  }}
+                  onClick={() => {
+                    if (isSelected) return;
+                    const valueToToggle = each?.value;
+                    setSelectedDiagnosis([
+                      ...selectedDiagnosis,
+                      {
+                        symptomes: valueToToggle,
+                        id: each?.id,
+                        value: each?.value,
+                      },
+                    ]);
                   }}
                 >
                   {each?.value}
@@ -13803,19 +13801,74 @@ const medicineOptions = options.map((opt) => {
 </div>
 {selectedFollowUp === -1 && showInlineDatePicker && (
   <div style={{
-    marginTop: 12,
-    padding: "12px",
-    background: "#F8FAFC",
-    borderRadius: 10,
-    border: "1px solid #E2E8F0"
+    position: "relative",
+    display: "inline-block",
+    marginTop: 8,
   }}>
+    <div style={{
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: "4px 8px",
+      marginBottom: 6,
+      background: "#F1F5F9",
+      borderRadius: "6px",
+      width: "100%",
+      maxWidth: "280px"
+    }}>
+      <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>
+        📅 Custom Follow-up Date
+      </span>
+      <Button
+        type="text"
+        size="small"
+        icon={<CloseOutlined style={{ fontSize: 11, color: "#64748B" }} />}
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowInlineDatePicker(false);
+        }}
+        title="Close calendar"
+        style={{ width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}
+      />
+    </div>
     <DatePicker
       className="follow-up-date-picker"
-      style={{ width: "100%" }}
-      size="large"
+      style={{ width: "100%", minWidth: "260px" }}
+      size="middle"
       open
+      placement="topLeft"
       inputReadOnly
       value={selectedDate && dayjs(selectedDate).isValid() ? dayjs(selectedDate) : dayjs()}
+      panelRender={(panelNode) => (
+        <div style={{ position: "relative" }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "8px 12px",
+            borderBottom: "1px solid #F1F5F9",
+            background: "#F8FAFC",
+            borderTopLeftRadius: 8,
+            borderTopRightRadius: 8,
+          }}>
+            <span style={{ fontSize: "12px", fontWeight: 600, color: "#334155" }}>
+              Select Follow-up Date
+            </span>
+            <Button
+              type="text"
+              size="small"
+              icon={<CloseOutlined style={{ fontSize: 13, color: "#64748B" }} />}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowInlineDatePicker(false);
+              }}
+              title="Close calendar"
+              style={{ width: 22, height: 22, display: "flex", alignItems: "center", justifyContent: "center" }}
+            />
+          </div>
+          {panelNode}
+        </div>
+      )}
       onChange={(date) => {
         if (!date || !date.isValid()) return;
         const selectedDay = dayjs(date);

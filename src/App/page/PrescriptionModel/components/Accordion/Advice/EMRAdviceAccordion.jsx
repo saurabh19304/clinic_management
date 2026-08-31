@@ -137,18 +137,22 @@ const EMRAdviceAccordion = forwardRef(({
   const collapsedSummary = selectedAdvice?.length > 0 ? (
     <div className="advice-collapsed-content">
       <div className="advice-collapsed-chips">
-        {selectedAdvice?.map((adviceItem, index) => (
+        {selectedAdvice?.map((adviceItem) => (
           <span
             key={adviceItem}
             className="advice-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onAdviceSelect(adviceItem);
-            }}
-            title="Click to remove"
+            style={{ cursor: "default" }}
+            onClick={(e) => e.stopPropagation()}
           >
             <span>{adviceItem}</span>
-            <CloseOutlined style={{ fontSize: 11, marginLeft: 6, color: '#064e3b' }} />
+            <CloseOutlined
+              style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onAdviceSelect(adviceItem);
+              }}
+              title="Delete"
+            />
           </span>
         ))}
       </div>
@@ -185,14 +189,18 @@ const EMRAdviceAccordion = forwardRef(({
               <span
                 key={adviceItem}
                 className="advice-collapsed-chip"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAdviceSelect(adviceItem);
-                }}
-                title="Click to remove"
+                style={{ cursor: "default" }}
+                onClick={(e) => e.stopPropagation()}
               >
                 <span>{adviceItem}</span>
-                <CloseOutlined style={{ fontSize: 11, marginLeft: 6, color: '#064e3b' }} />
+                <CloseOutlined
+                  style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAdviceSelect(adviceItem);
+                  }}
+                  title="Delete"
+                />
               </span>
             ))}
           </div>

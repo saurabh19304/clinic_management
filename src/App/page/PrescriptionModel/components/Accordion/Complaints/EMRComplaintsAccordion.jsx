@@ -230,16 +230,21 @@ const EMRComplaintsAccordion = forwardRef(({
             <div className="complaints-chips-container">
               <div className="complaints-chips-row">
                 {selectedComplaints?.map((complaint, index) => (
-                  <button
+                  <span
                     key={`selected-${index}`}
                     className="complaints-chip is-selected"
-                    onClick={() => onComplaintToggle(complaint)}
-                    type="button"
-                    title="Click to remove"
+                    style={{ cursor: "default" }}
                   >
                     <span>{complaint}</span>
-                    <CloseOutlined style={{ fontSize: 11, marginLeft: 6 }} />
-                  </button>
+                    <CloseOutlined
+                      style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onComplaintToggle(complaint);
+                      }}
+                      title="Delete"
+                    />
+                  </span>
                 ))}
               </div>
             </div>

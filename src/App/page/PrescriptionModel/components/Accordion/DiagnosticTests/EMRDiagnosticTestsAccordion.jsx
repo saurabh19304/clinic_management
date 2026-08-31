@@ -266,15 +266,20 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
               <span
                 key={test?.id ? `sel-${test.id}` : `sel-${idx}`}
                 className="diagnostic-collapsed-chip"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onRemoveTest) onRemoveTest(test);
-                  else if (onToggleTest) onToggleTest(test);
-                }}
-                title="Click to remove"
+                style={{ cursor: "default" }}
+                onClick={(e) => e.stopPropagation()}
               >
-                {test.name}
-                <i className="fas fa-times" style={{ fontSize: 11, opacity: 0.6, marginLeft: 4 }} />
+                <span>{test.name}</span>
+                <i
+                  className="fas fa-times"
+                  style={{ fontSize: 11, opacity: 0.8, marginLeft: 6, cursor: "pointer" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onRemoveTest) onRemoveTest(test);
+                    else if (onToggleTest) onToggleTest(test);
+                  }}
+                  title="Delete"
+                />
               </span>
             ))}
           </div>

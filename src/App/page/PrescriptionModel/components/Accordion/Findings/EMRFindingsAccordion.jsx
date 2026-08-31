@@ -229,16 +229,21 @@ const EMRFindingsAccordion = forwardRef(({
             <div className="findings-chips-container">
               <div className="findings-chips-row">
                 {selectedFindings?.map((finding, index) => (
-                  <button
+                  <span
                     key={`selected-${index}`}
                     className="findings-chip is-selected"
-                    onClick={() => onFindingToggle(finding)}
-                    type="button"
-                    title="Click to remove"
+                    style={{ cursor: "default" }}
                   >
                     <span>{finding}</span>
-                    <CloseOutlined style={{ fontSize: 11, marginLeft: 6 }} />
-                  </button>
+                    <CloseOutlined
+                      style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onFindingToggle(finding);
+                      }}
+                      title="Delete"
+                    />
+                  </span>
                 ))}
               </div>
             </div>

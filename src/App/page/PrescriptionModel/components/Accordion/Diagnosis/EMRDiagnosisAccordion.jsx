@@ -235,16 +235,21 @@ const EMRDiagnosisAccordion = forwardRef(({
                 {selectedDiagnosis?.map((item, index) => {
                   const label = item?.symptomes || item?.name || item?.label || '';
                   return (
-                    <button
+                    <span
                       key={`selected-${index}`}
                       className="diagnosis-chip is-selected"
-                      onClick={() => onDiagnosisToggle?.(item)}
-                      type="button"
-                      title="Click to remove"
+                      style={{ cursor: "default" }}
                     >
                       <span>{label}</span>
-                      <CloseOutlined style={{ fontSize: 11, marginLeft: 6 }} />
-                    </button>
+                      <CloseOutlined
+                        style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDiagnosisToggle?.(item);
+                        }}
+                        title="Delete"
+                      />
+                    </span>
                   );
                 })}
               </div>

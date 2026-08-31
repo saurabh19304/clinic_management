@@ -139,14 +139,18 @@ const EMRInstructionsAccordion = forwardRef(({
           <span
             key={item}
             className="instruction-collapsed-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              onInstructionSelect(item);
-            }}
-            title="Click to remove"
+            style={{ cursor: "default" }}
+            onClick={(e) => e.stopPropagation()}
           >
             <span>{item}</span>
-            <CloseOutlined style={{ fontSize: 11, marginLeft: 6, color: '#064e3b' }} />
+            <CloseOutlined
+              style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onInstructionSelect(item);
+              }}
+              title="Delete"
+            />
           </span>
         ))}
       </div>
@@ -183,14 +187,18 @@ const EMRInstructionsAccordion = forwardRef(({
               <span
                 key={item}
                 className="instruction-collapsed-chip"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onInstructionSelect(item);
-                }}
-                title="Click to remove"
+                style={{ cursor: "default" }}
+                onClick={(e) => e.stopPropagation()}
               >
                 <span>{item}</span>
-                <CloseOutlined style={{ fontSize: 11, marginLeft: 6, color: '#064e3b' }} />
+                <CloseOutlined
+                  style={{ fontSize: 11, marginLeft: 6, color: '#064e3b', cursor: "pointer" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInstructionSelect(item);
+                  }}
+                  title="Delete"
+                />
               </span>
             ))}
           </div>
