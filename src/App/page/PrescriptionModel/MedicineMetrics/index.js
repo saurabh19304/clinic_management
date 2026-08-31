@@ -1260,12 +1260,26 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   // Helper function to calculate score for Dosage dropdown
   const getConfidenceForDosage = useCallback(
     (dosage) => {
-      if (!dosage?.title || !dosageRecommendations?.length) return null;
+      if (!dosage?.title) return null;
+      if (dosage.confidence_score != null) return Math.round(dosage.confidence_score * 100);
+      if (dosage.confidence != null) return Math.round(dosage.confidence * 100);
+      if (!dosageRecommendations?.length) return null;
 
+      const target = String(dosage.title).toLowerCase().trim();
       const match = dosageRecommendations.find((rec) => {
+        if (!rec) return false;
+        const freq = String(rec.frequency || '').toLowerCase().trim();
+        const freqDisp = String(rec.frequency_display || '').toLowerCase().trim();
+        const dosageVal = String(rec.dosage || rec.dose || '').toLowerCase().trim();
+        const timing = String(rec.timing || '').toLowerCase().trim();
+        const arrayStr = Array.isArray(rec.dosage_array) ? rec.dosage_array.join('-') : '';
+
         return (
-          rec.frequency?.toLowerCase() === dosage.title.toLowerCase() ||
-          rec.dosage?.toLowerCase() === dosage.title.toLowerCase()
+          Boolean(freq && freq === target) ||
+          Boolean(dosageVal && dosageVal === target) ||
+          Boolean(timing && timing === target) ||
+          Boolean(arrayStr && arrayStr === target) ||
+          Boolean(freqDisp && (freqDisp === target || freqDisp.startsWith(target)))
         );
       });
 
@@ -1279,14 +1293,27 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   // Helper function to calculate score for Instruction dropdown
   const getConfidenceForInstruction = useCallback(
     (instruction) => {
-      if (!instruction?.title || !dosageRecommendations?.length) return null;
+      if (!instruction?.title) return null;
+      if (instruction.confidence_score != null) return Math.round(instruction.confidence_score * 100);
+      if (instruction.confidence != null) return Math.round(instruction.confidence * 100);
+      if (!dosageRecommendations?.length) return null;
 
+      const target = String(instruction.title).toLowerCase().trim();
       const match = dosageRecommendations.find((rec) => {
-        const mappedInst = mapPredictedInstruction(
+        if (!rec) return false;
+        const inst = String(rec.instructions || '').toLowerCase().trim();
+        const timing = String(rec.timing || '').toLowerCase().trim();
+        const mappedInst = String(mapPredictedInstruction(
           rec.instructions,
           instructionChoicesRef.current,
+        ) || '').toLowerCase().trim();
+
+        return (
+          Boolean(inst && inst === target) ||
+          Boolean(timing && timing === target) ||
+          Boolean(mappedInst && mappedInst === target) ||
+          Boolean(inst && (inst.includes(target) || target.includes(inst)))
         );
-        return mappedInst?.toLowerCase() === instruction.title.toLowerCase();
       });
 
       return match?.confidence_score != null

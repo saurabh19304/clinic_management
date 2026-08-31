@@ -575,29 +575,49 @@ const levenshteinDistance = (a, b) => {
 };
 
 const rankSearchOptions = (options, searchText, defaultOptions = []) => {
-  if (!searchText) return options;
+  if (!searchText || !searchText.trim()) return options || [];
   const lowerSearch = searchText.toLowerCase().trim();
   const searchWords = lowerSearch.split(/\s+/).filter(w => w.length > 0);
 
   const optionsMap = new Map();
 
-  const processOption = (opt, isFromApi) => {
-    if (!opt || (!opt.value && !opt.label)) return;
-    const key = opt.value || opt.label;
+  const processOption = (opt) => {
+    if (!opt) return;
+    const rawVal = opt.value || (typeof opt.label === 'string' ? opt.label : '') || opt.data?.product_name || opt.data?.drug_name || '';
+    if (!rawVal) return;
+    const key = String(rawVal).trim();
     if (optionsMap.has(key)) return;
 
     const lowerVal = key.toLowerCase();
 
+    // 1. Direct contains or exact match
     if (lowerVal.includes(lowerSearch)) {
-      optionsMap.set(key, { ...opt, _minDist: 0 });
+      const isExact = lowerVal === lowerSearch;
+      const isStart = lowerVal.startsWith(lowerSearch);
+      optionsMap.set(key, {
+        ...opt,
+        value: key,
+        _minDist: 0,
+        _matchRank: isExact ? 1 : (isStart ? 2 : 3),
+      });
       return;
     }
 
-    const valWords = lowerVal.split(/\s+/);
-    let minDistance = Infinity;
+    const valWords = lowerVal.split(/[\s\-_/+,()]+/).filter(Boolean);
 
+    // 2. Word prefix match (e.g. searching "para" matches "TAB PARACETAMOL")
+    const hasWordPrefix = searchWords.every(sWord =>
+      valWords.some(vWord => vWord.startsWith(sWord) || vWord.includes(sWord))
+    );
+    if (hasWordPrefix) {
+      optionsMap.set(key, { ...opt, value: key, _minDist: 0, _matchRank: 4 });
+      return;
+    }
+
+    // 3. Levenshtein fuzzy match
+    let minDistance = Infinity;
     for (const sWord of searchWords) {
-      if (sWord.length < 2) continue;
+      if (sWord.length < 3) continue;
       for (const vWord of valWords) {
         if (Math.abs(sWord.length - vWord.length) > 2) continue;
         const dist = levenshteinDistance(sWord, vWord);
@@ -606,46 +626,29 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
     }
 
     const hasFuzzyMatch = searchWords.some(sWord => {
-      if (sWord.length < 2) return false;
+      if (sWord.length < 3) return false;
       return valWords.some(vWord => {
         const dist = levenshteinDistance(sWord, vWord);
         return dist <= (vWord.length <= 4 ? 1 : 2);
       });
     });
 
-    if (hasFuzzyMatch || isFromApi) {
-      optionsMap.set(key, { ...opt, _minDist: minDistance });
+    if (hasFuzzyMatch) {
+      optionsMap.set(key, { ...opt, value: key, _minDist: minDistance, _matchRank: 5 });
     }
   };
 
-  (options || []).forEach(opt => processOption(opt, true));
-  // Default fallback data removed to ensure ONLY ML results appear
-  // if (defaultOptions && Array.isArray(defaultOptions)) {
-  //   defaultOptions.forEach(opt => processOption(opt, false));
-  // }
+  (options || []).forEach(opt => processOption(opt));
 
   return Array.from(optionsMap.values()).sort((a, b) => {
-    const aVal = (a.value || a.label || '').toLowerCase();
-    const bVal = (b.value || b.label || '').toLowerCase();
-
-    const aExact = aVal === lowerSearch;
-    const bExact = bVal === lowerSearch;
-    if (aExact && !bExact) return -1;
-    if (!aExact && bExact) return 1;
-
-    const aStarts = aVal.startsWith(lowerSearch);
-    const bStarts = bVal.startsWith(lowerSearch);
-    if (aStarts && !bStarts) return -1;
-    if (!aStarts && bStarts) return 1;
-
-    const aContains = aVal.includes(lowerSearch);
-    const bContains = bVal.includes(lowerSearch);
-    if (aContains && !bContains) return -1;
-    if (!aContains && bContains) return 1;
+    const rankA = a._matchRank ?? 99;
+    const rankB = b._matchRank ?? 99;
+    if (rankA !== rankB) {
+      return rankA - rankB;
+    }
 
     const aMinDist = a._minDist === Infinity ? 9999 : a._minDist;
     const bMinDist = b._minDist === Infinity ? 9999 : b._minDist;
-
     if (aMinDist !== bMinDist) {
       return aMinDist - bMinDist;
     }
@@ -656,7 +659,9 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
       return confB - confA;
     }
 
-    return 0;
+    const aVal = (a.value || '').toLowerCase();
+    const bVal = (b.value || '').toLowerCase();
+    return aVal.localeCompare(bVal);
   });
 };
 
@@ -7448,41 +7453,59 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     }
   }
 
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      if (value?.length > 2) {
-        handleSearch(value);
-      }
-    }, 120);
+  const allMedicinesCacheRef = useRef(new Map());
 
-    return () => clearTimeout(debounceTimer);
-  }, [value]);
+  // Load ML medicine suggestions on focus (when search bar is empty)
+  const loadMedicineOnFocus = useCallback(() => {
+    if (value?.length > 0) return;
+    const medRecs = crossRecommendations?.['medicines']?.recommended || [];
+    if (medRecs.length === 0) return;
+    const existingNames = new Set((prescription || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
+    const opts = medRecs
+      .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
+      .slice(0, 10)
+      .map(r => {
+        const pName = r.label || '';
+        const finalConf = r.confidence;
+        const labelNode = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
+          ? React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' } },
+              React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
+              React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
+            )
+          : pName;
+        const optObj = { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
+        if (pName) {
+          allMedicinesCacheRef.current.set(pName.toLowerCase(), optObj);
+        }
+        return optObj;
+      });
+    setOptions(opts);
+  }, [value, crossRecommendations, prescription]);
 
   const handleSearch = useCallback(async (searchText) => {
     const doctorId = dataValue?.dataState?.selectedDoctor;
-    const params = { doctor_id: doctorId };
-    if (searchText?.length) params["search"] = searchText;
+    const cleanSearch = (searchText || '').trim();
 
-    if (!params.search && !params.doctor_id) {
-      setOptions([]);
+    if (!cleanSearch) {
+      loadMedicineOnFocus();
       return;
     }
 
     try {
       let results = [];
-      if (searchText?.length >= 2 && doctorId) {
+      if (doctorId) {
         try {
           const symptomsList = (symptoms || []).map(s => typeof s === 'string' ? s : s?.symptomes || s?.name || s?.value).filter(Boolean);
           const diagnosisList = (selectedDiagnosis || []).map(d => typeof d === 'string' ? d : d?.symptomes || d?.name || d?.value).filter(Boolean);
           const patientId = patient?.id;
           const appointmentId = patient?.appointment_id || patient?.appointment;
 
-          const apiResults = await searchMedicinesApi(doctorId, searchText, {
+          const apiResults = await searchMedicinesApi(doctorId, cleanSearch, {
             patient_id: patientId,
             appointment_id: appointmentId,
             selected_symptoms: symptomsList,
             selected_diagnosis: diagnosisList,
-            limit: 20,
+            limit: 25,
           });
           if (apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
             results = apiResults;
@@ -7497,7 +7520,17 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       const medConfMap = {};
       medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
 
-      const mappedOptions = results.map((each) => {
+      const combinedList = [...results];
+      const seenNames = new Set(results.map(r => (r?.drug_name || r?.product_name || r?.label || '').toLowerCase()));
+      medRecs.forEach(rec => {
+        const rName = (rec?.label || '').toLowerCase();
+        if (!seenNames.has(rName) && rName.includes(cleanSearch.toLowerCase())) {
+          combinedList.push({ ...rec, product_name: rec.label, confidence: rec.confidence });
+          seenNames.add(rName);
+        }
+      });
+
+      const mappedOptions = combinedList.map((each) => {
         const pName = each?.drug_name || each?.product_name || each?.label || each?.brand_name || "";
         const conf = medConfMap[pName.toLowerCase()];
         const finalConf = conf !== undefined ? conf : (each.confidence ?? each.confidence_score ?? each.relevance_score ?? each.score);
@@ -7518,45 +7551,38 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           );
         }
 
-        return {
+        const optObj = {
           value: pName,
           label: labelNode,
           data: { ...each, product_name: pName, confidence: finalConf },
           confidence: finalConf
         };
+
+        if (pName) {
+          allMedicinesCacheRef.current.set(pName.toLowerCase(), optObj);
+        }
+
+        return optObj;
       });
 
-      setOptions(mappedOptions);
-      if (!searchText?.length) {
-        setPreLoadedPresMedicineList(mappedOptions);
-      }
+      const ranked = rankSearchOptions(mappedOptions, cleanSearch, []);
+      setOptions(ranked);
     } catch (err) {
       console.error('[Medicine Search] Error:', err);
     }
-  }, [dataValue?.dataState?.selectedDoctor, crossRecommendations, symptoms, selectedDiagnosis, patient]);
+  }, [dataValue?.dataState?.selectedDoctor, crossRecommendations, symptoms, selectedDiagnosis, patient, loadMedicineOnFocus]);
 
-  // Load ML medicine suggestions on focus (when search bar is empty)
-  const loadMedicineOnFocus = useCallback(() => {
-    if (value?.length > 0) return;
-    const medRecs = crossRecommendations?.['medicines']?.recommended || [];
-    if (medRecs.length === 0) return;
-    const existingNames = new Set((prescription || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
-    const opts = medRecs
-      .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
-      .slice(0, 10)
-      .map(r => {
-        const pName = r.label || '';
-        const finalConf = r.confidence;
-        const labelNode = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
-          ? React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' } },
-              React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
-              React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
-            )
-          : pName;
-        return { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
-      });
-    setOptions(opts);
-  }, [value, crossRecommendations, prescription]);
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      if (value && value.length >= 1) {
+        handleSearch(value);
+      } else {
+        loadMedicineOnFocus();
+      }
+    }, 100);
+
+    return () => clearTimeout(debounceTimer);
+  }, [value, handleSearch, loadMedicineOnFocus]);
 
   useEffect(() => {
 
@@ -13289,9 +13315,13 @@ const medicineOptions = options.map((opt) => {
   open={dropdownOpen}
   onOpenChange={setDropdownOpen}
   style={{ width: '100%', height: 40 }}
-  options={medicineOptions}
-  placement="bottomLeft" // This is already set, but might not be working
-  onSelect={onMedicineSelect}
+  options={options}
+  filterOption={false}
+  placement="bottomLeft"
+  onSelect={(selectedValue, option) => {
+    onMedicineSelect(selectedValue, option);
+    setDropdownOpen(false);
+  }}
   onFocus={() => {
     loadMedicineOnFocus();
     setDropdownOpen(true);
@@ -13301,23 +13331,44 @@ const medicineOptions = options.map((opt) => {
   defaultActiveFirstOption={true}
   popupMatchSelectWidth={true}
   getPopupContainer={() => document.body}
-  // Add these props to prevent flipping
-  dropdownAlign={{
-    points: ['tl', 'bl'], // Top-left of dropdown aligns with bottom-left of input
-    offset: [0, 4], // Offset from the input
-    overflow: {
-      adjustX: false, // Don't adjust horizontally
-      adjustY: false, // Don't adjust vertically (prevents flipping)
-    },
-  }}
-  // OR use this simpler approach
   dropdownStyle={{
-    position: 'fixed', // Use fixed positioning
-    maxHeight: '300px', // Limit height
-    overflow: 'auto', // Add scroll if needed
+    maxHeight: '320px',
+    overflow: 'auto',
   }}
-  autoAdjustOverflow={false} // You already have this, but it might not be enough
   className="medicine-search-dropdown"
+  dropdownRender={(menu) => (
+    <div>
+      {menu}
+      {value && value.trim().length > 0 && (
+        <div
+          className="medicine-search-add-new"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setOpenDrawer(true);
+            addNewDrugForm.setFieldValue("product_name", value.trim());
+            setMedicineSerchValue("");
+            setValue("");
+            setDropdownOpen(false);
+          }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '10px 12px',
+            cursor: 'pointer',
+            color: '#01549A',
+            fontSize: 13,
+            fontWeight: 600,
+            borderTop: '1px solid #E2E8F0',
+            background: '#F8FAFC',
+          }}
+        >
+          <PlusCircleOutlined style={{ fontSize: 14, color: '#01549A' }} />
+          <span>Add "{value.trim()}" as new medicine</span>
+        </div>
+      )}
+    </div>
+  )}
   notFoundContent={
     value && value.trim().length > 0 ? (
       <div
@@ -13327,6 +13378,7 @@ const medicineOptions = options.map((opt) => {
           setOpenDrawer(true);
           addNewDrugForm.setFieldValue("product_name", value.trim());
           setMedicineSerchValue("");
+          setValue("");
           setDropdownOpen(false);
         }}
         style={{
@@ -13347,28 +13399,34 @@ const medicineOptions = options.map((opt) => {
   }
   onChange={(newValue) => {
     setMedicineSerchValue(newValue);
-    setValue(newValue.trim());
-    if (medicineOptions && medicineOptions.length > 0) {
-      setFirstSuggestion(medicineOptions[0]);
+    const clean = newValue ? newValue.trim() : "";
+    setValue(clean);
+    if (!dropdownOpen) setDropdownOpen(true);
+    if (clean) {
+      const allCached = Array.from(allMedicinesCacheRef.current.values());
+      const sourcePool = allCached.length > 0 ? allCached : options;
+      const instantRanked = rankSearchOptions(sourcePool, clean, []);
+      setOptions(instantRanked);
     } else {
-      setFirstSuggestion(null);
+      loadMedicineOnFocus();
     }
   }}
   onKeyDown={(e) => {
     if ((e.key === "Tab" || e.key === "ArrowRight") && firstSuggestion && value && value.length > 0) {
       e.preventDefault();
       const suggestionText = firstSuggestion.value || firstSuggestion.label;
-      if (suggestionText && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
+      if (suggestionText && typeof suggestionText === 'string' && suggestionText.toLowerCase().startsWith(value.toLowerCase())) {
         setValue(suggestionText);
         setMedicineSerchValue(suggestionText);
       }
     }
   }}
   onKeyPress={(e) => {
-    if (e.key === "Enter" && value.length > 0 && medicineOptions.length === 0) {
+    if (e.key === "Enter" && value.length > 0 && options.length === 0) {
       setOpenDrawer(true);
       addNewDrugForm.setFieldValue("product_name", value);
       setMedicineSerchValue("");
+      setValue("");
       setDropdownOpen(false);
     }
   }}
