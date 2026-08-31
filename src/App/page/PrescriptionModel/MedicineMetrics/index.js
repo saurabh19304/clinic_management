@@ -147,9 +147,10 @@ const normalizeDosageFrequencyLabel = (value) => {
 
 // Score -> color bucket, used for both the confidence and match % tags
 const scoreColor = (pct) => {
-  if (pct === null || pct === undefined || isNaN(pct)) return "default";
-  if (pct >= 80) return "green";
-  if (pct >= 55) return "gold";
+  if (pct === null || pct === undefined || isNaN(pct) || Number(pct) === 0) return "default";
+  const n = Number(pct);
+  if (n >= 80) return "green";
+  if (n >= 55) return "gold";
   return "orange";
 };
 
@@ -1142,8 +1143,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   const renderRecommendationCard = (rec) => {
     const confidencePct =
       rec.confidence_score !== undefined && rec.confidence_score !== null
-        ? Math.round(rec.confidence_score * 100)
-        : null;
+        ? Math.round(rec.confidence_score > 1 ? rec.confidence_score : rec.confidence_score * 100)
+        : (rec.confidence !== undefined && rec.confidence !== null
+            ? Math.round(rec.confidence > 1 ? rec.confidence : rec.confidence * 100)
+            : 0);
     const matchPct =
       rec.match_score !== undefined && rec.match_score !== null
         ? Math.round(rec.match_score)
@@ -1197,14 +1200,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 {matchPct}% match
               </Tag>
             )}
-            {confidencePct !== null && (
-              <Tag
-                color={scoreColor(confidencePct)}
-                style={{ margin: 0, fontSize: 11 }}
-              >
-                {confidencePct}% confidence
-              </Tag>
-            )}
+            <Tag
+              color="green"
+              style={{ margin: 0, fontSize: 11 }}
+            >
+              {confidencePct}% confidence
+            </Tag>
           </div>
         </div>
         <div style={{ fontSize: 12, color: "#4B5563", lineHeight: 1.5 }}>
@@ -1260,10 +1261,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   // Helper function to calculate score for Dosage dropdown
   const getConfidenceForDosage = useCallback(
     (dosage) => {
-      if (!dosage?.title) return null;
-      if (dosage.confidence_score != null) return Math.round(dosage.confidence_score * 100);
-      if (dosage.confidence != null) return Math.round(dosage.confidence * 100);
-      if (!dosageRecommendations?.length) return null;
+      if (!dosage?.title) return 0;
+      if (dosage.confidence_score != null) {
+        const val = Number(dosage.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (dosage.confidence != null) {
+        const val = Number(dosage.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (!dosageRecommendations?.length) return 0;
 
       const target = String(dosage.title).toLowerCase().trim();
       const match = dosageRecommendations.find((rec) => {
@@ -1283,9 +1290,15 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         );
       });
 
-      return match?.confidence_score != null
-        ? Math.round(match.confidence_score * 100)
-        : null;
+      if (match?.confidence_score != null) {
+        const val = Number(match.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (match?.confidence != null) {
+        const val = Number(match.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      return 0;
     },
     [dosageRecommendations],
   );
@@ -1293,10 +1306,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   // Helper function to calculate score for Instruction dropdown
   const getConfidenceForInstruction = useCallback(
     (instruction) => {
-      if (!instruction?.title) return null;
-      if (instruction.confidence_score != null) return Math.round(instruction.confidence_score * 100);
-      if (instruction.confidence != null) return Math.round(instruction.confidence * 100);
-      if (!dosageRecommendations?.length) return null;
+      if (!instruction?.title) return 0;
+      if (instruction.confidence_score != null) {
+        const val = Number(instruction.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (instruction.confidence != null) {
+        const val = Number(instruction.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (!dosageRecommendations?.length) return 0;
 
       const target = String(instruction.title).toLowerCase().trim();
       const match = dosageRecommendations.find((rec) => {
@@ -1316,9 +1335,102 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         );
       });
 
-      return match?.confidence_score != null
-        ? Math.round(match.confidence_score * 100)
-        : null;
+      if (match?.confidence_score != null) {
+        const val = Number(match.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (match?.confidence != null) {
+        const val = Number(match.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      return 0;
+    },
+    [dosageRecommendations],
+  );
+
+  // Helper function to calculate score for Duration Type dropdown
+  const getConfidenceForDurationType = useCallback(
+    (durationType) => {
+      const titleStr = typeof durationType === 'object' ? durationType?.title : String(durationType || '');
+      if (!titleStr) return 0;
+      if (typeof durationType === 'object' && durationType.confidence_score != null) {
+        const val = Number(durationType.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (typeof durationType === 'object' && durationType.confidence != null) {
+        const val = Number(durationType.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (!dosageRecommendations?.length) return 0;
+
+      const target = titleStr.toLowerCase().trim();
+      const normTarget = normalizeDurationTypeValue(target);
+
+      const match = dosageRecommendations.find((rec) => {
+        if (!rec) return false;
+        const dType = String(rec.duration_type || '').toLowerCase().trim();
+        const normDType = normalizeDurationTypeValue(dType);
+        const daysRange = String(rec.days_range || '').toLowerCase().trim();
+
+        return (
+          Boolean(dType && dType === target) ||
+          Boolean(normDType && normDType === normTarget) ||
+          Boolean(daysRange && daysRange.includes(target)) ||
+          (target === 'days' && (dType.includes('day') || normDType === 'days')) ||
+          (target === 'weeks' && (dType.includes('week') || normDType === 'weeks')) ||
+          (target === 'months' && (dType.includes('month') || normDType === 'months'))
+        );
+      });
+
+      if (match?.confidence_score != null) {
+        const val = Number(match.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (match?.confidence != null) {
+        const val = Number(match.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      return 0;
+    },
+    [dosageRecommendations],
+  );
+
+  // Helper function to calculate score for Duration Number dropdown
+  const getConfidenceForDuration = useCallback(
+    (durationNum) => {
+      const numStr = typeof durationNum === 'object' ? durationNum?.title : String(durationNum ?? '');
+      if (!numStr) return 0;
+      if (typeof durationNum === 'object' && durationNum.confidence_score != null) {
+        const val = Number(durationNum.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (typeof durationNum === 'object' && durationNum.confidence != null) {
+        const val = Number(durationNum.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (!dosageRecommendations?.length) return 0;
+
+      const target = numStr.trim();
+      const match = dosageRecommendations.find((rec) => {
+        if (!rec) return false;
+        const dNum = String(rec.duration ?? '').trim();
+        const daysRange = String(rec.days_range || '').trim();
+
+        return (
+          Boolean(dNum && dNum === target) ||
+          Boolean(daysRange && (daysRange === target || daysRange.startsWith(`${target} `) || daysRange.startsWith(`${target}-`) || daysRange.includes(target)))
+        );
+      });
+
+      if (match?.confidence_score != null) {
+        const val = Number(match.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (match?.confidence != null) {
+        const val = Number(match.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      return 0;
     },
     [dosageRecommendations],
   );
@@ -1406,7 +1518,6 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             {dosageChoices.map((item) => {
               const score = getConfidenceForDosage(item);
-              const colorName = scoreColor(score);
               return (
                 <Option
                   key={`custom-dosage-${item.id}`}
@@ -1418,18 +1529,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     item,
                     setDosageChoices,
                     "dosage_frequency",
-                    score != null && (
-                      <Tag
-                        color={colorName}
-                        style={{
-                          margin: 0,
-                          fontSize: "11px",
-                          padding: "0 4px",
-                        }}
-                      >
-                        {score}% confidence
-                      </Tag>
-                    ),
+                    <Tag
+                      color="green"
+                      style={{
+                        margin: 0,
+                        fontSize: "11px",
+                        padding: "0 4px",
+                      }}
+                    >
+                      {score}%
+                    </Tag>,
                   )}
                 </Option>
               );
@@ -1515,7 +1624,6 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             {instructionChoices.map((item) => {
               const score = getConfidenceForInstruction(item);
-              const colorName = scoreColor(score);
               return (
                 <Option
                   key={`custom-instruction-${item.id}`}
@@ -1527,18 +1635,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     item,
                     setInstructionChoices,
                     "instruction",
-                    score != null && (
-                      <Tag
-                        color={colorName}
-                        style={{
-                          margin: 0,
-                          fontSize: "11px",
-                          padding: "0 4px",
-                        }}
-                      >
-                        {score}% confidence
-                      </Tag>
-                    ),
+                    <Tag
+                      color="green"
+                      style={{
+                        margin: 0,
+                        fontSize: "11px",
+                        padding: "0 4px",
+                      }}
+                    >
+                      {score}%
+                    </Tag>,
                   )}
                 </Option>
               );
@@ -1634,44 +1740,62 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             {durationTypes.length > 0 ? (
               durationTypes
                 .filter((type) => !/^\d+$/.test(String(type || "").trim()))
-                .map((type) => (
-                  <Option
-                    key={`duration-type-${type}`}
-                    value={type}
-                    label={formatDurationLabel(type)}
-                  >
-                    {formatDurationLabel(type)}
-                  </Option>
-                ))
+                .map((type) => {
+                  const score = getConfidenceForDurationType(type);
+                  return (
+                    <Option
+                      key={`duration-type-${type}`}
+                      value={type}
+                      label={formatDurationLabel(type)}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        <span>{formatDurationLabel(type)}</span>
+                        <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                          {score}%
+                        </Tag>
+                      </div>
+                    </Option>
+                  );
+                })
             ) : (
               <>
-                <Option value="days" label="Daily">
-                  Daily
-                </Option>
-                <Option value="weeks" label="Weekly">
-                  Weekly
-                </Option>
-                <Option value="months" label="Monthly">
-                  Monthly
-                </Option>
+                {['days', 'weeks', 'months'].map((type) => {
+                  const score = getConfidenceForDurationType(type);
+                  return (
+                    <Option key={type} value={type} label={formatDurationLabel(type)}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        <span>{formatDurationLabel(type)}</span>
+                        <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                          {score}%
+                        </Tag>
+                      </div>
+                    </Option>
+                  );
+                })}
               </>
             )}
             {durationTypeChoices
               .filter((type) => !/^\d+$/.test(String(type?.title || "").trim()))
-              .map((type) => (
-                <Option
-                  key={`custom-duration-type-${type.id}`}
-                  value={type.title}
-                  label={formatDurationLabel(type.title)}
-                >
-                  {renderDeletableOption(
-                    formatDurationLabel(type.title),
-                    type,
-                    setDurationTypeChoices,
-                    "duration_type",
-                  )}
-                </Option>
-              ))}
+              .map((type) => {
+                const score = getConfidenceForDurationType(type);
+                return (
+                  <Option
+                    key={`custom-duration-type-${type.id}`}
+                    value={type.title}
+                    label={formatDurationLabel(type.title)}
+                  >
+                    {renderDeletableOption(
+                      formatDurationLabel(type.title),
+                      type,
+                      setDurationTypeChoices,
+                      "duration_type",
+                      <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                        {score}%
+                      </Tag>,
+                    )}
+                  </Option>
+                );
+              })}
           </Select>
         </div>
 
@@ -1736,25 +1860,39 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {Array.from({ length: 30 }, (_, idx) => idx + 1).map((each) => (
-              <Option key={each} value={each} label={each}>
-                {each}
-              </Option>
-            ))}
-            {durationChoices.map((item) => (
-              <Option
-                key={`custom-duration-${item.id}`}
-                value={Number(item.title)}
-                label={item.title}
-              >
-                {renderDeletableOption(
-                  item.title,
-                  item,
-                  setDurationChoices,
-                  "duration",
-                )}
-              </Option>
-            ))}
+            {Array.from({ length: 30 }, (_, idx) => idx + 1).map((each) => {
+              const score = getConfidenceForDuration(each);
+              return (
+                <Option key={each} value={each} label={each}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <span>{each}</span>
+                    <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                      {score}%
+                    </Tag>
+                  </div>
+                </Option>
+              );
+            })}
+            {durationChoices.map((item) => {
+              const score = getConfidenceForDuration(item);
+              return (
+                <Option
+                  key={`custom-duration-${item.id}`}
+                  value={Number(item.title)}
+                  label={item.title}
+                >
+                  {renderDeletableOption(
+                    item.title,
+                    item,
+                    setDurationChoices,
+                    "duration",
+                    <Tag color="green" style={{ margin: 0, fontSize: "11px", padding: "0 4px" }}>
+                      {score}%
+                    </Tag>,
+                  )}
+                </Option>
+              );
+            })}
           </Select>
         </div>
       </>

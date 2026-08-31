@@ -7467,12 +7467,16 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       .map(r => {
         const pName = r.label || '';
         const finalConf = r.confidence;
-        const labelNode = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
-          ? React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' } },
-              React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, pName),
-              React.createElement('span', { className: 'emr-suggestion-confidence', style: { marginLeft: 8 } }, Math.round(finalConf > 1 ? finalConf : finalConf * 100) + '%')
-            )
-          : pName;
+        const scoreVal = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
+          ? Math.round(finalConf > 1 ? finalConf : finalConf * 100)
+          : 0;
+
+        const labelNode = (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pName}</span>
+            <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{scoreVal}% confidence</span>
+          </div>
+        );
         const optObj = { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
         if (pName) {
           allMedicinesCacheRef.current.set(pName.toLowerCase(), optObj);
@@ -7535,21 +7539,26 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         const conf = medConfMap[pName.toLowerCase()];
         const finalConf = conf !== undefined ? conf : (each.confidence ?? each.confidence_score ?? each.relevance_score ?? each.score);
 
-        let labelNode = pName;
-        if (finalConf !== undefined && finalConf !== null && !isNaN(finalConf)) {
-          const scoreVal = Math.round(finalConf > 1 ? finalConf : finalConf * 100);
-          labelNode = (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {pName}
-                {each.is_popular && (
-                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>Popular</span>
-                )}
-              </span>
-              <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{scoreVal}%</span>
-            </div>
-          );
-        }
+        const scoreVal = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
+          ? Math.round(finalConf > 1 ? finalConf : finalConf * 100)
+          : 0;
+
+        const isPopular = Boolean(each.is_popular);
+        const usageCount = each.doctor_usage_count;
+
+        const labelNode = (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {pName}
+              {isPopular && (
+                <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>
+                  {usageCount ? `Prescribed ${usageCount}x` : 'Popular'}
+                </span>
+              )}
+            </span>
+            <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{scoreVal}% confidence</span>
+          </div>
+        );
 
         const optObj = {
           value: pName,
@@ -7670,7 +7679,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       strength: selectedDrug?.data?.strength,
       strength_unit: selectedDrug?.data?.strength_unit,
       confidence: selectedDrug?.data?.confidence ?? selectedDrug?.confidence,
-      number_of_tablets: null,
+      number_of_tablets: defaultDosage?.dosage != null ? defaultDosage.dosage : null,
       frequency: frequencyTitle,
       frequency_obj: selectedDrug?.data?.additional?.frequency_obj,
       Intake: intakeVal,
