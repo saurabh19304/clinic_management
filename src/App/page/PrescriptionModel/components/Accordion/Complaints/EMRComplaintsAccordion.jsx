@@ -6,7 +6,8 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
-  DeleteOutlined
+  DeleteOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -234,9 +235,10 @@ const EMRComplaintsAccordion = forwardRef(({
                     className="complaints-chip is-selected"
                     onClick={() => onComplaintToggle(complaint)}
                     type="button"
-                    title="Click to deselect"
+                    title="Click to remove"
                   >
-                    {complaint}
+                    <span>{complaint}</span>
+                    <CloseOutlined style={{ fontSize: 11, marginLeft: 6 }} />
                   </button>
                 ))}
               </div>

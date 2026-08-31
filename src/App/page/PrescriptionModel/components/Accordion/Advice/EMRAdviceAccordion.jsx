@@ -6,6 +6,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   CheckCircleFilled,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -146,8 +147,8 @@ const EMRAdviceAccordion = forwardRef(({
             }}
             title="Click to remove"
           >
-            <CheckCircleFilled className="advice-collapsed-chip-icon" />
-            {adviceItem}
+            <span>{adviceItem}</span>
+            <CloseOutlined style={{ fontSize: 11, marginLeft: 6, color: '#064e3b' }} />
           </span>
         ))}
       </div>
@@ -190,8 +191,8 @@ const EMRAdviceAccordion = forwardRef(({
                 }}
                 title="Click to remove"
               >
-                <CheckCircleFilled className="advice-collapsed-chip-icon" />
-                {adviceItem}
+                <span>{adviceItem}</span>
+                <CloseOutlined style={{ fontSize: 11, marginLeft: 6, color: '#064e3b' }} />
               </span>
             ))}
           </div>

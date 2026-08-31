@@ -52,7 +52,7 @@ const EMRAccordionChips = ({
   variant = "default",
   searchFilter = "",
   showPlusIcon = false,
-  showCloseIcon = false,
+  showCloseIcon = true,
   disabled = false,
 }) => {
   const handleChipClick = (item) => {

@@ -5,6 +5,7 @@ import {
   HistoryOutlined,
   PlusOutlined,
   SearchOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -239,9 +240,10 @@ const EMRDiagnosisAccordion = forwardRef(({
                       className="diagnosis-chip is-selected"
                       onClick={() => onDiagnosisToggle?.(item)}
                       type="button"
-                      title="Click to deselect"
+                      title="Click to remove"
                     >
-                      {label}
+                      <span>{label}</span>
+                      <CloseOutlined style={{ fontSize: 11, marginLeft: 6 }} />
                     </button>
                   );
                 })}

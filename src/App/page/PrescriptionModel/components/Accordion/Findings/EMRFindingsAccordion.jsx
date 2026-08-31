@@ -6,6 +6,7 @@ import {
   PlusOutlined,
   SearchOutlined,
   LoadingOutlined,
+  CloseOutlined,
 } from "@ant-design/icons";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
@@ -233,9 +234,10 @@ const EMRFindingsAccordion = forwardRef(({
                     className="findings-chip is-selected"
                     onClick={() => onFindingToggle(finding)}
                     type="button"
-                    title="Click to deselect"
+                    title="Click to remove"
                   >
-                    {finding}
+                    <span>{finding}</span>
+                    <CloseOutlined style={{ fontSize: 11, marginLeft: 6 }} />
                   </button>
                 ))}
               </div>

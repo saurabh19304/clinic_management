@@ -1635,22 +1635,25 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                   key={`selected-${item}-${idx}`}
                   className="mh-chip mh-selected-chip"
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    handleChipToggle(item);
-                    searchInputRef.current?.focus();
-                  }}
                   style={{
                     background: '#E7F2FF',
                     borderColor: '#C3D4EA',
                     color: '#01549A',
-                    cursor: 'pointer',
+                    cursor: 'default',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
                   }}
                 >
                   <span>{item}</span>
-                  <CloseOutlined style={{ fontSize: 11, color: '#01549A' }} />
+                  <CloseOutlined
+                    style={{ fontSize: 11, color: '#01549A', cursor: 'pointer' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleChipToggle(item);
+                      searchInputRef.current?.focus();
+                    }}
+                  />
                 </div>
               ))}
             </div>
