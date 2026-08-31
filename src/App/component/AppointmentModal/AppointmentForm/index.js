@@ -216,6 +216,19 @@ export default function AppointmentForm({
 
   useEffect(() => {
     if (selectedDoctor) {
+      setSlotsData([]);
+      setEqueueData([]);
+      setAvailableDates([]);
+      setSelectedSlot(null);
+      setSelectedEqueue(null);
+      setSelectedDate(null);
+
+      if (selectedDoctor?.appointment_type === 'SLOT') {
+        setBookingType('slot');
+      } else if (selectedDoctor?.appointment_type === 'QUEUE') {
+        setBookingType('equeue');
+      }
+
       const patientLastAppointment = patientDetails?.last_appointment;
       if (patientLastAppointment) {
         const isExpired =
@@ -261,16 +274,14 @@ export default function AppointmentForm({
         let hasEqueue = false;
         let slotsData = [];
         let equeueData = [];
-
+        let determinedBookingType = null;
 
         if (Array.isArray(response)) {
+          const slotItem = response.find((item) => item.appointment_type === 'SLOT');
+          const queueItem = response.find((item) => item.appointment_type === 'QUEUE');
 
-          slotsData =
-            response.find((item) => item.appointment_type === 'SLOT')?.data ||
-            [];
-          equeueData =
-            response.find((item) => item.appointment_type === 'QUEUE')?.data ||
-            [];
+          slotsData = slotItem?.data || [];
+          equeueData = queueItem?.data || [];
 
           setSlotsData(slotsData);
           setEqueueData(equeueData);
@@ -278,14 +289,11 @@ export default function AppointmentForm({
           hasSlots = slotsData.length > 0;
           hasEqueue = equeueData.length > 0;
 
-
           const dates = [...new Set(slotsData.map((slot) => slot.date))].sort();
           setAvailableDates(dates);
 
-
           if (dates.length > 0) {
             setSelectedDate(dates[0]);
-
 
             const firstDateSlots = slotsData.filter(
               (slot) => slot.date === dates[0],
@@ -299,7 +307,6 @@ export default function AppointmentForm({
             }
           }
 
-
           if (equeueData.length > 0) {
             setSelectedEqueue(equeueData[0].id);
 
@@ -307,23 +314,32 @@ export default function AppointmentForm({
 
             setClinicClosedWarning(checkClinicClosed(equeueData[0]));
           }
-        } else if (response && response.appointment_type) {
 
+          if (slotItem && !queueItem) {
+            determinedBookingType = 'slot';
+          } else if (!slotItem && queueItem) {
+            determinedBookingType = 'equeue';
+          } else if (hasSlots && !hasEqueue) {
+            determinedBookingType = 'slot';
+          } else if (!hasSlots && hasEqueue) {
+            determinedBookingType = 'equeue';
+          } else if (hasSlots && hasEqueue) {
+            determinedBookingType = 'slot';
+          }
+        } else if (response && response.appointment_type) {
           if (response.appointment_type === 'SLOT') {
+            determinedBookingType = 'slot';
             slotsData = response.data || [];
             setSlotsData(slotsData);
             hasSlots = slotsData.length > 0;
-
 
             const dates = [
               ...new Set(slotsData.map((slot) => slot.date)),
             ].sort();
             setAvailableDates(dates);
 
-
             if (dates.length > 0) {
               setSelectedDate(dates[0]);
-
 
               const firstDateSlots = slotsData.filter(
                 (slot) => slot.date === dates[0],
@@ -337,10 +353,10 @@ export default function AppointmentForm({
               }
             }
           } else if (response.appointment_type === 'QUEUE') {
+            determinedBookingType = 'equeue';
             equeueData = response.data || [];
             setEqueueData(equeueData);
             hasEqueue = equeueData.length > 0;
-
 
             if (equeueData.length > 0) {
               setSelectedEqueue(equeueData[0].id);
@@ -352,16 +368,15 @@ export default function AppointmentForm({
           }
         }
 
-
-        if (hasSlots && !hasEqueue) {
+        if (determinedBookingType) {
+          setBookingType(determinedBookingType);
+        } else if (hasSlots && !hasEqueue) {
           setBookingType('slot');
         } else if (!hasSlots && hasEqueue) {
           setBookingType('equeue');
         } else if (hasSlots && hasEqueue) {
-
           setBookingType('slot');
         }
-
 
         dataValue.dispatch({
           type: 'SET_STATE',

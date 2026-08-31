@@ -136,6 +136,7 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
             returning_expire_duration: res?.data?.returning_expire_duration,
             first_time_charge: res?.data?.first_time_charge,
             returning_charge: res?.data?.returning_charge,
+            appointment_type: res?.data?.appointment_type || doctor?.appointment_type,
           });
           setActiveStep(2); // Move to appointment form step
         } else {
