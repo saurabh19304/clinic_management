@@ -91,8 +91,19 @@ const MedicineTableHeader = ({
   };
 
   const handleDurationTypeSelect = (val) => {
-    const unitMap = { days: "Days", weeks: "Weeks", months: "Months" };
-    const mappedDuration = unitMap[val] || (val.charAt(0).toUpperCase() + val.slice(1));
+    const lower = String(val || "").trim().toLowerCase();
+    const unitMap = {
+      days: "Days",
+      day: "Days",
+      daily: "Days",
+      weeks: "Weeks",
+      week: "Weeks",
+      weekly: "Weeks",
+      months: "Months",
+      month: "Months",
+      monthly: "Months",
+    };
+    const mappedDuration = unitMap[lower] || "Days";
     updateAllRows("durationType", val, {
       duration: () => mappedDuration
     });
@@ -116,7 +127,7 @@ const MedicineTableHeader = ({
 
   const gridTemplateColumns = [
     "35px",
-    "minmax(110px, 1fr)",
+    "minmax(130px, 1.1fr)",
     "minmax(184px, 1.25fr)",
     "minmax(220px, 1.5fr)",
     "minmax(184px, 1.25fr)",

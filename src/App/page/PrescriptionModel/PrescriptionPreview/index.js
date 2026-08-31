@@ -57,18 +57,50 @@ const formatDuration = (rawNum, rawDur) => {
   let num = String(rawNum || "").trim();
   let unit = String(rawDur || "").trim();
 
+  // If rawDur contains both number and unit (e.g. "8 days", "6 weeks")
   const match = unit.match(/^(\d+)\s*(.*)$/);
   if (match) {
     if (!num) num = match[1];
     unit = (match[2] || "").trim();
   }
 
+  // Remove leading numbers from unit
   unit = unit.replace(/^\d+\s*/, "");
 
-  if (!num && !unit) return "—";
-  if (!num) return unit;
-  if (!unit) return num;
-  return `${num} ${unit}`;
+  // If unit is purely numeric (like "213" or an ID), clear it
+  const isPureNumber = /^\d+$/.test(unit);
+  if (isPureNumber) {
+    if (!num) num = unit;
+    unit = "";
+  }
+
+  // Standardize duration unit to valid words: days, weeks, months, years
+  const lowerUnit = unit.toLowerCase();
+  let normalizedUnit = "";
+  if (lowerUnit.includes("day") || lowerUnit === "daily") {
+    const count = parseInt(num, 10);
+    normalizedUnit = count === 1 ? "day" : "days";
+  } else if (lowerUnit.includes("week") || lowerUnit === "weekly") {
+    const count = parseInt(num, 10);
+    normalizedUnit = count === 1 ? "week" : "weeks";
+  } else if (lowerUnit.includes("month") || lowerUnit === "monthly") {
+    const count = parseInt(num, 10);
+    normalizedUnit = count === 1 ? "month" : "months";
+  } else if (lowerUnit.includes("year")) {
+    const count = parseInt(num, 10);
+    normalizedUnit = count === 1 ? "year" : "years";
+  } else if (unit && !isPureNumber) {
+    normalizedUnit = unit.toLowerCase();
+  }
+
+  if (!num && !normalizedUnit) return "—";
+  if (!normalizedUnit) {
+    const count = parseInt(num, 10);
+    normalizedUnit = !isNaN(count) && count === 1 ? "day" : "days";
+  }
+  if (!num) return normalizedUnit;
+
+  return `${num} ${normalizedUnit}`;
 };
 
 function PrescriptionPreview({

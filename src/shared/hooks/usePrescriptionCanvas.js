@@ -303,7 +303,7 @@ export const usePrescriptionCanvas = (options = {}) => {
     ctx.fillText('No.', margin + 5, tableY);
     ctx.fillText('Drug Name', margin + 50, tableY);
     ctx.fillText('Instruction', layoutWidth / 2, tableY);
-    ctx.fillText('Days', layoutWidth - margin - 60, tableY);
+    ctx.fillText('Duration', layoutWidth - margin - 60, tableY);
 
     currentY += 20;
 
@@ -366,26 +366,38 @@ export const usePrescriptionCanvas = (options = {}) => {
       }
        
       // Extra fields: route, quantity, unit, date range
-const extraParts = [];
-if (med.route_of_administration) extraParts.push(`Route: ${med.route_of_administration}`);
-if (med.quantity) extraParts.push(`Qty: ${med.quantity}${med.unit ? ` ${med.unit}` : ''}`);
-if (med.date_range) extraParts.push(`Dates: ${med.date_range}`);
-if (med.notes) extraParts.push(`Note: ${med.notes}`);
+      const extraParts = [];
+      if (med.route_of_administration) extraParts.push(`Route: ${med.route_of_administration}`);
+      if (med.quantity) extraParts.push(`Qty: ${med.quantity}${med.unit ? ` ${med.unit}` : ''}`);
+      if (med.date_range) extraParts.push(`Dates: ${med.date_range}`);
+      if (med.notes) extraParts.push(`Note: ${med.notes}`);
 
-if (extraParts.length) {
-  ctx.font = `${fontSize.small}px Arial`;
-  ctx.fillStyle = colors.lightText;
-  ctx.fillText(extraParts.join('  •  '), layoutWidth / 2, currentY + 26);
-  ctx.font = `${fontSize.normal}px Arial`;
-  ctx.fillStyle = colors.text;
-  currentY += 12; // extra row height for this line
-}
+      if (extraParts.length) {
+        ctx.font = `${fontSize.small}px Arial`;
+        ctx.fillStyle = colors.lightText;
+        ctx.fillText(extraParts.join('  •  '), layoutWidth / 2, currentY + 26);
+        ctx.font = `${fontSize.normal}px Arial`;
+        ctx.fillStyle = colors.text;
+        currentY += 12; // extra row height for this line
+      }
 
-
-      // Days
-      const duration = med.durationNumber && med.duration
-        ? `${med.durationNumber} ${med.duration}`
-        : '-';
+      // Duration
+      let duration = '-';
+      if (med.durationNumber || med.duration) {
+        let num = String(med.durationNumber || '').trim();
+        let unit = String(med.duration || '').trim();
+        if (/^\d+$/.test(unit)) {
+          if (!num) num = unit;
+          unit = 'days';
+        }
+        const lowerUnit = unit.toLowerCase();
+        let normUnit = 'days';
+        if (lowerUnit.includes('day') || lowerUnit === 'daily') normUnit = Number(num) === 1 ? 'day' : 'days';
+        else if (lowerUnit.includes('week') || lowerUnit === 'weekly') normUnit = Number(num) === 1 ? 'week' : 'weeks';
+        else if (lowerUnit.includes('month') || lowerUnit === 'monthly') normUnit = Number(num) === 1 ? 'month' : 'months';
+        else if (unit) normUnit = unit.toLowerCase();
+        duration = num ? `${num} ${normUnit}` : normUnit;
+      }
       ctx.fillText(duration, layoutWidth - margin - 60, currentY);
 
       currentY += isTapering ? 47 : 40;

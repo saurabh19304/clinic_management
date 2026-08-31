@@ -38,10 +38,11 @@ const { Option } = Select;
 const formatDurationLabel = (value) => {
   if (!value) return value;
   const normalized = value.toString().trim().toLowerCase();
-  if (normalized === "days") return "Daily";
-  if (normalized === "weeks") return "Weekly";
-  if (normalized === "months") return "Monthly";
-  return value;
+  if (normalized === "days" || normalized === "day" || normalized === "daily") return "Daily";
+  if (normalized === "weeks" || normalized === "week" || normalized === "weekly") return "Weekly";
+  if (normalized === "months" || normalized === "month" || normalized === "monthly") return "Monthly";
+  if (/^\d+$/.test(normalized)) return "Daily";
+  return value.charAt(0).toUpperCase() + value.slice(1);
 };
 
 const routedata = [
@@ -367,14 +368,19 @@ function MedicineMetrics({
                 if (property === "Intake") step["Intake_obj"] = actualObject;
               }
               if (property === "durationType") {
+                const lower = String(valueToStore || "").trim().toLowerCase();
                 const unitMap = {
                   days: "Days",
+                  day: "Days",
+                  daily: "Days",
                   weeks: "Weeks",
+                  week: "Weeks",
+                  weekly: "Weeks",
                   months: "Months",
+                  month: "Months",
+                  monthly: "Months",
                 };
-                step["duration"] =
-                  unitMap[valueToStore] ||
-                  valueToStore.charAt(0).toUpperCase() + valueToStore.slice(1);
+                step["duration"] = unitMap[lower] || "Days";
               }
             }
           } else {
@@ -390,14 +396,19 @@ function MedicineMetrics({
               }
             }
             if (property === "durationType") {
+              const lower = String(valueToStore || "").trim().toLowerCase();
               const unitMap = {
                 days: "Days",
+                day: "Days",
+                daily: "Days",
                 weeks: "Weeks",
+                week: "Weeks",
+                weekly: "Weeks",
                 months: "Months",
+                month: "Months",
+                monthly: "Months",
               };
-              updatedMed["duration"] =
-                unitMap[valueToStore] ||
-                valueToStore.charAt(0).toUpperCase() + valueToStore.slice(1);
+              updatedMed["duration"] = unitMap[lower] || "Days";
             }
           }
           return updatedMed;
@@ -1385,15 +1396,17 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
             {durationTypes.length > 0 ? (
-              durationTypes.map((type) => (
-                <Option
-                  key={`duration-type-${type}`}
-                  value={type}
-                  label={formatDurationLabel(type)}
-                >
-                  {formatDurationLabel(type)}
-                </Option>
-              ))
+              durationTypes
+                .filter((type) => !/^\d+$/.test(String(type || "").trim()))
+                .map((type) => (
+                  <Option
+                    key={`duration-type-${type}`}
+                    value={type}
+                    label={formatDurationLabel(type)}
+                  >
+                    {formatDurationLabel(type)}
+                  </Option>
+                ))
             ) : (
               <>
                 <Option value="days" label="Daily">
@@ -1407,20 +1420,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 </Option>
               </>
             )}
-            {durationTypeChoices.map((type) => (
-              <Option
-                key={`custom-duration-type-${type.id}`}
-                value={type.title}
-                label={formatDurationLabel(type.title)}
-              >
-                {renderDeletableOption(
-                  formatDurationLabel(type.title),
-                  type,
-                  setDurationTypeChoices,
-                  "duration_type",
-                )}
-              </Option>
-            ))}
+            {durationTypeChoices
+              .filter((type) => !/^\d+$/.test(String(type?.title || "").trim()))
+              .map((type) => (
+                <Option
+                  key={`custom-duration-type-${type.id}`}
+                  value={type.title}
+                  label={formatDurationLabel(type.title)}
+                >
+                  {renderDeletableOption(
+                    formatDurationLabel(type.title),
+                    type,
+                    setDurationTypeChoices,
+                    "duration_type",
+                  )}
+                </Option>
+              ))}
           </Select>
         </div>
 
@@ -1512,7 +1527,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   const totalRows = 1 + (medicine.taperingSteps?.length || 0);
   const gridTemplateColumns = [
     "35px",
-    "minmax(110px, 1fr)",
+    "minmax(130px, 1.1fr)",
     "minmax(184px, 1.25fr)",
     "minmax(220px, 1.5fr)",
     "minmax(184px, 1.25fr)",
@@ -1933,7 +1948,23 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       {medicine.isTapering &&
         medicine.taperingSteps?.map((step, stepIndex) => (
           <React.Fragment key={`taper-${index}-${stepIndex}`}>
-            <span className="row-bullet row-drag-placeholder" />
+            <span
+              className="row-bullet row-drag-placeholder"
+              title={`Dose ${stepIndex + 2}`}
+            >
+              <span
+                style={{
+                  fontSize: "11px",
+                  color: "#006CC7",
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                ↳
+              </span>
+            </span>
             {renderStepSelects(step, stepIndex)}
             {renderOptionalCells(step, true)}
             <div className="cell cell-actions">
@@ -1947,6 +1978,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   />
                 }
                 className="med-delete-btn"
+                title="Remove this dose"
               />
             </div>
           </React.Fragment>

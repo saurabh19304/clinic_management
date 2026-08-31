@@ -1282,7 +1282,7 @@ useEffect(() => {
         const match = trimmed.match(/^(\d+)\s*(.*)$/);
         if (match) {
           durationNumber = parseInt(match[1], 10);
-          const unit = (match[2] || 'Days').trim();
+          const unit = (match[2] || 'Days').trim() || 'Days';
           duration = unit;
           durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
         }
@@ -5110,7 +5110,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
             const match = trimmed.match(/^(\d+)\s*(.*)$/);
             if (match) {
               durationNumber = parseInt(match[1], 10);
-              const unit = (match[2] || 'Days').trim();
+              const unit = (match[2] || 'Days').trim() || 'Days';
               durationVal = unit;
               durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
             }
@@ -5130,8 +5130,9 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
               const match = stepDur.trim().match(/^(\d+)\s*(.*)$/);
               if (match) {
                 stepDurNum = parseInt(match[1], 10);
-                stepDur = (match[2] || 'Days').trim();
-                stepDurType = stepDur.toLowerCase().includes('week') ? 'weeks' : stepDur.toLowerCase().includes('month') ? 'months' : 'days';
+                const unit = (match[2] || 'Days').trim() || 'Days';
+                stepDur = unit;
+                stepDurType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
               }
             }
             return {
