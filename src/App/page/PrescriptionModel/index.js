@@ -7082,25 +7082,76 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     );
   };
 
+  const _isSurgicalHistoryItem = (it) => {
+    if (!it) return false;
+    const l = typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "");
+    const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
+    return c === "surgical_history" || c === "surgicalHistory" || /^surgical\s+history/i.test(l) || /surger/i.test(l);
+  };
+
+  const _isProcedureItem = (it) => {
+    if (!it) return false;
+    const l = typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "");
+    const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
+    return c === "procedure" || c === "procedures" || /^procedure/i.test(l);
+  };
+
+  const _getQuestionPrefix = (it) => {
+    if (!it) return null;
+    const l = typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "");
+    const colonMatch = l.match(/^([^:]+):/);
+    if (colonMatch) return colonMatch[1].trim().toLowerCase();
+    const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
+    if (parenMatch) return parenMatch[1].trim().toLowerCase();
+    const qText = typeof it === "object" && it !== null ? (it.question || it.questionText) : "";
+    if (qText) return qText.trim().toLowerCase();
+    return null;
+  };
+
+  const _deduplicateMedicalHistoryList = (prev, newItem) => {
+    const list = Array.isArray(prev) ? [...prev] : [];
+    if (!newItem) return list;
+
+    if (_isSurgicalHistoryItem(newItem)) {
+      const idx = list.findIndex(_isSurgicalHistoryItem);
+      if (idx >= 0) {
+        list[idx] = newItem;
+        return list;
+      }
+      return [...list, newItem];
+    }
+
+    if (_isProcedureItem(newItem)) {
+      const idx = list.findIndex(_isProcedureItem);
+      if (idx >= 0) {
+        list[idx] = newItem;
+        return list;
+      }
+      return [...list, newItem];
+    }
+
+    const qPrefix = _getQuestionPrefix(newItem);
+    if (qPrefix) {
+      const idx = list.findIndex((x) => _getQuestionPrefix(x) === qPrefix);
+      if (idx >= 0) {
+        list[idx] = newItem;
+        return list;
+      }
+      return [...list, newItem];
+    }
+
+    const itemId = typeof newItem === 'object' && newItem !== null && newItem.id ? newItem.id : (typeof newItem === 'object' && newItem !== null ? (newItem.label || newItem.name) : newItem);
+    const exists = list.some((v) => {
+      const vId = typeof v === 'object' && v !== null && v.id ? v.id : (typeof v === 'object' && v !== null ? (v.label || v.name) : v);
+      return vId === itemId;
+    });
+    if (exists) return list;
+    return [...list, newItem];
+  };
+
   const _addMedicalHistorySelected = (item) => {
-    setSelectedMedicalHistoryMostUsed((prev) => {
-      const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
-      const exists = prev.some((v) => {
-        const vId = typeof v === 'object' && v !== null && v.id ? v.id : (typeof v === 'object' && v !== null ? (v.label || v.name) : v);
-        return vId === itemId;
-      });
-      if (exists) return prev;
-      return [...prev, item];
-    });
-    setSavedMedicalHistoryMostUsed((prev) => {
-      const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
-      const exists = prev.some((v) => {
-        const vId = typeof v === 'object' && v !== null && v.id ? v.id : (typeof v === 'object' && v !== null ? (v.label || v.name) : v);
-        return vId === itemId;
-      });
-      if (exists) return prev;
-      return [...prev, item];
-    });
+    setSelectedMedicalHistoryMostUsed((prev) => _deduplicateMedicalHistoryList(prev, item));
+    setSavedMedicalHistoryMostUsed((prev) => _deduplicateMedicalHistoryList(prev, item));
   };
 
   const _editMedicalHistorySelected = (index, newValue) => {
@@ -11014,9 +11065,41 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
         head_circumference: sanitizedVitals.head_circumference,
         head_circumference_unit: sanitizedVitals.head_circumference_unit,
       },
-      medical_history: (selectedMedicalHistoryMostUsed || [])
-        .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
-        .filter(item => item && item.trim && item.trim() !== ''),
+      medical_history: (() => {
+        const raw = (selectedMedicalHistoryMostUsed || [])
+          .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
+          .filter(item => item && item.trim && item.trim() !== '');
+        return raw.reduce((acc, item) => {
+          const isSurgical = (it) => /^surgical\s+history/i.test(it) || /surger/i.test(it);
+          const isProcedure = (it) => /^procedure/i.test(it);
+          const getPrefix = (it) => {
+            const colonMatch = it.match(/^([^:]+):/);
+            if (colonMatch) return colonMatch[1].trim().toLowerCase();
+            const parenMatch = it.match(/^([^(]+)\s*\([^)]+\)$/);
+            if (parenMatch) return parenMatch[1].trim().toLowerCase();
+            return null;
+          };
+
+          if (isSurgical(item)) {
+            const idx = acc.findIndex(isSurgical);
+            if (idx >= 0) { acc[idx] = item; return acc; }
+            acc.push(item); return acc;
+          }
+          if (isProcedure(item)) {
+            const idx = acc.findIndex(isProcedure);
+            if (idx >= 0) { acc[idx] = item; return acc; }
+            acc.push(item); return acc;
+          }
+          const p = getPrefix(item);
+          if (p) {
+            const idx = acc.findIndex(x => getPrefix(x) === p);
+            if (idx >= 0) { acc[idx] = item; return acc; }
+            acc.push(item); return acc;
+          }
+          if (!acc.includes(item)) acc.push(item);
+          return acc;
+        }, []);
+      })(),
       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
       prescription: prescription,
       instruction: instruction,

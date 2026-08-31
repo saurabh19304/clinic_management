@@ -1017,10 +1017,63 @@ const finalModalCategories = React.useMemo(() => {
 
         if (!label) return acc;
 
+        const isSurgical = (it: any) => {
+          const l = typeof it === "string" ? it : it?.label || it?.name || "";
+          const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
+          return c === "surgical_history" || c === "surgicalHistory" || /^surgical\s+history/i.test(l) || /surger/i.test(l);
+        };
+
+        const isProcedure = (it: any) => {
+          const l = typeof it === "string" ? it : it?.label || it?.name || "";
+          const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
+          return c === "procedure" || c === "procedures" || /^procedure/i.test(l);
+        };
+
+        const getQuestionPrefix = (it: any) => {
+          const l = typeof it === "string" ? it : it?.label || it?.name || "";
+          const colonMatch = l.match(/^([^:]+):/);
+          if (colonMatch) return colonMatch[1].trim().toLowerCase();
+          const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
+          if (parenMatch) return parenMatch[1].trim().toLowerCase();
+          const qText = typeof it === "object" && it !== null ? (it.question || it.questionText) : "";
+          if (qText) return qText.trim().toLowerCase();
+          return null;
+        };
+
+        if (isSurgical(item)) {
+          const idx = acc.findIndex(isSurgical);
+          if (idx >= 0) {
+            acc[idx] = item;
+            return acc;
+          }
+          acc.push(item);
+          return acc;
+        }
+
+        if (isProcedure(item)) {
+          const idx = acc.findIndex(isProcedure);
+          if (idx >= 0) {
+            acc[idx] = item;
+            return acc;
+          }
+          acc.push(item);
+          return acc;
+        }
+
+        const qPrefix = getQuestionPrefix(item);
+        if (qPrefix) {
+          const idx = acc.findIndex((x: any) => getQuestionPrefix(x) === qPrefix);
+          if (idx >= 0) {
+            acc[idx] = item;
+            return acc;
+          }
+          acc.push(item);
+          return acc;
+        }
+
         const exists = acc.some((x: any) => {
           const xLabel = typeof x === "string" ? x : x?.label || x?.name || "";
-
-          return xLabel === label;
+          return xLabel.toLowerCase().trim() === label.toLowerCase().trim();
         });
 
         if (!exists) acc.push(item);
