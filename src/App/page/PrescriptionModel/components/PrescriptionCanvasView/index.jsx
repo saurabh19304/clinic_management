@@ -25,6 +25,7 @@ const PrescriptionCanvasView = ({
   diagnosis,
   summary,
   prescription,
+  medicalHistory,
   advice,
   instruction,
   revisit,
@@ -134,6 +135,7 @@ const PrescriptionCanvasView = ({
         diagnosis,
         summary,
         prescription,
+        medicalHistory,
         advice,
         instruction,
         revisit,
@@ -149,7 +151,7 @@ const PrescriptionCanvasView = ({
     }
   }, [
     doctor, patient, appointment_number, date, vitalSigns, symptoms, findings, 
-    observations, diagnosis, summary, prescription, advice, instruction, revisit, 
+    observations, diagnosis, summary, prescription, medicalHistory, advice, instruction, revisit, 
     tests, investigations, followupNote, clinicDetails, medicinalNote
   ]);
 

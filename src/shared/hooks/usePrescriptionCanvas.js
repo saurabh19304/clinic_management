@@ -460,10 +460,26 @@ export const usePrescriptionCanvas = (options = {}) => {
     const { margin, colors, fontSize, width: layoutWidth } = PRESCRIPTION_LAYOUT;
     let currentY = y;
 
-    // Medicinal note, advice, etc.
-    // Medicinal note
-    if (medicinalNote && medicinalNote.length > 0) {
-      currentY = drawSection(ctx, 'MEDICINAL NOTE', medicinalNote, currentY);
+    // Post-Rx sections in exact sequence: Investigations -> Follow up -> Advice -> Instructions -> Lab Tests
+    if (investigations && investigations.length > 0) {
+      const invText = investigations
+        .filter(inv => typeof inv === 'string' ? inv.trim() : (inv.parameter && inv.parameter.trim()))
+        .map(inv => {
+          if (typeof inv === 'string') return inv;
+          let text = inv.parameter.trim();
+          if (inv.result && String(inv.result).trim()) text += ` - ${String(inv.result).trim()}`;
+          if (inv.unit && String(inv.unit).trim()) text += ` ${String(inv.unit).trim()}`;
+          if (inv.ref_range && String(inv.ref_range).trim()) text += ` (Ref: ${String(inv.ref_range).trim()})`;
+          return text;
+        })
+        .join(', ');
+      if (invText) {
+        currentY = drawSection(ctx, 'INVESTIGATIONS', [invText], currentY);
+      }
+    }
+
+    if (revisit) {
+      currentY = drawSection(ctx, 'NEXT VISIT', [revisit + (followupNote ? ` (${followupNote})` : '')], currentY);
     }
 
     if (advice && advice.length > 0) {
@@ -471,30 +487,11 @@ export const usePrescriptionCanvas = (options = {}) => {
     }
 
     if (instruction && instruction.length > 0) {
-      currentY = drawSection(ctx, 'INSTRUCTION', instruction, currentY);
-    }
-
-    if (revisit) {
-      currentY = drawSection(ctx, 'NEXT VISIT', [revisit + (followupNote ? `, ${followupNote}` : '')], currentY);
+      currentY = drawSection(ctx, 'INSTRUCTIONS', instruction, currentY);
     }
 
     if (tests && tests.length > 0) {
-      currentY = drawSection(ctx, 'TESTS', tests, currentY);
-    }
-
-    if (investigations && investigations.length > 0) {
-      const invText = investigations
-        .filter(inv => inv.parameter && inv.parameter.trim())
-        .map(inv => {
-          let text = inv.parameter.trim();
-          if (inv.result && inv.result.trim()) text += ` - ${inv.result.trim()}`;
-          if (inv.unit && inv.unit.trim()) text += ` ${inv.unit.trim()}`;
-          return text;
-        })
-        .join(', ');
-      if (invText) {
-        currentY = drawSection(ctx, 'INVESTIGATIONS', [invText], currentY);
-      }
+      currentY = drawSection(ctx, 'LAB TESTS', tests, currentY);
     }
 
     // Footer with QR code placeholder
@@ -544,6 +541,7 @@ export const usePrescriptionCanvas = (options = {}) => {
         followupNote,
         clinicDetails,
         medicinalNote,
+        medicalHistory,
       } = data;
 
       const { margin, colors, width: layoutWidth, height: layoutHeight } = PRESCRIPTION_LAYOUT;
@@ -560,10 +558,15 @@ export const usePrescriptionCanvas = (options = {}) => {
       // Patient info box
       currentY = drawPatientInfo(ctx, patient, appointment_number, date, vitalSigns, currentY);
 
+      // Pre-Rx Sequence: Medical History -> Vitals -> Symptoms -> Findings -> Observations -> Diagnosis -> Summary
+      if (medicalHistory && medicalHistory.length > 0) {
+        currentY = drawSection(ctx, 'MEDICAL HISTORY', medicalHistory, currentY);
+      }
+
       // Vitals
       currentY = drawVitals(ctx, vitalSigns, currentY);
 
-      // Symptoms
+      // Symptoms / Complaints
       currentY = drawSection(ctx, 'SYMPTOMS', symptoms, currentY);
 
       // Findings
@@ -571,9 +574,11 @@ export const usePrescriptionCanvas = (options = {}) => {
 
       // Observations
       const obsText = observations?.map(obs => 
-        typeof obs === 'string' ? obs : (obs.text || obs.name || '')
+        typeof obs === 'string' ? obs : (obs.text || obs.name || obs.label || '')
       ).filter(Boolean);
-      currentY = drawSection(ctx, 'OBSERVATIONS', obsText, currentY);
+      if (obsText && obsText.length > 0) {
+        currentY = drawSection(ctx, 'OBSERVATIONS', obsText, currentY);
+      }
 
       // Diagnosis
       currentY = drawSection(ctx, 'DIAGNOSIS', diagnosis, currentY);
@@ -584,7 +589,12 @@ export const usePrescriptionCanvas = (options = {}) => {
       // Medicines
       currentY = drawMedicines(ctx, prescription, currentY);
 
-      // Footer
+      // Medicinal Note right below Rx
+      if (medicinalNote && medicinalNote.length > 0) {
+        currentY = drawSection(ctx, 'MEDICINE NOTE', medicinalNote, currentY);
+      }
+
+      // Footer Post-Rx: Investigations -> Next Visit -> Advice -> Instructions -> Lab Tests
       drawFooter(ctx, revisit, advice, instruction, tests, investigations, followupNote, medicinalNote, currentY);
 
       setIsRendering(false);

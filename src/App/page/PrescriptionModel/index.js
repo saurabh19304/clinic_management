@@ -11704,14 +11704,15 @@ const medicineOptions = options.map((opt) => {
           prescription={visiblePrescription}
           clinicDetails={dataValue?.dataState?.selectedBranchDetails}
           instruction={instruction}
-          tests={labTest?.map((each) => each?.name)}
+          tests={(labTest || []).map((each) => typeof each === 'string' ? each : (each?.name || each?.label || '')).filter(Boolean)}
           investigations={previewInvestigations}
           findings={findings || []}
+          observations={[]}
           medicalHistory={(selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)}
-        medicinalNote={medicinalNote.note || null}
+          medicinalNote={medicinalNote?.note || (typeof medicinalNote === 'string' ? medicinalNote : null)}
           symptoms={selectedSymptoms?.map((each) => {
             const severityData = symptomSeverityData[each?.id];
-            const symptomName = each?.symptomes || "";
+            const symptomName = each?.symptomes || each?.name || each?.label || "";
 
             if (!severityData || Object.keys(severityData).length === 0) {
               return symptomName;
@@ -11745,11 +11746,11 @@ const medicineOptions = options.map((opt) => {
               : symptomName;
           })}
           revisit={
-            selectedFollowUp
+            selectedFollowUp !== null && selectedFollowUp !== undefined
               ? (selectedFollowUp !== -1
                 ? getFollowUpDisplayText(selectedFollowUp, selectedDate)
-                : `On ${selectedDate?.format("DD MMM YYYY (dddd)")}`)
-              : "No Follow Up"
+                : (selectedDate && selectedDate.isValid() ? `On ${selectedDate.format("DD MMM YYYY (dddd)")}` : ""))
+              : ""
           }
           settings={settings}
           followupNote={followupNote}
