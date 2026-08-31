@@ -220,14 +220,15 @@ export const usePrescriptionCanvas = (options = {}) => {
 
     ctx.font = `bold ${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.text;
-    ctx.fillText('VITALS:', margin, currentY);
+    ctx.fillText('VITAL SIGNS:', margin, currentY);
 
     ctx.font = `${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.lightText;
     const vitalsText = vitals.join(', ');
-    const lines = wrapText(ctx, vitalsText, layoutWidth - margin * 2 - 80);
+    const labelWidth = 105;
+    const lines = wrapText(ctx, vitalsText, layoutWidth - margin * 2 - labelWidth);
     lines.forEach((line, index) => {
-      ctx.fillText(line, margin + 80, currentY + (index * (fontSize.normal + 4)));
+      ctx.fillText(line, margin + labelWidth, currentY + (index * (fontSize.normal + 4)));
     });
 
     return currentY + (lines.length * (fontSize.normal + 4)) + 16;
@@ -567,7 +568,7 @@ export const usePrescriptionCanvas = (options = {}) => {
       currentY = drawVitals(ctx, vitalSigns, currentY);
 
       // Symptoms / Complaints
-      currentY = drawSection(ctx, 'SYMPTOMS', symptoms, currentY);
+      currentY = drawSection(ctx, 'COMPLAINTS / SYMPTOMS', symptoms, currentY);
 
       // Findings
       currentY = drawSection(ctx, 'FINDINGS', findings, currentY);

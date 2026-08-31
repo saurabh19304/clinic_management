@@ -186,27 +186,26 @@ const leftMargin = 0
         appointment_number={appointment_number}
         patient={patient}
         doctor={selectedDoctorDetails}
-        vitalSigns={prescriptionDetails?.vital_sign}
+        vitalSigns={prescriptionDetails?.vital_sign || prescriptionDetails?.vitalSigns}
         diagnosis={prescriptionDetails?.diagnosis}
         summary={prescriptionDetails?.summary}
         prescription={prescriptionDetails?.prescription ?? []}
         clinicDetails={selectedBranchDetails}
-        instruction={prescriptionDetails?.instruction?.filter(
-          (each) => each?.length > 0
-        )}
-        tests={prescriptionDetails?.lab_test?.map((e) => e.name)}
+        instruction={prescriptionDetails?.instruction}
+        tests={prescriptionDetails?.lab_test?.map((e) => typeof e === 'string' ? e : (e?.name || e?.label || '')).filter(Boolean) || prescriptionDetails?.tests}
         investigations={prescriptionDetails?.investigations || []}
-        revisit={prescriptionDetails?.next_follow_up || "No Follow Up"}
-        advice={prescriptionDetails?.advice?.filter((each) => each?.length > 0)}
+        revisit={prescriptionDetails?.next_follow_up === "No Follow Up" ? "" : (prescriptionDetails?.next_follow_up || "")}
+        advice={prescriptionDetails?.advice}
         findings={prescriptionDetails?.findings}
         observations={prescriptionDetails?.observations}
         symptoms={prescriptionDetails?.symptoms}
-        medicalHistory={prescriptionDetails?.medical_history}
-        followupNote={prescriptionDetails?.followup_note}
-        medicinalNote={prescriptionDetails?.medicinalNote}
+        medicalHistory={prescriptionDetails?.medical_history || prescriptionDetails?.medicalHistory}
+        followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
+        medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
         date={date}
         isPrint={true}
         pageSize="A4"
+        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "premium"}
         {...settings}
       />
     )}

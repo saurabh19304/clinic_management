@@ -1163,22 +1163,24 @@ function PrescriptionPreview({
                     <div
                       style={{
                         display: "flex",
-                        gap: "10px",
+                        gap: "8px",
                         fontSize: clFs(11),
+                        alignItems: "baseline",
                       }}
                     >
                       <span
                         style={{
                           fontWeight: 700,
                           color: "#64748B",
-                          minWidth: "110px",
+                          minWidth: "175px",
                           textTransform: "uppercase",
                           flexShrink: 0,
                         }}
                       >
                         INVESTIGATIONS
                       </span>
-                      <span style={{ fontWeight: 600, color: "#111827" }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {investigations.map(formatInvestigation).join(", ")}
                       </span>
                     </div>
@@ -1187,22 +1189,24 @@ function PrescriptionPreview({
                     <div
                       style={{
                         display: "flex",
-                        gap: "10px",
+                        gap: "8px",
                         fontSize: clFs(11),
+                        alignItems: "baseline",
                       }}
                     >
                       <span
                         style={{
                           fontWeight: 700,
                           color: "#64748B",
-                          minWidth: "110px",
+                          minWidth: "175px",
                           textTransform: "uppercase",
                           flexShrink: 0,
                         }}
                       >
                         NEXT VISIT
                       </span>
-                      <span style={{ fontWeight: 600, color: "#111827" }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {revisit && revisit !== "No Follow Up" && revisit !== "—" ? clFormatRevisit(revisit) : ""}
                         {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
                       </span>
@@ -1212,26 +1216,29 @@ function PrescriptionPreview({
                     <div
                       style={{
                         display: "flex",
-                        gap: "10px",
+                        gap: "8px",
                         fontSize: clFs(11),
+                        alignItems: "baseline",
                       }}
                     >
                       <span
                         style={{
                           fontWeight: 700,
                           color: "#64748B",
-                          minWidth: "110px",
+                          minWidth: "175px",
                           textTransform: "uppercase",
                           flexShrink: 0,
                         }}
                       >
                         ADVICE
                       </span>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span
                         style={{
                           fontWeight: 600,
                           color: "#111827",
                           whiteSpace: "pre-wrap",
+                          flex: 1,
                         }}
                       >
                         {formatText(advice)}
@@ -1242,26 +1249,29 @@ function PrescriptionPreview({
                     <div
                       style={{
                         display: "flex",
-                        gap: "10px",
+                        gap: "8px",
                         fontSize: clFs(11),
+                        alignItems: "baseline",
                       }}
                     >
                       <span
                         style={{
                           fontWeight: 700,
                           color: "#64748B",
-                          minWidth: "110px",
+                          minWidth: "175px",
                           textTransform: "uppercase",
                           flexShrink: 0,
                         }}
                       >
                         INSTRUCTIONS
                       </span>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span
                         style={{
                           fontWeight: 600,
                           color: "#111827",
                           whiteSpace: "pre-wrap",
+                          flex: 1,
                         }}
                       >
                         {formatText(instruction)}
@@ -1272,26 +1282,29 @@ function PrescriptionPreview({
                     <div
                       style={{
                         display: "flex",
-                        gap: "10px",
+                        gap: "8px",
                         fontSize: clFs(11),
+                        alignItems: "baseline",
                       }}
                     >
                       <span
                         style={{
                           fontWeight: 700,
                           color: "#64748B",
-                          minWidth: "110px",
+                          minWidth: "175px",
                           textTransform: "uppercase",
                           flexShrink: 0,
                         }}
                       >
                         LAB TESTS
                       </span>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span
                         style={{
                           fontWeight: 600,
                           color: "#111827",
                           whiteSpace: "pre-wrap",
+                          flex: 1,
                         }}
                       >
                         {formatText(tests)}
@@ -2022,54 +2035,64 @@ function PrescriptionPreview({
               }}
             >
               {hasValidData(investigations) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     INVESTIGATIONS
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {investigations.map(formatInvestigation).join(", ")}
                   </span>
                 </div>
               )}
               {((revisit && revisit !== "No Follow Up" && revisit !== "—") || followupNote) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     NEXT VISIT
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
                     {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
                   </span>
                 </div>
               )}
               {hasValidData(advice) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     ADVICE
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(advice)}
@@ -2077,21 +2100,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(instruction) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     INSTRUCTIONS
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(instruction)}
@@ -2099,21 +2126,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(tests) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     LAB TESTS
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(tests)}
@@ -2715,11 +2746,20 @@ function PrescriptionPreview({
                   }}
                 >
                   {hasValidData(medicalHistory) && (
-                    <div style={{ fontSize: pFs(10.5), color: "#111827" }}>
-                      <span style={{ textTransform: "uppercase" }}>
+                    <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
                         MEDICAL HISTORY
                       </span>
-                      <span style={{ marginLeft: 8 }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
                           .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
                           .filter(Boolean)
@@ -2732,37 +2772,69 @@ function PrescriptionPreview({
                     <div
                       style={{
                         display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
+                        alignItems: "baseline",
                         fontSize: pFs(10.5),
                         color: "#111827",
                         gap: "8px",
                         lineHeight: 1.6,
                       }}
                     >
-                      {pVitals.map((v, i) => (
-                        <span
-                          key={i}
-                          style={{ display: "inline-flex", alignItems: "center" }}
-                        >
-                          <span style={{ textTransform: "uppercase" }}>
-                            {v.label}
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        VITAL SIGNS
+                      </span>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span
+                        style={{
+                          flex: 1,
+                          display: "inline-flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          gap: "8px",
+                          fontWeight: 600,
+                          color: "#111827",
+                        }}
+                      >
+                        {pVitals.map((v, i) => (
+                          <span
+                            key={i}
+                            style={{ display: "inline-flex", alignItems: "center" }}
+                          >
+                            <span style={{ textTransform: "uppercase" }}>
+                              {v.label}
+                            </span>
+                            <span style={{ marginLeft: 4 }}>{v.value}</span>
+                            {i < pVitals.length - 1 && (
+                              <span style={{ marginLeft: 8, color: "#ccc" }}>|</span>
+                            )}
                           </span>
-                          <span style={{ marginLeft: 6 }}>{v.value}</span>
-                          {i < pVitals.length - 1 && (
-                            <span style={{ marginLeft: 8, color: "#ccc" }}>|</span>
-                          )}
-                        </span>
-                      ))}
+                        ))}
+                      </span>
                     </div>
                   )}
 
                   {hasValidData(symptoms) && (
-                    <div style={{ fontSize: pFs(10.5), color: "#111827" }}>
-                      <span style={{ textTransform: "uppercase" }}>
-                        SYMPTOMS
+                    <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        COMPLAINTS / SYMPTOMS
                       </span>
-                      <span style={{ marginLeft: 8 }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {symptoms
                           .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : s)
                           .filter(Boolean)
@@ -2772,11 +2844,20 @@ function PrescriptionPreview({
                   )}
 
                   {hasValidData(findings) && (
-                    <div style={{ fontSize: pFs(10.5), color: "#111827" }}>
-                      <span style={{ textTransform: "uppercase" }}>
+                    <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
                         FINDINGS
                       </span>
-                      <span style={{ marginLeft: 8 }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {(Array.isArray(findings) ? findings : [findings])
                           .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : f)
                           .filter(Boolean)
@@ -2786,11 +2867,20 @@ function PrescriptionPreview({
                   )}
 
                   {hasValidData(observations) && (
-                    <div style={{ fontSize: pFs(10.5), color: "#111827" }}>
-                      <span style={{ textTransform: "uppercase" }}>
+                    <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
                         OBSERVATIONS
                       </span>
-                      <span style={{ marginLeft: 8 }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {(Array.isArray(observations) ? observations : [observations])
                           .map((o) => typeof o === "object" && o !== null ? (o.name || o.observation || o.label || o.text || "") : o)
                           .filter(Boolean)
@@ -2800,11 +2890,20 @@ function PrescriptionPreview({
                   )}
 
                   {hasValidData(diagnosis) && (
-                    <div style={{ fontSize: pFs(10.5), color: "#111827" }}>
-                      <span style={{ textTransform: "uppercase" }}>
+                    <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
                         DIAGNOSIS
                       </span>
-                      <span style={{ marginLeft: 8 }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {(Array.isArray(diagnosis) ? diagnosis : [diagnosis])
                           .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : d)
                           .filter(Boolean)
@@ -2814,11 +2913,20 @@ function PrescriptionPreview({
                   )}
 
                   {hasValidData(summary) && (
-                    <div style={{ fontSize: pFs(10.5), color: "#111827" }}>
-                      <span style={{ textTransform: "uppercase" }}>
+                    <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
+                      <span
+                        style={{
+                          color: "#64748B",
+                          width: "175px",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                          textTransform: "uppercase",
+                        }}
+                      >
                         SUMMARY
                       </span>
-                      <span style={{ marginLeft: 8 }}>
+                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {Array.isArray(summary) ? summary.join(", ") : summary}
                       </span>
                     </div>
@@ -3014,54 +3122,64 @@ function PrescriptionPreview({
               }}
             >
               {hasValidData(investigations) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
                   <span
                     style={{
-                      color: "#6B7280",
-                      width: "130px",
+                      color: "#64748B",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     INVESTIGATIONS
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {investigations.map(formatInvestigation).join(", ")}
                   </span>
                 </div>
               )}
               {((revisit && revisit !== "No Follow Up" && revisit !== "—") || followupNote) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
                   <span
                     style={{
-                      color: "#6B7280",
-                      width: "130px",
+                      color: "#64748B",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     NEXT VISIT
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
                     {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
                   </span>
                 </div>
               )}
               {hasValidData(advice) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
                   <span
                     style={{
-                      color: "#6B7280",
-                      width: "130px",
+                      color: "#64748B",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     ADVICE
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(advice)}
@@ -3069,21 +3187,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(instruction) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
                   <span
                     style={{
-                      color: "#6B7280",
-                      width: "130px",
+                      color: "#64748B",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     INSTRUCTIONS
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(instruction)}
@@ -3091,21 +3213,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(tests) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: pFs(10.5), alignItems: "baseline" }}>
                   <span
                     style={{
-                      color: "#6B7280",
-                      width: "130px",
+                      color: "#64748B",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     LAB TESTS
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(tests)}
@@ -3579,13 +3705,27 @@ function PrescriptionPreview({
                 style={{
                   position: "relative",
                   zIndex: 1,
-                  margin: "20px 0 0",
+                  margin: "16px 0 0",
+                  padding: "10px 14px",
+                  borderRadius: 6,
+                  backgroundColor: "#F8FAFC",
                   display: "flex",
                   flexWrap: "wrap",
+                  alignItems: "baseline",
                   gap: "16px",
-                  rowGap: "10px",
+                  rowGap: "8px",
                 }}
               >
+                <span
+                  style={{
+                    fontSize: mFs(10.5),
+                    color: "#64748B",
+                    textTransform: "uppercase",
+                    fontWeight: 600,
+                  }}
+                >
+                  VITAL SIGNS
+                </span>
                 {mVitals.map((v, idx) => (
                   <div
                     key={idx}
@@ -3670,7 +3810,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      SYMPTOMS
+                      COMPLAINTS / SYMPTOMS
                     </span>
                     <span
                       style={{
@@ -4006,54 +4146,64 @@ function PrescriptionPreview({
               }}
             >
               {hasValidData(investigations) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     INVESTIGATIONS
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {investigations.map(formatInvestigation).join(", ")}
                   </span>
                 </div>
               )}
               {((revisit && revisit !== "No Follow Up" && revisit !== "—") || followupNote) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     NEXT VISIT
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
                     {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
                   </span>
                 </div>
               )}
               {hasValidData(advice) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     ADVICE
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(advice)}
@@ -4061,21 +4211,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(instruction) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     INSTRUCTIONS
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(instruction)}
@@ -4083,21 +4237,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(tests) && (
-                <div style={{ display: "flex", gap: 15 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                   <span
                     style={{
                       color: "#6B7280",
-                      width: "130px",
+                      width: "175px",
                       fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
                     }}
                   >
                     LAB TESTS
                   </span>
+                  <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(tests)}
@@ -4562,7 +4720,7 @@ function PrescriptionPreview({
                     lineHeight: 1.7,
                   }}
                 >
-                  <span style={{ fontWeight: 700 }}>Vitals:- </span>
+                  <span style={{ fontWeight: 600 }}>Vital Signs : </span>
                   {mVitals.map((v, i) => (
                     <React.Fragment key={i}>
                       <span>{v}</span>
@@ -4576,7 +4734,7 @@ function PrescriptionPreview({
 
               {hasValidData(symptoms) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Symptoms : </span>
+                  <span style={{ fontWeight: 600 }}>Complaints / Symptoms : </span>
                   {symptoms
                     .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : s)
                     .filter(Boolean)
@@ -5173,34 +5331,9 @@ function PrescriptionPreview({
             </div>
           </div>
 
-          {/* Vitals Inline */}
-          {vitalsBar.length > 0 && (
-            <div
-              style={{
-                padding: "0 40px",
-                fontSize: 12,
-                marginBottom: "20px",
-                zIndex: 1,
-                lineHeight: "1.5",
-              }}
-            >
-              <span style={{ fontWeight: 700 }}>Vitals:- </span>
-              {vitalsBar.map((v, i) => (
-                <span key={i}>
-                  <span style={{ fontWeight: 600, color: "#374151" }}>
-                    {v.label}
-                  </span>{" "}
-                  {v.value}
-                  {i < vitalsBar.length - 1 && (
-                    <span style={{ margin: "0 8px", color: "#9CA3AF" }}>|</span>
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-
           {/* Pre-Rx Details */}
           {(hasValidData(medicalHistory) ||
+            vitalsBar.length > 0 ||
             hasValidData(symptoms) ||
             hasValidData(findings) ||
             hasValidData(observations) ||
@@ -5212,15 +5345,26 @@ function PrescriptionPreview({
                 display: "flex",
                 flexDirection: "column",
                 gap: 8,
-                fontSize: 13,
+                fontSize: 12,
                 marginBottom: "20px",
                 zIndex: 1,
               }}
             >
               {hasValidData(medicalHistory) && (
-                <div>
-                  <span style={{ fontWeight: 600 }}>Medical History :</span>{" "}
-                  <span style={{ color: "#4B5563" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    MEDICAL HISTORY
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
                       .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
                       .filter(Boolean)
@@ -5228,10 +5372,60 @@ function PrescriptionPreview({
                   </span>
                 </div>
               )}
+              {vitalsBar.length > 0 && (
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    VITAL SIGNS
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span
+                    style={{
+                      flex: 1,
+                      display: "inline-flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: "8px",
+                      fontWeight: 600,
+                      color: "#111827",
+                    }}
+                  >
+                    {vitalsBar.map((v, i) => (
+                      <span key={i} style={{ display: "inline-flex", alignItems: "center" }}>
+                        <span style={{ fontWeight: 600, color: "#374151", textTransform: "uppercase" }}>
+                          {v.label}
+                        </span>{" "}
+                        <span style={{ marginLeft: 4 }}>{v.value}</span>
+                        {i < vitalsBar.length - 1 && (
+                          <span style={{ margin: "0 8px", color: "#9CA3AF" }}>|</span>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              )}
               {hasValidData(symptoms) && (
-                <div>
-                  <span style={{ fontWeight: 600 }}>Symptoms :</span>{" "}
-                  <span style={{ color: "#4B5563" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    COMPLAINTS / SYMPTOMS
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {symptoms
                       .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : s)
                       .filter(Boolean)
@@ -5240,9 +5434,20 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(findings) && (
-                <div>
-                  <span style={{ fontWeight: 600 }}>Findings :</span>{" "}
-                  <span style={{ color: "#4B5563" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    FINDINGS
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {(Array.isArray(findings) ? findings : [findings])
                       .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : f)
                       .filter(Boolean)
@@ -5251,9 +5456,20 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(observations) && (
-                <div>
-                  <span style={{ fontWeight: 600 }}>Observations :</span>{" "}
-                  <span style={{ color: "#4B5563" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    OBSERVATIONS
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {(Array.isArray(observations) ? observations : [observations])
                       .map((o) => typeof o === "object" && o !== null ? (o.name || o.observation || o.label || o.text || "") : o)
                       .filter(Boolean)
@@ -5262,9 +5478,20 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(diagnosis) && (
-                <div>
-                  <span style={{ fontWeight: 600 }}>Diagnosis :</span>{" "}
-                  <span style={{ color: "#4B5563" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    DIAGNOSIS
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {(Array.isArray(diagnosis) ? diagnosis : [diagnosis])
                       .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : d)
                       .filter(Boolean)
@@ -5273,9 +5500,20 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(summary) && (
-                <div>
-                  <span style={{ fontWeight: 600 }}>Summary :</span>{" "}
-                  <span style={{ color: "#4B5563" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    SUMMARY
+                  </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {Array.isArray(summary) ? summary.join(", ") : summary}
                   </span>
                 </div>
@@ -5481,36 +5719,64 @@ function PrescriptionPreview({
               }}
             >
               {hasValidData(investigations) && (
-                <div style={{ display: "flex", gap: 15 }}>
-                  <span style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
                     INVESTIGATIONS
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {investigations.map(formatInvestigation).join(", ")}
                   </span>
                 </div>
               )}
               {((revisit && revisit !== "No Follow Up" && revisit !== "—") || followupNote) && (
-                <div style={{ display: "flex", gap: 15 }}>
-                  <span style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
                     NEXT VISIT
                   </span>
-                  <span style={{ fontWeight: 600, color: "#111827" }}>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                     {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
                     {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
                   </span>
                 </div>
               )}
               {hasValidData(advice) && (
-                <div style={{ display: "flex", gap: 15 }}>
-                  <span style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
                     ADVICE
                   </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(advice)}
@@ -5518,15 +5784,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(instruction) && (
-                <div style={{ display: "flex", gap: 15 }}>
-                  <span style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
                     INSTRUCTIONS
                   </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(instruction)}
@@ -5534,15 +5810,25 @@ function PrescriptionPreview({
                 </div>
               )}
               {hasValidData(tests) && (
-                <div style={{ display: "flex", gap: 15 }}>
-                  <span style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}>
+                <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
+                  <span
+                    style={{
+                      color: "#6B7280",
+                      width: "175px",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      textTransform: "uppercase",
+                    }}
+                  >
                     LAB TESTS
                   </span>
+                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
                     style={{
                       fontWeight: 600,
                       color: "#111827",
                       whiteSpace: "pre-wrap",
+                      flex: 1,
                     }}
                   >
                     {formatText(tests)}
@@ -5883,65 +6169,72 @@ const UnifiedPatientHeader = ({
         }}
       >
         {getMedicalHistoryStr() && (
-          <div style={{ marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              MEDICAL HISTORY :{" "}
+          <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              MEDICAL HISTORY
             </span>
-            <span>{getMedicalHistoryStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getMedicalHistoryStr()}</span>
           </div>
         )}
 
         {getVitalsStr() && (
-          <div style={{ marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              VITALS :{" "}
+          <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              VITAL SIGNS
             </span>
-            <span>{getVitalsStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getVitalsStr()}</span>
           </div>
         )}
 
         {getSymptomsStr() && (
-          <div style={{ marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              SYMPTOMS :{" "}
+          <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              COMPLAINTS / SYMPTOMS
             </span>
-            <span>{getSymptomsStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getSymptomsStr()}</span>
           </div>
         )}
 
         {getFindingsStr() && (
-          <div style={{ marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              FINDINGS :{" "}
+          <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              FINDINGS
             </span>
-            <span>{getFindingsStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getFindingsStr()}</span>
           </div>
         )}
 
         {getObservationsStr() && (
-          <div style={{ marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              OBSERVATIONS :{" "}
+          <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              OBSERVATIONS
             </span>
-            <span>{getObservationsStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getObservationsStr()}</span>
           </div>
         )}
 
         {getDiagnosisStr() && (
-          <div style={{ marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              DIAGNOSIS :{" "}
+          <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              DIAGNOSIS
             </span>
-            <span>{getDiagnosisStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getDiagnosisStr()}</span>
           </div>
         )}
 
         {getSummaryStr() && (
-          <div>
-            <span style={{ fontWeight: 700, textTransform: "uppercase" }}>
-              SUMMARY :{" "}
+          <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
+              SUMMARY
             </span>
-            <span>{getSummaryStr()}</span>
+            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getSummaryStr()}</span>
           </div>
         )}
       </div>
