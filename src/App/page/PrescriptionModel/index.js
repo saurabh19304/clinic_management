@@ -5911,43 +5911,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     }
   }, [buildDraftPayload, draftStorageKey, hasRemoteDraft, summaryText, persistAllEmrSectionStates]);
 
-  // Debounced backend draft + section-state sync (every 3s when data changes)
-  useEffect(() => {
-    if (!doctorId || !patientId) return;
-
-    const hasData =
-      (prescription && prescription.length > 0) ||
-      (selectedSymptoms && selectedSymptoms.length > 0) ||
-      (selectedDiagnosis && selectedDiagnosis.length > 0) ||
-      (findings && findings.length > 0) ||
-      (investigations && investigations.length > 0) ||
-      (labTest && labTest.length > 0) ||
-      (advice && advice.length > 0) ||
-      (instruction && instruction.length > 0) ||
-      (summaryText && summaryText.trim() !== "");
-
-    if (!hasData) return;
-
-    const timer = setTimeout(() => {
-      saveDraft({ silent: true }).catch((e) => console.warn('[Draft] auto backend save failed:', e));
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [
-    doctorId,
-    patientId,
-    prescription,
-    selectedSymptoms,
-    selectedDiagnosis,
-    findings,
-    investigations,
-    labTest,
-    advice,
-    instruction,
-    summaryText,
-    saveDraft,
-  ]);
-
   const clearLocalDraft = useCallback(() => {
     if (draftStorageKey) {
       try { localStorage.removeItem(draftStorageKey); } catch (e) { }
@@ -5968,37 +5931,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       setSavingDraft(false);
     }
   }, [saveDraft]);
-
-  // Save draft whenever an accordion section is closed/collapsed
-  const prevOpenSubSectionsRef = useRef(new Set());
-  const prevPatientIdRef = useRef(patientId);
-  const prevDoctorIdRef = useRef(doctorId);
-  useEffect(() => {
-    if (prevPatientIdRef.current !== patientId || prevDoctorIdRef.current !== doctorId) {
-      prevOpenSubSectionsRef.current = new Set(openSubSections || []);
-      prevPatientIdRef.current = patientId;
-      prevDoctorIdRef.current = doctorId;
-      return;
-    }
-
-    const prev = prevOpenSubSectionsRef.current;
-    const current = openSubSections || new Set();
-
-    let sectionClosed = false;
-    for (const section of prev) {
-      if (!current.has(section)) {
-        sectionClosed = true;
-        break;
-      }
-    }
-
-    if (sectionClosed) {
-      console.info('[Draft] Section closed, auto-saving draft');
-      _handleSaveDraftClick({ silent: false });
-    }
-
-    prevOpenSubSectionsRef.current = new Set(current);
-  }, [openSubSections, patientId, doctorId, _handleSaveDraftClick]);
 
   const saveAdviceToBackend = useCallback(async (adviceText) => {
     try {
@@ -7544,7 +7476,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           : 0;
 
         const isPopular = Boolean(each.is_popular);
-        const usageCount = each.doctor_usage_count;
+        const usageCount = each.usage_count ?? each.doctor_usage_count;
 
         const labelNode = (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
