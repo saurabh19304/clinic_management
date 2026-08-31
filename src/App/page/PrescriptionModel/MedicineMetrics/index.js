@@ -35,13 +35,23 @@ import {
 
 const { Option } = Select;
 
+const normalizeDurationTypeValue = (val) => {
+  if (!val) return undefined;
+  const s = String(val).trim().toLowerCase();
+  if (/^\d+$/.test(s)) return undefined;
+  if (s === "days" || s === "day" || s === "daily") return "days";
+  if (s === "weeks" || s === "week" || s === "weekly") return "weeks";
+  if (s === "months" || s === "month" || s === "monthly") return "months";
+  return val;
+};
+
 const formatDurationLabel = (value) => {
   if (!value) return value;
   const normalized = value.toString().trim().toLowerCase();
+  if (/^\d+$/.test(normalized)) return "";
   if (normalized === "days" || normalized === "day" || normalized === "daily") return "Daily";
   if (normalized === "weeks" || normalized === "week" || normalized === "weekly") return "Weekly";
   if (normalized === "months" || normalized === "month" || normalized === "monthly") return "Monthly";
-  if (/^\d+$/.test(normalized)) return "Daily";
   return value.charAt(0).toUpperCase() + value.slice(1);
 };
 
@@ -369,6 +379,9 @@ function MedicineMetrics({
               }
               if (property === "durationType") {
                 const lower = String(valueToStore || "").trim().toLowerCase();
+                if (/^\d+$/.test(lower)) {
+                  return;
+                }
                 const unitMap = {
                   days: "Days",
                   day: "Days",
@@ -380,6 +393,9 @@ function MedicineMetrics({
                   month: "Months",
                   monthly: "Months",
                 };
+                step["durationType"] = unitMap[lower]
+                  ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
+                  : valueToStore;
                 step["duration"] = unitMap[lower] || "Days";
               }
             }
@@ -397,6 +413,9 @@ function MedicineMetrics({
             }
             if (property === "durationType") {
               const lower = String(valueToStore || "").trim().toLowerCase();
+              if (/^\d+$/.test(lower)) {
+                return;
+              }
               const unitMap = {
                 days: "Days",
                 day: "Days",
@@ -408,6 +427,9 @@ function MedicineMetrics({
                 month: "Months",
                 monthly: "Months",
               };
+              updatedMed["durationType"] = unitMap[lower]
+                ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
+                : valueToStore;
               updatedMed["duration"] = unitMap[lower] || "Days";
             }
           }
@@ -557,16 +579,19 @@ function MedicineMetrics({
               );
             }
             if (!currentMed.durationType && topRec.duration_type) {
-              handlePropertyChange(
-                currentIndex,
-                "durationType",
-                topRec.duration_type.toLowerCase(),
-              );
-              handlePropertyChange(
-                currentIndex,
-                "duration",
-                topRec.duration_type,
-              );
+              const dt = String(topRec.duration_type).trim();
+              if (!/^\d+$/.test(dt)) {
+                handlePropertyChange(
+                  currentIndex,
+                  "durationType",
+                  dt.toLowerCase(),
+                );
+                handlePropertyChange(
+                  currentIndex,
+                  "duration",
+                  dt,
+                );
+              }
             }
             if (!currentMed.quantity && topRec.quantity) {
               handlePropertyChange(currentIndex, "quantity", topRec.quantity);
@@ -658,6 +683,10 @@ function MedicineMetrics({
   ) => {
     const val = searchValue?.trim();
     if (!val) return;
+    if (field === "durationType" && (/^\d+$/.test(val) || /^\d/.test(val))) {
+      message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
+      return;
+    }
     const exists = choices.some(
       (c) => String(c.title).toLowerCase() === val.toLowerCase(),
     );
@@ -739,6 +768,13 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     if (!value) {
       message.warning("Please enter a value");
       return;
+    }
+
+    if (field === "durationType") {
+      if (/^\d+$/.test(value) || /^\d/.test(value)) {
+        message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
+        return;
+      }
     }
 
     // Duration must be > 0
@@ -888,7 +924,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     }
     if (rec.duration)
       handlePropertyChange(index, "durationNumber", rec.duration);
-    if (rec.duration_type) {
+    if (rec.duration_type && !/^\d+$/.test(String(rec.duration_type).trim())) {
       handlePropertyChange(
         index,
         "durationType",
@@ -970,6 +1006,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   const fetchMedicineSettings = () => {
     const { selectedDoctor } = dataValue?.dataState;
 
+    if (!selectedDoctor) return;
+
     fetchMedicineSettingCached(selectedDoctor, "dosage_frequency")
       .then((r) => setDosageChoices(r.data.results || []))
       .catch(console.error);
@@ -985,7 +1023,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       .catch(() => setRouteChoices(routedata));
 
     fetchMedicineSettingCached(selectedDoctor, "duration_type") // ADD
-      .then((r) => setDurationTypeChoices(r.data.results || []))
+      .then((r) => {
+        const valid = (r.data.results || []).filter(
+          (item) => !/^\d+$/.test(String(item?.title || "").trim()),
+        );
+        setDurationTypeChoices(valid);
+      })
       .catch(console.error);
 
     fetchMedicineSettingCached(selectedDoctor, "duration") // ADD
@@ -1340,7 +1383,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-row={index}
             data-select="durationType"
             data-step={stepKey}
-            value={step.durationType || undefined}
+            value={normalizeDurationTypeValue(step.durationType)}
             placeholder="Select"
             showSearch
             defaultActiveFirstOption={true}

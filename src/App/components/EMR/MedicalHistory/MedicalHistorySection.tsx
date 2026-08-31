@@ -1063,14 +1063,19 @@ const finalModalCategories = React.useMemo(() => {
                   return (
                     <span
                       key={`selected-${label}-${idx}`}
-
                       className="medical-history-chip selected"
-
-                      onClick={() => handleChipRemove(item)}
+                      style={{ cursor: "default" }}
                     >
-                      {label}
-
-                      <i className="fas fa-times chip-delete-icon" />
+                      <span className="chip-label-text">{label}</span>
+                      <i
+                        className="fas fa-times chip-delete-icon"
+                        style={{ cursor: "pointer", marginLeft: "6px" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleChipRemove(item);
+                        }}
+                        title="Delete"
+                      />
                     </span>
                   );
                 })}
