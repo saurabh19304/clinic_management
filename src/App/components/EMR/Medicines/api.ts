@@ -245,13 +245,14 @@ export const saveMedicineNote = async (
  */
 export const searchMedicineNotes = async (
   doctorId: string,
-  query: string,
-  limit: number = 10
+  query: string = "",
+  limit: number = 30
 ): Promise<MedicineNoteItem[]> => {
-  if (!doctorId || !query || !query.trim()) return [];
+  if (!doctorId) return [];
+  const q = typeof query === "string" ? query.trim() : "";
   try {
     const response = await api.post(`/medicines/${doctorId}/notes/search`, {
-      query: query.trim(),
+      query: q,
       limit,
     });
     const results = response.data?.results || response.data?.data || [];
@@ -259,7 +260,7 @@ export const searchMedicineNotes = async (
   } catch (error) {
     try {
       const response = await api.post(`/medicines/${doctorId}/notes/search/`, {
-        query: query.trim(),
+        query: q,
         limit,
       });
       const results = response.data?.results || response.data?.data || [];

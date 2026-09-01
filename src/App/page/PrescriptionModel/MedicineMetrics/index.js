@@ -498,27 +498,34 @@ function MedicineMetrics({
                 if (property === "frequency")
                   step["frequency_obj"] = actualObject;
                 if (property === "Intake") step["Intake_obj"] = actualObject;
+              } else if (!valueToStore) {
+                if (property === "frequency") step["frequency_obj"] = null;
+                if (property === "Intake") step["Intake_obj"] = null;
               }
               if (property === "durationType") {
-                const lower = String(valueToStore || "").trim().toLowerCase();
-                if (/^\d+$/.test(lower)) {
-                  return;
+                if (!valueToStore) {
+                  step["durationType"] = "";
+                  step["duration"] = "";
+                } else {
+                  const lower = String(valueToStore || "").trim().toLowerCase();
+                  if (!/^\d+$/.test(lower)) {
+                    const unitMap = {
+                      days: "Days",
+                      day: "Days",
+                      daily: "Days",
+                      weeks: "Weeks",
+                      week: "Weeks",
+                      weekly: "Weeks",
+                      months: "Months",
+                      month: "Months",
+                      monthly: "Months",
+                    };
+                    step["durationType"] = unitMap[lower]
+                      ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
+                      : valueToStore;
+                    step["duration"] = unitMap[lower] || "Days";
+                  }
                 }
-                const unitMap = {
-                  days: "Days",
-                  day: "Days",
-                  daily: "Days",
-                  weeks: "Weeks",
-                  week: "Weeks",
-                  weekly: "Weeks",
-                  months: "Months",
-                  month: "Months",
-                  monthly: "Months",
-                };
-                step["durationType"] = unitMap[lower]
-                  ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
-                  : valueToStore;
-                step["duration"] = unitMap[lower] || "Days";
               }
             }
           } else {
@@ -532,27 +539,35 @@ function MedicineMetrics({
               } else if (property === "Intake") {
                 updatedMed["Intake_obj"] = actualObject;
               }
+            } else if (!valueToStore) {
+              if (property === "route_of_administration") updatedMed["route_obj"] = null;
+              if (property === "frequency") updatedMed["frequency_obj"] = null;
+              if (property === "Intake") updatedMed["Intake_obj"] = null;
             }
             if (property === "durationType") {
-              const lower = String(valueToStore || "").trim().toLowerCase();
-              if (/^\d+$/.test(lower)) {
-                return;
+              if (!valueToStore) {
+                updatedMed["durationType"] = "";
+                updatedMed["duration"] = "";
+              } else {
+                const lower = String(valueToStore || "").trim().toLowerCase();
+                if (!/^\d+$/.test(lower)) {
+                  const unitMap = {
+                    days: "Days",
+                    day: "Days",
+                    daily: "Days",
+                    weeks: "Weeks",
+                    week: "Weeks",
+                    weekly: "Weeks",
+                    months: "Months",
+                    month: "Months",
+                    monthly: "Months",
+                  };
+                  updatedMed["durationType"] = unitMap[lower]
+                    ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
+                    : valueToStore;
+                  updatedMed["duration"] = unitMap[lower] || "Days";
+                }
               }
-              const unitMap = {
-                days: "Days",
-                day: "Days",
-                daily: "Days",
-                weeks: "Weeks",
-                week: "Weeks",
-                weekly: "Weeks",
-                months: "Months",
-                month: "Months",
-                monthly: "Months",
-              };
-              updatedMed["durationType"] = unitMap[lower]
-                ? (lower.includes("week") ? "weeks" : lower.includes("month") ? "months" : "days")
-                : valueToStore;
-              updatedMed["duration"] = unitMap[lower] || "Days";
             }
           }
           return updatedMed;
@@ -1080,11 +1095,8 @@ function MedicineMetrics({
       return;
     }
     if (field === "internal_notes") {
-      const exists = choices.some(
-        (c) => String(c.title || c.note).toLowerCase() === val.toLowerCase(),
-      );
-      if (exists) return;
-      e.preventDefault();
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
       handleAddNew(field, setChoices, propertyName, stepIndex, val);
       return;
     }
@@ -1645,7 +1657,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       .then((r) => setQuantityChoices(r.data.results || []))
       .catch(console.error);
 
-    searchMedicineNotes(selectedDoctor, " ", 30)
+    searchMedicineNotes(selectedDoctor, "", 30)
       .then((results) => {
         if (Array.isArray(results) && results.length > 0) {
           setInternalNotesChoices(
@@ -2453,6 +2465,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-step={stepKey}
             value={step.frequency || undefined}
             showSearch
+            allowClear={true}
             defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
@@ -2494,6 +2507,11 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               });
             }}
             onChange={(value) => {
+              if (!value) {
+                handlePropertyChange(index, "frequency", "", null, stepIndex);
+                setDropdownOpen("dosage", stepIndex, false);
+                return;
+              }
               const selectedObject = effectiveDosageChoices.find(
                 (item) => item.title === value,
               ) || dosageChoices.find(
@@ -2565,6 +2583,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-step={stepKey}
             value={step.Intake || undefined}
             showSearch
+            allowClear={true}
             defaultActiveFirstOption={true}
             variant="borderless"
             optionLabelProp="label"
@@ -2604,6 +2623,11 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             }}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
+              if (!value) {
+                handlePropertyChange(index, "Intake", "", null, stepIndex);
+                setDropdownOpen("instruction", stepIndex, false);
+                return;
+              }
               const selectedObject = effectiveInstructionChoices.find(
                 (item) => item.title === value,
               ) || instructionChoices.find(
@@ -2678,6 +2702,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             value={normalizeDurationTypeValue(step.durationType)}
             placeholder={shouldShowFieldError(step, step.duration || step.durationType) ? "Select (Required)" : "Select"}
             showSearch
+            allowClear={true}
             defaultActiveFirstOption={true}
             variant="borderless"
             optionLabelProp="label"
@@ -2728,6 +2753,17 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             onSearch={(value) => setDurationTypeSearchInput(value)}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
+              if (!value) {
+                handlePropertyChange(
+                  index,
+                  "durationType",
+                  "",
+                  null,
+                  stepIndex,
+                );
+                setDropdownOpen("durationType", stepIndex, false);
+                return;
+              }
               handlePropertyChange(
                 index,
                 "durationType",
@@ -2796,6 +2832,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-step={stepKey}
             value={step.durationNumber || undefined}
             showSearch
+            allowClear={true}
             defaultActiveFirstOption={true}
             variant="borderless"
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
@@ -2830,7 +2867,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               handlePropertyChange(
                 index,
                 "durationNumber",
-                value,
+                value || "",
                 null,
                 stepIndex,
               );
@@ -2917,6 +2954,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               placeholder="Quantity"
               optionLabelProp="label"
               showSearch
+              allowClear={true}
               defaultActiveFirstOption={true}
               open={isDropdownOpen("quantity", null)}
               onOpenChange={(open) =>
@@ -2951,11 +2989,6 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               listHeight={200}
               popupMatchSelectWidth={false}
             >
-              {Array.from({ length: 100 }, (_, idx) => idx + 1).map((each) => (
-                <Option key={each} value={each} label={each}>
-                  {each}
-                </Option>
-              ))}
               {effectiveQuantityChoices.map((item) => {
                 const score = getConfidenceForQuantity(item);
                 return (
@@ -3000,6 +3033,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return (
           <div key={col.id} className="cell">
             <RangePicker
+              allowClear={true}
               disabledDate={(current) =>
                 current && current < dayjs().startOf("day")
               }
@@ -3029,6 +3063,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           <div key={col.id} className="cell">
             <Select
               showSearch
+              allowClear={true}
               defaultActiveFirstOption={true}
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
@@ -3067,8 +3102,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 handlePropertyChange(
                   index,
                   "route_of_administration",
-                  value,
-                  obj,
+                  value || "",
+                  obj || null,
                 );
                 setDropdownOpen("route", null, false);
               }}
@@ -3118,7 +3153,13 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           <div key={col.id} className="cell">
             <Select
               showSearch
-              defaultActiveFirstOption={true}
+              allowClear={true}
+              defaultActiveFirstOption={false}
+              filterOption={(input, option) =>
+                String(option?.value || option?.label || "")
+                  .toLowerCase()
+                  .includes((input || "").toLowerCase())
+              }
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Internal Notes"
@@ -3127,7 +3168,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               onOpenChange={(open) => {
                 setDropdownOpen("internal_notes", null, open);
                 if (open && doctorId) {
-                  searchMedicineNotes(doctorId, " ", 30).then((res) => {
+                  searchMedicineNotes(doctorId, "", 30).then((res) => {
                     if (Array.isArray(res) && res.length > 0) {
                       setInternalNotesChoices((prev) => {
                         const newItems = res.map((r) => ({
@@ -3157,7 +3198,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               onSearch={(val) => {
                 setInternalNotesSearchInput(val);
                 if (doctorId) {
-                  searchMedicineNotes(doctorId, val || " ", 30).then((res) => {
+                  searchMedicineNotes(doctorId, val || "", 30).then((res) => {
                     if (Array.isArray(res) && res.length > 0) {
                       setInternalNotesChoices((prev) => {
                         const newItems = res.map((r) => ({
@@ -3196,9 +3237,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 </>
               )}
               onInputKeyDown={(e) => {
-                if (e.key === "Enter")
+                if (e.key === "Enter") {
+                  const rawVal = e.target?.value || internalNotesSearchInput;
                   handleEnterToAdd(
-                    internalNotesSearchInput,
+                    rawVal,
                     internalNotesChoices,
                     "internal_notes",
                     setInternalNotesChoices,
@@ -3206,17 +3248,28 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     null,
                     e,
                   );
+                }
               }}
               value={record?.internal_notes || undefined}
               onChange={(value, obj) => {
                 handlePropertyChange(
                   index,
                   "internal_notes",
-                  value,
-                  obj,
+                  value || "",
+                  obj || null,
                 );
                 if (value && doctorId) {
-                  saveMedicineNote(doctorId, value);
+                  saveMedicineNote(doctorId, value).then((res) => {
+                    if (res && res.confidence !== undefined) {
+                      setInternalNotesChoices((prev) =>
+                        (prev || []).map((item) =>
+                          String(item.title || item.note).toLowerCase().trim() === String(value).toLowerCase().trim()
+                            ? { ...item, confidence: res.confidence }
+                            : item
+                        )
+                      );
+                    }
+                  });
                 }
                 setDropdownOpen("internal_notes", null, false);
               }}
@@ -3269,6 +3322,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           <Input
             value={record?.[col.id] ?? ""}
             variant="borderless"
+            allowClear={true}
             style={{ width: "100%", padding: "0 10px" }}
             onChange={(e) =>
               handlePropertyChange(index, col.id, e.target.value)
@@ -3334,12 +3388,13 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           ref={typeRef}
           value={medicine?.type || undefined}
           showSearch
+          allowClear={true}
           defaultActiveFirstOption={true}
           variant="borderless"
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
           optionLabelProp="label"
           onChange={(value) => {
-            handlePropertyChange(index, "type", value);
+            handlePropertyChange(index, "type", value || "");
             setDropdownOpen("type", null, false);
           }}
           open={isDropdownOpen("type", null)}

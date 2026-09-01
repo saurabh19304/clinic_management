@@ -18,6 +18,7 @@ const MedicineTableHeader = ({
   const [dosageChoices, setDosageChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [routeChoices, setRouteChoices] = useState([]);
+  const [quantityChoices, setQuantityChoices] = useState([]);
   const [internalNotesChoices, setInternalNotesChoices] = useState([]);
 
   useEffect(() => {
@@ -42,7 +43,13 @@ const MedicineTableHeader = ({
       })
       .catch((err) => console.error(err));
 
-    searchMedicineNotes(selectedDoctor, " ", 30)
+    fetchMedicineSettingCached(selectedDoctor, 'quantity')
+      .then((response) => {
+        setQuantityChoices(response.data.results || []);
+      })
+      .catch((err) => console.error(err));
+
+    searchMedicineNotes(selectedDoctor, "", 30)
       .then((results) => {
         if (Array.isArray(results) && results.length > 0) {
           setInternalNotesChoices(results.map(r => ({ key: r.note, label: r.note })));
@@ -172,9 +179,9 @@ const MedicineTableHeader = ({
     label: String(idx + 1)
   }));
 
-  const quantityMenuItems = Array.from({ length: 30 }, (_, idx) => ({
-    key: String(idx + 1),
-    label: String(idx + 1)
+  const quantityMenuItems = (quantityChoices || []).map(q => ({
+    key: String(q.title || q.value || q),
+    label: String(q.title || q.label || q)
   }));
 
   const routeMenuItems = [

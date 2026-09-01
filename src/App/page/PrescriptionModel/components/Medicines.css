@@ -487,11 +487,66 @@
   justify-content: center !important;
   top: 0 !important;
   bottom: 0 !important;
-  right: 8px !important;
+  right: 6px !important;
   height: 100% !important;
   margin-top: 0 !important;
   transform: none !important;
   pointer-events: none;
+}
+
+/* Clear button styling on hover */
+.cell .ant-select-clear {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  right: 20px !important;
+  height: 100% !important;
+  margin-top: 0 !important;
+  transform: none !important;
+  background: transparent !important;
+  color: #94A3B8 !important;
+  font-size: 15px !important;
+  cursor: pointer !important;
+  z-index: 2 !important;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.cell .ant-select-clear svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.cell:hover .ant-select-clear,
+.cell .ant-select:hover .ant-select-clear {
+  opacity: 1 !important;
+}
+
+.cell .ant-select-clear:hover {
+  color: #EF4444 !important;
+}
+
+.cell .ant-input-clear-icon {
+  color: #94A3B8 !important;
+  font-size: 15px !important;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.cell .ant-input-clear-icon svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.cell:hover .ant-input-clear-icon,
+.cell .ant-input-affix-wrapper:hover .ant-input-clear-icon {
+  opacity: 1 !important;
+}
+
+.cell .ant-input-clear-icon:hover {
+  color: #EF4444 !important;
 }
 
 .cell .ant-select-selection-search-input {

@@ -261,26 +261,63 @@ const parseVisitData = (raw) => {
     .filter(Boolean);
 
   // 10. Tests
-  const rawNextTests =
-    raw.tests_for_next_visit ||
-    pBlob.lab_test ||
-    pBlob.tests ||
-    raw.lab_test ||
-    pBlob.lab_test_data ||
-    [];
-  const tests_for_next_visit = (
-    Array.isArray(rawNextTests)
-      ? rawNextTests
-      : rawNextTests
-      ? [rawNextTests]
-      : []
-  )
-    .map((t) =>
-      typeof t === "string"
-        ? t.trim()
-        : (t?.label || t?.name || t?.test || "").trim()
-    )
-    .filter(Boolean);
+  const candidateTestSources = [
+    raw.diagnostic_test_data,
+    raw.diagnostic_tests_data,
+    raw.diagnostics_data,
+    raw.lab_test_data,
+    raw.tests_data,
+    raw.diagnostic_tests,
+    raw.diagnostic_test,
+    raw.diagnostics,
+    raw.tests_for_next_visit,
+    raw.lab_test,
+    raw.tests,
+    raw.selected_tests,
+    pBlob.diagnostic_test_data,
+    pBlob.diagnostic_tests_data,
+    pBlob.diagnostics_data,
+    pBlob.lab_test_data,
+    pBlob.tests_data,
+    pBlob.diagnostic_tests,
+    pBlob.diagnostic_test,
+    pBlob.diagnostics,
+    pBlob.tests_for_next_visit,
+    pBlob.lab_test,
+    pBlob.tests,
+    pBlob.selected_tests,
+  ];
+
+  const tests_for_next_visit = [];
+  const seenTests = new Set();
+
+  candidateTestSources.forEach((src) => {
+    if (!src) return;
+    const list = Array.isArray(src) ? src : [src];
+    list.forEach((t) => {
+      if (!t) return;
+      let label = "";
+      if (typeof t === "string") {
+        label = t.trim();
+      } else if (typeof t === "object") {
+        label = (
+          t.name ||
+          t.label ||
+          t.test ||
+          t.title ||
+          t.test_name ||
+          t.diagnostic_name ||
+          t.symptomes ||
+          t.value ||
+          ""
+        ).trim();
+      }
+      if (label && !seenTests.has(label.toLowerCase())) {
+        seenTests.add(label.toLowerCase());
+        tests_for_next_visit.push(label);
+      }
+    });
+  });
 
   // 11. Follow-up & Notes
   const follow_up_date =
@@ -1168,31 +1205,7 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 8. Advice */}
-          {renderSection({
-            title: "Advice",
-            icon: BulbOutlined,
-            copyData: data?.advice,
-            children: renderAdviceList(data?.advice),
-          })}
-
-          {/* 9. Instructions */}
-          {renderSection({
-            title: "Instructions",
-            icon: FileDoneOutlined,
-            copyData: data?.instructions,
-            children: renderAdviceList(data?.instructions),
-          })}
-
-          {/* 10. Test for next visit */}
-          {renderSection({
-            title: "Test for next visit",
-            icon: ScheduleOutlined,
-            copyData: data?.tests_for_next_visit,
-            children: renderTests(data?.tests_for_next_visit),
-          })}
-
-          {/* 11. Follow Up & Notes */}
+          {/* 8. Follow Up & Notes */}
           {renderSection({
             title: "Follow Up & Notes",
             icon: NotificationOutlined,
@@ -1208,6 +1221,30 @@ const VisitHistoryModal = ({
               data?.medicinal_note,
               data?.notes
             ),
+          })}
+
+          {/* 9. Advice */}
+          {renderSection({
+            title: "Advice",
+            icon: BulbOutlined,
+            copyData: data?.advice,
+            children: renderAdviceList(data?.advice),
+          })}
+
+          {/* 10. Instructions */}
+          {renderSection({
+            title: "Instructions",
+            icon: FileDoneOutlined,
+            copyData: data?.instructions,
+            children: renderAdviceList(data?.instructions),
+          })}
+
+          {/* 11. Diagnostic Tests */}
+          {renderSection({
+            title: "Diagnostic Tests",
+            icon: ScheduleOutlined,
+            copyData: data?.tests_for_next_visit,
+            children: renderTests(data?.tests_for_next_visit),
           })}
         </div>
       </div>

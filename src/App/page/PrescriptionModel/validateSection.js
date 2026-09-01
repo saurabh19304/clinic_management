@@ -51,12 +51,12 @@ export const validateSection = (section, formState) => {
         message.error(`Drug type is required for ${medName}!`);
         return false;
       }
-      const freq = med.frequency || med.dosage_frequency || med.frequency_obj?.title;
+      const freq = med.frequency || med.dosage_frequency;
       if (!freq || String(freq).trim() === '' || String(freq).trim() === '-') {
         message.error(`Dosage frequency is required for ${medName}!`);
         return false;
       }
-      const intake = med.Intake || med.instructions || med.intake || med.Intake_obj?.title;
+      const intake = med.Intake || med.instructions || med.intake;
       if (!intake || String(intake).trim() === '' || String(intake).trim() === '-') {
         message.error(`Instruction / Intake is required for ${medName}!`);
         return false;
