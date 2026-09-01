@@ -665,6 +665,54 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
   });
 };
 
+/** Unpack complex medical history data shapes (dictionaries, objects, JSON strings, arrays) into clean labels. */
+const unpackMedicalHistoryForDisplay = (data) => {
+  if (!data) return [];
+  if (typeof data === "string") {
+    const trimmed = data.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        return unpackMedicalHistoryForDisplay(JSON.parse(trimmed));
+      } catch (e) {
+        return [trimmed];
+      }
+    }
+    return [trimmed];
+  }
+  if (Array.isArray(data)) {
+    const list = [];
+    data.forEach((item) => {
+      list.push(...unpackMedicalHistoryForDisplay(item));
+    });
+    return [...new Set(list.filter(Boolean))];
+  }
+  if (typeof data === "object" && data !== null) {
+    if (data.label || data.name || data.title || data.medicalHistory || data.value) {
+      const val = data.label || data.name || data.title || data.medicalHistory || data.value;
+      return typeof val === "string" ? [val.trim()] : unpackMedicalHistoryForDisplay(val);
+    }
+    const results = [];
+    Object.entries(data).forEach(([key, val]) => {
+      if (Array.isArray(val) && val.length > 0) {
+        val.forEach((entry) => {
+          if (typeof entry === "object" && entry !== null) {
+            const entryText = entry.label || entry.name || entry.title || entry.value || "";
+            if (entryText && entryText.trim()) results.push(entryText.trim());
+          } else if (entry && String(entry).trim()) {
+            results.push(String(entry).trim());
+          }
+        });
+      } else if (typeof val === "string" && val.trim()) {
+        results.push(val.trim());
+      } else if (typeof val === "object" && val !== null) {
+        results.push(...unpackMedicalHistoryForDisplay(val));
+      }
+    });
+    return [...new Set(results.filter(Boolean))];
+  }
+  return [];
+};
+
 /** Normalize a medicine row before POST /apiV1/prescription/ (staging requires frequency + duration). */
 function sanitizeMedicineRowForSubmit(med) {
   const sanitizedMed = { ...med };
@@ -865,7 +913,22 @@ function getMedicineSubmitValidationErrors(medicines) {
   return errors;
 }
 
-
+function getInvestigationValidationErrors(investigationsList = []) {
+  if (!Array.isArray(investigationsList) || investigationsList.length === 0) return [];
+  const errors = [];
+  investigationsList.forEach((inv, idx) => {
+    const isFilled = (v) => !!(v?.toString?.()?.trim?.());
+    const hasAny = isFilled(inv?.parameter) || isFilled(inv?.ref_range) || isFilled(inv?.unit) || isFilled(inv?.result);
+    if (hasAny) {
+      const name = isFilled(inv?.parameter) ? `"${inv.parameter.trim()}"` : `Investigation Row ${idx + 1}`;
+      if (!isFilled(inv?.parameter)) errors.push(`${name}: Parameter / Test is required`);
+      if (!isFilled(inv?.ref_range)) errors.push(`${name}: Ref. Range is required`);
+      if (!isFilled(inv?.unit)) errors.push(`${name}: Unit is required`);
+      if (!isFilled(inv?.result)) errors.push(`${name}: Today's Result is required`);
+    }
+  });
+  return errors;
+}
 
 function formatPrescriptionApiError(data) {
   if (!data || typeof data !== 'object') return null;
@@ -6929,6 +6992,29 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
     }
 
+    if (openSubSections.has('investigations') && sectionName !== 'investigations') {
+      const invErrors = getInvestigationValidationErrors(investigations);
+      if (investigations && investigations.length > 0 && invErrors.length > 0) {
+        message.error({
+          content: `Please fill required investigation fields before navigating: ${invErrors[0]}`,
+          key: 'inv-validation-err',
+          duration: 4,
+        });
+        return;
+      }
+    }
+    if (sectionName === 'investigations' && openSubSections.has('investigations')) {
+      const invErrors = getInvestigationValidationErrors(investigations);
+      if (investigations && investigations.length > 0 && invErrors.length > 0) {
+        message.error({
+          content: `Please fill required fields before closing: ${invErrors[0]}`,
+          key: 'inv-validation-err',
+          duration: 4,
+        });
+        return;
+      }
+    }
+
     setOpenSubSections((prev) => {
       const next = new Set(prev);
       const sectionGroups = [
@@ -6952,7 +7038,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
       return next;
     });
-  }, [openSubSections, prescription]);
+  }, [openSubSections, prescription, investigations]);
 
   useEffect(() => {
     const storedPatient = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
@@ -7051,6 +7137,18 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         message.error({
           content: `Please fill required fields before closing: ${medErrors[0]}`,
           key: 'med-validation-err',
+          duration: 4,
+        });
+        return;
+      }
+    }
+
+    if (sectionName === 'investigations') {
+      const invErrors = getInvestigationValidationErrors(investigations);
+      if (investigations && investigations.length > 0 && invErrors.length > 0) {
+        message.error({
+          content: `Please fill required fields before closing: ${invErrors[0]}`,
+          key: 'inv-validation-err',
           duration: 4,
         });
         return;
@@ -9097,13 +9195,29 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       });
       return;
     }
+    const invErrors = getInvestigationValidationErrors(investigations);
+    if (investigations && investigations.length > 0 && invErrors.length > 0) {
+      message.error({
+        content: `Cannot preview: ${invErrors[0]}`,
+        key: 'inv-validation-err',
+        duration: 4,
+      });
+      setOpenSubSections((prev) => new Set([...prev, 'investigations']));
+      return;
+    }
     setPreviewModal(true);
-  }, [prescription]);
+  }, [prescription, investigations]);
 
   const onSubmit = useCallback(async (print = false, addTranslation = false, lang = 'en') => {
-    const incompleteInvestigations = investigations.filter(inv => isInvestigationRowIncomplete(inv));
-    if (incompleteInvestigations.length > 0) {
-      message.info(`Some investigations are incomplete`, 4);
+    const invErrors = getInvestigationValidationErrors(investigations);
+    if (investigations && investigations.length > 0 && invErrors.length > 0) {
+      message.error({
+        content: invErrors[0],
+        key: 'inv-validation-err',
+        duration: 5,
+      });
+      setOpenSubSections((prev) => new Set([...prev, 'investigations']));
+      return;
     }
 
     investigationsStateRef.current = investigations;
@@ -10076,7 +10190,16 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
     };
 
     return investigations.map((investigation, _index) => {
-      const isFilled = (val) => !!(val?.trim?.());
+      const isFilled = (val) => !!(val?.toString?.()?.trim?.());
+      const hasAnyData = Boolean(
+        isFilled(investigation.parameter) ||
+        isFilled(investigation.ref_range) ||
+        isFilled(investigation.unit) ||
+        isFilled(investigation.result)
+      );
+
+      const shouldShowError = (val) => hasAnyData && !isFilled(val);
+      const getReqClass = (val) => (shouldShowError(val) ? " cell-required" : "");
 
       return (
         <div
@@ -10102,7 +10225,9 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
           </div>
 
           {/* Type / Parameter */}
-          <div className={`investigation-cell${isFilled(investigation.parameter) ? ' is-filled' : ''}`}
+          <div
+            className={`investigation-cell${getReqClass(investigation.parameter)}${isFilled(investigation.parameter) ? ' is-filled' : ''}`}
+            title={shouldShowError(investigation.parameter) ? "Parameter is required" : undefined}
           >
             <AutoComplete
               value={investigation.parameter}
@@ -10122,41 +10247,47 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
               onChange={(value) => updateInvestigation(investigation.id, 'parameter', value)}
               onKeyPress={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id, investigation.parameter); }}
               onBlur={() => handleInvestigationEnterKey(investigation.id, investigation.parameter)}
-              placeholder="Search investigation..."
+              placeholder={shouldShowError(investigation.parameter) ? "Parameter (Required)" : "Search investigation..."}
               style={{ width: '100%', height: '100%' }}
             />
           </div>
 
           {/* Ref. Range */}
-          <div className={`investigation-cell${isFilled(investigation.ref_range) ? ' is-filled' : ''}`}
+          <div
+            className={`investigation-cell${getReqClass(investigation.ref_range)}${isFilled(investigation.ref_range) ? ' is-filled' : ''}`}
+            title={shouldShowError(investigation.ref_range) ? "Ref. Range is required" : undefined}
           >
             <Input
               value={investigation.ref_range}
               onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="e.g., 70-100"
+              placeholder={shouldShowError(investigation.ref_range) ? "Ref. Range (Required)" : "e.g., 70-100"}
             />
           </div>
 
           {/* Unit */}
-          <div className={`investigation-cell${isFilled(investigation.unit) ? ' is-filled' : ''}`}
+          <div
+            className={`investigation-cell${getReqClass(investigation.unit)}${isFilled(investigation.unit) ? ' is-filled' : ''}`}
+            title={shouldShowError(investigation.unit) ? "Unit is required" : undefined}
           >
             <Input
               value={investigation.unit}
               onChange={(e) => updateInvestigation(investigation.id, 'unit', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="e.g., mg/dL"
+              placeholder={shouldShowError(investigation.unit) ? "Unit (Required)" : "e.g., mg/dL"}
             />
           </div>
 
           {/* Result Today */}
-          <div className={`investigation-cell${isFilled(investigation.result) ? ' is-filled' : ''}`}
+          <div
+            className={`investigation-cell${getReqClass(investigation.result)}${isFilled(investigation.result) ? ' is-filled' : ''}`}
+            title={shouldShowError(investigation.result) ? "Result is required" : undefined}
           >
             <Input
               value={investigation.result}
               onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder="Today's Result"
+              placeholder={shouldShowError(investigation.result) ? "Today's Result (Required)" : "Today's Result"}
             />
           </div>
 
@@ -14715,37 +14846,53 @@ const medicineOptions = options.map((opt) => {
                                 {/* EMR Content Sections in matching order (Medical History, Vitals, Complaints, Findings, Diagnosis, Medicines, Investigations, Advice, Instructions, Tests, Follow Up & Notes) */}
                                 <div style={{ padding: '0' }}>
                                   {/* 1. Medical History Card */}
-                                  {Array.isArray(visit.medical_history) && visit.medical_history.length > 0 && (
-                                    <div style={{
-                                      borderRadius: '10px',
-                                      border: '1px solid #BFDBFE',
-                                      padding: '10px',
-                                      background: '#FFFFFF',
-                                      marginBottom: '10px',
-                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                                      minHeight: '80px',
-                                    }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Medical History</Typography.Text>
+                                  {(() => {
+                                    const formattedMedHistory = unpackMedicalHistoryForDisplay(visit.medical_history);
+                                    if (!formattedMedHistory || formattedMedHistory.length === 0) return null;
+                                    return (
+                                      <div style={{
+                                        borderRadius: '10px',
+                                        border: '1px solid #BFDBFE',
+                                        padding: '10px',
+                                        background: '#FFFFFF',
+                                        marginBottom: '10px',
+                                        boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                        minHeight: '80px',
+                                      }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                            <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Medical History</Typography.Text>
+                                          </div>
+                                          <Button icon={<CopyOutlined />} onClick={() => {
+                                            const items = formattedMedHistory.map((m, idx) => ({ label: m, name: m, id: `med-hist-${idx}` }));
+                                            setSelectedMedicalHistoryMostUsed(items);
+                                            setSavedMedicalHistoryMostUsed(items);
+                                            message.success('Medical history copied');
+                                          }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                         </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => {
-                                          const items = visit.medical_history.map((m, idx) => typeof m === 'object' ? m : { label: m, name: m, id: `med-hist-${idx}` });
-                                          setSelectedMedicalHistoryMostUsed(items);
-                                          setSavedMedicalHistoryMostUsed(items);
-                                          message.success('Medical history copied');
-                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                        <div className="emr-visit-card-content" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                          {formattedMedHistory.map((item, i) => (
+                                            <span key={i} style={{
+                                              fontSize: '13px',
+                                              fontWeight: 500,
+                                              color: '#0369A1',
+                                              background: '#EFF6FF',
+                                              padding: '4px 12px',
+                                              borderRadius: '16px',
+                                              border: '1px solid #BFDBFE',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              gap: '6px'
+                                            }}>
+                                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block' }}></span>
+                                              {item}
+                                            </span>
+                                          ))}
+                                        </div>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {visit.medical_history.map((item, i) => (
-                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
-                                            {typeof item === 'object' ? (item?.label || item?.name || item?.medicalHistory || JSON.stringify(item)) : item}
-                                          </Typography.Text>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
+                                    );
+                                  })()}
 
                                   {/* 2. Vitals Card */}
                                   {visit.vitals && typeof visit.vitals === 'object' && Object.values(visit.vitals).some(v => v !== null && v !== undefined && v !== '') && (

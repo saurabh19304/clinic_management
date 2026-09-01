@@ -37,6 +37,53 @@ import "./VisitHistoryModal.css";
 
 const { Title, Text } = Typography;
 
+const unpackMedicalHistoryItems = (input) => {
+  if (!input) return [];
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        return unpackMedicalHistoryItems(JSON.parse(trimmed));
+      } catch (e) {
+        return [trimmed];
+      }
+    }
+    return [trimmed];
+  }
+  if (Array.isArray(input)) {
+    const list = [];
+    input.forEach((el) => {
+      list.push(...unpackMedicalHistoryItems(el));
+    });
+    return [...new Set(list.filter(Boolean))];
+  }
+  if (typeof input === "object" && input !== null) {
+    if (input.label || input.name || input.title || input.medicalHistory || input.value) {
+      const val = input.label || input.name || input.title || input.medicalHistory || input.value;
+      return typeof val === "string" ? [val.trim()] : unpackMedicalHistoryItems(val);
+    }
+    const results = [];
+    Object.entries(input).forEach(([k, v]) => {
+      if (Array.isArray(v) && v.length > 0) {
+        v.forEach((entry) => {
+          if (typeof entry === "object" && entry !== null) {
+            const entryText = entry.label || entry.name || entry.title || entry.value || "";
+            if (entryText && entryText.trim()) results.push(entryText.trim());
+          } else if (entry && String(entry).trim()) {
+            results.push(String(entry).trim());
+          }
+        });
+      } else if (typeof v === "string" && v.trim()) {
+        results.push(v.trim());
+      } else if (typeof v === "object" && v !== null) {
+        results.push(...unpackMedicalHistoryItems(v));
+      }
+    });
+    return [...new Set(results.filter(Boolean))];
+  }
+  return [];
+};
+
 // Helper to normalize visit data
 const parseVisitData = (raw) => {
   if (!raw) return null;
@@ -59,25 +106,7 @@ const parseVisitData = (raw) => {
     raw.past_medical_history ||
     raw.past_history ||
     [];
-  const medical_history = (
-    Array.isArray(rawMedHistory)
-      ? rawMedHistory
-      : rawMedHistory
-      ? [rawMedHistory]
-      : []
-  )
-    .map((item) => {
-      if (!item) return "";
-      if (typeof item === "string") return item.trim();
-      return (
-        item.label ||
-        item.name ||
-        item.medicalHistory ||
-        item.value ||
-        JSON.stringify(item)
-      ).trim();
-    })
-    .filter(Boolean);
+  const medical_history = unpackMedicalHistoryItems(rawMedHistory);
 
   // 2. Vitals
   let vitals =
@@ -405,28 +434,31 @@ const VisitHistoryModal = ({
 
   // Medical History render
   const renderMedicalHistory = (historyItems) => {
-    if (!historyItems || historyItems.length === 0)
+    const unpacked = unpackMedicalHistoryItems(historyItems);
+    if (!unpacked || unpacked.length === 0)
       return <Text type="secondary">No medical history recorded</Text>;
 
     return (
-      <div className="complaints-list">
-        {historyItems.map((item, index) => (
-          <Tag
+      <div className="complaints-list" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        {unpacked.map((item, index) => (
+          <span
             key={index}
-            className="complaint-tag"
             style={{
-              background: "#f8fafc",
-              color: "#01549a",
-              borderColor: "#e2e8f0",
+              fontSize: '13px',
+              fontWeight: 500,
+              color: '#0369A1',
+              background: '#EFF6FF',
+              padding: '4px 12px',
+              borderRadius: '16px',
+              border: '1px solid #BFDBFE',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
             }}
           >
-            {typeof item === "object"
-              ? item?.label ||
-                item?.name ||
-                item?.medicalHistory ||
-                JSON.stringify(item)
-              : item}
-          </Tag>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block' }}></span>
+            {item}
+          </span>
         ))}
       </div>
     );

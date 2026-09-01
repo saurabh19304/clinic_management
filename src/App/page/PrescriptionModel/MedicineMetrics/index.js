@@ -13,7 +13,7 @@ import {
 import "./index.css";
 import { MoreOutlined, CloseOutlined } from "@ant-design/icons";
 import axios from "axios";
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import dayjs from "dayjs";
 import { useData } from "../../../../context/data-context";
 import {
@@ -507,36 +507,55 @@ function MedicineMetrics({
         mlFetchedRef.current = drugIdentifier;
         setRecommendationsLoading(true);
 
+        const patientData = dataValue?.dataState?.patient;
+        const vitalSignData = dataValue?.dataState?.vitalSign;
+        const patientAge = patientData?.age || medicine?.age || "";
+        const patientWeight = vitalSignData?.weight || patientData?.weight || medicine?.weight || "";
+
+        const postPayload = {
+          composition: medicine?.composition || drugIdentifier,
+          medicine: drugIdentifier,
+          age: patientAge ? Number(patientAge) : undefined,
+          weight: patientWeight ? Number(patientWeight) : undefined,
+          patient_id: medicine.patient_id || patientData?.id,
+        };
+
         const params = new URLSearchParams({
           medicine: drugIdentifier,
         });
-        if (medicine.patient_id) {
-          params.append("patient_id", medicine.patient_id);
+        if (medicine?.composition) params.append("composition", medicine.composition);
+        if (medicine.patient_id || patientData?.id) {
+          params.append("patient_id", medicine.patient_id || patientData?.id);
         }
+        if (patientAge) params.append("age", patientAge);
+        if (patientWeight) params.append("weight", patientWeight);
 
         let response;
         try {
-          response = await axios.get(
-            `/apiV1/dosage-recommendations/?${params.toString()}`,
-            {
-              signal: controller.signal,
-            },
+          response = await axios.post(
+            `/apiV1/dosage/`,
+            postPayload,
+            { signal: controller.signal },
           );
-        } catch (err) {
+        } catch (postErr) {
           try {
-            response = await axios.post(
-              `/apiV1/dosage/`,
-              {
-                composition: drugIdentifier,
-                medicine: drugIdentifier,
-                patient_id: medicine.patient_id,
-              },
-              {
-                signal: controller.signal,
-              },
+            response = await axios.get(
+              `/apiV1/dosage/?${params.toString()}`,
+              { signal: controller.signal },
             );
-          } catch (postErr) {
-            throw err;
+          } catch (getDosageErr) {
+            try {
+              response = await axios.get(
+                `/apiV1/dosage-recommendations/?${params.toString()}`,
+                { signal: controller.signal },
+              );
+            } catch (getRecsErr) {
+              response = await axios.post(
+                `/apiV1/dosage-recommendations/`,
+                postPayload,
+                { signal: controller.signal },
+              );
+            }
           }
         }
 
@@ -1326,14 +1345,25 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
 
   const renderRecommendationCard = (rec) => {
     const isApplied = appliedRecommendationId === rec.id;
-    const matchPct = rec.match_score != null ? Math.round(Number(rec.match_score)) : null;
+    const matchPct =
+      rec.match_score != null
+        ? Math.round(Number(rec.match_score) > 1 ? Number(rec.match_score) : Number(rec.match_score) * 100)
+        : rec.match_percentage != null
+        ? Math.round(Number(rec.match_percentage))
+        : null;
+
+    const rawConf =
+      rec.confidence_score ??
+      rec.confidence ??
+      rec.frequency_confidence ??
+      rec.type_confidence ??
+      rec.dosage_form_confidence;
+
     const confidencePct =
-      rec.confidence_score != null
-        ? Math.round(
-            Number(rec.confidence_score) > 1
-              ? Number(rec.confidence_score)
-              : Number(rec.confidence_score) * 100,
-          )
+      rawConf != null
+        ? Math.round(Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100)
+        : matchPct != null
+        ? matchPct
         : 95;
 
     const formatPct = (val) => {
@@ -1520,7 +1550,25 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return Math.round(val > 1 ? val : val * 100);
       }
 
-      const sugg = (mlSuggestionsMap?.frequency || []).find((s) => String(s.value || '').toLowerCase().trim() === target);
+      const normalizeFreqKey = (s) => {
+        if (!s) return "";
+        const clean = String(s).toLowerCase().trim().replace(/[\s_-]+/g, "");
+        if (clean === "101" || clean === "1-0-1" || clean === "bd" || clean === "bid" || clean.includes("twice")) return "bd";
+        if (clean === "100" || clean === "1-0-0" || clean === "od" || clean === "qd" || clean.includes("once")) return "od";
+        if (clean === "111" || clean === "1-1-1" || clean === "tds" || clean === "tid" || clean.includes("thrice") || clean.includes("threedaily")) return "tds";
+        if (clean === "1111" || clean === "1-1-1-1" || clean === "qid" || clean.includes("four")) return "qid";
+        if (clean === "001" || clean === "0-0-1" || clean === "hs" || clean.includes("bedtime") || clean.includes("night")) return "hs";
+        if (clean === "sos" || clean === "prn" || clean.includes("asneeded")) return "sos";
+        if (clean === "stat" || clean.includes("immediately")) return "stat";
+        return String(s).toLowerCase().trim();
+      };
+
+      const normTarget = normalizeFreqKey(target);
+
+      const sugg = (mlSuggestionsMap?.frequency || []).find((s) => {
+        const val = String(s.value || '').toLowerCase().trim();
+        return val === target || normalizeFreqKey(val) === normTarget;
+      });
       if (sugg?.confidence != null) {
         const val = Number(sugg.confidence);
         return Math.round(val > 1 ? val : val * 100);
@@ -1531,7 +1579,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           if (!rec) return false;
           const freq = String(rec.frequency || '').toLowerCase().trim();
           const freqDisp = String(rec.frequency_display || '').toLowerCase().trim();
-          return freq === target || freqDisp === target;
+          return freq === target || freqDisp === target || normalizeFreqKey(freq) === normTarget || normalizeFreqKey(freqDisp) === normTarget;
         });
         if (match?.frequency_confidence != null) {
           const val = Number(match.frequency_confidence);
@@ -1560,11 +1608,26 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return Math.round(val > 1 ? val : val * 100);
       }
 
+      const normalizeInstKey = (s) => {
+        if (!s) return "";
+        const clean = String(s).toLowerCase().trim().replace(/[\s_-]+/g, "");
+        if (clean.includes("afterfood") || clean.includes("aftermeal") || clean.includes("afterdinner") || clean.includes("afterlunch") || clean === "pc") return "after_food";
+        if (clean.includes("beforefood") || clean.includes("beforemeal") || clean.includes("emptystomach") || clean === "ac") return "before_food";
+        if (clean.includes("fever") || clean.includes("iffever") || clean.includes("infever")) return "if_fever";
+        if (clean.includes("water") || clean.includes("withwater")) return "with_water";
+        if (clean.includes("night") || clean.includes("bedtime") || clean.includes("atnight")) return "at_night";
+        if (clean.includes("onceaday") || clean.includes("oncedaily")) return "once_a_day";
+        if (clean.includes("sos") || clean.includes("asneeded")) return "sos";
+        return String(s).toLowerCase().trim();
+      };
+
+      const normTarget = normalizeInstKey(target);
+
       const sugg = (mlSuggestionsMap?.instruction || []).find((s) => {
         const val = String(s.value || '').toLowerCase().trim();
         const mapped = String(mapPredictedInstruction(s.value, instructionChoicesRef.current) || '').toLowerCase().trim();
         const normVal = val.replace(/_/g, ' ');
-        return val === target || mapped === target || normVal === target;
+        return val === target || mapped === target || normVal === target || normalizeInstKey(val) === normTarget || normalizeInstKey(mapped) === normTarget;
       });
       if (sugg?.confidence != null) {
         const val = Number(sugg.confidence);
@@ -1576,7 +1639,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           if (!rec) return false;
           const inst = String(rec.instructions || '').toLowerCase().trim();
           const mappedInst = String(mapPredictedInstruction(rec.instructions, instructionChoicesRef.current) || '').toLowerCase().trim();
-          return inst === target || mappedInst === target || inst.replace(/_/g, ' ') === target;
+          return inst === target || mappedInst === target || inst.replace(/_/g, ' ') === target || normalizeInstKey(inst) === normTarget || normalizeInstKey(mappedInst) === normTarget;
         });
         if (match?.instructions_confidence != null) {
           const val = Number(match.instructions_confidence);
@@ -1720,6 +1783,192 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     [mlSuggestionsMap?.route, dosageRecommendations],
   );
 
+  const effectiveDosageChoices = useMemo(() => {
+    const list = [...(dosageChoices || [])];
+    const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+
+    (mlSuggestionsMap?.frequency || []).forEach((s) => {
+      const val = String(s.value || '').trim();
+      if (!val) return;
+      const cleanVal = val.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.value || '').toLowerCase().trim() === cleanVal || norm(x.title || x.value) === norm(val));
+      if (existing) {
+        if (s.confidence != null) existing.confidence_score = s.confidence;
+      } else {
+        list.unshift({
+          id: `ml-freq-${val}`,
+          title: val,
+          confidence_score: s.confidence,
+        });
+      }
+    });
+
+    (dosageRecommendations || []).forEach((rec) => {
+      if (!rec?.frequency) return;
+      const freq = String(rec.frequency).trim();
+      const cleanFreq = freq.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.value || '').toLowerCase().trim() === cleanFreq || norm(x.title || x.value) === norm(freq));
+      if (existing) {
+        if (rec.frequency_confidence != null && existing.confidence_score == null) {
+          existing.confidence_score = rec.frequency_confidence;
+        }
+      } else {
+        list.unshift({
+          id: `rec-freq-${freq}`,
+          title: freq,
+          confidence_score: rec.frequency_confidence ?? rec.confidence_score ?? null,
+        });
+      }
+    });
+
+    return list.sort((a, b) => {
+      const scoreA = getConfidenceForDosage(a);
+      const scoreB = getConfidenceForDosage(b);
+      return scoreB - scoreA;
+    });
+  }, [dosageChoices, mlSuggestionsMap?.frequency, dosageRecommendations, getConfidenceForDosage]);
+
+  const effectiveInstructionChoices = useMemo(() => {
+    const list = [...(instructionChoices || [])];
+    const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+
+    (mlSuggestionsMap?.instruction || []).forEach((s) => {
+      const rawVal = String(s.value || '').trim();
+      if (!rawVal) return;
+      const displayVal = mapPredictedInstruction(rawVal, list) || rawVal.replace(/_/g, ' ');
+      const cleanVal = displayVal.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.value || '').toLowerCase().trim() === cleanVal || norm(x.title || x.value) === norm(displayVal) || norm(x.title || x.value) === norm(rawVal));
+      if (existing) {
+        if (s.confidence != null) existing.confidence_score = s.confidence;
+      } else {
+        list.unshift({
+          id: `ml-inst-${rawVal}`,
+          title: displayVal,
+          rawValue: rawVal,
+          confidence_score: s.confidence,
+        });
+      }
+    });
+
+    (dosageRecommendations || []).forEach((rec) => {
+      if (!rec?.instructions) return;
+      const rawVal = String(rec.instructions).trim();
+      const displayVal = mapPredictedInstruction(rawVal, list) || rawVal.replace(/_/g, ' ');
+      const cleanVal = displayVal.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.value || '').toLowerCase().trim() === cleanVal || norm(x.title || x.value) === norm(displayVal) || norm(x.title || x.value) === norm(rawVal));
+      if (existing) {
+        if (rec.instructions_confidence != null && existing.confidence_score == null) {
+          existing.confidence_score = rec.instructions_confidence;
+        }
+      } else {
+        list.unshift({
+          id: `rec-inst-${rawVal}`,
+          title: displayVal,
+          rawValue: rawVal,
+          confidence_score: rec.instructions_confidence ?? null,
+        });
+      }
+    });
+
+    return list.sort((a, b) => {
+      const scoreA = getConfidenceForInstruction(a);
+      const scoreB = getConfidenceForInstruction(b);
+      return scoreB - scoreA;
+    });
+  }, [instructionChoices, mlSuggestionsMap?.instruction, dosageRecommendations, getConfidenceForInstruction]);
+
+  const effectiveDurationTypeChoices = useMemo(() => {
+    const list = [...(durationTypeChoices || [])].filter((type) => !/^\d+$/.test(String(type?.title || "").trim()));
+    const norm = (s) => normalizeDurationTypeValue(s);
+
+    (mlSuggestionsMap?.durationType || []).forEach((s) => {
+      const val = String(s.value || '').trim();
+      if (!val || /^\d+$/.test(val)) return;
+      const cleanVal = val.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.value || '').toLowerCase().trim() === cleanVal || norm(x.title || x.value) === norm(val));
+      if (existing) {
+        if (s.confidence != null) existing.confidence_score = s.confidence;
+      } else {
+        list.unshift({
+          id: `ml-dtype-${val}`,
+          title: formatDurationLabel(val) || val,
+          rawValue: val,
+          confidence_score: s.confidence,
+        });
+      }
+    });
+
+    (dosageRecommendations || []).forEach((rec) => {
+      if (!rec?.duration_type || /^\d+$/.test(String(rec.duration_type))) return;
+      const val = String(rec.duration_type).trim();
+      const cleanVal = val.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.value || '').toLowerCase().trim() === cleanVal || norm(x.title || x.value) === norm(val));
+      if (existing) {
+        if (rec.duration_type_confidence != null && existing.confidence_score == null) {
+          existing.confidence_score = rec.duration_type_confidence;
+        }
+      } else {
+        list.unshift({
+          id: `rec-dtype-${val}`,
+          title: formatDurationLabel(val) || val,
+          rawValue: val,
+          confidence_score: rec.duration_type_confidence ?? null,
+        });
+      }
+    });
+
+    return list.sort((a, b) => {
+      const scoreA = getConfidenceForDurationType(a);
+      const scoreB = getConfidenceForDurationType(b);
+      return scoreB - scoreA;
+    });
+  }, [durationTypeChoices, mlSuggestionsMap?.durationType, dosageRecommendations, getConfidenceForDurationType]);
+
+  const effectiveDurationChoices = useMemo(() => {
+    const list = [...(durationChoices || [])];
+
+    (mlSuggestionsMap?.duration || []).forEach((s) => {
+      const val = String(s.value ?? '').trim().replace(/\.0$/, '');
+      if (!val) return;
+      const existing = list.find((x) => String(x.title ?? x.value ?? '').trim().replace(/\.0$/, '') === val);
+      if (existing) {
+        if (s.confidence != null) existing.confidence_score = s.confidence;
+      } else {
+        list.unshift({
+          id: `ml-dur-${val}`,
+          title: val,
+          value: Number(val) || val,
+          confidence_score: s.confidence,
+        });
+      }
+    });
+
+    (dosageRecommendations || []).forEach((rec) => {
+      if (rec?.duration == null) return;
+      const val = String(rec.duration).trim().replace(/\.0$/, '');
+      if (!val) return;
+      const existing = list.find((x) => String(x.title ?? x.value ?? '').trim().replace(/\.0$/, '') === val);
+      if (existing) {
+        if (rec.duration_confidence != null && existing.confidence_score == null) {
+          existing.confidence_score = rec.duration_confidence;
+        }
+      } else {
+        list.unshift({
+          id: `rec-dur-${val}`,
+          title: val,
+          value: Number(val) || val,
+          confidence_score: rec.duration_confidence ?? null,
+        });
+      }
+    });
+
+    return list.sort((a, b) => {
+      const scoreA = getConfidenceForDuration(a);
+      const scoreB = getConfidenceForDuration(b);
+      return scoreB - scoreA;
+    });
+  }, [durationChoices, mlSuggestionsMap?.duration, dosageRecommendations, getConfidenceForDuration]);
+
   const renderStepSelects = (step, stepIndex) => {
     const stepKey = getStepKey(stepIndex);
 
@@ -1778,7 +2027,9 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               });
             }}
             onChange={(value) => {
-              const selectedObject = dosageChoices.find(
+              const selectedObject = effectiveDosageChoices.find(
+                (item) => item.title === value,
+              ) || dosageChoices.find(
                 (item) => item.title === value,
               );
               handlePropertyChange(
@@ -1801,7 +2052,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {dosageChoices.map((item) => {
+            {effectiveDosageChoices.map((item) => {
               const score = getConfidenceForDosage(item);
               return (
                 <Option
@@ -1814,16 +2065,18 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     item,
                     setDosageChoices,
                     "dosage_frequency",
-                    <Tag
-                      color="green"
-                      style={{
-                        margin: 0,
-                        fontSize: "11px",
-                        padding: "0 4px",
-                      }}
-                    >
-                      {score}%
-                    </Tag>,
+                    score > 0 ? (
+                      <Tag
+                        color="green"
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
+                        {score}%
+                      </Tag>
+                    ) : null,
                   )}
                 </Option>
               );
@@ -1882,7 +2135,9 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             }}
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             onChange={(value) => {
-              const selectedObject = instructionChoices.find(
+              const selectedObject = effectiveInstructionChoices.find(
+                (item) => item.title === value,
+              ) || instructionChoices.find(
                 (item) => item.title === value,
               );
               handlePropertyChange(
@@ -1907,7 +2162,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {instructionChoices.map((item) => {
+            {effectiveInstructionChoices.map((item) => {
               const score = getConfidenceForInstruction(item);
               return (
                 <Option
@@ -1920,16 +2175,18 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     item,
                     setInstructionChoices,
                     "instruction",
-                    <Tag
-                      color="green"
-                      style={{
-                        margin: 0,
-                        fontSize: "11px",
-                        padding: "0 4px",
-                      }}
-                    >
-                      {score}%
-                    </Tag>,
+                    score > 0 ? (
+                      <Tag
+                        color="green"
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
+                        {score}%
+                      </Tag>
+                    ) : null,
                   )}
                 </Option>
               );
@@ -2022,21 +2279,20 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {durationTypeChoices
-              .filter((type) => !/^\d+$/.test(String(type?.title || "").trim()))
-              .map((type) => {
-                const score = getConfidenceForDurationType(type);
-                return (
-                  <Option
-                    key={`custom-duration-type-${type.id}`}
-                    value={type.title}
-                    label={formatDurationLabel(type.title)}
-                  >
-                    {renderDeletableOption(
-                      formatDurationLabel(type.title),
-                      type,
-                      setDurationTypeChoices,
-                      "duration_type",
+            {effectiveDurationTypeChoices.map((type) => {
+              const score = getConfidenceForDurationType(type);
+              return (
+                <Option
+                  key={`custom-duration-type-${type.id}`}
+                  value={type.title}
+                  label={formatDurationLabel(type.title)}
+                >
+                  {renderDeletableOption(
+                    formatDurationLabel(type.title),
+                    type,
+                    setDurationTypeChoices,
+                    "duration_type",
+                    score > 0 ? (
                       <Tag
                         color="green"
                         style={{
@@ -2046,11 +2302,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                         }}
                       >
                         {score}%
-                      </Tag>,
-                    )}
-                  </Option>
-                );
-              })}
+                      </Tag>
+                    ) : null,
+                  )}
+                </Option>
+              );
+            })}
           </Select>
         </div>
 
@@ -2115,7 +2372,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             popupMatchSelectWidth={false}
             styles={{ popup: { root: { maxWidth: 90 } } }}
           >
-            {durationChoices.map((item) => {
+            {effectiveDurationChoices.map((item) => {
               const score = getConfidenceForDuration(item);
               return (
                 <Option
@@ -2128,16 +2385,18 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     item,
                     setDurationChoices,
                     "duration",
-                    <Tag
-                      color="green"
-                      style={{
-                        margin: 0,
-                        fontSize: "11px",
-                        padding: "0 4px",
-                      }}
-                    >
-                      {score}%
-                    </Tag>,
+                    score > 0 ? (
+                      <Tag
+                        color="green"
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
+                        {score}%
+                      </Tag>
+                    ) : null,
                   )}
                 </Option>
               );

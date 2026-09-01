@@ -40,6 +40,14 @@ export const getAuthToken = () => {
 
 const fetchDosageRecommendations = async (params) => {
   try {
+    const postPayload = {
+      composition: params.composition || params.medicine,
+      medicine: params.medicine,
+      age: params.age,
+      weight: params.weight,
+      patient_id: params.patient_id,
+    };
+
     const queryParams = Object.entries(params).reduce((acc, [key, val]) => {
       if (val !== undefined && val !== null && val !== "") {
         acc[key] = val;
@@ -48,21 +56,6 @@ const fetchDosageRecommendations = async (params) => {
     }, {});
 
     try {
-      const response = await axios.get("/apiV1/dosage-recommendations/", {
-        params: queryParams,
-        headers: {
-          Authorization: `Bearer ${getAuthToken()}`,
-          "Content-Type": "application/json",
-        },
-      });
-      return response.data;
-    } catch (getErr) {
-      // Fallback to /apiV1/dosage/
-      const postPayload = {
-        composition: params.medicine,
-        medicine: params.medicine,
-        patient_id: params.patient_id,
-      };
       const fallbackResponse = await axios.post("/apiV1/dosage/", postPayload, {
         headers: {
           Authorization: `Bearer ${getAuthToken()}`,
@@ -70,6 +63,26 @@ const fetchDosageRecommendations = async (params) => {
         },
       });
       return fallbackResponse.data;
+    } catch (postErr) {
+      try {
+        const response = await axios.get("/apiV1/dosage-recommendations/", {
+          params: queryParams,
+          headers: {
+            Authorization: `Bearer ${getAuthToken()}`,
+            "Content-Type": "application/json",
+          },
+        });
+        return response.data;
+      } catch (getErr) {
+        const getDosageResp = await axios.get("/apiV1/dosage/", {
+          params: queryParams,
+          headers: {
+            Authorization: `Bearer ${getAuthToken()}`,
+            "Content-Type": "application/json",
+          },
+        });
+        return getDosageResp.data;
+      }
     }
   } catch (error) {
     const msg =

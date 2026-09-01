@@ -772,6 +772,19 @@
   background: #FFFFFF;
 }
 
+/* ── Required Validation Styling for Investigation Cells ── */
+.investigation-cell.cell-required {
+  background-color: #FEF2F2 !important;
+  border-bottom: 2px solid #EF4444 !important;
+}
+
+.investigation-cell.cell-required .ant-input::placeholder,
+.investigation-cell.cell-required .ant-select-selection-placeholder,
+.investigation-cell.cell-required input::placeholder {
+  color: #DC2626 !important;
+  font-weight: 500 !important;
+}
+
 .investigation-cell.is-filled .ant-input,
 .investigation-cell.is-filled .ant-select-selector {
   background: transparent !important;
