@@ -20,7 +20,6 @@ import {
 
 
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
-
 const VITAL_VALIDATION_RULES = {
   // Blood Pressure - systolic (high) and diastolic (low)
   high_bp: { min: 40, max: 300, message: "Systolic: 40-300" },
@@ -219,7 +218,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   const p = (key) => ""; // No demo placeholders - fields show empty when no value
   const unitKey = `${row.id}_unit`;
   const _positionKey = `${row.id}_position`;
-  
+
 
   const handleChange = (v) => {
     if (!readOnly) {
@@ -293,7 +292,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     const lowBpError = validateVital('low_bp', d('low_bp'));
     const highBpError = validateVital('high_bp', d('high_bp'));
     const hasError = lowBpError || highBpError;
-    
+
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
         <div className="vs-bp-row">
@@ -386,24 +385,24 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
 
   if (row.unitOptions && row.unitOptions.length > 0) {
     const isObjectOptions = typeof row.unitOptions[0] === "object";
-    const options = isObjectOptions 
-      ? row.unitOptions 
+    const options = isObjectOptions
+      ? row.unitOptions
       : row.unitOptions.map(o => ({ value: o, label: o }));
-    
+
 
     const isHeightField = row.id === 'height';
-    
+
 
     const convertValue = (value, fromUnit, toUnit) => {
       if (value === "" || value === null || value === undefined || isNaN(value)) return value;
       const numValue = parseFloat(value);
-      
+
 
       if (fromUnit === 'kg' && toUnit === 'lbs') return (numValue * 2.20462).toFixed(2);
       if (fromUnit === 'lbs' && toUnit === 'kg') return (numValue / 2.20462).toFixed(2);
       if (fromUnit === 'Kg' && toUnit === 'lbs') return (numValue * 2.20462).toFixed(2);
       if (fromUnit === 'lbs' && toUnit === 'Kg') return (numValue / 2.20462).toFixed(2);
-      
+
 
       if (fromUnit === 'cm' && toUnit === 'feet') return (numValue / 30.48).toFixed(2);
       if (fromUnit === 'feet' && toUnit === 'cm') return (numValue * 30.48).toFixed(2);
@@ -411,52 +410,52 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       if (fromUnit === 'meter' && toUnit === 'cm') return (numValue * 100).toFixed(2);
       if (fromUnit === 'feet' && toUnit === 'meter') return (numValue * 0.3048).toFixed(2);
       if (fromUnit === 'meter' && toUnit === 'feet') return (numValue / 0.3048).toFixed(2);
-      
 
-      if (fromUnit === '°F' && toUnit === '°C') return ((numValue - 32) * 5/9).toFixed(1);
-      if (fromUnit === '°C' && toUnit === '°F') return ((numValue * 9/5) + 32).toFixed(1);
+
+      if (fromUnit === '°F' && toUnit === '°C') return ((numValue - 32) * 5 / 9).toFixed(1);
+      if (fromUnit === '°C' && toUnit === '°F') return ((numValue * 9 / 5) + 32).toFixed(1);
       if (fromUnit === '°F' && toUnit === 'f') return numValue; // same
       if (fromUnit === 'f' && toUnit === '°F') return numValue; // same
       if (fromUnit === '°C' && toUnit === 'c') return numValue; // same
       if (fromUnit === 'c' && toUnit === '°C') return numValue; // same
-      
+
 
       if (fromUnit === 'CM' && toUnit === 'inch') return (numValue / 2.54).toFixed(2);
       if (fromUnit === 'inch' && toUnit === 'CM') return (numValue * 2.54).toFixed(2);
       if (fromUnit === 'cm' && toUnit === 'inch') return (numValue / 2.54).toFixed(2);
       if (fromUnit === 'inch' && toUnit === 'cm') return (numValue * 2.54).toFixed(2);
-      
+
 
       if (fromUnit === 'mg/dL' && toUnit === 'mmol/L') return (numValue / 18).toFixed(2);
       if (fromUnit === 'mmol/L' && toUnit === 'mg/dL') return (numValue * 18).toFixed(2);
-      
+
 
       if (fromUnit === 'mmHg' && toUnit === 'kPa') return (numValue * 0.133322).toFixed(2);
       if (fromUnit === 'kPa' && toUnit === 'mmHg') return (numValue / 0.133322).toFixed(2);
       if (fromUnit === 'mmhg' && toUnit === 'kPa') return (numValue * 0.133322).toFixed(2);
       if (fromUnit === 'kPa' && toUnit === 'mmhg') return (numValue / 0.133322).toFixed(2);
-      
+
       return numValue;
     };
-    
+
     const currentUnit = d(unitKey) || row.unit;
-    
+
     const handleUnitChange = (newUnit) => {
       if (readOnly) return;
-      
+
       const currentValue = d(row.id);
 
       const convertedValue = convertValue(currentValue, currentUnit, newUnit);
-      
 
-      patch({ 
+
+      patch({
         [unitKey]: newUnit,
-        [row.id]: convertedValue 
+        [row.id]: convertedValue
       });
     };
-    
+
     const validationError = validateVital(row.id, d(row.id), currentUnit);
-    
+
     return (
       <SplitField label={row.label} className={`vs-split-field--metric ${readOnly ? 'vs-split-field--readonly' : ''}`}>
         <ValueUnitSplit
@@ -549,7 +548,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             }}>
               {tag}
               {!readOnly && (
-                <span 
+                <span
                   onClick={() => {
                     const newTags = tags.filter((_, i) => i !== idx);
                     patch({ [row.id]: newTags.join(',') });
@@ -591,7 +590,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
 
 
   const validationError = validateVital(row.id, d(row.id), row.unit);
-  
+
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
       <ValueUnitText
@@ -698,7 +697,7 @@ export default function VitalSignsInlineForm({
 
 
   const manualEditsRef = useRef(new Set());
-  
+
 
   const isFieldVisible = useCallback((fieldId) => {
     return (vitalSettingRows || []).some(row => row.id === fieldId && row.visible !== false);
@@ -736,7 +735,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isFieldVisible('weight') || !isFieldVisible('height')) return;
     if (manualEditsRef.current.has('bmi')) return; // Skip if user manually edited BMI
-    
+
     const weight = vitalSign?.weight;
     const height = vitalSign?.height;
     const heightUnit = vitalSign?.height_unit;
@@ -753,7 +752,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isFieldVisible('weight') || !isFieldVisible('height')) return;
     if (manualEditsRef.current.has('bsa')) return; // Skip if user manually edited BSA
-    
+
     const weight = vitalSign?.weight;
     const height = vitalSign?.height;
     const heightUnit = vitalSign?.height_unit;
@@ -770,7 +769,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isFieldVisible('waist') || !isFieldVisible('hip')) return;
     if (manualEditsRef.current.has('waist_hip')) return;
-    
+
     const waist = vitalSign?.waist;
     const hip = vitalSign?.hip;
     const waistUnit = vitalSign?.waist_unit;
@@ -788,7 +787,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isCalculatorVisible('quicki')) return;
     if (manualEditsRef.current.has('quicki')) return;
-    
+
     const insulin = vitalSign?.insulin;
     const glucose = vitalSign?.blood_glucose || vitalSign?.glucose;
 
@@ -804,7 +803,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isCalculatorVisible('child')) return;
     if (manualEditsRef.current.has('child')) return;
-    
+
     const bilirubin = vitalSign?.bilirubin;
     const albumin = vitalSign?.albumin;
     const inr = vitalSign?.inr;
@@ -823,7 +822,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isCalculatorVisible('meld')) return;
     if (manualEditsRef.current.has('meld')) return;
-    
+
     const creatinine = vitalSign?.creatinine;
     const bilirubin = vitalSign?.bilirubin;
     const inr = vitalSign?.inr;
@@ -842,7 +841,7 @@ export default function VitalSignsInlineForm({
   useEffect(() => {
     if (!isCalculatorVisible('egfr')) return;
     if (manualEditsRef.current.has('egfr')) return;
-    
+
     const creatinine = vitalSign?.creatinine;
     const age = vitalSign?.age || vitalSign?.patient_age;
     const gender = vitalSign?.gender || vitalSign?.patient_gender || 'male';
@@ -865,20 +864,20 @@ export default function VitalSignsInlineForm({
   const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
 
   const autoRows = visibleRows.filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa");
-  
+
 
   const allAutoFields = [
     ...autoRows,
     ...visibleCalculators.map(calc => ({
       ...calc,
       type: "Number",
-      unit: calc.id === 'bmi' ? 'kg/m²' : 
-            calc.id === 'bsa' ? 'm²' :
-            calc.id === 'waist_hip' ? '' :
+      unit: calc.id === 'bmi' ? 'kg/m²' :
+        calc.id === 'bsa' ? 'm²' :
+          calc.id === 'waist_hip' ? '' :
             calc.id === 'quicki' ? '' :
-            calc.id === 'child' ? 'points' :
-            calc.id === 'meld' ? 'score' :
-            calc.id === 'egfr' ? 'mL/min' : '',
+              calc.id === 'child' ? 'points' :
+                calc.id === 'meld' ? 'score' :
+                  calc.id === 'egfr' ? 'mL/min' : '',
       mode: "Auto"
     }))
   ];
@@ -894,7 +893,7 @@ export default function VitalSignsInlineForm({
           <span style={{ fontSize: 24 }}>⚠️</span>
           <p style={{ marginTop: 8, color: '#dc2626' }}>{error}</p>
         </div>
-        <button 
+        <button
           onClick={() => onRetry ? onRetry() : window.location.reload()}
           style={{
             padding: '8px 16px',
@@ -919,14 +918,14 @@ export default function VitalSignsInlineForm({
 
 
 
-      {}
+      { }
       <div className="vs-form-grid vs-form-grid--r1">
         {manualRows.slice(0, 5).map(row => (
           <VitalField key={row.id} row={row} vitalSign={vitalSign} patch={patch} />
         ))}
       </div>
 
-      {}
+      { }
       {manualRows.length > 5 && (
         <div className="vs-form-grid vs-form-grid--r2">
           {manualRows.slice(5, 10).map(row => (
@@ -935,7 +934,7 @@ export default function VitalSignsInlineForm({
         </div>
       )}
 
-      {}
+      { }
       {manualRows.length > 10 && (
         <div className="vs-form-grid vs-form-grid--r2">
           {manualRows.slice(10).map(row => (
@@ -951,10 +950,10 @@ export default function VitalSignsInlineForm({
           {allAutoFields
             .filter(row => row.id !== 'edo') // EDO has special DatePicker rendering below
             .map(row => (
-              <VitalField 
-                key={row.id} 
-                row={row} 
-                vitalSign={vitalSign} 
+              <VitalField
+                key={row.id}
+                row={row}
+                vitalSign={vitalSign}
                 patch={patch}
                 onManualEdit={() => manualEditsRef.current.add(row.id)}
               />

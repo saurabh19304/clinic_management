@@ -3,6 +3,7 @@ import { PlusOutlined, CaretDownOutlined } from "@ant-design/icons";
 import { Tooltip, Dropdown } from "antd";
 import { useData } from "../../../../context/data-context";
 import { fetchMedicineSettingCached } from "./medicineSettingsCache";
+import { searchMedicineNotes } from "../../../components/EMR/Medicines/api";
 import "./Medicines.css";
 
 const MedicineTableHeader = ({
@@ -17,6 +18,7 @@ const MedicineTableHeader = ({
   const [dosageChoices, setDosageChoices] = useState([]);
   const [instructionChoices, setInstructionChoices] = useState([]);
   const [routeChoices, setRouteChoices] = useState([]);
+  const [internalNotesChoices, setInternalNotesChoices] = useState([]);
 
   useEffect(() => {
     const { selectedDoctor } = dataValue?.dataState || {};
@@ -39,6 +41,14 @@ const MedicineTableHeader = ({
         setRouteChoices(response.data.results || []);
       })
       .catch((err) => console.error(err));
+
+    searchMedicineNotes(selectedDoctor, " ", 30)
+      .then((results) => {
+        if (Array.isArray(results) && results.length > 0) {
+          setInternalNotesChoices(results.map(r => ({ key: r.note, label: r.note })));
+        }
+      })
+      .catch(() => {});
   }, [dataValue?.dataState?.selectedDoctor, refreshMedicineCounter]);
 
   const updateAllRows = (property, value, extraPropertyUpdates = null) => {
@@ -123,6 +133,10 @@ const MedicineTableHeader = ({
       route_obj: () => selectedObj || null,
       number_of_tablets: () => 1
     });
+  };
+
+  const handleInternalNotesSelect = (val) => {
+    updateAllRows("internal_notes", val);
   };
 
   const gridTemplateColumns = [
@@ -288,6 +302,25 @@ const MedicineTableHeader = ({
               >
                 <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
                   Route <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
+                </span>
+              </Dropdown>
+            </span>
+          );
+        }
+        if (col.id === "internal_notes" && internalNotesChoices.length > 0) {
+          return (
+            <span key={col.id} className="col-header">
+              <Dropdown
+                menu={{
+                  items: internalNotesChoices,
+                  onClick: ({ key }) => handleInternalNotesSelect(key),
+                  style: { maxHeight: '250px', overflowY: 'auto' }
+                }}
+                trigger={['click']}
+                getPopupContainer={(triggerNode) => triggerNode.parentNode}
+              >
+                <span style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+                  Internal Notes <CaretDownOutlined style={{ fontSize: 10, color: '#64748B', marginLeft: 4 }} />
                 </span>
               </Dropdown>
             </span>

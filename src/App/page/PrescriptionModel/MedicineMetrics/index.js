@@ -31,7 +31,10 @@ import {
   invalidateMedicineSettingCache,
   deleteMedicineSetting,
 } from "../components/medicineSettingsCache";
-// import { fetchMedicineSettingCached } from "../components/medicineSettingsCache";
+import {
+  saveMedicineNote,
+  searchMedicineNotes,
+} from "../../../components/EMR/Medicines/api";
 
 const { Option } = Select;
 
@@ -296,6 +299,8 @@ function MedicineMetrics({
   const [durationTypeChoices, setDurationTypeChoices] = useState([]);
   const [durationChoices, setDurationChoices] = useState([]);
   const [quantityChoices, setQuantityChoices] = useState([]);
+  const [internalNotesChoices, setInternalNotesChoices] = useState([]);
+  const [internalNotesSearchInput, setInternalNotesSearchInput] = useState("");
   const [openMenuKey, setOpenMenuKey] = useState(null);
   // --- Dosage recommendations (ML suggestions) state ---
   const [dosageRecommendations, setDosageRecommendations] = useState([]);
@@ -1007,6 +1012,11 @@ function MedicineMetrics({
               updatedMed.route_obj = null;
               medChanged = true;
             }
+          } else if (settingType === "internal_notes") {
+            if (matchesItem(med.internal_notes)) {
+              updatedMed.internal_notes = "";
+              medChanged = true;
+            }
           }
 
           if (Array.isArray(updatedMed.taperingSteps)) {
@@ -1069,6 +1079,15 @@ function MedicineMetrics({
       message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
       return;
     }
+    if (field === "internal_notes") {
+      const exists = choices.some(
+        (c) => String(c.title || c.note).toLowerCase() === val.toLowerCase(),
+      );
+      if (exists) return;
+      e.preventDefault();
+      handleAddNew(field, setChoices, propertyName, stepIndex, val);
+      return;
+    }
     const exists = choices.some(
       (c) => String(c.title).toLowerCase() === val.toLowerCase(),
     );
@@ -1077,7 +1096,7 @@ function MedicineMetrics({
     handleAddNew(field, setChoices, propertyName, stepIndex, val);
   };
 const renderDeletableOption = (label, item, setChoices, settingType, extraNode = null) => {
-  const rowKey = `${settingType}-${item.id}`;
+  const rowKey = `${settingType}-${item.id || item.title || item.note}`;
   const showDelete = openMenuKey === rowKey;
   return (
     <div
@@ -1114,15 +1133,25 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           alignItems: "center",
           flexShrink: 0,
         }}
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
       >
         {showDelete ? (
           <button
             type="button"
             className="emr-group-delete-confirm-btn"
-            onMouseDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               setOpenMenuKey(null);
               handleDeleteChoice(e, item, setChoices, settingType);
@@ -1135,8 +1164,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           <button
             type="button"
             className="emr-group-more-btn"
-            onMouseDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               setOpenMenuKey((prev) => (prev === rowKey ? null : rowKey));
             }}
@@ -1155,12 +1188,25 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       style={{
         display: "flex",
         justifyContent: "flex-end",
-        padding: "2px 6px",
+        padding: "4px 8px",
+        borderBottom: "1px solid #f0f0f0",
+      }}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
       }}
     >
       <CloseOutlined
-        style={{ cursor: "pointer", fontSize: 12, color: "#94A3B8" }}
-        onClick={() => setDropdownOpen(field, stepIndex, false)}
+        style={{ cursor: "pointer", fontSize: 13, color: "#94A3B8" }}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setDropdownOpen(field, stepIndex, false);
+        }}
       />
     </div>
   );
@@ -1183,6 +1229,43 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
         return;
       }
+    }
+
+    if (field === "internal_notes") {
+      setAddNewLoading(true);
+      try {
+        const res = await saveMedicineNote(doctorId, value);
+        if (setChoices) {
+          setChoices((prev) => {
+            const exists = prev.some(
+              (item) =>
+                String(item.title || item.note).trim().toLowerCase() ===
+                value.toLowerCase(),
+            );
+            if (exists) return prev;
+            return [
+              ...prev,
+              {
+                id: res?.id || `note-${Date.now()}`,
+                title: value,
+                confidence: res?.confidence ?? 0,
+              },
+            ];
+          });
+        }
+        handlePropertyChange(index, propertyName, value, null, stepIndex);
+        message.success(
+          res?.id ? `${value} saved to notes` : `${value} added successfully`,
+        );
+        setAddNewInput("");
+        setDropdownOpen(field, stepIndex, false);
+      } catch (error) {
+        console.error("handleAddNew note ERROR:", error);
+        message.error("Unable to save note");
+      } finally {
+        setAddNewLoading(false);
+      }
+      return;
     }
 
     // Duration must be > 0
@@ -1305,6 +1388,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 ? "Enter number"
                 : field === "durationType"
                 ? "Enter unit (e.g. Daily)"
+                : field === "internal_notes"
+                ? "Type new note"
                 : "Type new value"
             }
             value={addNewInput}
@@ -1559,6 +1644,21 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     fetchMedicineSettingCached(selectedDoctor, "quantity")
       .then((r) => setQuantityChoices(r.data.results || []))
       .catch(console.error);
+
+    searchMedicineNotes(selectedDoctor, " ", 30)
+      .then((results) => {
+        if (Array.isArray(results) && results.length > 0) {
+          setInternalNotesChoices(
+            results.map((r) => ({
+              id: r.id || `note-${r.note}`,
+              title: r.note,
+              confidence: r.confidence ?? 0,
+              usage_count: r.usage_count,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   };
 
   const getStepKey = (stepIndex) => (stepIndex === null ? "base" : stepIndex);
@@ -2818,6 +2918,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               optionLabelProp="label"
               showSearch
               defaultActiveFirstOption={true}
+              open={isDropdownOpen("quantity", null)}
+              onOpenChange={(open) =>
+                setDropdownOpen("quantity", null, open)
+              }
               dropdownRender={(menu) => (
                 <>
                   {closeDropdownHeader("quantity", null)}
@@ -2839,9 +2943,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               }}
               onSearch={(value) => setQuantitySearchInput(value)}
               value={record?.quantity ?? undefined}
-              onChange={(value) =>
-                handlePropertyChange(index, "quantity", value ?? "")
-              }
+              onChange={(value) => {
+                handlePropertyChange(index, "quantity", value ?? "");
+                setDropdownOpen("quantity", null, false);
+              }}
               style={{ width: "100%", height: "100%" }}
               listHeight={200}
               popupMatchSelectWidth={false}
@@ -2929,6 +3034,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Route"
               optionLabelProp="label"
+              open={isDropdownOpen("route", null)}
+              onOpenChange={(open) =>
+                setDropdownOpen("route", null, open)
+              }
               onSearch={(val) => setRouteText(val)}
               dropdownRender={(menu) => (
                 <>
@@ -2961,6 +3070,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   value,
                   obj,
                 );
+                setDropdownOpen("route", null, false);
               }}
               style={{ width: "100%", height: "100%" }}
               listHeight={200}
@@ -2980,6 +3090,157 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                       rt,
                       setRouteChoices,
                       "route_of_administration",
+                      <Tag
+                        color="green"
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                          fontWeight: 500,
+                          color: "#237804",
+                          background: "#F6FFED",
+                          border: "1px solid #B7EB8F",
+                        }}
+                      >
+                        {score || 0}%
+                      </Tag>,
+                    )}
+                  </Option>
+                );
+              })}
+            </Select>
+          </div>
+        );
+      }
+
+      if (col.id === "internal_notes") {
+        return (
+          <div key={col.id} className="cell">
+            <Select
+              showSearch
+              defaultActiveFirstOption={true}
+              variant="borderless"
+              suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
+              placeholder="Internal Notes"
+              optionLabelProp="label"
+              open={isDropdownOpen("internal_notes", null)}
+              onOpenChange={(open) => {
+                setDropdownOpen("internal_notes", null, open);
+                if (open && doctorId) {
+                  searchMedicineNotes(doctorId, " ", 30).then((res) => {
+                    if (Array.isArray(res) && res.length > 0) {
+                      setInternalNotesChoices((prev) => {
+                        const newItems = res.map((r) => ({
+                          id: r.id || `note-${r.note}`,
+                          title: r.note,
+                          confidence: r.confidence ?? 0,
+                          usage_count: r.usage_count,
+                        }));
+                        const merged = [...prev];
+                        newItems.forEach((it) => {
+                          if (
+                            !merged.some(
+                              (m) =>
+                                String(m.title || m.note).toLowerCase().trim() ===
+                                String(it.title).toLowerCase().trim(),
+                            )
+                          ) {
+                            merged.push(it);
+                          }
+                        });
+                        return merged;
+                      });
+                    }
+                  });
+                }
+              }}
+              onSearch={(val) => {
+                setInternalNotesSearchInput(val);
+                if (doctorId) {
+                  searchMedicineNotes(doctorId, val || " ", 30).then((res) => {
+                    if (Array.isArray(res) && res.length > 0) {
+                      setInternalNotesChoices((prev) => {
+                        const newItems = res.map((r) => ({
+                          id: r.id || `note-${r.note}`,
+                          title: r.note,
+                          confidence: r.confidence ?? 0,
+                          usage_count: r.usage_count,
+                        }));
+                        const merged = [...prev];
+                        newItems.forEach((it) => {
+                          if (
+                            !merged.some(
+                              (m) =>
+                                String(m.title || m.note).toLowerCase().trim() ===
+                                String(it.title).toLowerCase().trim(),
+                            )
+                          ) {
+                            merged.push(it);
+                          }
+                        });
+                        return merged;
+                      });
+                    }
+                  });
+                }
+              }}
+              dropdownRender={(menu) => (
+                <>
+                  {closeDropdownHeader("internal_notes", null)}
+                  {menu}
+                  {addNewFooter(
+                    "internal_notes",
+                    setInternalNotesChoices,
+                    "internal_notes",
+                  )}
+                </>
+              )}
+              onInputKeyDown={(e) => {
+                if (e.key === "Enter")
+                  handleEnterToAdd(
+                    internalNotesSearchInput,
+                    internalNotesChoices,
+                    "internal_notes",
+                    setInternalNotesChoices,
+                    "internal_notes",
+                    null,
+                    e,
+                  );
+              }}
+              value={record?.internal_notes || undefined}
+              onChange={(value, obj) => {
+                handlePropertyChange(
+                  index,
+                  "internal_notes",
+                  value,
+                  obj,
+                );
+                if (value && doctorId) {
+                  saveMedicineNote(doctorId, value);
+                }
+                setDropdownOpen("internal_notes", null, false);
+              }}
+              style={{ width: "100%", height: "100%" }}
+              listHeight={200}
+              popupMatchSelectWidth={false}
+            >
+              {internalNotesChoices?.map((item) => {
+                const rawConf = item.confidence ?? item.confidence_score ?? 0;
+                const score = Math.round(
+                  Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100,
+                );
+                return (
+                  <Option
+                    obj={item}
+                    value={item?.title || item?.note}
+                    label={item?.title || item?.note}
+                    key={item?.id || item?.title || item?.note}
+                  >
+                    {renderDeletableOption(
+                      item?.title || item?.note,
+                      item,
+                      setInternalNotesChoices,
+                      "internal_notes",
                       <Tag
                         color="green"
                         style={{
