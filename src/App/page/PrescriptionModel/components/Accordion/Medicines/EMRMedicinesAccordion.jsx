@@ -114,12 +114,27 @@ const DEFAULT_INSTRUCTION_OPTIONS = [
 ];
 
 const renderOptionLabel = (val, confidence) => {
-  if (confidence === undefined || confidence === null) return val;
-  const pct = Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100);
+  const pct = (confidence !== undefined && confidence !== null)
+    ? Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100)
+    : 0;
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 6 }}>
       <span>{val}</span>
-      {pct > 0 && <Tag color="green" style={{ margin: 0, fontSize: 10, padding: '0 3px', lineHeight: '14px' }}>{pct}%</Tag>}
+      <Tag
+        color="green"
+        style={{
+          margin: 0,
+          fontSize: 10,
+          padding: '0 3px',
+          lineHeight: '14px',
+          fontWeight: 500,
+          color: '#237804',
+          background: '#F6FFED',
+          border: '1px solid #B7EB8F',
+        }}
+      >
+        {pct}%
+      </Tag>
     </div>
   );
 };
@@ -133,7 +148,7 @@ const toOptionList = (items = []) => items.map((item) => {
       confidence: item.confidence ?? item.confidence_score,
     };
   }
-  return { value: item, label: item };
+  return { value: item, label: renderOptionLabel(item, 0), confidence: 0 };
 });
 
 const mergeOptionLists = (apiValues = [], defaults = []) => {
