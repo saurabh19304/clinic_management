@@ -206,6 +206,74 @@ export interface IntelligentMedicineSearchParams {
   limit?: number;
 }
 
+export interface MedicineNoteItem {
+  id?: number | string;
+  note: string;
+  confidence?: number;
+  usage_count?: number;
+  search_count?: number;
+  selection_count?: number;
+}
+
+/**
+ * Save a Medicine Note to the backend
+ * POST /apiV1/medicines/<doctor_id>/notes
+ */
+export const saveMedicineNote = async (
+  doctorId: string,
+  noteText: string
+): Promise<MedicineNoteItem | null> => {
+  if (!doctorId || !noteText || !noteText.trim()) return null;
+  const cleanNote = noteText.trim();
+  try {
+    const response = await api.post(`/medicines/${doctorId}/notes`, { note: cleanNote });
+    return response.data;
+  } catch (error) {
+    try {
+      const response = await api.post(`/medicines/${doctorId}/notes/`, { note: cleanNote });
+      return response.data;
+    } catch (e) {
+      console.warn('[Medicine Note] Save note failed:', e);
+      return null;
+    }
+  }
+};
+
+/**
+ * Search / Get Recommendations for Medicine Notes
+ * POST /apiV1/medicines/<doctor_id>/notes/search
+ */
+export const searchMedicineNotes = async (
+  doctorId: string,
+  query: string,
+  limit: number = 10
+): Promise<MedicineNoteItem[]> => {
+  if (!doctorId || !query || !query.trim()) return [];
+  try {
+    const response = await api.post(`/medicines/${doctorId}/notes/search`, {
+      query: query.trim(),
+      limit,
+    });
+    const results = response.data?.results || response.data?.data || [];
+    return Array.isArray(results) ? results : [];
+  } catch (error) {
+    try {
+      const response = await api.post(`/medicines/${doctorId}/notes/search/`, {
+        query: query.trim(),
+        limit,
+      });
+      const results = response.data?.results || response.data?.data || [];
+      return Array.isArray(results) ? results : [];
+    } catch (e) {
+      console.warn('[Medicine Note] Search notes failed:', e);
+      return [];
+    }
+  }
+};
+
+const medicineSearchCache = new Map<string, { data: any[]; timestamp: number }>();
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
 export const searchMedicinesIntelligent = async (
   doctorId: string,
   paramsOrQuery: IntelligentMedicineSearchParams | string,
@@ -215,45 +283,86 @@ export const searchMedicinesIntelligent = async (
     selected_symptoms?: string[];
     selected_diagnosis?: string[];
     limit?: number;
+    signal?: AbortSignal;
   }
 ): Promise<any[]> => {
-  try {
-    const payload: Record<string, any> = typeof paramsOrQuery === 'string'
-      ? {
-          search_query: paramsOrQuery,
-          patient_id: contextOpts?.patient_id ? String(contextOpts.patient_id) : undefined,
-          appointment_id: contextOpts?.appointment_id ? String(contextOpts.appointment_id) : undefined,
-          selected_symptoms: contextOpts?.selected_symptoms || [],
-          selected_diagnosis: contextOpts?.selected_diagnosis || [],
-          limit: contextOpts?.limit || 20,
-        }
-      : {
-          search_query: paramsOrQuery.search_query,
-          patient_id: paramsOrQuery.patient_id ? String(paramsOrQuery.patient_id) : undefined,
-          appointment_id: paramsOrQuery.appointment_id ? String(paramsOrQuery.appointment_id) : undefined,
-          selected_symptoms: paramsOrQuery.selected_symptoms || [],
-          selected_diagnosis: paramsOrQuery.selected_diagnosis || [],
-          limit: paramsOrQuery.limit || 20,
-        };
+  const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
+  if (!searchQuery) return [];
 
-    const response = await api.post(`/medicines/${doctorId}/intelligent-search`, payload);
-    const results =
-      response.data?.results ||
-      response.data?.data?.results ||
-      response.data?.data ||
-      response.data?.group ||
-      [];
-    return Array.isArray(results) ? results : [];
-  } catch (error) {
-    console.warn('Intelligent medicine search fallback to legacy search:', error);
-    try {
-      const q = typeof paramsOrQuery === 'string' ? paramsOrQuery : paramsOrQuery.search_query;
-      const fallback = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(q || '')}`);
-      return fallback.data?.group || fallback.data?.results || [];
-    } catch {
-      throw error;
+  const lowerQ = searchQuery.toLowerCase();
+  const cacheKey = `${doctorId}_${lowerQ}`;
+
+  // Check in-memory cache for instant 0ms response
+  const cached = medicineSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const limit = (typeof paramsOrQuery === 'object' ? paramsOrQuery.limit : contextOpts?.limit) || 50;
+  const signal = contextOpts?.signal;
+  const config = signal ? { signal } : {};
+
+  // Strict query matching helper: item must match search term in name, composition, or brand
+  const searchTerms = lowerQ.split(/\s+/).filter(Boolean);
+  const matchesSearch = (item: any): boolean => {
+    const name = String(item?.drug_name || item?.product_name || item?.label || '').toLowerCase();
+    const brand = String(item?.brand_name || '').toLowerCase();
+    const comp = String(item?.composition_name || item?.composition || '').toLowerCase();
+    const combinedText = `${name} ${brand} ${comp}`;
+    return searchTerms.every(term => combinedText.includes(term));
+  };
+
+  let catalogResults: any[] = [];
+  try {
+    const catalogRes = await api.get(`/branch-medicine-catlog/`, {
+      params: { search: searchQuery, page_size: limit },
+      ...config,
+    });
+    const items = catalogRes.data?.results || catalogRes.data?.data || (Array.isArray(catalogRes.data) ? catalogRes.data : []);
+    if (Array.isArray(items) && items.length > 0) {
+      catalogResults = items;
+    }
+  } catch (err: any) {
+    if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
+      try {
+        const fb = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(searchQuery)}`, config);
+        const fbItems = fb.data?.group || fb.data?.results || fb.data?.data || [];
+        if (Array.isArray(fbItems) && fbItems.length > 0) {
+          catalogResults = fbItems;
+        }
+      } catch {
+        // Ignore fallback errors
+      }
     }
   }
+
+  const seen = new Set<string>();
+  const combined: any[] = [];
+
+  catalogResults.forEach((item) => {
+    if (!matchesSearch(item)) return;
+    const name = String(item?.drug_name || item?.product_name || item?.label || item?.brand_name || '').toLowerCase().trim();
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      combined.push({
+        ...item,
+        drug_name: item?.drug_name || item?.product_name || item?.label || name,
+        product_name: item?.product_name || item?.drug_name || item?.label || name,
+        confidence: item.confidence ?? item.confidence_score ?? 0,
+      });
+    }
+  });
+
+  // Store in cache
+  if (combined.length > 0) {
+    medicineSearchCache.set(cacheKey, { data: combined, timestamp: Date.now() });
+    if (medicineSearchCache.size > 150) {
+      const oldestKey = medicineSearchCache.keys().next().value;
+      if (oldestKey) medicineSearchCache.delete(oldestKey);
+    }
+  }
+
+  return combined;
 };
 
 export const searchMedicines = searchMedicinesIntelligent;

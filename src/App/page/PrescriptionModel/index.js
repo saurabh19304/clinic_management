@@ -122,6 +122,8 @@ import {
   getMedicineColumnConfig as getMedicineColumnConfigApi,
   saveMedicineColumnConfig as saveMedicineColumnConfigApi,
   searchMedicines as searchMedicinesApi,
+  saveMedicineNote as saveMedicineNoteApi,
+  searchMedicineNotes as searchMedicineNotesApi,
 } from "../../components/EMR/Medicines/api";
 import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
@@ -1580,6 +1582,8 @@ useEffect(() => {
     note: "",
     show: false,
   });
+  const [noteSuggestions, setNoteSuggestions] = useState([]);
+  const [noteSuggestionsLoading, setNoteSuggestionsLoading] = useState(false);
   const [selectedMedicineGroup, setSelectedMedicineGroup] = useState([]);
   const [emrSettings, setEmrSettings] = useState({});
   const [emrSettingsLoading, setEmrSettingsLoading] = useState(true);
@@ -7650,6 +7654,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }
 
   const allMedicinesCacheRef = useRef(new Map());
+  const medicineSearchAbortRef = useRef(null);
 
   // Load ML medicine suggestions on focus (when search bar is empty)
   const loadMedicineOnFocus = useCallback(() => {
@@ -7659,7 +7664,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     const existingNames = new Set((prescription || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
     const opts = medRecs
       .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
-      .slice(0, 10)
+      .slice(0, 15)
       .map(r => {
         const pName = r.label || '';
         const finalConf = r.confidence;
@@ -7670,7 +7675,22 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         const labelNode = (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pName}</span>
-            <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{scoreVal}% confidence</span>
+            <Tag
+              color="green"
+              style={{
+                margin: 0,
+                fontSize: '11px',
+                padding: '0 4px',
+                fontWeight: 500,
+                color: '#237804',
+                background: '#F6FFED',
+                border: '1px solid #B7EB8F',
+                flexShrink: 0,
+                marginLeft: 8,
+              }}
+            >
+              {scoreVal}% confidence
+            </Tag>
           </div>
         );
         const optObj = { value: pName, label: labelNode, data: { product_name: pName, confidence: finalConf }, confidence: finalConf };
@@ -7691,6 +7711,12 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       return;
     }
 
+    if (medicineSearchAbortRef.current) {
+      medicineSearchAbortRef.current.abort();
+    }
+    const abortController = new AbortController();
+    medicineSearchAbortRef.current = abortController;
+
     try {
       let results = [];
       if (doctorId) {
@@ -7705,28 +7731,53 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
             appointment_id: appointmentId,
             selected_symptoms: symptomsList,
             selected_diagnosis: diagnosisList,
-            limit: 25,
+            limit: 30,
+            signal: abortController.signal,
           });
           if (apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
             results = apiResults;
           }
         } catch (e) {
-          console.warn('Medicine intelligent search failed, falling back:', e);
+          if (e?.name !== 'CanceledError' && e?.name !== 'AbortError') {
+            console.warn('Medicine intelligent search failed, falling back:', e);
+          }
         }
       }
 
-     
+      if (abortController.signal.aborted) return;
+
       const medRecs = crossRecommendations?.['medicines']?.recommended || [];
       const medConfMap = {};
       medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
 
-      const combinedList = [...results];
-      const seenNames = new Set(results.map(r => (r?.drug_name || r?.product_name || r?.label || '').toLowerCase()));
+      // STRICT filtering: only medicines matching search query
+      const searchTerms = cleanSearch.toLowerCase().split(/\s+/).filter(Boolean);
+      const matchesSearch = (text) => {
+        const lower = String(text || '').toLowerCase();
+        return searchTerms.every(term => lower.includes(term));
+      };
+
+      const combinedList = [];
+      const seenNames = new Set();
+
+      // Add matching API results
+      (results || []).forEach(r => {
+        const pName = r?.drug_name || r?.product_name || r?.label || r?.brand_name || '';
+        const compName = r?.composition_name || r?.composition || '';
+        const brandName = r?.brand_name || '';
+        const isMatch = matchesSearch(pName) || matchesSearch(compName) || matchesSearch(brandName);
+        if (pName && isMatch && !seenNames.has(pName.toLowerCase())) {
+          seenNames.add(pName.toLowerCase());
+          combinedList.push(r);
+        }
+      });
+
+      // Add matching cross-recommendations
       medRecs.forEach(rec => {
-        const rName = (rec?.label || '').toLowerCase();
-        if (!seenNames.has(rName) && rName.includes(cleanSearch.toLowerCase())) {
+        const rName = rec?.label || '';
+        if (rName && matchesSearch(rName) && !seenNames.has(rName.toLowerCase())) {
+          seenNames.add(rName.toLowerCase());
           combinedList.push({ ...rec, product_name: rec.label, confidence: rec.confidence });
-          seenNames.add(rName);
         }
       });
 
@@ -7752,7 +7803,22 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
                 </span>
               )}
             </span>
-            <span className="emr-suggestion-confidence" style={{ marginLeft: 8 }}>{scoreVal}% confidence</span>
+            <Tag
+              color="green"
+              style={{
+                margin: 0,
+                fontSize: '11px',
+                padding: '0 4px',
+                fontWeight: 500,
+                color: '#237804',
+                background: '#F6FFED',
+                border: '1px solid #B7EB8F',
+                flexShrink: 0,
+                marginLeft: 8,
+              }}
+            >
+              {scoreVal}% confidence
+            </Tag>
           </div>
         );
 
@@ -7773,9 +7839,34 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       const ranked = rankSearchOptions(mappedOptions, cleanSearch, []);
       setOptions(ranked);
     } catch (err) {
-      console.error('[Medicine Search] Error:', err);
+      if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
+        console.error('[Medicine Search] Error:', err);
+      }
     }
   }, [dataValue?.dataState?.selectedDoctor, crossRecommendations, symptoms, selectedDiagnosis, patient, loadMedicineOnFocus]);
+
+  const fetchNoteSuggestions = useCallback(async (query = "") => {
+    const docId = dataValue?.dataState?.selectedDoctor;
+    if (!docId) return;
+    try {
+      setNoteSuggestionsLoading(true);
+      const results = await searchMedicineNotesApi(docId, query || "take", 10);
+      setNoteSuggestions(results || []);
+    } catch (e) {
+      console.warn('fetchNoteSuggestions failed:', e);
+    } finally {
+      setNoteSuggestionsLoading(false);
+    }
+  }, [dataValue?.dataState?.selectedDoctor]);
+
+  useEffect(() => {
+    if (medicinalNote.show) {
+      const timer = setTimeout(() => {
+        fetchNoteSuggestions(medicinalNote.note || "");
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [medicinalNote.show, medicinalNote.note, fetchNoteSuggestions]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -7784,7 +7875,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       } else {
         loadMedicineOnFocus();
       }
-    }, 100);
+    }, 60);
 
     return () => clearTimeout(debounceTimer);
   }, [value, handleSearch, loadMedicineOnFocus]);
@@ -13650,12 +13741,7 @@ const medicineOptions = options.map((opt) => {
     const clean = newValue ? newValue.trim() : "";
     setValue(clean);
     if (!dropdownOpen) setDropdownOpen(true);
-    if (clean) {
-      const allCached = Array.from(allMedicinesCacheRef.current.values());
-      const sourcePool = allCached.length > 0 ? allCached : options;
-      const instantRanked = rankSearchOptions(sourcePool, clean, []);
-      setOptions(instantRanked);
-    } else {
+    if (!clean) {
       loadMedicineOnFocus();
     }
   }}
@@ -13728,6 +13814,59 @@ const medicineOptions = options.map((opt) => {
                                     placeholder="Enter medicine note here..."
                                     style={{ borderColor: '#CBD5E1', borderRadius: '6px', fontSize: '14px' }}
                                   />
+                                  {noteSuggestions && noteSuggestions.length > 0 && (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, maxHeight: '110px', overflowY: 'auto' }}>
+                                      <span style={{ fontSize: 12, color: '#64748B', alignSelf: 'center', fontWeight: 500 }}>Suggestions:</span>
+                                      {noteSuggestions.map((item, idx) => {
+                                        const conf = item.confidence != null ? Math.round(item.confidence > 1 ? item.confidence : item.confidence * 100) : 0;
+                                        return (
+                                          <span
+                                            key={item.id || idx}
+                                            onClick={() => {
+                                              const current = medicinalNote.note ? medicinalNote.note.trim() : "";
+                                              const next = current ? `${current}; ${item.note}` : item.note;
+                                              setMedicinalNote(prev => ({ ...prev, note: next }));
+                                              const docId = dataValue?.dataState?.selectedDoctor;
+                                              if (docId) {
+                                                saveMedicineNoteApi(docId, item.note);
+                                              }
+                                            }}
+                                            style={{
+                                              cursor: 'pointer',
+                                              padding: '2px 8px',
+                                              borderRadius: '4px',
+                                              background: '#FFFFFF',
+                                              border: '1px solid #CBD5E1',
+                                              fontSize: '12px',
+                                              color: '#1E293B',
+                                              display: 'inline-flex',
+                                              alignItems: 'center',
+                                              gap: '5px',
+                                              boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+                                            }}
+                                            title={`Reused ${item.selection_count || 0} times`}
+                                          >
+                                            <span>{item.note}</span>
+                                            <Tag
+                                              color="green"
+                                              style={{
+                                                margin: 0,
+                                                fontSize: '10px',
+                                                padding: '0 4px',
+                                                lineHeight: '16px',
+                                                fontWeight: 500,
+                                                color: '#237804',
+                                                background: '#F6FFED',
+                                                border: '1px solid #B7EB8F',
+                                              }}
+                                            >
+                                              {conf}%
+                                            </Tag>
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
                                   <div className="d-flex justify-content-end gap-2 mt-1">
                                     <Button
                                       size="small"
@@ -13741,8 +13880,16 @@ const medicineOptions = options.map((opt) => {
                                       size="small"
                                       icon={<CheckOutlined />}
                                       style={{ background: '#006CC7', borderColor: '#006CC7', borderRadius: '6px', fontWeight: 500 }}
-                                      onClick={() => {
+                                      onClick={async () => {
+                                        const docId = dataValue?.dataState?.selectedDoctor;
                                         if (medicinalNote.note && medicinalNote.note.trim()) {
+                                          if (docId) {
+                                            try {
+                                              await saveMedicineNoteApi(docId, medicinalNote.note.trim());
+                                            } catch (e) {
+                                              console.warn("Save note API call error:", e);
+                                            }
+                                          }
                                           message.success("Medicine note saved successfully!");
                                         } else {
                                           message.info("Medicine note updated.");
