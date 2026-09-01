@@ -759,9 +759,15 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const handleChipToggle = (item: string) => {
-    setSelectedItems((prev) =>
-      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]
-    );
+    const trimmed = (item || "").trim();
+    if (!trimmed) return;
+    setSelectedItems((prev) => {
+      const exists = prev.some((i) => i.toLowerCase().trim() === trimmed.toLowerCase());
+      if (exists) {
+        return prev.filter((i) => i.toLowerCase().trim() !== trimmed.toLowerCase());
+      }
+      return [...prev, trimmed];
+    });
   };
 
   const getCategoryTitle = () => {
@@ -1558,17 +1564,32 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     const rawOptions = searchValue.trim()
       ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
-          const label = typeof opt === "string" ? opt : opt.label;
+          const label = typeof opt === "string" ? opt : opt?.label || opt?.name;
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
       : defaultOptions;
 
-    // Normalize and sort by confidence score descending
-    const sortedOptions = [...rawOptions].map((opt: any) => {
-      const label = typeof opt === "string" ? opt : opt.label;
-      const confidence = typeof opt === "object" ? (opt.confidence ?? null) : null;
-      return { label, confidence };
+    // Deduplicate options by lowercase trimmed label, keeping highest confidence
+    const deduplicatedOptionsMap = new Map<string, any>();
+    (rawOptions || []).forEach((opt: any) => {
+      const label = (typeof opt === "string" ? opt : opt?.label || opt?.name || "").trim();
+      if (!label) return;
+      const key = label.toLowerCase();
+      const confidence = typeof opt === "object" && opt !== null ? (opt.confidence ?? null) : null;
+
+      const existing = deduplicatedOptionsMap.get(key);
+      if (!existing) {
+        deduplicatedOptionsMap.set(key, { label, confidence });
+      } else {
+        const existingConf = existing.confidence != null ? Number(existing.confidence) : -1;
+        const newConf = confidence != null ? Number(confidence) : -1;
+        if (newConf > existingConf) {
+          deduplicatedOptionsMap.set(key, { label, confidence });
+        }
+      }
     });
+
+    const sortedOptions = Array.from(deduplicatedOptionsMap.values());
     sortedOptions.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
 
     // Cap at top 10 suggestions max

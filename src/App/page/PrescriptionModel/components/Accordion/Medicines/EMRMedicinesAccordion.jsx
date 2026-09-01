@@ -47,16 +47,30 @@ const fetchDosageRecommendations = async (params) => {
       return acc;
     }, {});
 
-    const response = await axios.get("/apiV1/dosage-recommendations/", {
-      params: queryParams,
-      headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-        "Content-Type": "application/json",
-      },
-    });
-    console.log('the data is-----',response.data);
-    
-    return response.data;
+    try {
+      const response = await axios.get("/apiV1/dosage-recommendations/", {
+        params: queryParams,
+        headers: {
+          Authorization: `Bearer ${getAuthToken()}`,
+          "Content-Type": "application/json",
+        },
+      });
+      return response.data;
+    } catch (getErr) {
+      // Fallback to /apiV1/dosage/
+      const postPayload = {
+        composition: params.medicine,
+        medicine: params.medicine,
+        patient_id: params.patient_id,
+      };
+      const fallbackResponse = await axios.post("/apiV1/dosage/", postPayload, {
+        headers: {
+          Authorization: `Bearer ${getAuthToken()}`,
+          "Content-Type": "application/json",
+        },
+      });
+      return fallbackResponse.data;
+    }
   } catch (error) {
     const msg =
       error.response?.data?.message ||
@@ -74,76 +88,92 @@ const generateId = () => `${Date.now()}-${++idCounter}`;
 
 // ---------------------------------------------------------------------------
 // Manual-entry dropdown options.
-// When the dosage-recommendations API has returned data for a row (rowRec),
-// its `options` block (available_dosage_forms / available_frequencies /
-// available_routes / available_strengths) is merged in ahead of these
-// hardcoded fallbacks, so manual selection is API-driven once the doctor has
-// picked a medicine, same shape/values the API gives — with sane defaults
-// before any API call has happened (or if a medicine has no data).
-//
-// IMPORTANT: Type / Frequency / Strength / Instruction / Route are all
-// SINGLE-value fields (one type, one frequency, etc. per medicine row) — the
-// underlying medicine object stores a plain string/number for each, and the
-// save API expects a plain string/number back. AntD's `mode="tags"` (or the
-// invalid `mode="tag"`) turns a Select into a MULTI-value control that always
-// stores/emits an ARRAY, which silently corrupts these fields and breaks the
-// save payload. To let the doctor pick from a list *or* type their own value
-// on a single-value field, use AutoComplete instead — it keeps value/onChange
-// as plain scalars while still allowing free text. All five fields below use
-// AutoComplete for that reason. Groups is a genuine multi-select (a row can
-// belong to several groups) so it correctly stays a `Select mode="tags"`.
 // ---------------------------------------------------------------------------
 
 const DEFAULT_TYPE_OPTIONS = ['TAB', 'CAP', 'INJ', 'SYR', 'DROP', 'CREAM', 'GEL'];
 const DEFAULT_FREQUENCY_OPTIONS = ['OD', 'BD', 'TDS', 'QID', 'SOS', 'STAT'];
 const DEFAULT_ROUTE_OPTIONS = ['Oral', 'Topical', 'IV', 'IM', 'Subcutaneous'];
 const DEFAULT_INSTRUCTION_OPTIONS = [
-  { value: 'before-food', label: 'Before Food' },
-  { value: 'after-food', label: 'After Food' },
-  { value: 'with-water', label: 'With Water' },
-  { value: 'as-directed', label: 'As Directed' },
+  { value: 'before_food', label: 'Before Food' },
+  { value: 'after_food', label: 'After Food' },
+  { value: 'with_water', label: 'With Water' },
+  { value: 'as_directed', label: 'As Directed' },
 ];
 
-const toOptionList = (values = []) => values.map((v) => ({ value: v, label: v }));
+const renderOptionLabel = (val, confidence) => {
+  if (confidence === undefined || confidence === null) return val;
+  const pct = Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100);
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 6 }}>
+      <span>{val}</span>
+      {pct > 0 && <Tag color="green" style={{ margin: 0, fontSize: 10, padding: '0 3px', lineHeight: '14px' }}>{pct}%</Tag>}
+    </div>
+  );
+};
+
+const toOptionList = (items = []) => items.map((item) => {
+  if (typeof item === 'object' && item !== null) {
+    const val = item.value || item.title || item.label;
+    return {
+      value: val,
+      label: renderOptionLabel(val, item.confidence ?? item.confidence_score),
+      confidence: item.confidence ?? item.confidence_score,
+    };
+  }
+  return { value: item, label: item };
+});
 
 const mergeOptionLists = (apiValues = [], defaults = []) => {
   const seen = new Set();
   const merged = [];
-  [...apiValues, ...defaults].forEach((v) => {
-    if (v && !seen.has(v)) {
-      seen.add(v);
-      merged.push(v);
+  [...apiValues, ...defaults].forEach((item) => {
+    const val = typeof item === 'object' && item !== null ? (item.value || item.title || item.label) : item;
+    if (val && !seen.has(String(val).toLowerCase().trim())) {
+      seen.add(String(val).toLowerCase().trim());
+      merged.push(item);
     }
   });
   return toOptionList(merged);
 };
 
 const buildTypeOptions = (rowRec) =>
-  mergeOptionLists(rowRec?.options?.available_dosage_forms, DEFAULT_TYPE_OPTIONS);
+  mergeOptionLists(
+    rowRec?.options?.available_dosage_forms || rowRec?.mlData?.dosage_form_suggestions || [],
+    DEFAULT_TYPE_OPTIONS
+  );
 
 const buildFrequencyOptions = (rowRec) =>
-  mergeOptionLists(rowRec?.options?.available_frequencies, DEFAULT_FREQUENCY_OPTIONS);
+  mergeOptionLists(
+    rowRec?.options?.available_frequencies || rowRec?.mlData?.frequency_suggestions || [],
+    DEFAULT_FREQUENCY_OPTIONS
+  );
 
 const buildRouteOptions = (rowRec) =>
-  mergeOptionLists(rowRec?.options?.available_routes, DEFAULT_ROUTE_OPTIONS);
+  mergeOptionLists(
+    rowRec?.options?.available_routes || rowRec?.mlData?.route_suggestions || [],
+    DEFAULT_ROUTE_OPTIONS
+  );
 
 const buildStrengthOptions = (rowRec) => {
-  const apiStrengths = rowRec?.options?.available_strengths || [];
+  const apiStrengths = rowRec?.options?.available_strengths || rowRec?.mlData?.dose_suggestions || [];
   if (apiStrengths.length === 0) return [];
   return apiStrengths.map((s) => ({
-    value: s.value,
-    label: s.display || `${s.value}${s.unit ? ` ${s.unit}` : ''}`,
+    value: typeof s === 'object' ? s.value : s,
+    label: typeof s === 'object'
+      ? (s.display || renderOptionLabel(`${s.value}${s.unit ? ` ${s.unit}` : ''}`, s.confidence))
+      : String(s),
   }));
 };
 
-// Instruction has no API-driven options today (the recommendations endpoint
-// doesn't return an available_instructions list) — always the fixed default
-// list, but as AutoComplete so the doctor can still type something custom.
-const buildInstructionOptions = () => DEFAULT_INSTRUCTION_OPTIONS;
+const buildInstructionOptions = (rowRec) =>
+  mergeOptionLists(
+    rowRec?.mlData?.instructions_suggestions || [],
+    DEFAULT_INSTRUCTION_OPTIONS
+  );
 
 // Case-insensitive "contains" filter shared by every AutoComplete field below.
 const filterByLabel = (input, option) =>
-  (option?.label ?? '').toString().toLowerCase().includes(input.toLowerCase());
+  (option?.value ?? option?.label ?? '').toString().toLowerCase().includes(input.toLowerCase());
 
 // Confidence score badge — used both inside each recommendation card and
 // next to the frequency field once a recommendation has been applied to a row.
@@ -253,25 +283,56 @@ const EMRMedicinesAccordion = forwardRef(({
         ...extraParams,
       });
 
-
       dispatch(setMedcineInfo({
          medicineName,
          patientId,
-      }))
+      }));
 
-
+      const mlData = data?.data || data;
+      let recs = [];
+      if (Array.isArray(data?.recommendations) && data.recommendations.length > 0) {
+        recs = data.recommendations;
+      } else if (mlData && (mlData.frequency || mlData.dosage_form || mlData.type || mlData.instructions)) {
+        recs = [{
+          id: mlData.id || `rec-${Date.now()}`,
+          medicine: mlData.medicine || medicineName,
+          dosage_form: mlData.dosage_form || mlData.type,
+          dosage_form_confidence: mlData.dosage_form_confidence ?? mlData.type_confidence ?? null,
+          frequency: mlData.frequency,
+          frequency_confidence: mlData.frequency_confidence ?? null,
+          instructions: mlData.instructions,
+          instructions_confidence: mlData.instructions_confidence ?? null,
+          duration: mlData.duration,
+          duration_confidence: mlData.duration_confidence ?? null,
+          duration_type: mlData.duration_type,
+          duration_type_confidence: mlData.duration_type_confidence ?? null,
+          days_range: mlData.days_range,
+          days_range_confidence: mlData.days_range_confidence ?? null,
+          dose: mlData.dose,
+          dose_confidence: mlData.dose_confidence ?? null,
+          dose_unit: mlData.dose_unit,
+          dose_unit_confidence: mlData.dose_unit_confidence ?? null,
+          quantity: mlData.quantity,
+          quantity_confidence: mlData.quantity_confidence ?? null,
+          route_of_administration: mlData.route_of_administration || mlData.route,
+          route_confidence: mlData.route_confidence ?? null,
+          confidence_score: mlData.frequency_confidence ?? mlData.confidence_score ?? mlData.confidence ?? 0.95,
+          match_score: mlData.match_score ?? null,
+        }];
+      }
 
       setRecsByRow((prev) => ({
         ...prev,
         [index]: {
           loading: false,
           error: null,
-          recommendations: data?.recommendations || [],
+          recommendations: recs,
+          mlData: mlData,
           options: data?.options || {
-            available_strengths: [],
-            available_dosage_forms: [],
-            available_frequencies: [],
-            available_routes: [],
+            available_strengths: mlData?.dose_suggestions || [],
+            available_dosage_forms: mlData?.dosage_form_suggestions || mlData?.type_suggestions || [],
+            available_frequencies: mlData?.frequency_suggestions || [],
+            available_routes: mlData?.route_suggestions || [],
           },
           medicine: medicineName,
         },
@@ -667,7 +728,7 @@ const EMRMedicinesAccordion = forwardRef(({
                       value={medicine.instruction}
                       onChange={(val) => onMedicineChange(index, 'instruction', val)}
                       onSelect={(val) => onMedicineChange(index, 'instruction', val)}
-                      options={buildInstructionOptions()}
+                      options={buildInstructionOptions(rowRec)}
                       filterOption={filterByLabel}
                       placeholder="Select"
                       onPopupScroll={handleScroll}

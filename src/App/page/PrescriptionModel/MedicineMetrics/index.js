@@ -195,6 +195,18 @@ function MedicineMetrics({
   const [openMenuKey, setOpenMenuKey] = useState(null);
   // --- Dosage recommendations (ML suggestions) state ---
   const [dosageRecommendations, setDosageRecommendations] = useState([]);
+  const [mlSuggestionsMap, setMlSuggestionsMap] = useState({
+    type: [],
+    frequency: [],
+    instruction: [],
+    durationType: [],
+    duration: [],
+    daysRange: [],
+    dose: [],
+    doseUnit: [],
+    quantity: [],
+    route: [],
+  });
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
   const [recommendationsOpen, setRecommendationsOpen] = useState(false);
   const [appliedRecommendationId, setAppliedRecommendationId] = useState(
@@ -502,31 +514,188 @@ function MedicineMetrics({
           params.append("patient_id", medicine.patient_id);
         }
 
-        const response = await axios.get(
-          `/apiV1/dosage-recommendations/?${params.toString()}`,
-          {
-            signal: controller.signal,
-          },
-        );
+        let response;
+        try {
+          response = await axios.get(
+            `/apiV1/dosage-recommendations/?${params.toString()}`,
+            {
+              signal: controller.signal,
+            },
+          );
+        } catch (err) {
+          try {
+            response = await axios.post(
+              `/apiV1/dosage/`,
+              {
+                composition: drugIdentifier,
+                medicine: drugIdentifier,
+                patient_id: medicine.patient_id,
+              },
+              {
+                signal: controller.signal,
+              },
+            );
+          } catch (postErr) {
+            throw err;
+          }
+        }
 
         clearTimeout(timeoutId);
-        const data = response.data;
+        const data = response?.data;
 
-        if (data && data.success) {
+        if (data && (data.success || data.data || data.recommendations)) {
           const currentPrescription = prescriptionRef.current;
           const currentIndex = indexRef.current;
-          const currentMed = currentPrescription[currentIndex];
+          const currentMed = currentPrescription[currentIndex] || {};
+          const mlData = data.data || data;
 
-          setDosageRecommendations(
-            Array.isArray(data.recommendations) ? data.recommendations : [],
-          );
+          // Normalize ML suggestions map
+          const newMlMap = {
+            type: mlData.dosage_form_suggestions || mlData.type_suggestions || [],
+            frequency: mlData.frequency_suggestions || [],
+            instruction: mlData.instructions_suggestions || [],
+            durationType: mlData.duration_type_suggestions || [],
+            duration: mlData.duration_suggestions || [],
+            daysRange: mlData.days_range_suggestions || [],
+            dose: mlData.dose_suggestions || [],
+            doseUnit: mlData.dose_unit_suggestions || [],
+            quantity: mlData.quantity_suggestions || [],
+            route: mlData.route_suggestions || [],
+          };
+          setMlSuggestionsMap(newMlMap);
+
+          // Build recommendations array
+          let recs = [];
+          if (Array.isArray(data.recommendations) && data.recommendations.length > 0) {
+            recs = data.recommendations;
+          } else if (mlData && (mlData.frequency || mlData.dosage_form || mlData.type || mlData.instructions)) {
+            recs = [{
+              id: mlData.id || `rec-${Date.now()}`,
+              medicine: mlData.medicine || drugIdentifier,
+              dosage_form: mlData.dosage_form || mlData.type,
+              dosage_form_confidence: mlData.dosage_form_confidence ?? mlData.type_confidence ?? null,
+              dosage_form_suggestions: newMlMap.type,
+              frequency: mlData.frequency,
+              frequency_confidence: mlData.frequency_confidence ?? null,
+              frequency_suggestions: newMlMap.frequency,
+              instructions: mlData.instructions,
+              instructions_confidence: mlData.instructions_confidence ?? null,
+              instructions_suggestions: newMlMap.instruction,
+              duration: mlData.duration,
+              duration_confidence: mlData.duration_confidence ?? null,
+              duration_suggestions: newMlMap.duration,
+              duration_type: mlData.duration_type,
+              duration_type_confidence: mlData.duration_type_confidence ?? null,
+              duration_type_suggestions: newMlMap.durationType,
+              days_range: mlData.days_range,
+              days_range_confidence: mlData.days_range_confidence ?? null,
+              days_range_suggestions: newMlMap.daysRange,
+              dose: mlData.dose,
+              dose_confidence: mlData.dose_confidence ?? null,
+              dose_suggestions: newMlMap.dose,
+              dose_unit: mlData.dose_unit,
+              dose_unit_confidence: mlData.dose_unit_confidence ?? null,
+              dose_unit_suggestions: newMlMap.doseUnit,
+              quantity: mlData.quantity,
+              quantity_confidence: mlData.quantity_confidence ?? null,
+              quantity_suggestions: newMlMap.quantity,
+              route_of_administration: mlData.route_of_administration || mlData.route,
+              route_confidence: mlData.route_confidence ?? null,
+              route_suggestions: newMlMap.route,
+              confidence_score: mlData.frequency_confidence ?? mlData.confidence_score ?? mlData.confidence ?? 0.95,
+              match_score: mlData.match_score ?? null,
+            }];
+          }
+
+          setDosageRecommendations(recs);
+
+          // Populate choices with candidate suggestions that aren't present yet
+          if (newMlMap.frequency.length > 0) {
+            setDosageChoices((prev) => {
+              const existingTitles = new Set((prev || []).map((x) => String(x.title || '').toLowerCase().trim()));
+              const toAdd = newMlMap.frequency
+                .filter((s) => s.value && !existingTitles.has(String(s.value).toLowerCase().trim()))
+                .map((s) => ({
+                  id: `ml-freq-${s.value}`,
+                  title: s.value,
+                  confidence_score: s.confidence,
+                }));
+              return [...(prev || []), ...toAdd];
+            });
+          }
+
+          if (newMlMap.instruction.length > 0) {
+            setInstructionChoices((prev) => {
+              const existingTitles = new Set((prev || []).map((x) => String(x.title || '').toLowerCase().trim()));
+              const toAdd = newMlMap.instruction
+                .map((s) => {
+                  const mapped = mapPredictedInstruction(s.value, prev) || s.value;
+                  return {
+                    id: `ml-inst-${s.value}`,
+                    title: mapped,
+                    rawValue: s.value,
+                    confidence_score: s.confidence,
+                  };
+                })
+                .filter((s) => s.title && !existingTitles.has(String(s.title).toLowerCase().trim()));
+              return [...(prev || []), ...toAdd];
+            });
+          }
+
+          if (newMlMap.durationType.length > 0) {
+            setDurationTypeChoices((prev) => {
+              const existingTitles = new Set((prev || []).map((x) => String(x.title || '').toLowerCase().trim()));
+              const toAdd = newMlMap.durationType
+                .filter((s) => s.value && !existingTitles.has(String(s.value).toLowerCase().trim()))
+                .map((s) => ({
+                  id: `ml-durtype-${s.value}`,
+                  title: formatDurationLabel(s.value) || s.value,
+                  rawValue: s.value,
+                  confidence_score: s.confidence,
+                }));
+              return [...(prev || []), ...toAdd];
+            });
+          }
+
+          if (newMlMap.duration.length > 0) {
+            setDurationChoices((prev) => {
+              const existingTitles = new Set((prev || []).map((x) => String(x.title || '').trim()));
+              const toAdd = newMlMap.duration
+                .map((s) => {
+                  const valStr = String(s.value).replace(/\.0$/, '');
+                  return {
+                    id: `ml-dur-${s.value}`,
+                    title: valStr,
+                    rawValue: s.value,
+                    confidence_score: s.confidence,
+                  };
+                })
+                .filter((s) => s.title && !existingTitles.has(String(s.title).trim()));
+              return [...(prev || []), ...toAdd];
+            });
+          }
+
+          if (newMlMap.quantity.length > 0) {
+            setQuantityChoices((prev) => {
+              const existingTitles = new Set((prev || []).map((x) => String(x.title || '').trim()));
+              const toAdd = newMlMap.quantity
+                .filter((s) => s.value !== undefined && !existingTitles.has(String(s.value).trim()))
+                .map((s) => ({
+                  id: `ml-qty-${s.value}`,
+                  title: String(s.value),
+                  rawValue: s.value,
+                  confidence_score: s.confidence,
+                }));
+              return [...(prev || []), ...toAdd];
+            });
+          }
 
           if (
             !isDosageAlreadyFilled &&
-            data.recommendations &&
-            data.recommendations.length > 0
+            recs &&
+            recs.length > 0
           ) {
-            const topRec = data.recommendations[0];
+            const topRec = recs[0];
 
             if (!currentMed.frequency && topRec.frequency) {
               handlePropertyChange(currentIndex, "frequency", topRec.frequency);
@@ -548,9 +717,9 @@ function MedicineMetrics({
                 topRec.route_of_administration,
               );
             }
-            if (!currentMed.type && topRec.dosage_form) {
+            if (!currentMed.type && (topRec.dosage_form || topRec.type)) {
               const mappedType = mapPredictedType(
-                topRec.dosage_form,
+                topRec.dosage_form || topRec.type,
                 medicineTypeOptions,
               );
               handlePropertyChange(currentIndex, "type", mappedType);
@@ -608,7 +777,7 @@ function MedicineMetrics({
               );
             }
 
-            if (!currentMed.dosage_recommendation_id) {
+            if (!currentMed.dosage_recommendation_id && topRec.id) {
               handlePropertyChange(
                 currentIndex,
                 "dosage_recommendation_id",
@@ -1156,27 +1325,39 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   const getStepKey = (stepIndex) => (stepIndex === null ? "base" : stepIndex);
 
   const renderRecommendationCard = (rec) => {
-    const confidencePct =
-      rec.confidence_score !== undefined && rec.confidence_score !== null
-        ? Math.round(rec.confidence_score > 1 ? rec.confidence_score : rec.confidence_score * 100)
-        : (rec.confidence !== undefined && rec.confidence !== null
-            ? Math.round(rec.confidence > 1 ? rec.confidence : rec.confidence * 100)
-            : 0);
-    const matchPct =
-      rec.match_score !== undefined && rec.match_score !== null
-        ? Math.round(rec.match_score)
-        : null;
     const isApplied = appliedRecommendationId === rec.id;
+    const matchPct = rec.match_score != null ? Math.round(Number(rec.match_score)) : null;
+    const confidencePct =
+      rec.confidence_score != null
+        ? Math.round(
+            Number(rec.confidence_score) > 1
+              ? Number(rec.confidence_score)
+              : Number(rec.confidence_score) * 100,
+          )
+        : 95;
+
+    const formatPct = (val) => {
+      if (val === undefined || val === null) return null;
+      const num = Number(val);
+      if (isNaN(num)) return null;
+      return Math.round(num > 1 ? num : num * 100);
+    };
+
+    const typeConf = formatPct(rec.dosage_form_confidence ?? rec.type_confidence);
+    const freqConf = formatPct(rec.frequency_confidence);
+    const instConf = formatPct(rec.instructions_confidence);
+    const durConf = formatPct(rec.duration_confidence);
+    const durTypeConf = formatPct(rec.duration_type_confidence);
+    const qtyConf = formatPct(rec.quantity_confidence);
+    const doseConf = formatPct(rec.dose_confidence);
 
     return (
       <div
         key={rec.id}
-        role="button"
-        tabIndex={0}
+        className="dosage-rec-card"
         onClick={() => applyRecommendation(rec)}
-        className={`dosage-rec-card${isApplied ? " dosage-rec-card--applied" : ""}`}
         style={{
-          border: isApplied ? "1px solid #01549A" : "1px solid #E5E7EB",
+          border: isApplied ? "1.5px solid #01549A" : "1px solid #E5E7EB",
           borderRadius: 8,
           padding: "8px 10px",
           marginBottom: 8,
@@ -1190,7 +1371,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            marginBottom: 4,
+            marginBottom: 6,
           }}
         >
           <span style={{ fontWeight: 600, fontSize: 13, color: "#111827" }}>
@@ -1199,14 +1380,14 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               (rec.strength
                 ? `${rec.strength} ${rec.strength_unit || ""}`
                 : "")}{" "}
-            {rec.dosage_form || ""}
+            {rec.dosage_form || rec.type || ""}
             {isApplied && (
               <CheckCircleFilled
                 style={{ color: "#01549A", marginLeft: 6, fontSize: 13 }}
               />
             )}
           </span>
-          <div style={{ display: "flex", gap: 4 }}>
+          <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
             {matchPct !== null && (
               <Tag
                 color={scoreColor(matchPct)}
@@ -1223,32 +1404,48 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             </Tag>
           </div>
         </div>
-        <div style={{ fontSize: 12, color: "#4B5563", lineHeight: 1.5 }}>
-          {rec.frequency && <span>{rec.frequency}</span>}
-          {rec.timing && <span> · {rec.timing}</span>}
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", fontSize: 11, color: "#4B5563", lineHeight: 1.5 }}>
+          {rec.frequency && (
+            <span style={{ background: "#F3F4F6", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <b>Freq:</b> {rec.frequency}
+              {freqConf !== null && <Tag color="green" style={{ margin: 0, fontSize: 9, padding: "0 2px", lineHeight: "14px" }}>{freqConf}%</Tag>}
+            </span>
+          )}
           {rec.instructions && (
-            <span>
-              {" "}
-              ·{" "}
-              {mapPredictedInstruction(
-                rec.instructions,
-                instructionChoicesRef.current,
-              )}
+            <span style={{ background: "#F3F4F6", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <b>Take:</b> {mapPredictedInstruction(rec.instructions, instructionChoicesRef.current) || rec.instructions}
+              {instConf !== null && <Tag color="green" style={{ margin: 0, fontSize: 9, padding: "0 2px", lineHeight: "14px" }}>{instConf}%</Tag>}
             </span>
           )}
           {(rec.duration || rec.days_range) && (
-            <span>
-              {" "}
-              · {rec.days_range || `${rec.duration} ${rec.duration_type || ""}`}
+            <span style={{ background: "#F3F4F6", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <b>Duration:</b> {rec.days_range || `${rec.duration} ${formatDurationLabel(rec.duration_type) || rec.duration_type || ""}`}
+              {durConf !== null && <Tag color="green" style={{ margin: 0, fontSize: 9, padding: "0 2px", lineHeight: "14px" }}>{durConf}%</Tag>}
             </span>
           )}
-          {rec.quantity ? <span> · Qty {rec.quantity}</span> : null}
-          {rec.route_of_administration ? (
-            <span> · {rec.route_of_administration}</span>
+          {(rec.dosage_form || rec.type) && (
+            <span style={{ background: "#F3F4F6", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <b>Type:</b> {rec.dosage_form || rec.type}
+              {typeConf !== null && <Tag color="green" style={{ margin: 0, fontSize: 9, padding: "0 2px", lineHeight: "14px" }}>{typeConf}%</Tag>}
+            </span>
+          )}
+          {rec.quantity ? (
+            <span style={{ background: "#F3F4F6", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <b>Qty:</b> {rec.quantity}
+              {qtyConf !== null && <Tag color="green" style={{ margin: 0, fontSize: 9, padding: "0 2px", lineHeight: "14px" }}>{qtyConf}%</Tag>}
+            </span>
+          ) : null}
+          {rec.dose ? (
+            <span style={{ background: "#F3F4F6", padding: "1px 6px", borderRadius: 4, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <b>Dose:</b> {rec.dose} {rec.dose_unit || ""}
+              {doseConf !== null && <Tag color="green" style={{ margin: 0, fontSize: 9, padding: "0 2px", lineHeight: "14px" }}>{doseConf}%</Tag>}
+            </span>
           ) : null}
         </div>
+
         {rec.indication && (
-          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 4 }}>
             For: {rec.indication}
             {rec.max_daily_dose ? ` · Max ${rec.max_daily_dose}/day` : ""}
           </div>
@@ -1258,7 +1455,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   };
 
   const recommendationsPopoverContent = (
-    <div style={{ width: 320, maxHeight: 360, overflowY: "auto" }}>
+    <div style={{ width: 340, maxHeight: 380, overflowY: "auto" }}>
       {recommendationsLoading ? (
         <Skeleton active paragraph={{ rows: 3 }} />
       ) : dosageRecommendations.length === 0 ? (
@@ -1273,176 +1470,254 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     </div>
   );
 
-  // Helper function to calculate score for Dosage dropdown
-  const getConfidenceForDosage = useCallback(
-    (dosage) => {
-      if (!dosage?.title) return 0;
-      if (dosage.confidence_score != null) {
-        const val = Number(dosage.confidence_score);
+  // Helper function to calculate score for Type (dosage_form) dropdown
+  const getConfidenceForType = useCallback(
+    (typeItem) => {
+      const typeStr = typeof typeItem === 'object' ? typeItem?.title || typeItem?.value || typeItem?.label : String(typeItem || '');
+      if (!typeStr) return 0;
+      const target = typeStr.toLowerCase().trim();
+
+      // Check mlSuggestionsMap.type first
+      const sugg = (mlSuggestionsMap?.type || []).find((s) => String(s.value || '').toLowerCase().trim() === target);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (dosage.confidence != null) {
-        const val = Number(dosage.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (!dosageRecommendations?.length) return 0;
 
-      const target = String(dosage.title).toLowerCase().trim();
-      const match = dosageRecommendations.find((rec) => {
-        if (!rec) return false;
-        const freq = String(rec.frequency || '').toLowerCase().trim();
-        const freqDisp = String(rec.frequency_display || '').toLowerCase().trim();
-        const dosageVal = String(rec.dosage || rec.dose || '').toLowerCase().trim();
-        const timing = String(rec.timing || '').toLowerCase().trim();
-        const arrayStr = Array.isArray(rec.dosage_array) ? rec.dosage_array.join('-') : '';
-
-        return (
-          Boolean(freq && freq === target) ||
-          Boolean(dosageVal && dosageVal === target) ||
-          Boolean(timing && timing === target) ||
-          Boolean(arrayStr && arrayStr === target) ||
-          Boolean(freqDisp && freqDisp === target)
-        );
-      });
-
-      if (match?.confidence_score != null) {
-        const val = Number(match.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (match?.confidence != null) {
-        const val = Number(match.confidence);
-        return Math.round(val > 1 ? val : val * 100);
+      // Check dosageRecommendations
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => {
+          const df = String(rec.dosage_form || rec.type || '').toLowerCase().trim();
+          return df === target;
+        });
+        if (match?.dosage_form_confidence != null) {
+          const val = Number(match.dosage_form_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
+        if (match?.confidence_score != null) {
+          const val = Number(match.confidence_score);
+          return Math.round(val > 1 ? val : val * 100);
+        }
       }
       return 0;
     },
-    [dosageRecommendations],
+    [mlSuggestionsMap?.type, dosageRecommendations],
+  );
+
+  // Helper function to calculate score for Dosage (frequency) dropdown
+  const getConfidenceForDosage = useCallback(
+    (dosage) => {
+      if (!dosage) return 0;
+      const target = (typeof dosage === 'object' ? dosage.title || dosage.value : String(dosage)).toLowerCase().trim();
+      if (!target) return 0;
+
+      if (typeof dosage === 'object' && dosage.confidence_score != null) {
+        const val = Number(dosage.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (typeof dosage === 'object' && dosage.confidence != null) {
+        const val = Number(dosage.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      const sugg = (mlSuggestionsMap?.frequency || []).find((s) => String(s.value || '').toLowerCase().trim() === target);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => {
+          if (!rec) return false;
+          const freq = String(rec.frequency || '').toLowerCase().trim();
+          const freqDisp = String(rec.frequency_display || '').toLowerCase().trim();
+          return freq === target || freqDisp === target;
+        });
+        if (match?.frequency_confidence != null) {
+          const val = Number(match.frequency_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
+        if (match?.confidence_score != null) {
+          const val = Number(match.confidence_score);
+          return Math.round(val > 1 ? val : val * 100);
+        }
+      }
+      return 0;
+    },
+    [mlSuggestionsMap?.frequency, dosageRecommendations],
   );
 
   // Helper function to calculate score for Instruction dropdown
   const getConfidenceForInstruction = useCallback(
     (instruction) => {
-      if (!instruction?.title) return 0;
-      if (instruction.confidence_score != null) {
+      if (!instruction) return 0;
+      const titleStr = typeof instruction === 'object' ? instruction.title || instruction.rawValue || instruction.value : String(instruction);
+      const target = String(titleStr || '').toLowerCase().trim();
+      if (!target) return 0;
+
+      if (typeof instruction === 'object' && instruction.confidence_score != null) {
         const val = Number(instruction.confidence_score);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (instruction.confidence != null) {
-        const val = Number(instruction.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (!dosageRecommendations?.length) return 0;
 
-      const target = String(instruction.title).toLowerCase().trim();
-      const match = dosageRecommendations.find((rec) => {
-        if (!rec) return false;
-        const inst = String(rec.instructions || '').toLowerCase().trim();
-        const timing = String(rec.timing || '').toLowerCase().trim();
-        const mappedInst = String(mapPredictedInstruction(
-          rec.instructions,
-          instructionChoicesRef.current,
-        ) || '').toLowerCase().trim();
-
-        return (
-          Boolean(inst && inst === target) ||
-          Boolean(timing && timing === target) ||
-          Boolean(mappedInst && mappedInst === target)
-        );
+      const sugg = (mlSuggestionsMap?.instruction || []).find((s) => {
+        const val = String(s.value || '').toLowerCase().trim();
+        const mapped = String(mapPredictedInstruction(s.value, instructionChoicesRef.current) || '').toLowerCase().trim();
+        const normVal = val.replace(/_/g, ' ');
+        return val === target || mapped === target || normVal === target;
       });
-
-      if (match?.confidence_score != null) {
-        const val = Number(match.confidence_score);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (match?.confidence != null) {
-        const val = Number(match.confidence);
-        return Math.round(val > 1 ? val : val * 100);
+
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => {
+          if (!rec) return false;
+          const inst = String(rec.instructions || '').toLowerCase().trim();
+          const mappedInst = String(mapPredictedInstruction(rec.instructions, instructionChoicesRef.current) || '').toLowerCase().trim();
+          return inst === target || mappedInst === target || inst.replace(/_/g, ' ') === target;
+        });
+        if (match?.instructions_confidence != null) {
+          const val = Number(match.instructions_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
       }
       return 0;
     },
-    [dosageRecommendations],
+    [mlSuggestionsMap?.instruction, dosageRecommendations],
   );
 
   // Helper function to calculate score for Duration Type dropdown
   const getConfidenceForDurationType = useCallback(
     (durationType) => {
-      const titleStr = typeof durationType === 'object' ? durationType?.title : String(durationType || '');
+      const titleStr = typeof durationType === 'object' ? durationType?.title || durationType?.rawValue || durationType?.value : String(durationType || '');
       if (!titleStr) return 0;
+      const target = titleStr.toLowerCase().trim();
+      const normTarget = normalizeDurationTypeValue(target);
+
       if (typeof durationType === 'object' && durationType.confidence_score != null) {
         const val = Number(durationType.confidence_score);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (typeof durationType === 'object' && durationType.confidence != null) {
-        const val = Number(durationType.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (!dosageRecommendations?.length) return 0;
 
-      const target = titleStr.toLowerCase().trim();
-      const normTarget = normalizeDurationTypeValue(target);
-
-      const match = dosageRecommendations.find((rec) => {
-        if (!rec) return false;
-        const dType = String(rec.duration_type || '').toLowerCase().trim();
+      const sugg = (mlSuggestionsMap?.durationType || []).find((s) => {
+        const dType = String(s.value || '').toLowerCase().trim();
         const normDType = normalizeDurationTypeValue(dType);
-
-        return (
-          Boolean(dType && dType === target) ||
-          Boolean(normDType && normDType === normTarget)
-        );
+        return dType === target || normDType === normTarget;
       });
-
-      if (match?.confidence_score != null) {
-        const val = Number(match.confidence_score);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (match?.confidence != null) {
-        const val = Number(match.confidence);
-        return Math.round(val > 1 ? val : val * 100);
+
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => {
+          if (!rec) return false;
+          const dType = String(rec.duration_type || '').toLowerCase().trim();
+          const normDType = normalizeDurationTypeValue(dType);
+          return dType === target || normDType === normTarget;
+        });
+        if (match?.duration_type_confidence != null) {
+          const val = Number(match.duration_type_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
       }
       return 0;
     },
-    [dosageRecommendations],
+    [mlSuggestionsMap?.durationType, dosageRecommendations],
   );
 
   // Helper function to calculate score for Duration Number dropdown
   const getConfidenceForDuration = useCallback(
     (durationNum) => {
-      const numStr = typeof durationNum === 'object' ? durationNum?.title : String(durationNum ?? '');
+      const numStr = typeof durationNum === 'object' ? durationNum?.title || durationNum?.rawValue || durationNum?.value : String(durationNum ?? '');
       if (!numStr) return 0;
+      const target = String(numStr).trim().replace(/\.0$/, '');
+
       if (typeof durationNum === 'object' && durationNum.confidence_score != null) {
         const val = Number(durationNum.confidence_score);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (typeof durationNum === 'object' && durationNum.confidence != null) {
-        const val = Number(durationNum.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (!dosageRecommendations?.length) return 0;
 
-      const target = numStr.trim();
-      const match = dosageRecommendations.find((rec) => {
-        if (!rec) return false;
-        const dNum = String(rec.duration ?? '').trim();
-        const daysRange = String(rec.days_range || '').trim();
-        const daysRangeNum = daysRange ? daysRange.split(/\s+/)[0] : '';
-
-        return (
-          Boolean(dNum && dNum === target) ||
-          Boolean(daysRange && (daysRange === target || daysRangeNum === target))
-        );
+      const sugg = (mlSuggestionsMap?.duration || []).find((s) => {
+        const val = String(s.value ?? '').trim().replace(/\.0$/, '');
+        return val === target;
       });
-
-      if (match?.confidence_score != null) {
-        const val = Number(match.confidence_score);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
         return Math.round(val > 1 ? val : val * 100);
       }
-      if (match?.confidence != null) {
-        const val = Number(match.confidence);
-        return Math.round(val > 1 ? val : val * 100);
+
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => {
+          if (!rec) return false;
+          const dNum = String(rec.duration ?? '').trim().replace(/\.0$/, '');
+          return dNum === target;
+        });
+        if (match?.duration_confidence != null) {
+          const val = Number(match.duration_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
       }
       return 0;
     },
-    [dosageRecommendations],
+    [mlSuggestionsMap?.duration, dosageRecommendations],
+  );
+
+  // Helper function to calculate score for Quantity dropdown
+  const getConfidenceForQuantity = useCallback(
+    (qtyItem) => {
+      const qtyStr = typeof qtyItem === 'object' ? qtyItem?.title || qtyItem?.rawValue || qtyItem?.value : String(qtyItem ?? '');
+      if (qtyStr === undefined || qtyStr === null || qtyStr === '') return 0;
+      const target = String(qtyStr).trim();
+
+      if (typeof qtyItem === 'object' && qtyItem.confidence_score != null) {
+        const val = Number(qtyItem.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      const sugg = (mlSuggestionsMap?.quantity || []).find((s) => String(s.value ?? '').trim() === target);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => String(rec.quantity ?? '').trim() === target);
+        if (match?.quantity_confidence != null) {
+          const val = Number(match.quantity_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
+      }
+      return 0;
+    },
+    [mlSuggestionsMap?.quantity, dosageRecommendations],
+  );
+
+  // Helper function to calculate score for Route dropdown
+  const getConfidenceForRoute = useCallback(
+    (rtItem) => {
+      const rtStr = typeof rtItem === 'object' ? rtItem?.label || rtItem?.title || rtItem?.value : String(rtItem ?? '');
+      if (!rtStr) return 0;
+      const target = rtStr.toLowerCase().trim();
+
+      const sugg = (mlSuggestionsMap?.route || []).find((s) => String(s.value || '').toLowerCase().trim() === target);
+      if (sugg?.confidence != null) {
+        const val = Number(sugg.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      if (dosageRecommendations?.length) {
+        const match = dosageRecommendations.find((rec) => String(rec.route_of_administration || '').toLowerCase().trim() === target);
+        if (match?.route_confidence != null) {
+          const val = Number(match.route_confidence);
+          return Math.round(val > 1 ? val : val * 100);
+        }
+      }
+      return 0;
+    },
+    [mlSuggestionsMap?.route, dosageRecommendations],
   );
 
   const renderStepSelects = (step, stepIndex) => {
@@ -1942,20 +2217,35 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   {each}
                 </Option>
               ))}
-              {quantityChoices.map((item) => (
-                <Option
-                  key={`custom-qty-${item.id}`}
-                  value={Number(item.title)}
-                  label={item.title}
-                >
-                  {renderDeletableOption(
-                    item.title,
-                    item,
-                    setQuantityChoices,
-                    "quantity",
-                  )}
-                </Option>
-              ))}
+              {quantityChoices.map((item) => {
+                const score = getConfidenceForQuantity(item);
+                return (
+                  <Option
+                    key={`custom-qty-${item.id}`}
+                    value={Number(item.title)}
+                    label={item.title}
+                  >
+                    {renderDeletableOption(
+                      item.title,
+                      item,
+                      setQuantityChoices,
+                      "quantity",
+                      score > 0 ? (
+                        <Tag
+                          color="green"
+                          style={{
+                            margin: 0,
+                            fontSize: "11px",
+                            padding: "0 4px",
+                          }}
+                        >
+                          {score}%
+                        </Tag>
+                      ) : null,
+                    )}
+                  </Option>
+                );
+              })}
             </Select>
           </div>
         );
@@ -2040,21 +2330,36 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               listHeight={200}
               popupMatchSelectWidth={false}
             >
-              {routeChoices?.map((rt) => (
-                <Option
-                  obj={rt}
-                  value={rt?.label || rt?.title}
-                  label={rt?.label || rt?.title}
-                  key={rt?.id}
-                >
-                  {renderDeletableOption(
-                    rt?.label || rt?.title,
-                    rt,
-                    setRouteChoices,
-                    "route_of_administration",
-                  )}
-                </Option>
-              ))}
+              {routeChoices?.map((rt) => {
+                const score = getConfidenceForRoute(rt);
+                return (
+                  <Option
+                    obj={rt}
+                    value={rt?.label || rt?.title}
+                    label={rt?.label || rt?.title}
+                    key={rt?.id}
+                  >
+                    {renderDeletableOption(
+                      rt?.label || rt?.title,
+                      rt,
+                      setRouteChoices,
+                      "route_of_administration",
+                      score > 0 ? (
+                        <Tag
+                          color="green"
+                          style={{
+                            margin: 0,
+                            fontSize: "11px",
+                            padding: "0 4px",
+                          }}
+                        >
+                          {score}%
+                        </Tag>
+                      ) : null,
+                    )}
+                  </Option>
+                );
+              })}
             </Select>
           </div>
         );
@@ -2133,26 +2438,49 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           defaultActiveFirstOption={true}
           variant="borderless"
           suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
+          optionLabelProp="label"
           onChange={(value) => {
             handlePropertyChange(index, "type", value);
             setDropdownOpen("type", null, false);
           }}
           open={isDropdownOpen("type", null)}
           onOpenChange={(open) => setDropdownOpen("type", null, open)}
-          // getPopupContainer={(triggerNode) =>
-          //   triggerNode.closest(".emr-med-table") || document.body
-          // }
           style={{ width: "100%", height: "100%" }}
           placeholder={shouldShowFieldError(medicine, medicine?.type) ? "Type (Required)" : "Type"}
           listHeight={200}
           popupMatchSelectWidth={false}
-          styles={{ popup: { root: { minWidth: 80 } } }}
+          styles={{ popup: { root: { minWidth: 100 } } }}
         >
-          {medicineTypeOptions.map((type) => (
-            <Option value={type} key={type}>
-              {type}
-            </Option>
-          ))}
+          {(() => {
+            const types = [...(medicineTypeOptions || [])];
+            (mlSuggestionsMap?.type || []).forEach((s) => {
+              if (s.value && !types.some((t) => String(t).toLowerCase() === String(s.value).toLowerCase())) {
+                types.push(s.value);
+              }
+            });
+            return types.map((type) => {
+              const score = getConfidenceForType(type);
+              return (
+                <Option value={type} key={type} label={type}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: 6 }}>
+                    <span>{type}</span>
+                    {score > 0 && (
+                      <Tag
+                        color="green"
+                        style={{
+                          margin: 0,
+                          fontSize: "11px",
+                          padding: "0 4px",
+                        }}
+                      >
+                        {score}%
+                      </Tag>
+                    )}
+                  </div>
+                </Option>
+              );
+            });
+          })()}
         </Select>
       </div>
 

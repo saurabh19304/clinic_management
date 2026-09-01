@@ -548,14 +548,38 @@ const finalModalCategories = React.useMemo(() => {
               });
             }
 
-            // Filter selected and format category display
-            const filtered = suggestionsList
-              .filter((s) => !selectedLabels.has((s.label || "").toLowerCase().trim()))
-              .map((s) => ({
-                ...s,
-                category_display: TAB_DISPLAY_MAP[s.category_id] || s.category_display || "Medical History",
-              }));
+            // Deduplicate suggestions by lowercase label, keeping the one with highest confidence
+            const deduplicatedMap = new Map<string, any>();
+            suggestionsList.forEach((s) => {
+              const label = (s.label || s.chip_label || "").trim();
+              if (!label) return;
+              const key = label.toLowerCase();
+              if (selectedLabels.has(key)) return;
 
+              const rawConf = s.confidence != null ? Number(s.confidence) : null;
+              const existing = deduplicatedMap.get(key);
+              if (!existing) {
+                deduplicatedMap.set(key, {
+                  ...s,
+                  label,
+                  confidence: rawConf,
+                  category_display: TAB_DISPLAY_MAP[s.category_id] || s.category_display || "Medical History",
+                });
+              } else {
+                const existingConf = existing.confidence != null ? Number(existing.confidence) : -1;
+                const newConf = rawConf != null ? Number(rawConf) : -1;
+                if (newConf > existingConf) {
+                  deduplicatedMap.set(key, {
+                    ...s,
+                    label,
+                    confidence: rawConf,
+                    category_display: TAB_DISPLAY_MAP[s.category_id] || s.category_display || existing.category_display || "Medical History",
+                  });
+                }
+              }
+            });
+
+            const filtered = Array.from(deduplicatedMap.values());
             // Sort by confidence descending
             filtered.sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
 
@@ -594,75 +618,74 @@ const finalModalCategories = React.useMemo(() => {
             }
           }
 
-          const flat: any[] = [];
+          const deduplicatedResultsMap = new Map<string, any>();
+
+          const addResultItem = (item: any, catId: string, defaultCatDisplay: string) => {
+            const lbl = (item.chip_label || item.label || item.name || item.text || item.id || "").trim();
+            if (!lbl) return;
+            const key = lbl.toLowerCase();
+            if (selectedLabels.has(key)) return;
+
+            const conf = item.confidence ??
+              item.relevance_score ??
+              item.ml_score ??
+              item.relevance ??
+              item.confidence_score ??
+              item.score ??
+              null;
+
+            const catDisplay = TAB_DISPLAY_MAP[catId] ||
+              item.tab_label ||
+              item.category_display ||
+              defaultCatDisplay;
+
+            const entry = {
+              ...item,
+              label: lbl,
+              id: item.chip_id || item.id || item._id || item.name || `mh-${Date.now()}`,
+              confidence: conf != null ? Number(conf) : null,
+              category_id: catId,
+              category_display: catDisplay,
+            };
+
+            const existing = deduplicatedResultsMap.get(key);
+            if (!existing) {
+              deduplicatedResultsMap.set(key, entry);
+            } else {
+              const existingConf = existing.confidence != null ? Number(existing.confidence) : -1;
+              const newConf = entry.confidence != null ? Number(entry.confidence) : -1;
+              if (newConf > existingConf) {
+                deduplicatedResultsMap.set(key, entry);
+              }
+            }
+          };
+
           const resultsArray = res?.results || res?.data?.results || [];
           const categoriesData =
             res?.results_by_category || res?.data?.results_by_category;
 
           if (Array.isArray(resultsArray) && resultsArray.length > 0) {
             resultsArray.forEach((item: any) => {
-              const lbl = item.chip_label || item.label || item.name || item.id;
               const catId = item.category_id || item.tab || item.category || "medical_problems";
-
-              if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
-                flat.push({
-                  ...item,
-                  label: lbl,
-                  id: item.chip_id || item.id || item.name,
-                  confidence:
-                    item.confidence ??
-                    item.relevance_score ??
-                    item.ml_score ??
-                    item.relevance ??
-                    item.confidence_score ??
-                    item.score ??
-                    null,
-                  category_id: catId,
-                  category_display:
-                    TAB_DISPLAY_MAP[catId] ||
-                    item.tab_label ||
-                    item.category_display ||
-                    "Medical Problems",
-                });
-              }
+              addResultItem(item, catId, "Medical Problems");
             });
           } else if (categoriesData) {
             Object.entries(categoriesData).forEach(
               ([cat, data]: [string, any]) => {
                 const rows = Array.isArray(data) ? data : data?.results || [];
-
                 rows.forEach((item: any) => {
-                  const lbl = item.name || item.label || item.text || item.id;
-
-                  if (lbl && !selectedLabels.has(lbl.toLowerCase().trim())) {
-                    flat.push({
-                      ...item,
-                      label: lbl,
-                      id: item.id || item._id || item.name,
-                      confidence:
-                        item.confidence ??
-                        item.relevance_score ??
-                        item.ml_score ??
-                        item.relevance ??
-                        item.confidence_score ??
-                        item.score ??
-                        null,
-                      category_id: item.category_id || cat || null,
-                      category_display:
-                        TAB_DISPLAY_MAP[item.category_id || cat] ||
-                        cat
-                          .split("_")
-                          .map(
-                            (w: string) => w.charAt(0).toUpperCase() + w.slice(1),
-                          )
-                          .join(" "),
-                    });
-                  }
+                  const catId = item.category_id || cat || "medical_problems";
+                  const defaultDisplay = cat
+                    .split("_")
+                    .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                    .join(" ");
+                  addResultItem(item, catId, defaultDisplay);
                 });
               },
             );
           }
 
+          const flat = Array.from(deduplicatedResultsMap.values());
           // Sort by confidence descending
           flat.sort((a, b) => (Number(b.confidence) || 0) - (Number(a.confidence) || 0));
           const topResults = flat.slice(0, 10);
@@ -844,6 +867,7 @@ const finalModalCategories = React.useMemo(() => {
             risk_factors: "Risk Factors",
             allergies: "Allergic Information",
             procedures: "Procedure",
+            procedure: "Procedure",
             other_history: "Other Medical History",
             custom_questions: "Custom Questions",
           };
@@ -856,7 +880,7 @@ const finalModalCategories = React.useMemo(() => {
 
           const isCustom = categoryId === "custom_questions" || data.category === "custom";
           const isYesNoCategory =
-            categoryId === "surgical_history" || categoryId === "procedures";
+            categoryId === "surgical_history" || categoryId === "procedures" || categoryId === "procedure";
 
           const effectiveCategoryId = isCustom ? "custom_questions" : categoryId;
           const backendCategoryId = mapFrontendToBackendTab(effectiveCategoryId);
@@ -948,9 +972,10 @@ const finalModalCategories = React.useMemo(() => {
           } else {
             const displayLabel =
               data.displayLabel ||
+              data.label ||
               (isYesNoCategory
-                ? `${categoryLabelMap[categoryId] || data.label}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ""}`
-                : data.label || categoryLabelMap[categoryId] || "Unknown");
+                ? `${categoryLabelMap[categoryId] || data.label || "Procedure"}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ""}`
+                : categoryLabelMap[categoryId] || "Unknown");
 
             const res = await medicalHistoryService.createItem(doctorIdStr, {
               name: displayLabel,
@@ -1017,67 +1042,47 @@ const finalModalCategories = React.useMemo(() => {
 
         if (!label) return acc;
 
-        const isSurgical = (it: any) => {
+        const getItemKey = (it: any) => {
           const l = typeof it === "string" ? it : it?.label || it?.name || "";
-          const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
-          return c === "surgical_history" || c === "surgicalHistory" || /^surgical\s+history/i.test(l) || /surger/i.test(l);
-        };
+          const c = (typeof it === "object" && it !== null ? (it.category_id || it.category || "") : "").toLowerCase();
 
-        const isProcedure = (it: any) => {
-          const l = typeof it === "string" ? it : it?.label || it?.name || "";
-          const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
-          return c === "procedure" || c === "procedures" || /^procedure/i.test(l);
-        };
+          if (c === "procedure" || c === "procedures" || /^procedure/i.test(l) || /have you undergone any procedure/i.test(l)) {
+            return "__single_q__procedure";
+          }
+          if (c === "surgical_history" || c === "surgicalhistory" || /^surgical\s+history/i.test(l) || /have you undergone any surger/i.test(l)) {
+            return "__single_q__surgical_history";
+          }
 
-        const getQuestionPrefix = (it: any) => {
-          const l = typeof it === "string" ? it : it?.label || it?.name || "";
           const colonMatch = l.match(/^([^:]+):/);
           if (colonMatch) return colonMatch[1].trim().toLowerCase();
+
           const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
           if (parenMatch) return parenMatch[1].trim().toLowerCase();
+
           const qText = typeof it === "object" && it !== null ? (it.question || it.questionText) : "";
           if (qText) return qText.trim().toLowerCase();
-          return null;
+
+          return l.trim().toLowerCase();
         };
 
-        if (isSurgical(item)) {
-          const idx = acc.findIndex(isSurgical);
-          if (idx >= 0) {
-            acc[idx] = item;
-            return acc;
-          }
-          acc.push(item);
-          return acc;
-        }
+        const itemKey = getItemKey(item);
+        const itemLabel = label.trim().toLowerCase();
 
-        if (isProcedure(item)) {
-          const idx = acc.findIndex(isProcedure);
-          if (idx >= 0) {
-            acc[idx] = item;
-            return acc;
-          }
-          acc.push(item);
-          return acc;
-        }
+        const idx = acc.findIndex((existing: any) => {
+          const existingKey = getItemKey(existing);
+          const existingLabel = (typeof existing === "string" ? existing : existing?.label || existing?.name || "").trim().toLowerCase();
 
-        const qPrefix = getQuestionPrefix(item);
-        if (qPrefix) {
-          const idx = acc.findIndex((x: any) => getQuestionPrefix(x) === qPrefix);
-          if (idx >= 0) {
-            acc[idx] = item;
-            return acc;
-          }
-          acc.push(item);
-          return acc;
-        }
-
-        const exists = acc.some((x: any) => {
-          const xLabel = typeof x === "string" ? x : x?.label || x?.name || "";
-          return xLabel.toLowerCase().trim() === label.toLowerCase().trim();
+          if (existingLabel === itemLabel) return true;
+          if (itemKey && existingKey && itemKey === existingKey) return true;
+          return false;
         });
 
-        if (!exists) acc.push(item);
+        if (idx >= 0) {
+          acc[idx] = item;
+          return acc;
+        }
 
+        acc.push(item);
         return acc;
       },
       [],

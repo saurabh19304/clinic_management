@@ -5135,7 +5135,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           };
         })(),
         summary: summaryText || '',
-        medical_history: (selectedMedicalHistoryMostUsed || [])
+        medical_history: _deduplicateEntireMedicalHistory(selectedMedicalHistoryMostUsed || [])
           .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
           .filter(item => item && item.trim && item.trim() !== '')
       };
@@ -5431,9 +5431,10 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
 
       if (Array.isArray(draft.medical_history) && draft.medical_history.length) {
-        setSelectedMedicalHistoryMostUsed(draft.medical_history);
-        setSavedMedicalHistoryMostUsed(draft.medical_history);
-        prevMedicalHistoryMostUsedRef.current = [...draft.medical_history];
+        const deduplicated = _deduplicateEntireMedicalHistory(draft.medical_history);
+        setSelectedMedicalHistoryMostUsed(deduplicated);
+        setSavedMedicalHistoryMostUsed(deduplicated);
+        prevMedicalHistoryMostUsedRef.current = [...deduplicated];
       }
 
       if (Array.isArray(draft.diagnostics_data) && draft.diagnostics_data.length) {
@@ -7197,71 +7198,70 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     );
   };
 
-  const _isSurgicalHistoryItem = (it) => {
-    if (!it) return false;
-    const l = typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "");
-    const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
-    return c === "surgical_history" || c === "surgicalHistory" || /^surgical\s+history/i.test(l) || /surger/i.test(l);
+  const _getItemLabel = (it) => {
+    if (!it) return "";
+    return (typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "")).trim();
   };
 
-  const _isProcedureItem = (it) => {
-    if (!it) return false;
-    const l = typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "");
-    const c = typeof it === "object" && it !== null ? (it.category_id || it.category) : "";
-    return c === "procedure" || c === "procedures" || /^procedure/i.test(l);
-  };
+  const _getItemKey = (it) => {
+    if (!it) return "";
+    const l = _getItemLabel(it);
+    const c = (typeof it === "object" && it !== null ? (it.category_id || it.category || "") : "").toLowerCase();
 
-  const _getQuestionPrefix = (it) => {
-    if (!it) return null;
-    const l = typeof it === "string" ? it : (it?.label || it?.name || it?.text || it?.medicalHistory || "");
+    if (c === "procedure" || c === "procedures" || /^procedure/i.test(l) || /have you undergone any procedure/i.test(l)) {
+      return "__single_q__procedure";
+    }
+    if (c === "surgical_history" || c === "surgicalhistory" || /^surgical\s+history/i.test(l) || /have you undergone any surger/i.test(l)) {
+      return "__single_q__surgical_history";
+    }
+
     const colonMatch = l.match(/^([^:]+):/);
     if (colonMatch) return colonMatch[1].trim().toLowerCase();
+
     const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
     if (parenMatch) return parenMatch[1].trim().toLowerCase();
+
     const qText = typeof it === "object" && it !== null ? (it.question || it.questionText) : "";
     if (qText) return qText.trim().toLowerCase();
-    return null;
+
+    return l.toLowerCase();
   };
 
   const _deduplicateMedicalHistoryList = (prev, newItem) => {
     const list = Array.isArray(prev) ? [...prev] : [];
     if (!newItem) return list;
 
-    if (_isSurgicalHistoryItem(newItem)) {
-      const idx = list.findIndex(_isSurgicalHistoryItem);
-      if (idx >= 0) {
-        list[idx] = newItem;
-        return list;
-      }
-      return [...list, newItem];
-    }
+    const newKey = _getItemKey(newItem);
+    const newLabel = _getItemLabel(newItem).toLowerCase();
+    if (!newLabel) return list;
 
-    if (_isProcedureItem(newItem)) {
-      const idx = list.findIndex(_isProcedureItem);
-      if (idx >= 0) {
-        list[idx] = newItem;
-        return list;
-      }
-      return [...list, newItem];
-    }
+    // Check if matching key (e.g. single-choice question, procedure, surgical, or question prefix) exists
+    const isSingleChoice = newKey.startsWith("__single_q__") || newKey.includes(":") || (typeof newItem === "object" && newItem?.answer_type === "single_select");
+    
+    const idx = list.findIndex((existing) => {
+      const existingKey = _getItemKey(existing);
+      const existingLabel = _getItemLabel(existing).toLowerCase();
 
-    const qPrefix = _getQuestionPrefix(newItem);
-    if (qPrefix) {
-      const idx = list.findIndex((x) => _getQuestionPrefix(x) === qPrefix);
-      if (idx >= 0) {
-        list[idx] = newItem;
-        return list;
-      }
-      return [...list, newItem];
-    }
+      // Exact label duplicate
+      if (existingLabel === newLabel) return true;
 
-    const itemId = typeof newItem === 'object' && newItem !== null && newItem.id ? newItem.id : (typeof newItem === 'object' && newItem !== null ? (newItem.label || newItem.name) : newItem);
-    const exists = list.some((v) => {
-      const vId = typeof v === 'object' && v !== null && v.id ? v.id : (typeof v === 'object' && v !== null ? (v.label || v.name) : v);
-      return vId === itemId;
+      // Conflicting response for the same question/topic
+      if (newKey && existingKey && newKey === existingKey) return true;
+
+      return false;
     });
-    if (exists) return list;
+
+    if (idx >= 0) {
+      list[idx] = newItem;
+      return list;
+    }
+
     return [...list, newItem];
+  };
+
+  const _deduplicateEntireMedicalHistory = (items) => {
+    if (!Array.isArray(items)) return [];
+    return items.reduce((acc, item) => _deduplicateMedicalHistoryList(acc, item), []);
   };
 
   const _addMedicalHistorySelected = (item) => {
@@ -11190,36 +11190,7 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
         const raw = (selectedMedicalHistoryMostUsed || [])
           .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
           .filter(item => item && item.trim && item.trim() !== '');
-        return raw.reduce((acc, item) => {
-          const isSurgical = (it) => /^surgical\s+history/i.test(it) || /surger/i.test(it);
-          const isProcedure = (it) => /^procedure/i.test(it);
-          const getPrefix = (it) => {
-            const colonMatch = it.match(/^([^:]+):/);
-            if (colonMatch) return colonMatch[1].trim().toLowerCase();
-            const parenMatch = it.match(/^([^(]+)\s*\([^)]+\)$/);
-            if (parenMatch) return parenMatch[1].trim().toLowerCase();
-            return null;
-          };
-
-          if (isSurgical(item)) {
-            const idx = acc.findIndex(isSurgical);
-            if (idx >= 0) { acc[idx] = item; return acc; }
-            acc.push(item); return acc;
-          }
-          if (isProcedure(item)) {
-            const idx = acc.findIndex(isProcedure);
-            if (idx >= 0) { acc[idx] = item; return acc; }
-            acc.push(item); return acc;
-          }
-          const p = getPrefix(item);
-          if (p) {
-            const idx = acc.findIndex(x => getPrefix(x) === p);
-            if (idx >= 0) { acc[idx] = item; return acc; }
-            acc.push(item); return acc;
-          }
-          if (!acc.includes(item)) acc.push(item);
-          return acc;
-        }, []);
+        return _deduplicateEntireMedicalHistory(raw).map(item => typeof item === 'string' ? item : (item.label || item.name || ''));
       })(),
       diagnosis: selectedDiagnosis?.map((e) => e?.symptomes),
       prescription: prescription,
