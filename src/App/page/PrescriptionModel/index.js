@@ -1193,6 +1193,134 @@ useEffect(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- layout flag only on unmount
   }, []);
 
+  // Transform raw prescription record (from API or state) into complete visit object
+  const parsePrescriptionToVisit = (raw) => {
+    if (!raw) return null;
+
+    // Extract nested prescription blob if present
+    let pBlob = raw.prescription || {};
+    if (typeof pBlob === 'string') {
+      try {
+        pBlob = JSON.parse(pBlob);
+      } catch (e) {
+        pBlob = {};
+      }
+    }
+
+    // 1. Medical History
+    const rawMedHistory = raw.medical_history || pBlob.medical_history || pBlob.medicalHistory || raw.medicalHistory || raw.past_medical_history || raw.past_history || [];
+    const medical_history = (Array.isArray(rawMedHistory) ? rawMedHistory : (rawMedHistory ? [rawMedHistory] : []))
+      .map(item => {
+        if (!item) return '';
+        if (typeof item === 'string') return item.trim();
+        return (item.label || item.name || item.medicalHistory || item.value || JSON.stringify(item)).trim();
+      })
+      .filter(Boolean);
+
+    // 2. Vitals
+    let vitals = raw.vitals || pBlob.vital_sign || pBlob.vitals || raw.vital_sign || {};
+    if (typeof vitals === 'string') {
+      try { vitals = JSON.parse(vitals); } catch (e) { vitals = {}; }
+    }
+
+    // 3. Complaints / Symptoms
+    const rawComplaints = raw.complaints || pBlob.symptom_with_severity || pBlob.symptoms || raw.symptoms || pBlob.symptoms_data || [];
+    const complaints = (Array.isArray(rawComplaints) ? rawComplaints : (rawComplaints ? [rawComplaints] : []))
+      .map(c => {
+        if (!c) return '';
+        if (typeof c === 'string') return c.trim();
+        return (c.symptom_name || c.symptomes || c.label || c.name || JSON.stringify(c)).trim();
+      })
+      .filter(Boolean);
+
+    // 4. Findings
+    const rawFindings = raw.findings || pBlob.findings || raw.observations || pBlob.observations || [];
+    const findings = (Array.isArray(rawFindings) ? rawFindings : (rawFindings ? [rawFindings] : []))
+      .map(f => {
+        if (!f) return '';
+        if (typeof f === 'string') return f.trim();
+        return (f.label || f.name || f.findings || f.value || JSON.stringify(f)).trim();
+      })
+      .filter(Boolean);
+
+    // 5. Diagnosis
+    const rawDiagnosis = raw.diagnosis || pBlob.diagnosis || pBlob.diagnosis_data || [];
+    const diagnosis = (Array.isArray(rawDiagnosis) ? rawDiagnosis : (rawDiagnosis ? [rawDiagnosis] : []))
+      .map(d => {
+        if (!d) return '';
+        if (typeof d === 'string') return d.trim();
+        return (d.label || d.name || d.symptomes || d.diagnosis || JSON.stringify(d)).trim();
+      })
+      .filter(Boolean);
+
+    // 6. Medicines (Prescription)
+    let rawMedicines = raw.medicines || pBlob.prescription || pBlob.medicine_details || pBlob.medicines || [];
+    if (!Array.isArray(rawMedicines) && typeof rawMedicines === 'object' && rawMedicines !== null) {
+      rawMedicines = rawMedicines.prescription || [];
+    }
+    const medicines = Array.isArray(rawMedicines) ? rawMedicines : [];
+
+    // 7. Investigations
+    const rawInvestigations = raw.investigations || pBlob.investigations || [];
+    const investigations = Array.isArray(rawInvestigations) ? rawInvestigations : [];
+
+    // 8. Advice
+    const rawAdvice = raw.advice || pBlob.advice || [];
+    const advice = (Array.isArray(rawAdvice) ? rawAdvice : (rawAdvice ? [rawAdvice] : []))
+      .map(a => typeof a === 'string' ? a.trim() : (a?.label || a?.name || a?.advice || '').trim())
+      .filter(Boolean);
+
+    // 9. Instructions
+    const rawInstructions = raw.instructions || raw.instruction || pBlob.instruction || pBlob.instructions || [];
+    const instructions = (Array.isArray(rawInstructions) ? rawInstructions : (rawInstructions ? [rawInstructions] : []))
+      .map(ins => typeof ins === 'string' ? ins.trim() : (ins?.label || ins?.name || ins?.instruction || '').trim())
+      .filter(Boolean);
+
+    // 10. Diagnostic Tests / Tests for next visit
+    const rawNextTests = raw.tests_for_next_visit || pBlob.lab_test || pBlob.tests || raw.lab_test || pBlob.lab_test_data || [];
+    const tests_for_next_visit = (Array.isArray(rawNextTests) ? rawNextTests : (rawNextTests ? [rawNextTests] : []))
+      .map(t => typeof t === 'string' ? t.trim() : (t?.label || t?.name || t?.test || '').trim())
+      .filter(Boolean);
+
+    // 11. Follow-up & Notes
+    const follow_up_date = raw.follow_up_date || raw.next_follow_up || pBlob.next_follow_up || raw.next_follow_up_date || null;
+    const followup_note = raw.followup_note || pBlob.followup_note || raw.followupNote || pBlob.followupNote || '';
+    const medicinal_note = raw.medicinal_note || raw.medicinalNote || pBlob.medicinalNote || pBlob.medicinal_note || '';
+    const notes = raw.notes || pBlob.notes || pBlob.summary || '';
+
+    const doctor_name =
+      raw.doctor_name ||
+      raw.doctor?.name ||
+      (raw.doctor?.first_name ? `${raw.doctor.first_name} ${raw.doctor.last_name || ''}`.trim() : null) ||
+      raw.user?.name ||
+      'Doctor';
+
+    return {
+      id: raw.id,
+      date: raw.created_at || raw.date,
+      doctor_name,
+      doctor: raw.doctor,
+      medical_history,
+      vitals,
+      complaints,
+      findings,
+      diagnosis,
+      medicines,
+      investigations,
+      advice,
+      instructions,
+      tests_for_next_visit,
+      follow_up_date,
+      followup_note,
+      medicinal_note,
+      notes,
+      raw,
+      rawPrescriptionBlob: pBlob,
+      patient_name: raw.patient_name,
+      patient_age: raw.patient_age,
+      patient_gender: raw.patient_gender,
+    };
+  };
 
   const fetchPatientVisitHistory = async (patientId) => {
     setVisitHistoryLoading(true);
@@ -1219,41 +1347,8 @@ useEffect(() => {
         totalCount = prescriptions.length;
       }
 
-      // Transform prescription data to visit history format
-      const visits = prescriptions.map((prescription) => {
-        console.log('[Timeline Debug] Processing prescription:', prescription.id, {
-          medicines: prescription.medicines?.length || 0,
-          investigations: prescription.investigations?.length || 0,
-          complaints: prescription.complaints?.length || 0,
-          diagnosis: prescription.diagnosis?.length || 0,
-          advice: prescription.advice?.length || 0
-        });
-
-        return {
-          id: prescription.id,
-          date: prescription.created_at || prescription.date,
-          doctor_name:
-            prescription.doctor_name ||
-            prescription.doctor?.name ||
-            (prescription.doctor?.first_name ? `${prescription.doctor.first_name} ${prescription.doctor.last_name || ''}`.trim() : null) ||
-            prescription.user?.name ||
-            'Unknown',
-          doctor: prescription.doctor,
-          diagnosis: Array.isArray(prescription.diagnosis) ? prescription.diagnosis.map(d => d.name || d) : [],
-          complaints: Array.isArray(prescription.complaints) ? prescription.complaints : [],
-          vitals: prescription.vitals || {},
-          investigations: Array.isArray(prescription.investigations) ? prescription.investigations : [],
-          advice: Array.isArray(prescription.advice) ? prescription.advice : [],
-          instructions: Array.isArray(prescription.instruction) ? prescription.instruction : (Array.isArray(prescription.instructions) ? prescription.instructions : []),
-          tests_for_next_visit: Array.isArray(prescription.tests_for_next_visit) ? prescription.tests_for_next_visit : [],
-          medicines: Array.isArray(prescription.medicines) ? prescription.medicines : [],
-          notes: prescription.notes || '',
-          follow_up_date: prescription.follow_up_date,
-          patient_name: prescription.patient_name,
-          patient_age: prescription.patient_age,
-          patient_gender: prescription.patient_gender,
-        };
-      });
+      // Transform prescription data to comprehensive visit history format
+      const visits = prescriptions.map((p) => parsePrescriptionToVisit(p)).filter(Boolean);
 
       // Sort by date descending (most recent first) - already sorted by API but ensure
       const sortedVisits = visits.sort((a, b) =>
@@ -1301,29 +1396,27 @@ useEffect(() => {
       let Intake_obj = med?.Intake_obj ?? med?.additional?.Intake_obj ?? null;
       if (Intake_obj && Intake_obj.title) {
         Intake = Intake_obj.title;
-      } else if (typeof Intake === 'string' && /^\d+$/.test(Intake.trim())) {
-        Intake = parseInt(Intake.trim(), 10);
       }
 
-      let durationNumber = med?.durationNumber ? parseInt(med.durationNumber, 10) : '';
-      let duration = med?.duration ?? 'Days';
-      let durationType = med?.durationType ?? 'days';
-
-      if (!durationNumber && typeof duration === 'string' && duration.trim()) {
-        const trimmed = duration.trim();
-        const match = trimmed.match(/^(\d+)\s*(.*)$/);
-        if (match) {
-          durationNumber = parseInt(match[1], 10);
-          const unit = (match[2] || 'Days').trim() || 'Days';
-          duration = unit;
-          durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
+      let durationVal = med?.duration ?? med?.additional?.duration ?? 'Days';
+      let durationNum = med?.durationNumber ?? med?.additional?.durationNumber ?? '';
+      if (durationVal && !durationNum) {
+        const numMatch = String(durationVal).trim().match(/^(\d+)/);
+        if (numMatch) {
+          durationNum = parseInt(numMatch[1], 10);
         }
-      } else if (duration) {
-        durationType = duration.toLowerCase().includes('week') ? 'weeks' : duration.toLowerCase().includes('month') ? 'months' : 'days';
+      }
+
+      let durationType = med?.durationType ?? med?.additional?.durationType ?? '';
+      if (!durationType && durationVal) {
+        const dLower = String(durationVal).toLowerCase();
+        if (dLower.includes('week')) durationType = 'weeks';
+        else if (dLower.includes('month')) durationType = 'months';
+        else durationType = 'days';
       }
 
       return {
-        id: med?.id ?? `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: med?.id ?? null,
         drug_name,
         type,
         composition_name: med?.composition_name ?? '',
@@ -1332,9 +1425,9 @@ useEffect(() => {
         frequency_obj,
         Intake,
         Intake_obj,
-        durationNumber,
-        duration,
-        durationType,
+        durationNumber: durationNum,
+        duration: durationVal,
+        durationType: durationType || 'days',
         new_dosage: med?.new_dosage ?? '',
         new_route: med?.new_route ?? '',
         new_route_type: med?.new_route_type ?? '',
@@ -1354,27 +1447,49 @@ useEffect(() => {
   };
 
   const handleUseAsTemplate = (visitData) => {
-    // Copy visit data to current form
-    if (visitData.vitals) {
-      setVitalSign(visitData.vitals);
+    if (!visitData) return;
+    const v = parsePrescriptionToVisit(visitData.raw || visitData) || visitData;
+
+    // Copy all visit data sections to current form
+    if (v.medical_history && v.medical_history.length > 0) {
+      const items = v.medical_history.map((m, idx) => typeof m === 'object' ? m : { label: m, name: m, id: `med-${idx}` });
+      setSelectedMedicalHistoryMostUsed(items);
+      setSavedMedicalHistoryMostUsed(items);
     }
-    if (visitData.complaints) {
-      setSelectedSymptoms(visitData.complaints.map(c => ({ symptomes: c, label: c, name: c })));
+    if (v.vitals && typeof v.vitals === 'object' && Object.keys(v.vitals).length > 0) {
+      setVitalSign(prev => ({ ...prev, ...v.vitals }));
     }
-    if (visitData.diagnosis) {
-      setSelectedDiagnosis(visitData.diagnosis.map(d => ({ symptomes: d, label: d, name: d })));
+    if (v.complaints && v.complaints.length > 0) {
+      setSelectedSymptoms(v.complaints.map((c, idx) => typeof c === 'object' ? c : { symptomes: c, label: c, name: c, id: `complaint-${idx}` }));
     }
-    if (visitData.medicines) {
-      setPrescription(mapVisitMedicinesToPrescription(visitData.medicines));
+    if (v.findings && v.findings.length > 0) {
+      const fItems = v.findings.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
+      setFindings(fItems);
+      setFindingsTagList(v.findings);
     }
-    if (visitData.findings) {
-      setFindingsTagList(visitData.findings);
+    if (v.diagnosis && v.diagnosis.length > 0) {
+      setSelectedDiagnosis(v.diagnosis.map((d, idx) => typeof d === 'object' ? d : { symptomes: d, label: d, name: d, id: `diagnosis-${idx}` }));
     }
-    if (visitData.advice) {
-      setAdvice(visitData.advice);
+    if (v.medicines && v.medicines.length > 0) {
+      setPrescription(mapVisitMedicinesToPrescription(v.medicines));
     }
-    if (visitData.instructions) {
-      setInstruction(visitData.instructions);
+    if (v.investigations && v.investigations.length > 0) {
+      setInvestigations(v.investigations);
+    }
+    if (v.advice && v.advice.length > 0) {
+      setAdvice(v.advice);
+    }
+    if (v.instructions && v.instructions.length > 0) {
+      setInstruction(v.instructions);
+    }
+    if (v.tests_for_next_visit && v.tests_for_next_visit.length > 0) {
+      setLabTest(v.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
+    }
+    if (v.followup_note) {
+      setFollowupNote(v.followup_note);
+    }
+    if (v.medicinal_note) {
+      setMedicinalNote({ note: v.medicinal_note, show: true });
     }
     message.success("Visit data loaded as template");
     setVisitHistoryModalOpen(false);
@@ -9269,6 +9384,12 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
 
         message.success("Prescription Created Successfully!");
 
+        // Immediately refresh visit history so the new prescription appears in last 5 visits
+        if (patient?.id) {
+          setPatientPrescriptionHistory(null);
+          fetchPatientVisitHistory(patient.id);
+        }
+
         setPreviewModal(false);
         setPrescriptionGeneratedModal(true);
       } catch (err) {
@@ -14620,10 +14741,43 @@ const medicineOptions = options.map((opt) => {
                                   </Space>
                                 </div>
 
-                                {/* EMR Content Sections (Vitals, Complaints, etc.) */}
+                                {/* EMR Content Sections in matching order (Medical History, Vitals, Complaints, Findings, Diagnosis, Medicines, Investigations, Advice, Instructions, Tests, Follow Up & Notes) */}
                                 <div style={{ padding: '0' }}>
-                                  {/* Vitals Card - only show if at least one vital has a value */}
-                                  {visit.vitals && Object.values(visit.vitals).some(v => v !== null && v !== undefined && v !== '') && (
+                                  {/* 1. Medical History Card */}
+                                  {Array.isArray(visit.medical_history) && visit.medical_history.length > 0 && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Medical History</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          const items = visit.medical_history.map((m, idx) => typeof m === 'object' ? m : { label: m, name: m, id: `med-hist-${idx}` });
+                                          setSelectedMedicalHistoryMostUsed(items);
+                                          setSavedMedicalHistoryMostUsed(items);
+                                          message.success('Medical history copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.medical_history.map((item, i) => (
+                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            {typeof item === 'object' ? (item?.label || item?.name || item?.medicalHistory || JSON.stringify(item)) : item}
+                                          </Typography.Text>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 2. Vitals Card */}
+                                  {visit.vitals && typeof visit.vitals === 'object' && Object.values(visit.vitals).some(v => v !== null && v !== undefined && v !== '') && (
                                     <div style={{
                                       borderRadius: '10px',
                                       border: '1px solid #BFDBFE',
@@ -14660,7 +14814,7 @@ const medicineOptions = options.map((opt) => {
                                         {visit.vitals.temperature && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Temperature - <span style={{ fontWeight: 600 }}>{visit.vitals.temperature} {visit.vitals.temperature_unit || '°F'}</span></Typography.Text>}
                                         {visit.vitals.pulse && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Pulse - <span style={{ fontWeight: 600 }}>{visit.vitals.pulse} bpm</span></Typography.Text>}
                                         {visit.vitals.spo2 && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>SpO2 - <span style={{ fontWeight: 600 }}>{visit.vitals.spo2}%</span></Typography.Text>}
-                                        {visit.vitals.high_bp && visit.vitals.low_bp && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BP - <span style={{ fontWeight: 600 }}>{visit.vitals.low_bp}/{visit.vitals.high_bp} {visit.vitals.bp_unit || 'mmHg'}</span></Typography.Text>}
+                                        {((visit.vitals.high_bp && visit.vitals.low_bp) || visit.vitals.bp) && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BP - <span style={{ fontWeight: 600 }}>{visit.vitals.low_bp && visit.vitals.high_bp ? `${visit.vitals.low_bp}/${visit.vitals.high_bp}` : visit.vitals.bp} {visit.vitals.bp_unit || 'mmHg'}</span></Typography.Text>}
                                         {visit.vitals.respiratory_rate && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>RR - <span style={{ fontWeight: 600 }}>{visit.vitals.respiratory_rate} /min</span></Typography.Text>}
                                         {visit.vitals.blood_group && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Blood Group - <span style={{ fontWeight: 600 }}>{visit.vitals.blood_group}</span></Typography.Text>}
                                         {visit.vitals.glucose_level && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Glucose - <span style={{ fontWeight: 600 }}>{visit.vitals.glucose_level}</span></Typography.Text>}
@@ -14668,7 +14822,7 @@ const medicineOptions = options.map((opt) => {
                                     </div>
                                   )}
 
-                                  {/* Complaints Card */}
+                                  {/* 3. Complaints Card */}
                                   {Array.isArray(visit.complaints) && visit.complaints.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14684,17 +14838,55 @@ const medicineOptions = options.map((opt) => {
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
                                           <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Complaints</Typography.Text>
                                         </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => { setSelectedSymptoms(visit.complaints.map(c => ({ symptomes: c, label: c, name: c }))); message.success('Complaints copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          setSelectedSymptoms(visit.complaints.map((c, idx) => typeof c === 'object' ? c : { symptomes: c, label: c, name: c, id: `complaint-${idx}` }));
+                                          message.success('Complaints copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {Array.isArray(visit.complaints) && visit.complaints.length > 0 ? visit.complaints.map((complaint, i) => (
-                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>{complaint}</Typography.Text>
-                                        )) : visit.complaints && typeof visit.complaints === 'string' ? <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>{visit.complaints}</Typography.Text> : null}
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.complaints.map((complaint, i) => (
+                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            {typeof complaint === 'object' ? (complaint?.symptom_name || complaint?.symptomes || complaint?.label || complaint?.name || JSON.stringify(complaint)) : complaint}
+                                          </Typography.Text>
+                                        ))}
                                       </div>
                                     </div>
                                   )}
 
-                                  {/* Diagnosis Card */}
+                                  {/* 4. Findings Card */}
+                                  {Array.isArray(visit.findings) && visit.findings.length > 0 && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Findings</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          const fItems = visit.findings.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
+                                          setFindings(fItems);
+                                          setFindingsTagList(visit.findings);
+                                          message.success('Findings copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.findings.map((f, i) => (
+                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            {typeof f === 'object' ? (f?.label || f?.name || f?.findings || f?.value || JSON.stringify(f)) : f}
+                                          </Typography.Text>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 5. Diagnosis Card */}
                                   {Array.isArray(visit.diagnosis) && visit.diagnosis.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14710,17 +14902,22 @@ const medicineOptions = options.map((opt) => {
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
                                           <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Diagnosis</Typography.Text>
                                         </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => { setSelectedDiagnosis(visit.diagnosis.map(d => ({ symptomes: d, label: d, name: d }))); message.success('Diagnosis copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          setSelectedDiagnosis(visit.diagnosis.map((d, idx) => typeof d === 'object' ? d : { symptomes: d, label: d, name: d, id: `diagnosis-${idx}` }));
+                                          message.success('Diagnosis copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {Array.isArray(visit.diagnosis) && visit.diagnosis.length > 0 ? visit.diagnosis.map((diag, i) => (
-                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>{diag}</Typography.Text>
-                                        )) : visit.diagnosis && typeof visit.diagnosis === 'string' ? <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>{visit.diagnosis}</Typography.Text> : null}
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.diagnosis.map((diag, i) => (
+                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            {typeof diag === 'object' ? (diag?.label || diag?.name || diag?.symptomes || diag?.diagnosis || JSON.stringify(diag)) : diag}
+                                          </Typography.Text>
+                                        ))}
                                       </div>
                                     </div>
                                   )}
 
-                                  {/* Medicine Card */}
+                                  {/* 6. Medicine Card */}
                                   {Array.isArray(visit.medicines) && visit.medicines.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14742,32 +14939,68 @@ const medicineOptions = options.map((opt) => {
                                         <table style={{ width: '100%', minWidth: '750px', fontSize: '13px', borderCollapse: 'collapse' }}>
                                           <thead>
                                             <tr style={{ background: '#C9E1FF' }}>
-                                              <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Type</th>
-                                              <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Drug</th>
+                                              <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE', width: '70px' }}>Type</th>
+                                              <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Drug & Composition</th>
                                               <th style={{ padding: '10px 8px', textAlign: 'center', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Dosage Frequency</th>
                                               <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Instructions</th>
-                                              <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Duration Type</th>
                                               <th style={{ padding: '10px 8px', textAlign: 'left', color: '#01549A', fontWeight: 600, borderBottom: '1px solid #BFDBFE' }}>Duration</th>
                                             </tr>
                                           </thead>
                                           <tbody>
-                                            {Array.isArray(visit.medicines) && visit.medicines.map((med, i) => {
+                                            {visit.medicines.map((med, i) => {
                                               let displayDuration = med.duration || '';
                                               if (displayDuration) {
-                                                // Handle legacy data where duration was saved as "4 3 Days"
-                                                const match = displayDuration.trim().match(/^(\d+)\s+(\d+\s+.*)$/);
+                                                const match = String(displayDuration).trim().match(/^(\d+)\s+(\d+\s+.*)$/);
                                                 if (match) {
                                                   displayDuration = match[2];
                                                 }
                                               }
+                                              const drugName = med.drug_name || med.name || (typeof med === 'string' ? med : '-');
+                                              const compStr = med.composition_name || '';
+
                                               return (
                                                 <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || 'Tab'}</td>
-                                                  <td style={{ padding: '10px 8px', fontWeight: 600, color: '#111827' }}>{med.drug_name || med.name || med}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || med.drug_form || 'Tab'}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                        <span style={{ fontWeight: 600, color: '#0F172A' }}>{drugName}</span>
+                                                        {med.isTapering && (
+                                                          <Tag color="warning" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>Tapering</Tag>
+                                                        )}
+                                                      </div>
+                                                      {compStr && (
+                                                        <div style={{ fontSize: '11px', color: '#64748B' }}>{compStr}</div>
+                                                      )}
+                                                      {(med.route_of_administration || med.quantity || med.unit || med.date_range || med.internal_notes) && (
+                                                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                                          {med.route_of_administration && (
+                                                            <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                              Route: {med.route_of_administration}
+                                                            </span>
+                                                          )}
+                                                          {med.quantity && (
+                                                            <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                              Qty: {med.quantity}
+                                                            </span>
+                                                          )}
+                                                          {med.unit && (
+                                                            <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                              Strength: {med.unit}
+                                                            </span>
+                                                          )}
+                                                          {med.internal_notes && (
+                                                            <span style={{ fontSize: '10px', background: '#FFF1F2', color: '#E11D48', border: '1px solid #FECDD3', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                              Note: {med.internal_notes}
+                                                            </span>
+                                                          )}
+                                                        </div>
+                                                      )}
+                                                    </div>
+                                                  </td>
                                                   <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.duration_type || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{displayDuration || '-'}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || med.Intake || '-'}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{displayDuration ? `${displayDuration} ${med.duration_type || med.durationType || ''}`.trim() : '-'}</td>
                                                 </tr>
                                               );
                                             })}
@@ -14777,7 +15010,7 @@ const medicineOptions = options.map((opt) => {
                                     </div>
                                   )}
 
-                                  {/* Investigation Card */}
+                                  {/* 7. Investigation Card */}
                                   {Array.isArray(visit.investigations) && visit.investigations.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14859,7 +15092,7 @@ const medicineOptions = options.map((opt) => {
                                     </div>
                                   )}
 
-                                  {/* Advice Card */}
+                                  {/* 8. Advice Card */}
                                   {Array.isArray(visit.advice) && visit.advice.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14877,18 +15110,18 @@ const medicineOptions = options.map((opt) => {
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => { setAdvice([...advice, ...(visit.advice || [])]); message.success('Advice copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', overflowX: 'auto', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {Array.isArray(visit.advice) && visit.advice.length > 0 ? visit.advice.map((item, i) => (
-                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.advice.map((item, i) => (
+                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
                                             <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
                                             <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
                                           </div>
-                                        )) : null}
+                                        ))}
                                       </div>
                                     </div>
                                   )}
 
-                                  {/* Instructions Card */}
+                                  {/* 9. Instructions Card */}
                                   {Array.isArray(visit.instructions) && visit.instructions.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14906,9 +15139,9 @@ const medicineOptions = options.map((opt) => {
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => { setInstruction([...instruction, ...(visit.instructions || [])]); message.success('Instructions copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'nowrap', overflowX: 'auto', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {Array.isArray(visit.instructions) && visit.instructions.map((item, i) => (
-                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.instructions.map((item, i) => (
+                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
                                             <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
                                             <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
                                           </div>
@@ -14917,8 +15150,7 @@ const medicineOptions = options.map((opt) => {
                                     </div>
                                   )}
 
-
-                                  {/* Diagnostic Tests Card */}
+                                  {/* 10. Diagnostic Tests Card */}
                                   {Array.isArray(visit.tests_for_next_visit) && visit.tests_for_next_visit.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -14934,14 +15166,67 @@ const medicineOptions = options.map((opt) => {
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
                                           <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Test for next visit</Typography.Text>
                                         </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => { setLabTest(visit.tests_for_next_visit || []); message.success('Diagnostic tests copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          setLabTest(visit.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
+                                          message.success('Diagnostic tests copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'nowrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {Array.isArray(visit.tests_for_next_visit) && visit.tests_for_next_visit.length > 0 ? visit.tests_for_next_visit.map((test, i) => (
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.tests_for_next_visit.map((test, i) => (
                                           <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#EFF6FF', padding: '4px 12px', borderRadius: '8px', border: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>
                                             {typeof test === 'string' ? test : test.label || test.name || test.test || JSON.stringify(test)}
                                           </Typography.Text>
-                                        )) : null}
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 11. Follow Up & Notes Card */}
+                                  {(visit.follow_up_date || visit.followup_note || visit.medicinal_note || visit.notes) && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Follow Up & Notes</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          if (visit.followup_note) setFollowupNote(visit.followup_note);
+                                          if (visit.medicinal_note) setMedicinalNote({ note: visit.medicinal_note, show: true });
+                                          message.success('Follow up & notes copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.follow_up_date && (
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <CalendarOutlined style={{ color: '#1E40AF' }} />
+                                            <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>
+                                              Next Follow-up: <span style={{ fontWeight: 600, color: '#0F172A' }}>{dayjs(visit.follow_up_date).format('DD MMM YYYY')}</span>
+                                            </Typography.Text>
+                                          </div>
+                                        )}
+                                        {visit.followup_note && (
+                                          <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            <span style={{ fontWeight: 600, color: '#0F172A' }}>Follow-up Note: </span>{visit.followup_note}
+                                          </div>
+                                        )}
+                                        {visit.medicinal_note && (
+                                          <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            <span style={{ fontWeight: 600, color: '#0F172A' }}>Medicinal Note: </span>{visit.medicinal_note}
+                                          </div>
+                                        )}
+                                        {visit.notes && !visit.followup_note && (
+                                          <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                            <span style={{ fontWeight: 600, color: '#0F172A' }}>Notes: </span>{visit.notes}
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
                                   )}
@@ -17115,7 +17400,7 @@ const medicineOptions = options.map((opt) => {
                 investigations={selectedVisitForPreview.investigations || []}
                 advice={selectedVisitForPreview.advice || []}
                 instruction={selectedVisitForPreview.instructions || []}
-                revisit={selectedVisitForPreview.next_follow_up_date}
+                revisit={selectedVisitForPreview.follow_up_date || selectedVisitForPreview.next_follow_up_date || selectedVisitForPreview.next_follow_up || ''}
                 tests={selectedVisitForPreview.tests_for_next_visit || []}
                 followupNote={selectedVisitForPreview.followup_note || ''}
                 medicinalNote={selectedVisitForPreview.medicinal_note || ''}
