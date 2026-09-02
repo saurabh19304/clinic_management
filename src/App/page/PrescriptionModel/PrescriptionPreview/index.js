@@ -6774,7 +6774,7 @@ const UnifiedPatientHeader = ({
         {getMedicalHistoryStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              MEDICAL HISTORY
+              {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getMedicalHistoryStr()}</span>
@@ -6784,7 +6784,7 @@ const UnifiedPatientHeader = ({
         {getVitalsStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              VITAL SIGNS
+              {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getVitalsStr()}</span>
@@ -6794,7 +6794,7 @@ const UnifiedPatientHeader = ({
         {getSymptomsStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              COMPLAINTS / SYMPTOMS
+              {getRxHeader("COMPLAINTS / SYMPTOMS", "COMPLAINTS / SYMPTOMS", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getSymptomsStr()}</span>
@@ -6804,7 +6804,7 @@ const UnifiedPatientHeader = ({
         {getFindingsStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              FINDINGS
+              {getRxHeader("FINDINGS", "FINDINGS", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getFindingsStr()}</span>
@@ -6814,7 +6814,7 @@ const UnifiedPatientHeader = ({
         {getObservationsStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              OBSERVATIONS
+              {getRxHeader("OBSERVATIONS", "OBSERVATIONS", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getObservationsStr()}</span>
@@ -6824,7 +6824,7 @@ const UnifiedPatientHeader = ({
         {getDiagnosisStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              DIAGNOSIS
+              {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getDiagnosisStr()}</span>
@@ -6834,7 +6834,7 @@ const UnifiedPatientHeader = ({
         {getSummaryStr() && (
           <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
             <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              SUMMARY
+              {getRxHeader("SUMMARY", "SUMMARY", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getSummaryStr()}</span>

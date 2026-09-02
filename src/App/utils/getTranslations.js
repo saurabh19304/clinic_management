@@ -64,13 +64,61 @@ export const translatePrescriptionForPreview = async (
 
   const extractTextList = (items) => {
     if (!items) return [];
-    if (typeof items === 'string') return [items];
+    if (typeof items === 'string') {
+      const trimmed = items.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          return extractTextList(JSON.parse(trimmed));
+        } catch (e) {
+          return [trimmed];
+        }
+      }
+      return [trimmed];
+    }
     if (Array.isArray(items)) {
-      return items.map(item => {
-        if (!item) return '';
-        if (typeof item === 'string') return item;
-        return item.label || item.name || item.symptomes || item.title || item.medicalHistory || item.value || item.text || item.finding || item.observation || '';
-      }).filter(Boolean);
+      const res = [];
+      items.forEach(item => {
+        if (!item) return;
+        if (typeof item === 'string') {
+          const trimmed = item.trim();
+          if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+            try {
+              res.push(...extractTextList(JSON.parse(trimmed)));
+              return;
+            } catch (e) {
+              res.push(trimmed);
+              return;
+            }
+          }
+          res.push(trimmed);
+          return;
+        }
+        if (typeof item === 'object') {
+          const nestedKeys = [
+            'past_medical_history', 'medical_problem', 'medical_problems',
+            'diseases', 'family_history', 'risk_factor', 'risk_factors',
+            'lifestyle', 'allergy', 'allergies', 'history', 'items', 'data'
+          ];
+          let foundNested = false;
+          for (const key of nestedKeys) {
+            if (item[key]) {
+              const nested = extractTextList(item[key]);
+              if (nested.length) {
+                res.push(...nested);
+                foundNested = true;
+              }
+            }
+          }
+          if (!foundNested) {
+            const val = item.label || item.name || item.symptomes || item.title || item.medicalHistory || item.value || item.text || item.finding || item.observation || item.parameter || '';
+            if (val && typeof val === 'string') {
+              res.push(val.trim());
+            }
+          }
+        }
+      });
+      return res.filter(Boolean);
     }
     return [];
   };

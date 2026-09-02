@@ -581,6 +581,7 @@ function PrescriptionViewStep({
               <div className="prescription-preview-step__pdf-scroll">
                 <div className="prescription-preview-step__pdf-inner">
                   <PrescriptionPreview
+                    {...config}
                     appointment_number={appointment_number}
                     patient={patient}
                     doctor={doctor}
@@ -601,7 +602,6 @@ function PrescriptionViewStep({
                     advice={isEn ? memoizedAdvice : translatedData.advice}
                     date={date}
                     language={previewLanguage}
-                    {...config}
                     followupNote={followupNote}
                   />
                 </div>

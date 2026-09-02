@@ -1,4 +1,5 @@
 import { useCallback, useRef, useEffect, useState } from 'react';
+import { getRxHeader } from '../../App/page/PrescriptionModel/PrescriptionPreview';
 
 // Custom hook to track device pixel ratio changes
 const useDevicePixelRatio = () => {
@@ -249,7 +250,7 @@ export const usePrescriptionCanvas = (options = {}) => {
     return currentY + (lines.length * (fontSize.normal + 4)) + 16;
   }, [wrapText]);
 
-  const drawSection = useCallback((ctx, title, items, y) => {
+  const drawSection = useCallback((ctx, title, items, y, lang = 'en') => {
     if (!items || items.length === 0) return y;
 
     const { margin, colors, fontSize, width: layoutWidth } = PRESCRIPTION_LAYOUT;
@@ -264,32 +265,25 @@ export const usePrescriptionCanvas = (options = {}) => {
     ctx.stroke();
     currentY += 12;
 
+    const localizedTitle = getRxHeader(title, title, lang);
     ctx.font = `bold ${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.text;
-    ctx.fillText(`${title}:`, margin, currentY);
+    ctx.fillText(`${localizedTitle}:`, margin, currentY);
 
     ctx.font = `${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.lightText;
     const itemsText = Array.isArray(items) ? items.join(', ') : items;
-    const lines = wrapText(ctx, itemsText, layoutWidth - margin * 2 - 100);
+    const labelOffset = Math.max(100, Math.min(180, ctx.measureText(`${localizedTitle}:`).width + 12));
+    const lines = wrapText(ctx, itemsText, layoutWidth - margin * 2 - labelOffset);
     lines.forEach((line, index) => {
-      ctx.fillText(line, margin + 100, currentY + (index * (fontSize.normal + 4)));
+      ctx.fillText(line, margin + labelOffset, currentY + (index * (fontSize.normal + 4)));
     });
 
     return currentY + (lines.length * (fontSize.normal + 4)) + 12;
   }, [wrapText]);
 
-  const drawMedicines = useCallback((ctx, prescription, y) => {
+  const drawMedicines = useCallback((ctx, prescription, y, lang = 'en') => {
     if (!prescription || prescription.length === 0) return y;
-
-    const formatFrequencyStr = (freq) => {
-      if (!freq) return '';
-      const str = String(freq).trim().replace(/-/g, '—');
-      if (str.startsWith('(') && str.endsWith(')')) {
-        return str;
-      }
-      return `(${str})`;
-    };
 
     const { margin, colors, fontSize, width: layoutWidth } = PRESCRIPTION_LAYOUT;
     let currentY = y;
@@ -316,10 +310,10 @@ export const usePrescriptionCanvas = (options = {}) => {
 
     ctx.font = `bold ${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.text;
-    ctx.fillText('No.', margin + 5, tableY);
-    ctx.fillText('Drug Name', margin + 50, tableY);
-    ctx.fillText('Instruction', layoutWidth / 2, tableY);
-    ctx.fillText('Duration', layoutWidth - margin - 60, tableY);
+    ctx.fillText(getRxHeader('No.', 'No.', lang), margin + 5, tableY);
+    ctx.fillText(getRxHeader('Drug Name', 'Drug Name', lang), margin + 50, tableY);
+    ctx.fillText(getRxHeader('Instructions / Dosage', 'Instruction', lang), layoutWidth / 2, tableY);
+    ctx.fillText(getRxHeader('Duration', 'Duration', lang), layoutWidth - margin - 60, tableY);
 
     currentY += 20;
 
@@ -472,7 +466,7 @@ export const usePrescriptionCanvas = (options = {}) => {
     return currentY + 20;
   }, []);
 
-  const drawFooter = useCallback((ctx, revisit, advice, instruction, tests, investigations, followupNote, medicinalNote, y) => {
+  const drawFooter = useCallback((ctx, revisit, advice, instruction, tests, investigations, followupNote, medicinalNote, y, lang = 'en') => {
     const { margin, colors, fontSize, width: layoutWidth } = PRESCRIPTION_LAYOUT;
     let currentY = y;
 
@@ -490,24 +484,24 @@ export const usePrescriptionCanvas = (options = {}) => {
         })
         .join(', ');
       if (invText) {
-        currentY = drawSection(ctx, 'INVESTIGATIONS', [invText], currentY);
+        currentY = drawSection(ctx, 'INVESTIGATIONS', [invText], currentY, lang);
       }
     }
 
     if (revisit) {
-      currentY = drawSection(ctx, 'NEXT VISIT', [revisit + (followupNote ? ` (${followupNote})` : '')], currentY);
+      currentY = drawSection(ctx, 'NEXT VISIT', [revisit + (followupNote ? ` (${followupNote})` : '')], currentY, lang);
     }
 
     if (advice && advice.length > 0) {
-      currentY = drawSection(ctx, 'ADVICE', advice, currentY);
+      currentY = drawSection(ctx, 'ADVICE', advice, currentY, lang);
     }
 
     if (instruction && instruction.length > 0) {
-      currentY = drawSection(ctx, 'INSTRUCTIONS', instruction, currentY);
+      currentY = drawSection(ctx, 'INSTRUCTIONS', instruction, currentY, lang);
     }
 
     if (tests && tests.length > 0) {
-      currentY = drawSection(ctx, 'LAB TESTS', tests, currentY);
+      currentY = drawSection(ctx, 'LAB TESTS', tests, currentY, lang);
     }
 
     // Footer with QR code placeholder
@@ -558,6 +552,7 @@ export const usePrescriptionCanvas = (options = {}) => {
         clinicDetails,
         medicinalNote,
         medicalHistory,
+        language = 'en',
       } = data;
 
       const { margin, colors, width: layoutWidth, height: layoutHeight } = PRESCRIPTION_LAYOUT;
@@ -576,42 +571,42 @@ export const usePrescriptionCanvas = (options = {}) => {
 
       // Pre-Rx Sequence: Medical History -> Vitals -> Symptoms -> Findings -> Observations -> Diagnosis -> Summary
       if (medicalHistory && medicalHistory.length > 0) {
-        currentY = drawSection(ctx, 'MEDICAL HISTORY', medicalHistory, currentY);
+        currentY = drawSection(ctx, 'MEDICAL HISTORY', medicalHistory, currentY, language);
       }
 
       // Vitals
       currentY = drawVitals(ctx, vitalSigns, currentY);
 
       // Symptoms / Complaints
-      currentY = drawSection(ctx, 'COMPLAINTS / SYMPTOMS', symptoms, currentY);
+      currentY = drawSection(ctx, 'COMPLAINTS / SYMPTOMS', symptoms, currentY, language);
 
       // Findings
-      currentY = drawSection(ctx, 'FINDINGS', findings, currentY);
+      currentY = drawSection(ctx, 'FINDINGS', findings, currentY, language);
 
       // Observations
       const obsText = observations?.map(obs => 
         typeof obs === 'string' ? obs : (obs.text || obs.name || obs.label || '')
       ).filter(Boolean);
       if (obsText && obsText.length > 0) {
-        currentY = drawSection(ctx, 'OBSERVATIONS', obsText, currentY);
+        currentY = drawSection(ctx, 'OBSERVATIONS', obsText, currentY, language);
       }
 
       // Diagnosis
-      currentY = drawSection(ctx, 'DIAGNOSIS', diagnosis, currentY);
+      currentY = drawSection(ctx, 'DIAGNOSIS', diagnosis, currentY, language);
 
       // Summary
-      currentY = drawSection(ctx, 'SUMMARY', summary, currentY);
+      currentY = drawSection(ctx, 'SUMMARY', summary, currentY, language);
 
       // Medicines
-      currentY = drawMedicines(ctx, prescription, currentY);
+      currentY = drawMedicines(ctx, prescription, currentY, language);
 
       // Medicinal Note right below Rx
       if (medicinalNote && medicinalNote.length > 0) {
-        currentY = drawSection(ctx, 'MEDICINE NOTE', medicinalNote, currentY);
+        currentY = drawSection(ctx, 'MEDICINE NOTE', medicinalNote, currentY, language);
       }
 
       // Footer Post-Rx: Investigations -> Next Visit -> Advice -> Instructions -> Lab Tests
-      drawFooter(ctx, revisit, advice, instruction, tests, investigations, followupNote, medicinalNote, currentY);
+      drawFooter(ctx, revisit, advice, instruction, tests, investigations, followupNote, medicinalNote, currentY, language);
 
       setIsRendering(false);
     } catch (error) {
