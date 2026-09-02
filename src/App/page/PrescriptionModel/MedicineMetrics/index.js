@@ -277,6 +277,8 @@ const ML_BASE_DURATION_TYPE_CATALOG = [
   { id: "ml-base-dtype-6", title: "Weekly", value: "weekly", rawValue: "weekly", confidence_score: 0.75 },
   { id: "ml-base-dtype-7", title: "Monthly", value: "monthly", rawValue: "monthly", confidence_score: 0.70 },
   { id: "ml-base-dtype-8", title: "Doses", value: "doses", rawValue: "doses", confidence_score: 0.65 },
+  { id: "ml-base-dtype-9", title: "Cycles", value: "cycles", rawValue: "cycles", confidence_score: 0.60 },
+  { id: "ml-base-dtype-10", title: "Hours", value: "hours", rawValue: "hours", confidence_score: 0.55 },
 ];
 
 const ML_BASE_DURATION_CATALOG = [
@@ -303,6 +305,32 @@ const ML_BASE_TYPE_CATALOG = [
   { id: "ml-base-type-8", title: "PWDR", value: "PWDR", confidence_score: 0.75 },
   { id: "ml-base-type-9", title: "INHALER", value: "INHALER", confidence_score: 0.72 },
   { id: "ml-base-type-10", title: "LOTION", value: "LOTION", confidence_score: 0.70 },
+];
+
+const ML_BASE_ROUTE_CATALOG = [
+  { id: "ml-base-route-1", title: "Oral", value: "Oral", label: "Oral", confidence_score: 0.98 },
+  { id: "ml-base-route-2", title: "Topical", value: "Topical", label: "Topical", confidence_score: 0.95 },
+  { id: "ml-base-route-3", title: "Intravenous (IV)", value: "Intravenous (IV)", label: "Intravenous (IV)", confidence_score: 0.92 },
+  { id: "ml-base-route-4", title: "Intramuscular (IM)", value: "Intramuscular (IM)", label: "Intramuscular (IM)", confidence_score: 0.90 },
+  { id: "ml-base-route-5", title: "Subcutaneous (SC)", value: "Subcutaneous (SC)", label: "Subcutaneous (SC)", confidence_score: 0.88 },
+  { id: "ml-base-route-6", title: "Sublingual", value: "Sublingual", label: "Sublingual", confidence_score: 0.85 },
+  { id: "ml-base-route-7", title: "Inhalation", value: "Inhalation", label: "Inhalation", confidence_score: 0.82 },
+  { id: "ml-base-route-8", title: "Nasal", value: "Nasal", label: "Nasal", confidence_score: 0.80 },
+  { id: "ml-base-route-9", title: "Ophthalmic", value: "Ophthalmic", label: "Ophthalmic", confidence_score: 0.78 },
+  { id: "ml-base-route-10", title: "Otic", value: "Otic", label: "Otic", confidence_score: 0.75 },
+];
+
+const ML_BASE_INTERNAL_NOTES_CATALOG = [
+  { id: "ml-base-note-1", title: "Continue previous dose", note: "Continue previous dose", label: "Continue previous dose", value: "Continue previous dose", confidence_score: 0.95 },
+  { id: "ml-base-note-2", title: "Monitor blood pressure", note: "Monitor blood pressure", label: "Monitor blood pressure", value: "Monitor blood pressure", confidence_score: 0.92 },
+  { id: "ml-base-note-3", title: "Take with plenty of water", note: "Take with plenty of water", label: "Take with plenty of water", value: "Take with plenty of water", confidence_score: 0.90 },
+  { id: "ml-base-note-4", title: "Check liver enzymes", note: "Check liver enzymes", label: "Check liver enzymes", value: "Check liver enzymes", confidence_score: 0.88 },
+  { id: "ml-base-note-5", title: "Review after 1 week", note: "Review after 1 week", label: "Review after 1 week", value: "Review after 1 week", confidence_score: 0.85 },
+  { id: "ml-base-note-6", title: "Follow renal diet", note: "Follow renal diet", label: "Follow renal diet", value: "Follow renal diet", confidence_score: 0.82 },
+  { id: "ml-base-note-7", title: "Check fasting blood sugar", note: "Check fasting blood sugar", label: "Check fasting blood sugar", value: "Check fasting blood sugar", confidence_score: 0.80 },
+  { id: "ml-base-note-8", title: "Avoid alcohol", note: "Avoid alcohol", label: "Avoid alcohol", value: "Avoid alcohol", confidence_score: 0.78 },
+  { id: "ml-base-note-9", title: "Do not crush or chew", note: "Do not crush or chew", label: "Do not crush or chew", value: "Do not crush or chew", confidence_score: 0.75 },
+  { id: "ml-base-note-10", title: "Consult if symptoms persist", note: "Consult if symptoms persist", label: "Consult if symptoms persist", value: "Consult if symptoms persist", confidence_score: 0.70 },
 ];
 
 const recordGlobalConfidence = (category, key, score) => {
@@ -503,7 +531,7 @@ function MedicineMetrics({
 }) {
   const dataValue = useData();
 
-  const [, setGlobalStoreVersion] = useState(0);
+  const [globalStoreVersion, setGlobalStoreVersion] = useState(0);
   useEffect(() => {
     return globalMedicineChoicesRegistry.subscribe(() => setGlobalStoreVersion((v) => v + 1));
   }, []);
@@ -2559,7 +2587,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [dosageChoices, mlSuggestionsMap?.frequency, dosageRecommendations, getConfidenceForDosage, dosageFreqSearchInput]);
+  }, [dosageChoices, mlSuggestionsMap?.frequency, dosageRecommendations, getConfidenceForDosage, dosageFreqSearchInput, globalStoreVersion]);
 
   const effectiveInstructionChoices = useMemo(() => {
     const list = [...(instructionChoices || []), ...(globalMedicineChoicesRegistry.instruction || [])];
@@ -2646,7 +2674,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [instructionChoices, mlSuggestionsMap?.instruction, dosageRecommendations, getConfidenceForInstruction, instructionSearchInput]);
+  }, [instructionChoices, mlSuggestionsMap?.instruction, dosageRecommendations, getConfidenceForInstruction, instructionSearchInput, globalStoreVersion]);
 
   const effectiveDurationTypeChoices = useMemo(() => {
     const list = [...(durationTypeChoices || []), ...(globalMedicineChoicesRegistry.durationType || [])].filter((type) => !/^\d+$/.test(String(type?.title || "").trim()));
@@ -2731,7 +2759,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [durationTypeChoices, mlSuggestionsMap?.durationType, dosageRecommendations, getConfidenceForDurationType, durationTypeSearchInput]);
+  }, [durationTypeChoices, mlSuggestionsMap?.durationType, dosageRecommendations, getConfidenceForDurationType, durationTypeSearchInput, globalStoreVersion]);
 
   const effectiveDurationChoices = useMemo(() => {
     const list = [...(durationChoices || []), ...(globalMedicineChoicesRegistry.duration || [])];
@@ -2812,7 +2840,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [durationChoices, mlSuggestionsMap?.duration, dosageRecommendations, getConfidenceForDuration, durationSearchInput]);
+  }, [durationChoices, mlSuggestionsMap?.duration, dosageRecommendations, getConfidenceForDuration, durationSearchInput, globalStoreVersion]);
 
   const effectiveTypeChoices = useMemo(() => {
     const list = [
@@ -2915,7 +2943,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [medicineTypeOptions, mlSuggestionsMap?.type, dosageRecommendations, getConfidenceForType, typeSearchInput]);
+  }, [medicineTypeOptions, mlSuggestionsMap?.type, dosageRecommendations, getConfidenceForType, typeSearchInput, globalStoreVersion]);
 
   const effectiveQuantityChoices = useMemo(() => {
     const list = [...(quantityChoices || []), ...(globalMedicineChoicesRegistry.quantity || [])];
@@ -2984,14 +3012,17 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [quantityChoices, mlSuggestionsMap?.quantity, dosageRecommendations, getConfidenceForQuantity, quantitySearchInput]);
+  }, [quantityChoices, mlSuggestionsMap?.quantity, dosageRecommendations, getConfidenceForQuantity, quantitySearchInput, globalStoreVersion]);
 
   const effectiveRouteChoices = useMemo(() => {
-    const list = [...(routeChoices || [])];
+    const list = [
+      ...(routeChoices || []),
+      ...(globalMedicineChoicesRegistry.route || []),
+    ];
     const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
 
     (mlSuggestionsMap?.route || []).forEach((s) => {
-      const val = String(s.value || '').trim();
+      const val = String(s.value || s.label || '').trim();
       if (!val) return;
       const cleanVal = val.toLowerCase();
       const existing = list.find((x) => String(x.title || x.label || x.value || x).toLowerCase().trim() === cleanVal || norm(x.title || x.label || x.value || x) === norm(val));
@@ -3028,12 +3059,91 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       }
     });
 
-    return list.sort((a, b) => {
-      const scoreA = getConfidenceForRoute(a);
-      const scoreB = getConfidenceForRoute(b);
-      return scoreB - scoreA;
+    // Supplement with Base ML catalog to ensure uniform 10 items
+    ML_BASE_ROUTE_CATALOG.forEach((base) => {
+      const cleanBase = base.title.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.label || x.value || x).toLowerCase().trim() === cleanBase || norm(x.title || x.label || x.value || x) === norm(base.value));
+      if (existing) {
+        if (typeof existing === 'object' && existing.confidence_score == null) existing.confidence_score = base.confidence_score;
+      } else {
+        list.push({ ...base });
+      }
     });
-  }, [routeChoices, mlSuggestionsMap?.route, dosageRecommendations, getConfidenceForRoute]);
+
+    const seen = new Set();
+    const uniqueList = [];
+    list.forEach((item) => {
+      const titleStr = typeof item === 'object' ? item.title || item.label || item.value : String(item || '');
+      const key = norm(titleStr);
+      if (key && !seen.has(key)) {
+        if (!globalMedicineChoicesRegistry.isDeleted('route', key) && !globalMedicineChoicesRegistry.isDeleted('route', titleStr)) {
+          seen.add(key);
+          uniqueList.push(typeof item === 'object' ? item : { id: `route-${titleStr}`, title: titleStr, label: titleStr, value: titleStr });
+        }
+      }
+    });
+
+    const q = String(routeText || '').trim().toLowerCase();
+    const sorted = uniqueList
+      .filter((item) => {
+        if (!q) return true;
+        const str = String(item.title || item.label || item.value || '').toLowerCase();
+        return str.includes(q);
+      })
+      .sort((a, b) => {
+        const scoreA = getConfidenceForRoute(a);
+        const scoreB = getConfidenceForRoute(b);
+        return scoreB - scoreA;
+      });
+
+    return q ? sorted : sorted.slice(0, 10);
+  }, [routeChoices, mlSuggestionsMap?.route, dosageRecommendations, getConfidenceForRoute, routeText, globalStoreVersion]);
+
+  const effectiveInternalNotesChoices = useMemo(() => {
+    const list = [
+      ...(internalNotesChoices || []),
+      ...(globalMedicineChoicesRegistry.internalNotes || []),
+    ];
+    const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+
+    ML_BASE_INTERNAL_NOTES_CATALOG.forEach((base) => {
+      const cleanBase = base.title.toLowerCase();
+      const existing = list.find((x) => String(x.title || x.note || x.label || x.value || x).toLowerCase().trim() === cleanBase || norm(x.title || x.note || x.label || x.value || x) === norm(base.value));
+      if (existing) {
+        if (typeof existing === 'object' && existing.confidence_score == null && existing.confidence == null) existing.confidence = base.confidence_score;
+      } else {
+        list.push({ ...base });
+      }
+    });
+
+    const seen = new Set();
+    const uniqueList = [];
+    list.forEach((item) => {
+      const titleStr = typeof item === 'object' ? item.title || item.note || item.label || item.value : String(item || '');
+      const key = norm(titleStr);
+      if (key && !seen.has(key)) {
+        if (!globalMedicineChoicesRegistry.isDeleted('internalNotes', key) && !globalMedicineChoicesRegistry.isDeleted('internalNotes', titleStr)) {
+          seen.add(key);
+          uniqueList.push(typeof item === 'object' ? item : { id: `note-${titleStr}`, title: titleStr, note: titleStr, label: titleStr, value: titleStr });
+        }
+      }
+    });
+
+    const q = String(internalNotesSearchInput || '').trim().toLowerCase();
+    const sorted = uniqueList
+      .filter((item) => {
+        if (!q) return true;
+        const str = String(item.title || item.note || item.label || item.value || '').toLowerCase();
+        return str.includes(q);
+      })
+      .sort((a, b) => {
+        const rawA = a.confidence ?? a.confidence_score ?? 0;
+        const rawB = b.confidence ?? b.confidence_score ?? 0;
+        return Number(rawB) - Number(rawA);
+      });
+
+    return q ? sorted : sorted.slice(0, 10);
+  }, [internalNotesChoices, internalNotesSearchInput, globalStoreVersion]);
 
   // Sync any prefilled or suggestion-chip selected values to dropdowns & backend database
   useEffect(() => {
@@ -3889,7 +3999,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               listHeight={200}
               popupMatchSelectWidth={false}
             >
-              {internalNotesChoices?.map((item) => {
+              {effectiveInternalNotesChoices?.map((item) => {
                 const rawConf = item.confidence ?? item.confidence_score ?? 0;
                 const score = Math.round(
                   Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100,
