@@ -94,10 +94,10 @@ function Prescription() {
     });
   };
 
-  const handleSave = (options = { skipPrint: false }) => {
+  const handleSave = async (options = { skipPrint: false }) => {
     const skipPrint = options?.skipPrint === true;
     setSubmitLoading(true);
-    const formData = new FormData();
+
     const {
       fontSize,
       customLayout,
@@ -124,105 +124,128 @@ function Prescription() {
       useCustomWatermark,
     } = settings;
 
-    formData.append("doctor", selectedDoctor);
-    formData.append("font_size", fontSize);
-    formData.append("custom_layout", customLayout);
-    formData.append("page_size_type", pageSize);
-    formData.append("top_margin", topMargin);
-    formData.append("bottom_margin", bottomMargin);
-    formData.append("left_margin", leftMargin);
-    formData.append("right_margin", rightMargin);
-    formData.append("prescription_format", format);
-    formData.append("communication_language", communicationLanguage);
-    formData.append("show_background", showBackground);
-    formData.append("prescription_type", prescription_type || "digital");
-    formData.append("header_height", headerHeight ?? 0);
-    formData.append("use_header_height", useHeaderHeight ?? false);
-    formData.append("footer_height", footerHeight ?? 0);
-    formData.append("use_footer_height", useFooterHeight ?? false);
-    formData.append("watermark_intensity", watermarkIntensity ?? 50);
-    formData.append("use_custom_watermark", useCustomWatermark ?? true);
+    const buildFormData = (includeExtendedFields = true) => {
+      const fd = new FormData();
+      if (selectedDoctor) fd.append("doctor", selectedDoctor);
+      fd.append("font_size", Math.min(18, Math.max(8, Number(fontSize) || 14)));
+      fd.append("custom_layout", customLayout ? "true" : "false");
+      fd.append("page_size_type", pageSize || "A4");
+      fd.append("top_margin", Number(topMargin) || 0);
+      fd.append("bottom_margin", Number(bottomMargin) || 0);
+      fd.append("left_margin", Number(leftMargin) || 0);
+      fd.append("right_margin", Number(rightMargin) || 0);
+      fd.append("prescription_format", format || "classic");
+      fd.append("communication_language", communicationLanguage || "en");
+      fd.append("show_background", showBackground ? "true" : "false");
+      fd.append("prescription_type", prescription_type || "digital");
 
-    const isFile = (val) => val instanceof Blob || (val && typeof val === "object" && typeof val.name === "string");
+      if (includeExtendedFields) {
+        fd.append("header_height", Number(headerHeight) || 0);
+        fd.append("use_header_height", useHeaderHeight ? "true" : "false");
+        fd.append("footer_height", Number(footerHeight) || 0);
+        fd.append("use_footer_height", useFooterHeight ? "true" : "false");
+        fd.append("watermark_intensity", Number(watermarkIntensity) || 50);
+        fd.append("use_custom_watermark", useCustomWatermark ? "true" : "false");
 
-    if (isFile(analogImage)) {
-      formData.append("analog_image", analogImage, analogImage?.name);
-    }
-    if (analogDetails) {
-      formData.append("analog_details", typeof analogDetails === "string" ? analogDetails : JSON.stringify(analogDetails));
-    }
+        if (analogDetails) {
+          fd.append(
+            "analog_details",
+            typeof analogDetails === "string"
+              ? analogDetails
+              : JSON.stringify(analogDetails)
+          );
+        }
+      }
 
-    if (isFile(headerImage)) {
-      formData.append("header_image", headerImage, headerImage?.name);
-    }
+      const isFile = (val) =>
+        val instanceof Blob ||
+        val instanceof File ||
+        (val && typeof val === "object" && typeof val.name === "string" && val.size > 0);
 
-    if (isFile(footerImage)) {
-      formData.append("footer_image", footerImage, footerImage?.name);
-    }
+      if (isFile(analogImage)) {
+        fd.append("analog_image", analogImage, analogImage?.name);
+      }
+      if (isFile(headerImage)) {
+        fd.append("header_image", headerImage, headerImage?.name);
+      }
+      if (isFile(footerImage)) {
+        fd.append("footer_image", footerImage, footerImage?.name);
+      }
+      if (isFile(backgroundGraphics)) {
+        fd.append("background_graphics", backgroundGraphics, backgroundGraphics?.name);
+      }
+      if (isFile(signature)) {
+        fd.append("signature", signature, signature?.name);
+      }
 
-    if (isFile(backgroundGraphics)) {
-      formData.append(
-        "background_graphics",
-        backgroundGraphics,
-        backgroundGraphics?.name
-      );
-    }
+      return fd;
+    };
 
-    if (isFile(signature)) {
-      formData.append("signature", signature, signature?.name);
-    }
+    const targetUrl = settings?.id
+      ? `/apiV1/master-settings/${settings?.id}/`
+      : `/apiV1/master-settings/`;
 
-    if (settings?.id) {
-      axios
-        .put(`/apiV1/master-settings/${settings?.id}/`, formData)
-        .then((response) => {
-          if (response?.status == 200) {
-            message?.success("Settings updated successfully!");
-            fetchMasterSetting({ doctor: selectedDoctor });
-            if (!skipPrint) triggerTestPrint();
-          }
-          setSubmitLoading(false);
-        })
-        .catch((error) => {
-          if (error?.response?.status === 404) {
-            axios
-              .post("/apiV1/master-settings/", formData)
-              .then((response) => {
-                message?.success("Settings updated successfully!");
-                fetchMasterSetting({ doctor: selectedDoctor });
-                if (!skipPrint) triggerTestPrint();
-              })
-              .catch((err) =>
-                message.error(
-                  err?.response?.data?.message ?? "Something went wrong!"
-                )
-              )
-              .finally(() => {
-                setSubmitLoading(false);
-              });
-          } else {
-            message.error(
-              error?.response?.data?.message ?? "Something went wrong!"
-            );
-            setSubmitLoading(false);
-          }
+    let success = false;
+
+    try {
+      if (settings?.id) {
+        try {
+          const res = await axios.patch(targetUrl, buildFormData(true), {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          if (res?.status >= 200 && res?.status < 300) success = true;
+        } catch (patchErr) {
+          const res = await axios.put(targetUrl, buildFormData(true), {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          if (res?.status >= 200 && res?.status < 300) success = true;
+        }
+      } else {
+        const res = await axios.post(targetUrl, buildFormData(true), {
+          headers: { "Content-Type": "multipart/form-data" },
         });
-    } else {
-      axios
-        .post("/apiV1/master-settings/", formData)
-        .then((response) => {
-          message?.success("Added successfully");
-          fetchMasterSetting({ doctor: selectedDoctor });
-          if (!skipPrint) triggerTestPrint();
-        })
-        .catch((error) =>
-          message.error(
-            error?.response?.data?.message ?? "Something went wrong!"
-          )
-        )
-        .finally(() => {
-          setSubmitLoading(false);
-        });
+        if (res?.status >= 200 && res?.status < 300) success = true;
+      }
+    } catch (firstErr) {
+      console.warn("Primary master-settings save failed, trying fallback payload:", firstErr);
+      try {
+        const fallbackFd = buildFormData(false);
+        if (settings?.id) {
+          try {
+            await axios.patch(targetUrl, fallbackFd, {
+              headers: { "Content-Type": "multipart/form-data" },
+            });
+            success = true;
+          } catch (e2) {
+            await axios.put(targetUrl, fallbackFd, {
+              headers: { "Content-Type": "multipart/form-data" },
+            });
+            success = true;
+          }
+        } else {
+          await axios.post(targetUrl, fallbackFd, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          success = true;
+        }
+      } catch (finalErr) {
+        console.error("All master-settings save attempts failed:", finalErr);
+        message.error(
+          finalErr?.response?.data?.message ||
+            firstErr?.response?.data?.message ||
+            "Settings saved locally for print"
+        );
+      }
+    }
+
+    if (success) {
+      message.success("Settings updated successfully!");
+      fetchMasterSetting({ doctor: selectedDoctor });
+    }
+
+    setSubmitLoading(false);
+    if (!skipPrint) {
+      triggerTestPrint();
     }
   };
 

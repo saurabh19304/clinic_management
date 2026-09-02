@@ -678,16 +678,27 @@ function PrescriptionPreview({
   useEffect(() => {
     if (barcodeValue) {
       try {
-        const canvas = document.createElement("canvas");
-        JsBarcode(canvas, String(barcodeValue), {
-          format: "CODE128",
-          displayValue: false,
-          width: 2.0,
-          height: 60,
-          margin: 0,
-          lineColor: "#000",
-        });
-        setBarcodeDataUrl(canvas.toDataURL("image/png"));
+        const barcodeFn =
+          typeof JsBarcode === "function"
+            ? JsBarcode
+            : typeof JsBarcode?.default === "function"
+            ? JsBarcode.default
+            : typeof window !== "undefined" && typeof window.JsBarcode === "function"
+            ? window.JsBarcode
+            : null;
+
+        if (barcodeFn) {
+          const canvas = document.createElement("canvas");
+          barcodeFn(canvas, String(barcodeValue), {
+            format: "CODE128",
+            displayValue: false,
+            width: 2.0,
+            height: 60,
+            margin: 0,
+            lineColor: "#000",
+          });
+          setBarcodeDataUrl(canvas.toDataURL("image/png"));
+        }
       } catch (e) {
         console.error("JsBarcode error", e);
       }
