@@ -322,8 +322,97 @@ const _getComplaintChipKey = (label) =>
 const getInvestigationParameterName = (item) =>
   (item?.parameter || item?.name || item?.label || item?.value || "").toString().trim();
 
-// Medical history data now loaded from mock service
-// Removed hardcoded constants: DEFAULT_MEDICAL_HISTORY_MOST_USED, MEDICAL_HISTORY_CHIP_DATABASE, etc.
+export const parseMedicalHistoryItems = (rawInput) => {
+  if (!rawInput) return [];
+
+  const results = [];
+
+  const extractFromObject = (obj) => {
+    if (!obj || typeof obj !== 'object') return;
+    
+    const collectionKeys = [
+      'medical_problem',
+      'medical_problems',
+      'family_history',
+      'risk_factor',
+      'risk_factors',
+      'lifestyle',
+      'allergy',
+      'allergies',
+      'diseases',
+      'past_history',
+      'past_medical_history',
+      'history',
+      'items',
+      'data',
+    ];
+
+    let foundCollection = false;
+    for (const key of collectionKeys) {
+      if (Array.isArray(obj[key]) && obj[key].length > 0) {
+        foundCollection = true;
+        obj[key].forEach(processItem);
+      } else if (typeof obj[key] === 'string' && obj[key].trim()) {
+        foundCollection = true;
+        processItem(obj[key]);
+      }
+    }
+
+    if (!foundCollection) {
+      const label = obj.label || obj.name || obj.medicalHistory || obj.title || obj.value || obj.text || '';
+      if (label && typeof label === 'string' && !label.trim().startsWith('{')) {
+        results.push(label.trim());
+      }
+    }
+  };
+
+  const processItem = (item) => {
+    if (!item) return;
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(processItem);
+          } else if (typeof parsed === 'object') {
+            extractFromObject(parsed);
+          }
+          return;
+        } catch (e) {}
+      }
+      if (trimmed.includes(',') && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+        trimmed.split(',').map(s => s.trim()).filter(Boolean).forEach(s => {
+          if (!s.startsWith('{') && !s.startsWith('[')) results.push(s);
+        });
+        return;
+      }
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+        results.push(trimmed);
+      }
+    } else if (Array.isArray(item)) {
+      item.forEach(processItem);
+    } else if (typeof item === 'object') {
+      extractFromObject(item);
+    }
+  };
+
+  processItem(rawInput);
+
+  const seen = new Set();
+  const cleanList = [];
+  results.forEach(text => {
+    const clean = String(text).trim();
+    const lower = clean.toLowerCase();
+    if (clean && !clean.startsWith('{') && !clean.startsWith('[') && !seen.has(lower)) {
+      seen.add(lower);
+      cleanList.push(clean);
+    }
+  });
+
+  return cleanList;
+};
 
 const DEFAULT_COMPLAINT_GROUP_OPTIONS = [];
 const DEFAULT_FINDING_GROUP_OPTIONS = [];
@@ -1272,13 +1361,7 @@ useEffect(() => {
 
     // 1. Medical History
     const rawMedHistory = raw.medical_history || pBlob.medical_history || pBlob.medicalHistory || raw.medicalHistory || raw.past_medical_history || raw.past_history || [];
-    const medical_history = (Array.isArray(rawMedHistory) ? rawMedHistory : (rawMedHistory ? [rawMedHistory] : []))
-      .map(item => {
-        if (!item) return '';
-        if (typeof item === 'string') return item.trim();
-        return (item.label || item.name || item.medicalHistory || item.value || JSON.stringify(item)).trim();
-      })
-      .filter(Boolean);
+    const medical_history = parseMedicalHistoryItems(rawMedHistory);
 
     // 2. Vitals
     let vitals = raw.vitals || pBlob.vital_sign || pBlob.vitals || raw.vital_sign || {};
@@ -1475,20 +1558,17 @@ useEffect(() => {
       setPatientVisitHistory(sortedVisits);
 
       // Automatically pre-fill Medical History from the latest visit if available
-      if (sortedVisits && sortedVisits.length > 0 && Array.isArray(sortedVisits[0]?.medical_history) && sortedVisits[0].medical_history.length > 0) {
-        const latestMedHistory = sortedVisits[0].medical_history;
-        const mappedHistory = latestMedHistory.map((item, idx) => {
-          const label = typeof item === 'string' ? item.trim() : (item?.label || item?.name || item?.text || item?.medicalHistory || '').trim();
-          return {
-            id: item?.id || `past_${idx}_${Date.now()}`,
-            label,
-            name: label,
-            category_id: item?.category_id || null,
-            ...(typeof item === 'object' ? item : {})
-          };
-        }).filter(h => h.label);
+      if (sortedVisits && sortedVisits.length > 0) {
+        const rawHistory = sortedVisits[0].medical_history || sortedVisits[0].prescription?.medical_history;
+        const parsedItems = parseMedicalHistoryItems(rawHistory);
+        if (parsedItems.length > 0) {
+          const mappedHistory = parsedItems.map((name, idx) => ({
+            id: `past_${idx}_${Date.now()}`,
+            label: name,
+            name: name,
+            category_id: null,
+          }));
 
-        if (mappedHistory.length > 0) {
           setSelectedMedicalHistoryMostUsed((current) => {
             if (current && current.length > 0) return current;
             return mappedHistory;
@@ -1593,10 +1673,13 @@ useEffect(() => {
     const v = parsePrescriptionToVisit(visitData.raw || visitData) || visitData;
 
     // Copy all visit data sections to current form
-    if (v.medical_history && v.medical_history.length > 0) {
-      const items = v.medical_history.map((m, idx) => typeof m === 'object' ? m : { label: m, name: m, id: `med-${idx}` });
-      setSelectedMedicalHistoryMostUsed(items);
-      setSavedMedicalHistoryMostUsed(items);
+    if (v.medical_history) {
+      const parsed = parseMedicalHistoryItems(v.medical_history);
+      if (parsed.length > 0) {
+        const items = parsed.map((m, idx) => ({ label: m, name: m, id: `med-${idx}-${Date.now()}`, category_id: null }));
+        setSelectedMedicalHistoryMostUsed(items);
+        setSavedMedicalHistoryMostUsed(items);
+      }
     }
     if (v.vitals && typeof v.vitals === 'object' && Object.keys(v.vitals).length > 0) {
       setVitalSign(prev => ({ ...prev, ...v.vitals }));
@@ -7174,15 +7257,13 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
 
       if (storedPatient?.medical_history) {
-        const rawHistory = Array.isArray(storedPatient.medical_history)
-          ? storedPatient.medical_history
-          : String(storedPatient.medical_history).split(',').map(s => s.trim()).filter(Boolean);
-        const mappedStoredHistory = rawHistory.map((label, idx) => ({
+        const parsedItems = parseMedicalHistoryItems(storedPatient.medical_history);
+        const mappedStoredHistory = parsedItems.map((name, idx) => ({
           id: `patient_hist_${idx}_${Date.now()}`,
-          label: typeof label === 'string' ? label : (label.label || label.name || ''),
-          name: typeof label === 'string' ? label : (label.label || label.name || ''),
+          label: name,
+          name: name,
           category_id: null,
-        })).filter(h => h.label);
+        }));
 
         if (mappedStoredHistory.length > 0) {
           setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedStoredHistory));
@@ -7214,15 +7295,13 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
               ...res.data
             }));
             if (res.data.medical_history) {
-              const rawHistory = Array.isArray(res.data.medical_history)
-                ? res.data.medical_history
-                : String(res.data.medical_history).split(',').map(s => s.trim()).filter(Boolean);
-              const mappedFetchedHistory = rawHistory.map((label, idx) => ({
+              const parsedItems = parseMedicalHistoryItems(res.data.medical_history);
+              const mappedFetchedHistory = parsedItems.map((name, idx) => ({
                 id: `patient_hist_${idx}_${Date.now()}`,
-                label: typeof label === 'string' ? label : (label.label || label.name || ''),
-                name: typeof label === 'string' ? label : (label.label || label.name || ''),
+                label: name,
+                name: name,
                 category_id: null,
-              })).filter(h => h.label);
+              }));
 
               if (mappedFetchedHistory.length > 0) {
                 setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
@@ -12491,9 +12570,7 @@ const medicineOptions = options.map((opt) => {
                 const data = (res || []).map(r => {
                     // Medical history can be stored at the root or inside the prescription blob
                     const rawHistory = r.medical_history || r.prescription?.medical_history || [];
-                    const items = Array.isArray(rawHistory) 
-                        ? rawHistory.map(item => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean)
-                        : [];
+                    const items = parseMedicalHistoryItems(rawHistory);
                     return {
                         date: moment(r.created_at).format('D MMMM YYYY'),
                         doctor: r.doctor?.name || null,

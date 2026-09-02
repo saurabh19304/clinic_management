@@ -42,6 +42,97 @@ const hasValidData = (data) => {
   return Boolean(String(data).trim());
 };
 
+const formatMedicalHistoryList = (rawInput) => {
+  if (!rawInput) return "";
+
+  const results = [];
+
+  const extractFromObject = (obj) => {
+    if (!obj || typeof obj !== "object") return;
+    const collectionKeys = [
+      "medical_problem",
+      "medical_problems",
+      "family_history",
+      "risk_factor",
+      "risk_factors",
+      "lifestyle",
+      "allergy",
+      "allergies",
+      "diseases",
+      "past_history",
+      "past_medical_history",
+      "history",
+      "items",
+      "data",
+    ];
+
+    let found = false;
+    for (const key of collectionKeys) {
+      if (Array.isArray(obj[key]) && obj[key].length > 0) {
+        found = true;
+        obj[key].forEach(processItem);
+      } else if (typeof obj[key] === "string" && obj[key].trim()) {
+        found = true;
+        processItem(obj[key]);
+      }
+    }
+
+    if (!found) {
+      const label = obj.label || obj.name || obj.medicalHistory || obj.title || obj.value || obj.text || "";
+      if (label && typeof label === "string" && !label.trim().startsWith("{")) {
+        results.push(label.trim());
+      }
+    }
+  };
+
+  const processItem = (item) => {
+    if (!item) return;
+    if (typeof item === "string") {
+      const trimmed = item.trim();
+      if (!trimmed) return;
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(processItem);
+          } else if (typeof parsed === "object") {
+            extractFromObject(parsed);
+          }
+          return;
+        } catch (e) {}
+      }
+      if (trimmed.includes(",") && !trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+        trimmed.split(",").map((s) => s.trim()).filter(Boolean).forEach((s) => {
+          if (!s.startsWith("{") && !s.startsWith("[")) results.push(s);
+        });
+        return;
+      }
+      if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+        results.push(trimmed);
+      }
+    } else if (Array.isArray(item)) {
+      item.forEach(processItem);
+    } else if (typeof item === "object") {
+      extractFromObject(item);
+    }
+  };
+
+  processItem(rawInput);
+
+  const seen = new Set();
+  const cleanList = [];
+  results.forEach((text) => {
+    const clean = String(text).trim();
+    const lower = clean.toLowerCase();
+    if (clean && !clean.startsWith("{") && !clean.startsWith("[") && !seen.has(lower)) {
+      seen.add(lower);
+      cleanList.push(clean);
+    }
+  });
+
+  return cleanList.join(", ");
+};
+
 const formatInvestigation = (inv) => {
   if (!inv) return "-";
   if (typeof inv === "string") return inv;
@@ -2915,10 +3006,7 @@ function PrescriptionPreview({
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                        {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
-                          .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
-                          .filter(Boolean)
-                          .join(", ")}
+                        {formatMedicalHistoryList(medicalHistory)}
                       </span>
                     </div>
                   )}
@@ -3885,63 +3973,9 @@ function PrescriptionPreview({
               </div>
             </div>
 
-            {/* Vitals */}
-            {mVitals.length > 0 && (
-              <div
-                style={{
-                  position: "relative",
-                  zIndex: 1,
-                  margin: "16px 0 0",
-                  padding: "10px 14px",
-                  borderRadius: 6,
-                  backgroundColor: "#F8FAFC",
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "baseline",
-                  gap: "16px",
-                  rowGap: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: mFs(10.5),
-                    color: "#64748B",
-                    textTransform: "uppercase",
-                    fontWeight: 600,
-                  }}
-                >
-                  VITAL SIGNS
-                </span>
-                {mVitals.map((v, idx) => (
-                  <div
-                    key={idx}
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
-                  >
-                    <span
-                      style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {v.label}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: mFs(11.5),
-                        fontWeight: 500,
-                        color: "#111827",
-                      }}
-                    >
-                      {v.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Clinical */}
+            {/* Clinical & Vitals Details */}
             {(hasValidData(medicalHistory) ||
+              mVitals.length > 0 ||
               hasValidData(symptoms) ||
               hasValidData(findings) ||
               hasValidData(observations) ||
@@ -3952,64 +3986,87 @@ function PrescriptionPreview({
                   position: "relative",
                   zIndex: 1,
                   margin: "16px 0 0",
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-                  gap: "10px 24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                  fontSize: 12,
                 }}
               >
                 {hasValidData(medicalHistory) && (
-                  <div
-                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
-                  >
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                     <span
                       style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
+                        color: "#6B7280",
+                        width: "175px",
                         fontWeight: 700,
                         flexShrink: 0,
+                        textTransform: "uppercase",
                       }}
                     >
-                      MEDICAL HISTORY:
+                      MEDICAL HISTORY
                     </span>
-                    <span
-                      style={{
-                        fontSize: mFs(11.5),
-                        fontWeight: 600,
-                        color: "#111827",
-                        flex: 1,
-                      }}
-                    >
-                      {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
-                        .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
-                        .filter(Boolean)
-                        .join(", ")}
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
+                      {formatMedicalHistoryList(medicalHistory)}
                     </span>
                   </div>
                 )}
-                {hasValidData(symptoms) && (
-                  <div
-                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
-                  >
+
+                {mVitals.length > 0 && (
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                     <span
                       style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
+                        color: "#6B7280",
+                        width: "175px",
                         fontWeight: 700,
                         flexShrink: 0,
+                        textTransform: "uppercase",
                       }}
                     >
-                      COMPLAINTS / SYMPTOMS:
+                      VITAL SIGNS
                     </span>
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span
                       style={{
-                        fontSize: mFs(11.5),
                         fontWeight: 600,
                         color: "#111827",
                         flex: 1,
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "baseline",
+                        gap: "12px",
+                        rowGap: "4px",
                       }}
                     >
+                      {mVitals.map((v, idx) => (
+                        <span key={idx} style={{ display: "inline-flex", gap: "4px", alignItems: "baseline" }}>
+                          <span style={{ color: "#64748B", fontWeight: 600, fontSize: "11px", textTransform: "uppercase" }}>
+                            {v.label}
+                          </span>
+                          <span style={{ color: "#111827", fontWeight: 600 }}>
+                            {v.value}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                )}
+
+                {hasValidData(symptoms) && (
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
+                    <span
+                      style={{
+                        color: "#6B7280",
+                        width: "175px",
+                        fontWeight: 700,
+                        flexShrink: 0,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      COMPLAINTS / SYMPTOMS
+                    </span>
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                       {symptoms
                         .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : s)
                         .filter(Boolean)
@@ -4017,29 +4074,22 @@ function PrescriptionPreview({
                     </span>
                   </div>
                 )}
+
                 {hasValidData(findings) && (
-                  <div
-                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
-                  >
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                     <span
                       style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
+                        color: "#6B7280",
+                        width: "175px",
                         fontWeight: 700,
                         flexShrink: 0,
+                        textTransform: "uppercase",
                       }}
                     >
-                      FINDINGS:
+                      FINDINGS
                     </span>
-                    <span
-                      style={{
-                        fontSize: mFs(11.5),
-                        fontWeight: 600,
-                        color: "#111827",
-                        flex: 1,
-                      }}
-                    >
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                       {(Array.isArray(findings) ? findings : [findings])
                         .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : f)
                         .filter(Boolean)
@@ -4047,29 +4097,22 @@ function PrescriptionPreview({
                     </span>
                   </div>
                 )}
+
                 {hasValidData(observations) && (
-                  <div
-                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
-                  >
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                     <span
                       style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
+                        color: "#6B7280",
+                        width: "175px",
                         fontWeight: 700,
                         flexShrink: 0,
+                        textTransform: "uppercase",
                       }}
                     >
-                      OBSERVATIONS:
+                      OBSERVATIONS
                     </span>
-                    <span
-                      style={{
-                        fontSize: mFs(11.5),
-                        fontWeight: 600,
-                        color: "#111827",
-                        flex: 1,
-                      }}
-                    >
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                       {(Array.isArray(observations) ? observations : [observations])
                         .map((o) => typeof o === "object" && o !== null ? (o.name || o.observation || o.label || o.text || "") : o)
                         .filter(Boolean)
@@ -4077,29 +4120,22 @@ function PrescriptionPreview({
                     </span>
                   </div>
                 )}
+
                 {hasValidData(diagnosis) && (
-                  <div
-                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
-                  >
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                     <span
                       style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
+                        color: "#6B7280",
+                        width: "175px",
                         fontWeight: 700,
                         flexShrink: 0,
+                        textTransform: "uppercase",
                       }}
                     >
-                      DIAGNOSIS:
+                      DIAGNOSIS
                     </span>
-                    <span
-                      style={{
-                        fontSize: mFs(11.5),
-                        fontWeight: 600,
-                        color: "#111827",
-                        flex: 1,
-                      }}
-                    >
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                       {(Array.isArray(diagnosis) ? diagnosis : [diagnosis])
                         .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : d)
                         .filter(Boolean)
@@ -4107,29 +4143,22 @@ function PrescriptionPreview({
                     </span>
                   </div>
                 )}
+
                 {hasValidData(summary) && (
-                  <div
-                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
-                  >
+                  <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
                     <span
                       style={{
-                        fontSize: mFs(10.5),
-                        color: "#64748B",
-                        textTransform: "uppercase",
+                        color: "#6B7280",
+                        width: "175px",
                         fontWeight: 700,
                         flexShrink: 0,
+                        textTransform: "uppercase",
                       }}
                     >
-                      SUMMARY:
+                      SUMMARY
                     </span>
-                    <span
-                      style={{
-                        fontSize: mFs(11.5),
-                        fontWeight: 600,
-                        color: "#111827",
-                        flex: 1,
-                      }}
-                    >
+                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                       {Array.isArray(summary) ? summary.join(", ") : summary}
                     </span>
                   </div>
@@ -4915,10 +4944,7 @@ function PrescriptionPreview({
               {hasValidData(medicalHistory) && (
                 <div style={{ fontSize: mFs(11) }}>
                   <span style={{ fontWeight: 600 }}>Medical History : </span>
-                  {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
-                    .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
-                    .filter(Boolean)
-                    .join(", ")}
+                  {formatMedicalHistoryList(medicalHistory)}
                 </div>
               )}
 
@@ -5574,10 +5600,7 @@ function PrescriptionPreview({
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                    {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
-                      .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
-                      .filter(Boolean)
-                      .join(", ")}
+                    {formatMedicalHistoryList(medicalHistory)}
                   </span>
                 </div>
               )}
@@ -6208,10 +6231,7 @@ const UnifiedPatientHeader = ({
 }) => {
   const getMedicalHistoryStr = () => {
     if (!medicalHistory || medicalHistory.length === 0) return "";
-    return (Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
-      .map((m) => typeof m === "object" && m !== null ? (m.label || m.name || m.medicalHistory || "") : m)
-      .filter(Boolean)
-      .join(", ");
+    return formatMedicalHistoryList(medicalHistory);
   };
 
   const getVitalsStr = () => {

@@ -73,11 +73,49 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     </Button>
   ) : null;
 
-  const collapsedSummary = previewItems?.length > 0 ? (
+  const flattenedPreview = (previewItems || []).flatMap((item) => {
+    const rawStr = typeof item === "string" ? item.trim() : (item?.label || item?.name || "");
+    if (typeof rawStr === "string" && (rawStr.startsWith("{") || rawStr.startsWith("["))) {
+      try {
+        const parsed = JSON.parse(rawStr);
+        if (parsed && typeof parsed === "object") {
+          const list = [];
+          [
+            "medical_problem",
+            "medical_problems",
+            "family_history",
+            "risk_factor",
+            "risk_factors",
+            "lifestyle",
+            "allergy",
+            "allergies",
+            "diseases",
+            "past_history",
+            "past_medical_history",
+            "history",
+            "items",
+          ].forEach((k) => {
+            if (Array.isArray(parsed[k])) {
+              parsed[k].forEach((val) => {
+                if (typeof val === "string" && val.trim() && !val.startsWith("{")) {
+                  list.push(val.trim());
+                }
+              });
+            } else if (typeof parsed[k] === "string" && parsed[k].trim() && !parsed[k].startsWith("{")) {
+              list.push(parsed[k].trim());
+            }
+          });
+          if (list.length > 0) return list;
+        }
+      } catch (e) {}
+    }
+    return [item];
+  });
+
+  const collapsedSummary = flattenedPreview.length > 0 ? (
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
-        {previewItems.map((item, index) => {
-          // Ensure we use the custom label for other_history items
+        {flattenedPreview.map((item, index) => {
           const displayLabel = typeof item === "string"
             ? item
             : (item?.label || item?.name || item?.id || "Unknown");

@@ -1035,7 +1035,47 @@ const finalModalCategories = React.useMemo(() => {
       }
     };
 
-    const selectedItems = (previewItems || []).reduce(
+    const flattenedPreviewItems = (previewItems || []).flatMap((item: any) => {
+      const rawStr = typeof item === "string" ? item.trim() : (item?.label || item?.name || "");
+      if (typeof rawStr === "string" && (rawStr.startsWith("{") || rawStr.startsWith("["))) {
+        try {
+          const parsed = JSON.parse(rawStr);
+          if (parsed && typeof parsed === "object") {
+            const list: any[] = [];
+            const keys = [
+              "medical_problem",
+              "medical_problems",
+              "family_history",
+              "risk_factor",
+              "risk_factors",
+              "lifestyle",
+              "allergy",
+              "allergies",
+              "diseases",
+              "past_history",
+              "past_medical_history",
+              "history",
+              "items",
+            ];
+            keys.forEach((k) => {
+              if (Array.isArray(parsed[k])) {
+                parsed[k].forEach((val: any) => {
+                  if (typeof val === "string" && val.trim() && !val.startsWith("{")) {
+                    list.push({ id: `unwrapped_${val}_${Date.now()}`, label: val.trim(), name: val.trim() });
+                  }
+                });
+              } else if (typeof parsed[k] === "string" && parsed[k].trim() && !parsed[k].startsWith("{")) {
+                list.push({ id: `unwrapped_${parsed[k]}_${Date.now()}`, label: parsed[k].trim(), name: parsed[k].trim() });
+              }
+            });
+            if (list.length > 0) return list;
+          }
+        } catch (e) {}
+      }
+      return [item];
+    });
+
+    const selectedItems = flattenedPreviewItems.reduce(
       (acc: any[], item: any) => {
         const label =
           typeof item === "string" ? item : item?.label || item?.name || "";
