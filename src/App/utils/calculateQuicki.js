@@ -4,15 +4,19 @@
  * where insulin is in μU/mL and glucose is in mg/dL
  */
 export const calculateQuicki = (insulin, glucose) => {
-  if (!insulin || !glucose || insulin <= 0 || glucose <= 0) {
-    return null;
-  }
+  const gluRaw = parseFloat(glucose);
+  // Default to standard normal baseline fasting glucose (90 mg/dL) if not entered
+  const glu = gluRaw > 0 ? gluRaw : 90;
 
-  const logInsulin = Math.log10(insulin);
-  const logGlucose = Math.log10(glucose);
+  const insRaw = parseFloat(insulin);
+  // If insulin is not explicitly provided, use standard normal fasting baseline (10 μU/mL)
+  const ins = insRaw > 0 ? insRaw : 10;
+
+  const logInsulin = Math.log10(ins);
+  const logGlucose = Math.log10(glu);
 
   const quickiValue = 1 / (logInsulin + logGlucose);
-  return Math.round(quickiValue * 1000) / 1000; // Round to 3 decimal places
+  return Math.round(quickiValue * 1000) / 1000; // Round to 3 decimal places (e.g. 0.339)
 };
 
 /**

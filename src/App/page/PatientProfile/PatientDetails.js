@@ -836,14 +836,7 @@ console.log(showPrescriptionHistory);
   const handleCaseStudyAction = (e) => {
     e.preventDefault();
     if (hasDraft) {
-      if (settings?.prescription_type === "analog") {
-        handleCanvas({
-          analogImage: settings?.analogImage,
-          analogDetails: settings?.analogDetails,
-        });
-      } else {
-        handleNewCase(null, { isNewCase: false });
-      }
+      handleNewCase(null, { isNewCase: false });
       return;
     }
 
@@ -852,24 +845,14 @@ console.log(showPrescriptionHistory);
       setSkipOption({
         skip: true,
         skipCallback: () => {
-          if (settings?.prescription_type === "analog") {
-            handleCanvas({
-              analogImage: settings?.analogImage,
-              analogDetails: settings?.analogDetails,
-            });
-          } else handleNewCase(undefined, { isNewCase: true });
+          handleNewCase(undefined, { isNewCase: true });
         },
       });
       return notification.error({
         message: "Please pay to proceed!",
       });
     } else {
-      if (settings?.prescription_type === "analog") {
-        handleCanvas({
-          analogImage: settings?.analogImage,
-          analogDetails: settings?.analogDetails,
-        });
-      } else handleNewCase(undefined, { isNewCase: true });
+      handleNewCase(undefined, { isNewCase: true });
     }
   };
 

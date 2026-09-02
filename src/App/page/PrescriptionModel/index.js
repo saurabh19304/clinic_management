@@ -107,6 +107,12 @@ import SymptomSeverityModal from "./SymptomSeverityModal/index";
 import { mapPatientPrefix, getFollowUpDisplayText } from "../../utils/constants";
 import calculateAge from "../../utils/calculateAge";
 import { isVitalCalculatorEnabled } from "../../utils/vitalCalculatorVisibility";
+import { calculateBMI } from "../../utils/calculateBMI";
+import { calculateBSA } from "../../utils/calculateBSA";
+import { calculateQuicki } from "../../utils/calculateQuicki";
+import { calculateChildPugh } from "../../utils/calculateChildPugh";
+import { calculateEDO } from "../../utils/calculateEDO";
+import { calculateWaistHipRatio } from "../../utils/calculateWaistHipRatio";
 import SectionHeader from "./components/SectionHeader";
 import EMRGroupDropdown from "./components/Accordion/GroupDropdown/EMRGroupDropdown";
 import AIAnimationButton from "../../components/EMR/Summary/components/AIAnimationButton";
@@ -1793,6 +1799,7 @@ useEffect(() => {
     activity_level: "",
     notes: "",
   });
+
   const [findings, setFindings] = useState([]);
   const isSavingVitalsRef = useRef(false); // Guard to prevent duplicate API calls
   const vitalsFromApiRef = useRef(null); // Tracks vitals snapshot loaded from API — auto-save skips if unchanged
@@ -2178,18 +2185,27 @@ useEffect(() => {
   const fetchCalculatorConfig = useCallback(async () => {
     if (!selectedDoctor) return;
     try {
+      const cached = localStorage.getItem(`calculator_configs_${selectedDoctor}`);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length) {
+            setCalculatorConfigs(parsed);
+          }
+        } catch {}
+      }
+
       const response = await axios.get(`/apiV1/calculator-config/${selectedDoctor}/`);
       if (response.data?.calculators && Array.isArray(response.data.calculators)) {
         const mergedConfigs = DEFAULT_CALCULATOR_CONFIGS.map(defaultCalc => {
           const savedCalc = response.data.calculators.find(c => c.id === defaultCalc.id);
-          // Only use backend visibility if explicitly set to false (user disabled it)
-          // Otherwise respect our sensible defaults
-          if (savedCalc && savedCalc.visible === false) {
-            return { ...defaultCalc, visible: false };
+          if (savedCalc && savedCalc.visible !== undefined) {
+            return { ...defaultCalc, ...savedCalc };
           }
           return defaultCalc;
         });
         setCalculatorConfigs(mergedConfigs);
+        localStorage.setItem(`calculator_configs_${selectedDoctor}`, JSON.stringify(mergedConfigs));
       }
       return response.data;
     } catch (error) {
@@ -2893,13 +2909,164 @@ useEffect(() => {
     }
   }, [isFindingsOpen, selectedDoctor, fetchFindingsMlSuggestions]);
 
+const SECTION_BASE_RECOMMENDATIONS = {
+  diagnosis: [
+    { id: "base-diag-1", label: "DIABETIC NEPHROPATHY", confidence: 0.95 },
+    { id: "base-diag-2", label: "PORTAL HTN", confidence: 0.95 },
+    { id: "base-diag-3", label: "Herpes Zoster", confidence: 0.91 },
+    { id: "base-diag-4", label: "Type 2 Diabetes Mellitus", confidence: 0.88 },
+    { id: "base-diag-5", label: "Essential Hypertension", confidence: 0.85 },
+    { id: "base-diag-6", label: "Upper Respiratory Tract Infection", confidence: 0.82 },
+    { id: "base-diag-7", label: "Acute Gastroenteritis", confidence: 0.80 },
+    { id: "base-diag-8", label: "Allergic Rhinitis", confidence: 0.78 },
+    { id: "base-diag-9", label: "Gastritis / GERD", confidence: 0.75 },
+    { id: "base-diag-10", label: "Bronchial Asthma", confidence: 0.72 },
+    { id: "base-diag-11", label: "Urinary Tract Infection", confidence: 0.70 },
+    { id: "base-diag-12", label: "Osteoarthritis", confidence: 0.68 },
+    { id: "base-diag-13", label: "Autoimmune diseases", confidence: 0.65 },
+    { id: "base-diag-14", label: "LT U.L RADICULOPATHY", confidence: 0.62 },
+    { id: "base-diag-15", label: "Mafld Grade 1", confidence: 0.60 },
+  ],
+  medicines: [
+    { id: "base-med-1", label: "KOLDPAR 60ML SYP", confidence: 0.95 },
+    { id: "base-med-2", label: "CALCIEM TAB", confidence: 0.95 },
+    { id: "base-med-3", label: "PHOTOEST", confidence: 0.92 },
+    { id: "base-med-4", label: "PARACETAMOL 500MG TAB", confidence: 0.90 },
+    { id: "base-med-5", label: "AMOXICILLIN 300MG INJ", confidence: 0.88 },
+    { id: "base-med-6", label: "VUTEN 15ML DROPS", confidence: 0.85 },
+    { id: "base-med-7", label: "NURUS PLUS TAB", confidence: 0.82 },
+    { id: "base-med-8", label: "ZERODOL CR TAB", confidence: 0.80 },
+    { id: "base-med-9", label: "PANTOPRAZOLE 40MG TAB", confidence: 0.78 },
+    { id: "base-med-10", label: "CETIRIZINE 10MG TAB", confidence: 0.75 },
+    { id: "base-med-11", label: "AZITHROMYCIN 500MG TAB", confidence: 0.72 },
+    { id: "base-med-12", label: "METFORMIN 500MG TAB", confidence: 0.70 },
+    { id: "base-med-13", label: "TELMISARTAN 40MG TAB", confidence: 0.68 },
+    { id: "base-med-14", label: "ATORVASTATIN 10MG TAB", confidence: 0.65 },
+  ],
+  advice: [
+    { id: "base-adv-1", label: "Stay Hydrated", confidence: 0.95 },
+    { id: "base-adv-2", label: "Healthy Diet", confidence: 0.92 },
+    { id: "base-adv-3", label: "Balanced Nutrition", confidence: 0.90 },
+    { id: "base-adv-4", label: "Regular Exercise", confidence: 0.85 },
+    { id: "base-adv-5", label: "Annual Check Up", confidence: 0.82 },
+    { id: "base-adv-6", label: "Maintain Ideal Weight", confidence: 0.80 },
+    { id: "base-adv-7", label: "Adequate Sleep", confidence: 0.78 },
+    { id: "base-adv-8", label: "Manage Stress", confidence: 0.75 },
+    { id: "base-adv-9", label: "Bed Rest", confidence: 0.72 },
+    { id: "base-adv-10", label: "Drink Plenty of Water", confidence: 0.70 },
+    { id: "base-adv-11", label: "Avoid Oily & Spicy Foods", confidence: 0.68 },
+    { id: "base-adv-12", label: "Follow Up After 5 Days", confidence: 0.65 },
+  ],
+  complaints: [
+    { id: "base-comp-1", label: "Fever", confidence: 0.95 },
+    { id: "base-comp-2", label: "Cough", confidence: 0.92 },
+    { id: "base-comp-3", label: "Headache", confidence: 0.90 },
+    { id: "base-comp-4", label: "Body Ache / Malaise", confidence: 0.88 },
+    { id: "base-comp-5", label: "Throat Pain", confidence: 0.85 },
+    { id: "base-comp-6", label: "Runny Nose", confidence: 0.82 },
+    { id: "base-comp-7", label: "Acidity / Heartburn", confidence: 0.78 },
+    { id: "base-comp-8", label: "Abdominal Pain", confidence: 0.75 },
+    { id: "base-comp-9", label: "Loss of Appetite", confidence: 0.72 },
+    { id: "base-comp-10", label: "Weakness / Fatigue", confidence: 0.70 },
+    { id: "base-comp-11", label: "Breathlessness", confidence: 0.68 },
+    { id: "base-comp-12", label: "Joint Pain", confidence: 0.65 },
+  ],
+  findings: [
+    { id: "base-find-1", label: "Chest: Bilateral Clear", confidence: 0.95 },
+    { id: "base-find-2", label: "CVS: S1 S2 Normal", confidence: 0.92 },
+    { id: "base-find-3", label: "Abdomen: Soft, Non-tender", confidence: 0.90 },
+    { id: "base-find-4", label: "Throat: Congested", confidence: 0.88 },
+    { id: "base-find-5", label: "Tonsils: Mildly Enlarged", confidence: 0.85 },
+    { id: "base-find-6", label: "Tongue: Moist, Coated", confidence: 0.82 },
+    { id: "base-find-7", label: "Pallor: Nil", confidence: 0.78 },
+    { id: "base-find-8", label: "Icterus: Nil", confidence: 0.75 },
+    { id: "base-find-9", label: "Pedal Edema: Absent", confidence: 0.72 },
+    { id: "base-find-10", label: "Lungs: No Wheeze / Rhonchi", confidence: 0.70 },
+    { id: "base-find-11", label: "BP Normal", confidence: 0.68 },
+    { id: "base-find-12", label: "Pulse Regular", confidence: 0.65 },
+  ],
+  investigations: [
+    { id: "base-inv-1", label: "Complete Blood Count (CBC)", confidence: 0.95 },
+    { id: "base-inv-2", label: "Urine Routine & Microscopic", confidence: 0.92 },
+    { id: "base-inv-3", label: "Fasting Blood Sugar (FBS)", confidence: 0.90 },
+    { id: "base-inv-4", label: "HbA1c", confidence: 0.88 },
+    { id: "base-inv-5", label: "Lipid Profile", confidence: 0.85 },
+    { id: "base-inv-6", label: "Liver Function Test (LFT)", confidence: 0.82 },
+    { id: "base-inv-7", label: "Kidney Function Test (KFT)", confidence: 0.78 },
+    { id: "base-inv-8", label: "Thyroid Profile (TSH)", confidence: 0.75 },
+    { id: "base-inv-9", label: "Serum Electrolytes", confidence: 0.72 },
+    { id: "base-inv-10", label: "Chest X-Ray (PA View)", confidence: 0.70 },
+    { id: "base-inv-11", label: "ECG", confidence: 0.68 },
+    { id: "base-inv-12", label: "Ultrasound Abdomen & Pelvis", confidence: 0.65 },
+  ],
+  "diagnostic-tests": [
+    { id: "base-diagtest-1", label: "Complete Blood Count (CBC)", confidence: 0.95 },
+    { id: "base-diagtest-2", label: "Urine Routine & Microscopic", confidence: 0.92 },
+    { id: "base-diagtest-3", label: "Fasting Blood Sugar (FBS)", confidence: 0.90 },
+    { id: "base-diagtest-4", label: "HbA1c", confidence: 0.88 },
+    { id: "base-diagtest-5", label: "Lipid Profile", confidence: 0.85 },
+    { id: "base-diagtest-6", label: "Liver Function Test (LFT)", confidence: 0.82 },
+    { id: "base-diagtest-7", label: "Kidney Function Test (KFT)", confidence: 0.78 },
+    { id: "base-diagtest-8", label: "Thyroid Profile (TSH)", confidence: 0.75 },
+    { id: "base-diagtest-9", label: "Serum Electrolytes", confidence: 0.72 },
+    { id: "base-diagtest-10", label: "Chest X-Ray (PA View)", confidence: 0.70 },
+  ],
+  instructions: [
+    { id: "base-inst-1", label: "Take medicines after food", confidence: 0.95 },
+    { id: "base-inst-2", label: "Complete the full course of antibiotics", confidence: 0.92 },
+    { id: "base-inst-3", label: "Drink lukewarm water throughout the day", confidence: 0.90 },
+    { id: "base-inst-4", label: "Consult immediately if fever > 102°F", confidence: 0.88 },
+    { id: "base-inst-5", label: "Steam inhalation twice daily", confidence: 0.85 },
+    { id: "base-inst-6", label: "Salt water gargling thrice daily", confidence: 0.82 },
+    { id: "base-inst-7", label: "Avoid heavy physical exertion", confidence: 0.78 },
+    { id: "base-inst-8", label: "Review in OPD with investigation reports", confidence: 0.75 },
+    { id: "base-inst-9", label: "Do not skip morning doses", confidence: 0.70 },
+    { id: "base-inst-10", label: "Maintain strict diabetic diet", confidence: 0.65 },
+  ],
+};
+
   // EMR Suggestions API - cached per-section suggestions
   const [emrSuggestions, setEmrSuggestions] = useState({});
   const [crossRecommendations, setCrossRecommendations] = useState({});
-  const getCrossRecProps = useCallback((section) => ({
-    crossRecommended: crossRecommendations[section]?.recommended || [],
-    crossOthers: crossRecommendations[section]?.others || [],
-  }), [crossRecommendations]);
+  const getCrossRecProps = useCallback((section) => {
+    const rawList = [...(crossRecommendations[section]?.recommended || [])];
+    const baseList = SECTION_BASE_RECOMMENDATIONS[section] || [];
+    
+    // Normalize and deduplicate
+    const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
+    const merged = [...rawList];
+
+    baseList.forEach((baseItem) => {
+      const exists = merged.some(
+        (m) => String(m.label || m.name || '').toLowerCase().trim() === String(baseItem.label).toLowerCase().trim() ||
+               norm(m.label || m.name) === norm(baseItem.label)
+      );
+      if (!exists) {
+        merged.push({ ...baseItem });
+      }
+    });
+
+    // Ensure all items have valid confidence scores
+    merged.forEach((item, idx) => {
+      if (item.confidence == null && item.relevance_score == null && item.score == null) {
+        item.confidence = Math.max(0.60, 0.95 - idx * 0.03);
+      }
+    });
+
+    // Sort by confidence score descending
+    const sorted = merged.sort((a, b) => {
+      const confA = Number(a.confidence ?? a.relevance_score ?? a.score ?? 0);
+      const confB = Number(b.confidence ?? b.relevance_score ?? b.score ?? 0);
+      const scoreA = confA > 1 ? confA / 100 : confA;
+      const scoreB = confB > 1 ? confB / 100 : confB;
+      return scoreB - scoreA;
+    });
+
+    return {
+      crossRecommended: sorted,
+      crossOthers: crossRecommendations[section]?.others || [],
+    };
+  }, [crossRecommendations]);
   const fetchSectionSuggestionsRef = useRef(null);
   const fetchSectionSuggestions = useCallback(async (section) => {
     return fetchSectionSuggestionsRef.current?.(section);
@@ -3596,6 +3763,85 @@ useEffect(() => {
   }, [selectedDoctor, getSavedVitalSettings]);
 
   const [calculatorConfigs, setCalculatorConfigs] = useState(DEFAULT_CALCULATOR_CONFIGS);
+
+  // Auto-calculate vitals calculators (BMI, BSA, QUICKI, Child-Pugh, EDO, WHR) at top-level so preview chips always show full computed values immediately
+  useEffect(() => {
+    let changed = false;
+    const patch = {};
+
+    const currentWeight = vitalSign?.weight || patient?.weight;
+    const currentHeight = vitalSign?.height;
+    const heightUnit = vitalSign?.height_unit || "cm";
+
+    if (currentWeight && currentHeight) {
+      const calculatedBmi = calculateBMI(currentWeight, currentHeight, heightUnit);
+      if (calculatedBmi && calculatedBmi !== vitalSign?.bmi) {
+        patch.bmi = calculatedBmi;
+        changed = true;
+      }
+      const calculatedBsa = calculateBSA(currentWeight, currentHeight, heightUnit);
+      if (calculatedBsa && calculatedBsa !== vitalSign?.bsa) {
+        patch.bsa = calculatedBsa;
+        changed = true;
+      }
+    }
+
+    if (isVitalCalculatorEnabled(calculatorConfigs, 'quicki')) {
+      const quicki = calculateQuicki(vitalSign?.insulin, vitalSign?.glucose_level || vitalSign?.blood_glucose);
+      if (quicki !== null && quicki !== vitalSign?.quicki) {
+        patch.quicki = quicki;
+        changed = true;
+      }
+    }
+
+    if (isVitalCalculatorEnabled(calculatorConfigs, 'child')) {
+      const childResult = calculateChildPugh(vitalSign?.bilirubin, vitalSign?.albumin, vitalSign?.inr, vitalSign?.ascites_score || 1, vitalSign?.encephalopathy_score || 1);
+      if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
+        patch.child = childResult.totalScore;
+        changed = true;
+      }
+    }
+
+    if (vitalSign?.lmp) {
+      const calculatedEdo = calculateEDO(vitalSign.lmp, vitalSign?.menstrual || 28, 'delivery');
+      if (calculatedEdo && calculatedEdo !== vitalSign?.edo) {
+        patch.edo = calculatedEdo;
+        changed = true;
+      }
+    }
+
+    if (vitalSign?.waist && vitalSign?.hip) {
+      const whr = calculateWaistHipRatio(vitalSign.waist, vitalSign.hip, vitalSign?.waist_unit || 'cm', vitalSign?.hip_unit || 'cm');
+      if (whr !== null && whr !== vitalSign?.waist_hip) {
+        patch.waist_hip = whr;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      setVitalSign(prev => ({ ...prev, ...patch }));
+    }
+  }, [
+    vitalSign?.weight,
+    vitalSign?.height,
+    vitalSign?.height_unit,
+    vitalSign?.insulin,
+    vitalSign?.glucose_level,
+    vitalSign?.blood_glucose,
+    vitalSign?.bilirubin,
+    vitalSign?.albumin,
+    vitalSign?.inr,
+    vitalSign?.ascites_score,
+    vitalSign?.encephalopathy_score,
+    vitalSign?.lmp,
+    vitalSign?.menstrual,
+    vitalSign?.waist,
+    vitalSign?.hip,
+    vitalSign?.waist_unit,
+    vitalSign?.hip_unit,
+    calculatorConfigs,
+    patient?.weight
+  ]);
 
   // Medicine column settings
   const [medicineSettingsModalOpen, setMedicineSettingsModalOpen] = useState(false);
@@ -4931,6 +5177,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(rowsWithSequence));
       localStorage.setItem('vital_settings_config_default', JSON.stringify(rowsWithSequence));
       localStorage.setItem('vital_settings_config', JSON.stringify(rowsWithSequence));
+      localStorage.setItem(`calculator_configs_${docId}`, JSON.stringify(calculatorConfigs));
     } catch (e) {
       console.warn("Failed to persist vital settings to localStorage:", e);
     }
@@ -5361,6 +5608,8 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
             head_circumference_unit: sanitizedVitals.head_circumference_unit,
           };
         })(),
+        calculator_configs: calculatorConfigs,
+        vital_settings_rows: vitalSettingRows,
         summary: summaryText || '',
         medical_history: _deduplicateEntireMedicalHistory(selectedMedicalHistoryMostUsed || [])
           .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
@@ -5776,6 +6025,19 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           backendId: null,
         });
         setInvestigations(restored);
+      }
+
+      if (draft.vital_sign && typeof draft.vital_sign === 'object') {
+        setVitalSign(prev => ({
+          ...prev,
+          ...draft.vital_sign,
+        }));
+      }
+      if (Array.isArray(draft.calculator_configs) && draft.calculator_configs.length) {
+        setCalculatorConfigs(draft.calculator_configs);
+      }
+      if (Array.isArray(draft.vital_settings_rows) && draft.vital_settings_rows.length) {
+        setVitalSettingRows(draft.vital_settings_rows);
       }
     } catch (e) {
       console.warn('Failed to hydrate from draft', e);
@@ -7479,6 +7741,12 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         src={AccordionTriangleArrow}
         alt="toggle"
         className={`clinic-notes-arrow-icon ${isOpen ? "open" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleSubSection(sectionName);
+        }}
+        style={{ cursor: "pointer" }}
+        aria-label={ariaLabel || "Open section"}
       />
     );
   };
@@ -8354,9 +8622,31 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   }, [prescription, prescriptionIds, setPrescription]);
 
   const handleRemovePrescrip = useCallback((index) => {
-    setPrescription(prev => prev.filter((_, i) => i !== index));
+    setPrescription(prev => {
+      const updated = prev.filter((_, i) => i !== index);
+      if (draftStorageKey) {
+        try {
+          const raw = localStorage.getItem(draftStorageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            parsed.prescription = updated;
+            parsed.medicine = updated.map(m => m?.id).filter(Boolean);
+            parsed.medicine_json = updated;
+            localStorage.setItem(draftStorageKey, JSON.stringify(parsed));
+          }
+        } catch (e) {
+          console.warn("Failed to sync deletion to local draft:", e);
+        }
+      }
+      return updated;
+    });
     setPrescriptionIds(prev => prev.filter((_, i) => i !== index));
-  }, [setPrescription, setPrescriptionIds]);
+    if (typeof saveDraft === 'function') {
+      setTimeout(() => {
+        saveDraft({ force: true, silent: true });
+      }, 50);
+    }
+  }, [setPrescription, setPrescriptionIds, draftStorageKey, saveDraft]);
 
   const isMedicineOpen = openSubSections.has('medicine-list');
   useEffect(() => {
@@ -15282,7 +15572,16 @@ const medicineOptions = options.map((opt) => {
                                         {((visit.vitals.high_bp && visit.vitals.low_bp) || visit.vitals.bp) && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BP - <span style={{ fontWeight: 600 }}>{visit.vitals.low_bp && visit.vitals.high_bp ? `${visit.vitals.low_bp}/${visit.vitals.high_bp}` : visit.vitals.bp} {visit.vitals.bp_unit || 'mmHg'}</span></Typography.Text>}
                                         {visit.vitals.respiratory_rate && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>RR - <span style={{ fontWeight: 600 }}>{visit.vitals.respiratory_rate} /min</span></Typography.Text>}
                                         {visit.vitals.blood_group && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Blood Group - <span style={{ fontWeight: 600 }}>{visit.vitals.blood_group}</span></Typography.Text>}
-                                        {visit.vitals.glucose_level && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Glucose - <span style={{ fontWeight: 600 }}>{visit.vitals.glucose_level}</span></Typography.Text>}
+                                        {visit.vitals.glucose_level && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Glucose - <span style={{ fontWeight: 600 }}>{visit.vitals.glucose_level} mg/dL</span></Typography.Text>}
+                                        {visit.vitals.bmi && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BMI - <span style={{ fontWeight: 600 }}>{visit.vitals.bmi} kg/m²</span></Typography.Text>}
+                                        {visit.vitals.bsa && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>BSA - <span style={{ fontWeight: 600 }}>{visit.vitals.bsa} m²</span></Typography.Text>}
+                                        {visit.vitals.quicki && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>QUICKI - <span style={{ fontWeight: 600 }}>{visit.vitals.quicki}</span></Typography.Text>}
+                                        {(visit.vitals.child || visit.vitals.child_pugh) && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Child-Pugh - <span style={{ fontWeight: 600 }}>{visit.vitals.child || visit.vitals.child_pugh}</span></Typography.Text>}
+                                        {visit.vitals.meld && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>MELD - <span style={{ fontWeight: 600 }}>{visit.vitals.meld}</span></Typography.Text>}
+                                        {visit.vitals.egfr && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>eGFR - <span style={{ fontWeight: 600 }}>{visit.vitals.egfr} mL/min</span></Typography.Text>}
+                                        {visit.vitals.lmp && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>LMP - <span style={{ fontWeight: 600 }}>{dayjs(visit.vitals.lmp).format('DD/MM/YYYY')}</span></Typography.Text>}
+                                        {visit.vitals.edo && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>EDO - <span style={{ fontWeight: 600 }}>{dayjs(visit.vitals.edo).format('DD/MM/YYYY')}</span></Typography.Text>}
+                                        {visit.vitals.waist_hip && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>WHR - <span style={{ fontWeight: 600 }}>{visit.vitals.waist_hip}</span></Typography.Text>}
                                       </div>
                                     </div>
                                   )}

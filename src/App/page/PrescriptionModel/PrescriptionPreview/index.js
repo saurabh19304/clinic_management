@@ -397,6 +397,11 @@ function PrescriptionPreview({
     return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
   });
 
+  if (vitalSigns?.weight || patient?.weight) {
+    const w = vitalSigns?.weight || patient?.weight;
+    const wUnit = vitalSigns?.weight_unit || "kg";
+    vitals.unshift(`Weight : ${w} ${wUnit}`);
+  }
   if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
     const bpPos = vitalSigns?.bp_position
       ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
@@ -406,7 +411,7 @@ function PrescriptionPreview({
     );
   }
   if (vitalSigns?.height) {
-    vitals.push(`Height : ${vitalSigns?.height} ${vitalSigns?.height_unit}`);
+    vitals.push(`Height : ${vitalSigns?.height} ${vitalSigns?.height_unit || "cm"}`);
   }
 
   const currentWeight = vitalSigns?.weight || patient?.weight;
@@ -415,7 +420,7 @@ function PrescriptionPreview({
 
   if (currentWeight && currentHeight) {
     const bmiValue = calculateBMI(currentWeight, currentHeight, heightUnit);
-    if (bmiValue) {
+    if (bmiValue && !vitalSigns?.bmi) {
       const classification = getBMIClassification(bmiValue);
       vitals.push(`BMI : ${bmiValue} kg/m² (${classification})`);
     }
@@ -789,7 +794,9 @@ function PrescriptionPreview({
     const clVitals = [
       {
         label: "WEIGHT",
-        value: vitalSigns?.weight ? `${vitalSigns.weight} kg` : null,
+        value: (vitalSigns?.weight || patient?.weight)
+          ? `${vitalSigns?.weight || patient?.weight} ${vitalSigns?.weight_unit || "kg"}`
+          : null,
       },
       {
         label: "HEIGHT",
@@ -1765,6 +1772,12 @@ function PrescriptionPreview({
 
     const cVitals = [
       {
+        label: "WEIGHT",
+        value: (vitalSigns?.weight || patient?.weight)
+          ? `${vitalSigns?.weight || patient?.weight} ${vitalSigns?.weight_unit || "kg"}`
+          : null,
+      },
+      {
         label: "TEMP",
         value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null,
       },
@@ -2570,6 +2583,10 @@ function PrescriptionPreview({
     })();
 
     const pVitals = [
+      (vitalSigns?.weight || patient?.weight) && {
+        label: "Weight",
+        value: `${vitalSigns?.weight || patient?.weight} ${vitalSigns?.weight_unit || "kg"}`,
+      },
       vitalSigns?.temperature && {
         label: "TEMP",
         value: `${vitalSigns.temperature}°F`,
@@ -3656,6 +3673,12 @@ function PrescriptionPreview({
 
     const mVitals = [
       {
+        label: "Weight",
+        value: (vitalSigns?.weight || patient?.weight)
+          ? `${vitalSigns?.weight || patient?.weight} ${vitalSigns?.weight_unit || "kg"}`
+          : null,
+      },
+      {
         label: "Temp",
         value: vitalSigns?.temperature ? `${vitalSigns.temperature}°F` : null,
       },
@@ -4688,6 +4711,10 @@ function PrescriptionPreview({
     const mResolvedFooterH = Math.max(0, Number(footerHeight) || 0);
 
     const mVitals = [];
+    if (vitalSigns?.weight || patient?.weight)
+      mVitals.push(
+        `Weight  ${vitalSigns?.weight || patient?.weight} ${vitalSigns?.weight_unit || "kg"}`,
+      );
     if (vitalSigns?.temperature)
       mVitals.push(`Temp  ${vitalSigns.temperature}°F`);
     if (vitalSigns?.height)
@@ -4959,7 +4986,7 @@ function PrescriptionPreview({
                 </div>
               )}
 
-              {mVitals.length > 0 && (
+              {vitals.length > 0 && (
                 <div
                   style={{
                     fontSize: mFs(11),
@@ -4967,10 +4994,10 @@ function PrescriptionPreview({
                   }}
                 >
                   <span style={{ fontWeight: 600 }}>Vital Signs : </span>
-                  {mVitals.map((v, i) => (
+                  {vitals.map((v, i) => (
                     <React.Fragment key={i}>
-                      <span>{v}</span>
-                      {i < mVitals.length - 1 && (
+                      <span>{typeof v === "object" && v !== null ? `${v.label || ""} : ${v.value || ""}` : v}</span>
+                      {i < vitals.length - 1 && (
                         <span style={{ margin: "0 8px", color: "#888" }}>|</span>
                       )}
                     </React.Fragment>

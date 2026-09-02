@@ -789,15 +789,13 @@ export default function VitalSignsInlineForm({
     if (manualEditsRef.current.has('quicki')) return;
 
     const insulin = vitalSign?.insulin;
-    const glucose = vitalSign?.blood_glucose || vitalSign?.glucose;
+    const glucose = vitalSign?.glucose_level || vitalSign?.blood_glucose || vitalSign?.glucose;
 
-    if (insulin && glucose && insulin > 0 && glucose > 0) {
-      const quicki = calculateQuicki(insulin, glucose);
-      if (quicki !== null && quicki !== vitalSign?.quicki) {
-        patch({ quicki });
-      }
+    const quicki = calculateQuicki(insulin, glucose);
+    if (quicki !== null && quicki !== vitalSign?.quicki) {
+      patch({ quicki });
     }
-  }, [vitalSign?.insulin, vitalSign?.blood_glucose, vitalSign?.glucose, isCalculatorVisible]);
+  }, [vitalSign?.insulin, vitalSign?.glucose_level, vitalSign?.blood_glucose, vitalSign?.glucose, isCalculatorVisible]);
 
 
   useEffect(() => {
@@ -810,11 +808,9 @@ export default function VitalSignsInlineForm({
     const ascites = vitalSign?.ascites_score || 1;
     const encephalopathy = vitalSign?.encephalopathy_score || 1;
 
-    if (bilirubin && albumin && inr && bilirubin > 0 && albumin > 0 && inr > 0) {
-      const childResult = calculateChildPugh(bilirubin, albumin, inr, ascites, encephalopathy);
-      if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
-        patch({ child: childResult.totalScore });
-      }
+    const childResult = calculateChildPugh(bilirubin, albumin, inr, ascites, encephalopathy);
+    if (childResult !== null && childResult.totalScore !== vitalSign?.child) {
+      patch({ child: childResult.totalScore });
     }
   }, [vitalSign?.bilirubin, vitalSign?.albumin, vitalSign?.inr, vitalSign?.ascites_score, vitalSign?.encephalopathy_score, isCalculatorVisible]);
 

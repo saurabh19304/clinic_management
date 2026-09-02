@@ -580,6 +580,64 @@ const VisitHistoryModal = ({
           <Tag className="vital-tag">
             <span className="vital-label">Glucose:</span>
             <span className="vital-value">{vitals.glucose_level}</span>
+            <span className="vital-unit">mg/dL</span>
+          </Tag>
+        )}
+        {vitals.bmi && (
+          <Tag className="vital-tag">
+            <span className="vital-label">BMI:</span>
+            <span className="vital-value">{vitals.bmi}</span>
+            <span className="vital-unit">kg/m²</span>
+          </Tag>
+        )}
+        {vitals.bsa && (
+          <Tag className="vital-tag">
+            <span className="vital-label">BSA:</span>
+            <span className="vital-value">{vitals.bsa}</span>
+            <span className="vital-unit">m²</span>
+          </Tag>
+        )}
+        {vitals.quicki && (
+          <Tag className="vital-tag">
+            <span className="vital-label">QUICKI:</span>
+            <span className="vital-value">{vitals.quicki}</span>
+          </Tag>
+        )}
+        {(vitals.child || vitals.child_pugh) && (
+          <Tag className="vital-tag">
+            <span className="vital-label">Child-Pugh:</span>
+            <span className="vital-value">{vitals.child || vitals.child_pugh}</span>
+          </Tag>
+        )}
+        {vitals.meld && (
+          <Tag className="vital-tag">
+            <span className="vital-label">MELD:</span>
+            <span className="vital-value">{vitals.meld}</span>
+          </Tag>
+        )}
+        {vitals.egfr && (
+          <Tag className="vital-tag">
+            <span className="vital-label">eGFR:</span>
+            <span className="vital-value">{vitals.egfr}</span>
+            <span className="vital-unit">mL/min</span>
+          </Tag>
+        )}
+        {vitals.lmp && (
+          <Tag className="vital-tag">
+            <span className="vital-label">LMP:</span>
+            <span className="vital-value">{dayjs(vitals.lmp).format('DD/MM/YYYY')}</span>
+          </Tag>
+        )}
+        {vitals.edo && (
+          <Tag className="vital-tag">
+            <span className="vital-label">EDO:</span>
+            <span className="vital-value">{dayjs(vitals.edo).format('DD/MM/YYYY')}</span>
+          </Tag>
+        )}
+        {vitals.waist_hip && (
+          <Tag className="vital-tag">
+            <span className="vital-label">WHR:</span>
+            <span className="vital-value">{vitals.waist_hip}</span>
           </Tag>
         )}
       </div>
