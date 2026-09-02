@@ -12,7 +12,7 @@ export const dummyData = {
     weight: 65,
     address: "123 Health Ave, Wellness City - 400001",
     allergy: null,
-    medical_history: null,
+    medical_history: ["Hypertension", "Hypothyroidism"],
     template: {
       id: 13,
       medicine_data: [
@@ -47,11 +47,11 @@ export const dummyData = {
       diagnosis_data: [
         {
           id: 128201,
-          symptoms: "Food Poisoning",
+          symptoms: "Diabetic Nephropathy",
         },
       ],
-      observation_str: [],
-      summary: "Food Poisoning",
+      observation_str: ["Normal Renal Doppler"],
+      summary: "Diabetic Nephropathy",
       advice: "Drink water, light food",
       instruction: "Take rest, Avoid cold water",
     },
@@ -67,9 +67,15 @@ export const dummyData = {
     glucose_level: 90,
     blood_group: "AB-",
     spo2: 98,
+    bsa: "1.85",
+    quicki: "8",
+    child: "9",
   },
-  diagnosis: ["Food Poisoning"],
-  summary: ["Food Poisoning"],
+  medical_history: ["Hypertension"],
+  medicalHistory: ["Hypertension"],
+  findings: ["Normal Renal Doppler"],
+  diagnosis: ["Diabetic Nephropathy"],
+  summary: ["Diabetic Nephropathy"],
   prescription: [
     {
       id: 1,

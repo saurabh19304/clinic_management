@@ -49,13 +49,35 @@ const MedicineTableHeader = ({
       })
       .catch((err) => console.error(err));
 
-    searchMedicineNotes(selectedDoctor, "", 30)
-      .then((results) => {
-        if (Array.isArray(results) && results.length > 0) {
-          setInternalNotesChoices(results.map(r => ({ key: r.note, label: r.note })));
+    Promise.allSettled([
+      searchMedicineNotes(selectedDoctor, "", 50),
+      fetchMedicineSettingCached(selectedDoctor, "internal_notes"),
+    ]).then(([notesRes, settingsRes]) => {
+      const rawNotes = notesRes.status === "fulfilled" && Array.isArray(notesRes.value) ? notesRes.value : [];
+      const rawSettings = settingsRes.status === "fulfilled" && Array.isArray(settingsRes.value?.data?.results) ? settingsRes.value.data.results : [];
+      const seen = new Set();
+      const items = [];
+
+      rawNotes.forEach((r) => {
+        const text = String(r.note || r.title || "").trim();
+        if (text && !seen.has(text.toLowerCase())) {
+          seen.add(text.toLowerCase());
+          items.push({ key: text, label: text });
         }
-      })
-      .catch(() => {});
+      });
+
+      rawSettings.forEach((s) => {
+        const text = String(s.title || s.name || s.note || "").trim();
+        if (text && !seen.has(text.toLowerCase())) {
+          seen.add(text.toLowerCase());
+          items.push({ key: text, label: text });
+        }
+      });
+
+      if (items.length > 0) {
+        setInternalNotesChoices(items);
+      }
+    }).catch(() => {});
   }, [dataValue?.dataState?.selectedDoctor, refreshMedicineCounter]);
 
   const updateAllRows = (property, value, extraPropertyUpdates = null) => {

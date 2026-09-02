@@ -17,19 +17,27 @@ export const fetchMedicineSettingCached = (selectedDoctor, settingType, searchTe
   }
 
   // Otherwise, create a new request
-  let url = `/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=${settingType}`;
+  let url = `/apiV1/medicine-settings/?doctor=${selectedDoctor}&setting_type=${settingType}&ordering=-id`;
   if (searchText) {
-    url += `&search=${searchText}`;
+    url += `&search=${encodeURIComponent(searchText)}`;
   }
 
-  const promise = axios.get(url).then(res => {
-    cache[key] = res;
-    delete pendingRequests[key];
-    return res;
-  }).catch(err => {
-    delete pendingRequests[key];
-    throw err;
-  });
+  const promise = axios.get(url)
+    .catch((err) => {
+      let fallbackUrl = `/apiV1/doctor-medicine-setting/?doctor=${selectedDoctor}&setting_type=${settingType}&ordering=-id`;
+      if (searchText) {
+        fallbackUrl += `&search=${encodeURIComponent(searchText)}`;
+      }
+      return axios.get(fallbackUrl);
+    })
+    .then(res => {
+      cache[key] = res;
+      delete pendingRequests[key];
+      return res;
+    }).catch(err => {
+      delete pendingRequests[key];
+      throw err;
+    });
 
   pendingRequests[key] = promise;
   return promise;
@@ -42,4 +50,5 @@ export const invalidateMedicineSettingCache = (selectedDoctor, settingType) => {
   });
 };
 
-export const deleteMedicineSetting = (id) => axios.delete(`/apiV1/doctor-medicine-setting/${id}/`);
+export const deleteMedicineSetting = (id) =>
+  axios.delete(`/apiV1/medicine-settings/${id}/`).catch(() => axios.delete(`/apiV1/doctor-medicine-setting/${id}/`));

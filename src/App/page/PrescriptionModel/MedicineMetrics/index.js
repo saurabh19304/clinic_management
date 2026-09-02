@@ -34,6 +34,7 @@ import {
 import {
   saveMedicineNote,
   searchMedicineNotes,
+  deleteMedicineNote,
 } from "../../../components/EMR/Medicines/api";
 
 const { Option } = Select;
@@ -434,7 +435,7 @@ function MedicineMetrics({
 
   useEffect(() => {
     fetchMedicineSettings();
-  }, [refreshMedicineCounter]);
+  }, [refreshMedicineCounter, doctorId, dataValue?.dataState?.selectedDoctor]);
 
   useEffect(() => {
     const handleInteractionOutside = (e) => {
@@ -978,9 +979,18 @@ function MedicineMetrics({
     e.stopPropagation();
     setOpenMenuKey(null);
     cancelMenuClose();
-    setChoices((prev) => prev.filter((c) => c.id !== item.id && String(c.title).toLowerCase() !== String(item.title).toLowerCase()));
 
-    const itemTitleStr = String(item?.title ?? "").trim().toLowerCase();
+    const itemTitleStr = String(item?.title ?? item?.note ?? item?.label ?? "").trim().toLowerCase();
+
+    setChoices((prev) =>
+      prev.filter((c) => {
+        if (item.id != null && c.id != null && c.id === item.id) return false;
+        const cTitle = String(c.title ?? c.note ?? c.label ?? "").trim().toLowerCase();
+        if (cTitle && itemTitleStr && cTitle === itemTitleStr) return false;
+        return true;
+      })
+    );
+
     if (itemTitleStr && setPrescription) {
       setPrescription((prev) => {
         if (!Array.isArray(prev)) return prev;
@@ -1062,20 +1072,36 @@ function MedicineMetrics({
       });
     }
 
+    const displayName = item.title || item.note || item.label || "Item";
+
+    if (settingType === "internal_notes") {
+      try {
+        if (doctorId) {
+          await deleteMedicineNote(doctorId, item.id != null ? item.id : item.title || item.note);
+        }
+        invalidateMedicineSettingCache(doctorId, "internal_notes");
+        message.success(`${displayName} removed`);
+      } catch (err) {
+        console.warn("Error deleting note:", err);
+        message.success(`${displayName} removed`);
+      }
+      return;
+    }
+
     const isSyntheticId = typeof item.id === 'string' && (item.id.startsWith('api-') || item.id.startsWith('default-'));
     if (!isSyntheticId && item.id != null) {
       try {
         await deleteMedicineSetting(item.id);
         invalidateMedicineSettingCache(doctorId, settingType);
         setRefreshMedicineCounter?.((prev) => (prev || 0) + 1);
-        message.success(`${item.title} removed`);
+        message.success(`${displayName} removed`);
       } catch (err) {
         console.warn("Backend setting delete error:", err);
         invalidateMedicineSettingCache(doctorId, settingType);
-        message.success(`${item.title} removed`);
+        message.success(`${displayName} removed`);
       }
     } else {
-      message.success(`${item.title} removed`);
+      message.success(`${displayName} removed`);
     }
   };
 
@@ -1260,6 +1286,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               {
                 id: res?.id || `note-${Date.now()}`,
                 title: value,
+                note: value,
+                label: value,
                 confidence: res?.confidence ?? 0,
               },
             ];
@@ -1657,20 +1685,55 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       .then((r) => setQuantityChoices(r.data.results || []))
       .catch(console.error);
 
-    searchMedicineNotes(selectedDoctor, "", 30)
-      .then((results) => {
-        if (Array.isArray(results) && results.length > 0) {
-          setInternalNotesChoices(
-            results.map((r) => ({
-              id: r.id || `note-${r.note}`,
-              title: r.note,
-              confidence: r.confidence ?? 0,
-              usage_count: r.usage_count,
-            }))
-          );
-        }
-      })
-      .catch(() => {});
+    const loadInternalNotes = async () => {
+      try {
+        const [notesRes, settingsRes] = await Promise.allSettled([
+          searchMedicineNotes(selectedDoctor, "", 50),
+          fetchMedicineSettingCached(selectedDoctor, "internal_notes"),
+        ]);
+
+        const rawNotes = notesRes.status === "fulfilled" && Array.isArray(notesRes.value) ? notesRes.value : [];
+        const rawSettings = settingsRes.status === "fulfilled" && Array.isArray(settingsRes.value?.data?.results) ? settingsRes.value.data.results : [];
+
+        const mergedMap = new Map();
+
+        rawNotes.forEach((r) => {
+          const text = String(r.note || r.title || r.label || "").trim();
+          if (!text) return;
+          const key = text.toLowerCase();
+          mergedMap.set(key, {
+            id: r.id || `note-${text}`,
+            title: text,
+            note: text,
+            label: text,
+            confidence: r.confidence ?? 0,
+            usage_count: r.usage_count,
+          });
+        });
+
+        rawSettings.forEach((s) => {
+          const text = String(s.title || s.name || s.note || "").trim();
+          if (!text) return;
+          const key = text.toLowerCase();
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+              id: s.id || `setting-${text}`,
+              title: text,
+              note: text,
+              label: text,
+              confidence: s.confidence ?? 0,
+              usage_count: s.usage_count,
+            });
+          }
+        });
+
+        setInternalNotesChoices(Array.from(mergedMap.values()));
+      } catch (err) {
+        console.warn("Failed to load medicine notes:", err);
+      }
+    };
+
+    loadInternalNotes();
   };
 
   const getStepKey = (stepIndex) => (stepIndex === null ? "base" : stepIndex);
@@ -3154,12 +3217,13 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             <Select
               showSearch
               allowClear={true}
-              defaultActiveFirstOption={false}
-              filterOption={(input, option) =>
-                String(option?.value || option?.label || "")
+              defaultActiveFirstOption={true}
+              filterOption={(input, option) => {
+                if (!input || !input.trim()) return true;
+                return String(option?.value || option?.label || "")
                   .toLowerCase()
-                  .includes((input || "").toLowerCase())
-              }
+                  .includes(input.trim().toLowerCase());
+              }}
               variant="borderless"
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Internal Notes"
@@ -3168,61 +3232,55 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               onOpenChange={(open) => {
                 setDropdownOpen("internal_notes", null, open);
                 if (open && doctorId) {
-                  searchMedicineNotes(doctorId, "", 30).then((res) => {
+                  searchMedicineNotes(doctorId, "", 50).then((res) => {
                     if (Array.isArray(res) && res.length > 0) {
-                      setInternalNotesChoices((prev) => {
-                        const newItems = res.map((r) => ({
-                          id: r.id || `note-${r.note}`,
-                          title: r.note,
-                          confidence: r.confidence ?? 0,
-                          usage_count: r.usage_count,
-                        }));
-                        const merged = [...prev];
-                        newItems.forEach((it) => {
-                          if (
-                            !merged.some(
-                              (m) =>
-                                String(m.title || m.note).toLowerCase().trim() ===
-                                String(it.title).toLowerCase().trim(),
-                            )
-                          ) {
-                            merged.push(it);
-                          }
-                        });
-                        return merged;
-                      });
+                      setInternalNotesChoices(
+                        res.map((r) => {
+                          const text = String(r.note || r.title || "").trim();
+                          return {
+                            id: r.id || `note-${text}`,
+                            title: text,
+                            note: text,
+                            label: text,
+                            confidence: r.confidence ?? 0,
+                            usage_count: r.usage_count,
+                          };
+                        }).filter((item) => item.title)
+                      );
                     }
-                  });
+                  }).catch(() => {});
                 }
               }}
               onSearch={(val) => {
                 setInternalNotesSearchInput(val);
                 if (doctorId) {
-                  searchMedicineNotes(doctorId, val || "", 30).then((res) => {
+                  searchMedicineNotes(doctorId, val ? val.trim() : "", 50).then((res) => {
                     if (Array.isArray(res) && res.length > 0) {
                       setInternalNotesChoices((prev) => {
-                        const newItems = res.map((r) => ({
-                          id: r.id || `note-${r.note}`,
-                          title: r.note,
-                          confidence: r.confidence ?? 0,
-                          usage_count: r.usage_count,
-                        }));
-                        const merged = [...prev];
-                        newItems.forEach((it) => {
-                          if (
-                            !merged.some(
-                              (m) =>
-                                String(m.title || m.note).toLowerCase().trim() ===
-                                String(it.title).toLowerCase().trim(),
-                            )
-                          ) {
-                            merged.push(it);
+                        const mergedMap = new Map();
+                        (prev || []).forEach((p) => {
+                          const k = String(p.title || p.note || p.label || "").trim().toLowerCase();
+                          if (k) mergedMap.set(k, p);
+                        });
+                        res.forEach((r) => {
+                          const text = String(r.note || r.title || "").trim();
+                          if (!text) return;
+                          const k = text.toLowerCase();
+                          if (!mergedMap.has(k)) {
+                            mergedMap.set(k, {
+                              id: r.id || `note-${text}`,
+                              title: text,
+                              note: text,
+                              label: text,
+                              confidence: r.confidence ?? 0,
+                              usage_count: r.usage_count,
+                            });
                           }
                         });
-                        return merged;
+                        return Array.from(mergedMap.values());
                       });
                     }
-                  });
+                  }).catch(() => {});
                 }
               }}
               dropdownRender={(menu) => (
@@ -3269,7 +3327,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                         )
                       );
                     }
-                  });
+                  }).catch(() => {});
                 }
                 setDropdownOpen("internal_notes", null, false);
               }}
@@ -3282,15 +3340,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 const score = Math.round(
                   Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100,
                 );
+                const optText = item?.title || item?.note || item?.label || "";
                 return (
                   <Option
                     obj={item}
-                    value={item?.title || item?.note}
-                    label={item?.title || item?.note}
-                    key={item?.id || item?.title || item?.note}
+                    value={optText}
+                    label={optText}
+                    key={item?.id || optText}
                   >
                     {renderDeletableOption(
-                      item?.title || item?.note,
+                      optText,
                       item,
                       setInternalNotesChoices,
                       "internal_notes",
@@ -3306,7 +3365,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                           border: "1px solid #B7EB8F",
                         }}
                       >
-                        {score || 0}%
+                        {score > 0 ? `${score}%` : "100%"}
                       </Tag>,
                     )}
                   </Option>

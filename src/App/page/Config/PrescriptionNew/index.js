@@ -43,13 +43,18 @@ function Prescription() {
 
   const triggerTestPrint = () => {
     printPrescription({
-      appointment_number: dummyPrescriptionData?.patient?.appointment_number,
+      appointment_number: dummyPrescriptionData?.patient?.appointment_number || "WELL-DUMMY-1",
       patient: dummyPrescriptionData?.patient,
       prescriptionDetails: {
         ...dummyPrescriptionData,
         prescription: dummyPrescriptionData?.prescription,
         advice: dummyPrescriptionData?.advice,
         instruction: dummyPrescriptionData?.instruction,
+        medical_history: dummyPrescriptionData?.medical_history || dummyPrescriptionData?.medicalHistory || ["Hypertension"],
+        findings: dummyPrescriptionData?.findings || dummyPrescriptionData?.observation || ["Normal Renal Doppler"],
+        diagnosis: dummyPrescriptionData?.diagnosis || ["Diabetic Nephropathy"],
+        vital_sign: dummyPrescriptionData?.vital_sign,
+        tests: dummyPrescriptionData?.tests,
       },
       date: new Date().toLocaleDateString("en-GB", {
         day: "numeric",
@@ -58,7 +63,34 @@ function Prescription() {
       }),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
-      settings: settings,
+      settings: {
+        ...settings,
+        signature: settings?.signature
+          ? typeof settings?.signature === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.signature)
+            : settings?.signature
+          : null,
+        backgroundGraphics: settings?.backgroundGraphics
+          ? typeof settings?.backgroundGraphics === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.backgroundGraphics)
+            : settings?.backgroundGraphics
+          : null,
+        headerImage: settings?.headerImage
+          ? typeof settings?.headerImage === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.headerImage)
+            : settings?.headerImage
+          : null,
+        footerImage: settings?.footerImage
+          ? typeof settings?.footerImage === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.footerImage)
+            : settings?.footerImage
+          : null,
+        analog_image: (settings?.analog_image || settings?.analogImage)
+          ? typeof (settings?.analog_image || settings?.analogImage) === "object" && typeof window !== "undefined" && window.URL
+            ? window.URL.createObjectURL(settings?.analog_image || settings?.analogImage)
+            : (settings?.analog_image || settings?.analogImage)
+          : null,
+      },
     });
   };
 
@@ -103,7 +135,7 @@ function Prescription() {
     formData.append("prescription_format", format);
     formData.append("communication_language", communicationLanguage);
     formData.append("show_background", showBackground);
-    formData.append("prescription_type", prescription_type);
+    formData.append("prescription_type", prescription_type || "digital");
     formData.append("header_height", headerHeight ?? 0);
     formData.append("use_header_height", useHeaderHeight ?? false);
     formData.append("footer_height", footerHeight ?? 0);
@@ -111,41 +143,36 @@ function Prescription() {
     formData.append("watermark_intensity", watermarkIntensity ?? 50);
     formData.append("use_custom_watermark", useCustomWatermark ?? true);
 
-    if (analogImage && typeof analogImage === "object") {
+    const isFile = (val) => val instanceof Blob || (val && typeof val === "object" && typeof val.name === "string");
+
+    if (isFile(analogImage)) {
       formData.append("analog_image", analogImage, analogImage?.name);
-      formData.append("analog_details", JSON.stringify(analogDetails));
+    }
+    if (analogDetails) {
+      formData.append("analog_details", typeof analogDetails === "string" ? analogDetails : JSON.stringify(analogDetails));
     }
 
-    if (headerImage && typeof headerImage === "object") {
+    if (isFile(headerImage)) {
       formData.append("header_image", headerImage, headerImage?.name);
-    } else if (headerImage == null) {
-      formData.append("header_image", "");
     }
 
-    if (footerImage && typeof footerImage === "object") {
+    if (isFile(footerImage)) {
       formData.append("footer_image", footerImage, footerImage?.name);
-    } else if (footerImage == null) {
-      formData.append("footer_image", "");
     }
 
-    if (backgroundGraphics && typeof backgroundGraphics === "object") {
+    if (isFile(backgroundGraphics)) {
       formData.append(
         "background_graphics",
         backgroundGraphics,
         backgroundGraphics?.name
       );
-    } else if (backgroundGraphics == null) {
-      formData.append("background_graphics", "");
     }
 
-    if (signature && typeof signature === "object") {
+    if (isFile(signature)) {
       formData.append("signature", signature, signature?.name);
-    } else if (signature == null) {
-      formData.append("signature", "");
     }
 
     if (settings?.id) {
-      
       axios
         .put(`/apiV1/master-settings/${settings?.id}/`, formData)
         .then((response) => {
@@ -164,7 +191,6 @@ function Prescription() {
                 message?.success("Settings updated successfully!");
                 fetchMasterSetting({ doctor: selectedDoctor });
                 if (!skipPrint) triggerTestPrint();
-               
               })
               .catch((err) =>
                 message.error(
@@ -703,6 +729,9 @@ function Prescription() {
                     doctor={selectedDoctorDetails}
                     vitalSigns={dummyPrescriptionData?.vital_sign}
                     diagnosis={dummyPrescriptionData?.diagnosis}
+                    medicalHistory={dummyPrescriptionData?.medical_history || dummyPrescriptionData?.medicalHistory}
+                    findings={dummyPrescriptionData?.findings || dummyPrescriptionData?.observation}
+                    investigations={dummyPrescriptionData?.investigations || []}
                     summary={dummyPrescriptionData?.summary}
                     prescription={dummyPrescriptionData?.prescription}
                     clinicDetails={selectedBranchDetails}

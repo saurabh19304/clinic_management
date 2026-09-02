@@ -35,6 +35,35 @@ const leftMargin = 0
     .map(el => el.outerHTML)
     .join("\n");
 
+  const sanitizedSettings = {
+    ...settings,
+    signature: settings?.signature
+      ? typeof settings?.signature === "object" && typeof window !== "undefined" && window.URL
+        ? window.URL.createObjectURL(settings?.signature)
+        : settings?.signature
+      : null,
+    backgroundGraphics: settings?.backgroundGraphics
+      ? typeof settings?.backgroundGraphics === "object" && typeof window !== "undefined" && window.URL
+        ? window.URL.createObjectURL(settings?.backgroundGraphics)
+        : settings?.backgroundGraphics
+      : null,
+    headerImage: settings?.headerImage
+      ? typeof settings?.headerImage === "object" && typeof window !== "undefined" && window.URL
+        ? window.URL.createObjectURL(settings?.headerImage)
+        : settings?.headerImage
+      : null,
+    footerImage: settings?.footerImage
+      ? typeof settings?.footerImage === "object" && typeof window !== "undefined" && window.URL
+        ? window.URL.createObjectURL(settings?.footerImage)
+        : settings?.footerImage
+      : null,
+    analog_image: (settings?.analog_image || settings?.analogImage)
+      ? typeof (settings?.analog_image || settings?.analogImage) === "object" && typeof window !== "undefined" && window.URL
+        ? window.URL.createObjectURL(settings?.analog_image || settings?.analogImage)
+        : (settings?.analog_image || settings?.analogImage)
+      : null,
+  };
+
   newWindow.document.write(`
 <!DOCTYPE html>
 <html>
@@ -206,7 +235,7 @@ const leftMargin = 0
         isPrint={true}
         pageSize="A4"
         format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "premium"}
-        {...settings}
+        {...sanitizedSettings}
       />
     )}
   </body>

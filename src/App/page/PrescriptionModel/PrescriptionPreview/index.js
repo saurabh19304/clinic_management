@@ -10,6 +10,7 @@ import {
   getBMIClassification,
   calculateBMI,
 } from "../../../utils/calculateBMI";
+import { calculateBSA } from "../../../utils/calculateBSA";
 import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 import {
   hasPatientBarcode,
@@ -278,7 +279,22 @@ function PrescriptionPreview({
       return `Blood Group : ${vitalSigns[key]?.toUpperCase()}`;
     }
     if (key === "bsa") {
-      return `Bsa : ${vitalSigns[key]} cm`;
+      return `BSA : ${vitalSigns[key]} m²`;
+    }
+    if (key === "quicki") {
+      return `QUICKI : ${vitalSigns[key]}`;
+    }
+    if (key === "child" || key === "child_pugh") {
+      return `Child-Pugh : ${vitalSigns[key]}`;
+    }
+    if (key === "meld") {
+      return `MELD : ${vitalSigns[key]}`;
+    }
+    if (key === "egfr") {
+      return `eGFR : ${vitalSigns[key]} mL/min/1.73m²`;
+    }
+    if (key === "waist_hip") {
+      return `Waist-to-Hip Ratio : ${vitalSigns[key]}`;
     }
     if (key === "hip") {
       return `Hip : ${vitalSigns[key]} cm`;
@@ -311,6 +327,12 @@ function PrescriptionPreview({
     if (bmiValue) {
       const classification = getBMIClassification(bmiValue);
       vitals.push(`BMI : ${bmiValue} kg/m² (${classification})`);
+    }
+    if (!vitalSigns?.bsa) {
+      const bsaValue = calculateBSA(currentWeight, currentHeight, heightUnit);
+      if (bsaValue) {
+        vitals.push(`BSA : ${bsaValue} m²`);
+      }
     }
   }
 
@@ -435,6 +457,27 @@ function PrescriptionPreview({
     if (vitalSigns?.respiratory_rate) {
       rows.push({ label: "RR", value: `${vitalSigns.respiratory_rate} bpm` });
     }
+    if (vitalSigns?.pulse) {
+      rows.push({ label: "Pulse", value: `${vitalSigns.pulse} bpm` });
+    }
+    if (vitalSigns?.spo2) {
+      rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
+    }
+    if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
+      const bpPos = vitalSigns?.bp_position
+        ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
+        : "";
+      rows.push({
+        label: "BP",
+        value: `${vitalSigns.high_bp}/${vitalSigns.low_bp} mmHg${bpPos}`,
+      });
+    }
+    if (vitalSigns?.glucose_level) {
+      rows.push({
+        label: "Blood Glucose",
+        value: `${vitalSigns.glucose_level} mg/dL`,
+      });
+    }
     if (vitalSigns?.head_circumference) {
       rows.push({
         label: "Head Circ",
@@ -455,6 +498,30 @@ function PrescriptionPreview({
       if (bmiValue) {
         rows.push({ label: "BMI", value: bmiValue });
       }
+      if (!vitalSigns?.bsa) {
+        const bsaValue = calculateBSA(cw, ch, hu);
+        if (bsaValue) {
+          rows.push({ label: "BSA", value: `${bsaValue} m²` });
+        }
+      }
+    }
+    if (vitalSigns?.bsa) {
+      rows.push({ label: "BSA", value: `${vitalSigns.bsa} m²` });
+    }
+    if (vitalSigns?.quicki) {
+      rows.push({ label: "QUICKI", value: String(vitalSigns.quicki) });
+    }
+    if (vitalSigns?.child || vitalSigns?.child_pugh) {
+      rows.push({ label: "Child-Pugh", value: String(vitalSigns.child || vitalSigns.child_pugh) });
+    }
+    if (vitalSigns?.meld) {
+      rows.push({ label: "MELD", value: String(vitalSigns.meld) });
+    }
+    if (vitalSigns?.egfr) {
+      rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
+    }
+    if (vitalSigns?.waist_hip) {
+      rows.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
     }
     return rows;
   })();
@@ -672,6 +739,37 @@ function PrescriptionPreview({
           const hu = vitalSigns?.height_unit || "cm";
           return cw && ch ? calculateBMI(cw, ch, hu) : null;
         })(),
+      },
+      {
+        label: "BSA",
+        value: (() => {
+          if (vitalSigns?.bsa) return `${vitalSigns.bsa} m²`;
+          const cw = vitalSigns?.weight || patient?.weight;
+          const ch = vitalSigns?.height;
+          const hu = vitalSigns?.height_unit || "cm";
+          const val = cw && ch ? calculateBSA(cw, ch, hu) : null;
+          return val ? `${val} m²` : null;
+        })(),
+      },
+      {
+        label: "QUICKI",
+        value: vitalSigns?.quicki ? String(vitalSigns.quicki) : null,
+      },
+      {
+        label: "CHILD-PUGH",
+        value: (vitalSigns?.child || vitalSigns?.child_pugh) ? String(vitalSigns.child || vitalSigns.child_pugh) : null,
+      },
+      {
+        label: "MELD",
+        value: vitalSigns?.meld ? String(vitalSigns.meld) : null,
+      },
+      {
+        label: "EGFR",
+        value: vitalSigns?.egfr ? `${vitalSigns.egfr} mL/min/1.73m²` : null,
+      },
+      {
+        label: "WAIST-HIP",
+        value: vitalSigns?.waist_hip ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
@@ -1621,6 +1719,37 @@ function PrescriptionPreview({
           return cw && ch ? calculateBMI(cw, ch, hu) : null;
         })(),
       },
+      {
+        label: "BSA",
+        value: (() => {
+          if (vitalSigns?.bsa) return `${vitalSigns.bsa} m²`;
+          const cw = vitalSigns?.weight || patient?.weight;
+          const ch = vitalSigns?.height;
+          const hu = vitalSigns?.height_unit || "cm";
+          const val = cw && ch ? calculateBSA(cw, ch, hu) : null;
+          return val ? `${val} m²` : null;
+        })(),
+      },
+      {
+        label: "QUICKI",
+        value: vitalSigns?.quicki ? String(vitalSigns.quicki) : null,
+      },
+      {
+        label: "CHILD-PUGH",
+        value: (vitalSigns?.child || vitalSigns?.child_pugh) ? String(vitalSigns.child || vitalSigns.child_pugh) : null,
+      },
+      {
+        label: "MELD",
+        value: vitalSigns?.meld ? String(vitalSigns.meld) : null,
+      },
+      {
+        label: "EGFR",
+        value: vitalSigns?.egfr ? `${vitalSigns.egfr} mL/min/1.73m²` : null,
+      },
+      {
+        label: "WAIST-HIP",
+        value: vitalSigns?.waist_hip ? String(vitalSigns.waist_hip) : null,
+      },
     ].filter((v) => v.value !== null);
 
     const cFormatRevisit = (val) => {
@@ -2397,6 +2526,32 @@ function PrescriptionPreview({
       return cw && ch ? calculateBMI(cw, ch, hu) : null;
     })();
     if (pBmi) pVitals.push({ label: "BMI", value: pBmi });
+
+    const pBsa = (() => {
+      if (vitalSigns?.bsa) return `${vitalSigns.bsa} m²`;
+      const cw = vitalSigns?.weight || patient?.weight;
+      const ch = vitalSigns?.height;
+      const hu = vitalSigns?.height_unit || "cm";
+      const val = cw && ch ? calculateBSA(cw, ch, hu) : null;
+      return val ? `${val} m²` : null;
+    })();
+    if (pBsa) pVitals.push({ label: "BSA", value: pBsa });
+
+    if (vitalSigns?.quicki) {
+      pVitals.push({ label: "QUICKI", value: String(vitalSigns.quicki) });
+    }
+    if (vitalSigns?.child || vitalSigns?.child_pugh) {
+      pVitals.push({ label: "Child-Pugh", value: String(vitalSigns.child || vitalSigns.child_pugh) });
+    }
+    if (vitalSigns?.meld) {
+      pVitals.push({ label: "MELD", value: String(vitalSigns.meld) });
+    }
+    if (vitalSigns?.egfr) {
+      pVitals.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
+    }
+    if (vitalSigns?.waist_hip) {
+      pVitals.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
+    }
 
     const pFormatRevisit = (val) => {
       if (!val) return "—";
@@ -3458,6 +3613,37 @@ function PrescriptionPreview({
           return cw && ch ? calculateBMI(cw, ch, hu) : null;
         })(),
       },
+      {
+        label: "BSA",
+        value: (() => {
+          if (vitalSigns?.bsa) return `${vitalSigns.bsa} m²`;
+          const cw = vitalSigns?.weight || patient?.weight;
+          const ch = vitalSigns?.height;
+          const hu = vitalSigns?.height_unit || "cm";
+          const val = cw && ch ? calculateBSA(cw, ch, hu) : null;
+          return val ? `${val} m²` : null;
+        })(),
+      },
+      {
+        label: "QUICKI",
+        value: vitalSigns?.quicki ? String(vitalSigns.quicki) : null,
+      },
+      {
+        label: "Child-Pugh",
+        value: (vitalSigns?.child || vitalSigns?.child_pugh) ? String(vitalSigns.child || vitalSigns.child_pugh) : null,
+      },
+      {
+        label: "MELD",
+        value: vitalSigns?.meld ? String(vitalSigns.meld) : null,
+      },
+      {
+        label: "eGFR",
+        value: vitalSigns?.egfr ? `${vitalSigns.egfr} mL/min/1.73m²` : null,
+      },
+      {
+        label: "Waist-Hip",
+        value: vitalSigns?.waist_hip ? String(vitalSigns.waist_hip) : null,
+      },
     ].filter((v) => v.value !== null);
 
     const mFormatRevisit = (val) => {
@@ -3766,30 +3952,32 @@ function PrescriptionPreview({
                   position: "relative",
                   zIndex: 1,
                   margin: "16px 0 0",
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "24px",
-                  rowGap: "12px",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                  gap: "10px 24px",
                 }}
               >
                 {hasValidData(medicalHistory) && (
                   <div
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
+                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
                   >
                     <span
                       style={{
                         fontSize: mFs(10.5),
                         color: "#64748B",
                         textTransform: "uppercase",
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      MEDICAL HISTORY
+                      MEDICAL HISTORY:
                     </span>
                     <span
                       style={{
                         fontSize: mFs(11.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        flex: 1,
                       }}
                     >
                       {(Array.isArray(medicalHistory) ? medicalHistory : [medicalHistory])
@@ -3801,22 +3989,25 @@ function PrescriptionPreview({
                 )}
                 {hasValidData(symptoms) && (
                   <div
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
+                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
                   >
                     <span
                       style={{
                         fontSize: mFs(10.5),
                         color: "#64748B",
                         textTransform: "uppercase",
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      COMPLAINTS / SYMPTOMS
+                      COMPLAINTS / SYMPTOMS:
                     </span>
                     <span
                       style={{
                         fontSize: mFs(11.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        flex: 1,
                       }}
                     >
                       {symptoms
@@ -3828,22 +4019,25 @@ function PrescriptionPreview({
                 )}
                 {hasValidData(findings) && (
                   <div
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
+                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
                   >
                     <span
                       style={{
                         fontSize: mFs(10.5),
                         color: "#64748B",
                         textTransform: "uppercase",
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      FINDINGS
+                      FINDINGS:
                     </span>
                     <span
                       style={{
                         fontSize: mFs(11.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        flex: 1,
                       }}
                     >
                       {(Array.isArray(findings) ? findings : [findings])
@@ -3855,22 +4049,25 @@ function PrescriptionPreview({
                 )}
                 {hasValidData(observations) && (
                   <div
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
+                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
                   >
                     <span
                       style={{
                         fontSize: mFs(10.5),
                         color: "#64748B",
                         textTransform: "uppercase",
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      OBSERVATIONS
+                      OBSERVATIONS:
                     </span>
                     <span
                       style={{
                         fontSize: mFs(11.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        flex: 1,
                       }}
                     >
                       {(Array.isArray(observations) ? observations : [observations])
@@ -3882,22 +4079,25 @@ function PrescriptionPreview({
                 )}
                 {hasValidData(diagnosis) && (
                   <div
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
+                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
                   >
                     <span
                       style={{
                         fontSize: mFs(10.5),
                         color: "#64748B",
                         textTransform: "uppercase",
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      DIAGNOSIS
+                      DIAGNOSIS:
                     </span>
                     <span
                       style={{
                         fontSize: mFs(11.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        flex: 1,
                       }}
                     >
                       {(Array.isArray(diagnosis) ? diagnosis : [diagnosis])
@@ -3909,22 +4109,25 @@ function PrescriptionPreview({
                 )}
                 {hasValidData(summary) && (
                   <div
-                    style={{ display: "flex", gap: 6, alignItems: "baseline" }}
+                    style={{ display: "flex", gap: 8, alignItems: "baseline" }}
                   >
                     <span
                       style={{
                         fontSize: mFs(10.5),
                         color: "#64748B",
                         textTransform: "uppercase",
+                        fontWeight: 700,
+                        flexShrink: 0,
                       }}
                     >
-                      SUMMARY
+                      SUMMARY:
                     </span>
                     <span
                       style={{
                         fontSize: mFs(11.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        flex: 1,
                       }}
                     >
                       {Array.isArray(summary) ? summary.join(", ") : summary}
@@ -4085,7 +4288,9 @@ function PrescriptionPreview({
                               style={{ fontSize: mFs(11.5), color: "#111827" }}
                             >
                               {freq
-                                ? `${freq.replace(/^\(|\)$/g, "").split(")")[0]}`
+                                ? (freq.includes(")")
+                                    ? freq.split(")")[0].replace(/^\(/, "").trim()
+                                    : freq.trim())
                                 : ""}
                             </div>
                           </td>
@@ -4095,9 +4300,13 @@ function PrescriptionPreview({
                             <div
                               style={{ fontSize: mFs(11.5), color: "#111827" }}
                             >
-                              {freq
-                                ? `${freq.replace(/^\(|\)$/g, "").split(")")[1]}`
-                                : ""}
+                              {med.instructions ||
+                                med.instruction ||
+                                med.instructions_obj?.title ||
+                                (freq && freq.includes(")") && freq.split(")")[1]?.trim()
+                                  ? freq.split(")")[1].trim()
+                                  : "") ||
+                                ""}
                             </div>
                           </td>
                           <td
@@ -4106,7 +4315,7 @@ function PrescriptionPreview({
                             <div
                               style={{ fontSize: mFs(11.5), color: "#111827" }}
                             >
-                              {med.instructions}
+                              {med.Intake_obj?.title || med.intake || med.timing || ""}
                             </div>
                           </td>
                           <td

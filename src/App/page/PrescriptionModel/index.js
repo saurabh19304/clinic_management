@@ -1474,6 +1474,32 @@ useEffect(() => {
       // Store all visits for "View More" functionality
       setPatientVisitHistory(sortedVisits);
 
+      // Automatically pre-fill Medical History from the latest visit if available
+      if (sortedVisits && sortedVisits.length > 0 && Array.isArray(sortedVisits[0]?.medical_history) && sortedVisits[0].medical_history.length > 0) {
+        const latestMedHistory = sortedVisits[0].medical_history;
+        const mappedHistory = latestMedHistory.map((item, idx) => {
+          const label = typeof item === 'string' ? item.trim() : (item?.label || item?.name || item?.text || item?.medicalHistory || '').trim();
+          return {
+            id: item?.id || `past_${idx}_${Date.now()}`,
+            label,
+            name: label,
+            category_id: item?.category_id || null,
+            ...(typeof item === 'object' ? item : {})
+          };
+        }).filter(h => h.label);
+
+        if (mappedHistory.length > 0) {
+          setSelectedMedicalHistoryMostUsed((current) => {
+            if (current && current.length > 0) return current;
+            return mappedHistory;
+          });
+          setSavedMedicalHistoryMostUsed((current) => {
+            if (current && current.length > 0) return current;
+            return mappedHistory;
+          });
+        }
+      }
+
       // Store total count for pagination info
       setVisitHistoryTotalCount(totalCount);
 
@@ -7147,6 +7173,23 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         }));
       }
 
+      if (storedPatient?.medical_history) {
+        const rawHistory = Array.isArray(storedPatient.medical_history)
+          ? storedPatient.medical_history
+          : String(storedPatient.medical_history).split(',').map(s => s.trim()).filter(Boolean);
+        const mappedStoredHistory = rawHistory.map((label, idx) => ({
+          id: `patient_hist_${idx}_${Date.now()}`,
+          label: typeof label === 'string' ? label : (label.label || label.name || ''),
+          name: typeof label === 'string' ? label : (label.label || label.name || ''),
+          category_id: null,
+        })).filter(h => h.label);
+
+        if (mappedStoredHistory.length > 0) {
+          setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedStoredHistory));
+          setSavedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedStoredHistory));
+        }
+      }
+
       if (storedPatient?.template) {
         let template = storedPatient?.template;
         handleSelectTemplate(template, false);
@@ -7170,6 +7213,22 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
               ...prev,
               ...res.data
             }));
+            if (res.data.medical_history) {
+              const rawHistory = Array.isArray(res.data.medical_history)
+                ? res.data.medical_history
+                : String(res.data.medical_history).split(',').map(s => s.trim()).filter(Boolean);
+              const mappedFetchedHistory = rawHistory.map((label, idx) => ({
+                id: `patient_hist_${idx}_${Date.now()}`,
+                label: typeof label === 'string' ? label : (label.label || label.name || ''),
+                name: typeof label === 'string' ? label : (label.label || label.name || ''),
+                category_id: null,
+              })).filter(h => h.label);
+
+              if (mappedFetchedHistory.length > 0) {
+                setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
+                setSavedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
+              }
+            }
           }
         })
         .catch((err) => {
@@ -9641,8 +9700,20 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
 
         message.success("Prescription Created Successfully!");
 
-        // Immediately refresh visit history so the new prescription appears in last 5 visits
+        // Persist medical history to patient record and immediately refresh visit history
         if (patient?.id) {
+          const medHistoryText = Array.isArray(prescriptionDetails.medical_history)
+            ? prescriptionDetails.medical_history.map(m => typeof m === 'string' ? m : (m.label || m.name || '')).filter(Boolean).join(', ')
+            : (prescriptionDetails.medical_history || '');
+
+          axios.put(`/apiV1/patient/${patient.id}/`, { ...patient, medical_history: medHistoryText })
+            .catch(() => axios.patch(`/apiV1/patient/${patient.id}/`, { medical_history: medHistoryText }).catch(() => {}));
+
+          setPatient(prev => ({
+            ...prev,
+            medical_history: medHistoryText
+          }));
+
           setPatientPrescriptionHistory(null);
           fetchPatientVisitHistory(patient.id);
         }

@@ -217,7 +217,7 @@ export interface MedicineNoteItem {
 
 /**
  * Save a Medicine Note to the backend
- * POST /apiV1/medicines/<doctor_id>/notes
+ * POST /apiV1/medicine-settings/
  */
 export const saveMedicineNote = async (
   doctorId: string,
@@ -226,49 +226,137 @@ export const saveMedicineNote = async (
   if (!doctorId || !noteText || !noteText.trim()) return null;
   const cleanNote = noteText.trim();
   try {
-    const response = await api.post(`/medicines/${doctorId}/notes`, { note: cleanNote });
-    return response.data;
+    const response = await api.post(`/medicine-settings/`, {
+      setting_type: "internal_notes",
+      title: cleanNote,
+      doctor: doctorId,
+    });
+    const d = response.data;
+    return {
+      id: d?.id,
+      note: d?.title || cleanNote,
+      confidence: d?.confidence,
+    };
   } catch (error) {
     try {
-      const response = await api.post(`/medicines/${doctorId}/notes/`, { note: cleanNote });
-      return response.data;
+      const response = await api.post(`/doctor-medicine-setting/`, {
+        setting_type: "internal_notes",
+        title: cleanNote,
+        doctor: doctorId,
+      });
+      const d = response.data;
+      return {
+        id: d?.id,
+        note: d?.title || cleanNote,
+        confidence: d?.confidence,
+      };
     } catch (e) {
-      console.warn('[Medicine Note] Save note failed:', e);
-      return null;
+      try {
+        const response = await api.post(`/medicines/${doctorId}/notes`, { note: cleanNote });
+        return response.data;
+      } catch (err) {
+        console.warn('[Medicine Note] Save note failed:', err);
+        return null;
+      }
     }
   }
 };
 
 /**
  * Search / Get Recommendations for Medicine Notes
- * POST /apiV1/medicines/<doctor_id>/notes/search
+ * GET /apiV1/medicine-settings/?doctor=<doctorId>&setting_type=internal_notes&ordering=-id
  */
 export const searchMedicineNotes = async (
   doctorId: string,
   query: string = "",
-  limit: number = 30
+  limit: number = 50
 ): Promise<MedicineNoteItem[]> => {
   if (!doctorId) return [];
   const q = typeof query === "string" ? query.trim() : "";
   try {
-    const response = await api.post(`/medicines/${doctorId}/notes/search`, {
-      query: q,
-      limit,
-    });
-    const results = response.data?.results || response.data?.data || [];
-    return Array.isArray(results) ? results : [];
+    let url = `/medicine-settings/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
+    if (q) {
+      url += `&search=${encodeURIComponent(q)}`;
+    }
+    const response = await api.get(url);
+    const results = response.data?.results || response.data || [];
+    if (Array.isArray(results)) {
+      return results.map((r: any) => ({
+        id: r.id,
+        note: r.title || r.note || r.name || "",
+        confidence: r.confidence ?? 0,
+        usage_count: r.usage_count,
+        search_count: r.search_count,
+        selection_count: r.selection_count,
+      })).filter((item: MedicineNoteItem) => item.note);
+    }
+    return [];
   } catch (error) {
     try {
-      const response = await api.post(`/medicines/${doctorId}/notes/search/`, {
-        query: q,
-        limit,
-      });
-      const results = response.data?.results || response.data?.data || [];
-      return Array.isArray(results) ? results : [];
+      let fallbackUrl = `/doctor-medicine-setting/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
+      if (q) {
+        fallbackUrl += `&search=${encodeURIComponent(q)}`;
+      }
+      const response = await api.get(fallbackUrl);
+      const results = response.data?.results || response.data || [];
+      if (Array.isArray(results)) {
+        return results.map((r: any) => ({
+          id: r.id,
+          note: r.title || r.note || r.name || "",
+          confidence: r.confidence ?? 0,
+          usage_count: r.usage_count,
+        })).filter((item: MedicineNoteItem) => item.note);
+      }
     } catch (e) {
-      console.warn('[Medicine Note] Search notes failed:', e);
-      return [];
+      try {
+        const response = await api.post(`/medicines/${doctorId}/notes/search`, {
+          query: q,
+          limit,
+        });
+        const results = response.data?.results || response.data?.data || [];
+        return Array.isArray(results) ? results : [];
+      } catch (err) {
+        console.warn('[Medicine Note] Search notes failed:', err);
+      }
     }
+    return [];
+  }
+};
+
+/**
+ * Delete a Medicine Note from the backend
+ * DELETE /apiV1/medicine-settings/<id>/
+ */
+export const deleteMedicineNote = async (
+  doctorId: string,
+  noteIdOrText: string | number
+): Promise<boolean> => {
+  if (!doctorId || noteIdOrText === undefined || noteIdOrText === null || noteIdOrText === "") return false;
+  try {
+    if (typeof noteIdOrText === "number" || /^\d+$/.test(String(noteIdOrText).trim())) {
+      await api.delete(`/medicine-settings/${noteIdOrText}/`);
+      return true;
+    }
+    // If text was passed, find its ID first
+    const list = await searchMedicineNotes(doctorId, String(noteIdOrText).trim(), 10);
+    const match = list.find((item) => String(item.note).toLowerCase().trim() === String(noteIdOrText).toLowerCase().trim());
+    if (match && match.id) {
+      await api.delete(`/medicine-settings/${match.id}/`);
+      return true;
+    }
+    return false;
+  } catch (e) {
+    try {
+      if (typeof noteIdOrText === "number" || /^\d+$/.test(String(noteIdOrText).trim())) {
+        await api.delete(`/doctor-medicine-setting/${noteIdOrText}/`);
+        return true;
+      }
+      await api.delete(`/medicines/${doctorId}/notes/${noteIdOrText}/`);
+      return true;
+    } catch (err) {
+      console.warn('[Medicine Note] Delete note fallback failed:', err);
+    }
+    return false;
   }
 };
 

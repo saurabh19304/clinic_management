@@ -17,8 +17,14 @@ const languages = [
   { label: "English", value: "en" },
   { label: "हिन्दी", value: "hi" },
   { label: "मराठी", value: "mr" },
+  { label: "ગુજરાતી", value: "gu" },
+  { label: "తెలుగు", value: "te" },
+  { label: "தமிழ்", value: "ta" },
   { label: "ಕನ್ನಡ", value: "kn" },
   { label: "বাংলা", value: "bn" },
+  { label: "ਪੰਜਾਬੀ", value: "pa" },
+  { label: "اردو", value: "ur" },
+  { label: "മലയാളം", value: "ml" },
 ];
 
 const templates = [
