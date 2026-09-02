@@ -122,7 +122,7 @@ function PrescriptionViewStep({
   const [rateLimitError, setRateLimitError] = useState(false);
 
   const currentLanguage = config?.language ?? 'en';
-  const isEn = currentLanguage === 'en';
+  const isEn = !previewLanguage || previewLanguage === 'en';
 
   // Cache localStorage preference check to avoid reading on every resize
   const hasViewPreferenceRef = useRef(
@@ -160,23 +160,56 @@ function PrescriptionViewStep({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  useEffect(() => {
-    if (config?.language) setPreviewLanguage(config.language);
-  }, [config?.language]);
-
-  const LANGUAGE_OPTIONS = [
+  const DEFAULT_LANGUAGE_OPTIONS = [
     { value: 'en', label: '🇬🇧 English' },
     { value: 'hi', label: '🇮🇳 Hindi' },
     { value: 'mr', label: '🇮🇳 Marathi' },
     { value: 'gu', label: '🇮🇳 Gujarati' },
-    { value: 'te', label: '🇮🇳 Telugu' },
     { value: 'ta', label: '🇮🇳 Tamil' },
+    { value: 'te', label: '🇮🇳 Telugu' },
     { value: 'kn', label: '🇮🇳 Kannada' },
     { value: 'ml', label: '🇮🇳 Malayalam' },
     { value: 'bn', label: '🇮🇳 Bengali' },
     { value: 'pa', label: '🇮🇳 Punjabi' },
     { value: 'ur', label: '🇮🇳 Urdu' },
   ];
+
+  const [languageOptions, setLanguageOptions] = useState(DEFAULT_LANGUAGE_OPTIONS);
+
+  // 1. Fetch supported languages from backend dynamically
+  useEffect(() => {
+    let isMounted = true;
+    axios
+      .get('/apiV1/prescription/supported-languages/')
+      .then((res) => {
+        const langs = res.data?.languages;
+        if (isMounted && Array.isArray(langs) && langs.length > 0) {
+          const flagMap = {
+            en: '🇬🇧', hi: '🇮🇳', mr: '🇮🇳', gu: '🇮🇳', te: '🇮🇳',
+            ta: '🇮🇳', kn: '🇮🇳', ml: '🇮🇳', bn: '🇮🇳', pa: '🇮🇳', ur: '🇮🇳'
+          };
+          const formatted = [
+            { value: 'en', label: '🇬🇧 English' },
+            ...langs.map((l) => ({
+              value: l.code,
+              label: l.native_name && l.native_name !== l.name
+                ? `${flagMap[l.code] || '🇮🇳'} ${l.name} (${l.native_name})`
+                : `${flagMap[l.code] || '🇮🇳'} ${l.name}`,
+              name: l.name,
+              native_name: l.native_name,
+            })),
+          ];
+          setLanguageOptions(formatted);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not load supported languages from backend, using fallback:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   function saveTemplate(value) {
     saveAsTemplate(value?.title);
@@ -202,7 +235,7 @@ function PrescriptionViewStep({
   const transformPrescriptionForPreview = (prescriptionData) => {
     if (!Array.isArray(prescriptionData)) return prescriptionData;
 
-    return prescriptionData.map((med, index) => {
+    return prescriptionData.map((med) => {
       const transformedMed = { ...med };
 
       const isTapering = med.isTapering || med.is_tapering;
@@ -220,17 +253,16 @@ function PrescriptionViewStep({
 
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
-  // Comprehensive translation effect — only fires when language changes, not on every render.
-  // Debounced 600ms to prevent rapid successive API calls when config updates propagate.
+  // Comprehensive translation effect — fires when previewLanguage changes or data changes
   useEffect(() => {
-    const targetLang = config?.language ?? 'en';
+    const targetLang = previewLanguage ?? 'en';
     let cancelled = false;
 
     const timer = setTimeout(async () => {
       if (cancelled) return;
 
       // Skip translation for English
-      if (targetLang === 'en') {
+      if (!targetLang || targetLang === 'en') {
         setRateLimitError(false);
         setTranslatedData({
           prescription: transformPrescriptionForPreview(prescription),
@@ -263,9 +295,9 @@ function PrescriptionViewStep({
           targetLang,
           prescriptionId,
           {
-            doctorId: doctorId,
+            doctorId: doctorId || doctor?.id,
             patientId: patient?.id,
-            appointmentId: patient?.appointment_id,
+            appointmentId: patient?.appointment_id || appointment_number,
           }
         );
 
@@ -287,44 +319,46 @@ function PrescriptionViewStep({
         if (cancelled) return;
         if (err?.isRateLimit) {
           setRateLimitError(true);
-          // Show original data when rate-limited
-          setTranslatedData({
-            prescription: transformPrescriptionForPreview(prescription),
-            instruction,
-            advice,
-            symptoms,
-            diagnosis,
-            findings,
-            observations,
-            summary,
-            medicalHistory,
-          });
         } else {
           console.error('Translation failed, using original data:', err);
-          setTranslatedData({
-            prescription: transformPrescriptionForPreview(prescription),
-            instruction,
-            advice,
-            symptoms,
-            diagnosis,
-            findings,
-            observations,
-            summary,
-            medicalHistory,
-          });
         }
+        setTranslatedData({
+          prescription: transformPrescriptionForPreview(prescription),
+          instruction,
+          advice,
+          symptoms,
+          diagnosis,
+          findings,
+          observations,
+          summary,
+          medicalHistory,
+        });
       } finally {
         if (!cancelled) setIsTranslating(false);
       }
-    }, 600);
+    }, 400);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  // Only re-run when language or prescriptionId changes — NOT on every prop re-render
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config?.language, prescriptionId]);
+  }, [
+    previewLanguage,
+    prescriptionId,
+    prescription,
+    instruction,
+    advice,
+    symptoms,
+    diagnosis,
+    findings,
+    observations,
+    summary,
+    medicalHistory,
+    doctorId,
+    doctor?.id,
+    patient?.id,
+    appointment_number
+  ]);
 
   const handleLanguageChange = useCallback((lang) => {
     setPreviewLanguage(lang);
@@ -334,7 +368,59 @@ function PrescriptionViewStep({
       type: 'SET_STATE',
       payload: { key: 'settings', value: updatedSettings },
     });
-  }, [config, dataValue]);
+
+    // Persist preferred language preference
+    const patientId = patient?.id;
+    const docId = doctorId || doctor?.id;
+    if (patientId) {
+      axios.put(`/apiV1/patient/${patientId}/preferred-language/`, {
+        language: lang,
+        preferred_language: lang,
+      }).catch(() => {});
+    }
+    if (docId) {
+      axios.put(`/apiV1/doctor/${docId}/preferred-language/`, {
+        language: lang,
+        preferred_language: lang,
+      }).catch(() => {});
+    }
+  }, [config, dataValue, patient?.id, doctorId, doctor?.id]);
+
+  // Pre-select preferred language for patient or doctor on mount (ONCE only)
+  useEffect(() => {
+    let isMounted = true;
+    const patientId = patient?.id;
+    const docId = doctorId || doctor?.id;
+    if (!patientId && !docId) return;
+
+    const loadPreferredLanguage = async () => {
+      try {
+        if (patientId) {
+          const patRes = await axios.get(`/apiV1/patient/${patientId}/preferred-language/`);
+          const lang = patRes.data?.preferred_language || patRes.data?.language;
+          if (isMounted && lang && lang !== 'en') {
+            setPreviewLanguage(lang);
+            return;
+          }
+        }
+        if (docId) {
+          const docRes = await axios.get(`/apiV1/doctor/${docId}/preferred-language/`);
+          const lang = docRes.data?.preferred_language || docRes.data?.language;
+          if (isMounted && lang && lang !== 'en') {
+            setPreviewLanguage(lang);
+            return;
+          }
+        }
+      } catch (err) {
+        // Silently ignore if preference endpoint is unavailable
+      }
+    };
+
+    loadPreferredLanguage();
+    return () => {
+      isMounted = false;
+    };
+  }, [patient?.id, doctorId, doctor?.id]);
 
   const toggleCanvasView = () => {
     const newValue = !useCanvasView;
@@ -383,7 +469,7 @@ function PrescriptionViewStep({
                 )}
                 <Dropdown
                   menu={{
-                    items: LANGUAGE_OPTIONS.map(opt => ({
+                    items: languageOptions.map(opt => ({
                       key: opt.value,
                       label: opt.label,
                       onClick: () => handleLanguageChange(opt.value)
@@ -397,7 +483,7 @@ function PrescriptionViewStep({
                     style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     icon={<GlobalOutlined />}
                   >
-                    {LANGUAGE_OPTIONS.find(opt => opt.value === previewLanguage)?.label || 'Language'}
+                    {languageOptions.find(opt => opt.value === previewLanguage)?.label || 'Language'}
                     <TranslationOutlined className="prescription-figma-lang-chevron" style={{ fontSize: '12px', marginLeft: '4px' }} />
                   </Button>
                 </Dropdown>
@@ -483,6 +569,7 @@ function PrescriptionViewStep({
                 followupNote={followupNote}
                 clinicDetails={clinicDetails}
                 medicinalNote={medicinalNote}
+                language={previewLanguage}
                 onClose={editAgain}
               />
             </div>
@@ -513,6 +600,7 @@ function PrescriptionViewStep({
                     revisit={revisit}
                     advice={isEn ? memoizedAdvice : translatedData.advice}
                     date={date}
+                    language={previewLanguage}
                     {...config}
                     followupNote={followupNote}
                   />

@@ -208,12 +208,27 @@ export const usePrescriptionCanvas = (options = {}) => {
     let currentY = y;
 
     const vitals = [];
-    if (vitalSigns?.spo2) vitals.push(`SpO2: ${vitalSigns.spo2}%`);
+    const w = vitalSigns?.weight ?? vitalSigns?.patient_weight;
+    if (w != null && String(w).trim() !== "" && String(w).trim() !== "0") {
+      vitals.push(`Weight: ${w} ${vitalSigns?.weight_unit || "kg"}`);
+    }
+    const h = vitalSigns?.height;
+    if (h != null && String(h).trim() !== "" && String(h).trim() !== "0") {
+      vitals.push(`Height: ${h} ${vitalSigns?.height_unit || "cm"}`);
+    }
     if (vitalSigns?.temperature) vitals.push(`Temp: ${vitalSigns.temperature}°F`);
     if (vitalSigns?.pulse) vitals.push(`Pulse: ${vitalSigns.pulse} bpm`);
     if (vitalSigns?.respiratory_rate) vitals.push(`RR: ${vitalSigns.respiratory_rate}/min`);
     if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
-      vitals.push(`BP: ${vitalSigns.low_bp}/${vitalSigns.high_bp} mmHg`);
+      vitals.push(`BP: ${vitalSigns.high_bp}/${vitalSigns.low_bp} mmHg`);
+    }
+    if (vitalSigns?.spo2) vitals.push(`SpO2: ${vitalSigns.spo2}%`);
+    if (vitalSigns?.glucose_level) vitals.push(`Blood Glucose: ${vitalSigns.glucose_level} mg/dL`);
+    if (vitalSigns?.blood_group) vitals.push(`Blood Group: ${String(vitalSigns.blood_group).toUpperCase()}`);
+    if (vitalSigns?.bmi) vitals.push(`BMI: ${vitalSigns.bmi}`);
+    if (vitalSigns?.bsa) vitals.push(`BSA: ${vitalSigns.bsa} m²`);
+    if (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
+      vitals.push(`WHR: ${vitalSigns.waist_hip}`);
     }
 
     if (vitals.length === 0) return y;

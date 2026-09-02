@@ -262,6 +262,9 @@ export const saveMedicineNote = async (
   }
 };
 
+const notesCache: Record<string, MedicineNoteItem[]> = {};
+const notesPendingRequests: Record<string, Promise<MedicineNoteItem[]>> = {};
+
 /**
  * Search / Get Recommendations for Medicine Notes
  * GET /apiV1/medicine-settings/?doctor=<doctorId>&setting_type=internal_notes&ordering=-id
@@ -273,54 +276,76 @@ export const searchMedicineNotes = async (
 ): Promise<MedicineNoteItem[]> => {
   if (!doctorId) return [];
   const q = typeof query === "string" ? query.trim() : "";
-  try {
-    let url = `/medicine-settings/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
-    if (q) {
-      url += `&search=${encodeURIComponent(q)}`;
-    }
-    const response = await api.get(url);
-    const results = response.data?.results || response.data || [];
-    if (Array.isArray(results)) {
-      return results.map((r: any) => ({
-        id: r.id,
-        note: r.title || r.note || r.name || "",
-        confidence: r.confidence ?? 0,
-        usage_count: r.usage_count,
-        search_count: r.search_count,
-        selection_count: r.selection_count,
-      })).filter((item: MedicineNoteItem) => item.note);
-    }
-    return [];
-  } catch (error) {
+  const cacheKey = `${doctorId}_${q}_${limit}`;
+
+  if (notesCache[cacheKey]) {
+    return notesCache[cacheKey];
+  }
+  if (notesPendingRequests[cacheKey]) {
+    return notesPendingRequests[cacheKey];
+  }
+
+  const fetchPromise = (async () => {
     try {
-      let fallbackUrl = `/doctor-medicine-setting/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
+      let url = `/medicine-settings/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
       if (q) {
-        fallbackUrl += `&search=${encodeURIComponent(q)}`;
+        url += `&search=${encodeURIComponent(q)}`;
       }
-      const response = await api.get(fallbackUrl);
+      const response = await api.get(url);
       const results = response.data?.results || response.data || [];
       if (Array.isArray(results)) {
-        return results.map((r: any) => ({
+        const mapped = results.map((r: any) => ({
           id: r.id,
           note: r.title || r.note || r.name || "",
           confidence: r.confidence ?? 0,
           usage_count: r.usage_count,
+          search_count: r.search_count,
+          selection_count: r.selection_count,
         })).filter((item: MedicineNoteItem) => item.note);
+        notesCache[cacheKey] = mapped;
+        return mapped;
       }
-    } catch (e) {
+      return [];
+    } catch (error) {
       try {
-        const response = await api.post(`/medicines/${doctorId}/notes/search`, {
-          query: q,
-          limit,
-        });
-        const results = response.data?.results || response.data?.data || [];
-        return Array.isArray(results) ? results : [];
-      } catch (err) {
-        console.warn('[Medicine Note] Search notes failed:', err);
+        let fallbackUrl = `/doctor-medicine-setting/?doctor=${doctorId}&setting_type=internal_notes&ordering=-id`;
+        if (q) {
+          fallbackUrl += `&search=${encodeURIComponent(q)}`;
+        }
+        const response = await api.get(fallbackUrl);
+        const results = response.data?.results || response.data || [];
+        if (Array.isArray(results)) {
+          const mapped = results.map((r: any) => ({
+            id: r.id,
+            note: r.title || r.note || r.name || "",
+            confidence: r.confidence ?? 0,
+            usage_count: r.usage_count,
+          })).filter((item: MedicineNoteItem) => item.note);
+          notesCache[cacheKey] = mapped;
+          return mapped;
+        }
+      } catch (e) {
+        try {
+          const response = await api.post(`/medicines/${doctorId}/notes/search`, {
+            query: q,
+            limit,
+          });
+          const results = response.data?.results || response.data?.data || [];
+          const mapped = Array.isArray(results) ? results : [];
+          notesCache[cacheKey] = mapped;
+          return mapped;
+        } catch (err) {
+          console.warn('[Medicine Note] Search notes failed:', err);
+        }
       }
+      return [];
+    } finally {
+      delete notesPendingRequests[cacheKey];
     }
-    return [];
-  }
+  })();
+
+  notesPendingRequests[cacheKey] = fetchPromise;
+  return fetchPromise;
 };
 
 /**

@@ -3816,6 +3816,9 @@ useEffect(() => {
         patch.waist_hip = whr;
         changed = true;
       }
+    } else if (vitalSign?.waist_hip) {
+      patch.waist_hip = "";
+      changed = true;
     }
 
     if (changed) {
@@ -12556,10 +12559,7 @@ const medicineOptions = options.map((opt) => {
   };
 
   const hasMedicineDisplayData = (medicine) => Boolean(
-    medicine?.drug_name?.toString().trim() ||
-    medicine?.frequency?.toString().trim() ||
-    medicine?.Intake?.toString().trim() ||
-    medicine?.durationNumber?.toString().trim()
+    (medicine?.drug_name || medicine?.product_name || medicine?.name)?.toString().trim()
   );
 
   const visiblePrescriptionEntries = (prescription || [])
@@ -13080,7 +13080,7 @@ const medicineOptions = options.map((opt) => {
                             if (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && parseFloat(vitalSign.bsa) > 0) {
                               chips.push({ label: 'BSA', value: `${vitalSign.bsa} m²` });
                             }
-                            if (parseFloat(vitalSign.waist_hip) > 0) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'waist_hip') && isRowVisible('waist_hip') && parseFloat(vitalSign.waist_hip) > 0 && vitalSign.waist && vitalSign.hip) {
                               chips.push({ label: 'WHR', value: vitalSign.waist_hip });
                             }
                             if (parseFloat(vitalSign.quicki) > 0) {

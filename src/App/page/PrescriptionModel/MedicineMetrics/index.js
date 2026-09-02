@@ -162,21 +162,22 @@ const globalDosageConfidenceRegistry = {
 // Baseline clinical confidence scores for standard options
 const BASELINE_CONFIDENCE = {
   frequency: {
-    "od": 0.95,
-    "bd": 0.95,
-    "1-0-1": 0.95,
-    "1-0-0": 0.95,
-    "0-1-0": 0.90,
-    "0-0-1": 0.90,
-    "tds": 0.95,
-    "1-1-1": 0.95,
-    "qid": 0.90,
-    "1-1-1-1": 0.90,
-    "1-1-0-2": 0.85,
-    "1-0-0-1": 0.85,
-    "hs": 0.90,
-    "sos": 0.85,
-    "stat": 0.85,
+    "od": 1.0,
+    "0-0-1-1": 0.95,
+    "0011": 0.95,
+    "1-0-0": 0.90,
+    "100": 0.90,
+    "tds": 0.88,
+    "1-1-1": 0.85,
+    "111": 0.85,
+    "0-0-1": 0.78,
+    "001": 0.78,
+    "1-0-1": 0.75,
+    "101": 0.75,
+    "bd": 0.72,
+    "hs": 0.70,
+    "sos": 0.65,
+    "stat": 0.60,
   },
   instruction: {
     "after_food": 0.95,
@@ -240,19 +241,33 @@ const BASELINE_CONFIDENCE = {
     "inhaler": 0.72,
     "lotion": 0.70,
   },
+  quantity: {
+    "10": 0.95,
+    "15": 0.95,
+    "30": 0.92,
+    "5": 0.90,
+    "6": 0.88,
+    "7": 0.85,
+    "20": 0.82,
+    "60": 0.80,
+    "1": 0.75,
+    "2": 0.70,
+    "14": 0.68,
+    "100": 0.65,
+  },
 };
 
 const ML_BASE_FREQUENCY_CATALOG = [
-  { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 0.95 },
-  { id: "ml-base-freq-2", title: "BD", value: "BD", confidence_score: 0.95 },
-  { id: "ml-base-freq-3", title: "1-0-1", value: "1-0-1", confidence_score: 0.92 },
-  { id: "ml-base-freq-4", title: "1-0-0", value: "1-0-0", confidence_score: 0.90 },
-  { id: "ml-base-freq-5", title: "TDS", value: "TDS", confidence_score: 0.88 },
-  { id: "ml-base-freq-6", title: "1-1-1", value: "1-1-1", confidence_score: 0.85 },
-  { id: "ml-base-freq-7", title: "1-1-0-2", value: "1-1-0-2", confidence_score: 0.82 },
-  { id: "ml-base-freq-8", title: "0-0-1", value: "0-0-1", confidence_score: 0.78 },
-  { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.75 },
-  { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.70 },
+  { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 1.0 },
+  { id: "ml-base-freq-2", title: "0-0-1-1", value: "0-0-1-1", confidence_score: 0.95 },
+  { id: "ml-base-freq-3", title: "1-0-0", value: "1-0-0", confidence_score: 0.90 },
+  { id: "ml-base-freq-4", title: "TDS", value: "TDS", confidence_score: 0.88 },
+  { id: "ml-base-freq-5", title: "1-1-1", value: "1-1-1", confidence_score: 0.85 },
+  { id: "ml-base-freq-6", title: "0-0-1", value: "0-0-1", confidence_score: 0.78 },
+  { id: "ml-base-freq-7", title: "1-0-1", value: "1-0-1", confidence_score: 0.75 },
+  { id: "ml-base-freq-8", title: "BD", value: "BD", confidence_score: 0.72 },
+  { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.70 },
+  { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.65 },
 ];
 
 const ML_BASE_INSTRUCTION_CATALOG = [
@@ -331,6 +346,19 @@ const ML_BASE_INTERNAL_NOTES_CATALOG = [
   { id: "ml-base-note-8", title: "Avoid alcohol", note: "Avoid alcohol", label: "Avoid alcohol", value: "Avoid alcohol", confidence_score: 0.78 },
   { id: "ml-base-note-9", title: "Do not crush or chew", note: "Do not crush or chew", label: "Do not crush or chew", value: "Do not crush or chew", confidence_score: 0.75 },
   { id: "ml-base-note-10", title: "Consult if symptoms persist", note: "Consult if symptoms persist", label: "Consult if symptoms persist", value: "Consult if symptoms persist", confidence_score: 0.70 },
+];
+
+const ML_BASE_QUANTITY_CATALOG = [
+  { id: "ml-base-qty-1", title: "10", value: 10, confidence_score: 0.95 },
+  { id: "ml-base-qty-2", title: "15", value: 15, confidence_score: 0.95 },
+  { id: "ml-base-qty-3", title: "30", value: 30, confidence_score: 0.92 },
+  { id: "ml-base-qty-4", title: "5", value: 5, confidence_score: 0.90 },
+  { id: "ml-base-qty-5", title: "6", value: 6, confidence_score: 0.88 },
+  { id: "ml-base-qty-6", title: "7", value: 7, confidence_score: 0.85 },
+  { id: "ml-base-qty-7", title: "20", value: 20, confidence_score: 0.82 },
+  { id: "ml-base-qty-8", title: "60", value: 60, confidence_score: 0.80 },
+  { id: "ml-base-qty-9", title: "1", value: 1, confidence_score: 0.75 },
+  { id: "ml-base-qty-10", title: "2", value: 2, confidence_score: 0.70 },
 ];
 
 const recordGlobalConfidence = (category, key, score) => {
@@ -684,10 +712,15 @@ function MedicineMetrics({
   }, []);
 
   const [loading, setLoading] = useState({ dosage: false, instruction: false });
+  const loadedDoctorSettingsRef = useRef(null);
 
   useEffect(() => {
-    fetchMedicineSettings();
-  }, [refreshMedicineCounter, doctorId, dataValue?.dataState?.selectedDoctor]);
+    if (!doctorId) return;
+    if (loadedDoctorSettingsRef.current !== doctorId || refreshMedicineCounter > 0) {
+      loadedDoctorSettingsRef.current = doctorId;
+      fetchMedicineSettings();
+    }
+  }, [refreshMedicineCounter, doctorId]);
 
   useEffect(() => {
     const handleInteractionOutside = (e) => {
@@ -2189,48 +2222,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         const val = Number(typeItem.confidence_score);
         return Math.round(val > 1 ? val : val * 100);
       }
+
+      const globalScore = getGlobalConfidence('type', target);
+      if (globalScore > 0) return globalScore;
+
+      if (BASELINE_CONFIDENCE.type?.[target] != null) {
+        return Math.round(BASELINE_CONFIDENCE.type[target] * 100);
+      }
+
       if (typeof typeItem === 'object' && typeItem?.confidence != null) {
         const val = Number(typeItem.confidence);
         return Math.round(val > 1 ? val : val * 100);
       }
 
-      // Check mlSuggestionsMap.type first
-      const sugg = (mlSuggestionsMap?.type || []).find((s) => String(s.value || s.label || '').toLowerCase().trim() === target);
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      // Check dosageRecommendations
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => {
-          const df = String(rec.dosage_form || rec.type || '').toLowerCase().trim();
-          return df === target;
-        });
-        if (match?.dosage_form_confidence != null) {
-          const val = Number(match.dosage_form_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-        if (match?.confidence_score != null) {
-          const val = Number(match.confidence_score);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-      }
-
-      // Check baseline lookup
-      if (BASELINE_CONFIDENCE.type?.[target] != null) {
-        return Math.round(BASELINE_CONFIDENCE.type[target] * 100);
-      }
-
-      // Check global registry
-      const globalReg = globalDosageConfidenceRegistry.type?.get(target);
-      if (globalReg != null) {
-        return Math.round(globalReg > 1 ? globalReg : globalReg * 100);
-      }
-
       return 70;
     },
-    [mlSuggestionsMap?.type, dosageRecommendations],
+    [],
   );
 
   // Helper function to calculate score for Dosage (frequency) dropdown
@@ -2240,62 +2247,45 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       const target = (typeof dosage === 'object' ? dosage.title || dosage.value : String(dosage)).toLowerCase().trim();
       if (!target) return 0;
 
-      if (typeof dosage === 'object' && dosage.confidence_score != null) {
-        const val = Number(dosage.confidence_score);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-      if (typeof dosage === 'object' && dosage.confidence != null) {
-        const val = Number(dosage.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
       const normalizeFreqKey = (s) => {
         if (!s) return "";
         const clean = String(s).toLowerCase().trim().replace(/[\s_-]+/g, "");
-        if (clean === "101" || clean === "1-0-1" || clean === "bd" || clean === "bid" || clean.includes("twice")) return "bd";
-        if (clean === "100" || clean === "1-0-0" || clean === "od" || clean === "qd" || clean.includes("once")) return "od";
-        if (clean === "111" || clean === "1-1-1" || clean === "tds" || clean === "tid" || clean.includes("thrice") || clean.includes("threedaily")) return "tds";
-        if (clean === "1111" || clean === "1-1-1-1" || clean === "qid" || clean.includes("four")) return "qid";
-        if (clean === "001" || clean === "0-0-1" || clean === "hs" || clean.includes("bedtime") || clean.includes("night")) return "hs";
-        if (clean === "sos" || clean === "prn" || clean.includes("asneeded")) return "sos";
-        if (clean === "stat" || clean.includes("immediately")) return "stat";
+        if (clean === "0011" || clean === "0-0-1-1") return "0-0-1-1";
+        if (clean === "100" || clean === "1-0-0") return "1-0-0";
+        if (clean === "od" || clean === "qd") return "od";
+        if (clean === "tds" || clean === "tid") return "tds";
+        if (clean === "111" || clean === "1-1-1") return "1-1-1";
+        if (clean === "001" || clean === "0-0-1") return "0-0-1";
+        if (clean === "101" || clean === "1-0-1") return "1-0-1";
+        if (clean === "bd" || clean === "bid") return "bd";
+        if (clean === "hs") return "hs";
+        if (clean === "sos" || clean === "prn") return "sos";
         return String(s).toLowerCase().trim();
       };
 
       const normTarget = normalizeFreqKey(target);
 
-      const sugg = (mlSuggestionsMap?.frequency || []).find((s) => {
-        const val = String(s.value || '').toLowerCase().trim();
-        return val === target || normalizeFreqKey(val) === normTarget;
-      });
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
+      if (typeof dosage === 'object' && dosage.confidence_score != null) {
+        const val = Number(dosage.confidence_score);
         return Math.round(val > 1 ? val : val * 100);
-      }
-
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => {
-          if (!rec) return false;
-          const freq = String(rec.frequency || '').toLowerCase().trim();
-          const freqDisp = String(rec.frequency_display || '').toLowerCase().trim();
-          return freq === target || freqDisp === target || normalizeFreqKey(freq) === normTarget || normalizeFreqKey(freqDisp) === normTarget;
-        });
-        if (match?.frequency_confidence != null) {
-          const val = Number(match.frequency_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-        if (match?.confidence_score != null) {
-          const val = Number(match.confidence_score);
-          return Math.round(val > 1 ? val : val * 100);
-        }
       }
 
       const globalScore = getGlobalConfidence('frequency', target) || getGlobalConfidence('frequency', normTarget);
       if (globalScore > 0) return globalScore;
 
-      return 0;
+      const baseline = BASELINE_CONFIDENCE.frequency?.[target] || BASELINE_CONFIDENCE.frequency?.[normTarget];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      if (typeof dosage === 'object' && dosage.confidence != null) {
+        const val = Number(dosage.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      return 70;
     },
-    [mlSuggestionsMap?.frequency, dosageRecommendations],
+    [],
   );
 
   // Helper function to calculate score for Instruction dropdown
@@ -2326,36 +2316,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
 
       const normTarget = normalizeInstKey(target);
 
-      const sugg = (mlSuggestionsMap?.instruction || []).find((s) => {
-        const val = String(s.value || '').toLowerCase().trim();
-        const mapped = String(mapPredictedInstruction(s.value, instructionChoicesRef.current) || '').toLowerCase().trim();
-        const normVal = val.replace(/_/g, ' ');
-        return val === target || mapped === target || normVal === target || normalizeInstKey(val) === normTarget || normalizeInstKey(mapped) === normTarget;
-      });
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => {
-          if (!rec) return false;
-          const inst = String(rec.instructions || '').toLowerCase().trim();
-          const mappedInst = String(mapPredictedInstruction(rec.instructions, instructionChoicesRef.current) || '').toLowerCase().trim();
-          return inst === target || mappedInst === target || inst.replace(/_/g, ' ') === target || normalizeInstKey(inst) === normTarget || normalizeInstKey(mappedInst) === normTarget;
-        });
-        if (match?.instructions_confidence != null) {
-          const val = Number(match.instructions_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-      }
-
       const globalScore = getGlobalConfidence('instruction', target) || getGlobalConfidence('instruction', normTarget);
       if (globalScore > 0) return globalScore;
 
-      return 0;
+      const baseline = BASELINE_CONFIDENCE.instruction?.[target] || BASELINE_CONFIDENCE.instruction?.[normTarget];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      if (typeof instruction === 'object' && instruction.confidence != null) {
+        const val = Number(instruction.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      return 70;
     },
-    [mlSuggestionsMap?.instruction, dosageRecommendations],
+    [],
   );
 
   // Helper function to calculate score for Duration Type dropdown
@@ -2371,35 +2347,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return Math.round(val > 1 ? val : val * 100);
       }
 
-      const sugg = (mlSuggestionsMap?.durationType || []).find((s) => {
-        const dType = String(s.value || '').toLowerCase().trim();
-        const normDType = normalizeDurationTypeValue(dType);
-        return dType === target || normDType === normTarget;
-      });
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => {
-          if (!rec) return false;
-          const dType = String(rec.duration_type || '').toLowerCase().trim();
-          const normDType = normalizeDurationTypeValue(dType);
-          return dType === target || normDType === normTarget;
-        });
-        if (match?.duration_type_confidence != null) {
-          const val = Number(match.duration_type_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-      }
-
       const globalScore = getGlobalConfidence('durationType', target) || getGlobalConfidence('durationType', normTarget);
       if (globalScore > 0) return globalScore;
 
-      return 0;
+      const baseline = BASELINE_CONFIDENCE.durationType?.[target] || BASELINE_CONFIDENCE.durationType?.[normTarget];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      if (typeof durationType === 'object' && durationType.confidence != null) {
+        const val = Number(durationType.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      return 70;
     },
-    [mlSuggestionsMap?.durationType, dosageRecommendations],
+    [],
   );
 
   // Helper function to calculate score for Duration Number dropdown
@@ -2414,33 +2377,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return Math.round(val > 1 ? val : val * 100);
       }
 
-      const sugg = (mlSuggestionsMap?.duration || []).find((s) => {
-        const val = String(s.value ?? '').trim().replace(/\.0$/, '');
-        return val === target;
-      });
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => {
-          if (!rec) return false;
-          const dNum = String(rec.duration ?? '').trim().replace(/\.0$/, '');
-          return dNum === target;
-        });
-        if (match?.duration_confidence != null) {
-          const val = Number(match.duration_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-      }
-
       const globalScore = getGlobalConfidence('duration', target);
       if (globalScore > 0) return globalScore;
 
-      return 0;
+      const baseline = BASELINE_CONFIDENCE.duration?.[target];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      if (typeof durationNum === 'object' && durationNum.confidence != null) {
+        const val = Number(durationNum.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      return 70;
     },
-    [mlSuggestionsMap?.duration, dosageRecommendations],
+    [],
   );
 
   // Helper function to calculate score for Quantity dropdown
@@ -2455,26 +2407,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return Math.round(val > 1 ? val : val * 100);
       }
 
-      const sugg = (mlSuggestionsMap?.quantity || []).find((s) => String(s.value ?? '').trim() === target);
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
-        return Math.round(val > 1 ? val : val * 100);
-      }
-
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => String(rec.quantity ?? '').trim() === target);
-        if (match?.quantity_confidence != null) {
-          const val = Number(match.quantity_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
-      }
-
       const globalScore = getGlobalConfidence('quantity', target);
       if (globalScore > 0) return globalScore;
 
-      return 0;
+      const baseline = BASELINE_CONFIDENCE.quantity?.[target];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      if (typeof qtyItem === 'object' && qtyItem.confidence != null) {
+        const val = Number(qtyItem.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      return 70;
     },
-    [mlSuggestionsMap?.quantity, dosageRecommendations],
+    [],
   );
 
   // Helper function to calculate score for Route dropdown
@@ -2484,26 +2432,27 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       if (!rtStr) return 0;
       const target = rtStr.toLowerCase().trim();
 
-      const sugg = (mlSuggestionsMap?.route || []).find((s) => String(s.value || '').toLowerCase().trim() === target);
-      if (sugg?.confidence != null) {
-        const val = Number(sugg.confidence);
+      if (typeof rtItem === 'object' && rtItem.confidence_score != null) {
+        const val = Number(rtItem.confidence_score);
         return Math.round(val > 1 ? val : val * 100);
-      }
-
-      if (dosageRecommendations?.length) {
-        const match = dosageRecommendations.find((rec) => String(rec.route_of_administration || '').toLowerCase().trim() === target);
-        if (match?.route_confidence != null) {
-          const val = Number(match.route_confidence);
-          return Math.round(val > 1 ? val : val * 100);
-        }
       }
 
       const globalScore = getGlobalConfidence('route', target);
       if (globalScore > 0) return globalScore;
 
-      return 0;
+      const baseline = BASELINE_CONFIDENCE.route?.[target];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      if (typeof rtItem === 'object' && rtItem.confidence != null) {
+        const val = Number(rtItem.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      return 70;
     },
-    [mlSuggestionsMap?.route, dosageRecommendations],
+    [],
   );
   const effectiveDosageChoices = useMemo(() => {
     const list = [...(dosageChoices || []), ...(globalMedicineChoicesRegistry.dosage || [])];
@@ -2984,6 +2933,26 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           value: Number(val) || val,
           confidence_score: rec.quantity_confidence ?? null,
         });
+      }
+    });
+
+    // Supplement with Base ML catalog to ensure uniform 10 items
+    ML_BASE_QUANTITY_CATALOG.forEach((base) => {
+      const baseVal = String(base.value);
+      const existing = list.find((x) => String(x.title ?? x.value ?? '').trim() === baseVal);
+      if (existing) {
+        if (existing.confidence_score == null) existing.confidence_score = base.confidence_score;
+      } else {
+        list.push({ ...base });
+      }
+    });
+
+    // Ensure all items have valid confidence score
+    list.forEach((item, idx) => {
+      if (item.confidence_score == null) {
+        const key = String(item.title ?? item.value ?? '').trim();
+        const baseConf = BASELINE_CONFIDENCE.quantity?.[key];
+        item.confidence_score = baseConf != null ? baseConf : Math.max(0.60, 0.95 - idx * 0.03);
       }
     });
 
@@ -3707,7 +3676,13 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   );
               }}
               onSearch={(value) => setQuantitySearchInput(value)}
-              value={record?.quantity ?? undefined}
+              value={
+                record?.quantity !== undefined && record?.quantity !== null && record?.quantity !== ""
+                  ? isNaN(Number(record.quantity))
+                    ? String(record.quantity)
+                    : Number(record.quantity)
+                  : undefined
+              }
               onChange={(value) => {
                 handlePropertyChange(index, "quantity", value ?? "");
                 setDropdownOpen("quantity", null, false);
@@ -3718,14 +3693,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             >
               {effectiveQuantityChoices.map((item) => {
                 const score = getConfidenceForQuantity(item);
+                const itemVal = item.title ?? item.value;
+                const optValue = isNaN(Number(itemVal)) ? String(itemVal) : Number(itemVal);
                 return (
                   <Option
                     key={`custom-qty-${item.id}`}
-                    value={Number(item.title)}
-                    label={item.title}
+                    value={optValue}
+                    label={String(itemVal)}
                   >
                     {renderDeletableOption(
-                      item.title,
+                      String(itemVal),
                       item,
                       setQuantityChoices,
                       "quantity",

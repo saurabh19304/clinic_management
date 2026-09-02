@@ -15,6 +15,9 @@ const LANGUAGE_MAP = {
   ml: "malayalam",
 };
 
+// In-memory translation cache to avoid hitting the 10 calls/min rate limit
+const translationCache = new Map();
+
 /**
  * Translate prescription data for preview (preview-only, nothing is saved to the database).
  * Uses: POST /apiV1/prescription/rx-preview-translate/
@@ -59,20 +62,57 @@ export const translatePrescriptionForPreview = async (
     medicalHistory: prescriptionData?.medicalHistory,
   });
 
+  const extractTextList = (items) => {
+    if (!items) return [];
+    if (typeof items === 'string') return [items];
+    if (Array.isArray(items)) {
+      return items.map(item => {
+        if (!item) return '';
+        if (typeof item === 'string') return item;
+        return item.label || item.name || item.symptomes || item.title || item.medicalHistory || item.value || item.text || item.finding || item.observation || '';
+      }).filter(Boolean);
+    }
+    return [];
+  };
+
+  const flatFindings = extractTextList(prescriptionData?.findings);
+  const flatMedicalHistory = extractTextList(prescriptionData?.medicalHistory);
+  const flatSymptoms = extractTextList(prescriptionData?.symptoms);
+  const flatDiagnosis = extractTextList(prescriptionData?.diagnosis);
+  const flatAdvice = extractTextList(prescriptionData?.advice);
+  const flatInstruction = extractTextList(prescriptionData?.instruction);
+  const flatObservations = extractTextList(prescriptionData?.observations);
+  const summaryText = typeof prescriptionData?.summary === 'string'
+    ? prescriptionData.summary
+    : Array.isArray(prescriptionData?.summary)
+      ? prescriptionData.summary.join(', ')
+      : '';
+
+  const payloadRxData = {
+    prescription: prescriptionData?.prescription || [],
+    medicines: prescriptionData?.prescription || [],
+    symptoms: flatSymptoms,
+    complaints: flatSymptoms,
+    diagnosis: flatDiagnosis,
+    advice: flatAdvice,
+    instruction: flatInstruction,
+    instructions: flatInstruction,
+    findings: flatFindings,
+    observations: flatObservations.length ? flatObservations : flatFindings,
+    summary: summaryText,
+    medicalHistory: flatMedicalHistory,
+    medical_history: flatMedicalHistory,
+  };
+
+  const cacheKey = `${targetLanguage}_${JSON.stringify(payloadRxData)}`;
+  if (translationCache.has(cacheKey)) {
+    return translationCache.get(cacheKey);
+  }
+
   try {
     const body = {
       language: targetLanguage,
-      prescription_data: {
-        prescription: prescriptionData?.prescription || [],
-        symptoms: prescriptionData?.symptoms || [],
-        diagnosis: prescriptionData?.diagnosis || [],
-        advice: prescriptionData?.advice || [],
-        instruction: prescriptionData?.instruction || [],
-        findings: prescriptionData?.findings || [],
-        observations: prescriptionData?.observations || [],
-        summary: prescriptionData?.summary || [],
-        medicalHistory: prescriptionData?.medicalHistory || [],
-      },
+      prescription_data: payloadRxData,
     };
 
     // Include optional context IDs when available.
@@ -81,28 +121,37 @@ export const translatePrescriptionForPreview = async (
     if (appointmentId) body.appointment_id = appointmentId;
 
     const response = await axios.post('/apiV1/prescription/rx-preview-translate/', body);
-    const status = response.data?.translation_status;
+    const status = response.data?.translation_status || response.data?.status;
 
     // Server explicitly signals no translation needed, or translation failed/timed-out.
     if (status === 'original' || status === 'failed' || status === 'timeout') {
-      return original();
+      const orig = original();
+      translationCache.set(cacheKey, orig);
+      return orig;
     }
 
-    // Prefer translated_prescription; fall back to original if absent.
-    const translated = response.data?.translated_prescription;
-    if (!translated) return original();
+    // Prefer translated_data / translated_prescription; fall back to original if absent.
+    const translated = response.data?.translated_data || response.data?.translated_prescription;
+    if (!translated) {
+      const orig = original();
+      translationCache.set(cacheKey, orig);
+      return orig;
+    }
 
-    return {
-      prescription: translated.prescription ?? prescriptionData?.prescription,
-      symptoms: translated.symptoms ?? prescriptionData?.symptoms,
-      diagnosis: translated.diagnosis ?? prescriptionData?.diagnosis,
+    const result = {
+      prescription: translated.prescription ?? translated.medicines ?? translated.medicine ?? prescriptionData?.prescription,
+      symptoms: translated.symptoms ?? translated.complaints ?? translated.symptom_with_severity ?? prescriptionData?.symptoms,
+      diagnosis: translated.diagnosis ?? translated.diagnosis_data ?? prescriptionData?.diagnosis,
       advice: translated.advice ?? prescriptionData?.advice,
-      instruction: translated.instruction ?? prescriptionData?.instruction,
-      findings: translated.findings ?? prescriptionData?.findings,
-      observations: translated.observations ?? prescriptionData?.observations,
+      instruction: translated.instruction ?? translated.instructions ?? prescriptionData?.instruction,
+      findings: translated.findings ?? translated.observations ?? prescriptionData?.findings,
+      observations: translated.observations ?? translated.findings ?? prescriptionData?.observations,
       summary: translated.summary ?? prescriptionData?.summary,
-      medicalHistory: translated.medicalHistory ?? prescriptionData?.medicalHistory,
+      medicalHistory: translated.medicalHistory ?? translated.medical_history ?? translated.medical_history_data ?? prescriptionData?.medicalHistory,
     };
+
+    translationCache.set(cacheKey, result);
+    return result;
   } catch (err) {
     // 429 — stop retrying; let the caller decide how to surface this.
     if (err?.response?.status === 429) {

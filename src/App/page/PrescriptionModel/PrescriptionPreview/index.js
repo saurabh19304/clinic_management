@@ -3,6 +3,7 @@ import "./index.css";
 import QRCode, { QRCodeSVG } from "qrcode.react";
 import JsBarcode from "jsbarcode";
 import { useRef, useEffect } from "react";
+import dayjs from "dayjs";
 import logo from "../../../assest/images/welldone.png";
 import defaultWatermark from "../../../assest/images/default_watermark.svg";
 import { mapPatientPrefix } from "../../../utils/constants";
@@ -24,6 +25,327 @@ const formatFrequency = (freq) => {
     return str;
   }
   return `(${str})`;
+};
+
+export const RX_HEADER_TRANSLATIONS = {
+  hi: {
+    "MEDICAL HISTORY": "चिकित्सा इतिहास",
+    "VITAL SIGNS": "शारीरिक लक्षण",
+    "COMPLAINTS / SYMPTOMS": "शिकायतें / लक्षण",
+    "SYMPTOMS": "लक्षण",
+    "FINDINGS": "निष्कर्ष",
+    "OBSERVATIONS": "निरीक्षण",
+    "DIAGNOSIS": "निदान",
+    "SUMMARY": "सारांश",
+    "ADVICE": "सलाह",
+    "INSTRUCTIONS": "निर्देश",
+    "INVESTIGATIONS": "जाँच / परीक्षण",
+    "LAB TESTS": "प्रयोगशाला परीक्षण",
+    "NEXT VISIT": "अगली भेंट / फॉलो-अप",
+    "REVISIT / FOLLOW UP": "अगली भेंट / फॉलो-अप",
+    "MEDICINAL NOTE": "दवा संबंधी निर्देश",
+    "Medicine Note:": "दवा संबंधी निर्देश:",
+    "Drug name": "दवा का नाम",
+    "Dosage": "खुराक",
+    "Duration": "अवधि",
+    "Timing": "समय",
+    "Instructions / Dosage": "निर्देश / खुराक",
+    "Reg No.": "पंजीकरण सं.",
+    "Date": "दिनांक",
+    "Name": "नाम",
+    "Patient Name :": "रोगी का नाम :",
+    "Age / Gender": "आयु / लिंग",
+    "Weight": "वजन",
+    "Referred By": "द्वारा संदर्भित",
+    "Referred By :": "द्वारा संदर्भित :",
+  },
+  mr: {
+    "MEDICAL HISTORY": "वैद्यकीय इतिहास",
+    "VITAL SIGNS": "महत्वाची लक्षणे",
+    "COMPLAINTS / SYMPTOMS": "तक्रारी / लक्षणे",
+    "SYMPTOMS": "लक्षणे",
+    "FINDINGS": "निष्कर्ष",
+    "OBSERVATIONS": "निरीक्षणे",
+    "DIAGNOSIS": "निदान",
+    "SUMMARY": "सारांश",
+    "ADVICE": "सल्ला",
+    "INSTRUCTIONS": "सूचना",
+    "INVESTIGATIONS": "तपासण्या",
+    "LAB TESTS": "प्रयोगशाळा चाचण्या",
+    "NEXT VISIT": "पुढील भेट",
+    "REVISIT / FOLLOW UP": "पुढील भेट",
+    "MEDICINAL NOTE": "औषध टीप",
+    "Medicine Note:": "औषध टीप:",
+    "Drug name": "औषधाचे नाव",
+    "Dosage": "मात्रा",
+    "Duration": "कालावधी",
+    "Timing": "वेळ",
+    "Instructions / Dosage": "सूचना / मात्रा",
+    "Reg No.": "नोंदणी क्र.",
+    "Date": "दिनांक",
+    "Name": "नाव",
+    "Patient Name :": "रुग्णाचे नाव :",
+    "Age / Gender": "वय / लिंग",
+    "Weight": "वजन",
+    "Referred By": "यांच्याद्वारे संदर्भित",
+    "Referred By :": "यांच्याद्वारे संदर्भित :",
+  },
+  gu: {
+    "MEDICAL HISTORY": "તબીબી ઇતિહાસ",
+    "VITAL SIGNS": "મહત્વપૂર્ણ સંકેતો",
+    "COMPLAINTS / SYMPTOMS": "ફરિયાદો / લક્ષણો",
+    "SYMPTOMS": "લક્ષણો",
+    "FINDINGS": "તારણો",
+    "OBSERVATIONS": "અવલોકન",
+    "DIAGNOSIS": "નિદાન",
+    "SUMMARY": "સારાંશ",
+    "ADVICE": "સલાહ",
+    "INSTRUCTIONS": "સૂચનાઓ",
+    "INVESTIGATIONS": "તપાસ",
+    "LAB TESTS": "લેબ ટેસ્ટ",
+    "NEXT VISIT": "આગામી મુલાકાત",
+    "REVISIT / FOLLOW UP": "આગામી મુલાકાત",
+    "MEDICINAL NOTE": "દવા નોંધ",
+    "Medicine Note:": "દવા નોંધ:",
+    "Drug name": "દવાનું નામ",
+    "Dosage": "માત્રા",
+    "Duration": "સમયગાળો",
+    "Timing": "સમય",
+    "Instructions / Dosage": "સૂચનાઓ / માત્રા",
+    "Reg No.": "નોંધણી નં.",
+    "Date": "તારીખ",
+    "Name": "નામ",
+    "Patient Name :": "દર્દીનું નામ :",
+    "Age / Gender": "ઉંમર / લિંગ",
+    "Weight": "વજન",
+    "Referred By": "દ્વારા સંદર્ભિત",
+    "Referred By :": "દ્વારા સંદર્ભિત :",
+  },
+  kn: {
+    "MEDICAL HISTORY": "ವೈದ್ಯಕೀಯ ಇತಿಹಾಸ",
+    "VITAL SIGNS": "ಪ್ರಮುಖ ಲಕ್ಷಣಗಳು",
+    "COMPLAINTS / SYMPTOMS": "ದೂರುಗಳು / ಲಕ್ಷಣಗಳು",
+    "SYMPTOMS": "ಲಕ್ಷಣಗಳು",
+    "FINDINGS": "ತಪಾಸಣೆ ವಿವರ",
+    "OBSERVATIONS": "ವೀಕ್ಷಣೆಗಳು",
+    "DIAGNOSIS": "ರೋಗನಿರ್ಣಯ",
+    "SUMMARY": "ಸಾರಾಂಶ",
+    "ADVICE": "ಸಲಹೆ",
+    "INSTRUCTIONS": "ಸೂಚನೆಗಳು",
+    "INVESTIGATIONS": "ಪರೀಕ್ಷೆಗಳು",
+    "LAB TESTS": "ಲ್ಯಾಬ್ ಪರೀಕ್ಷೆಗಳು",
+    "NEXT VISIT": "ಮುಂದಿನ ಭೇಟಿ",
+    "REVISIT / FOLLOW UP": "ಮುಂದಿನ ಭೇಟಿ",
+    "MEDICINAL NOTE": "ಔಷಧ ಟಿಪ್ಪಣಿ",
+    "Medicine Note:": "ಔಷಧ ಟಿಪ್ಪಣಿ:",
+    "Drug name": "ಔಷಧದ ಹೆಸರು",
+    "Dosage": "ಪ್ರಮಾಣ",
+    "Duration": "ಅವಧಿ",
+    "Timing": "ಸಮಯ",
+    "Instructions / Dosage": "ಸೂಚನೆಗಳು / ಪ್ರಮಾಣ",
+    "Reg No.": "ನೋಂದಣಿ ಸಂಖ್ಯೆ",
+    "Date": "ದಿನಾಂಕ",
+    "Name": "ಹೆಸರು",
+    "Patient Name :": "ರೋಗಿಯ ಹೆಸರು :",
+    "Age / Gender": "ವಯಸ್ಸು / ಲಿಂಗ",
+    "Weight": "ತೂಕ",
+    "Referred By": "ಶಿಫಾರಸು ಮಾಡಿದವರು",
+    "Referred By :": "ಶಿಫಾರಸು ಮಾಡಿದವರು :",
+  },
+  ta: {
+    "MEDICAL HISTORY": "மருத்துவ வரலாறு",
+    "VITAL SIGNS": "முக்கிய அறிகுறிகள்",
+    "COMPLAINTS / SYMPTOMS": "புகார்கள் / அறிகுறிகள்",
+    "SYMPTOMS": "அறிகுறிகள்",
+    "FINDINGS": "கண்டறிதல்கள்",
+    "OBSERVATIONS": "கவனிப்புகள்",
+    "DIAGNOSIS": "நோய் கண்டறிதல்",
+    "SUMMARY": "சுருக்கம்",
+    "ADVICE": "ஆலோசனை",
+    "INSTRUCTIONS": "அறிவுறுத்தல்கள்",
+    "INVESTIGATIONS": "பரிசோதனைகள்",
+    "LAB TESTS": "ஆய்வக சோதனைகள்",
+    "NEXT VISIT": "அடுத்த சந்திப்பு",
+    "REVISIT / FOLLOW UP": "அடுத்த சந்திப்பு",
+    "MEDICINAL NOTE": "மருந்து குறிப்பு",
+    "Medicine Note:": "மருந்து குறிப்பு:",
+    "Drug name": "மருந்தின் பெயர்",
+    "Dosage": "அளவு",
+    "Duration": "கால அளவு",
+    "Timing": "நேரம்",
+    "Instructions / Dosage": "அறிவுறுத்தல்கள் / அளவு",
+    "Reg No.": "பதிவு எண்",
+    "Date": "தேதி",
+    "Name": "பெயர்",
+    "Patient Name :": "நோயாளி பெயர் :",
+    "Age / Gender": "வயது / பாலினம்",
+    "Weight": "எடை",
+    "Referred By": "பரிந்துரைத்தவர்",
+    "Referred By :": "பரிந்துரைத்தவர் :",
+  },
+  te: {
+    "MEDICAL HISTORY": "వైద్య చరిత్ర",
+    "VITAL SIGNS": "ముఖ్య సంకేతాలు",
+    "COMPLAINTS / SYMPTOMS": "ఫిర్యాదులు / లక్షణాలు",
+    "SYMPTOMS": "లక్షణాలు",
+    "FINDINGS": "ఫలితాలు",
+    "OBSERVATIONS": "పరిశీలనలు",
+    "DIAGNOSIS": "వ్యాధి నిర్ధారణ",
+    "SUMMARY": "సారాంశం",
+    "ADVICE": "సలహా",
+    "INSTRUCTIONS": "సూచనలు",
+    "INVESTIGATIONS": "పరీక్షలు",
+    "LAB TESTS": "ల్యాబ్ పరీక్షలు",
+    "NEXT VISIT": "తదుపరి సందర్శన",
+    "REVISIT / FOLLOW UP": "తదుపరి సందర్శన",
+    "MEDICINAL NOTE": "మందుల గమనిక",
+    "Medicine Note:": "మందుల గమనిక:",
+    "Drug name": "మందు పేరు",
+    "Dosage": "మోతాదు",
+    "Duration": "వ్యవధి",
+    "Timing": "సమయం",
+    "Instructions / Dosage": "సూచనలు / మోతాదు",
+    "Reg No.": "రిజిస్ట్రేషన్ సంఖ్య",
+    "Date": "తేదీ",
+    "Name": "పేరు",
+    "Patient Name :": "రోగి పేరు :",
+    "Age / Gender": "వయస్సు / లింగం",
+    "Weight": "బరువు",
+    "Referred By": "సూచించిన వారు",
+    "Referred By :": "సూచించిన వారు :",
+  },
+  ml: {
+    "MEDICAL HISTORY": "ചികിത്സാ ചരിത്രം",
+    "VITAL SIGNS": "പ്രധാന ലക്ഷണങ്ങൾ",
+    "COMPLAINTS / SYMPTOMS": "പരാതികൾ / ലക്ഷണങ്ങൾ",
+    "SYMPTOMS": "ലക്ഷണങ്ങൾ",
+    "FINDINGS": "കണ്ടെത്തലുകൾ",
+    "OBSERVATIONS": "നിരീക്ഷണങ്ങൾ",
+    "DIAGNOSIS": "രോഗനിർണയം",
+    "SUMMARY": "സംഗ്രഹം",
+    "ADVICE": "ഉപദേശം",
+    "INSTRUCTIONS": "നിർദ്ദേശങ്ങൾ",
+    "INVESTIGATIONS": "പരിശോധനകൾ",
+    "LAB TESTS": "ലാബ് പരിശോധനകൾ",
+    "NEXT VISIT": "അടുത്ത സന്ദർശനം",
+    "REVISIT / FOLLOW UP": "അടുത്ത സന്ദർശനം",
+    "MEDICINAL NOTE": "മരുന്ന് കുറിപ്പ്",
+    "Medicine Note:": "മരുന്ന് കുറിപ്പ്:",
+    "Drug name": "മരുന്നിന്റെ പേര്",
+    "Dosage": "അളവ്",
+    "Duration": "കാലയളവ്",
+    "Timing": "സമയം",
+    "Instructions / Dosage": "നിർദ്ദേശങ്ങൾ / അളവ്",
+    "Reg No.": "രജിസ്ട്രേഷൻ നമ്പർ",
+    "Date": "തീയതി",
+    "Name": "പേര്",
+    "Patient Name :": "രോഗിയുടെ പേര് :",
+    "Age / Gender": "പ്രായം / ലിംഗം",
+    "Weight": "ഭാരം",
+    "Referred By": "റഫർ ചെയ്തത്",
+    "Referred By :": "റഫർ ചെയ്തത് :",
+  },
+  bn: {
+    "MEDICAL HISTORY": "চিকিৎসার ইতিহাস",
+    "VITAL SIGNS": "শারীরিক লক্ষণ",
+    "COMPLAINTS / SYMPTOMS": "সমস্যা / লক্ষণ",
+    "SYMPTOMS": "লক্ষণ",
+    "FINDINGS": "প্রাপ্ত তথ্য",
+    "OBSERVATIONS": "পর্যবেক্ষণ",
+    "DIAGNOSIS": "রোগ নির্ণয়",
+    "SUMMARY": "সারসংক্ষেপ",
+    "ADVICE": "পরামর্শ",
+    "INSTRUCTIONS": "নির্দেশনা",
+    "INVESTIGATIONS": "পরীক্ষা-নিরীক্ষা",
+    "LAB TESTS": "ল্যাব টেস্ট",
+    "NEXT VISIT": "পরবর্তী সাক্ষাৎ",
+    "REVISIT / FOLLOW UP": "পরবর্তী সাক্ষাৎ",
+    "MEDICINAL NOTE": "ওষুধের নোট",
+    "Medicine Note:": "ওষুধের নোট:",
+    "Drug name": "ওষুধের নাম",
+    "Dosage": "মাত্রা",
+    "Duration": "সময়কাল",
+    "Timing": "সময়",
+    "Instructions / Dosage": "নির্দেশনা / মাত্রা",
+    "Reg No.": "নিবন্ধন নং",
+    "Date": "তারিখ",
+    "Name": "নাম",
+    "Patient Name :": "রোগীর নাম :",
+    "Age / Gender": "বয়স / লিঙ্গ",
+    "Weight": "ওজন",
+    "Referred By": "রেফার করেছেন",
+    "Referred By :": "রেফার করেছেন :",
+  },
+  pa: {
+    "MEDICAL HISTORY": "ਡਾਕਟਰੀ ਇਤਿਹਾਸ",
+    "VITAL SIGNS": "ਜ਼ਰੂਰੀ ਸੰਕੇਤ",
+    "COMPLAINTS / SYMPTOMS": "ਸ਼ਿਕਾਇਤਾਂ / ਲੱਛਣ",
+    "SYMPTOMS": "ਲੱਛਣ",
+    "FINDINGS": "ਨਤੀਜੇ",
+    "OBSERVATIONS": "ਨਿਰੀਖਣ",
+    "DIAGNOSIS": "ਨਿਦਾਨ",
+    "SUMMARY": "ਸੰਖੇਪ",
+    "ADVICE": "ਸਲਾਹ",
+    "INSTRUCTIONS": "ਹਿਦਾਇਤਾਂ",
+    "INVESTIGATIONS": "ਜਾਂਚ",
+    "LAB TESTS": "ਲੈਬ ਟੈਸਟ",
+    "NEXT VISIT": "ਅਗਲੀ ਮੁਲਾਕਾਤ",
+    "REVISIT / FOLLOW UP": "ਅਗਲੀ ਮੁਲਾਕਾਤ",
+    "MEDICINAL NOTE": "ਦਵਾਈ ਨੋਟ",
+    "Medicine Note:": "ਦਵਾਈ ਨੋਟ:",
+    "Drug name": "ਦਵਾਈ ਦਾ ਨਾਮ",
+    "Dosage": "ਖੁਰਾਕ",
+    "Duration": "ਮਿਆਦ",
+    "Timing": "ਸਮਾਂ",
+    "Instructions / Dosage": "ਹਿਦਾਇਤਾਂ / ਖੁਰਾਕ",
+    "Reg No.": "ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਨੰ.",
+    "Date": "ਮਿਤੀ",
+    "Name": "ਨਾਮ",
+    "Patient Name :": "ਮਰੀਜ਼ ਦਾ ਨਾਮ :",
+    "Age / Gender": "ਉਮਰ / ਲਿੰਗ",
+    "Weight": "ਵਜ਼ਨ",
+    "Referred By": "ਵੱਲੋਂ ਭੇਜਿਆ",
+    "Referred By :": "ਵੱਲੋਂ ਭੇਜਿਆ :",
+  },
+  ur: {
+    "MEDICAL HISTORY": "طبی تاریخ",
+    "VITAL SIGNS": "اہم علامات",
+    "COMPLAINTS / SYMPTOMS": "شکایات / علامات",
+    "SYMPTOMS": "علامات",
+    "FINDINGS": "معائنہ کے نتائج",
+    "OBSERVATIONS": "مشاہدات",
+    "DIAGNOSIS": "تشخیص",
+    "SUMMARY": "خلاصہ",
+    "ADVICE": "مشورہ",
+    "INSTRUCTIONS": "ہدایات",
+    "INVESTIGATIONS": "ٹیسٹ اور معائنے",
+    "LAB TESTS": "لیب ٹیسٹ",
+    "NEXT VISIT": "اگلی ملاقات",
+    "REVISIT / FOLLOW UP": "اگلی ملاقات",
+    "MEDICINAL NOTE": "دوا کا نوٹ",
+    "Medicine Note:": "دوا کا نوٹ:",
+    "Drug name": "دوا کا نام",
+    "Dosage": "خوراک",
+    "Duration": "مدت",
+    "Timing": "وقت",
+    "Instructions / Dosage": "ہدایات / خوراک",
+    "Reg No.": "رجسٹریشن نمبر",
+    "Date": "تاریخ",
+    "Name": "نام",
+    "Patient Name :": "مریض کا نام :",
+    "Age / Gender": "عمر / جنس",
+    "Weight": "وزن",
+    "Referred By": "کی طرف سے رجوع کیا گیا",
+    "Referred By :": "کی طرف से رجوع کیا گیا :",
+  },
+};
+
+export const getRxHeader = (key, defaultText, lang = "en") => {
+  if (!lang || lang === "en") return defaultText || key;
+  const l = String(lang).toLowerCase().trim();
+  const dict = RX_HEADER_TRANSLATIONS[l];
+  if (dict && dict[key]) return dict[key];
+  return defaultText || key;
 };
 
 const hasValidData = (data) => {
@@ -259,6 +581,7 @@ function PrescriptionPreview({
   useFooterHeight = false,
   watermarkIntensity = 50,
   useCustomWatermark = true,
+  language = "en",
 }) {
   const isModern = format === "modern";
   const headerBg = isModern ? "#134E4A" : "#0F172A";
@@ -385,6 +708,7 @@ function PrescriptionPreview({
       return `eGFR : ${vitalSigns[key]} mL/min/1.73m²`;
     }
     if (key === "waist_hip") {
+      if (!vitalSigns?.waist || !vitalSigns?.hip || !vitalSigns?.waist_hip) return null;
       return `Waist-to-Hip Ratio : ${vitalSigns[key]}`;
     }
     if (key === "hip") {
@@ -616,7 +940,7 @@ function PrescriptionPreview({
     if (vitalSigns?.egfr) {
       rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
     }
-    if (vitalSigns?.waist_hip) {
+    if (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
       rows.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
     }
     return rows;
@@ -839,7 +1163,16 @@ function PrescriptionPreview({
           : null,
       },
       { label: "LMP", value: vitalSigns?.lmp ? `${vitalSigns.lmp}` : null },
-      { label: "EDO", value: vitalSigns?.edo ? `${vitalSigns.edo}` : null },
+      {
+        label: "EDO",
+        value: (() => {
+          if (!vitalSigns?.edo) return null;
+          if (typeof vitalSigns.edo === 'object') {
+            return vitalSigns.edo.date || vitalSigns.edo.formatted || vitalSigns.edo.delivery_date || (vitalSigns.edo.$d ? dayjs(vitalSigns.edo).format('YYYY-MM-DD') : null);
+          }
+          return String(vitalSigns.edo);
+        })(),
+      },
       {
         label: "BMI",
         value: (() => {
@@ -878,7 +1211,7 @@ function PrescriptionPreview({
       },
       {
         label: "WAIST-HIP",
-        value: vitalSigns?.waist_hip ? String(vitalSigns.waist_hip) : null,
+        value: (vitalSigns?.waist && vitalSigns?.hip && Number(vitalSigns?.waist) > 0 && Number(vitalSigns?.hip) > 0 && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
@@ -1157,6 +1490,7 @@ function PrescriptionPreview({
               observations={observations}
               diagnosis={diagnosis}
               summary={summary}
+              language={language}
             />
 
             {/* Rx MEDICINES TABLE */}
@@ -1199,7 +1533,7 @@ function PrescriptionPreview({
                             width: "40px",
                           }}
                         >
-                          NO.
+                          {getRxHeader("NO.", "NO.", language)}
                         </th>
                         <th
                           style={{
@@ -1210,7 +1544,7 @@ function PrescriptionPreview({
                             color: "#4b5563",
                           }}
                         >
-                          Drug name
+                          {getRxHeader("Drug name", "Drug name", language)}
                         </th>
                         <th
                           style={{
@@ -1222,7 +1556,7 @@ function PrescriptionPreview({
                             width: "40%",
                           }}
                         >
-                          Instructions / Dosage
+                          {getRxHeader("Instructions / Dosage", "Instructions / Dosage", language)}
                         </th>
                         <th
                           style={{
@@ -1234,7 +1568,7 @@ function PrescriptionPreview({
                             width: "100px",
                           }}
                         >
-                          Duration
+                          {getRxHeader("Duration", "Duration", language)}
                         </th>
                       </tr>
                     </thead>
@@ -1339,7 +1673,7 @@ function PrescriptionPreview({
                   </table>
                   {medicinalNote && (
                     <div style={{ marginTop: 8, fontSize: clFs(11), color: "#475569" }}>
-                      <span style={{ fontWeight: 700, color: "#0F2547" }}>Medicine Note: </span>
+                      <span style={{ fontWeight: 700, color: "#0F2547" }}>{getRxHeader("Medicine Note:", "Medicine Note:", language)} </span>
                       {medicinalNote}
                     </div>
                   )}
@@ -1384,7 +1718,7 @@ function PrescriptionPreview({
                           flexShrink: 0,
                         }}
                       >
-                        INVESTIGATIONS
+                        {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -1410,7 +1744,7 @@ function PrescriptionPreview({
                           flexShrink: 0,
                         }}
                       >
-                        NEXT VISIT
+                        {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -1437,7 +1771,7 @@ function PrescriptionPreview({
                           flexShrink: 0,
                         }}
                       >
-                        ADVICE
+                        {getRxHeader("ADVICE", "ADVICE", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span
@@ -1470,7 +1804,7 @@ function PrescriptionPreview({
                           flexShrink: 0,
                         }}
                       >
-                        INSTRUCTIONS
+                        {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span
@@ -1863,7 +2197,7 @@ function PrescriptionPreview({
       },
       {
         label: "WAIST-HIP",
-        value: vitalSigns?.waist_hip ? String(vitalSigns.waist_hip) : null,
+        value: (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
@@ -2112,6 +2446,7 @@ function PrescriptionPreview({
               observations={observations}
               diagnosis={diagnosis}
               summary={summary}
+              language={language}
             />
 
             {/* Rx MEDICINES TAB + TABLE */}
@@ -2668,7 +3003,7 @@ function PrescriptionPreview({
     if (vitalSigns?.egfr) {
       pVitals.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
     }
-    if (vitalSigns?.waist_hip) {
+    if (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
       pVitals.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
     }
 
@@ -3764,7 +4099,7 @@ function PrescriptionPreview({
       },
       {
         label: "Waist-Hip",
-        value: vitalSigns?.waist_hip ? String(vitalSigns.waist_hip) : null,
+        value: (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
@@ -5634,7 +5969,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    MEDICAL HISTORY
+                    {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -5653,7 +5988,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    VITAL SIGNS
+                    {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
@@ -5692,7 +6027,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    COMPLAINTS / SYMPTOMS
+                    {getRxHeader("COMPLAINTS / SYMPTOMS", "COMPLAINTS / SYMPTOMS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -5714,7 +6049,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    FINDINGS
+                    {getRxHeader("FINDINGS", "FINDINGS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -5736,7 +6071,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    OBSERVATIONS
+                    {getRxHeader("OBSERVATIONS", "OBSERVATIONS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -5758,7 +6093,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    DIAGNOSIS
+                    {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -5780,7 +6115,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    SUMMARY
+                    {getRxHeader("SUMMARY", "SUMMARY", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -5832,7 +6167,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Drug name
+                      {getRxHeader("Drug name", "Drug name", language)}
                     </th>
                     <th
                       style={{
@@ -5843,7 +6178,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Dosage
+                      {getRxHeader("Dosage", "Dosage", language)}
                     </th>
                     <th
                       style={{
@@ -5854,7 +6189,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Duration
+                      {getRxHeader("Duration", "Duration", language)}
                     </th>
                     <th
                       style={{
@@ -5865,7 +6200,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Timing
+                      {getRxHeader("Timing", "Timing", language)}
                     </th>
                   </tr>
                 </thead>
@@ -5960,7 +6295,7 @@ function PrescriptionPreview({
               </table>
               {medicinalNote && (
                 <div style={{ marginTop: 8, fontSize: 12, color: "#475569" }}>
-                  <span style={{ fontWeight: 700, color: "#1F2937" }}>Medicine Note: </span>
+                  <span style={{ fontWeight: 700, color: "#1F2937" }}>{getRxHeader("Medicine Note:", "Medicine Note:", language)} </span>
                   {medicinalNote}
                 </div>
               )}
@@ -5999,7 +6334,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    INVESTIGATIONS
+                    {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -6018,7 +6353,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    NEXT VISIT
+                    {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -6038,7 +6373,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    ADVICE
+                    {getRxHeader("ADVICE", "ADVICE", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
@@ -6064,7 +6399,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    INSTRUCTIONS
+                    {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
@@ -6090,7 +6425,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    LAB TESTS
+                    {getRxHeader("LAB TESTS", "LAB TESTS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span
@@ -6266,6 +6601,7 @@ const UnifiedPatientHeader = ({
   observations,
   diagnosis,
   summary,
+  language = "en",
 }) => {
   const getMedicalHistoryStr = () => {
     if (!medicalHistory || medicalHistory.length === 0) return "";
@@ -6366,13 +6702,13 @@ const UnifiedPatientHeader = ({
                     fontWeight: 600,
                   }}
                 >
-                  Reg No.
+                  {getRxHeader("Reg No.", "Reg No.", language)}
                 </td>
                 <td style={{ width: "20px" }}>:</td>
                 <td>{uhidDisplay || "—"}</td>
               </tr>
               <tr>
-                <td style={{ paddingBottom: "4px", fontWeight: 600 }}>Name</td>
+                <td style={{ paddingBottom: "4px", fontWeight: 600 }}>{getRxHeader("Name", "Name", language)}</td>
                 <td>:</td>
                 <td>
                   <strong style={{ textTransform: "uppercase" }}>
@@ -6381,7 +6717,7 @@ const UnifiedPatientHeader = ({
                 </td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600 }}>Age / Gender</td>
+                <td style={{ fontWeight: 600 }}>{getRxHeader("Age / Gender", "Age / Gender", language)}</td>
                 <td>:</td>
                 <td>{ageGender}</td>
               </tr>
@@ -6401,20 +6737,20 @@ const UnifiedPatientHeader = ({
                     fontWeight: 600,
                   }}
                 >
-                  Date
+                  {getRxHeader("Date", "Date", language)}
                 </td>
                 <td style={{ width: "20px" }}>:</td>
                 <td>{date || "—"}</td>
               </tr>
               <tr>
                 <td style={{ paddingBottom: "4px", fontWeight: 600 }}>
-                  Referred By
+                  {getRxHeader("Referred By", "Referred By", language)}
                 </td>
                 <td>:</td>
                 <td>{referredBy}</td>
               </tr>
               <tr>
-                <td style={{ fontWeight: 600 }}>Weight</td>
+                <td style={{ fontWeight: 600 }}>{getRxHeader("Weight", "Weight", language)}</td>
                 <td>:</td>
                 <td>{weightStr}</td>
               </tr>
