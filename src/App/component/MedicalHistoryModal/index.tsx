@@ -318,8 +318,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       const questionsList = Array.isArray(data) ? data : data?.results || data?.data || [];
       if (questionsList.length > 0) {
         const normalized = questionsList.map((q: any) => {
-          const rawType = (q.answer_type || "MULTI_SELECT").toLowerCase();
-          const uiType = rawType === "text" ? "short_answer" : rawType;
+          const rawType = (q.answer_type || q.type || "MULTI_SELECT").toLowerCase();
+          const uiType = rawType === "paragraph" || rawType === "para" || rawType === "textarea" ? "paragraph" : rawType === "text" ? "short_answer" : rawType;
           return {
             ...q,
             answer_type: uiType,
@@ -377,8 +377,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             const data = response.data;
             setEditingQuestionId(questionId ? String(questionId) : null);
             setQuestionText(data.question || "");
-            const normalizedType = (data.answer_type || "multi_select").toLowerCase();
-            const uiType = normalizedType === "text" ? "short_answer" : normalizedType;
+            const normalizedType = (data.answer_type || data.type || "multi_select").toLowerCase();
+            const uiType = normalizedType === "paragraph" || normalizedType === "para" || normalizedType === "textarea" ? "paragraph" : normalizedType === "text" ? "short_answer" : normalizedType;
             setAnswerType(uiType);
             setRequired(data.required || false);
             if (data.options && Array.isArray(data.options)) {
@@ -605,7 +605,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const docId = doctorId || localStorage.getItem('selectedDoctor') || localStorage.getItem('doctorId') || localStorage.getItem('user_id') || '1';
     const brId = branchId || localStorage.getItem('selectedBranch') || localStorage.getItem('branchId') || '1';
 
-    const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
+    const apiAnswerType = answerType;
     const payload: any = {
       doctor: docId,
       branch: brId,
@@ -701,8 +701,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const handleEditSavedQuestion = (q: any) => {
     setEditingQuestionId(q.id);
     setQuestionText(q.question || q.questionText || q.label || "");
-    const normalizedType = (q.answer_type || "multi_select").toLowerCase();
-    const uiType = normalizedType === "text" ? "short_answer" : normalizedType;
+    const normalizedType = (q.answer_type || q.type || "multi_select").toLowerCase();
+    const uiType = normalizedType === "paragraph" || normalizedType === "para" || normalizedType === "textarea" ? "paragraph" : normalizedType === "text" ? "short_answer" : normalizedType;
     setAnswerType(uiType);
     setRequired(q.required || false);
     if (q.options && Array.isArray(q.options)) {
@@ -785,7 +785,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       // If there is active text in the builder, format it with its preview answer
       let currentDraftPayload: any = null;
       if (questionText.trim()) {
-        const apiAnswerType = answerType === "short_answer" || answerType === "paragraph" ? "text" : answerType;
+        const apiAnswerType = answerType;
         const draftAns = previewAnswers["draft"];
         let formattedDraftAns = "";
         if (Array.isArray(draftAns)) {
@@ -1062,7 +1062,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               const isSelected = selectedCustomQuestionIds.includes(q.id);
               const isEditingThis = editingQuestionId === q.id;
               const qText = q.question || q.questionText || q.label || "Untitled Question";
-              const qType = q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
+              const qType = q.answer_type === "paragraph" || q.answer_type === "para" || q.answer_type === "textarea" ? "paragraph" : q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
               const typeLabel = ANSWER_TYPE_OPTIONS.find((t) => t.value === qType)?.label || "Multiple choice";
               const opts = Array.isArray(q.options)
                 ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
@@ -1313,7 +1313,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                 {/* 1. Preview of all selected saved questions */}
                 {selectedQuestions.map((q: any, qIdx: number) => {
                   const qText = q.question || q.questionText || q.label || "Untitled Question";
-                  const qType = q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
+                  const qType = q.answer_type === "paragraph" || q.answer_type === "para" || q.answer_type === "textarea" ? "paragraph" : q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
                   const opts = Array.isArray(q.options)
                     ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
                     : [];
@@ -1892,38 +1892,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       }}
     >
       <div className="mh-modal-header">
-        <Button
-          type="text"
-          icon={<DeleteOutlined />}
-          className="mh-modal-delete-btn"
-          onClick={async () => {
-            if (questionId) {
-              if (window.confirm("Are you sure you want to delete this question?")) {
-                try {
-                  const token = localStorage.getItem('authToken') || '';
-                  await axios.delete(`/apiV1/custom-questions/${questionId}/`, {
-                    headers: { "Authorization": `Bearer ${token}` },
-                  });
-                  if (onSubmit) {
-                    await onSubmit({ action: "delete", questionId, category: "custom" });
-                  }
-                  onClose();
-                } catch (error) {
-                  console.error("Error deleting question:", error);
-                }
-              }
-            } else {
-              setQuestionText("");
-              setOptions(["Yes", "No"]);
-              // setSelectedOption(null);
-              setSelectedItems([]);
-              setSearchValue("");
-              setSurgicalAnswer(null);
-              setHospitalizationValue("");
-              setMedicalHistoryValue("");
-            }
-          }}
-        />
+        <div style={{ width: 32 }} />
         <h3 className="mh-modal-title">{getCategoryTitle()}</h3>
         <Button type="text" icon={<CloseOutlined />} onClick={onClose} className="mh-modal-close-x-btn" />
       </div>
