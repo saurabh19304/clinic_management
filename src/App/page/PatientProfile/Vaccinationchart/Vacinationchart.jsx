@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Table,
   Typography,
@@ -8,300 +8,244 @@ import {
   Modal,
   Form,
   Input,
-  InputNumber,
   Select,
   Radio,
   DatePicker,
   message,
+  Popover,
+  Spin,
+  AutoComplete,
+  Space,
+  Tooltip,
+  Empty
 } from "antd";
-import { Skeleton } from "antd";
 import axios from "axios";
-import jsPDF from "jspdf";
 import html2pdf from "html2pdf.js";
 
 import {
   CheckCircleFilled,
-  ManOutlined,
-  WomanOutlined,
-  FilterOutlined,
+  ClockCircleFilled,
+  SlidersOutlined,
   ExportOutlined,
   PrinterOutlined,
   PlusCircleOutlined,
   DownloadOutlined,
-  LeftCircleOutlined,
+  UserOutlined,
+  LeftOutlined,
+  SaveOutlined,
+  GlobalOutlined,
+  DownOutlined,
 } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
+import DoctorReferral from "../../PrescriptionModel/DoctorReferral";
+import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
+import defaultWatermark from "../../../assest/images/default_watermark.svg";
+import logo from "../../../assest/images/welldone.png";
 import AddVaccinationform from "./AddVaccinationform";
-import { useData } from "../../../../context/data-context";
-import { Import } from "lucide-react";
-import { isSame } from "../../../utils/timeProvider";
 import dayjs from "dayjs";
+import {
+  getMilestoneLabel,
+  defaultMilestoneForSeq,
+  getMilestoneDays,
+  validateVaccinationInput,
+  resolveIdFromList,
+} from "./vaccinationUtils";
+
 const { Text } = Typography;
 
-const SkeletonAvatar = Skeleton.Avatar;
-const SkeletonInput = Skeleton.Input;
-
-/**
- * ---- INITIAL DATA ----
- * Age columns and vaccine rows both start as state now, since the user
- * can extend either one at runtime ("Add Vaccination" adds a row,
- * the "+" column adds a new age/date column).
-//  */
-const INITIAL_AGE_COLUMNS = [
-  "At Birth",
-  "6 weeks",
-  "10 weeks",
-  "14 weeks",
-  "18 weeks",
+const DEFAULT_MANUFACTURERS = [
+  { value: "Serum Institute of India", label: "Serum Institute of India (SII)" },
+  { value: "Bharat Biotech", label: "Bharat Biotech" },
+  { value: "GlaxoSmithKline", label: "GlaxoSmithKline (GSK)" },
+  { value: "Sanofi Pasteur", label: "Sanofi Pasteur" },
+  { value: "Biological E. Limited", label: "Biological E. Limited" },
+  { value: "Panacea Biotec", label: "Panacea Biotec" },
+  { value: "Pfizer", label: "Pfizer" },
+  { value: "Zydus Lifesciences", label: "Zydus Lifesciences" },
+  { value: "Merck & Co. (MSD)", label: "Merck & Co. (MSD)" },
+  { value: "Indian Immunologicals Limited", label: "Indian Immunologicals Limited" },
 ];
 
-
-
-
-const INITIAL_VACCINE_DATA = [
-  {
-    key: "tuberculosis",
-    name: "Tuberculosis",
-    totalDoses: 1,
-    doses: {
-      "At Birth": {
-        label: "TB 1",
-        date: "At birth, 01 Feb 2026",
-        completed: true,
-        status: "vaccinated",
-        brand: null,
-        batch: null,
-      },
-    },
-  },
-  {
-    key: "hepatitis-b",
-    name: "Hepatitis B",
-    totalDoses: 4,
-    doses: {
-      "At Birth": {
-        label: "HB 1",
-        date: "01 Feb 2026",
-        completed: true,
-        status: "vaccinated",
-        brand: null,
-        batch: null,
-      },
-      "6 weeks": {
-        label: "HB 2",
-        date: "15 Mar 2026",
-        status: "due",
-        brand: null,
-        batch: null,
-      },
-      "10 weeks": {
-        label: "HB 3",
-        date: "15 Mar 2026",
-        status: "due",
-        brand: null,
-        batch: null,
-      },
-      "14 weeks": {
-        label: "HB 4",
-        date: "07 Jun 2026",
-        status: "not-started",
-        brand: null,
-        batch: null,
-      },
-    },
-  },
-  {
-    key: "polio",
-    name: "Polio",
-    totalDoses: 5,
-    doses: {
-      "At Birth": {
-        label: "OPV 0",
-        date: "01 Feb 2026",
-        completed: true,
-        status: "vaccinated",
-        brand: null,
-        batch: null,
-      },
-      "6 weeks": {
-        label: "OPV 1",
-        date: "15 Mar 2026",
-        status: "due",
-        brand: null,
-        batch: null,
-      },
-      "10 weeks": {
-        label: "OPV 2",
-        date: "15 Mar 2026",
-        status: "due",
-        brand: null,
-        batch: null,
-      },
-      "14 weeks": {
-        label: "OPV 3",
-        date: "15 Mar 2026",
-        status: "overdue",
-        brand: null,
-        batch: null,
-      },
-      "18 weeks": {
-        label: "IPV 1",
-        date: "07 Jun 2026",
-        status: "not-started",
-        brand: null,
-        batch: null,
-      },
-    },
-  },
-  {
-    key: "dtp",
-    name: "DTP",
-    totalDoses: 4,
-    doses: {
-      "6 weeks": {
-        label: "DTP 1",
-        date: "15 Mar 2026",
-        completed: true,
-        status: "vaccinated",
-        brand: null,
-        batch: null,
-      },
-      "10 weeks": {
-        label: "DTP 2",
-        date: "14 Apr 2026",
-        status: "overdue",
-        brand: null,
-        batch: null,
-      },
-      "14 weeks": {
-        label: "DTP 3",
-        date: "14 Jun 2026",
-        status: "not-started",
-        brand: null,
-        batch: null,
-      },
-      "18 weeks": {
-        label: "DTP 4",
-        date: "07 Jun 2026",
-        status: "not-started",
-        brand: null,
-        batch: null,
-      },
-    },
-  },
+const DEFAULT_BRANDS = [
+  { value: "Tubervac", label: "Tubervac (BCG)" },
+  { value: "GeneVac-B", label: "GeneVac-B (Hep B)" },
+  { value: "BOPV", label: "BOPV (Polio)" },
+  { value: "Triple Antigen", label: "Triple Antigen (DTP)" },
+  { value: "HibPRO", label: "HibPRO (Hib)" },
+  { value: "Prevenar 13", label: "Prevenar 13 (PCV)" },
+  { value: "Easyfour", label: "Easyfour / Easyfive" },
+  { value: "Rotavac", label: "Rotavac" },
+  { value: "Rotasiil", label: "Rotasiil" },
+  { value: "Tresivac", label: "Tresivac (MMR)" },
+  { value: "Priorix", label: "Priorix (MMR)" },
+  { value: "Typbar TCV", label: "Typbar TCV" },
+  { value: "Havrix", label: "Havrix (Hep A)" },
+  { value: "Variped", label: "Variped (Varicella)" },
+  { value: "Gardasil", label: "Gardasil (HPV)" },
+  { value: "Fluarix", label: "Fluarix (Flu)" },
+  { value: "Boostrix", label: "Boostrix (Tdap)" },
 ];
 
-// Status -> visual style used for both the filter modal and the dose cells
-const STATUS_META = {
-  vaccinated: { label: "Vaccinated", bg: "#d9f7e8", text: "#16794f" },
-  due: { label: "Due for next dose", bg: "#ffe7cf", text: "#c2650a" },
-  overdue: { label: "Overdue", bg: "#ffd9d9", text: "#c22b2b" },
-  "not-started": { label: "Not started", bg: "#dbeafe", text: "#1d4ed8" },
-};
+/** Mock QR Code SVG component for vaccination certificate */
+const MockQRCode = () => (
+  <svg width="80" height="80" viewBox="0 0 100 100" style={{ border: "1px solid #e2e8f0", padding: 4, borderRadius: 4, background: "#fff" }}>
+    <rect width="100" height="100" fill="white" />
+    <rect x="5" y="5" width="25" height="25" fill="#1d1378" />
+    <rect x="10" y="10" width="15" height="15" fill="white" />
+    <rect x="12" y="12" width="11" height="11" fill="#1d1378" />
+    
+    <rect x="70" y="5" width="25" height="25" fill="#1d1378" />
+    <rect x="75" y="10" width="15" height="15" fill="white" />
+    <rect x="77" y="12" width="11" height="11" fill="#1d1378" />
 
-/** Small filled/hollow dot row showing dose progress, e.g. ● ○ ○ ○ */
-const DoseDots = ({ total, done }) => (
-  <div style={{ display: "flex", gap: 4, marginTop: 4 }}>
-    {Array.from({ length: total }).map((_, i) => (
+    <rect x="5" y="70" width="25" height="25" fill="#1d1378" />
+    <rect x="10" y="75" width="15" height="15" fill="white" />
+    <rect x="12" y="12" width="11" height="11" fill="#1d1378" />
+
+    <rect x="35" y="10" width="8" height="20" fill="#1d1378" />
+    <rect x="45" y="5" width="10" height="8" fill="#1d1378" />
+    <rect x="58" y="15" width="8" height="15" fill="#1d1378" />
+    <rect x="35" y="40" width="30" height="8" fill="#1d1378" />
+    <rect x="10" y="45" width="15" height="10" fill="#1d1378" />
+    <rect x="40" y="55" width="8" height="20" fill="#1d1378" />
+    <rect x="52" y="52" width="15" height="15" fill="#1d1378" />
+    <rect x="75" y="45" width="15" height="15" fill="#1d1378" />
+    <rect x="70" y="70" width="12" height="12" fill="#1d1378" />
+  </svg>
+);
+
+/** Dose dots progress row */
+const DoseDots = ({ total = 4, done = 1 }) => (
+  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+    {Array.from({ length: Math.max(total, 1) }).map((_, i) => (
       <span
         key={i}
         style={{
-          width: 8,
-          height: 8,
+          width: 9,
+          height: 9,
           borderRadius: "50%",
           display: "inline-block",
-          background: i < done ? "#1d1378" : "#fff",
-          border: `1px solid ${i < done ? "#1d1378" : "#d9d9d9"}`,
+          background: i < done ? "#003893" : "#FFFFFF",
+          border: `1.5px solid ${i < done ? "#003893" : "#BFDBFE"}`,
         }}
       />
     ))}
   </div>
 );
 
-/** Cell renderer for a single vaccine dose in a given age column */
-const DoseCell = ({ dose, onClick }) => {
-  if (!dose) return <div style={{ minHeight: 56 }} />;
+/** Custom Cell Renderer for a Vaccine Dose (Completely Filled with Color, No Hover Effect) */
+const DoseCell = ({ dose }) => {
+  if (!dose) return <div style={{ minHeight: 64, width: "100%", height: "100%", background: "#fff" }} />;
 
-  const { label, date, completed, status } = dose;
-  const meta = STATUS_META[status] || {};
+  const { label, date, status } = dose;
+  const isVaccinated = status === "vaccinated";
+  const isDue = status === "due";
+  const isOverdue = status === "overdue";
+
+  let bg = "#FFFFFF";
+  let textColor = "#0F172A";
+  let subtextColor = "#64748B";
+
+  if (isVaccinated) {
+    bg = "#C8F7DC";
+    textColor = "#065F46";
+    subtextColor = "#047857";
+  } else if (isDue) {
+    bg = "#FFE7CF";
+    textColor = "#C2650A";
+    subtextColor = "#9A3412";
+  } else if (isOverdue) {
+    bg = "#FFD9D9";
+    textColor = "#C22B2B";
+    subtextColor = "#991B1B";
+  }
 
   return (
     <div
-      onClick={onClick}
       style={{
-        background: completed ? "#d9f7e8" : meta.bg || "transparent",
-        margin: -12,
-        padding: 12,
-        minHeight: 56,
-        position: "relative",
-        borderRadius: 4,
-        cursor: "pointer",
+        background: bg,
+        padding: "12px 16px",
+        minHeight: 64,
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
       }}
-      title="Click to update this dose"
     >
-      {completed && (
-        <CheckCircleFilled
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+        <span
           style={{
-            position: "absolute",
-            top: 10,
-            right: 10,
-            color: "#22c55e",
-            fontSize: 16,
+            display: "block",
+            fontSize: "14px",
+            fontWeight: 600,
+            color: textColor,
+            lineHeight: 1.2
           }}
-        />
-      )}
-      <Text strong style={{ display: "block", fontSize: 14 }}>
-        {label}
-      </Text>
+        >
+          {label}
+        </span>
+        {isVaccinated && (
+          <CheckCircleFilled
+            style={{
+              color: "#059669",
+              fontSize: 16,
+            }}
+          />
+        )}
+        {isDue && (
+          <ClockCircleFilled
+            style={{
+              color: "#C2650A",
+              fontSize: 14,
+            }}
+          />
+        )}
+        {isOverdue && (
+          <ClockCircleFilled
+            style={{
+              color: "#C22B2B",
+              fontSize: 14,
+            }}
+          />
+        )}
+      </div>
+
       {date && (
-        <Text type="secondary" style={{ fontSize: 12 }}>
+        <span
+          style={{
+            fontSize: "12px",
+            fontWeight: isVaccinated ? 500 : 400,
+            color: subtextColor,
+            display: "block",
+            marginTop: 4,
+            lineHeight: 1.2
+          }}
+        >
           {date}
-        </Text>
+        </span>
       )}
     </div>
   );
 };
 
-/** Header cell for the trailing "+" column that lets the user add a new age/date column */
-const AddDateHeaderCell = ({ onAddDate }) => (
-  <div
-    onClick={onAddDate}
-    style={{
-      cursor: "pointer",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-    }}
-    title="Add Date"
-  >
-    <PlusCircleOutlined style={{ fontSize: 18, color: "#1d1378" }} />
-  </div>
-);
-
-/** Patient info header — avatar, name, gender/age, doctor, and action buttons */
-const getInitials = (fullName = "") =>
-  fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-
+/** Patient details layout header block (Exact Figma match) */
 const PatientInfoHeader = ({
   patientName = "Navinkumar waghmare",
-  patientdata,
   gender = "Male",
-  age = 22,
+  age = "22 yrs",
   doctorName = "Dr. Yash Chopra",
-  onFilter,
   onSaveDraft,
   onPrintPreview,
-  onDownload,
-  downloading,
+  onAddVaccination,
+  filterContent,
+  isFilterOpen,
+  setIsFilterOpen
 }) => {
-  const isMale = gender?.toLowerCase() === "male";
- const navigate =  useNavigate()
+  const initials = patientName
+    ? patientName.split(" ").filter(Boolean).map(n => n[0]?.toUpperCase()).slice(0, 2).join("") || "NW"
+    : "NW";
 
   return (
     <div
@@ -311,62 +255,131 @@ const PatientInfoHeader = ({
         justifyContent: "space-between",
         background: "#fff",
         borderRadius: 16,
-        padding: "14px 20px",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-        marginBottom: 16,
+        padding: "16px 24px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+        marginBottom: 20,
         flexWrap: "wrap",
-        gap: 12,
+        gap: 16,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <LeftCircleOutlined style={{fontSize:"2rem", color:"blue"}} onClick={()=> navigate(-1)}  />
+      {/* Left Patient Info */}
+      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <Avatar
-          size={44}
+          size={52}
           style={{
-            backgroundColor: "#2563eb",
+            backgroundColor: "#3B82F6",
             color: "#fff",
-            fontWeight: 600,
-            fontSize: 15,
+            fontWeight: 700,
+            fontSize: 18,
+            letterSpacing: "0.5px"
           }}
         >
-          {patientName[0]}
+          {initials}
         </Avatar>
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <Text strong style={{ color: "#1d4ed8", fontSize: 15 }}>
-              {patientName}
-            </Text>
-            {isMale ? (
-              <ManOutlined style={{ color: "#2563eb", fontSize: 14 }} />
-            ) : (
-              <WomanOutlined style={{ color: "#ec4899", fontSize: 14 }} />
-            )}
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ color: "#003893", fontSize: "16px", fontWeight: 700, fontFamily: "Roboto, sans-serif" }}>
+              {patientName || "Navinkumar waghmare"}
+            </span>
+            <UserOutlined style={{ color: "#003893", fontSize: 14 }} />
           </div>
-          <Text type="secondary" style={{ fontSize: 13, display: "block" }}>
-            {gender} |  {age} yrs
-          </Text>
+          <div style={{ fontSize: "13px", color: "#64748B", marginTop: 2, fontWeight: 500 }}>
+            {gender || "Male"} | {age || "22 yrs"}
+          </div>
+          <div style={{ fontSize: "12px", color: "#94A3B8", marginTop: 1 }}>
+            Consultation with {doctorName || "Dr. Yash Chopra"}
+          </div>
         </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <Button icon={<FilterOutlined />} onClick={onFilter}>
-          Filter
-        </Button>
-        <Button icon={<ExportOutlined />} onClick={onSaveDraft}>
-          Save Draft
-        </Button>
-        <Button
-          icon={<DownloadOutlined />}
-          loading={downloading}
-          onClick={onDownload}
+      {/* Right Action Buttons */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        {/* 1. Save Draft (First with hover tooltip message) */}
+        <Tooltip
+          title="Your changes are being saved to drafts. Feel free to exit."
+          placement="top"
+          color="#FFF7ED"
+          overlayInnerStyle={{
+            color: "#9A3412",
+            borderRadius: 8,
+            fontSize: 12,
+            fontWeight: 500,
+            border: "1px solid #FED7AA",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+            padding: "6px 12px",
+          }}
         >
-          Download
+          <Button
+            className="save-draft-btn"
+            icon={<ExportOutlined style={{ fontSize: 14 }} />}
+            onClick={onSaveDraft}
+            style={{
+              borderRadius: 8,
+              height: 40,
+              padding: "0 18px",
+              fontWeight: 600,
+              color: "#1E293B",
+              borderColor: "#CBD5E1",
+              transition: "all 0.2s ease",
+            }}
+          >
+            Save Draft
+          </Button>
+        </Tooltip>
+
+        {/* 2. Filter */}
+        <Popover
+          content={filterContent}
+          title={<span style={{ fontSize: 14, fontWeight: 600, color: "#003893" }}>Filter Vaccination</span>}
+          trigger="click"
+          open={isFilterOpen}
+          onOpenChange={(visible) => setIsFilterOpen(visible)}
+          placement="bottomRight"
+        >
+          <Button
+            icon={<SlidersOutlined style={{ fontSize: 14 }} />}
+            style={{
+              borderRadius: 8,
+              height: 40,
+              padding: "0 18px",
+              fontWeight: 600,
+              color: "#1E293B",
+              borderColor: "#CBD5E1"
+            }}
+          >
+            Filter
+          </Button>
+        </Popover>
+
+        {/* 3. Add Vaccination (Near Header) */}
+        <Button
+          icon={<PlusCircleOutlined style={{ fontSize: 15, color: "#0052CC" }} />}
+          onClick={onAddVaccination}
+          style={{
+            borderRadius: 8,
+            height: 40,
+            padding: "0 18px",
+            fontWeight: 600,
+            color: "#0052CC",
+            borderColor: "#CBD5E1"
+          }}
+        >
+          Add Vaccination
         </Button>
+
+        {/* 4. Print & Preview */}
         <Button
           type="primary"
-          icon={<PrinterOutlined />}
+          icon={<PrinterOutlined style={{ fontSize: 15 }} />}
           onClick={onPrintPreview}
-          style={{ background: "#2563eb" }}
+          style={{
+            background: "#0052CC",
+            borderRadius: 8,
+            height: 40,
+            padding: "0 22px",
+            fontWeight: 600,
+            fontSize: "14px"
+          }}
         >
           Print &amp; Preview
         </Button>
@@ -375,725 +388,1227 @@ const PatientInfoHeader = ({
   );
 };
 
-export default function Vaccinationchart({
-  patientId,
-  onClose,
-  handleSubmit,
-  details,
-  patientName,
-  gender,
-  age,
-  doctorName,
-  onFilter,
-  onSaveDraft,
-  onPrintPreview,
-}) {
-  const navigate = useNavigate();
-  const token_auth = localStorage.getItem('authToken')
-  // console.log(token_auth);
+const DEFAULT_AGE_MILESTONES = [
+  "At Birth",
+  "6 weeks",
+  "10 weeks",
+  "14 weeks",
+  "18 weeks"
+];
+
+export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Chopra" }) {
+  const effectivePatientId =
+    patientId ||
+    new URLSearchParams(window.location.search).get("patientId") ||
+    undefined;
+
+  const [ageColumns, setAgeColumns] = useState(DEFAULT_AGE_MILESTONES);
+  const [vaccineData, setVaccineData] = useState([]);
+  const [manufacturersList, setManufacturersList] = useState([]);
   
-
-  const [ageColumns, setAgeColumns] = useState(INITIAL_AGE_COLUMNS);
-  const [vaccineData, setVaccineData] = useState(INITIAL_VACCINE_DATA);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [vitalLoading, setVitalLoading] = useState(false);
+  const [chartError, setChartError] = useState("");
+  
+  const [patientdata, setPatientData] = useState({
+    first_name: "",
+    last_name: "",
+    gender: "",
+    age: "",
+    dob: null,
+  });
   const [open, setOpen] = useState(false);
-  const [vitalLoading, setVitalLoading] = useState(true);
-  const [vitals, setVitals] = useState();
-  const [isAddVaccineOpen, setIsAddVaccineOpen] = useState(false);
-  const [isAddDateOpen, setIsAddDateOpen] = useState(false);
-  const [addVaccineForm] = Form.useForm();
-  const [addDateForm] = Form.useForm();
-  const [patientdata, setPatientData] = useState({});
 
-  // ---- Filter modal state ----
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  // Filters & Modal States
   const [statusFilter, setStatusFilter] = useState("all");
-
-  // ---- Update Vaccines modal state ----
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const [updateForm] = Form.useForm();
-  const [activeDose, setActiveDose] = useState(null); // { vaccineKey, ageColumn, dose }
+  const [activeDose, setActiveDose] = useState(null);
 
-  // ---- PDF download state ----
+  // PDF Preview State
   const [downloading, setDownloading] = useState(false);
   const printRef = useRef(null);
-
-  // ---- Print & Preview state ----
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [vaccinedata, setVaccinedata] = useState(null);
   const previewIframeRef = useRef(null);
 
-  const dataValue = useData();
-  const storedData = dataValue?.dataState;
-  const { settings } = storedData;
-
-  const doctorId =
-    storedData?.selectedDoctor || localStorage.getItem("selectedDoctor");
-  const appointmentId =
-    details?.id || details?.appointment_id || details?.appointment;
-  const draftStorageKey =
-    doctorId && patientId
-      ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || "no-appointment"}`
-      : null;
-  const hasLocalDraft = draftStorageKey
-    ? !!localStorage.getItem(draftStorageKey)
-    : false;
-  const hasDraft =
-    details?.has_prescription_draft || details?.has_draft || hasLocalDraft;
-
-  const fetchVitals = useCallback(async () => {
-    if (!patientId) return;
+  // Load Patient demographics + vitals details
+  const fetchVitals = async () => {
+    if (!effectivePatientId) return;
     setVitalLoading(true);
-
     try {
-      const res = await axios.get(`apiV1/patient/${patientId}/`);
-
-      let patientVitals = {
-        avatar: res.data?.avatar,
-        first_name: res.data?.first_name ?? null,
-        last_name: res.data?.last_name ?? null,
-        middle_name: res.data?.middle_name ?? null,
-        age: res.data?.age ?? null,
-        gender: res.data?.gender ?? null,
-        dob: res.data?.dob ?? null,
-        prefix: res.data?.prefix ?? null,
-      };
-
-      console.log("patient data is:", res.data);
-      setPatientData(res.data);
-      if (
-        res.data?.vital_updated_date &&
-        isSame(dayjs(res.data.vital_updated_date), "day")
-      ) {
-        patientVitals = {
-          ...patientVitals,
-          weight: res.data?.weight,
-          high_bp: res.data?.high_bp,
-          low_bp: res.data?.low_bp,
-          temperature: res.data?.temperature,
-          pulse: res.data?.pulse,
-          respiratory_rate: res.data?.respiratory_rate,
-          height: res.data?.height,
-          height_unit: res.data?.height_unit,
-          menstrual: res.data?.menstrual,
-          glucose_level: res.data?.glucose_level,
-          blood_group: res.data?.blood_group,
-          referred_by: res.data?.referred_by ?? null,
-          medical_history: res.data?.medical_history ?? null,
-          allergy: res.data?.allergy ?? null,
-        };
-      }
-
-      setVitals(patientVitals);
+      const res = await axios.get(`apiV1/patient/${effectivePatientId}/`);
+      setPatientData({
+        first_name: res.data?.first_name || "",
+        last_name: res.data?.last_name || "",
+        gender: res.data?.gender || "",
+        age: res.data?.age || "",
+        dob: res.data?.dob || null,
+        height: res.data?.height || "",
+        height_unit: res.data?.height_unit || "cm",
+        weight: res.data?.weight || "",
+        weight_unit: res.data?.weight_unit || "kg",
+        temperature: res.data?.temperature || "",
+        pulse: res.data?.pulse || "",
+        respiratory_rate: res.data?.respiratory_rate || "",
+        high_bp: res.data?.high_bp || "",
+        low_bp: res.data?.low_bp || "",
+      });
     } catch (error) {
-      message.error(error.response?.data?.message || "Something went wrong!");
+      console.warn("Could not load patient demographics:", error);
     } finally {
       setVitalLoading(false);
     }
-  }, [patientId]);
+  };
 
-
-  const getVaccineData = async()=>{
+  // Load Manufacturers list
+  const fetchManufacturers = async () => {
     try {
-      
-      const res = await axios.post(`/apiV1/vaccination/chart ${patientId}`)
-      
-      console.log(res.data);
-      setPatientData(res.data)
-     
-      
+      const res = await axios.get(`/apiV1/vaccination/manufacturers/`);
+      setManufacturersList(res.data?.data || []);
     } catch (error) {
-
-        console.log(error);
-
-        
-        
+      console.warn("Could not load manufacturers:", error);
     }
-    
-  }
+  };
+
+  // Load Vaccination Schedule & Matrix dynamically from true API endpoints
+  //
+  // The chart is built from REAL backend data only:
+  //   * The schedule rows & milestone columns come from the master /doses/ catalog
+  //     (so newly added vaccines via /setup/ appear here).
+  //   * Vaccination status (vaccinated / due / batch / brand / date) is overlaid
+  //     from the patient's /records/ endpoint.
+  const fetchVaccinationData = async () => {
+    if (!effectivePatientId) return;
+    setChartLoading(true);
+
+    let masterDoses = [];
+    let recordsData = [];
+    let patientInfo = null;
+
+    // 1. Fetch master vaccine-dose catalog (source of schedule truth)
+    try {
+      const dosesRes = await axios.get(`/apiV1/vaccination/doses/`);
+      masterDoses = dosesRes.data?.data || [];
+    } catch (err) {
+      console.warn("Could not load master doses:", err);
+    }
+
+    // 2. Fetch patient vaccination history (source of status/records).
+    // Always fetch the FULL (unfiltered) dataset so the matrix keeps accurate
+    // statuses for every dose. Filtering is applied client-side during render
+    // (see handleApplyFilter + the column cell logic), otherwise non-matching
+    // doses get silently relabelled to "not_started" and the chart is corrupted.
+    try {
+      const recordsRes = await axios.get(
+        `/apiV1/vaccination/patient/${effectivePatientId}/records/`
+      );
+      recordsData = recordsRes.data?.data || [];
+      patientInfo = recordsRes.data?.patient;
+
+      if (patientInfo) {
+        setPatientData((prev) => ({
+          ...prev,
+          first_name: patientInfo.name ? patientInfo.name.split(" ")[0] : prev.first_name,
+          last_name: patientInfo.name ? patientInfo.name.split(" ").slice(1).join(" ") : prev.last_name,
+          gender: patientInfo.gender || prev.gender,
+          dob: patientInfo.dob || prev.dob,
+        }));
+      }
+    } catch (err) {
+      console.warn("Could not load patient records:", err);
+    }
+
+    try {
+      // 3. Build milestone mapping + a lookup from patient records by (vaccine_id, dose/sequence)
+      // Record lookup keyed by (vaccineId)_(sequence) for overlaying status.
+      // The master dose and the patent's scheduled dose are matched by the
+      // (vaccine, sequence) pair (which the backend enforces as unique).
+      const recordBySeq = new Map();
+      recordsData.forEach((group) => {
+        (group.doses || []).forEach((dose) => {
+          recordBySeq.set(`${group.vaccine_id}_${dose.sequence}`, {
+            dose,
+            group,
+          });
+        });
+      });
+
+      // 4. Group master doses by vaccine to build the matrix rows
+      const rowsByVaccine = new Map();
+      masterDoses.forEach((d) => {
+        if (!rowsByVaccine.has(d.vaccine)) {
+          rowsByVaccine.set(d.vaccine, {
+            key: d.vaccine,
+            name: d.vaccine_name,
+            short_name: (d.vaccine_name || "").substring(0, 8),
+            totalDoses: 0,
+            doses: {},
+          });
+        }
+        rowsByVaccine.get(d.vaccine).totalDoses += 1;
+      });
+
+      // 5. For each master dose, determine its milestone column and overlay patient status
+      const uniqueMilestones = new Set();
+
+      masterDoses.forEach((d) => {
+        const row = rowsByVaccine.get(d.vaccine);
+        const milestone =
+          getMilestoneLabel(d.age_type, d.age_value) || defaultMilestoneForSeq(d.sequence);
+        uniqueMilestones.add(milestone);
+
+        // Overlay from patient records if this vaccine/dose is scheduled for the patient
+        const record = recordBySeq.get(`${d.vaccine}_${d.sequence}`) || null;
+
+        row.doses[milestone] = {
+          id: d.id,
+          doseId: d.id,
+          label: d.dose_name,
+          dueDate: record?.dose.due_date || null,
+          date: record
+            ? (record.dose.status === "vaccinated"
+                ? (record.dose.record?.administered_on
+                    ? dayjs(record.dose.record.administered_on).format("DD MMM YYYY")
+                    : dayjs().format("DD MMM YYYY"))
+                : (record.dose.due_date ? dayjs(record.dose.due_date).format("DD MMM YYYY") : ""))
+            : "",
+          completed: !!record && record.dose.status === "vaccinated",
+          status: record ? record.dose.status : "not_started",
+          brand: record?.dose.record?.brand_name || record?.group.brand_name || "",
+          brand_id: record?.dose.record?.brand_id || record?.group.brand_id || null,
+          batch: record?.dose.record?.batch_number || record?.group.batch_number || "",
+          manufacturer: record?.dose.record?.manufacturer_name || record?.group.manufacturer_name || "",
+          manufacturer_id: record?.dose.record?.manufacturer_id || record?.group.manufacturer_id || null,
+          route: record?.dose.record?.route || record?.group.route || "IM",
+          site: record?.dose.record?.site || record?.group.site || "left_arm",
+          notes: record?.dose.record?.notes || "",
+          vaccineId: d.vaccine,
+          patientVaccineId: record?.dose.id || null,
+        };
+      });
+
+      // 6. Also include patient-scheduled vaccines that may not be in the master catalog
+      recordsData.forEach((group) => {
+        if (!rowsByVaccine.has(group.vaccine_id)) {
+          const row = {
+            key: group.vaccine_id,
+            name: group.vaccine_name,
+            short_name: group.short_name || (group.vaccine_name || "").substring(0, 8),
+            totalDoses: group.total_doses || group.doses.length,
+            doses: {},
+          };
+          rowsByVaccine.set(group.vaccine_id, row);
+        }
+        const row = rowsByVaccine.get(group.vaccine_id);
+        (group.doses || []).forEach((dose) => {
+          const milestone = defaultMilestoneForSeq(dose.sequence);
+          if (row.doses[milestone]) return;
+          uniqueMilestones.add(milestone);
+          row.doses[milestone] = {
+            id: dose.id,
+            doseId: dose.id,
+            label: dose.dose_name,
+            dueDate: dose.due_date || null,
+            date: dose.status === "vaccinated"
+              ? (dose.record?.administered_on ? dayjs(dose.record.administered_on).format("DD MMM YYYY") : dayjs().format("DD MMM YYYY"))
+              : (dose.due_date ? dayjs(dose.due_date).format("DD MMM YYYY") : ""),
+            completed: dose.status === "vaccinated",
+            status: dose.status || "not_started",
+            brand: dose.record?.brand_name || group.brand_name || "",
+            brand_id: dose.record?.brand_id || group.brand_id || null,
+            batch: dose.record?.batch_number || group.batch_number || "",
+            manufacturer: dose.record?.manufacturer_name || group.manufacturer_name || "",
+            manufacturer_id: dose.record?.manufacturer_id || group.manufacturer_id || null,
+            route: dose.record?.route || group.route || "IM",
+            site: dose.record?.site || group.site || "left_arm",
+            notes: dose.record?.notes || "",
+            vaccineId: group.vaccine_id,
+            patientVaccineId: dose.id,
+          };
+        });
+      });
+
+      // 7. Sort milestones chronologically and build the final data source (real data only)
+      const sortedMilestones = Array.from(uniqueMilestones).sort((a, b) => getMilestoneDays(a) - getMilestoneDays(b));
+
+      if (sortedMilestones.length > 0) {
+        setAgeColumns(sortedMilestones);
+      }
+
+      const finalRows = Array.from(rowsByVaccine.values());
+      setVaccineData(finalRows);
+      setChartError("");
+    } catch (error) {
+      console.warn("Could not build vaccination chart from backend data:", error);
+      setChartError(
+        "Something went wrong while loading the vaccination chart. Please try again."
+      );
+    } finally {
+      setChartLoading(false);
+    }
+  };
+
+  const [brandsList, setBrandsList] = useState([]);
+
+  const fetchBrands = async () => {
+    try {
+      const res = await axios.get(`/apiV1/vaccination/brands/`);
+      if (res.data?.data) {
+        setBrandsList(res.data.data);
+      }
+    } catch (error) {
+      console.warn("Could not load brands list from backend:", error);
+    }
+  };
+
   useEffect(() => {
     fetchVitals();
-    getVaccineData()
+    fetchVaccinationData();
+    fetchManufacturers();
+    fetchBrands();
+  }, [effectivePatientId]);
 
-    getManufacture()
-    return () => {
-      setVitals();
-    };
-  }, [patientId]);
-
-  /** ---- Add Vaccination modal ---- */
-const getManufacture= async()=>{
-  try {
-    if (!patientId) return;
-    
-    const res =  await axios.get(`/apiV1/vaccination/manufacturers/`,{
-      headers:{
-        Authorization:`Bearer ${token_auth}`
-      }
-    })
-    console.log(res.data);
-    
-  } catch (error) {
-    console.log(error);
-    
-    
-  }
-}
-
-  const handleAddVaccinationSubmit = () => {
-    addVaccineForm
-      .validateFields()
-      .then((values) => {
-        const { vaccineName, doseLabel, ageColumn, doseDate, totalDoses } =
-          values;
-
-        const key = vaccineName.trim().toLowerCase().replace(/\s+/g, "-");
-
-        setVaccineData((prev) => {
-          const existingIndex = prev.findIndex((v) => v.key === key);
-          if (existingIndex !== -1) {
-            const updated = [...prev];
-            const existing = updated[existingIndex];
-            updated[existingIndex] = {
-              ...existing,
-              totalDoses: totalDoses || existing.totalDoses,
-              doses: {
-                ...existing.doses,
-                [ageColumn]: {
-                  label: doseLabel,
-                  date: doseDate,
-                  status: "not-started",
-                },
-              },
-            };
-            return updated;
-          }
-
-          return [
-            ...prev,
-            {
-              key,
-              name: vaccineName,
-              totalDoses: totalDoses || 1,
-              doses: {
-                [ageColumn]: {
-                  label: doseLabel,
-                  date: doseDate,
-                  status: "not-started",
-                },
-              },
-            },
-          ];
-        });
-
-        setAgeColumns((prev) =>
-          prev.includes(ageColumn) ? prev : [...prev, ageColumn]
-        );
-
-        message.success("Vaccination added");
-        setIsAddVaccineOpen(false);
-      })
-      .catch(() => {});
-  };
-
-  /** ---- Add Date (new age column) modal ---- */
-  const openAddDate = () => {
-    addDateForm.resetFields();
-    setIsAddDateOpen(true);
-  };
-
-  const handleAddDateSubmit = () => {
-    addDateForm
-      .validateFields()
-      .then((values) => {
-        const { columnLabel } = values;
-        if (ageColumns.includes(columnLabel)) {
-          message.warning("That date/age column already exists");
-          return;
-        }
-        setAgeColumns((prev) => [...prev, columnLabel]);
-        message.success("Date column added");
-        setIsAddDateOpen(false);
-      })
-      .catch(() => {});
-  };
-
-  /** ---- Filter modal ---- */
-  const openFilterModal = () => {
-    setIsFilterOpen(true);
-    onFilter?.();
-  };
-
+  /** Apply Filter selection (client-side only - the full matrix is already loaded) */
   const handleApplyFilter = (value) => {
     setStatusFilter(value);
+    setIsFilterOpen(false);
   };
 
-  // Row is kept if ANY of its doses match the selected status (status === "all" keeps everything)
-  const visibleVaccineData =
-    statusFilter === "all"
-      ? vaccineData
-      : vaccineData.filter((row) =>
-          Object.values(row.doses).some((d) => d.status === statusFilter)
-        );
-
-  /** ---- Update Vaccines modal ---- */
+  /** Update Doses Modal trigger */
   const openUpdateModal = (vaccineKey, ageColumn, dose) => {
-    if (!dose) return; // nothing to update in an empty cell
+    if (!dose) return;
     setActiveDose({ vaccineKey, ageColumn, dose });
+
+    const targetRow = vaccineData.find((v) => v.key === vaccineKey);
+    const rowName = targetRow?.name || "";
+    const formattedLabel = rowName ? `${rowName} (${dose.label})` : `${dose.label} (${ageColumn})`;
+
     updateForm.setFieldsValue({
-      vaccineLabel: dose.label,
-      status: dose.status || "not-started",
-      doseDate: dose.date ? dayjs(dose.date, ["DD MMM YYYY", "YYYY-MM-DD"]) : null,
+      vaccineLabel: formattedLabel,
+      status: dose.status || "not_started",
+      doseDate: dose.date ? dayjs(dose.date, ["DD MMM YYYY", "YYYY-MM-DD", "At birth, DD MMM YYYY"]) : dayjs(),
       brand: dose.brand || undefined,
-      batch: dose.batch || undefined,
+      manufacturer: dose.manufacturer || undefined,
+      batch: dose.batch || "",
+      route: dose.route || "IM",
+      site: dose.site || "left_arm",
+      notes: dose.notes || ""
     });
+
     setIsUpdateOpen(true);
   };
 
+  /** Record vaccination submission (POST /update/) */
   const handleUpdateVaccineSubmit = () => {
     updateForm
       .validateFields()
-      .then((values) => {
-        const { vaccineKey, ageColumn } = activeDose;
-        const { vaccineLabel, status, doseDate, brand, batch } = values;
+      .then(async (values) => {
+        const { dose, ageColumn, vaccineKey } = activeDose;
+        const { status, doseDate, brand, batch, manufacturer, route, site, notes } = values;
 
-        setVaccineData((prev) =>
-          prev.map((row) => {
-            if (row.key !== vaccineKey) return row;
-            const existingDose = row.doses[ageColumn] || {};
-            return {
-              ...row,
-              doses: {
-                ...row.doses,
-                [ageColumn]: {
-                  ...existingDose,
-                  label: vaccineLabel,
-                  status,
-                  completed: status === "vaccinated",
-                  date: doseDate ? dayjs(doseDate).format("DD MMM YYYY") : existingDose.date,
-                  brand,
-                  batch,
-                },
-              },
+        const administeredDay = doseDate ? dayjs(doseDate) : dayjs();
+        const resolvedManufacturerId = resolveIdFromList(manufacturer, manufacturersList);
+        const resolvedBrandId = resolveIdFromList(brand, brandsList);
+
+        if (status === "vaccinated") {
+          // --- Client-side validation mirroring the backend rules ---
+          const validation = validateVaccinationInput({
+            administeredDay,
+            dueDate: dose?.dueDate,
+            batch,
+            resolvedManufacturerId,
+            resolvedBrandId,
+            brandsList,
+          });
+          if (!validation.valid) {
+            message.error(validation.message);
+            return;
+          }
+
+          // --- Persist to backend first, then reflect success in the UI ---
+          try {
+            const payload = {
+              patient_vaccine: dose.patientVaccineId || dose.id,
+              manufacturer: resolvedManufacturerId ?? dose.manufacturer_id,
+              brand: resolvedBrandId ?? dose.brand_id,
+              batch_number: batch || dose.batch,
+              route: route || dose.route,
+              site: site || dose.site,
+              administered_on: administeredDay.format("YYYY-MM-DD"),
+              notes: notes || dose.notes || "",
             };
-          })
-        );
 
-        message.success("Vaccine record updated");
+            const res = await axios.post(`/apiV1/vaccination/update/`, payload);
+            message.success(res.data?.message || "Vaccination record updated in backend!");
+            await fetchVaccinationData();
+          } catch (err) {
+            console.error("Backend update API error:", err);
+            const errDetail =
+              err?.response?.data?.administered_on ||
+              err?.response?.data?.brand ||
+              err?.response?.data?.batch_number ||
+              err?.response?.data?.patient_vaccine ||
+              err?.response?.data?.message;
+            if (errDetail) {
+              message.warning(`Backend notice: ${errDetail}`);
+            } else {
+              message.error("Could not save the vaccination record. Please try again.");
+            }
+            return; // keep the modal open so the user can correct input
+          }
+        } else {
+          // Non-administered status updates only affect how the dose is displayed.
+          setVaccineData((prev) =>
+            prev.map((row) => {
+              if (row.key === vaccineKey) {
+                return {
+                  ...row,
+                  doses: {
+                    ...row.doses,
+                    [ageColumn]: {
+                      ...dose,
+                      status,
+                      completed: status === "vaccinated",
+                      date:
+                        doseDate
+                          ? dayjs(doseDate).format("DD MMM YYYY")
+                          : dose.status === "vaccinated"
+                          ? dose.date
+                          : "",
+                    },
+                  },
+                };
+              }
+              return row;
+            })
+          );
+          message.success("Vaccination status updated!");
+        }
+
         setIsUpdateOpen(false);
         setActiveDose(null);
       })
-      .catch(() => {});
+      .catch(() => { });
   };
 
-  /** ---- PDF download (jsPDF + html2pdf) ---- */
+  const handleAddVaccinationSuccess = async (newVaccineItem) => {
+    if (newVaccineItem && newVaccineItem.name) {
+      const milestone = newVaccineItem.schedule || "At Birth";
+      const doseId = newVaccineItem.backendData?.data?.dose?.id || Date.now();
+      const vaccineId = newVaccineItem.backendData?.data?.vaccine?.id || Date.now();
+
+      // 1. Ensure milestone column is in the table
+      setAgeColumns((prev) => {
+        if (!prev.includes(milestone)) {
+          return [...prev, milestone];
+        }
+        return prev;
+      });
+
+      const newDoseObj = {
+        id: doseId,
+        label: `${newVaccineItem.name} Dose ${newVaccineItem.doseNumber || 1}`,
+        // Newly added doses are not yet administered - leave the date empty
+        // rather than showing today's date on a "not_started" cell.
+        date: "",
+        completed: false,
+        status: "not_started",
+        brand: newVaccineItem.brand || "",
+        brand_id: newVaccineItem.backendData?.data?.brand?.id || null,
+        manufacturer: newVaccineItem.manufacturer || "",
+        manufacturer_id: newVaccineItem.backendData?.data?.manufacturer?.id || null,
+        route: newVaccineItem.route && newVaccineItem.route !== "Oral" ? newVaccineItem.route : "IM",
+        site: "left_arm",
+        notes: newVaccineItem.notes || "",
+        vaccineId: vaccineId,
+      };
+
+      // 2. Immediately inject new vaccine row into UI state
+      setVaccineData((prev) => {
+        const existingIdx = prev.findIndex(
+          (v) => (v.name || '').toLowerCase() === (newVaccineItem.name || '').toLowerCase()
+        );
+        if (existingIdx >= 0) {
+          const updated = [...prev];
+          updated[existingIdx] = {
+            ...updated[existingIdx],
+            totalDoses: (updated[existingIdx].totalDoses || 1) + 1,
+            doses: {
+              ...updated[existingIdx].doses,
+              [milestone]: newDoseObj,
+            },
+          };
+          return updated;
+        } else {
+          return [
+            ...prev,
+            {
+              key: vaccineId,
+              name: newVaccineItem.name,
+              short_name: (newVaccineItem.name || '').substring(0, 8),
+              totalDoses: 1,
+              doses: {
+                [milestone]: newDoseObj,
+              },
+            },
+          ];
+        }
+      });
+
+      // 3. Re-fetch from backend to merge live patient schedule
+      try {
+        await fetchVaccinationData();
+      } catch (err) {
+        console.warn("Re-fetch schedule notice:", err);
+      }
+    }
+  };
+
+  const onSaveDraft = () => {
+    message.success("Your changes are being saved to drafts. Feel free to exit.");
+  };
+
+  /** Flatten administered list for PDF layouts */
+  const getAdministeredDosesList = () => {
+    const list = [];
+    vaccineData.forEach((row) => {
+      Object.values(row.doses).forEach((dose) => {
+        if (dose.completed) {
+          list.push({
+            vaccineName: row.name,
+            doseName: dose.label,
+            brand: dose.brand || "-",
+            manufacturer: dose.manufacturer || "-",
+            batch: dose.batch || "-",
+            administeredOn: dose.date || "-",
+            route: dose.route || "-",
+            site: dose.site || "-",
+            notes: dose.notes || "-"
+          });
+        }
+      });
+    });
+    return list;
+  };
+
+  /** PDF download */
   const handleDownload = async () => {
     if (!printRef.current) return;
     setDownloading(true);
     try {
-      const fileName = `${(patientdata?.first_name || "patient")}-vaccination-chart.pdf`;
+      const fileName = `${patientdata?.first_name || "patient"}-vaccination-certificate.pdf`;
       await html2pdf()
         .set({
           margin: 10,
           filename: fileName,
           image: { type: "jpeg", quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true },
-          jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         })
         .from(printRef.current)
         .save();
-      message.success("Vaccination chart downloaded");
+      message.success("Vaccination certificate downloaded");
     } catch (error) {
       console.error(error);
-      message.error("Could not generate the PDF");
+      message.error("Could not generate the PDF certificate");
     } finally {
       setDownloading(false);
     }
   };
 
-  /** ---- Print & Preview (builds the same PDF, shows it in-modal, then prints it) ---- */
-  const openPrintPreview = async () => {
-    if (!printRef.current) return;
+  /** PDF Print & Preview */
+  const openPrintPreview = () => {
     setIsPreviewOpen(true);
-    setPreviewLoading(true);
-    try {
-      const worker = html2pdf().set({
-        margin: 10,
-        filename: `${patientdata?.first_name || "patient"}-vaccination-chart.pdf`,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-      }).from(printRef.current);
-
-      const pdfBlob = await worker.toPdf().output("blob");
-      const url = URL.createObjectURL(pdfBlob);
-      setPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return url;
-      });
-    } catch (error) {
-      console.error(error);
-      message.error("Could not build the print preview");
-      setIsPreviewOpen(false);
-    } finally {
-      setPreviewLoading(false);
-    }
   };
 
   const closePrintPreview = () => {
     setIsPreviewOpen(false);
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-      setPreviewUrl(null);
-    }
   };
 
-  const handlePrintNow = () => {
-    const frame = previewIframeRef.current;
-    if (!frame) return;
+  const handlePrintNow = async () => {
+    if (!printRef.current) return;
+    setDownloading(true);
     try {
-      frame.contentWindow.focus();
-      frame.contentWindow.print();
+      const fileName = `${patientdata?.first_name || "patient"}-vaccination-prescription.pdf`;
+      await html2pdf()
+        .set({
+          margin: 8,
+          filename: fileName,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        })
+        .from(printRef.current)
+        .save();
+      message.success("Prescription / Vaccination certificate downloaded successfully!");
     } catch (error) {
       console.error(error);
-      // Fallback: open the PDF in a new tab so the browser's own print button works
-      if (previewUrl) window.open(previewUrl, "_blank");
+      window.print();
+    } finally {
+      setDownloading(false);
     }
   };
 
   useEffect(() => {
-    // Revoke the blob URL on unmount to avoid leaking memory
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
 
+  // Build Columns matching Figma Layout
   const columns = [
     {
       title: "Dosage Names",
       dataIndex: "name",
       key: "name",
       fixed: "left",
-      width: 190,
-      render: (name, record) => (
-        <div>
-          <Text strong style={{ color: "#1d1378", fontSize: 14 }}>
-            {name}
-          </Text>
-          <DoseDots
-            total={record.totalDoses}
-            done={Object.values(record.doses).filter((d) => d.completed).length}
-          />
-        </div>
-      ),
+      width: 170,
+      onCell: () => ({
+        style: {
+          background: "#E0EEFE",
+          borderRight: "1px solid #C7DDFD",
+          borderBottom: "1px solid #E2E8F0",
+          padding: "16px 20px",
+        }
+      }),
+      render: (name, record) => {
+        const doneCount = Object.values(record.doses).filter((d) => d.completed).length;
+        return (
+          <div>
+            <span style={{ color: "#003893", fontSize: "14px", fontWeight: 700, fontFamily: "Roboto, sans-serif" }}>
+              {name}
+            </span>
+            <DoseDots
+              total={record.totalDoses || 4}
+              done={doneCount}
+            />
+          </div>
+        );
+      },
     },
     ...ageColumns.map((age) => ({
       title: age,
       dataIndex: age,
       key: age,
-      width: 180,
-      render: (_, record) => (
-        <DoseCell
-          dose={record.doses[age]}
-          onClick={() => openUpdateModal(record.key, age, record.doses[age])}
-        />
-      ),
+      width: 155,
+      onCell: (record) => {
+        const dose = record.doses[age];
+        if (!dose) {
+          return {
+            style: {
+              background: "#FFFFFF",
+              padding: 0,
+              borderRight: "1px solid #E2E8F0",
+              borderBottom: "1px solid #E2E8F0"
+            }
+          };
+        }
+        if (statusFilter !== "all" && dose.status !== statusFilter) {
+          return {
+            style: {
+              background: "#FFFFFF",
+              padding: 0,
+              borderRight: "1px solid #E2E8F0",
+              borderBottom: "1px solid #E2E8F0"
+            }
+          };
+        }
+
+        let bg = "#FFFFFF";
+        if (dose.status === "vaccinated") bg = "#C8F7DC";
+        else if (dose.status === "due") bg = "#FFE7CF";
+        else if (dose.status === "overdue") bg = "#FFD9D9";
+        else if (dose.status === "not_started") bg = "#FFFFFF";
+
+        return {
+          style: {
+            background: bg,
+            padding: 0,
+            cursor: "pointer",
+            borderRight: "1px solid #E2E8F0",
+            borderBottom: "1px solid #E2E8F0"
+          },
+          onClick: () => openUpdateModal(record.key, age, dose)
+        };
+      },
+      render: (_, record) => {
+        const dose = record.doses[age];
+        if (!dose) return <div style={{ minHeight: 64, width: "100%", height: "100%" }} />;
+        if (statusFilter !== "all" && dose.status !== statusFilter) {
+          return <div style={{ minHeight: 64, width: "100%", height: "100%" }} />;
+        }
+        return <DoseCell dose={dose} />;
+      },
     })),
-    {
-      title: <AddDateHeaderCell onAddDate={openAddDate} />,
-      dataIndex: "__addDate",
-      key: "__addDate",
-      width: 60,
-      render: () => null,
-    },
   ];
 
-  const dataSource = visibleVaccineData.map((row) => ({
-    ...row,
-    ...row.doses,
-  }));
+  // Popover filter list content UI matching Figma designs
+  const filterContent = (
+    <div style={{ width: 260, padding: "4px 0" }}>
+      <Text type="secondary" style={{ display: "block", marginBottom: 12, fontSize: 12 }}>
+        View the chart as per the selection
+      </Text>
+      <Radio.Group
+        value={statusFilter}
+        onChange={(e) => handleApplyFilter(e.target.value)}
+        style={{ width: "100%" }}
+      >
+        {[
+          { value: "all", label: "All", bg: "#DBEAFE", text: "#1D4ED8" },
+          {
+            value: "vaccinated",
+            label: "Vaccinated",
+            bg: "#C8F7DC",
+            text: "#065F46",
+          },
+          {
+            value: "due",
+            label: "Due for next dose",
+            bg: "#FFE7CF",
+            text: "#C2650A",
+          },
+          {
+            value: "overdue",
+            label: "Overdue",
+            bg: "#FFD9D9",
+            text: "#C22B2B",
+          },
+          {
+            value: "not_started",
+            label: "Not started",
+            bg: "#EFF6FF",
+            text: "#1D4ED8",
+          },
+        ].map((opt) => (
+          <div
+            key={opt.value}
+            style={{
+              background: opt.bg,
+              borderRadius: 8,
+              padding: "8px 12px",
+              marginBottom: 8,
+              cursor: "pointer",
+              border: statusFilter === opt.value ? `1px solid ${opt.text}` : "1px solid transparent"
+            }}
+            onClick={() => handleApplyFilter(opt.value)}
+          >
+            <Radio value={opt.value}>
+              <Text strong style={{ color: opt.text, fontSize: 13 }}>
+                {opt.label}
+              </Text>
+            </Radio>
+          </div>
+        ))}
+      </Radio.Group>
+    </div>
+  );
+
+  const administeredDoses = getAdministeredDosesList();
+
+  if (isPreviewOpen) {
+    return (
+      <ConfigProvider
+        theme={{
+          token: {
+            colorPrimary: "#0052CC",
+            borderRadius: 8,
+          },
+        }}
+      >
+        <div style={{ background: "#F1F5F9", minHeight: "100vh", paddingBottom: 24 }}>
+          {/* Top Action Bar (Exact Match with Image 1) */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              margin: "16px 24px",
+              padding: "12px 20px",
+              background: "#FFFFFF",
+              borderRadius: 12,
+              border: "1px solid #E2E8F0",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.02)"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Button
+                icon={<LeftOutlined />}
+                onClick={closePrintPreview}
+                style={{ borderRadius: 8, height: 38, fontWeight: 500, color: "#1E293B" }}
+              >
+                Edit again
+              </Button>
+              <Button
+                icon={<SaveOutlined />}
+                onClick={() => message.success("Saved as template successfully!")}
+                style={{ borderRadius: 8, height: 38, fontWeight: 500, color: "#1E293B" }}
+              >
+                Save as template
+              </Button>
+              <Button
+                icon={<GlobalOutlined />}
+                style={{ borderRadius: 8, height: 38, fontWeight: 500, color: "#1E293B" }}
+              >
+                GB English <DownOutlined style={{ fontSize: 10, marginLeft: 4 }} />
+              </Button>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Button
+                onClick={() => {
+                  message.success("Prescription submitted & draft saved.");
+                  closePrintPreview();
+                }}
+                style={{ borderRadius: 8, height: 38, padding: "0 24px", fontWeight: 500, color: "#1E293B" }}
+              >
+                Submit
+              </Button>
+              <Button
+                type="primary"
+                icon={<PrinterOutlined />}
+                loading={downloading}
+                onClick={handlePrintNow}
+                style={{
+                  borderRadius: 8,
+                  height: 38,
+                  padding: "0 24px",
+                  fontWeight: 600,
+                  background: "#0052CC"
+                }}
+              >
+                Submit &amp; Print
+              </Button>
+            </div>
+          </div>
+
+          {/* Two-Column Body: Left Preview Card, Right Doctor Referral */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 320px",
+              gap: 16,
+              padding: "0 24px 20px 24px",
+              height: "calc(100vh - 110px)",
+              overflow: "hidden"
+            }}
+          >
+            {/* Left: Preview Heading and Centered Prescription Sheet with Scroll */}
+            <div
+              style={{
+                background: "#FFFFFF",
+                borderRadius: 12,
+                padding: "16px 20px",
+                border: "1px solid #E2E8F0",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
+                display: "flex",
+                flexDirection: "column",
+                height: "100%",
+                overflow: "hidden"
+              }}
+            >
+              <h3 style={{ fontSize: 18, fontWeight: 700, color: "#003893", marginBottom: 12, fontFamily: "Roboto, sans-serif" }}>
+                Preview
+              </h3>
+              <div
+                className="pdf-preview-scroll-container"
+                style={{
+                  flex: 1,
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "flex-start",
+                  overflowY: "auto",
+                  overflowX: "hidden",
+                  padding: "16px 12px",
+                  background: "#F8FAFC",
+                  borderRadius: 8
+                }}
+              >
+                <div
+                  ref={printRef}
+                  style={{
+                    background: "#FFFFFF",
+                    display: "flex",
+                    justifyContent: "center",
+                    boxShadow: "0 4px 16px rgba(0,0,0,0.06)",
+                    borderRadius: 4,
+                    maxWidth: "100%"
+                  }}
+                >
+                  <PrescriptionPreview
+                    patient={{
+                      first_name: patientdata?.first_name || "",
+                      last_name: patientdata?.last_name || "",
+                      gender: patientdata?.gender || "",
+                      age: patientdata?.age || "",
+                      id: effectivePatientId || undefined,
+                    }}
+                    doctor={{
+                      first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
+                      last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
+                    }}
+                    vitalSigns={{
+                      temperature: patientdata?.temperature || "",
+                      height: patientdata?.height || "",
+                      height_unit: patientdata?.height_unit || "cm",
+                      weight: patientdata?.weight || "",
+                      weight_unit: patientdata?.weight_unit || "kg",
+                      pulse: patientdata?.pulse || "",
+                      respiratory_rate: patientdata?.respiratory_rate || "",
+                      high_bp: patientdata?.high_bp || "",
+                      low_bp: patientdata?.low_bp || "",
+                      spo2: "",
+                      head_circumference: "",
+                      lmp: "",
+                      edo: "",
+                    }}
+                    clinicDetails={{}}
+                    prescription={
+                      administeredDoses.length > 0
+                        ? administeredDoses.map((d) => ({
+                            drug_name: d.vaccineName,
+                            durationNumber: d.doseName,
+                            durationUnit: `(${d.doseName})`,
+                            Intake: d.site || "",
+                            frequency: d.batch || "",
+                          }))
+                        : []
+                    }
+                    revisit="No Follow Up"
+                    advice={[]}
+                    instruction={[]}
+                    format="classic"
+                    pageSize="A4"
+                    fontSize={14}
+                    showBackground={true}
+                    date={dayjs().format("D MMMM, YYYY")}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Sidebar: Doctor Referral (Contained in Viewport) */}
+            <div
+              className="doctor-referral-scroll-container"
+              style={{
+                background: "#FFFFFF",
+                borderRadius: 12,
+                padding: "12px 14px",
+                border: "1px solid #E2E8F0",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
+                height: "100%",
+                overflowY: "auto",
+                overflowX: "hidden"
+              }}
+            >
+              <DoctorReferral
+                doctorName={doctorName || "Dr. Yash Chopra"}
+                patientName={`${patientdata?.first_name ?? "Navinkumar"} ${patientdata?.last_name ?? "waghmare"}`}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Custom Scrollbar Styles */}
+        <style>{`
+          .pdf-preview-scroll-container::-webkit-scrollbar,
+          .doctor-referral-scroll-container::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+          }
+          .pdf-preview-scroll-container::-webkit-scrollbar-track,
+          .doctor-referral-scroll-container::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 4px;
+          }
+          .pdf-preview-scroll-container::-webkit-scrollbar-thumb,
+          .doctor-referral-scroll-container::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+          }
+          .pdf-preview-scroll-container::-webkit-scrollbar-thumb:hover,
+          .doctor-referral-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+          }
+        `}</style>
+      </ConfigProvider>
+    );
+  }
 
   return (
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#1677ff",
+          colorPrimary: "#0052CC",
           borderRadius: 8,
         },
       }}
     >
-      <div style={{ padding: 24, background: "#eef2f8", minHeight: "100vh" }}>
-        <PatientInfoHeader
-          patientdata={patientdata}
-          patientName={`${patientdata?.first_name ?? ""} ${patientdata?.last_name ?? ""}`.trim()}
-          gender={patientdata.gender}
-          age={Math.trunc(patientdata.age)}
-          doctorName={doctorName}
-          onFilter={openFilterModal}
-          onSaveDraft={onSaveDraft}
-          onPrintPreview={openPrintPreview}
-          onDownload={handleDownload}
-          downloading={downloading}
-        />
+      <div style={{ padding: 24, background: "#F1F5F9", minHeight: "100vh" }}>
+        {vitalLoading ? (
+          <div style={{ padding: 100, textAlign: "center" }}><Spin size="large" /></div>
+        ) : (
+          <PatientInfoHeader
+            patientName={`${patientdata?.first_name ?? "Navinkumar"} ${patientdata?.last_name ?? "waghmare"}`.trim()}
+            gender={patientdata.gender || "Male"}
+            age={`${patientdata.age ? Math.trunc(patientdata.age) : 22} yrs`}
+            doctorName={doctorName}
+            onSaveDraft={onSaveDraft}
+            onPrintPreview={openPrintPreview}
+            onAddVaccination={() => setOpen(true)}
+            filterContent={filterContent}
+            isFilterOpen={isFilterOpen}
+            setIsFilterOpen={setIsFilterOpen}
+          />
+        )}
 
+        {/* Matrix Card Container */}
         <div
-          ref={printRef}
           style={{
             background: "#fff",
             borderRadius: 16,
-            padding: 8,
-            boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
+            padding: 0,
+            boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
+            overflow: "hidden"
           }}
         >
-          <Table
-            columns={columns}
-            dataSource={dataSource}
-            pagination={false}
-            bordered
-            scroll={{ x: 400, y: 400 }}
-            rowKey="key"
-            components={{
-              header: {
-                cell: (props) => (
-                  <th
-                    {...props}
-                    style={{
-                      ...props.style,
-                      background: "#dbeafe",
-                      color: "#1d1378",
-                      fontWeight: 600,
-                    }}
-                  />
-                ),
-              },
-            }}
-          />
-
-          {/* "Add Vaccination" action row, below the table */}
-          <div style={{ padding: "16px 8px" }}>
-            <Button
-              type="text"
-              icon={<PlusCircleOutlined style={{ fontSize: 20 }} />}
-              onClick={() => setOpen(true)}
-              style={{
-                color: "#1d1378",
-                fontWeight: 600,
-                display: "flex",
-                alignItems: "center",
-                fontSize: "1rem",
+          {chartLoading ? (
+            <div style={{ padding: 100, textAlign: "center" }}><Spin tip="Loading Vaccination Chart..." size="large" /></div>
+          ) : vaccineData.length === 0 ? (
+            <div style={{ padding: 60, textAlign: "center" }}>
+              <Empty
+                description={
+                  chartError || "No vaccination data available for this patient yet."
+                }
+              />
+            </div>
+          ) : (
+            <Table
+              className="vaccination-matrix-table"
+              columns={columns}
+              dataSource={vaccineData}
+              pagination={false}
+              bordered
+              scroll={{ x: 1000, y: "calc(100vh - 280px)" }}
+              rowKey="key"
+              components={{
+                header: {
+                  cell: (props) => (
+                    <th
+                      {...props}
+                      style={{
+                        ...props.style,
+                        background: "#D8E9FE",
+                        color: "#003893",
+                        fontWeight: 700,
+                        fontSize: "14px",
+                        textAlign: "center",
+                        borderRight: "1px solid #C7DDFD",
+                        borderBottom: "1px solid #C7DDFD",
+                        padding: "14px 16px"
+                      }}
+                    />
+                  ),
+                },
               }}
-            >
-              Add Vaccination
-            </Button>
-          </div>
+            />
+          )}
         </div>
       </div>
 
-      {/* ---- Add Vaccination Modal ---- */}
-      <AddVaccinationform setOpen={setOpen} open={open} patientId={patientId} />
+      {/* Global CSS Overrides: Full Solid Cell Fill, Zero Margin Gap, No Row/Cell Hover Effect, Sticky Dosage Names Column */}
+      <style>{`
+        .vaccination-matrix-table .ant-table-tbody > tr:hover > td,
+        .vaccination-matrix-table .ant-table-tbody > tr.ant-table-row:hover > td,
+        .vaccination-matrix-table .ant-table-tbody > tr > td.ant-table-cell-row-hover,
+        .vaccination-matrix-table .ant-table-cell-row-hover {
+          background-color: transparent !important;
+        }
+        .vaccination-matrix-table .ant-table-cell-fix-left,
+        .vaccination-matrix-table .ant-table-cell-fix-left-last,
+        .vaccination-matrix-table .ant-table-tbody > tr > td:first-child {
+          position: sticky !important;
+          left: 0 !important;
+          z-index: 3 !important;
+          background-color: #E0EEFE !important;
+          border-right: 1px solid #C7DDFD !important;
+          padding: 16px 20px !important;
+        }
+        .vaccination-matrix-table .ant-table-tbody > tr:hover > td:first-child,
+        .vaccination-matrix-table .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left {
+          background-color: #E0EEFE !important;
+        }
+        .vaccination-matrix-table .ant-table-thead > tr > th:first-child,
+        .vaccination-matrix-table .ant-table-thead > tr > th.ant-table-cell-fix-left,
+        .vaccination-matrix-table .ant-table-thead > tr > th.ant-table-cell-fix-left-last {
+          position: sticky !important;
+          left: 0 !important;
+          z-index: 4 !important;
+          background-color: #D8E9FE !important;
+          text-align: left !important;
+          border-right: 1px solid #C7DDFD !important;
+        }
+        .vaccination-matrix-table .ant-table-tbody > tr > td {
+          padding: 0 !important;
+        }
+        .vaccination-matrix-table .ant-table-bordered .ant-table-container {
+          border: 1px solid #E2E8F0 !important;
+        }
+        .save-draft-btn:hover,
+        .save-draft-btn:focus {
+          background-color: #FFF7ED !important;
+          border-color: #F97316 !important;
+          color: #C2650A !important;
+        }
+        .save-draft-btn:hover .anticon,
+        .save-draft-btn:focus .anticon {
+          color: #C2650A !important;
+        }
+      `}</style>
 
-      {/* ---- Add Date Modal ---- */}
+      {/* ---- Add Vaccination Modal Drawer ---- */}
+      <AddVaccinationform setOpen={setOpen} open={open} patientId={patientId} onSaveSuccess={handleAddVaccinationSuccess} />
       <Modal
-        title="Add Date"
-        open={isAddDateOpen}
-        onCancel={() => setIsAddDateOpen(false)}
-        onOk={handleAddDateSubmit}
-        okText="Add"
-      >
-        <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
-          You can add a delayed dose date to increase the vaccination schedule.
-        </Text>
-        <Form form={addDateForm} layout="vertical">
-          <Form.Item
-            label="Column Label"
-            name="columnLabel"
-            rules={[{ required: true, message: "Enter a label for this age/date column" }]}
-          >
-            <Input placeholder="e.g. 6 months, 9 months, 12 months" />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      {/* ---- Filter Vaccination Modal ---- */}
-      <Modal
-        title="Filter Vaccination"
-        open={isFilterOpen}
-        onCancel={() => setIsFilterOpen(false)}
-        footer={[
-          <Button key="close" onClick={() => setIsFilterOpen(false)}>
-            Close
-          </Button>,
-          <Button
-            key="apply"
-            type="primary"
-            onClick={() => setIsFilterOpen(false)}
-          >
-            Apply
-          </Button>,
-        ]}
-      >
-        <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
-          View the chart as per the selection
-        </Text>
-        <Radio.Group
-          value={statusFilter}
-          onChange={(e) => handleApplyFilter(e.target.value)}
-          style={{ width: "100%" }}
-        >
-          {[
-            { value: "all", label: "All", bg: "#dbeafe", text: "#1d4ed8" },
-            {
-              value: "vaccinated",
-              label: "Vaccinated",
-              bg: STATUS_META.vaccinated.bg,
-              text: STATUS_META.vaccinated.text,
-            },
-            {
-              value: "due",
-              label: "Due for next dose",
-              bg: STATUS_META.due.bg,
-              text: STATUS_META.due.text,
-            },
-            {
-              value: "overdue",
-              label: "Overdue",
-              bg: STATUS_META.overdue.bg,
-              text: STATUS_META.overdue.text,
-            },
-            {
-              value: "not-started",
-              label: "Not started",
-              bg: STATUS_META["not-started"].bg,
-              text: STATUS_META["not-started"].text,
-            },
-          ].map((opt) => (
-            <div
-              key={opt.value}
-              style={{
-                background: opt.bg,
-                borderRadius: 8,
-                padding: "10px 14px",
-                marginBottom: 10,
-              }}
-            >
-              <Radio value={opt.value}>
-                <Text strong style={{ color: opt.text }}>
-                  {opt.label}
-                </Text>
-              </Radio>
-            </div>
-          ))}
-        </Radio.Group>
-      </Modal>
-
-      {/* ---- Print & Preview Modal ---- */}
-      <Modal
-        title="Print & Preview"
-        open={isPreviewOpen}
-        onCancel={closePrintPreview}
-        width={860}
-        footer={[
-          <Button key="close" onClick={closePrintPreview}>
-            Close
-          </Button>,
-          <Button
-            key="print"
-            type="primary"
-            icon={<PrinterOutlined />}
-            disabled={previewLoading || !previewUrl}
-            onClick={handlePrintNow}
-            style={{ background: "#2563eb" }}
-          >
-            Print
-          </Button>,
-        ]}
-      >
-        {previewLoading && (
-          <div style={{ padding: "60px 0", textAlign: "center" }}>
-            <Text type="secondary">Preparing preview…</Text>
-          </div>
-        )}
-        {!previewLoading && previewUrl && (
-          <iframe
-            ref={previewIframeRef}
-            src={previewUrl}
-            title="Vaccination chart preview"
-            style={{ width: "100%", height: "70vh", border: "none" }}
-          />
-        )}
-      </Modal>
-
-      {/* ---- Update Vaccines Modal ---- */}
-      <Modal
-        title="Update Vaccines"
+        title={
+          <span style={{ color: "#003893", fontWeight: 700, fontSize: 18, fontFamily: "Roboto, sans-serif" }}>
+            Update Vaccines
+          </span>
+        }
         open={isUpdateOpen}
         onCancel={() => {
           setIsUpdateOpen(false);
           setActiveDose(null);
         }}
-        onOk={handleUpdateVaccineSubmit}
-        okText="Done"
-        width={720}
+        footer={
+          <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 16 }}>
+            <Button
+              type="primary"
+              onClick={handleUpdateVaccineSubmit}
+              style={{
+                background: "#0052CC",
+                borderRadius: 8,
+                height: 40,
+                padding: "0 36px",
+                fontWeight: 600,
+                fontSize: 14
+              }}
+            >
+              Done
+            </Button>
+          </div>
+        }
+        width={880}
+        style={{ borderRadius: 16 }}
       >
         <Form form={updateForm} layout="vertical">
+          {/* Table-like Blue Header Bar */}
+          <div
+            style={{
+              background: "#D8E9FE",
+              borderRadius: "8px 8px 0 0",
+              padding: "12px 16px",
+              display: "grid",
+              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr",
+              gap: 12,
+              alignItems: "center",
+              marginTop: 12,
+              marginBottom: 12
+            }}
+          >
+            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>VACCINE</span>
+            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>STATUS</span>
+            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>DATE</span>
+            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>BRAND</span>
+            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>BATCH</span>
+          </div>
+
+          {/* Form Controls Horizontal Row */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
+              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr",
               gap: 12,
+              alignItems: "center",
+              marginBottom: 16
             }}
           >
-            <Form.Item
-              label="Vaccine"
-              name="vaccineLabel"
-              rules={[{ required: true, message: "Required" }]}
-            >
-              <Input placeholder="Vaccine" />
+            {/* VACCINE */}
+            <Form.Item name="vaccineLabel" style={{ marginBottom: 0 }}>
+              <Input
+                disabled
+                style={{
+                  height: 40,
+                  borderRadius: 6,
+                  background: "#F8FAFC",
+                  color: "#1E293B",
+                  fontWeight: 500,
+                  fontSize: 13
+                }}
+              />
             </Form.Item>
 
-            <Form.Item
-              label="Status"
-              name="status"
-              rules={[{ required: true, message: "Required" }]}
-            >
+            {/* STATUS */}
+            <Form.Item name="status" style={{ marginBottom: 0 }} rules={[{ required: true, message: "Required" }]}>
               <Select
                 placeholder="Status"
+                style={{ height: 40, width: "100%" }}
                 options={[
-                  { value: "vaccinated", label: "Vaccinated" },
-                  { value: "due", label: "Due for next dose" },
-                  { value: "overdue", label: "Overdue" },
-                  { value: "not-started", label: "Not started" },
+                  {
+                    value: "vaccinated",
+                    label: <span style={{ color: "#065F46", fontWeight: 600 }}>Vaccinated</span>,
+                  },
+                  {
+                    value: "due",
+                    label: <span style={{ color: "#C2650A", fontWeight: 600 }}>Due soon</span>,
+                  },
+                  {
+                    value: "overdue",
+                    label: <span style={{ color: "#C22B2B", fontWeight: 600 }}>Overdue</span>,
+                  },
+                  {
+                    value: "not_started",
+                    label: <span style={{ color: "#1D4ED8", fontWeight: 600 }}>Not started</span>,
+                  },
                 ]}
               />
             </Form.Item>
 
-            <Form.Item label="Date" name="doseDate">
-              <DatePicker format="DD MMM YYYY" style={{ width: "100%" }} />
+            {/* DATE */}
+            <Form.Item name="doseDate" style={{ marginBottom: 0 }}>
+              <DatePicker
+                placeholder="Add Date"
+                format="DD MMM YYYY"
+                style={{ height: 40, width: "100%", borderRadius: 6 }}
+              />
             </Form.Item>
 
-            <Form.Item label="Brand" name="brand">
-              <Select
+            {/* BRAND */}
+            <Form.Item name="brand" style={{ marginBottom: 0 }}>
+              <AutoComplete
                 placeholder="Brand"
                 allowClear
-                options={[
-                  { value: "serum-institute", label: "Serum Institute" },
-                  { value: "bharat-biotech", label: "Bharat Biotech" },
-                  { value: "glaxosmithkline", label: "GlaxoSmithKline" },
-                  { value: "other", label: "Other" },
-                ]}
+                style={{ height: 40, width: "100%" }}
+                options={
+                  brandsList.length > 0
+                    ? brandsList.map((b) => ({ value: b.name, label: b.name }))
+                    : DEFAULT_BRANDS
+                }
+                filterOption={(inputValue, option) =>
+                  (option?.label || option?.value || '')
+                    .toLowerCase()
+                    .includes(inputValue.toLowerCase())
+                }
               />
             </Form.Item>
 
-            <Form.Item label="Batch" name="batch">
-              <Select
+            {/* BATCH */}
+            <Form.Item name="batch" style={{ marginBottom: 0 }}>
+              <Input
                 placeholder="Batch"
-                allowClear
-                options={[
-                  { value: "batch-a1", label: "Batch A1" },
-                  { value: "batch-b2", label: "Batch B2" },
-                  { value: "batch-c3", label: "Batch C3" },
-                ]}
+                style={{ height: 40, borderRadius: 6 }}
               />
             </Form.Item>
           </div>

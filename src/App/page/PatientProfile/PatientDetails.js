@@ -88,27 +88,27 @@ const SkeletonInput = Skeleton.Input;
 export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddMedicalRecords, onCreateConsent, onClose }) => {
   const [prescriptionCount, setPrescriptionCount] = useState(0);
   const [loading, setLoading] = useState(true);
- 
+
   useEffect(() => {
     if (patientId) {
       setLoading(true);
       axios.get('/apiV1/prescription/', { params: { patient: patientId } })
-      
-      
+
+
         .then(res => {
           if (Array.isArray(res.data)) {
             setPrescriptionCount(res.data.length);
-          
-            
+
+
           } else if (res.data?.count !== undefined) {
             setPrescriptionCount(res.data.count);
-          } 
+          }
           // else if (res.data?.results) {
           //   setPrescriptionCount(res.data.results.length);
           // }
         })
         .catch(err => console.error("Error fetching prescriptions:", err))
-        .finally(() => setLoading(false) );
+        .finally(() => setLoading(false));
     }
   }, [patientId]);
 
@@ -117,12 +117,12 @@ export const AbhaCountPopoverContent = ({ patientId, vitals, abhaAddress, onAddM
       {/* HEADER */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "20px" }}>
         <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-          <img 
-            src={ABHALinkedLogo} 
-            alt="ABHA Logo" 
+          <img
+            src={ABHALinkedLogo}
+            alt="ABHA Logo"
             draggable="false"
             onContextMenu={e => e.preventDefault()}
-            style={{ width: "32px", height: "32px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+            style={{ width: "32px", height: "32px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }}
           />
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "15px", fontWeight: 500, color: "#475569", textTransform: "capitalize" }}>
@@ -247,7 +247,7 @@ function PatientDetails({
       delayedBy = Math.abs(diffBetweenAppointments);
     }
   }
-  
+
   const [vitalModal, setVitalModal] = useState();
   const navigate = useNavigate()
   const [image, setImage] = useState();
@@ -270,7 +270,7 @@ function PatientDetails({
     skip: false,
     skipCallback: null,
   });
-console.log(showPrescriptionHistory);
+  console.log(showPrescriptionHistory);
 
   const [fileUploadModal, setFileUploadModal] = useState(false);
   const [createConsentModalOpen, setCreateConsentModalOpen] = useState(false);
@@ -279,7 +279,7 @@ console.log(showPrescriptionHistory);
   const [adjustViewPopoverVisible, setAdjustViewPopoverVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportingFileId, setExportingFileId] = useState(null);
-  
+
   const [viewedFiles, setViewedFiles] = useState(new Set());
   const [isCardDragActive, setIsCardDragActive] = useState(false);
   const [prescriptionCardHover, setPrescriptionCardHover] = useState(false);
@@ -287,8 +287,8 @@ console.log(showPrescriptionHistory);
   const [loadingLastCase, setLoadingLastCase] = useState(false);
   const [directUploadLoading, setDirectUploadLoading] = useState(false);
   const [screenWidth, setScreenWidth] = useState(window.innerWidth);
-   const vacinationRef =    useRef(null)
-  
+  const vacinationRef = useRef(null)
+
   const scrollToSection = (ref) => {
     ref.current?.scrollIntoView({
       behavior: "smooth",
@@ -296,12 +296,12 @@ console.log(showPrescriptionHistory);
     });
   };
   useEffect(() => {
-  const handleResize = () => setScreenWidth(window.innerWidth);
+    const handleResize = () => setScreenWidth(window.innerWidth);
 
-  window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize);
 
-  return () => window.removeEventListener("resize", handleResize);
-}, []);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
 
   const dataValue = useData();
@@ -316,6 +316,60 @@ console.log(showPrescriptionHistory);
     : null;
   const hasLocalDraft = draftStorageKey ? !!localStorage.getItem(draftStorageKey) : false;
   const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
+
+  const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);
+
+  const fetchVaccinationSummary = useCallback(() => {
+    if (!details?.patient) return;
+    axios
+      .get(`/apiV1/vaccination/patient/${details?.patient}/records/`)
+      .then((res) => {
+        const records = res.data?.data || [];
+        let lastVaccinated = null;
+        let nextDue = null;
+
+        records.forEach((rec) => {
+          (rec.doses || []).forEach((d) => {
+            if (d.status === "vaccinated") {
+              const date = d.record?.administered_on || d.due_date;
+              if (!lastVaccinated || (date && dayjs(date).isAfter(dayjs(lastVaccinated.rawDate)))) {
+                lastVaccinated = {
+                  vaccineName: rec.vaccine_name || rec.short_name,
+                  doseName: d.dose_name,
+                  date: date ? dayjs(date).format("DD MMM YYYY") : "Completed",
+                  rawDate: date,
+                  brand: d.record?.brand_name || rec.brand_name
+                };
+              }
+            } else if (d.status === "due" || d.status === "not_started" || d.status === "overdue") {
+              if (!nextDue || (d.due_date && dayjs(d.due_date).isBefore(dayjs(nextDue.rawDate)))) {
+                nextDue = {
+                  vaccineName: rec.vaccine_name || rec.short_name,
+                  doseName: d.dose_name,
+                  date: d.due_date ? dayjs(d.due_date).format("DD MMM YYYY") : "Pending",
+                  rawDate: d.due_date,
+                  status: d.status
+                };
+              }
+            }
+          });
+        });
+
+        setPatientVaccinationSummary({
+          lastVaccinated,
+          nextDue,
+          total: res.data?.stats?.total || records.length,
+          vaccinated: res.data?.stats?.vaccinated || 0
+        });
+      })
+      .catch((err) => {
+        console.warn("Patient vaccination summary fetch:", err);
+      });
+  }, [details?.patient]);
+
+  useEffect(() => {
+    fetchVaccinationSummary();
+  }, [fetchVaccinationSummary]);
 
   const fetchVitals = useCallback(() => {
     setVitalLoading(true);
@@ -384,7 +438,7 @@ console.log(showPrescriptionHistory);
     if (file?.file && typeof file.file === 'object') {
       return file.file.url || file.file.src || file.file.path || file.file.href;
     }
-    
+
     return null;
   };
 
@@ -434,7 +488,7 @@ console.log(showPrescriptionHistory);
     try {
       let allFiles = [...fileHistory, ...extraFileList];
       const fileToUpdate = allFiles[fileIndex];
-      
+
       if (!fileToUpdate) return;
       const fileHistoryCount = fileHistory.length;
       const isFromExtraFileList = fileIndex >= fileHistoryCount;
@@ -451,7 +505,7 @@ console.log(showPrescriptionHistory);
           }
           return file;
         });
-        
+
         putData = {
           files: updatedExtraFiles
         };
@@ -467,7 +521,7 @@ console.log(showPrescriptionHistory);
           }
           return file;
         });
-        
+
         putData = {
           files: updatedFileHistory
         };
@@ -476,7 +530,7 @@ console.log(showPrescriptionHistory);
       fetchExtraFiles({
         patient: details?.patient,
       });
-      
+
     } catch (error) {
       console.error('Error marking file as opened:', error);
       message.error('Failed to update file status');
@@ -722,7 +776,7 @@ console.log(showPrescriptionHistory);
         unit: row.unit,
         reference: row.reference_range || row.ref_range,
       }));
-      
+
       const newExtractedData = {
         medications: "",
         investigations: updatedInvestigations
@@ -740,7 +794,7 @@ console.log(showPrescriptionHistory);
       });
 
       await axios.put(`/apiV1/electronics-health-record/${extraFileId}/`, { files: updatedExtraFiles });
-      
+
       if (typeof fetchExtraFiles === 'function') {
         fetchExtraFiles(); // Refresh state
       }
@@ -777,7 +831,7 @@ console.log(showPrescriptionHistory);
             err?.response?.data?.message ?? "Something went wrong!"
           );
         })
-        .finally(() => {});
+        .finally(() => { });
     } else {
       formData.patient = details?.patient;
       axios
@@ -792,7 +846,7 @@ console.log(showPrescriptionHistory);
             err?.response?.data?.message ?? "Something went wrong!"
           );
         })
-        .finally(() => {});
+        .finally(() => { });
     }
   };
 
@@ -954,9 +1008,9 @@ console.log(showPrescriptionHistory);
       `}</style>
       {/* HEADER SECTION */}
       <div className="th-br-8 py-3 px-4 mb-4"
-        style={{ 
-          width: "100%", 
-          backgroundColor: "#fff", 
+        style={{
+          width: "100%",
+          backgroundColor: "#fff",
           borderRadius: "12px",
           display: "flex",
           alignItems: "center",
@@ -977,8 +1031,8 @@ console.log(showPrescriptionHistory);
               e.currentTarget.style.backgroundColor = '#fff';
               e.currentTarget.style.borderColor = '#bfdbfe';
             }}
-            style={{ 
-              marginRight: "12px", 
+            style={{
+              marginRight: "12px",
               border: "1px solid #bfdbfe",
               backgroundColor: "#fff",
               display: "flex",
@@ -1000,10 +1054,10 @@ console.log(showPrescriptionHistory);
           <Space size={10}>
             <div style={{ width: "50px", height: "50px", borderRadius: "500px", background: "linear-gradient(135deg, #60A5FA 0%, #3B82F6 100%)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
               {details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar ? (
-                <img 
-                  src={details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar} 
-                  alt="Profile" 
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+                <img
+                  src={details?.patient__avatar || details?.avatar || vitals?.avatar || vitals?.patient__avatar}
+                  alt="Profile"
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
                 <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 700, fontSize: "16px", lineHeight: "100%", letterSpacing: "-0.02em", color: "#FFFFFF", width: "25px", height: "19px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1012,11 +1066,11 @@ console.log(showPrescriptionHistory);
               )}
             </div>
             <div>
-              <h5 className="m-0 d-flex align-items-center" style={{ 
-                color: "#003893", 
+              <h5 className="m-0 d-flex align-items-center" style={{
+                color: "#003893",
                 fontFamily: "Roboto, sans-serif",
-                fontWeight: "600", 
-                fontSize: "16px", 
+                fontWeight: "600",
+                fontSize: "16px",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
                 height: "20px"
@@ -1114,12 +1168,12 @@ console.log(showPrescriptionHistory);
                   style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #9DF2C7 0%, #FDF4A6 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box", cursor: "pointer" }}
                   onClick={() => setAbhaPopoverVisible(true)}
                 >
-                  <img 
-                    src={ABHALinkedLogo} 
-                    alt="ABHA Linked Logo" 
+                  <img
+                    src={ABHALinkedLogo}
+                    alt="ABHA Linked Logo"
                     draggable="false"
                     onContextMenu={e => e.preventDefault()}
-                    style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+                    style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }}
                   />
                   <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#0F172A", whiteSpace: "nowrap" }}>
                     {prescriptionHistory?.length || 0} Count
@@ -1131,12 +1185,12 @@ console.log(showPrescriptionHistory);
               </Popover>
             ) : (
               <div style={{ display: "flex", alignItems: "center", gap: "10px", height: "30px", background: "linear-gradient(90deg, #FEE2E2 0%, #FECACA 100%)", borderRadius: "8px", padding: "4px 12px", boxSizing: "border-box" }}>
-                <img 
-                  src={ABHALinkedLogo} 
-                  alt="ABHA Logo" 
+                <img
+                  src={ABHALinkedLogo}
+                  alt="ABHA Logo"
                   draggable="false"
                   onContextMenu={e => e.preventDefault()}
-                  style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }} 
+                  style={{ width: "20px", height: "20px", flexShrink: 0, pointerEvents: "none", userSelect: "none", WebkitUserDrag: "none" }}
                 />
                 <span style={{ fontFamily: "Roboto, sans-serif", fontWeight: 500, fontSize: "14px", color: "#991B1B", whiteSpace: "nowrap" }}>
                   Not Linked
@@ -1153,29 +1207,29 @@ console.log(showPrescriptionHistory);
         <div className="d-flex align-items-center">
           <Popover
             content={
-              <AdjustViewPopoverContent 
-                viewLayout={viewLayout} 
-                setViewLayout={setViewLayout} 
-                onClose={() => setAdjustViewPopoverVisible(false)} 
-              />  
+              <AdjustViewPopoverContent
+                viewLayout={viewLayout}
+                setViewLayout={setViewLayout}
+                onClose={() => setAdjustViewPopoverVisible(false)}
+              />
             }
             title={null}
             trigger="click"
             open={adjustViewPopoverVisible}
             onOpenChange={setAdjustViewPopoverVisible}
             placement="bottomRight"
-           style ={{ borderRadius: "16px" }}
+            style={{ borderRadius: "16px" }}
             styles={{ body: { borderRadius: "16px", padding: "16px" } }}
           >
-            <Button 
+            <Button
               className="adjust-view-btn"
-              icon={<AppstoreOutlined style={{ fontSize: "18px", color: "#0F172A" }} />} 
-              style={{ 
+              icon={<AppstoreOutlined style={{ fontSize: "18px", color: "#0F172A" }} />}
+              style={{
                 width: "135px",
                 height: "42px",
                 gap: "10px",
-                borderRadius: "10px", 
-                backgroundColor: "#ffffff", 
+                borderRadius: "10px",
+                backgroundColor: "#ffffff",
                 border: "1px solid #BFDBFE",
                 color: "#0F172A",
                 fontFamily: "Roboto, sans-serif",
@@ -1197,89 +1251,90 @@ console.log(showPrescriptionHistory);
       </div>
       {/* MAIN GRID LAYOUT */}
       <div style={(() => {
-        if (viewLayout === 'spotlight')  {
+        if (viewLayout === 'spotlight') {
           console.log(viewLayout);
-          
+
           return Spotlight_view()
-          
-          
-          
+
+
+
         };
         if (viewLayout === 'sidebar') {
           console.log(viewLayout);
-          
+
           return SidebarView();
         }
-        if (viewLayout === 'auto')  {
-               
+        if (viewLayout === 'auto') {
+
           return Auto_view();
         };
-        if (viewLayout === 'tiled')  {
+        if (viewLayout === 'tiled') {
 
-           console.log(viewLayout);
+          console.log(viewLayout);
           return Tiled_view()
         };
-       
+
       })()}>
-        
+
         {/* COLUMN 1 */}
-        <div style={(()=>{
-            if (viewLayout === 'spotlight')  {
-          return {
-            
-              display: "contents",  
+        <div style={(() => {
+          if (viewLayout === 'spotlight') {
+            return {
+
+              display: "contents",
+            }
+
+          };
+          // COLUMN 1 outer wrapper
+          if (viewLayout === 'sidebar') {
+            return {
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+              gridColumn: "1",
+              gridRow: "1 / span 2",
+            };
           }
-          
-        };
-       // COLUMN 1 outer wrapper
-if (viewLayout === 'sidebar') {
-  return {
-    display: "flex",
-    flexDirection: "column",
-    gap: "20px",
-    gridColumn: "1",
-    gridRow: "1 / span 2",
-  };
-}
-        if (viewLayout === 'auto')  {
+          if (viewLayout === 'auto') {
 
-       
-          return{
-            display: "flex",
-            flexDirection: "column",
-            gap: "20px",
-            gridColumn: "1",
-            gridRow: "1",
 
-          }
-        };
-        if (viewLayout === 'tiled')  {
+            return {
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+              gridColumn: "1",
+              gridRow: "1",
 
-        return{
-           display:"flex",
-            flexDirection:"column",
-            gap:'30px'
-        }
-        };
+            }
+          };
+          if (viewLayout === 'tiled') {
+
+            return {
+              display: "flex",
+              flexDirection: "column",
+              gap: '30px'
+            }
+          };
         })()} >
-          <div  style={{  gridColumn: viewLayout === "tiled" ? "1" : viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '1':undefined,  
-                        gridRow: viewLayout === "tiled" ? "1": viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '1 / span 3':undefined,
-                       
-                    
-          width:"100%", backgroundColor: "#fff", 
-          borderRadius: "12px", padding: "24px", display:"flex", 
-           flexDirection: viewLayout === "sidebar" ? "column" :viewLayout === "tiled" ? "column": "row", 
-           justifyContent:"space-evenly",
-             gap:"20px", borderColor:"black", boxShadow: "0px 4px 20px 0px #0000000F"
- 
-           }}>
+          <div style={{
+            gridColumn: viewLayout === "tiled" ? "1" : viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '1' : undefined,
+            gridRow: viewLayout === "tiled" ? "1" : viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '1 / span 3' : undefined,
+
+
+            width: "100%", backgroundColor: "#fff",
+            borderRadius: "12px", padding: "24px", display: "flex",
+            flexDirection: viewLayout === "sidebar" ? "column" : viewLayout === "tiled" ? "column" : "row",
+            justifyContent: "space-evenly",
+            gap: "20px", borderColor: "black", boxShadow: "0px 4px 20px 0px #0000000F"
+
+          }}>
 
 
 
             {hasDraft ? (
-              <Button 
+              <Button
                 className="open-draft-btn"
-                block 
+                block
                 size="small"
                 style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
                 onClick={handleCaseStudyAction}
@@ -1287,9 +1342,9 @@ if (viewLayout === 'sidebar') {
                 Open Draft
               </Button>
             ) : (
-              <Button 
+              <Button
                 className="gradient-btn"
-                block 
+                block
                 ssize="small"
                 style={{ height: "48px", borderRadius: "8px", fontWeight: "600", fontSize: "15px", marginBottom: "12px" }}
                 onClick={handleCaseStudyAction}
@@ -1297,10 +1352,10 @@ if (viewLayout === 'sidebar') {
                 + New case study
               </Button>
             )}
-            
+
             {prescriptionHistory?.length > 0 && (
-              <Button 
-                block 
+              <Button
+                block
                 size="small"
                 className="secondary-outline-btn"
                 style={{ height: "48px", borderRadius: "10px", marginBottom: "12px" }}
@@ -1310,55 +1365,57 @@ if (viewLayout === 'sidebar') {
                 Last Case follow up
               </Button>
             )}
-            <Button 
-              block 
+            <Button
+              block
               size="small"
               className="secondary-outline-btn"
               style={{ height: "48px", borderRadius: "10px" }}
-              onClick={()=> scrollToSection(vacinationRef)}
+              onClick={() => scrollToSection(vacinationRef)}
             >
               Vaccination Chart
             </Button>
           </div>
-          
+
           {/* LAST PRESCRIPTION PREVIEW CARD */}
-          <div style={{ gridColumn: viewLayout === 'tiled' ? "1" : 
-          viewLayout === 'spotlight' ? "2" : 
-          viewLayout === 'sidebar' ? 'span 3':undefined, 
-             gridRow: viewLayout === 'tiled' ? "2": viewLayout === 'spotlight' ? "1" 
-             : viewLayout === 'sidebar' ? '2':undefined, 
-             backgroundColor: "#fff", borderRadius: "12px", padding: "20px", paddingBottom:"20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 'fit-content', 
-             display: "flex", flexDirection: "column", height: "100%", width:"100%" }}>
+          <div style={{
+            gridColumn: viewLayout === 'tiled' ? "1" :
+              viewLayout === 'spotlight' ? "2" :
+                viewLayout === 'sidebar' ? 'span 3' : undefined,
+            gridRow: viewLayout === 'tiled' ? "2" : viewLayout === 'spotlight' ? "1"
+              : viewLayout === 'sidebar' ? '2' : undefined,
+            backgroundColor: "#fff", borderRadius: "12px", padding: "20px", paddingBottom: "20px", boxShadow: "0px 4px 20px 0px #0000000F", flex: 'fit-content',
+            display: "flex", flexDirection: "column", height: "100%", width: "100%"
+          }}>
             <div style={{ marginBottom: "16px", textAlign: "center" }}>
-              <h6 style={{ 
-                margin: 0, 
-                color: "#0F172A", 
-                fontSize: "18px", 
-                fontWeight: "500", 
+              <h6 style={{
+                margin: 0,
+                color: "#0F172A",
+                fontSize: "18px",
+                fontWeight: "500",
                 fontFamily: "Roboto",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
                 textAlign: "center"
               }}>Check last record</h6>
               {prescriptionHistory?.length > 0 && (
-                <div style={{ 
-                  color: "#64748B", 
-                  fontSize: "16px", 
-                  fontWeight: "400", 
+                <div style={{
+                  color: "#64748B",
+                  fontSize: "16px",
+                  fontWeight: "400",
                   fontFamily: "Roboto",
                   lineHeight: "100%",
                   letterSpacing: "-0.02em",
-                  marginTop: "8px" 
+                  marginTop: "8px"
                 }}>
                   {dayjs(prescriptionHistory[0]?.created_at).format("D/M/YYYY")}
                 </div>
               )}
             </div>
-            
+
             {prescriptionHistory?.length > 0 ? (
-              <div 
-                style={{ 
-                  width: "100%", 
+              <div
+                style={{
+                  width: "100%",
                   flex: 1,
                   borderRadius: "8px",
                   border: "1px solid #e2e8f0",
@@ -1384,7 +1441,7 @@ if (viewLayout === 'sidebar') {
                     REG NO: {prescriptionHistory?.prescription?.doctor_reg_no || "N/A"}
                   </div>
                 </div>
-                
+
                 {/* Rx Content */}
                 <div style={{ padding: "12px", flex: 1, fontSize: "11px", display: "flex", flexDirection: "column", gap: "8px" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -1414,7 +1471,7 @@ if (viewLayout === 'sidebar') {
                       )}
                     </tbody>
                   </table>
-                  
+
                   {prescriptionHistory[0]?.prescription?.vital_sign && (
                     <div style={{ marginTop: "4px", borderTop: "1px dashed #e2e8f0", paddingTop: "8px" }}>
                       <span style={{ fontWeight: "700", color: "#475569", fontSize: "10px" }}>VITALS: </span>
@@ -1428,17 +1485,17 @@ if (viewLayout === 'sidebar') {
                 </div>
 
                 {/* Hover overlay mask */}
-                <div 
-                  style={{ 
-                    position: "absolute", 
-                    inset: 0, 
-                    background: "rgba(0,0,0,0.5)", 
-                    color: "#fff", 
-                    display: "flex", 
-                    flexDirection: "column", 
-                    alignItems: "center", 
-                    justifyContent: "center", 
-                    opacity: prescriptionCardHover ? 1 : 0, 
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "rgba(0,0,0,0.5)",
+                    color: "#fff",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    opacity: prescriptionCardHover ? 1 : 0,
                     transition: "opacity 0.3s ease-in-out",
                     pointerEvents: "none"
                   }}
@@ -1446,7 +1503,7 @@ if (viewLayout === 'sidebar') {
                   <FullscreenOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
                   <span style={{ fontSize: '14px', fontWeight: 500 }}>View In Full Size</span>
                 </div>
-                
+
                 {loadingLastCase && (
                   <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <LoadingOutlined style={{ fontSize: 24, color: "#0ea5e9" }} />
@@ -1462,14 +1519,14 @@ if (viewLayout === 'sidebar') {
         </div>
 
         {/* COLUMN 2 — ABHA Health Records */}
-        <div style={{ 
+        <div style={{
           display: "flex", flexDirection: "column", minWidth: 0,
-          gridColumn: viewLayout === 'auto' ? "2" : viewLayout ===  "tiled" ? "2":
-          viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '2':undefined,
+          gridColumn: viewLayout === 'auto' ? "2" : viewLayout === "tiled" ? "2" :
+            viewLayout === 'spotlight' ? "1" : viewLayout === 'sidebar' ? '2' : undefined,
           gridRow: viewLayout === 'auto' ? "1" :
-           viewLayout ===  "tiled" ? "1"
-           :viewLayout === 'spotlight' ? "2" 
-           : viewLayout === 'sidebar' ? '1':undefined,
+            viewLayout === "tiled" ? "1"
+              : viewLayout === 'spotlight' ? "2"
+                : viewLayout === 'sidebar' ? '1' : undefined,
 
         }}>
           <div style={{ backgroundColor: "#fff", borderRadius: "12px", boxShadow: "0px 4px 20px 0px #0000000F", overflow: "hidden", flex: 1 }}>
@@ -1485,279 +1542,279 @@ if (viewLayout === 'sidebar') {
 
 
         {/* row -2  COLUMN 2 — EHR Documents */}
-       {true && (   // remove the (viewLayout !== 'spotlight') exclusion
-        <div style={{ 
-          gridColumn: viewLayout === "auto" ? "2" : viewLayout === "tiled" ? "3"
-            : viewLayout === 'spotlight' ? "2"
-            : viewLayout === 'sidebar' ? '3' : undefined,
-          gridRow: viewLayout == "auto" ? "2" : viewLayout == "tiled" ? "1"
-            : viewLayout === 'spotlight' ? "2 / span 2"
-            : viewLayout === 'sidebar' ? '1 / span 3' : undefined,
-          height:"100%",
-          // width:"100%"
+        {true && (   // remove the (viewLayout !== 'spotlight') exclusion
+          <div style={{
+            gridColumn: viewLayout === "auto" ? "2" : viewLayout === "tiled" ? "3"
+              : viewLayout === 'spotlight' ? "2"
+                : viewLayout === 'sidebar' ? '3' : undefined,
+            gridRow: viewLayout == "auto" ? "2" : viewLayout == "tiled" ? "1"
+              : viewLayout === 'spotlight' ? "2 / span 2"
+                : viewLayout === 'sidebar' ? '1 / span 3' : undefined,
+            height: "100%",
+            // width:"100%"
           }}>
-          <div 
-            style={{ 
-              backgroundColor: isCardDragActive ? "#eff6ff" : "#fff", 
-              borderRadius: "12px", 
-              padding: "20px", 
-              boxShadow: "0px 4px 20px 0px #0000000F", 
-              flex: 1,
-              position: "relative",
-              height:"100%",
-              border: isCardDragActive ? "2px dashed #3b82f6" : "2px solid transparent",
-              transition: "all 0.2s ease"
-            }}
-            onDragOver={handleCardDragOver}
-            onDragLeave={handleCardDragLeave}
-            onDrop={handleCardDrop}
-          >
-            {isCardDragActive && (
-              <div 
+            <div
+              style={{
+                backgroundColor: isCardDragActive ? "#eff6ff" : "#fff",
+                borderRadius: "12px",
+                padding: "20px",
+                boxShadow: "0px 4px 20px 0px #0000000F",
+                flex: 1,
+                position: "relative",
+                height: "100%",
+                border: isCardDragActive ? "2px dashed #3b82f6" : "2px solid transparent",
+                transition: "all 0.2s ease"
+              }}
+              onDragOver={handleCardDragOver}
+              onDragLeave={handleCardDragLeave}
+              onDrop={handleCardDrop}
+            >
+              {isCardDragActive && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: "rgba(239, 246, 255, 0.95)",
+                    border: "2px dashed #3b82f6",
+                    borderRadius: "12px",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    zIndex: 10,
+                    pointerEvents: "none"
+                  }}
+                >
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", pointerEvents: "none" }}>
+                    <UploadOutlined style={{ fontSize: "32px", color: "#3b82f6" }} />
+                    <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d4ed8" }}>Drop file here to upload</span>
+                  </div>
+                </div>
+              )}
+              <div className="d-flex justify-content-between align-items-center mb-1">
+                <h6 style={{
+                  margin: 0,
+                  color: "#0F172A",
+                  fontSize: "18px",
+                  fontWeight: "500",
+                  fontFamily: "Roboto",
+                  lineHeight: "100%",
+                  letterSpacing: "-0.02em",
+                  textAlign: "center"
+                }}>EHR Documents</h6>
+                <div
+                  onClick={() => setFileUploadModal(true)}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.backgroundColor = '#dbeafe';
+                    e.currentTarget.style.borderColor = '#93c5fd';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.backgroundColor = '#eff6ff';
+                    e.currentTarget.style.borderColor = '#bfdbfe';
+                  }}
+                  style={{
+                    width: "34px",
+                    height: "34px",
+                    borderRadius: "50%",
+                    border: "1px solid #bfdbfe",
+                    backgroundColor: "#eff6ff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                    transition: "background-color 0.2s, border-color 0.2s"
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 16V4" />
+                    <path d="M8 8l4-4 4 4" />
+                    <path d="M20 21H4" />
+                    <path d="M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+                  </svg>
+                </div>
+              </div>
+              {/* Direct click-to-upload box */}
+              <div
+                onClick={() => !directUploadLoading && document.getElementById('ehr-card-file-input').click()}
+                onMouseEnter={e => {
+                  if (!directUploadLoading) {
+                    e.currentTarget.style.backgroundColor = '#eff6ff';
+                    e.currentTarget.style.borderColor = '#3b82f6';
+                  }
+                }}
+                onMouseLeave={e => {
+                  if (!directUploadLoading) {
+                    e.currentTarget.style.backgroundColor = '#F8F9FA';
+                    e.currentTarget.style.borderColor = '#BFDBFE';
+                  }
+                }}
                 style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  backgroundColor: "rgba(239, 246, 255, 0.95)",
-                  border: "2px dashed #3b82f6",
-                  borderRadius: "12px",
+                  border: "1px dashed #BFDBFE",
+                  borderRadius: "8px",
+                  padding: "16px",
+                  textAlign: "center",
+                  backgroundColor: "#F8F9FA",
+                  cursor: directUploadLoading ? "not-allowed" : "pointer",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  zIndex: 10,
-                  pointerEvents: "none"
+                  gap: "6px",
+                  marginTop: "8px",
+                  marginBottom: "16px",
+                  transition: "all 0.2s ease",
+                  position: "relative"
                 }}
               >
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", pointerEvents: "none" }}>
-                  <UploadOutlined style={{ fontSize: "32px", color: "#3b82f6" }} />
-                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#1d4ed8" }}>Drop file here to upload</span>
-                </div>
+                <input
+                  type="file"
+                  id="ehr-card-file-input"
+                  style={{ display: "none" }}
+                  accept="application/pdf,image/*"
+                  onChange={handleFileInputChange}
+                  disabled={directUploadLoading}
+                />
+                {directUploadLoading ? (
+                  <>
+                    <LoadingOutlined style={{ fontSize: "24px", color: "#3b82f6" }} spin />
+                    <div style={{ color: "#3b82f6", fontSize: "13px", fontWeight: "500" }}>
+                      Uploading document...
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    <div style={{ color: "#0f172a", fontSize: "13px", fontWeight: "500" }}>
+                      Drop files here or click to browse
+                    </div>
+                    <div style={{ color: "#94a3b8", fontSize: "11px" }}>
+                      Supports PDF, JPG, PNG, JPEG (Max 5MB)
+                    </div>
+                  </>
+                )}
               </div>
-            )}
-            <div className="d-flex justify-content-between align-items-center mb-1">
-              <h6 style={{ 
-                margin: 0, 
-                color: "#0F172A", 
-                fontSize: "18px", 
-                fontWeight: "500", 
-                fontFamily: "Roboto",
+
+              <div style={{
+                fontFamily: "Roboto, sans-serif",
+                fontWeight: "500",
+                fontSize: "14px",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
-                textAlign: "center"
-              }}>EHR Documents</h6>
-              <div
-                onClick={() => setFileUploadModal(true)}
-                onMouseEnter={e => {
-                  e.currentTarget.style.backgroundColor = '#dbeafe';
-                  e.currentTarget.style.borderColor = '#93c5fd';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.backgroundColor = '#eff6ff';
-                  e.currentTarget.style.borderColor = '#bfdbfe';
-                }}
-                style={{
-                  width: "34px",
-                  height: "34px",
-                  borderRadius: "50%",
-                  border: "1px solid #bfdbfe",
-                  backgroundColor: "#eff6ff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  transition: "background-color 0.2s, border-color 0.2s"
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 16V4" />
-                  <path d="M8 8l4-4 4 4" />
-                  <path d="M20 21H4" />
-                  <path d="M4 18v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
-                </svg>
-              </div>
-            </div>
-            {/* Direct click-to-upload box */}
-            <div 
-              onClick={() => !directUploadLoading && document.getElementById('ehr-card-file-input').click()}
-              onMouseEnter={e => {
-                if (!directUploadLoading) {
-                  e.currentTarget.style.backgroundColor = '#eff6ff';
-                  e.currentTarget.style.borderColor = '#3b82f6';
-                }
-              }}
-              onMouseLeave={e => {
-                if (!directUploadLoading) {
-                  e.currentTarget.style.backgroundColor = '#F8F9FA';
-                  e.currentTarget.style.borderColor = '#BFDBFE';
-                }
-              }}
-              style={{
-                border: "1px dashed #BFDBFE",
-                borderRadius: "8px",
-                padding: "16px",
                 textAlign: "center",
-                backgroundColor: "#F8F9FA",
-                cursor: directUploadLoading ? "not-allowed" : "pointer",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "6px",
-                marginTop: "8px",
-                marginBottom: "16px",
-                transition: "all 0.2s ease",
-                position: "relative"
-              }}
-            >
-              <input 
-                type="file" 
-                id="ehr-card-file-input" 
-                style={{ display: "none" }} 
-                accept="application/pdf,image/*"
-                onChange={handleFileInputChange}
-                disabled={directUploadLoading}
-              />
-              {directUploadLoading ? (
-                <>
-                  <LoadingOutlined style={{ fontSize: "24px", color: "#3b82f6" }} spin />
-                  <div style={{ color: "#3b82f6", fontSize: "13px", fontWeight: "500" }}>
-                    Uploading document...
-                  </div>
-                </>
-              ) : (
-                <>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
-                  <div style={{ color: "#0f172a", fontSize: "13px", fontWeight: "500" }}>
-                    Drop files here or click to browse
-                  </div>
-                  <div style={{ color: "#94a3b8", fontSize: "11px" }}>
-                    Supports PDF, JPG, PNG, JPEG (Max 5MB)
-                  </div>
-                </>
-              )}
-            </div>
+                color: "#64748B",
+                width: "106px",
+                height: "16px",
+                opacity: 1,
+                marginBottom: "8px",
+                marginTop: "4px"
+              }}>
+                Uploaded Files
+              </div>
+              <div className="d-flex flex-column" style={{ gap: "10px" }}>
+                {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
+                  const getFileName = () => {
+                    if (each.file_name) return each.file_name;
+                    if (each.file && each.file.file_name) return each.file.file_name;
+                    const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null);
+                    if (fileUrl && typeof fileUrl === 'string') {
+                      const parts = fileUrl.split('/');
+                      return parts[parts.length - 1] || 'Document';
+                    }
+                    return 'Document';
+                  };
+                  const isPdf = getFileName().toLowerCase().endsWith('.pdf');
+                  const getDocTypeLabel = () => {
+                    const type = each.document_type;
+                    if (type === 'prescription') return 'RX';
+                    if (type === 'lab_report') return 'Lab Report';
+                    if (type === 'dental_report') return 'Dental Report';
+                    if (type === 'x_ray') return 'X-Ray';
+                    return isPdf ? "Lab Report" : "RX";
+                  };
+                  const docType = each.document_type;
+                  const canExport = docType === 'prescription' || docType === 'lab_report' || !docType;
 
-            <div style={{ 
-              fontFamily: "Roboto, sans-serif",
-              fontWeight: "500",
-              fontSize: "14px",
-              lineHeight: "100%",
-              letterSpacing: "-0.02em",
-              textAlign: "center",
-              color: "#64748B",
-              width: "106px",
-              height: "16px",
-              opacity: 1,
-              marginBottom: "8px", 
-              marginTop: "4px" 
-            }}>
-              Uploaded Files
-            </div>
-            <div className="d-flex flex-column" style={{ gap: "10px" }}>
-              {[...(fileHistory || []), ...(extraFileList || [])]?.slice(0, 4).map((each, index) => {
-                const getFileName = () => {
-                  if (each.file_name) return each.file_name;
-                  if (each.file && each.file.file_name) return each.file.file_name;
-                  const fileUrl = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null);
-                  if (fileUrl && typeof fileUrl === 'string') {
-                    const parts = fileUrl.split('/');
-                    return parts[parts.length - 1] || 'Document';
-                  }
-                  return 'Document';
-                };
-                const isPdf = getFileName().toLowerCase().endsWith('.pdf');
-                const getDocTypeLabel = () => {
-                  const type = each.document_type;
-                  if (type === 'prescription') return 'RX';
-                  if (type === 'lab_report') return 'Lab Report';
-                  if (type === 'dental_report') return 'Dental Report';
-                  if (type === 'x_ray') return 'X-Ray';
-                  return isPdf ? "Lab Report" : "RX";
-                };
-                const docType = each.document_type;
-                const canExport = docType === 'prescription' || docType === 'lab_report' || !docType;
-
-                return (
-                  <div key={index} className="d-flex align-items-center justify-content-between p-2" style={{ border: "1px solid #f1f5f9", borderRadius: "8px", backgroundColor: "#fafafa" }}>
-                    <div 
-                      className="d-flex align-items-center" 
-                      style={{ gap: "10px", flex: 1, minWidth: 0, cursor: "pointer" }}
-                      onClick={() => {
-                        const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
-                        if (url) window.open(url, "_blank");
-                      }}
-                    >
-                      <div style={{ width: "34px", height: "34px", borderRadius: "8px", flexShrink: 0, backgroundColor: isPdf ? "#fee2e2" : "#e0f2fe", color: isPdf ? "#ef4444" : "#0ea5e9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15px" }}>
-                        {isPdf ? <FilePdfOutlined /> : <i className="fas fa-image" />}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ color: "#0f172a", fontSize: "12px", fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "130px" }}>{getFileName()}</div>
-                        <div style={{ color: "#94a3b8", fontSize: "10px" }}>{each.date || dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel()}</div>
-                      </div>
-                    </div>
-                    {canExport ? (
-                      <Button
-                        size="small"
-                        loading={exportLoading && exportingFileId === (each.id || each.file_id)}
-                        onClick={() => handleExportFile(each)}
-                        style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "10px", flexShrink: 0 }}
-                      >
-                        Export
-                      </Button>
-                    ) : (
-                      <Button
-                        size="small"
+                  return (
+                    <div key={index} className="d-flex align-items-center justify-content-between p-2" style={{ border: "1px solid #f1f5f9", borderRadius: "8px", backgroundColor: "#fafafa" }}>
+                      <div
+                        className="d-flex align-items-center"
+                        style={{ gap: "10px", flex: 1, minWidth: 0, cursor: "pointer" }}
                         onClick={() => {
                           const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
                           if (url) window.open(url, "_blank");
                         }}
-                        style={{ color: "#64748B", fontWeight: "600", borderColor: "#CBD5E1", backgroundColor: "#F1F5F9", fontSize: "10px", flexShrink: 0 }}
                       >
-                        View
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
-              {([...(fileHistory || []), ...(extraFileList || [])]?.length === 0) && (
-                <div className="text-center" style={{ color: "#94a3b8", padding: "20px 0", fontSize: "13px" }}>No files uploaded</div>
-              )}
+                        <div style={{ width: "34px", height: "34px", borderRadius: "8px", flexShrink: 0, backgroundColor: isPdf ? "#fee2e2" : "#e0f2fe", color: isPdf ? "#ef4444" : "#0ea5e9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15px" }}>
+                          {isPdf ? <FilePdfOutlined /> : <i className="fas fa-image" />}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ color: "#0f172a", fontSize: "12px", fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "130px" }}>{getFileName()}</div>
+                          <div style={{ color: "#94a3b8", fontSize: "10px" }}>{each.date || dayjs().format("DD/MM/YYYY")} · {getDocTypeLabel()}</div>
+                        </div>
+                      </div>
+                      {canExport ? (
+                        <Button
+                          size="small"
+                          loading={exportLoading && exportingFileId === (each.id || each.file_id)}
+                          onClick={() => handleExportFile(each)}
+                          style={{ color: "#0ea5e9", fontWeight: "600", borderColor: "#bae6fd", backgroundColor: "#f0f9ff", fontSize: "10px", flexShrink: 0 }}
+                        >
+                          Export
+                        </Button>
+                      ) : (
+                        <Button
+                          size="small"
+                          onClick={() => {
+                            const url = each.file_url || (each.file && each.file.file_url) || (typeof each.file === 'string' ? each.file : null) || (each.file && each.file.url);
+                            if (url) window.open(url, "_blank");
+                          }}
+                          style={{ color: "#64748B", fontWeight: "600", borderColor: "#CBD5E1", backgroundColor: "#F1F5F9", fontSize: "10px", flexShrink: 0 }}
+                        >
+                          View
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+                {([...(fileHistory || []), ...(extraFileList || [])]?.length === 0) && (
+                  <div className="text-center" style={{ color: "#94a3b8", padding: "20px 0", fontSize: "13px" }}>No files uploaded</div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
         )}
 
         {/* BOTTOM LEFT (SPAN 2 COLUMNS) — Patient Health Trends */}
-  <div style={{  
-  gridColumn: viewLayout === "auto" ? "1" 
-    : viewLayout === 'spotlight' ? "1" 
-    : viewLayout === 'sidebar' ? '1' 
-    : viewLayout === 'tiled' ? "1 / span 2"   
-    : "1",
-  gridRow: viewLayout == "auto" ? "2" 
-    : viewLayout === 'spotlight' ? "3" 
-    : viewLayout === 'sidebar' ? '3' 
-    : viewLayout === 'tiled' ? "2"
-    : undefined,
-  // height: "100%",
-  width:"100%"
- 
-}}>
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F",  height:  "100%",  width:"100%"}}>
+        <div style={{
+          gridColumn: viewLayout === "auto" ? "1"
+            : viewLayout === 'spotlight' ? "1"
+              : viewLayout === 'sidebar' ? '1'
+                : viewLayout === 'tiled' ? "1 / span 2"
+                  : "1",
+          gridRow: viewLayout == "auto" ? "2"
+            : viewLayout === 'spotlight' ? "3"
+              : viewLayout === 'sidebar' ? '3'
+                : viewLayout === 'tiled' ? "2"
+                  : undefined,
+          // height: "100%",
+          width: "100%"
+
+        }}>
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%", width: "100%" }}>
             <div className="d-flex justify-content-between align-items-center mb-4" style={{ width: "100%", gap: "12px", flexWrap: "wrap" }}>
-              <h6 style={{ 
-                margin: 0, 
-                color: "#0F172A", 
-                fontSize: "18px", 
-                fontWeight: "500", 
+              <h6 style={{
+                margin: 0,
+                color: "#0F172A",
+                fontSize: "18px",
+                fontWeight: "500",
                 fontFamily: "Roboto",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
@@ -1766,36 +1823,36 @@ if (viewLayout === 'sidebar') {
                 flex: "1 1 auto"
               }}>Patient Health Trends</h6>
               <div className="d-flex align-items-center" style={{ gap: "12px", marginLeft: "auto", flexWrap: "wrap" }}>
-                <div 
+                <div
                   className="view-more-trends-btn"
-                  style={{ 
-                    fontWeight: "500", 
+                  style={{
+                    fontWeight: "500",
                     fontFamily: "Roboto",
-                    cursor: "pointer", 
-                    display: "flex", 
+                    cursor: "pointer",
+                    display: "flex",
                     alignItems: "center",
                     gap: "8px",
                     padding: "8px 16px",
                     borderRadius: "8px"
-                  }} 
+                  }}
                   onClick={() => setShowVitalTrendsModal(true)}
                 >
                   <EyeOutlined style={{ color: "#004E90", fontSize: "16px" }} /> View more
                 </div>
-                <Button 
-                  shape="circle" 
-                  icon={<PlusOutlined style={{ color: "#004E90", fontSize: "16px" }} />} 
+                <Button
+                  shape="circle"
+                  icon={<PlusOutlined style={{ color: "#004E90", fontSize: "16px" }} />}
                   className="trends-plus-btn"
                   onClick={() => setVitalModal(true)}
                 />
               </div>
             </div>
-            
+
             <div className="d-flex align-items-start mb-4" style={{ gap: "10px 12px", flexWrap: "wrap", width: "100%", overflow: "hidden" }}>
               <div className="d-flex flex-wrap" style={{ gap: "8px", maxWidth: "100%" }}>
-                <div 
+                <div
                   onClick={() => setActiveTrendTab("vitals")}
-                  style={{ 
+                  style={{
                     padding: "6px 16px", borderRadius: "20px", fontWeight: "600", cursor: "pointer",
                     background: activeTrendTab === "vitals" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "vitals" ? "#fff" : "#64748b",
@@ -1806,9 +1863,9 @@ if (viewLayout === 'sidebar') {
                 >
                   Vitals
                 </div>
-                <div 
+                <div
                   onClick={() => setActiveTrendTab("cbc")}
-                  style={{ 
+                  style={{
                     padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
                     background: activeTrendTab === "cbc" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "cbc" ? "#fff" : "#64748b",
@@ -1818,9 +1875,9 @@ if (viewLayout === 'sidebar') {
                 >
                   Investigations (CBC)
                 </div>
-                <div 
+                <div
                   onClick={() => setActiveTrendTab("sugar")}
-                  style={{ 
+                  style={{
                     padding: "6px 16px", borderRadius: "20px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
                     background: activeTrendTab === "sugar" ? "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)" : "transparent",
                     color: activeTrendTab === "sugar" ? "#fff" : "#64748b",
@@ -1831,7 +1888,7 @@ if (viewLayout === 'sidebar') {
                   Blood Sugar
                 </div>
               </div>
-              
+
               <div style={{ display: "flex", gap: "10px 12px", flexWrap: "wrap", alignItems: "center", flex: "1 1 100%", minWidth: 0, overflow: "hidden" }}>
                 {activeTrendTab === "vitals" && (
                   <>
@@ -1859,7 +1916,7 @@ if (viewLayout === 'sidebar') {
                 )}
               </div>
             </div>
-            
+
             <div style={{ width: "100%", height: "250px" }}>
               {(() => {
                 const parseFloatOrNull = (val) => {
@@ -1954,20 +2011,20 @@ if (viewLayout === 'sidebar') {
                   const vitalSugarData = chartData.map(record => parseFloatOrNull(record?.prescription?.vital_sign?.glucose_level));
                   yAxisMax = 200; // Sugar can be higher
                   series = [
-                    { 
-                      name: 'Fasting (Lab)', 
-                      data: fastingData, 
-                      color: '#10b981', 
-                      lineWidth: 2, 
-                      marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' } 
+                    {
+                      name: 'Fasting (Lab)',
+                      data: fastingData,
+                      color: '#10b981',
+                      lineWidth: 2,
+                      marker: { fillColor: '#10b981', lineWidth: 2, lineColor: '#fff' }
                     },
-                    { 
-                      name: 'Postprandial (Lab)', 
-                      data: ppData, 
-                      color: '#059669', 
-                      lineWidth: 2, 
-                      dashStyle: 'ShortDash', 
-                      marker: { fillColor: '#059669', lineWidth: 2, lineColor: '#fff' } 
+                    {
+                      name: 'Postprandial (Lab)',
+                      data: ppData,
+                      color: '#059669',
+                      lineWidth: 2,
+                      dashStyle: 'ShortDash',
+                      marker: { fillColor: '#059669', lineWidth: 2, lineColor: '#fff' }
                     },
                     {
                       name: 'Sugar (Vitals)',
@@ -1982,18 +2039,18 @@ if (viewLayout === 'sidebar') {
                 const options = {
                   chart: { type: 'spline', height: 250, style: { fontFamily: 'inherit' } },
                   title: { text: '' },
-                  xAxis: { 
-                    categories, 
-                    gridLineWidth: 1, 
+                  xAxis: {
+                    categories,
+                    gridLineWidth: 1,
                     gridLineColor: '#f1f5f9',
                     lineColor: '#e2e8f0',
                     tickColor: '#e2e8f0',
                     labels: { style: { color: '#64748b' } }
                   },
-                  yAxis: { 
-                    title: { text: '' }, 
-                    min: 0, 
-                    max: yAxisMax, 
+                  yAxis: {
+                    title: { text: '' },
+                    min: 0,
+                    max: yAxisMax,
                     tickInterval: 20,
                     gridLineColor: '#f1f5f9',
                     labels: { style: { color: '#94a3b8' } }
@@ -2015,28 +2072,28 @@ if (viewLayout === 'sidebar') {
         </div>
 
         {/* BOTTOM RIGHT (COLUMN 3) - Vaccinations */}
-<div
-  ref={vacinationRef}
-  style={{
-    gridColumn: 
-      viewLayout === "auto" ? "1/span 2"
-      : viewLayout === "tiled" ? "3"
-      : viewLayout === 'spotlight' ? "1 / span 2"   // <-- add this
-      : viewLayout === 'sidebar' ? '2'
-      : viewLayout === 'sidebar' ? '2' : undefined,
-    gridRow: 
-      viewLayout == "auto" ? "3"
-      : viewLayout === "tiled" ? "2"
-      : viewLayout === 'spotlight' ? "4"            // <-- add this
-      : viewLayout === 'sidebar' ? '3' : undefined,
-      width:"100%",
-      alignSelf: "stretch",
-  }}
->
-          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%", display: "flex", flexDirection: "column", width:"100%" }}>
+        <div
+          ref={vacinationRef}
+          style={{
+            gridColumn:
+              viewLayout === "auto" ? "1/span 2"
+                : viewLayout === "tiled" ? "3"
+                  : viewLayout === 'spotlight' ? "1 / span 2"   // <-- add this
+                    : viewLayout === 'sidebar' ? '2'
+                      : viewLayout === 'sidebar' ? '2' : undefined,
+            gridRow:
+              viewLayout == "auto" ? "3"
+                : viewLayout === "tiled" ? "2"
+                  : viewLayout === 'spotlight' ? "4"            // <-- add this
+                    : viewLayout === 'sidebar' ? '3' : undefined,
+            width: "100%",
+            alignSelf: "stretch",
+          }}
+        >
+          <div style={{ backgroundColor: "#fff", borderRadius: "12px", padding: "20px", boxShadow: "0px 4px 20px 0px #0000000F", height: "100%", display: "flex", flexDirection: "column", width: "100%" }}>
             {/* Card Header */}
-            <div className="d-flex align-items-center mb-3" style={{ gap: "8px", width:"100%" }}>
-              <div style={{ width: "28px", height: "28px", borderRadius: "8px", backgroundColor: "#f0fdf4", display: "flex", gap:"1rem", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <div className="d-flex align-items-center mb-3" style={{ gap: "8px", width: "100%" }}>
+              <div style={{ width: "28px", height: "28px", borderRadius: "8px", backgroundColor: "#f0fdf4", display: "flex", gap: "1rem", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {/* Syringe Icon */}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="m18 2 4 4" />
@@ -2047,12 +2104,12 @@ if (viewLayout === 'sidebar') {
                   <path d="m14 4 6 6" />
                 </svg>
               </div>
-              
-              <h6 style={{ 
-                margin: 0, 
-                color: "#0F172A", 
-                fontSize: "18px", 
-                fontWeight: "500", 
+
+              <h6 style={{
+                margin: 0,
+                color: "#0F172A",
+                fontSize: "18px",
+                fontWeight: "500",
                 fontFamily: "Roboto",
                 lineHeight: "100%",
                 letterSpacing: "-0.02em",
@@ -2060,8 +2117,71 @@ if (viewLayout === 'sidebar') {
               }}>Vaccinations</h6>
             </div>
 
-            {prescriptionHistory?.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap:"1rem" }}>
+            {patientVaccinationSummary?.lastVaccinated || patientVaccinationSummary?.nextDue ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "1rem" }}>
+                {/* Section label */}
+                <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "4px" }}>
+                  Last Vaccination
+                </div>
+
+                {/* Last Vaccinated Row */}
+                <div style={{ marginBottom: "8px" }}>
+                  {patientVaccinationSummary.lastVaccinated ? (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {patientVaccinationSummary.lastVaccinated.vaccineName} ({patientVaccinationSummary.lastVaccinated.doseName})
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                          {patientVaccinationSummary.lastVaccinated.date}
+                        </div>
+                      </div>
+                      <span style={{ backgroundColor: "#dcfce7", color: "#16a34a", fontSize: "12px", fontWeight: "500", padding: "2px 8px", borderRadius: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>
+                        Completed
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: "13px", color: "#94a3b8" }}>No completed doses yet</div>
+                  )}
+                </div>
+
+                <div style={{ borderTop: "1px solid #f1f5f9", margin: "8px 0" }} />
+
+                {/* Next Due Row */}
+                <div>
+                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "8px" }}>
+                    Next Due
+                  </div>
+                  {patientVaccinationSummary.nextDue ? (
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a" }}>
+                          {patientVaccinationSummary.nextDue.vaccineName} ({patientVaccinationSummary.nextDue.doseName})
+                        </div>
+                        <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
+                          {patientVaccinationSummary.nextDue.date}
+                        </div>
+                      </div>
+                      <span style={{
+                        backgroundColor: patientVaccinationSummary.nextDue.status === "overdue" ? "#fee2e2" : "#fef9c3",
+                        color: patientVaccinationSummary.nextDue.status === "overdue" ? "#dc2626" : "#ca8a04",
+                        fontSize: "12px",
+                        fontWeight: "500",
+                        padding: "2px 8px",
+                        borderRadius: "4px",
+                        whiteSpace: "nowrap",
+                        flexShrink: 0
+                      }}>
+                        {patientVaccinationSummary.nextDue.status === "overdue" ? "Overdue" : "Upcoming"}
+                      </span>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: "13px", color: "#64748b" }}>All scheduled doses completed</div>
+                  )}
+                </div>
+              </div>
+            ) : prescriptionHistory?.length > 0 ? (
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "1rem" }}>
                 {/* Section label */}
                 <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px" }}>
                   Last Vaccination
@@ -2088,7 +2208,7 @@ if (viewLayout === 'sidebar') {
 
                 {/* Next Due Row */}
                 <div>
-                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px", display:"flex", gap:"1rem" }}>
+                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px", display: "flex", gap: "1rem" }}>
                     Next Due
                   </div>
                   {prescriptionHistory[0]?.prescription?.next_follow_up ? (
@@ -2113,30 +2233,29 @@ if (viewLayout === 'sidebar') {
                 No vaccination history found
               </div>
             )}
-            <div style={{marginTop:"1rem", marginBottom:"1rem"}}>
+            <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
 
 
-                {/* View Full History Button */}
-            <Button
-              className="gradient-btn"
-              disabled={true}
-              block
-              icon={<HistoryOutlined />}
-              onClick={() =>navigate(`/patient-profile/details/vaccination?patientId=${patientId}`)}
-              style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
-            >
-              View full history
-            </Button>
+              {/* View Full History Button */}
+              <Button
+                className="gradient-btn"
+                block
+                icon={<HistoryOutlined />}
+                onClick={() => navigate(`/patient-profile/details/vaccination?patientId=${patientId}`)}
+                style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
+              >
+                View full history
+              </Button>
 
             </div>
 
-          
+
           </div>
         </div>
 
       </div>
-            
-      
+
+
       <VitalModal
         open={vitalModal}
         onClose={() => {
@@ -2200,7 +2319,7 @@ if (viewLayout === 'sidebar') {
           <div className="th-12">
             <p className="mt-2 th-12">
               <span className="th-fw-500">Complaint/ Symptoms-</span>{" "}
-              {templateDetails?.prescription?.symptoms?.map(symptom => 
+              {templateDetails?.prescription?.symptoms?.map(symptom =>
                 formatSymptomDisplay(symptom)
               ).join(", ")}
             </p>
@@ -2280,7 +2399,7 @@ if (viewLayout === 'sidebar') {
           patientName={[vitals?.first_name ?? "", vitals?.last_name ?? ""].join(" ")}
         />
       )}
-      
+
 
       <Modal
         open={showPrescriptionHistory}
@@ -2441,15 +2560,15 @@ if (viewLayout === 'sidebar') {
             border-bottom: 1px solid #E2E8F0 !important;
           }
         `}</style>
-        
+
         <div style={{ marginBottom: "20px" }}>
           <div style={{ fontSize: "14px", fontWeight: "600", color: "#1E293B", marginBottom: "16px" }}>Recent values</div>
-          
+
           {(() => {
             const getVitalValues = (vitalKey) => {
               let currentVal = null;
               let prevVal = null;
-              
+
               for (let i = 0; i < prescriptionHistory.length; i++) {
                 const v = prescriptionHistory[i]?.prescription?.vital_sign || {};
                 if (v[vitalKey] !== undefined && v[vitalKey] !== null && v[vitalKey] !== "NA" && v[vitalKey] !== "") {
@@ -2688,7 +2807,7 @@ if (viewLayout === 'sidebar') {
                 const vitals = record?.prescription?.vital_sign || {};
                 const dateStr = record.created_at || record.date;
                 const formattedDate = dateStr ? dayjs(dateStr).format("YYYY-MM-DD HH:mm") : "NA";
-                
+
                 return {
                   key: record.id || index,
                   visitIndex: arr.length - index,
