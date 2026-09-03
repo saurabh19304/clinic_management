@@ -711,15 +711,30 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         const { status, doseDate, brand, batch, manufacturer, route, site, notes } = values;
 
         const administeredDay = doseDate ? dayjs(doseDate) : dayjs();
-        const resolvedManufacturerId = resolveIdFromList(manufacturer, manufacturersList);
-        const resolvedBrandId = resolveIdFromList(brand, brandsList);
+        let resolvedBrandId = resolveIdFromList(brand, brandsList);
+        let resolvedManufacturerId = resolveIdFromList(manufacturer, manufacturersList);
+
+        // Auto-infer manufacturer ID from selected brand if not explicitly resolved
+        if (!resolvedManufacturerId && resolvedBrandId) {
+          const matchedBrand = brandsList.find((b) => b.id === resolvedBrandId);
+          if (matchedBrand && matchedBrand.manufacturer) {
+            resolvedManufacturerId = matchedBrand.manufacturer;
+          }
+        }
 
         if (status === "vaccinated") {
+          const patientVaccinePk = dose?.patientVaccineId || dose?.id;
+          if (!patientVaccinePk) {
+            message.error("Cannot find scheduled patient vaccine record. Please ensure patient schedule is loaded.");
+            return;
+          }
+
           // --- Client-side validation mirroring the backend rules ---
           const validation = validateVaccinationInput({
             administeredDay,
             dueDate: dose?.dueDate,
             batch,
+            brand,
             resolvedManufacturerId,
             resolvedBrandId,
             brandsList,
@@ -732,36 +747,51 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           // --- Persist to backend first, then reflect success in the UI ---
           try {
             const payload = {
-              patient_vaccine: dose.patientVaccineId || dose.id,
-              manufacturer: resolvedManufacturerId ?? dose.manufacturer_id,
+              patient_vaccine: patientVaccinePk,
               brand: resolvedBrandId ?? dose.brand_id,
-              batch_number: batch || dose.batch,
-              route: route || dose.route,
-              site: site || dose.site,
+              batch_number: batch ? String(batch).trim() : dose.batch,
+              route: route || dose.route || "IM",
+              site: site || dose.site || "left_arm",
               administered_on: administeredDay.format("YYYY-MM-DD"),
               notes: notes || dose.notes || "",
             };
+            if (resolvedManufacturerId || dose.manufacturer_id) {
+              payload.manufacturer = resolvedManufacturerId ?? dose.manufacturer_id;
+            }
 
             const res = await axios.post(`/apiV1/vaccination/update/`, payload);
-            message.success(res.data?.message || "Vaccination record updated in backend!");
+            message.success(res.data?.message || "Vaccination record updated successfully!");
             await fetchVaccinationData();
+            setIsUpdateOpen(false);
+            setActiveDose(null);
           } catch (err) {
             console.error("Backend update API error:", err);
-            const errDetail =
-              err?.response?.data?.administered_on ||
-              err?.response?.data?.brand ||
-              err?.response?.data?.batch_number ||
-              err?.response?.data?.patient_vaccine ||
-              err?.response?.data?.message;
-            if (errDetail) {
-              message.warning(`Backend notice: ${errDetail}`);
-            } else {
-              message.error("Could not save the vaccination record. Please try again.");
+            const errData = err?.response?.data;
+            let errMsg = "Could not save the vaccination record. Please try again.";
+            if (typeof errData === "object" && errData !== null) {
+              if (errData.brand) {
+                errMsg = `Brand error: ${Array.isArray(errData.brand) ? errData.brand.join(", ") : errData.brand}`;
+              } else if (errData.batch_number) {
+                errMsg = `Batch Number error: ${Array.isArray(errData.batch_number) ? errData.batch_number.join(", ") : errData.batch_number}`;
+              } else if (errData.manufacturer) {
+                errMsg = `Manufacturer error: ${Array.isArray(errData.manufacturer) ? errData.manufacturer.join(", ") : errData.manufacturer}`;
+              } else if (errData.administered_on) {
+                errMsg = `Date error: ${Array.isArray(errData.administered_on) ? errData.administered_on.join(", ") : errData.administered_on}`;
+              } else if (errData.patient_vaccine) {
+                errMsg = `Patient Vaccine error: ${Array.isArray(errData.patient_vaccine) ? errData.patient_vaccine.join(", ") : errData.patient_vaccine}`;
+              } else if (errData.message) {
+                errMsg = errData.message;
+              } else if (errData.detail) {
+                errMsg = errData.detail;
+              } else if (errData.non_field_errors) {
+                errMsg = Array.isArray(errData.non_field_errors) ? errData.non_field_errors.join(", ") : errData.non_field_errors;
+              }
             }
+            message.error(errMsg);
             return; // keep the modal open so the user can correct input
           }
         } else {
-          // Non-administered status updates only affect how the dose is displayed.
+          // Non-administered status updates only affect how the dose is displayed locally
           setVaccineData((prev) =>
             prev.map((row) => {
               if (row.key === vaccineKey) {
@@ -786,11 +816,10 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               return row;
             })
           );
-          message.success("Vaccination status updated!");
+          message.info("Display status updated locally. Note: Pending statuses are scheduled based on patient DOB.");
+          setIsUpdateOpen(false);
+          setActiveDose(null);
         }
-
-        setIsUpdateOpen(false);
-        setActiveDose(null);
       })
       .catch(() => { });
   };
@@ -1586,7 +1615,20 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             </Form.Item>
 
             {/* BRAND */}
-            <Form.Item name="brand" style={{ marginBottom: 0 }}>
+            <Form.Item
+              name="brand"
+              style={{ marginBottom: 0 }}
+              rules={[
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    if (getFieldValue("status") === "vaccinated" && (!value || !String(value).trim())) {
+                      return Promise.reject(new Error("Brand is required"));
+                    }
+                    return Promise.resolve();
+                  },
+                }),
+              ]}
+            >
               <AutoComplete
                 placeholder="Brand"
                 allowClear
@@ -1596,6 +1638,14 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                     ? brandsList.map((b) => ({ value: b.name, label: b.name }))
                     : DEFAULT_BRANDS
                 }
+                onSelect={(val) => {
+                  const matched = brandsList.find(
+                    (b) => (b.name || "").toLowerCase() === (val || "").toLowerCase()
+                  );
+                  if (matched && matched.manufacturer_name) {
+                    updateForm.setFieldsValue({ manufacturer: matched.manufacturer_name });
+                  }
+                }}
                 filterOption={(inputValue, option) =>
                   (option?.label || option?.value || '')
                     .toLowerCase()
@@ -1605,7 +1655,25 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             </Form.Item>
 
             {/* BATCH */}
-            <Form.Item name="batch" style={{ marginBottom: 0 }}>
+            <Form.Item
+              name="batch"
+              style={{ marginBottom: 0 }}
+              rules={[
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    if (getFieldValue("status") === "vaccinated") {
+                      if (!value || !String(value).trim()) {
+                        return Promise.reject(new Error("Batch is required"));
+                      }
+                      if (String(value).trim().length < 4) {
+                        return Promise.reject(new Error("Min 4 characters"));
+                      }
+                    }
+                    return Promise.resolve();
+                  },
+                }),
+              ]}
+            >
               <Input
                 placeholder="Batch"
                 style={{ height: 40, borderRadius: 6 }}

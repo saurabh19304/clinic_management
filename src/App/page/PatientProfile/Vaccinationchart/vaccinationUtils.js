@@ -71,6 +71,7 @@ export const validateVaccinationInput = ({
   administeredDay,
   dueDate,
   batch,
+  brand,
   resolvedManufacturerId,
   resolvedBrandId,
   brandsList = [],
@@ -90,10 +91,22 @@ export const validateVaccinationInput = ({
       ).format("DD MMM YYYY")}).`,
     };
   }
-  if (batch && String(batch).trim().length < 4) {
+  if (!batch || String(batch).trim().length === 0) {
+    return {
+      valid: false,
+      message: "Please enter a batch number.",
+    };
+  }
+  if (String(batch).trim().length < 4) {
     return {
       valid: false,
       message: "Batch number must be at least 4 characters long.",
+    };
+  }
+  if (!brand && !resolvedBrandId) {
+    return {
+      valid: false,
+      message: "Please select or enter the vaccine brand.",
     };
   }
   if (resolvedManufacturerId && resolvedBrandId) {
