@@ -1,77 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Modal, Form, Input, message, AutoComplete } from 'antd';
+import { Button, Drawer, Form, message, AutoComplete } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
-const DEFAULT_VACCINES = [
-  { value: "Oral Cholera Vaccine", label: "Oral Cholera Vaccine" },
-  { value: "Tuberculosis (BCG)", label: "Tuberculosis (BCG)" },
-  { value: "Hepatitis B", label: "Hepatitis B (Hep B)" },
-  { value: "Polio (OPV / IPV)", label: "Polio (OPV / IPV)" },
-  { value: "DTP (Diphtheria, Tetanus, Pertussis)", label: "DTP" },
-  { value: "Hib (Haemophilus influenzae type b)", label: "Hib" },
-  { value: "Pneumococcal (PCV)", label: "Pneumococcal (PCV)" },
-  { value: "Pentavalent", label: "Pentavalent (DTP+HepB+Hib)" },
-  { value: "Rotavirus", label: "Rotavirus Vaccine" },
-  { value: "MMR", label: "MMR (Measles, Mumps, Rubella)" },
-  { value: "Typhoid", label: "Typhoid Conjugate Vaccine (TCV)" },
-  { value: "Hepatitis A", label: "Hepatitis A" },
-  { value: "Varicella", label: "Varicella (Chickenpox)" },
-  { value: "HPV", label: "HPV (Human Papillomavirus)" },
-  { value: "Influenza", label: "Influenza (Flu)" },
-];
-
-const DEFAULT_MANUFACTURERS = [
-  { value: "Shantha Biotechnics", label: "Shantha Biotechnics" },
-  { value: "Serum Institute of India", label: "Serum Institute of India (SII)" },
-  { value: "Bharat Biotech", label: "Bharat Biotech" },
-  { value: "GlaxoSmithKline", label: "GlaxoSmithKline (GSK)" },
-  { value: "Sanofi Pasteur", label: "Sanofi Pasteur" },
-  { value: "Biological E. Limited", label: "Biological E. Limited" },
-  { value: "Panacea Biotec", label: "Panacea Biotec" },
-  { value: "Pfizer", label: "Pfizer" },
-  { value: "Zydus Lifesciences", label: "Zydus Lifesciences" },
-  { value: "Merck & Co. (MSD)", label: "Merck & Co. (MSD)" },
-  { value: "Indian Immunologicals Limited", label: "Indian Immunologicals Limited" },
-];
-
-const DEFAULT_BRANDS = [
-  { value: "Rabivax-S", label: "Rabivax-S" },
-  { value: "Shanchol", label: "Shanchol" },
-  { value: "Tubervac", label: "Tubervac (BCG)" },
-  { value: "GeneVac-B", label: "GeneVac-B (Hep B)" },
-  { value: "BOPV", label: "BOPV (Polio)" },
-  { value: "Triple Antigen", label: "Triple Antigen (DTP)" },
-  { value: "HibPRO", label: "HibPRO (Hib)" },
-  { value: "Prevenar 13", label: "Prevenar 13 (PCV)" },
-  { value: "Easyfour", label: "Easyfour / Easyfive" },
-  { value: "Rotavac", label: "Rotavac" },
-  { value: "Rotasiil", label: "Rotasiil" },
-  { value: "Tresivac", label: "Tresivac (MMR)" },
-  { value: "Priorix", label: "Priorix (MMR)" },
-  { value: "Typbar TCV", label: "Typbar TCV" },
-  { value: "Havrix", label: "Havrix (Hep A)" },
-  { value: "Variped", label: "Variped (Varicella)" },
-  { value: "Gardasil", label: "Gardasil (HPV)" },
-  { value: "Fluarix", label: "Fluarix (Flu)" },
-  { value: "Boostrix", label: "Boostrix (Tdap)" },
-];
-
-const DEFAULT_VACCINE_TYPES = [
-  { value: "Oral Cholera Vaccine", label: "Oral Cholera Vaccine" },
-  { value: "Oral Suspension / Drops", label: "Oral Suspension / Drops" },
-  { value: "Injectable Suspension", label: "Injectable Suspension" },
-  { value: "Lyophilized Powder", label: "Lyophilized Powder" },
-  { value: "Tuberculosis", label: "Tuberculosis" },
-  { value: "Hepatitis B", label: "Hepatitis B" },
-  { value: "Polio", label: "Polio" },
-  { value: "Rotavirus", label: "Rotavirus" },
-  { value: "MMR", label: "MMR" },
-  { value: "Typhoid", label: "Typhoid" },
-  { value: "Influenza", label: "Influenza" },
-];
-
 const DEFAULT_DOSE_NUMBERS = [
+  { value: "0 dose", label: "0 dose" },
   { value: "Dose 1", label: "Dose 1" },
   { value: "Dose 2", label: "Dose 2" },
   { value: "Dose 3", label: "Dose 3" },
@@ -82,25 +15,17 @@ const DEFAULT_DOSE_NUMBERS = [
 ];
 
 const DEFAULT_SCHEDULES = [
-  { value: "At Birth", label: "At Birth" },
-  { value: "6 weeks", label: "6 weeks" },
+  { value: "Birth", label: "Birth" },
+  { value: "6 Weeks", label: "6 Weeks" },
   { value: "10 weeks", label: "10 weeks" },
   { value: "14 weeks", label: "14 weeks" },
-  { value: "18 weeks", label: "18 weeks" },
-  { value: "6 months", label: "6 months" },
-  { value: "9 months", label: "9 months" },
-  { value: "12 months", label: "12 months" },
-  { value: "15 months", label: "15 months" },
-  { value: "2 years", label: "2 years" },
-  { value: "5 years", label: "5 years" },
-];
-
-const DEFAULT_ROUTES = [
-  { value: "Oral", label: "Oral" },
-  { value: "Intramuscular (IM)", label: "Intramuscular (IM)" },
-  { value: "Subcutaneous (SC)", label: "Subcutaneous (SC)" },
-  { value: "Intradermal (ID)", label: "Intradermal (ID)" },
-  { value: "Nasal", label: "Nasal" },
+  { value: "9-12 months", label: "9-12 months" },
+  { value: "16-24 months", label: "16-24 months" },
+  { value: "5-6 years", label: "5-6 years" },
+  { value: "9-14 years", label: "9-14 years" },
+  { value: "10 years", label: "10 years" },
+  { value: "16 years", label: "16 years" },
+  { value: "Carrying Mother", label: "Carrying Mother" },
 ];
 
 const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
@@ -109,14 +34,11 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   const [rawVaccines, setRawVaccines] = useState([]);
   const [rawManufacturers, setRawManufacturers] = useState([]);
   const [rawBrands, setRawBrands] = useState([]);
-  const [vaccineOptions, setVaccineOptions] = useState(DEFAULT_VACCINES);
-  const [manufacturerOptions, setManufacturerOptions] = useState(DEFAULT_MANUFACTURERS);
-  const [brandOptions, setBrandOptions] = useState(DEFAULT_BRANDS);
-  const [vaccineTypeOptions, setVaccineTypeOptions] = useState(DEFAULT_VACCINE_TYPES);
+  const [vaccineOptions, setVaccineOptions] = useState([]);
+  const [manufacturerOptions, setManufacturerOptions] = useState([]);
+  const [brandOptions, setBrandOptions] = useState([]);
   const [doseNumberOptions, setDoseNumberOptions] = useState(DEFAULT_DOSE_NUMBERS);
   const [scheduleOptions, setScheduleOptions] = useState(DEFAULT_SCHEDULES);
-  const [routeOptions, setRouteOptions] = useState(DEFAULT_ROUTES);
-  const [prescriptionOptions, setPrescriptionOptions] = useState(DEFAULT_VACCINES);
 
   const onClose = () => {
     form.resetFields();
@@ -124,11 +46,16 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   };
 
   const parseMilestone = (milestoneStr) => {
-    if (!milestoneStr || milestoneStr.toLowerCase().includes("birth")) {
+    if (!milestoneStr) return { age_value: 0, age_type: "birth" };
+    const lower = String(milestoneStr).toLowerCase().trim();
+    if (lower === "birth" || lower === "at birth") {
       return { age_value: 0, age_type: "birth" };
     }
-    const num = parseInt(milestoneStr.replace(/[^0-9]/g, ""), 10) || 0;
-    const lower = milestoneStr.toLowerCase();
+    if (lower.includes("carrying") || lower.includes("mother")) {
+      return { age_value: 20, age_type: "year" };
+    }
+    const match = lower.match(/\d+/);
+    const num = match ? parseInt(match[0], 10) : 0;
     if (lower.includes("day")) return { age_value: num, age_type: "day" };
     if (lower.includes("week")) return { age_value: num, age_type: "week" };
     if (lower.includes("month")) return { age_value: num, age_type: "month" };
@@ -275,21 +202,19 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         label: `${v.name} ${v.short_name ? `(${v.short_name})` : ''}`,
       }));
 
-      const mergedMap = new Map();
-      DEFAULT_VACCINES.forEach(item => mergedMap.set(item.value.toLowerCase(), item));
-      apiItems.forEach(item => mergedMap.set(item.value.toLowerCase(), item));
-      const finalVaccines = Array.from(mergedMap.values());
-      setVaccineOptions(finalVaccines);
-      setPrescriptionOptions(finalVaccines);
-      setVaccineTypeOptions((prev) => {
-        const mergedTypes = new Map();
-        DEFAULT_VACCINE_TYPES.forEach(item => mergedTypes.set(item.value.toLowerCase(), item));
-        apiItems.forEach(item => mergedTypes.set(item.value.toLowerCase(), item));
-        return Array.from(mergedTypes.values());
+      const finalVaccines = [];
+      const seenVaccines = new Set();
+      apiItems.forEach((item) => {
+        if (!seenVaccines.has(item.value.toLowerCase())) {
+          seenVaccines.add(item.value.toLowerCase());
+          finalVaccines.push(item);
+        }
       });
+
+      setVaccineOptions(finalVaccines);
     } catch (error) {
-      setVaccineOptions(DEFAULT_VACCINES);
-      setPrescriptionOptions(DEFAULT_VACCINES);
+      console.warn("Could not load vaccines:", error);
+      setVaccineOptions([]);
     }
   };
 
@@ -302,13 +227,10 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         value: v.name,
         label: `${v.name} ${v.country ? `(${v.country})` : ''}`,
       }));
-
-      const mergedMap = new Map();
-      DEFAULT_MANUFACTURERS.forEach(item => mergedMap.set(item.value.toLowerCase(), item));
-      apiItems.forEach(item => mergedMap.set(item.value.toLowerCase(), item));
-      setManufacturerOptions(Array.from(mergedMap.values()));
+      setManufacturerOptions(apiItems);
     } catch (error) {
-      setManufacturerOptions(DEFAULT_MANUFACTURERS);
+      console.warn("Could not load manufacturers:", error);
+      setManufacturerOptions([]);
     }
   };
 
@@ -321,13 +243,10 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         value: b.name,
         label: `${b.name} ${b.manufacturer_name ? `(${b.manufacturer_name})` : ''}`,
       }));
-
-      const mergedMap = new Map();
-      DEFAULT_BRANDS.forEach(item => mergedMap.set(item.value.toLowerCase(), item));
-      apiItems.forEach(item => mergedMap.set(item.value.toLowerCase(), item));
-      setBrandOptions(Array.from(mergedMap.values()));
+      setBrandOptions(apiItems);
     } catch (error) {
-      setBrandOptions(DEFAULT_BRANDS);
+      console.warn("Could not load brands:", error);
+      setBrandOptions([]);
     }
   };
 
@@ -350,33 +269,28 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   };
 
   return (
-    <Modal
+    <Drawer
+      title={null}
+      placement="right"
+      onClose={onClose}
       open={open}
-      onCancel={onClose}
-      footer={null}
+      width={440}
       closable={false}
-      width={470}
-      centered
-      destroyOnClose
       styles={{
-        content: {
+        body: {
           padding: 0,
-          borderRadius: 16,
-          overflow: 'hidden',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-          border: '1px solid #E2E8F0',
         },
       }}
     >
-      <div style={{ padding: '20px 24px', backgroundColor: '#FFFFFF' }}>
+      <div style={{ padding: '24px', backgroundColor: '#FFFFFF', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
         {/* Header with Circular (X) Button and Title */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button
             type="button"
             onClick={onClose}
             style={{
-              width: 30,
-              height: 30,
+              width: 32,
+              height: 32,
               borderRadius: '50%',
               border: '1px solid #CBD5E1',
               backgroundColor: '#FFFFFF',
@@ -401,7 +315,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           </button>
           <span
             style={{
-              fontSize: 16,
+              fontSize: 18,
               fontWeight: 700,
               color: '#0F172A',
               fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
@@ -413,30 +327,30 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
         </div>
 
         {/* Subtle Horizontal Divider */}
-        <div style={{ height: 1, backgroundColor: '#E2E8F0', marginTop: 16, marginBottom: 18 }} />
+        <div style={{ height: 1, backgroundColor: '#E2E8F0', marginTop: 16, marginBottom: 20 }} />
 
-        {/* Form Fields matching the Figma Design Exactly */}
+        {/* Form Fields: ONLY 5 REQUIRED FIELDS */}
         <Form
-          name="addVaccinationModalForm"
+          name="addVaccinationDrawerForm"
           form={form}
           onFinish={addDrugHandler}
           layout="vertical"
           requiredMark={false}
-          style={{ width: '100%' }}
+          style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column' }}
         >
-          {/* 1. Product Name * */}
+          {/* 1. Vaccine Name * */}
           <Form.Item
             name="product_name"
             label={
               <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Product Name <span style={{ color: '#EF4444' }}>*</span>
+                Vaccine Name <span style={{ color: '#EF4444' }}>*</span>
               </span>
             }
-            rules={[{ required: true, message: 'Please enter product name' }]}
-            style={{ marginBottom: 14 }}
+            rules={[{ required: true, message: 'Please enter vaccine name' }]}
+            style={{ marginBottom: 16 }}
           >
             <AutoComplete
-              placeholder="Search or enter product name...."
+              placeholder="Search or enter vaccine name..."
               options={vaccineOptions}
               onSelect={handleVaccineChange}
               filterOption={(inputValue, option) =>
@@ -450,18 +364,18 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             />
           </Form.Item>
 
-          {/* 2. Manufacture */}
+          {/* 2. Manufacturer */}
           <Form.Item
             name="manufacturer"
             label={
               <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Manufacture
+                Manufacturer
               </span>
             }
-            style={{ marginBottom: 14 }}
+            style={{ marginBottom: 16 }}
           >
             <AutoComplete
-              placeholder="Search or enter product name...."
+              placeholder="Search or enter manufacturer..."
               options={manufacturerOptions}
               filterOption={(inputValue, option) =>
                 (option?.label || option?.value || '')
@@ -474,57 +388,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             />
           </Form.Item>
 
-          {/* 3. Vaccine Type * */}
-          <Form.Item
-            name="vaccine_type"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Vaccine Type <span style={{ color: '#EF4444' }}>*</span>
-              </span>
-            }
-            rules={[{ required: true, message: 'Please enter or select vaccine type' }]}
-            style={{ marginBottom: 14 }}
-          >
-            <AutoComplete
-              placeholder="Select drug form...."
-              options={vaccineTypeOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
-
-          {/* 4. Vaccine Brand * */}
-          <Form.Item
-            name="vaccine_brand"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Vaccine Brand <span style={{ color: '#EF4444' }}>*</span>
-              </span>
-            }
-            rules={[{ required: true, message: 'Please enter or select vaccine brand' }]}
-            style={{ marginBottom: 14 }}
-          >
-            <AutoComplete
-              placeholder="Search or enter composition name...."
-              options={brandOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
-
-          {/* 5. Dose Number */}
+          {/* 3. Dose Number */}
           <Form.Item
             name="dose_number"
             label={
@@ -532,10 +396,10 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
                 Dose Number
               </span>
             }
-            style={{ marginBottom: 14 }}
+            style={{ marginBottom: 16 }}
           >
             <AutoComplete
-              placeholder="Enter shedule"
+              placeholder="Select or enter dose number (e.g. Dose 1)..."
               options={doseNumberOptions}
               filterOption={(inputValue, option) =>
                 (option?.label || option?.value || '')
@@ -548,18 +412,43 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             />
           </Form.Item>
 
-          {/* 6. Schedule */}
+          {/* 4. Vaccine Brand */}
+          <Form.Item
+            name="vaccine_brand"
+            label={
+              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
+                Vaccine Brand
+              </span>
+            }
+            style={{ marginBottom: 16 }}
+          >
+            <AutoComplete
+              placeholder="Search or enter brand name..."
+              options={brandOptions}
+              filterOption={(inputValue, option) =>
+                (option?.label || option?.value || '')
+                  .toLowerCase()
+                  .includes(inputValue.toLowerCase())
+              }
+              allowClear
+              className="custom-vaccine-input"
+              style={{ width: '100%', height: 40 }}
+            />
+          </Form.Item>
+
+          {/* 5. Schedule (Matched with Age milestones) */}
           <Form.Item
             name="schedule"
             label={
               <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Schedule
+                Schedule (Age) <span style={{ color: '#EF4444' }}>*</span>
               </span>
             }
-            style={{ marginBottom: 14 }}
+            rules={[{ required: true, message: 'Please select schedule age' }]}
+            style={{ marginBottom: 24 }}
           >
             <AutoComplete
-              placeholder="Enter therapeutic class"
+              placeholder="Select age schedule (e.g. 6 Weeks, 9-12 months)..."
               options={scheduleOptions}
               filterOption={(inputValue, option) =>
                 (option?.label || option?.value || '')
@@ -572,64 +461,16 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             />
           </Form.Item>
 
-          {/* 7. Route of Administration */}
-          <Form.Item
-            name="route_of_administration"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Route of Administration
-              </span>
-            }
-            style={{ marginBottom: 14 }}
-          >
-            <AutoComplete
-              placeholder="Enter therapeutic class"
-              options={routeOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
-
-          {/* 8. Prescription */}
-          <Form.Item
-            name="prescription"
-            label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Prescription
-              </span>
-            }
-            style={{ marginBottom: 20 }}
-          >
-            <AutoComplete
-              placeholder="Enter therapeutic class"
-              options={prescriptionOptions}
-              filterOption={(inputValue, option) =>
-                (option?.label || option?.value || '')
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase())
-              }
-              allowClear
-              className="custom-vaccine-input"
-              style={{ width: '100%', height: 40 }}
-            />
-          </Form.Item>
-
-          {/* Action Footer Buttons (Cancel & ADD / Save Aligned to Left) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+          {/* Action Footer Buttons Aligned at Bottom */}
+          <div style={{ marginTop: 'auto', paddingTop: 20, borderTop: '1px solid #E2E8F0', display: 'flex', gap: 12 }}>
             <Button
               onClick={onClose}
               style={{
+                flex: 1,
                 borderRadius: 8,
-                height: 38,
-                padding: '0 20px',
-                fontWeight: 500,
-                color: '#334155',
+                height: 40,
+                fontWeight: 600,
+                color: '#475569',
                 borderColor: '#CBD5E1',
                 fontSize: 13,
                 backgroundColor: '#FFFFFF',
@@ -642,10 +483,10 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
               htmlType="submit"
               loading={loading}
               style={{
+                flex: 1,
                 backgroundColor: '#0052CC',
                 borderRadius: 8,
-                height: 38,
-                padding: '0 26px',
+                height: 40,
                 fontWeight: 600,
                 fontSize: 13,
                 border: 'none',
@@ -680,7 +521,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           font-size: 13px !important;
         }
       `}</style>
-    </Modal>
+    </Drawer>
   );
 };
 

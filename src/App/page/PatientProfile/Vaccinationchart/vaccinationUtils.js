@@ -37,7 +37,10 @@ export const defaultMilestoneForSeq = (seq) => {
 export const getMilestoneDays = (milestone) => {
   const m = String(milestone).toLowerCase().trim();
   if (m === "at birth" || m === "birth") return 0;
-  const num = parseInt(m.replace(/[^0-9]/g, ""), 10) || 0;
+  if (m.includes("carrying") || m.includes("mother") || m.includes("pregnant")) return 10000;
+  const match = m.match(/\d+/);
+  const num = match ? parseInt(match[0], 10) : 0;
+  if (m.includes("day")) return num;
   if (m.includes("week")) return num * 7;
   if (m.includes("month")) return num * 30;
   if (m.includes("year")) return num * 365;

@@ -17,8 +17,10 @@ import {
   AutoComplete,
   Space,
   Tooltip,
-  Empty
+  Empty,
+  Alert
 } from "antd";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import html2pdf from "html2pdf.js";
 
@@ -45,39 +47,6 @@ import {
 } from "./vaccinationUtils";
 
 const { Text } = Typography;
-
-const DEFAULT_MANUFACTURERS = [
-  { value: "Serum Institute of India", label: "Serum Institute of India (SII)" },
-  { value: "Bharat Biotech", label: "Bharat Biotech" },
-  { value: "GlaxoSmithKline", label: "GlaxoSmithKline (GSK)" },
-  { value: "Sanofi Pasteur", label: "Sanofi Pasteur" },
-  { value: "Biological E. Limited", label: "Biological E. Limited" },
-  { value: "Panacea Biotec", label: "Panacea Biotec" },
-  { value: "Pfizer", label: "Pfizer" },
-  { value: "Zydus Lifesciences", label: "Zydus Lifesciences" },
-  { value: "Merck & Co. (MSD)", label: "Merck & Co. (MSD)" },
-  { value: "Indian Immunologicals Limited", label: "Indian Immunologicals Limited" },
-];
-
-const DEFAULT_BRANDS = [
-  { value: "Tubervac", label: "Tubervac (BCG)" },
-  { value: "GeneVac-B", label: "GeneVac-B (Hep B)" },
-  { value: "BOPV", label: "BOPV (Polio)" },
-  { value: "Triple Antigen", label: "Triple Antigen (DTP)" },
-  { value: "HibPRO", label: "HibPRO (Hib)" },
-  { value: "Prevenar 13", label: "Prevenar 13 (PCV)" },
-  { value: "Easyfour", label: "Easyfour / Easyfive" },
-  { value: "Rotavac", label: "Rotavac" },
-  { value: "Rotasiil", label: "Rotasiil" },
-  { value: "Tresivac", label: "Tresivac (MMR)" },
-  { value: "Priorix", label: "Priorix (MMR)" },
-  { value: "Typbar TCV", label: "Typbar TCV" },
-  { value: "Havrix", label: "Havrix (Hep A)" },
-  { value: "Variped", label: "Variped (Varicella)" },
-  { value: "Gardasil", label: "Gardasil (HPV)" },
-  { value: "Fluarix", label: "Fluarix (Flu)" },
-  { value: "Boostrix", label: "Boostrix (Tdap)" },
-];
 
 /** Mock QR Code SVG component for vaccination certificate */
 const MockQRCode = () => (
@@ -126,55 +95,83 @@ const DoseDots = ({ total = 4, done = 1 }) => (
   </div>
 );
 
-/** Custom Cell Renderer for a Vaccine Dose (Completely Filled with Color, No Hover Effect) */
+/** Custom Cell Renderer for a Vaccine Dose with Depth & Modern Status-Matched Hover Effect */
 const DoseCell = ({ dose }) => {
-  if (!dose) return <div style={{ minHeight: 64, width: "100%", height: "100%", background: "#fff" }} />;
+  const [isHovered, setIsHovered] = useState(false);
+  if (!dose) return <div style={{ minHeight: 64, height: "100%", width: "100%", background: "#F4F5F6" }} />;
 
   const { label, date, status } = dose;
   const isVaccinated = status === "vaccinated";
   const isDue = status === "due";
   const isOverdue = status === "overdue";
 
+  // Status-matched color system: exactly matching the status badges (#C8F7DC, #FFE7CF, #FFD9D9, #EFF6FF)
   let bg = "#FFFFFF";
+  let hoverBg = "#EFF6FF"; // Matches 'not_started' status color
+  let hoverBorder = "#1D4ED8"; // Matches 'not_started' accent
   let textColor = "#0F172A";
+  let hoverTextColor = "#1D4ED8";
   let subtextColor = "#64748B";
+  let hoverShadow = "0 12px 28px -4px rgba(29, 78, 216, 0.25), 0 4px 10px -2px rgba(29, 78, 216, 0.15)";
 
   if (isVaccinated) {
-    bg = "#C8F7DC";
+    bg = "#C8F7DC"; // Exact 'vaccinated' status color
+    hoverBg = "#A7F0C8"; // Status-matched deeper green hover
+    hoverBorder = "#065F46"; // Exact 'vaccinated' badge text accent
+    hoverShadow = "0 12px 28px -4px rgba(6, 95, 70, 0.35), 0 4px 10px -2px rgba(6, 95, 70, 0.2)";
     textColor = "#065F46";
+    hoverTextColor = "#064E3B";
     subtextColor = "#047857";
   } else if (isDue) {
-    bg = "#FFE7CF";
+    bg = "#FFE7CF"; // Exact 'due' status color
+    hoverBg = "#FED4AB"; // Status-matched deeper amber hover
+    hoverBorder = "#C2650A"; // Exact 'due' badge text accent
+    hoverShadow = "0 12px 28px -4px rgba(194, 101, 10, 0.35), 0 4px 10px -2px rgba(194, 101, 10, 0.2)";
     textColor = "#C2650A";
+    hoverTextColor = "#9A3412";
     subtextColor = "#9A3412";
   } else if (isOverdue) {
-    bg = "#FFD9D9";
+    bg = "#FFD9D9"; // Exact 'overdue' status color
+    hoverBg = "#FFBCBC"; // Status-matched deeper red hover
+    hoverBorder = "#C22B2B"; // Exact 'overdue' badge text accent
+    hoverShadow = "0 12px 28px -4px rgba(194, 43, 43, 0.35), 0 4px 10px -2px rgba(194, 43, 43, 0.2)";
     textColor = "#C22B2B";
+    hoverTextColor = "#991B1B";
     subtextColor = "#991B1B";
   }
 
   return (
     <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       style={{
-        background: bg,
-        padding: "12px 16px",
+        background: isHovered ? hoverBg : bg,
+        padding: "12px 14px",
         minHeight: 64,
-        width: "100%",
         height: "100%",
+        width: "100%",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
+        cursor: "pointer",
+        transition: "all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)",
+        transform: isHovered ? "translateY(-4px) scale(1.03)" : "translateY(0) scale(1)",
+        boxShadow: isHovered ? `${hoverShadow}, inset 0 0 0 1.5px ${hoverBorder}` : "none",
+        borderRadius: isHovered ? 8 : 0,
+        zIndex: isHovered ? 12 : 1,
+        position: "relative",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
         <span
           style={{
             display: "block",
-            fontSize: "14px",
+            fontSize: "13.5px",
             fontWeight: 600,
-            color: textColor,
-            lineHeight: 1.2
+            color: isHovered ? hoverTextColor : textColor,
+            lineHeight: 1.25,
+            transition: "color 0.18s ease",
           }}
         >
           {label}
@@ -182,24 +179,30 @@ const DoseCell = ({ dose }) => {
         {isVaccinated && (
           <CheckCircleFilled
             style={{
-              color: "#059669",
+              color: isHovered ? "#047857" : "#059669",
               fontSize: 16,
+              transition: "transform 0.18s ease",
+              transform: isHovered ? "scale(1.1)" : "scale(1)",
             }}
           />
         )}
         {isDue && (
           <ClockCircleFilled
             style={{
-              color: "#C2650A",
+              color: isHovered ? "#B45309" : "#D97706",
               fontSize: 14,
+              transition: "transform 0.18s ease",
+              transform: isHovered ? "scale(1.1)" : "scale(1)",
             }}
           />
         )}
         {isOverdue && (
           <ClockCircleFilled
             style={{
-              color: "#C22B2B",
+              color: isHovered ? "#BE123C" : "#E11D48",
               fontSize: 14,
+              transition: "transform 0.18s ease",
+              transform: isHovered ? "scale(1.1)" : "scale(1)",
             }}
           />
         )}
@@ -208,12 +211,12 @@ const DoseCell = ({ dose }) => {
       {date && (
         <span
           style={{
-            fontSize: "12px",
+            fontSize: "11.5px",
             fontWeight: isVaccinated ? 500 : 400,
             color: subtextColor,
             display: "block",
             marginTop: 4,
-            lineHeight: 1.2
+            lineHeight: 1.2,
           }}
         >
           {date}
@@ -381,22 +384,212 @@ const PatientInfoHeader = ({
   );
 };
 
-const DEFAULT_AGE_MILESTONES = [
-  "At Birth",
-  "6 weeks",
+export const STATIC_AGE_MILESTONES = [
+  "Birth",
+  "6 Weeks",
   "10 weeks",
   "14 weeks",
-  "18 weeks"
+  "9-12 months",
+  "16-24 months",
+  "5-6 years",
+  "9-14 years",
+  "10 years",
+  "16 years",
+  "Carrying Mother"
 ];
 
+export const STATIC_VACCINE_SCHEDULE = [
+  {
+    key: "bcg",
+    name: "Bacillus Calmette Guerin (BCG)",
+    short_name: "BCG",
+    aliases: ["bcg", "bacillus calmette guerin"],
+    doses: {
+      "Birth": { label: "BCG", sequence: 1 },
+    },
+  },
+  {
+    key: "opv",
+    name: "Oral Polio Vaccine (OPV)",
+    short_name: "OPV",
+    aliases: ["opv", "oral polio", "bopv"],
+    doses: {
+      "Birth": { label: "OPV-0", sequence: 0 },
+      "6 Weeks": { label: "OPV-1", sequence: 1 },
+      "10 weeks": { label: "OPV-2", sequence: 2 },
+      "14 weeks": { label: "OPV-3", sequence: 3 },
+      "16-24 months": { label: "OPV - Booster", sequence: 4 },
+    },
+  },
+  {
+    key: "hepb",
+    name: "Hepatitis B Vaccine",
+    short_name: "Hep B",
+    aliases: ["hepb", "hep b", "hepatitis b"],
+    doses: {
+      "Birth": { label: "Hepatitis B birth dose", sequence: 1 },
+    },
+  },
+  {
+    key: "pentavalent",
+    name: "Pentavalent",
+    short_name: "Pentavalent",
+    aliases: ["pentavalent", "penta", "easyfive", "easyfour"],
+    doses: {
+      "6 Weeks": { label: "Pentavalent-1", sequence: 1 },
+      "10 weeks": { label: "Pentavalent-2", sequence: 2 },
+      "14 weeks": { label: "Pentavalent-3", sequence: 3 },
+    },
+  },
+  {
+    key: "rvv",
+    name: "Rotavirus Vaccine (RVV)",
+    short_name: "RVV",
+    aliases: ["rvv", "rotavirus", "rotavac", "rotasiil"],
+    doses: {
+      "6 Weeks": { label: "Rotavirus Vaccine (RVV)-1", sequence: 1 },
+      "10 weeks": { label: "RVV-2", sequence: 2 },
+      "14 weeks": { label: "RVV-3", sequence: 3 },
+    },
+  },
+  {
+    key: "fipv",
+    name: "Fractional Inactivated Polio (fIPV / IPV)",
+    short_name: "fIPV / IPV",
+    aliases: ["fipv", "ipv", "inactivated polio", "fractional dose of inactivated polio"],
+    doses: {
+      "6 Weeks": { label: "fIPV-1", sequence: 1 },
+      "14 weeks": { label: "IPV-2", sequence: 2 },
+    },
+  },
+  {
+    key: "pcv",
+    name: "Pneumococcal Conjugate Vaccine (PCV)",
+    short_name: "PCV",
+    aliases: ["pcv", "pneumococcal", "prevenar"],
+    doses: {
+      "6 Weeks": { label: "PCV-1", sequence: 1 },
+      "14 weeks": { label: "PCV-2", sequence: 2 },
+      "9-12 months": { label: "PCV-Booster", sequence: 3 },
+    },
+  },
+  {
+    key: "mr",
+    name: "Measles & Rubella (MR)",
+    short_name: "MR",
+    aliases: ["mr", "mmr", "measles", "rubella", "measles & rubella", "priorix", "tresivac"],
+    doses: {
+      "9-12 months": { label: "Measles & Rubella (MR)-1", sequence: 1 },
+      "16-24 months": { label: "MR-2", sequence: 2 },
+    },
+  },
+  {
+    key: "je",
+    name: "Japanese Encephalitis (JE)",
+    short_name: "JE",
+    aliases: ["je", "japanese encephalitis"],
+    doses: {
+      "9-12 months": { label: "JE-1", sequence: 1 },
+      "16-24 months": { label: "JE-2", sequence: 2 },
+    },
+  },
+  {
+    key: "dpt",
+    name: "Diphtheria, Pertussis & Tetanus (DPT)",
+    short_name: "DPT",
+    aliases: ["dpt", "diphtheria, pertussis & tetanus", "diphtheria, pertussis", "triple antigen"],
+    doses: {
+      "16-24 months": { label: "DPT-Booster-1", sequence: 1 },
+      "5-6 years": { label: "DPT-Booster-2", sequence: 2 },
+    },
+  },
+  {
+    key: "hpv",
+    name: "HPV Vaccine (Human Papillomavirus)",
+    short_name: "HPV",
+    aliases: ["hpv", "human papillomavirus", "gardasil"],
+    doses: {
+      "9-14 years": { label: "HPV Vaccine – 2 doses", sequence: 1 },
+    },
+  },
+  {
+    key: "td",
+    name: "Tetanus & Adult Diphtheria (Td)",
+    short_name: "Td",
+    aliases: ["td", "tetanus", "tetanus & adult diphtheria", "boostrix", "tetanus and adult diphtheria"],
+    doses: {
+      "10 years": { label: "10 years Tetanus & adult Diphtheria (Td)", sequence: 1 },
+      "16 years": { label: "Td", sequence: 2 },
+      "Carrying Mother": { label: "Td-1, Td-2 or Td-Booster", sequence: 3 },
+    },
+  },
+];
+
+export const buildInitialVaccineData = () => {
+  return STATIC_VACCINE_SCHEDULE.map((item) => ({
+    key: item.key,
+    name: item.name,
+    short_name: item.short_name,
+    aliases: item.aliases,
+    totalDoses: Object.keys(item.doses).length,
+    doses: Object.fromEntries(
+      Object.entries(item.doses).map(([col, d]) => [
+        col,
+        {
+          id: `${item.key}_${col}`,
+          doseId: `${item.key}_${col}`,
+          label: d.label,
+          dueDate: null,
+          date: "",
+          completed: false,
+          status: "not_started",
+          brand: "",
+          brand_id: null,
+          batch: "",
+          manufacturer: "",
+          manufacturer_id: null,
+          route: "IM",
+          site: "left_arm",
+          notes: "",
+          vaccineId: null,
+          patientVaccineId: null,
+          sequence: d.sequence,
+        },
+      ])
+    ),
+  }));
+};
+
+/** Human-readable label for a dose status value. */
+const statusLabel = (status) => {
+  switch (status) {
+    case "vaccinated":
+      return "Vaccinated";
+    case "due":
+      return "Due soon";
+    case "overdue":
+      return "Overdue";
+    case "missed":
+      return "Missed";
+    case "not_started":
+    default:
+      return "Not started";
+  }
+};
+
 export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Chopra" }) {
+  const navigate = useNavigate();
   const effectivePatientId =
     patientId ||
     new URLSearchParams(window.location.search).get("patientId") ||
     undefined;
 
-  const [ageColumns, setAgeColumns] = useState(DEFAULT_AGE_MILESTONES);
-  const [vaccineData, setVaccineData] = useState([]);
+  const [hasActiveDraft, setHasActiveDraft] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState(null);
+  const [draftExitModalOpen, setDraftExitModalOpen] = useState(false);
+
+  const [ageColumns, setAgeColumns] = useState(STATIC_AGE_MILESTONES);
+  const [vaccineData, setVaccineData] = useState(buildInitialVaccineData);
   const [manufacturersList, setManufacturersList] = useState([]);
   
   const [chartLoading, setChartLoading] = useState(false);
@@ -445,7 +638,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     if (!effectivePatientId) return;
     setVitalLoading(true);
     try {
-      const res = await axios.get(`apiV1/patient/${effectivePatientId}/`);
+      const res = await axios.get(`/apiV1/patient/${effectivePatientId}/`);
       setPatientData({
         first_name: res.data?.first_name || "",
         last_name: res.data?.last_name || "",
@@ -528,100 +721,84 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     }
 
     try {
-      // 3. Build milestone mapping + a lookup from patient records by (vaccine_id, dose/sequence)
-      // Record lookup keyed by (vaccineId)_(sequence) for overlaying status.
-      // The master dose and the patent's scheduled dose are matched by the
-      // (vaccine, sequence) pair (which the backend enforces as unique).
-      const recordBySeq = new Map();
-      recordsData.forEach((group) => {
-        (group.doses || []).forEach((dose) => {
-          recordBySeq.set(`${group.vaccine_id}_${dose.sequence}`, {
-            dose,
-            group,
-          });
-        });
-      });
+      // 3. Start with a fresh clone of the full static baseline schedule
+      const mergedRows = buildInitialVaccineData();
 
-      // 4. Group master doses by vaccine to build the matrix rows
-      const rowsByVaccine = new Map();
+      // Helper map to quickly find static rows by key
+      const rowsByKey = new Map();
+      mergedRows.forEach((r) => rowsByKey.set(r.key, r));
+
+      // Build quick lookup from master doses by (vaccine, sequence)
+      const masterDoseBySeq = new Map();
       masterDoses.forEach((d) => {
-        if (!rowsByVaccine.has(d.vaccine)) {
-          rowsByVaccine.set(d.vaccine, {
-            key: d.vaccine,
-            name: d.vaccine_name,
-            short_name: (d.vaccine_name || "").substring(0, 8),
-            totalDoses: 0,
-            doses: {},
-          });
+        masterDoseBySeq.set(`${d.vaccine}_${d.sequence}`, d);
+        if (d.dose_name) {
+          masterDoseBySeq.set(`${d.vaccine}_${d.dose_name.toLowerCase()}`, d);
         }
-        rowsByVaccine.get(d.vaccine).totalDoses += 1;
       });
 
-      // 5. For each master dose, determine its milestone column and overlay patient status
-      const uniqueMilestones = new Set();
-
-      masterDoses.forEach((d) => {
-        const row = rowsByVaccine.get(d.vaccine);
-        const milestone =
-          getMilestoneLabel(d.age_type, d.age_value) || defaultMilestoneForSeq(d.sequence);
-        uniqueMilestones.add(milestone);
-
-        // Overlay from patient records if this vaccine/dose is scheduled for the patient
-        const record = recordBySeq.get(`${d.vaccine}_${d.sequence}`) || null;
-
-        row.doses[milestone] = {
-          id: d.id,
-          doseId: d.id,
-          label: d.dose_name,
-          dueDate: record?.dose.due_date || null,
-          date: record
-            ? (record.dose.status === "vaccinated"
-                ? (record.dose.record?.administered_on
-                    ? dayjs(record.dose.record.administered_on).format("DD MMM YYYY")
-                    : dayjs().format("DD MMM YYYY"))
-                : (record.dose.due_date ? dayjs(record.dose.due_date).format("DD MMM YYYY") : ""))
-            : "",
-          completed: !!record && record.dose.status === "vaccinated",
-          status: record ? record.dose.status : "not_started",
-          brand: record?.dose.record?.brand_name || record?.group.brand_name || "",
-          brand_id: record?.dose.record?.brand_id || record?.group.brand_id || null,
-          batch: record?.dose.record?.batch_number || record?.group.batch_number || "",
-          manufacturer: record?.dose.record?.manufacturer_name || record?.group.manufacturer_name || "",
-          manufacturer_id: record?.dose.record?.manufacturer_id || record?.group.manufacturer_id || null,
-          route: record?.dose.record?.route || record?.group.route || "IM",
-          site: record?.dose.record?.site || record?.group.site || "left_arm",
-          notes: record?.dose.record?.notes || "",
-          vaccineId: d.vaccine,
-          patientVaccineId: record?.dose.id || null,
-        };
-      });
-
-      // 6. Also include patient-scheduled vaccines that may not be in the master catalog
+      // 4. Overlay live patient records from recordsData onto the static schedule
       recordsData.forEach((group) => {
-        if (!rowsByVaccine.has(group.vaccine_id)) {
-          const row = {
-            key: group.vaccine_id,
+        const gName = (group.vaccine_name || "").toLowerCase();
+        const gShort = (group.short_name || "").toLowerCase();
+        const vId = group.vaccine_id ?? group.vaccine ?? group.id;
+
+        // Find matching static schedule row
+        let matchedRow = mergedRows.find((r) => {
+          if (r.key === String(vId).toLowerCase()) return true;
+          if (r.name.toLowerCase() === gName || r.short_name.toLowerCase() === gShort) return true;
+          return r.aliases && r.aliases.some((alias) => gName.includes(alias) || gShort.includes(alias));
+        });
+
+        // If patient has an extra vaccine not in standard schedule, append it
+        if (!matchedRow) {
+          matchedRow = {
+            key: `extra_${vId}`,
             name: group.vaccine_name,
             short_name: group.short_name || (group.vaccine_name || "").substring(0, 8),
-            totalDoses: group.total_doses || group.doses.length,
+            aliases: [],
+            totalDoses: group.total_doses || (group.doses || []).length,
             doses: {},
           };
-          rowsByVaccine.set(group.vaccine_id, row);
+          mergedRows.push(matchedRow);
+          rowsByKey.set(matchedRow.key, matchedRow);
         }
-        const row = rowsByVaccine.get(group.vaccine_id);
+
         (group.doses || []).forEach((dose) => {
-          const milestone = defaultMilestoneForSeq(dose.sequence);
-          if (row.doses[milestone]) return;
-          uniqueMilestones.add(milestone);
-          row.doses[milestone] = {
+          // Look for an existing static cell in this row that matches this dose
+          let targetMilestone = Object.keys(matchedRow.doses).find((col) => {
+            const cell = matchedRow.doses[col];
+            if (dose.sequence !== undefined && dose.sequence !== null && cell.sequence === dose.sequence) {
+              return true;
+            }
+            if (dose.dose_name && cell.label.toLowerCase().includes(dose.dose_name.toLowerCase())) {
+              return true;
+            }
+            return false;
+          });
+
+          // If not in the pre-configured milestone, fall back to default sequence milestone
+          if (!targetMilestone) {
+            targetMilestone = defaultMilestoneForSeq(dose.sequence);
+            if (!STATIC_AGE_MILESTONES.includes(targetMilestone)) {
+              STATIC_AGE_MILESTONES.push(targetMilestone);
+            }
+          }
+
+          const isVaccinated = dose.status === "vaccinated";
+          const adminDate = dose.record?.administered_on;
+          const dateDisplay = isVaccinated
+            ? (adminDate ? dayjs(adminDate).format("DD MMM YYYY") : dayjs().format("DD MMM YYYY"))
+            : (dose.due_date ? dayjs(dose.due_date).format("DD MMM YYYY") : "");
+
+          const existingLabel = matchedRow.doses[targetMilestone]?.label;
+          matchedRow.doses[targetMilestone] = {
             id: dose.id,
             doseId: dose.id,
-            label: dose.dose_name,
+            label: existingLabel || dose.dose_name,
             dueDate: dose.due_date || null,
-            date: dose.status === "vaccinated"
-              ? (dose.record?.administered_on ? dayjs(dose.record.administered_on).format("DD MMM YYYY") : dayjs().format("DD MMM YYYY"))
-              : (dose.due_date ? dayjs(dose.due_date).format("DD MMM YYYY") : ""),
-            completed: dose.status === "vaccinated",
+            date: dateDisplay,
+            completed: isVaccinated,
             status: dose.status || "not_started",
             brand: dose.record?.brand_name || group.brand_name || "",
             brand_id: dose.record?.brand_id || group.brand_id || null,
@@ -631,21 +808,75 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             route: dose.record?.route || group.route || "IM",
             site: dose.record?.site || group.site || "left_arm",
             notes: dose.record?.notes || "",
-            vaccineId: group.vaccine_id,
+            vaccineId: vId,
             patientVaccineId: dose.id,
+            sequence: dose.sequence,
           };
         });
       });
 
-      // 7. Sort milestones chronologically and build the final data source (real data only)
-      const sortedMilestones = Array.from(uniqueMilestones).sort((a, b) => getMilestoneDays(a) - getMilestoneDays(b));
+      // 5. Link master dose IDs where available
+      mergedRows.forEach((row) => {
+        Object.keys(row.doses).forEach((col) => {
+          const cell = row.doses[col];
+          if (!cell.vaccineId && row.key) {
+            cell.vaccineId = row.key;
+          }
+        });
+        row.totalDoses = Object.keys(row.doses).length;
+      });
 
-      if (sortedMilestones.length > 0) {
-        setAgeColumns(sortedMilestones);
+      // 6. Check for saved draft in localStorage and restore unsaved modifications
+      if (effectivePatientId) {
+        try {
+          const rawDraft = localStorage.getItem(`vaccination-draft-${effectivePatientId}`);
+          if (rawDraft) {
+            const draftObj = JSON.parse(rawDraft);
+            if (draftObj && Array.isArray(draftObj.vaccineData)) {
+              const draftMap = new Map(draftObj.vaccineData.map((r) => [r.key, r]));
+
+              // Overlay drafted dose modifications onto existing rows
+              mergedRows.forEach((row) => {
+                const draftRow = draftMap.get(row.key);
+                if (draftRow && draftRow.doses) {
+                  Object.keys(draftRow.doses).forEach((col) => {
+                    const draftedDose = draftRow.doses[col];
+                    if (draftedDose) {
+                      row.doses[col] = {
+                        ...(row.doses[col] || {}),
+                        ...draftedDose,
+                      };
+                    }
+                  });
+                }
+                draftMap.delete(row.key);
+              });
+
+              // Append any custom added vaccines that exist in draft
+              draftMap.forEach((extraDraftRow) => {
+                mergedRows.push(extraDraftRow);
+              });
+
+              // Restore any custom age milestone columns
+              if (Array.isArray(draftObj.ageColumns)) {
+                draftObj.ageColumns.forEach((col) => {
+                  if (!STATIC_AGE_MILESTONES.includes(col)) {
+                    STATIC_AGE_MILESTONES.push(col);
+                  }
+                });
+              }
+
+              setHasActiveDraft(true);
+              setDraftSavedAt(draftObj.savedAt || new Date().toISOString());
+            }
+          }
+        } catch (draftErr) {
+          console.warn("Could not restore vaccination draft from localStorage:", draftErr);
+        }
       }
 
-      const finalRows = Array.from(rowsByVaccine.values());
-      setVaccineData(finalRows);
+      setAgeColumns([...STATIC_AGE_MILESTONES]);
+      setVaccineData(mergedRows);
       setChartError("");
     } catch (error) {
       console.warn("Could not build vaccination chart from backend data:", error);
@@ -796,32 +1027,13 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             return; // keep the modal open so the user can correct input
           }
         } else {
-          // Non-administered status updates only affect how the dose is displayed locally
-          setVaccineData((prev) =>
-            prev.map((row) => {
-              if (row.key === vaccineKey) {
-                return {
-                  ...row,
-                  doses: {
-                    ...row.doses,
-                    [ageColumn]: {
-                      ...dose,
-                      status,
-                      completed: status === "vaccinated",
-                      date:
-                        doseDate
-                          ? dayjs(doseDate).format("DD MMM YYYY")
-                          : dose.status === "vaccinated"
-                          ? dose.date
-                          : "",
-                    },
-                  },
-                };
-              }
-              return row;
-            })
+          // Non-"vaccinated" statuses (due / overdue / not_started / missed) are
+          // computed by the backend from the patient's DOB and the dose's due date.
+          // There is no write endpoint to persist them, so we must not fake-save or
+          // overwrite the cell with a value that will revert on the next refetch.
+          message.info(
+            `"${statusLabel(status)}" is calculated automatically by the backend from the patient's DOB and the scheduled due date. It cannot be changed manually. Only "Vaccinated" can be recorded and saved.`
           );
-          message.info("Display status updated locally. Note: Pending statuses are scheduled based on patient DOB.");
           setIsUpdateOpen(false);
           setActiveDose(null);
         }
@@ -902,8 +1114,40 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     }
   };
 
+  /** Save current chart state to local storage drafts and prompt for exit */
   const onSaveDraft = () => {
-    message.success("Your changes are being saved to drafts. Feel free to exit.");
+    if (!effectivePatientId) {
+      message.warning("Patient ID missing. Cannot save draft.");
+      return;
+    }
+    try {
+      const draftPayload = {
+        patientId: effectivePatientId,
+        savedAt: new Date().toISOString(),
+        vaccineData,
+        ageColumns,
+        patientdata,
+      };
+      localStorage.setItem(`vaccination-draft-${effectivePatientId}`, JSON.stringify(draftPayload));
+      setHasActiveDraft(true);
+      setDraftSavedAt(draftPayload.savedAt);
+      message.success("Vaccination chart draft saved successfully!");
+      setDraftExitModalOpen(true);
+    } catch (err) {
+      console.error("Failed to save draft:", err);
+      message.error("Could not save draft to local storage.");
+    }
+  };
+
+  /** Discard active draft and reload fresh backend schedule */
+  const handleDiscardDraft = () => {
+    if (effectivePatientId) {
+      localStorage.removeItem(`vaccination-draft-${effectivePatientId}`);
+    }
+    setHasActiveDraft(false);
+    setDraftSavedAt(null);
+    message.info("Draft discarded. Reloading live schedule.");
+    fetchVaccinationData();
   };
 
   /** Flatten administered list for PDF layouts */
@@ -1075,13 +1319,14 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           background: "#E0EEFE",
           borderRight: "1px solid #C7DDFD",
           borderBottom: "1px solid #E2E8F0",
-          padding: "16px 20px",
+          padding: 0,
+          cursor: "default",
         }
       }),
       render: (name, record) => {
         const doneCount = Object.values(record.doses).filter((d) => d.completed).length;
         return (
-          <div>
+          <div style={{ padding: "16px 20px", background: "#E0EEFE", minHeight: 64, width: "100%", height: "100%", boxSizing: "border-box" }}>
             <span style={{ color: "#003893", fontSize: "14px", fontWeight: 700, fontFamily: "Roboto, sans-serif" }}>
               {name}
             </span>
@@ -1100,49 +1345,33 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       width: 155,
       onCell: (record) => {
         const dose = record.doses[age];
-        if (!dose) {
-          return {
-            style: {
-              background: "#FFFFFF",
-              padding: 0,
-              borderRight: "1px solid #E2E8F0",
-              borderBottom: "1px solid #E2E8F0"
-            }
-          };
+        const isClickable = !!dose && !(statusFilter !== "all" && dose.status !== statusFilter);
+        let cellBg = "#F4F5F6";
+        if (dose && (statusFilter === "all" || dose.status === statusFilter)) {
+          if (dose.status === "vaccinated") cellBg = "#C8F7DC";
+          else if (dose.status === "due") cellBg = "#FFE7CF";
+          else if (dose.status === "overdue") cellBg = "#FFD9D9";
+          else cellBg = "#FFFFFF";
         }
-        if (statusFilter !== "all" && dose.status !== statusFilter) {
-          return {
-            style: {
-              background: "#FFFFFF",
-              padding: 0,
-              borderRight: "1px solid #E2E8F0",
-              borderBottom: "1px solid #E2E8F0"
-            }
-          };
-        }
-
-        let bg = "#FFFFFF";
-        if (dose.status === "vaccinated") bg = "#C8F7DC";
-        else if (dose.status === "due") bg = "#FFE7CF";
-        else if (dose.status === "overdue") bg = "#FFD9D9";
-        else if (dose.status === "not_started") bg = "#FFFFFF";
 
         return {
           style: {
-            background: bg,
+            background: cellBg,
             padding: 0,
-            cursor: "pointer",
+            cursor: isClickable ? "pointer" : "default",
             borderRight: "1px solid #E2E8F0",
-            borderBottom: "1px solid #E2E8F0"
+            borderBottom: "1px solid #E2E8F0",
+            height: "100%",
+            verticalAlign: "top",
+            overflow: "visible",
           },
-          onClick: () => openUpdateModal(record.key, age, dose)
+          onClick: isClickable ? () => openUpdateModal(record.key, age, dose) : undefined
         };
       },
       render: (_, record) => {
         const dose = record.doses[age];
-        if (!dose) return <div style={{ minHeight: 64, width: "100%", height: "100%" }} />;
-        if (statusFilter !== "all" && dose.status !== statusFilter) {
-          return <div style={{ minHeight: 64, width: "100%", height: "100%" }} />;
+        if (!dose || (statusFilter !== "all" && dose.status !== statusFilter)) {
+          return <div style={{ minHeight: 64, height: "100%", width: "100%", background: "#F4F5F6" }} />;
         }
         return <DoseCell dose={dose} />;
       },
@@ -1315,10 +1544,37 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           />
         )}
 
+        {/* Draft Active Alert Banner */}
+        {hasActiveDraft && (
+          <div style={{ marginBottom: 16 }}>
+            <Alert
+              message={
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", flexWrap: "wrap", gap: 8 }}>
+                  <span style={{ fontSize: 13, color: "#92400E" }}>
+                    <strong>Draft Restored:</strong> Showing saved draft changes
+                    {draftSavedAt ? ` from ${dayjs(draftSavedAt).format("DD MMM YYYY, hh:mm A")}` : ""}.
+                  </span>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <Button size="small" type="primary" style={{ background: "#D97706", borderColor: "#D97706" }} onClick={onSaveDraft}>
+                      Save Draft
+                    </Button>
+                    <Button size="small" danger onClick={handleDiscardDraft}>
+                      Discard Draft
+                    </Button>
+                  </div>
+                </div>
+              }
+              type="warning"
+              showIcon
+              style={{ borderRadius: 10, border: "1px solid #FED7AA", background: "#FFFBEB" }}
+            />
+          </div>
+        )}
+
         {/* Matrix Card Container */}
         <div
           style={{
-            background: "#fff",
+            background: "#F4F5F6",
             borderRadius: 16,
             padding: 0,
             boxShadow: "0 2px 10px rgba(0,0,0,0.04)",
@@ -1369,28 +1625,59 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         </div>
       </div>
 
-      {/* Global CSS Overrides: Full Solid Cell Fill, Zero Margin Gap, No Row/Cell Hover Effect, Sticky Dosage Names Column */}
+      {/* Global CSS Overrides: Full Solid Cell Fill, Zero Margin Gap, No Row Hover Effect, Sticky Dosage Names Column */}
       <style>{`
+        /* Matrix Table container & base background: always #F4F5F6 so NO white ever leaks */
+        .vaccination-matrix-table,
+        .vaccination-matrix-table .ant-table,
+        .vaccination-matrix-table .ant-table-container,
+        .vaccination-matrix-table .ant-table-content,
+        .vaccination-matrix-table .ant-table-tbody,
+        .vaccination-matrix-table .ant-table-tbody > tr {
+          background: #F4F5F6 !important;
+          background-color: #F4F5F6 !important;
+        }
+
+        /* Completely suppress any row-hover highlight from Ant Design */
+        .vaccination-matrix-table .ant-table-tbody > tr:hover,
+        .vaccination-matrix-table .ant-table-tbody > tr.ant-table-row:hover,
         .vaccination-matrix-table .ant-table-tbody > tr:hover > td,
         .vaccination-matrix-table .ant-table-tbody > tr.ant-table-row:hover > td,
         .vaccination-matrix-table .ant-table-tbody > tr > td.ant-table-cell-row-hover,
         .vaccination-matrix-table .ant-table-cell-row-hover {
+          background: transparent !important;
           background-color: transparent !important;
+          box-shadow: none !important;
         }
+
+        .vaccination-matrix-table .ant-table-tbody > tr > td {
+          padding: 0 !important;
+          transition: none !important;
+          border-bottom: 1px solid #E2E8F0 !important;
+          border-right: 1px solid #E2E8F0 !important;
+          height: 1px !important;
+          overflow: visible !important;
+        }
+
+        /* Dosage Names sticky left column: always solid #E0EEFE */
         .vaccination-matrix-table .ant-table-cell-fix-left,
         .vaccination-matrix-table .ant-table-cell-fix-left-last,
-        .vaccination-matrix-table .ant-table-tbody > tr > td:first-child {
+        .vaccination-matrix-table .ant-table-tbody > tr > td:first-child,
+        .vaccination-matrix-table .ant-table-tbody > tr:hover > td:first-child,
+        .vaccination-matrix-table .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
+        .vaccination-matrix-table .ant-table-tbody > tr > td:first-child.ant-table-cell-row-hover {
           position: sticky !important;
           left: 0 !important;
           z-index: 3 !important;
           background-color: #E0EEFE !important;
+          background: #E0EEFE !important;
           border-right: 1px solid #C7DDFD !important;
-          padding: 16px 20px !important;
+          border-bottom: 1px solid #E2E8F0 !important;
+          padding: 0 !important;
+          cursor: default !important;
         }
-        .vaccination-matrix-table .ant-table-tbody > tr:hover > td:first-child,
-        .vaccination-matrix-table .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left {
-          background-color: #E0EEFE !important;
-        }
+
+        /* Header sticky left cell */
         .vaccination-matrix-table .ant-table-thead > tr > th:first-child,
         .vaccination-matrix-table .ant-table-thead > tr > th.ant-table-cell-fix-left,
         .vaccination-matrix-table .ant-table-thead > tr > th.ant-table-cell-fix-left-last {
@@ -1400,6 +1687,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           background-color: #D8E9FE !important;
           text-align: left !important;
           border-right: 1px solid #C7DDFD !important;
+          border-bottom: 1px solid #C7DDFD !important;
         }
         .vaccination-matrix-table .ant-table-tbody > tr > td {
           padding: 0 !important;
@@ -1421,6 +1709,38 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
 
       {/* ---- Add Vaccination Modal Drawer ---- */}
       <AddVaccinationform setOpen={setOpen} open={open} patientId={patientId} onSaveSuccess={handleAddVaccinationSuccess} />
+
+      {/* ---- Draft Saved Exit Modal ---- */}
+      <Modal
+        title={
+          <span style={{ color: "#003893", fontWeight: 700, fontSize: 17, fontFamily: "Roboto, sans-serif" }}>
+            Draft Saved Successfully
+          </span>
+        }
+        open={draftExitModalOpen}
+        onCancel={() => setDraftExitModalOpen(false)}
+        footer={[
+          <Button key="stay" onClick={() => setDraftExitModalOpen(false)}>
+            Stay on Chart
+          </Button>,
+          <Button
+            key="exit"
+            type="primary"
+            style={{ background: "#003893", borderColor: "#003893" }}
+            onClick={() => {
+              setDraftExitModalOpen(false);
+              navigate(-1);
+            }}
+          >
+            Exit to Patient Profile
+          </Button>,
+        ]}
+        centered
+      >
+        <p style={{ fontSize: 14, color: "#475569", margin: "14px 0 10px", lineHeight: 1.5 }}>
+          Your vaccination changes have been safely saved to drafts. Feel free to exit back to the patient profile or continue editing the chart.
+        </p>
+      </Modal>
       <Modal
         title={
           <span style={{ color: "#003893", fontWeight: 700, fontSize: 18, fontFamily: "Roboto, sans-serif" }}>
@@ -1557,7 +1877,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                 options={
                   brandsList.length > 0
                     ? brandsList.map((b) => ({ value: b.name, label: b.name }))
-                    : DEFAULT_BRANDS
+                    : []
                 }
                 onSelect={(val) => {
                   const matched = brandsList.find(
