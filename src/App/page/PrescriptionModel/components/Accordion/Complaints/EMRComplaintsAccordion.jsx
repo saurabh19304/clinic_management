@@ -170,6 +170,8 @@ const EMRComplaintsAccordion = forwardRef(({
     <div className="complaints-collapsed-content">
       <div className="complaints-collapsed-chips">
         {selectedComplaints?.map((complaint, index) => {
+          const complaintLabel = typeof complaint === 'string' ? complaint : (complaint?.symptomes || complaint?.label || complaint?.name || '');
+          if (!complaintLabel) return null;
           return (
             <span
               key={index}
@@ -178,7 +180,7 @@ const EMRComplaintsAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {complaint}
+              {complaintLabel}
               {hoveredChip === index && (
                 <i
                   className="fas fa-times chip-delete-icon"
@@ -229,23 +231,27 @@ const EMRComplaintsAccordion = forwardRef(({
             <div className="complaints-section-label">Selected</div>
             <div className="complaints-chips-container">
               <div className="complaints-chips-row">
-                {selectedComplaints?.map((complaint, index) => (
-                  <span
-                    key={`selected-${index}`}
-                    className="complaints-chip is-selected"
-                    style={{ cursor: "default" }}
-                  >
-                    <span>{complaint}</span>
-                    <CloseOutlined
-                      style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onComplaintToggle(complaint);
-                      }}
-                      title="Delete"
-                    />
-                  </span>
-                ))}
+                {selectedComplaints?.map((complaint, index) => {
+                  const complaintLabel = typeof complaint === 'string' ? complaint : (complaint?.symptomes || complaint?.label || complaint?.name || '');
+                  if (!complaintLabel) return null;
+                  return (
+                    <span
+                      key={`selected-${index}`}
+                      className="complaints-chip is-selected"
+                      style={{ cursor: "default" }}
+                    >
+                      <span>{complaintLabel}</span>
+                      <CloseOutlined
+                        style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onComplaintToggle(complaint);
+                        }}
+                        title="Delete"
+                      />
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -337,8 +343,13 @@ const EMRComplaintsAccordion = forwardRef(({
                       </span>
                     )}
                     {confPercent !== null && (
-                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: '10px' }}>
+                      <span className="emr-suggestion-confidence" style={{ marginLeft: 'auto', marginRight: option.isSelected ? '8px' : '10px' }}>
                         {confPercent}
+                      </span>
+                    )}
+                    {option.isSelected && (
+                      <span className="complaints-suggestion-badge" style={confPercent ? {} : { marginLeft: 'auto' }}>
+                        Added
                       </span>
                     )}
                   </div>

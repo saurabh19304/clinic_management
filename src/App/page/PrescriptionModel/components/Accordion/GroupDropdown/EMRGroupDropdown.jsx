@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import { Button } from "antd";
-import { CaretDownOutlined, DeleteOutlined } from "@ant-design/icons";
+import { CaretDownOutlined, DeleteOutlined, CloseOutlined } from "@ant-design/icons";
 import "./EMRGroupDropdown.css";
 
 const EMRGroupDropdown = ({
@@ -102,12 +102,24 @@ const EMRGroupDropdown = ({
         className={`emr-group-dropdown-trigger ${isOpen ? "is-active" : ""} ${selectedGroups.length > 0 ? "has-selection" : ""}`}
         onClick={toggleDropdown}
         aria-haspopup="listbox"
-        aria-expanded={isOpen}
+        title={selectedGroups.length > 0 ? `Selected Group: ${typeof selectedGroups[0] === 'string' ? selectedGroups[0] : (selectedGroups[0]?.name || selectedGroups[0]?.label || selectedGroups[0]?.value || '')}` : placeholder}
       >
         {selectedGroups.length === 0 ? (
-          <span>{placeholder}</span>
+          <span className="emr-group-dropdown-placeholder-text">{placeholder}</span>
         ) : (
-          <span className="emr-group-dropdown-selected-text">{selectedGroups[0]}</span>
+          <span className="emr-group-dropdown-selected-text">
+            {typeof selectedGroups[0] === 'string' ? selectedGroups[0] : (selectedGroups[0]?.name || selectedGroups[0]?.label || selectedGroups[0]?.value || '')}
+          </span>
+        )}
+        {selectedGroups.length > 0 && (
+          <CloseOutlined
+            className="emr-group-dropdown-clear-icon"
+            onClick={(e) => {
+              e.stopPropagation();
+              onGroupChange?.([]);
+            }}
+            title="Clear group selection"
+          />
         )}
         <CaretDownOutlined className={`emr-group-dropdown-arrow ${isOpen ? "is-open" : ""}`} />
       </Button>

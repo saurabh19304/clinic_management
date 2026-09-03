@@ -166,7 +166,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
         onClick={(e) => { e.stopPropagation(); onPastHistory?.(); }}
         icon={<HistoryOutlined />}
       >
-        Past History
+        Past Diagnostic Test
       </Button>
       <Button
         ref={createGroupButtonRef}

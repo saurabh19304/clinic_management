@@ -1,6 +1,6 @@
 import React, { forwardRef, useState, useCallback } from "react";
 import PropTypes from "prop-types";
-import { MedicalHistorySection } from "../../../../../components/EMR/MedicalHistory";
+import { MedicalHistorySection, formatMedicalHistoryItemLabel } from "../../../../../components/EMR/MedicalHistory";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
@@ -116,9 +116,11 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
         {flattenedPreview.map((item, index) => {
-          const displayLabel = typeof item === "string"
+          const rawLabel = typeof item === "string"
             ? item
             : (item?.label || item?.name || item?.id || "Unknown");
+          const cat = typeof item === "object" ? (item?.category_id || item?.category) : undefined;
+          const displayLabel = formatMedicalHistoryItemLabel(rawLabel, cat);
           return (
             <span
               key={`${displayLabel}-${index}`}

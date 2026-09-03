@@ -431,3 +431,51 @@ export const getAllTranslated = async (
     };
   }
 };
+
+/**
+ * 4. Narrow-scope translation: only medicine instructions/duration_type/internal_notes + followup_note/instruction
+ * Uses: POST /apiV1/prescription/scoped-translate/
+ *
+ * @param {Object} params
+ * @param {string} params.language - Target language ISO code, e.g. "hi", "kn"
+ * @param {Array} [params.medicines] - Array of medicine objects with instructions/duration_type/internal_notes
+ * @param {string} [params.followup_note] - Optional top-level followup note
+ * @param {string} [params.instruction] - Optional top-level instruction string
+ */
+export const scopedTranslate = async ({ language, medicines, followup_note, instruction }) => {
+  if (!language || language === 'en') {
+    return {
+      language: 'en',
+      translation_status: 'original',
+      status: 'original',
+      medicines: medicines || [],
+      followup_note: followup_note || '',
+      instruction: instruction || '',
+    };
+  }
+
+  try {
+    const body = { language };
+    if (medicines !== undefined) body.medicines = medicines;
+    if (followup_note !== undefined) body.followup_note = followup_note;
+    if (instruction !== undefined) body.instruction = instruction;
+
+    const response = await axios.post('/apiV1/prescription/scoped-translate/', body);
+    return response.data;
+  } catch (err) {
+    if (err?.response?.status === 429) {
+      const rateLimitErr = new Error('Translation rate limit reached.');
+      rateLimitErr.isRateLimit = true;
+      throw rateLimitErr;
+    }
+    console.error('Scoped translation failed:', err);
+    return {
+      language,
+      translation_status: 'failed',
+      status: 'failed',
+      medicines: medicines || [],
+      followup_note: followup_note || '',
+      instruction: instruction || '',
+    };
+  }
+};

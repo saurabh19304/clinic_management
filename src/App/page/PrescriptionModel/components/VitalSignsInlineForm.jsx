@@ -22,44 +22,50 @@ import {
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
 const VITAL_VALIDATION_RULES = {
   // Blood Pressure - systolic (high) and diastolic (low)
-  high_bp: { min: 40, max: 300, message: "Systolic: 40-300" },
-  low_bp: { min: 20, max: 200, message: "Diastolic: 20-200" },
+  // 0 is clinically valid for arrest/shock; values outside 0-300 / 0-200 are out of domain
+  high_bp: { min: 0, max: 300, message: "Systolic: 0-300" },
+  low_bp: { min: 0, max: 200, message: "Diastolic: 0-200" },
 
-  // Heart Rate
-  pulse: { min: 30, max: 250, message: "Pulse: 30-250" },
-  respiratory_rate: { min: 5, max: 60, message: "RR: 5-60" },
+  // Heart Rate & RR (0 is valid in clinical emergency/arrest/apnea)
+  pulse: { min: 0, max: 250, message: "Pulse: 0-250" },
+  respiratory_rate: { min: 0, max: 60, message: "RR: 0-60" },
 
-  // Oxygen
-  spo2: { min: 50, max: 100, message: "SpO2: 50-100" },
+  // Oxygen (0-100)
+  spo2: { min: 0, max: 100, message: "SpO2: 0-100" },
 
-  // Temperature - validated per unit
+  // Temperature - validated per unit (0 is invalid)
   temperature: {
     fahrenheit: { min: 85, max: 110, message: "Temp: 85-110" },
     celsius: { min: 30, max: 43, message: "Temp: 30-43" }
   },
 
-  // Weight and Height
+  // Weight and Height (0 is invalid)
   weight: { min: 0.5, max: 500, message: "Weight: 0.5-500" },
   height: { min: 10, max: 300, message: "Height: 10-300" },
 
-  // Body measurements
+  // Body measurements (0 is invalid)
   head_circumference: { min: 10, max: 100, message: "Head circ.: 10-100" },
   waist: { min: 20, max: 200, message: "Waist: 20-200" },
   hip: { min: 20, max: 200, message: "Hip: 20-200" },
 
-  // Glucose
+  // Glucose (0 is invalid)
   glucose_level: { min: 20, max: 600, message: "Glucose: 20-600" },
+  blood_glucose: { min: 20, max: 600, message: "Glucose: 20-600" },
+
+  // Menstrual cycle (0 is valid, e.g. menopause/amenorrhea)
+  menstrual: { min: 0, max: 100, message: "Menstrual Cycle: 0-100" },
 };
 
 
 function validateVital(fieldId, value, unit) {
   if (value === "" || value === null || value === undefined) return null;
 
-  const numValue = parseFloat(value);
-  if (isNaN(numValue)) return "Invalid number";
-
+  // Only validate fields with defined numeric rules; non-numeric fields (e.g. temperature_method) return null
   const rule = VITAL_VALIDATION_RULES[fieldId];
   if (!rule) return null;
+
+  const numValue = parseFloat(value);
+  if (isNaN(numValue)) return "Invalid number";
 
   // Temperature has unit-specific validation
   if (fieldId === 'temperature') {
@@ -169,12 +175,15 @@ function ValueUnitSplit({
   );
 }
 
-function ValueUnitText({ value, onChange, onBlur, unitLabel, placeholder, disabled = false, error = null }) {
+function ValueUnitText({ value, onChange, onBlur, unitLabel, placeholder, disabled = false, error = null, min, max, step }) {
   return (
     <div className={`vs-value-unit ${disabled ? 'vs-value-unit--disabled' : ''} ${error ? 'vs-value-unit--error' : ''}`}>
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
+        min={min}
+        max={max}
+        step={step}
         value={value}
         onChange={onChange}
         onBlur={onBlur}
@@ -219,6 +228,11 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   const unitKey = `${row.id}_unit`;
   const _positionKey = `${row.id}_position`;
 
+  const isNumericField = row.type === "Number" || (!row.type && !!VITAL_VALIDATION_RULES[row.id]);
+  const rule = VITAL_VALIDATION_RULES[row.id];
+  const isCelsius = (d(unitKey) || row.unit) === '°C' || (d(unitKey) || row.unit) === 'c';
+  const minVal = rule?.min ?? (rule?.celsius ? (isCelsius ? rule.celsius.min : rule.fahrenheit.min) : undefined);
+  const maxVal = rule?.max ?? (rule?.celsius ? (isCelsius ? rule.celsius.max : rule.fahrenheit.max) : undefined);
 
   const handleChange = (v) => {
     if (!readOnly) {
@@ -226,7 +240,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       if (onManualEdit && v !== "" && v !== null && v !== undefined) {
         onManualEdit();
       }
-      if (v !== "" && v !== null && v !== undefined) {
+      if (isNumericField && v !== "" && v !== null && v !== undefined) {
         const error = validateVital(row.id, v, d(unitKey) || row.unit);
         if (error) {
           message.warning({
@@ -241,7 +255,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
 
 
   const handleBlur = () => {
-    if (readOnly) return;
+    if (readOnly || !isNumericField) return;
     const currentVal = d(row.id);
     if (currentVal !== "" && currentVal !== null && currentVal !== undefined) {
       const error = validateVital(row.id, currentVal, d(unitKey) || row.unit);
@@ -300,6 +314,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
+              min={0}
+              max={200}
               value={d("low_bp")}
               placeholder=""
               onChange={(v) => {
@@ -323,6 +339,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
+              min={0}
+              max={300}
               value={d("high_bp")}
               placeholder=""
               onChange={(v) => {
@@ -461,6 +479,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
         <ValueUnitSplit
           value={d(row.id)}
           placeholder={readOnly ? '0' : p(row.id)}
+          min={minVal}
+          max={maxVal}
           onChange={handleChange}
           onBlur={handleBlur}
           unitValue={currentUnit}
@@ -596,6 +616,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       <ValueUnitText
         value={d(row.id)}
         placeholder={readOnly ? '0' : p(row.id)}
+        min={minVal}
+        max={maxVal}
         onChange={handleChange}
         onBlur={handleBlur}
         unitLabel={row.unit}

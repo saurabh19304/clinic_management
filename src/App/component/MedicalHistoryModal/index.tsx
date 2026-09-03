@@ -503,6 +503,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   }, [onSearch]);
 
   useEffect(() => {
+    // When switching tabs, clear previously-selected chips and search so that
+    // items from one category tab don't bleed into another category.
+    setSelectedItems([]);
+    setSearchValue("");
+    setBackendSearchResults(null);
+    setShowDropdown(false);
+
     if (selectedCategory && selectedCategory !== "custom") {
       const fetchDynamicOptions = async () => {
         if (!doctorId || !patientId) return false;
@@ -528,8 +535,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             patient_context: {
               complaints: selectedSymptoms?.map(s => s.name || s.label || s) || [],
               diagnosis: selectedDiagnosis?.map(d => d.name || d.label || d) || [],
-              [tabKey]: debouncedSelectedItems,
-              selected_items: debouncedSelectedItems,
+              [tabKey]: [],
+              selected_items: [],
             }
           });
 
@@ -567,7 +574,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
       });
     }
-  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis, getCategoryConfig, debouncedSelectedItems]);
+  }, [selectedCategory, doctorId, patientId, selectedSymptoms, selectedDiagnosis, getCategoryConfig]);
 
   const handleAddOption = () => {
     setOptions([...options, `Option ${options.length + 1}`]);

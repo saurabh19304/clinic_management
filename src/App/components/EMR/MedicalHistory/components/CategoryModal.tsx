@@ -27,6 +27,28 @@ const CATEGORY_KEY_MAP: Record<string, string> = {
   custom_questions: 'custom',
 };
 
+// Reverse map: modal category key → category ID
+export const MODAL_TO_CATEGORY_ID: Record<string, string> = {
+  medicalProblems: 'medical_problems',
+  medical_problems: 'medical_problems',
+  surgicalHistory: 'surgical_history',
+  surgical_history: 'surgical_history',
+  familyHistory: 'family_history',
+  family_history: 'family_history',
+  lifestyle: 'lifestyle',
+  life_style: 'lifestyle',
+  riskFactor: 'risk_factors',
+  risk_factors: 'risk_factors',
+  allergies: 'allergies',
+  allergic_information: 'allergies',
+  procedure: 'procedures',
+  procedures: 'procedures',
+  other: 'other_history',
+  other_history: 'other_history',
+  custom: 'custom_questions',
+  custom_questions: 'custom_questions',
+};
+
 export type ChipModalType = 't2dm' | 'hypertension' | 'allergic' | 'drinking_water' | 'diabetes_mellitus' | 'stomach_pain' | null;
 
 interface CategoryModalProps {
@@ -124,9 +146,14 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
         category.label;
     }
 
+    const modalCatKey = payload?.category || payload?.selectedCategory;
+    const resolvedCatId = (modalCatKey && MODAL_TO_CATEGORY_ID[modalCatKey]) 
+      ? MODAL_TO_CATEGORY_ID[modalCatKey] 
+      : category.id;
+
     const targetCategoryId = (payload?.category === 'custom' || payload?.category_id === 'custom_questions') 
       ? 'custom_questions' 
-      : category.id;
+      : resolvedCatId;
 
     return onSave({ ...payload, label, displayLabel: label }, targetCategoryId);
   };

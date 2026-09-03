@@ -10,6 +10,7 @@ function printPrescription({
   selectedDoctorDetails,
   selectedBranchDetails,
   settings,
+  language = 'en',
   callbackFunction,
 }) {
   const newWindow = window.open("", "_blank");
@@ -234,7 +235,8 @@ const leftMargin = 0
         date={date}
         isPrint={true}
         pageSize="A4"
-        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "premium"}
+        language={language || settings?.language || 'en'}
+        format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "classic"}
         {...sanitizedSettings}
       />
     )}

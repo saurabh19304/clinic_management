@@ -168,6 +168,8 @@ const EMRFindingsAccordion = forwardRef(({
     <div className="findings-collapsed-content">
       <div className="findings-collapsed-chips">
         {selectedFindings?.map((finding, index) => {
+          const findingLabel = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+          if (!findingLabel) return null;
           return (
             <span
               key={index}
@@ -176,7 +178,7 @@ const EMRFindingsAccordion = forwardRef(({
               onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
             >
-              {finding}
+              {findingLabel}
               {hoveredChip === index && (
                 <i
                   className="fas fa-times chip-delete-icon"
@@ -228,23 +230,27 @@ const EMRFindingsAccordion = forwardRef(({
             <div className="findings-section-label">Selected</div>
             <div className="findings-chips-container">
               <div className="findings-chips-row">
-                {selectedFindings?.map((finding, index) => (
-                  <span
-                    key={`selected-${index}`}
-                    className="findings-chip is-selected"
-                    style={{ cursor: "default" }}
-                  >
-                    <span>{finding}</span>
-                    <CloseOutlined
-                      style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onFindingToggle(finding);
-                      }}
-                      title="Delete"
-                    />
-                  </span>
-                ))}
+                {selectedFindings?.map((finding, index) => {
+                  const findingLabel = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+                  if (!findingLabel) return null;
+                  return (
+                    <span
+                      key={`selected-${index}`}
+                      className="findings-chip is-selected"
+                      style={{ cursor: "default" }}
+                    >
+                      <span>{findingLabel}</span>
+                      <CloseOutlined
+                        style={{ fontSize: 11, marginLeft: 6, cursor: "pointer" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onFindingToggle(finding);
+                        }}
+                        title="Delete"
+                      />
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>

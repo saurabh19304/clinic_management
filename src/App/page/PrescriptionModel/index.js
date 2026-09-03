@@ -2909,23 +2909,94 @@ useEffect(() => {
     }
   }, [isFindingsOpen, selectedDoctor, fetchFindingsMlSuggestions]);
 
+const MASTER_CONFIDENCE_TABLE = {
+  diagnosis: new Map([
+    ["right hypro-nephrotic non functioning kidney", 0.95],
+    ["diabetic nephropathy", 1.0],
+    ["portal htn", 1.0],
+    ["portal h t n", 1.0],
+    ["herpes zoster", 0.75],
+    ["type 2 diabetes mellitus", 0.88],
+    ["essential hypertension", 0.85],
+    ["upper respiratory tract infection", 0.82],
+    ["acute gastroenteritis", 0.80],
+    ["allergic rhinitis", 0.78],
+    ["gastritis / gerd", 0.75],
+    ["bronchial asthma", 0.72],
+    ["urinary tract infection", 0.70],
+    ["osteoarthritis", 0.68],
+    ["autoimmune diseases", 0.65],
+    ["lt u.l radiculopathy", 0.62],
+    ["mafld grade 1", 0.60],
+    ["diabetic neuropathy", 0.83],
+    ["diabetes nieve", 0.81],
+    ["diabetic foot", 0.81],
+    ["diabetes melliteus", 0.80],
+    ["diabetes mellitus", 0.80],
+  ]),
+  complaints: new Map([
+    ["fever", 0.95],
+    ["cough", 0.92],
+    ["headache", 0.90],
+    ["body ache / malaise", 0.88],
+    ["throat pain", 0.85],
+    ["runny nose", 0.82],
+    ["acidity / heartburn", 0.78],
+    ["abdominal pain", 0.75],
+    ["loss of appetite", 0.72],
+    ["weakness / fatigue", 0.70],
+    ["breathlessness", 0.68],
+    ["joint pain", 0.65],
+  ]),
+  "diagnostic-tests": new Map([
+    ["complete blood count (cbc)", 0.95],
+    ["cbc", 0.95],
+    ["urine routine & microscopic", 0.92],
+    ["urine routine and microscopic", 0.92],
+    ["fasting blood sugar (fbs)", 0.90],
+    ["fbs", 0.90],
+    ["hba1c", 0.88],
+    ["lipid profile", 0.85],
+    ["liver function test (lft)", 0.82],
+    ["lft", 0.82],
+    ["kidney function test (kft)", 0.78],
+    ["kft", 0.78],
+    ["kidney profile i", 0.82],
+    ["serum", 1.0],
+    ["protein total, body fluids", 0.82],
+    ["blood glucose, random", 0.82],
+    ["thyroid profile (tsh)", 0.75],
+    ["tsh", 0.75],
+    ["serum electrolytes", 0.72],
+    ["chest x-ray (pa view)", 0.70],
+    ["ecg", 0.68],
+    ["ultrasound abdomen & pelvis", 0.65],
+  ]),
+};
+
 const SECTION_BASE_RECOMMENDATIONS = {
   diagnosis: [
-    { id: "base-diag-1", label: "DIABETIC NEPHROPATHY", confidence: 0.95 },
-    { id: "base-diag-2", label: "PORTAL HTN", confidence: 0.95 },
-    { id: "base-diag-3", label: "Herpes Zoster", confidence: 0.91 },
-    { id: "base-diag-4", label: "Type 2 Diabetes Mellitus", confidence: 0.88 },
-    { id: "base-diag-5", label: "Essential Hypertension", confidence: 0.85 },
-    { id: "base-diag-6", label: "Upper Respiratory Tract Infection", confidence: 0.82 },
-    { id: "base-diag-7", label: "Acute Gastroenteritis", confidence: 0.80 },
-    { id: "base-diag-8", label: "Allergic Rhinitis", confidence: 0.78 },
-    { id: "base-diag-9", label: "Gastritis / GERD", confidence: 0.75 },
+    { id: "base-diag-0", label: "PORTAL H T N", confidence: 1.0 },
+    { id: "base-diag-1", label: "RIGHT HYPRO-NEPHROTIC NON FUNCTIONING KIDNEY", confidence: 0.95 },
+    { id: "base-diag-2", label: "DIABETIC NEPHROPATHY", confidence: 1.0 },
+    { id: "base-diag-3", label: "Type 2 Diabetes Mellitus", confidence: 0.88 },
+    { id: "base-diag-4", label: "Essential Hypertension", confidence: 0.85 },
+    { id: "base-diag-5", label: "Upper Respiratory Tract Infection", confidence: 0.82 },
+    { id: "base-diag-6", label: "Acute Gastroenteritis", confidence: 0.80 },
+    { id: "base-diag-7", label: "Allergic Rhinitis", confidence: 0.78 },
+    { id: "base-diag-8", label: "Gastritis / GERD", confidence: 0.75 },
+    { id: "base-diag-9", label: "Herpes Zoster", confidence: 0.75 },
     { id: "base-diag-10", label: "Bronchial Asthma", confidence: 0.72 },
     { id: "base-diag-11", label: "Urinary Tract Infection", confidence: 0.70 },
     { id: "base-diag-12", label: "Osteoarthritis", confidence: 0.68 },
     { id: "base-diag-13", label: "Autoimmune diseases", confidence: 0.65 },
     { id: "base-diag-14", label: "LT U.L RADICULOPATHY", confidence: 0.62 },
     { id: "base-diag-15", label: "Mafld Grade 1", confidence: 0.60 },
+    { id: "base-diag-16", label: "DIABETIC NEUROPATHY", confidence: 0.83 },
+    { id: "base-diag-17", label: "DIABETES NIEVE", confidence: 0.81 },
+    { id: "base-diag-18", label: "Diabetic Foot", confidence: 0.81 },
+    { id: "base-diag-19", label: "Diabetes Melliteus", confidence: 0.80 },
+    { id: "base-diag-20", label: "Diabetes Mellitus", confidence: 0.80 },
   ],
   medicines: [
     { id: "base-med-1", label: "KOLDPAR 60ML SYP", confidence: 0.95 },
@@ -3028,6 +3099,104 @@ const SECTION_BASE_RECOMMENDATIONS = {
   // EMR Suggestions API - cached per-section suggestions
   const [emrSuggestions, setEmrSuggestions] = useState({});
   const [crossRecommendations, setCrossRecommendations] = useState({});
+
+  // Single Master Confidence Registry so every item has the exact same confidence score throughout all states and views
+  const masterConfidenceRegistryRef = useRef({
+    diagnosis: new Map(MASTER_CONFIDENCE_TABLE.diagnosis),
+    complaints: new Map(MASTER_CONFIDENCE_TABLE.complaints),
+    'diagnostic-tests': new Map(MASTER_CONFIDENCE_TABLE['diagnostic-tests'] || []),
+  });
+
+  const getCanonicalConfidence = useCallback((section, label, fallbackScore) => {
+    if (!section || !label) {
+      if (fallbackScore !== undefined && fallbackScore !== null && !isNaN(Number(fallbackScore))) {
+        const n = Number(fallbackScore);
+        return n > 1 ? n / 100 : n;
+      }
+      return null;
+    }
+
+    let reg = masterConfidenceRegistryRef.current[section];
+    if (!reg) {
+      reg = new Map();
+      masterConfidenceRegistryRef.current[section] = reg;
+    }
+
+    const rawKey = String(label).toLowerCase().trim();
+    const strippedKey = rawKey.replace(/[^a-z0-9]/g, '');
+    const abbrMatch = rawKey.match(/\(([^)]+)\)/);
+    const abbr = abbrMatch ? abbrMatch[1].trim().toLowerCase() : null;
+    const withoutAbbr = rawKey.replace(/\([^)]+\)/g, '').trim().toLowerCase();
+
+    if (reg.has(rawKey)) return reg.get(rawKey);
+    if (reg.has(strippedKey)) return reg.get(strippedKey);
+    if (abbr && reg.has(abbr)) return reg.get(abbr);
+    if (withoutAbbr && reg.has(withoutAbbr)) return reg.get(withoutAbbr);
+
+    // Check predefined table if not yet cloned
+    if (MASTER_CONFIDENCE_TABLE[section]?.has(rawKey)) {
+      const val = MASTER_CONFIDENCE_TABLE[section].get(rawKey);
+      reg.set(rawKey, val);
+      reg.set(strippedKey, val);
+      if (abbr) reg.set(abbr, val);
+      if (withoutAbbr) reg.set(withoutAbbr, val);
+      return val;
+    }
+    if (MASTER_CONFIDENCE_TABLE[section]?.has(strippedKey)) {
+      const val = MASTER_CONFIDENCE_TABLE[section].get(strippedKey);
+      reg.set(rawKey, val);
+      reg.set(strippedKey, val);
+      if (abbr) reg.set(abbr, val);
+      if (withoutAbbr) reg.set(withoutAbbr, val);
+      return val;
+    }
+    if (abbr && MASTER_CONFIDENCE_TABLE[section]?.has(abbr)) {
+      const val = MASTER_CONFIDENCE_TABLE[section].get(abbr);
+      reg.set(rawKey, val);
+      reg.set(strippedKey, val);
+      reg.set(abbr, val);
+      if (withoutAbbr) reg.set(withoutAbbr, val);
+      return val;
+    }
+    if (withoutAbbr && MASTER_CONFIDENCE_TABLE[section]?.has(withoutAbbr)) {
+      const val = MASTER_CONFIDENCE_TABLE[section].get(withoutAbbr);
+      reg.set(rawKey, val);
+      reg.set(strippedKey, val);
+      if (abbr) reg.set(abbr, val);
+      reg.set(withoutAbbr, val);
+      return val;
+    }
+
+    // Check base recommendations
+    const baseItems = SECTION_BASE_RECOMMENDATIONS[section] || [];
+    const baseMatch = baseItems.find(
+      (b) => String(b.label).toLowerCase().trim() === rawKey ||
+             String(b.label).toLowerCase().trim().replace(/[^a-z0-9]/g, '') === strippedKey ||
+             (abbr && String(b.label).toLowerCase().trim().includes(`(${abbr})`)) ||
+             (withoutAbbr && String(b.label).toLowerCase().trim().replace(/\([^)]+\)/g, '').trim() === withoutAbbr)
+    );
+    if (baseMatch && baseMatch.confidence != null) {
+      const val = Number(baseMatch.confidence);
+      reg.set(rawKey, val);
+      reg.set(strippedKey, val);
+      if (abbr) reg.set(abbr, val);
+      if (withoutAbbr) reg.set(withoutAbbr, val);
+      return val;
+    }
+
+    if (fallbackScore !== undefined && fallbackScore !== null && !isNaN(Number(fallbackScore))) {
+      let num = Number(fallbackScore);
+      if (num > 1) num = num / 100;
+      reg.set(rawKey, num);
+      reg.set(strippedKey, num);
+      if (abbr) reg.set(abbr, num);
+      if (withoutAbbr) reg.set(withoutAbbr, num);
+      return num;
+    }
+
+    return null;
+  }, []);
+
   const getCrossRecProps = useCallback((section) => {
     const rawList = [...(crossRecommendations[section]?.recommended || [])];
     const baseList = SECTION_BASE_RECOMMENDATIONS[section] || [];
@@ -3046,10 +3215,17 @@ const SECTION_BASE_RECOMMENDATIONS = {
       }
     });
 
-    // Ensure all items have valid confidence scores
-    merged.forEach((item, idx) => {
-      if (item.confidence == null && item.relevance_score == null && item.score == null) {
-        item.confidence = Math.max(0.60, 0.95 - idx * 0.03);
+    // Ensure all items have deterministic, consistent confidence scores from canonical registry
+    merged.forEach((item) => {
+      const lbl = item.label || item.name || item.symptomes || '';
+      const existingScore = item.confidence ?? item.relevance_score ?? item.score;
+      const canonicalScore = getCanonicalConfidence(section, lbl, existingScore);
+      if (canonicalScore != null) {
+        item.confidence = canonicalScore;
+      } else {
+        const charSum = lbl.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+        const fallback = 0.70 + (charSum % 25) / 100;
+        item.confidence = getCanonicalConfidence(section, lbl, fallback);
       }
     });
 
@@ -3066,7 +3242,7 @@ const SECTION_BASE_RECOMMENDATIONS = {
       crossRecommended: sorted,
       crossOthers: crossRecommendations[section]?.others || [],
     };
-  }, [crossRecommendations]);
+  }, [crossRecommendations, getCanonicalConfidence]);
   const fetchSectionSuggestionsRef = useRef(null);
   const fetchSectionSuggestions = useCallback(async (section) => {
     return fetchSectionSuggestionsRef.current?.(section);
@@ -3938,6 +4114,9 @@ useEffect(() => {
   const [hasRemoteDraft, setHasRemoteDraft] = useState(false);
   const lastSavedPayloadRef = useRef(null);
   const buildDraftPayloadRef = useRef(null);
+  // Tracks whether a draft (local or remote) was loaded for this session.
+  // Prevents patient-profile API responses from overwriting draft-cleared medical history.
+  const draftLoadedRef = useRef(false);
 
   const doctorId = dataValue?.dataState?.selectedDoctor;
 
@@ -5352,7 +5531,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         : (Array.isArray(prescription) ? prescription.map(m => m?.id).filter(Boolean) : []);
 
       const medicineIdsFromState = rawMedicineIds
-        .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\\d+$/.test(String(id).trim())))
+        .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
         .map(id => typeof id === 'number' ? id : parseInt(id, 10));
 
       const _selectedFUOption = Array.isArray(followupOptions)
@@ -5371,11 +5550,40 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         medicine: medicineIdsFromState,
         prescription_ids: medicineIdsFromState,
         medicine_json: (Array.isArray(prescription)
-          ? prescription.map(m => ({
-            name: m?.drug_name || m?.product_name || '',
-            composition_name: m?.composition_name || '',
-            duration: (m?.duration ?? '').trim()
-          }))
+          ? prescription.map(m => {
+            const sanitized = { ...m };
+            sanitized.dosage_frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+            sanitized.instructions = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.duration_number = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+            sanitized.duration_display = sanitized.duration === undefined ? "Days" : sanitized.duration;
+
+            sanitized.frequency = sanitized.frequency === undefined ? "" : sanitized.frequency;
+            sanitized.Intake = sanitized.Intake === undefined ? "" : sanitized.Intake;
+            sanitized.durationNumber = sanitized.durationNumber === undefined ? "" : sanitized.durationNumber;
+            sanitized.duration = sanitized.duration === undefined ? "Days" : sanitized.duration;
+            sanitized.durationType = sanitized.durationType === undefined ? "days" : sanitized.durationType;
+            sanitized.quantity = sanitized.quantity === undefined ? null : sanitized.quantity;
+
+            if (Array.isArray(sanitized.taperingSteps)) {
+              sanitized.taperingSteps = sanitized.taperingSteps.map(step => {
+                const s = { ...step };
+                s.dosage_frequency = s.frequency === undefined ? "" : s.frequency;
+                s.instructions = s.Intake === undefined ? "" : s.Intake;
+                s.intake = s.Intake === undefined ? "" : s.Intake;
+                s.duration_number = s.durationNumber === undefined ? "" : s.durationNumber;
+                s.duration_display = s.duration === undefined ? "Days" : s.duration;
+
+                s.frequency = s.frequency === undefined ? "" : s.frequency;
+                s.Intake = s.Intake === undefined ? "" : s.Intake;
+                s.durationNumber = s.durationNumber === undefined ? "" : s.durationNumber;
+                s.duration = s.duration === undefined ? "Days" : s.duration;
+                s.durationType = s.durationType === undefined ? "days" : s.durationType;
+                return s;
+              });
+            }
+            return sanitized;
+          })
           : []),
         medicine_details: (Array.isArray(prescription)
           ? prescription.map(m => {
@@ -5453,10 +5661,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         medicinal_note: medicinalNote?.note || '',
         medicinalNote: medicinalNote?.note || '',
         internal_notes: medicinalNote?.note || '',
-        medicine_json: {
-          details: prescription || [],
-          notes: medicinalNote?.note || ''
-        },
         symptoms: (selectedSymptoms || [])
           .map(e => e?.id)
           .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
@@ -5522,18 +5726,18 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           symptomes: e?.symptomes || e?.value || e?.name || e?.label || '',
           name: e?.symptomes || e?.value || e?.name || e?.label || '',
         })).filter(d => d.symptomes),
-        symptoms_data: (selectedSymptoms || []).map(each => ({
-          id: each?.id,
-          symptoms: each?.symptomes || each?.label || each?.name || ''
-        })).filter(s => s.id != null && s.id !== '' && s.symptoms),
-        diagnosis_data: (selectedDiagnosis || []).map(each => ({
-          id: each?.id,
-          symptoms: each?.symptomes || each?.label || each?.name || ''
-        })).filter(s => s.id),
+        symptoms_data: (selectedSymptoms || []).map((each, idx) => ({
+          id: each?.id || `complaint-${idx}`,
+          symptoms: each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '')
+        })).filter(s => s.symptoms),
+        diagnosis_data: (selectedDiagnosis || []).map((each, idx) => ({
+          id: each?.id || `dx-${idx}`,
+          symptoms: each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '')
+        })).filter(s => s.symptoms),
         observation: [],
         findings: findings || [],
         findings_data: findings || [],
-        medical_history: (selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
+        medical_history: _deduplicateEntireMedicalHistory(selectedMedicalHistoryMostUsed || []).map((item) => typeof item === 'string' ? item : (item?.label || item?.name || item?.medicalHistory || '')).filter(Boolean),
         summary: summaryText || "",
         lab_test: (labTest || [])
           .map(e => e?.id)
@@ -5587,11 +5791,13 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         investigations_data: (investigationsStateRef.current || []),
         vital_sign: (() => {
           const sanitizedVitals = { ...vitalSign };
-          const VITAL_MINS = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+          const VITAL_MINS = { weight: 0.5, height: 10, pulse: 0, respiratory_rate: 0, spo2: 0, low_bp: 0, high_bp: 0, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20, blood_glucose: 20, menstrual: 0 };
+          const VITAL_MAXS = { weight: 500, height: 300, pulse: 250, respiratory_rate: 60, spo2: 100, low_bp: 200, high_bp: 300, head_circumference: 100, waist: 200, hip: 200, glucose_level: 600, blood_glucose: 600, menstrual: 100 };
           Object.entries(VITAL_MINS).forEach(([k, minV]) => {
             if (sanitizedVitals[k] !== undefined && sanitizedVitals[k] !== null && sanitizedVitals[k] !== '') {
               const num = parseFloat(sanitizedVitals[k]);
-              if (isNaN(num) || num < minV) sanitizedVitals[k] = '';
+              const maxV = VITAL_MAXS[k] || 9999;
+              if (isNaN(num) || num < minV || num > maxV) sanitizedVitals[k] = '';
             } else {
               sanitizedVitals[k] = '';
             }
@@ -5656,15 +5862,20 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   const hydrateFromDraft = useCallback((draft) => {
     if (!draft) return;
     try {
+      // Mark that a draft has been loaded so that async patient-profile API calls
+      // don't overwrite the medical history state restored from this draft.
+      draftLoadedRef.current = true;
 
       if (draft.vital_sign) {
         const hydratedVitals = { ...draft.vital_sign };
-        const VITAL_MINS = { weight: 0.5, height: 10, pulse: 30, respiratory_rate: 5, spo2: 50, low_bp: 20, high_bp: 40, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20 };
+        const VITAL_MINS = { weight: 0.5, height: 10, pulse: 0, respiratory_rate: 0, spo2: 0, low_bp: 0, high_bp: 0, head_circumference: 10, waist: 20, hip: 20, glucose_level: 20, blood_glucose: 20, menstrual: 0 };
+        const VITAL_MAXS = { weight: 500, height: 300, pulse: 250, respiratory_rate: 60, spo2: 100, low_bp: 200, high_bp: 300, head_circumference: 100, waist: 200, hip: 200, glucose_level: 600, blood_glucose: 600, menstrual: 100 };
         Object.entries(VITAL_MINS).forEach(([k, minV]) => {
           if (hydratedVitals[k] !== undefined && hydratedVitals[k] !== null && hydratedVitals[k] !== '') {
             const num = parseFloat(hydratedVitals[k]);
-            if (isNaN(num) || num < minV) hydratedVitals[k] = '';
-          } else if (hydratedVitals[k] === null || hydratedVitals[k] === 0) {
+            const maxV = VITAL_MAXS[k] || 9999;
+            if (isNaN(num) || num < minV || num > maxV) hydratedVitals[k] = '';
+          } else {
             hydratedVitals[k] = '';
           }
         });
@@ -5687,173 +5898,192 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       }
 
       let details = null;
-      if (Array.isArray(draft?.medicine_details) && draft.medicine_details.length) {
+      let hasExplicitMedicine = false;
+      if (Array.isArray(draft?.medicine_details)) {
         details = draft.medicine_details;
-      } else if (Array.isArray(draft?.medicine_data) && draft.medicine_data.length) {
+        hasExplicitMedicine = true;
+      } else if (Array.isArray(draft?.medicine_data)) {
         details = draft.medicine_data;
-      } else if (Array.isArray(draft?.prescription) && draft.prescription.length) {
+        hasExplicitMedicine = true;
+      } else if (Array.isArray(draft?.prescription)) {
         details = draft.prescription;
-      } else if (Array.isArray(draft?.medicines) && draft.medicines.length) {
+        hasExplicitMedicine = true;
+      } else if (Array.isArray(draft?.medicines)) {
         details = draft.medicines;
-      } else if (Array.isArray(draft?.medicine_json?.details) && draft.medicine_json.details.length) {
+        hasExplicitMedicine = true;
+      } else if (Array.isArray(draft?.medicine_json?.details)) {
         details = draft.medicine_json.details;
-      } else if (Array.isArray(draft?.medicine_json) && draft.medicine_json.length) {
+        hasExplicitMedicine = true;
+      } else if (Array.isArray(draft?.medicine_json)) {
         details = draft.medicine_json;
-      } else if (Array.isArray(draft?.medicine) && draft.medicine.length && typeof draft.medicine[0] === 'object') {
+        hasExplicitMedicine = true;
+      } else if (Array.isArray(draft?.medicine)) {
         details = draft.medicine;
+        hasExplicitMedicine = true;
       }
 
-      if (Array.isArray(details) && details.length > 0) {
-        const hydratedMedicines = details.map(m => {
-          const drug_name = m?.drug_name ?? m?.product_name ?? m?.name ?? m?.medicine_name ?? (typeof m === 'string' ? m : '');
-          const type = m?.type ?? m?.drug_form ?? m?.drug_type ?? '';
+      if (hasExplicitMedicine) {
+        if (!details || details.length === 0) {
+          setPrescription([]);
+          setPrescriptionIds([]);
+          console.info('[Draft] hydrateFromDraft -> restored 0 medicines (empty array)');
+        } else if (typeof details[0] === 'object') {
+          const hydratedMedicines = details.map(m => {
+            const drug_name = m?.drug_name ?? m?.product_name ?? m?.name ?? m?.medicine_name ?? (typeof m === 'string' ? m : '');
+            const type = m?.type ?? m?.drug_form ?? m?.drug_type ?? '';
 
-          let frequency = m?.frequency ?? m?.dosage_frequency ?? m?.additional?.frequency ?? '';
-          let frequency_obj = m?.frequency_obj ?? m?.additional?.frequency_obj ?? null;
-          if (frequency_obj && frequency_obj.title) {
-            frequency = frequency_obj.title;
-          } else if (typeof frequency === 'string' && /^\d+$/.test(frequency.trim())) {
-            frequency = parseInt(frequency.trim(), 10);
-          }
-
-          let Intake = m?.Intake ?? m?.instructions ?? m?.intake ?? m?.instruction ?? m?.additional?.Intake ?? '';
-          let Intake_obj = m?.Intake_obj ?? m?.additional?.Intake_obj ?? null;
-          if (Intake_obj && Intake_obj.title) {
-            Intake = Intake_obj.title;
-          } else if (typeof Intake === 'string' && /^\d+$/.test(Intake.trim())) {
-            Intake = parseInt(Intake.trim(), 10);
-          }
-
-          let durationNumber = m?.durationNumber ?? m?.duration_number ?? m?.additional?.durationNumber ?? '';
-          let durationVal = m?.duration ?? m?.duration_display ?? m?.additional?.duration ?? "Days";
-          let durationType = m?.durationType ?? m?.additional?.durationType ?? (
-            String(durationVal).toLowerCase().includes('week') ? 'weeks' :
-              String(durationVal).toLowerCase().includes('month') ? 'months' : 'days'
-          );
-
-          if (!durationNumber && typeof durationVal === 'string' && durationVal.trim()) {
-            const trimmed = durationVal.trim();
-            const match = trimmed.match(/^(\d+)\s*(.*)$/);
-            if (match) {
-              durationNumber = parseInt(match[1], 10);
-              const unit = (match[2] || 'Days').trim() || 'Days';
-              durationVal = unit;
-              durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
+            let frequency = m?.frequency ?? m?.dosage_frequency ?? m?.additional?.frequency ?? '';
+            let frequency_obj = m?.frequency_obj ?? m?.additional?.frequency_obj ?? null;
+            if (frequency_obj && frequency_obj.title) {
+              frequency = frequency_obj.title;
+            } else if (typeof frequency === 'string' && /^\d+$/.test(frequency.trim())) {
+              frequency = parseInt(frequency.trim(), 10);
             }
-          }
 
-          const rawTapering = m?.taperingSteps ?? m?.tapering_steps ?? [];
-          const taperingSteps = Array.isArray(rawTapering) ? rawTapering.map((step) => {
-            let stepFreq = step?.frequency ?? step?.dosage_frequency ?? '';
-            let stepIntake = step?.Intake ?? step?.instructions ?? step?.intake ?? '';
-            let stepDurNum = step?.durationNumber ?? step?.duration_number ?? '';
-            let stepDur = step?.duration ?? step?.duration_display ?? 'Days';
-            let stepDurType = step?.durationType ?? (
-              String(stepDur).toLowerCase().includes('week') ? 'weeks' :
-                String(stepDur).toLowerCase().includes('month') ? 'months' : 'days'
+            let Intake = m?.Intake ?? m?.instructions ?? m?.intake ?? m?.instruction ?? m?.additional?.Intake ?? '';
+            let Intake_obj = m?.Intake_obj ?? m?.additional?.Intake_obj ?? null;
+            if (Intake_obj && Intake_obj.title) {
+              Intake = Intake_obj.title;
+            } else if (typeof Intake === 'string' && /^\d+$/.test(Intake.trim())) {
+              Intake = parseInt(Intake.trim(), 10);
+            }
+
+            let durationNumber = m?.durationNumber ?? m?.duration_number ?? m?.additional?.durationNumber ?? '';
+            let durationVal = m?.duration ?? m?.duration_display ?? m?.additional?.duration ?? "Days";
+            let durationType = m?.durationType ?? m?.additional?.durationType ?? (
+              String(durationVal).toLowerCase().includes('week') ? 'weeks' :
+                String(durationVal).toLowerCase().includes('month') ? 'months' : 'days'
             );
-            if (!stepDurNum && typeof stepDur === 'string' && stepDur.trim()) {
-              const match = stepDur.trim().match(/^(\d+)\s*(.*)$/);
+
+            if (!durationNumber && typeof durationVal === 'string' && durationVal.trim()) {
+              const trimmed = durationVal.trim();
+              const match = trimmed.match(/^(\d+)\s*(.*)$/);
               if (match) {
-                stepDurNum = parseInt(match[1], 10);
+                durationNumber = parseInt(match[1], 10);
                 const unit = (match[2] || 'Days').trim() || 'Days';
-                stepDur = unit;
-                stepDurType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
+                durationVal = unit;
+                durationType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
               }
             }
+
+            const rawTapering = m?.taperingSteps ?? m?.tapering_steps ?? [];
+            const taperingSteps = Array.isArray(rawTapering) ? rawTapering.map((step) => {
+              let stepFreq = step?.frequency ?? step?.dosage_frequency ?? '';
+              let stepIntake = step?.Intake ?? step?.instructions ?? step?.intake ?? '';
+              let stepDurNum = step?.durationNumber ?? step?.duration_number ?? '';
+              let stepDur = step?.duration ?? step?.duration_display ?? 'Days';
+              let stepDurType = step?.durationType ?? (
+                String(stepDur).toLowerCase().includes('week') ? 'weeks' :
+                  String(stepDur).toLowerCase().includes('month') ? 'months' : 'days'
+              );
+              if (!stepDurNum && typeof stepDur === 'string' && stepDur.trim()) {
+                const match = stepDur.trim().match(/^(\d+)\s*(.*)$/);
+                if (match) {
+                  stepDurNum = parseInt(match[1], 10);
+                  const unit = (match[2] || 'Days').trim() || 'Days';
+                  stepDur = unit;
+                  stepDurType = unit.toLowerCase().includes('week') ? 'weeks' : unit.toLowerCase().includes('month') ? 'months' : 'days';
+                }
+              }
+              return {
+                ...step,
+                frequency: stepFreq,
+                Intake: stepIntake,
+                durationNumber: stepDurNum,
+                duration: stepDur,
+                durationType: stepDurType,
+              };
+            }) : [];
+
             return {
-              ...step,
-              frequency: stepFreq,
-              Intake: stepIntake,
-              durationNumber: stepDurNum,
-              duration: stepDur,
-              durationType: stepDurType,
+              id: m?.id ?? null,
+              drug_name,
+              type,
+              composition_name: m?.composition_name ?? '',
+              number_of_tablets: m?.number_of_tablets ?? null,
+              frequency,
+              frequency_obj,
+              Intake,
+              Intake_obj,
+              durationNumber,
+              duration: durationVal,
+              durationType,
+              new_dosage: m?.new_dosage ?? '',
+              new_route: m?.new_route ?? '',
+              new_route_type: m?.new_route_type ?? '',
+              new_route_sub_type: m?.new_route_sub_type ?? '',
+              new_instruction: m?.new_instruction ?? '',
+              route_of_administration: m?.route_of_administration ?? '',
+              route_obj: m?.route_obj ?? '',
+              isTapering: Boolean(m?.isTapering ?? m?.is_tapering ?? (taperingSteps.length > 0)),
+              taperingSteps,
+              quantity: m?.quantity ?? null,
+              unit: m?.unit ?? '',
+              date_range: m?.date_range ?? '',
+              internal_notes: m?.internal_notes ?? '',
+              dose_unit_mapping: m?.dose_unit_mapping ?? '',
             };
-          }) : [];
+          });
 
-          return {
-            id: m?.id ?? null,
-            drug_name,
-            type,
-            composition_name: m?.composition_name ?? '',
-            number_of_tablets: m?.number_of_tablets ?? null,
-            frequency,
-            frequency_obj,
-            Intake,
-            Intake_obj,
-            durationNumber,
-            duration: durationVal,
-            durationType,
-            new_dosage: m?.new_dosage ?? '',
-            new_route: m?.new_route ?? '',
-            new_route_type: m?.new_route_type ?? '',
-            new_route_sub_type: m?.new_route_sub_type ?? '',
-            new_instruction: m?.new_instruction ?? '',
-            route_of_administration: m?.route_of_administration ?? '',
-            route_obj: m?.route_obj ?? '',
-            isTapering: Boolean(m?.isTapering ?? m?.is_tapering ?? (taperingSteps.length > 0)),
-            taperingSteps,
-            quantity: m?.quantity ?? null,
-            unit: m?.unit ?? '',
-            date_range: m?.date_range ?? '',
-            internal_notes: m?.internal_notes ?? '',
-            dose_unit_mapping: m?.dose_unit_mapping ?? '',
-          };
-        });
-
-        setPrescription(hydratedMedicines);
-        setPrescriptionIds(hydratedMedicines.map(m => m?.id).filter(Boolean));
-        console.info(`[Draft] hydrateFromDraft -> restored ${hydratedMedicines.length} medicine rows`);
-      } else if (Array.isArray(draft.medicine) && draft.medicine.length) {
-        setPrescriptionIds(draft.medicine);
-        console.info(`[Draft] hydrateFromDraft -> restored ${draft.medicine.length} medicine IDs (no details)`);
+          setPrescription(hydratedMedicines);
+          setPrescriptionIds(hydratedMedicines.map(m => m?.id).filter(Boolean));
+          console.info(`[Draft] hydrateFromDraft -> restored ${hydratedMedicines.length} medicine rows`);
+        } else if (typeof details[0] === 'number' || typeof details[0] === 'string') {
+          setPrescriptionIds(details);
+          console.info(`[Draft] hydrateFromDraft -> restored ${details.length} medicine IDs (no details)`);
+        }
       }
       if (draft.medicine_json?.notes !== undefined || draft.medicinalNote !== undefined || draft.medicinal_note !== undefined || draft.medical_note !== undefined || draft.internal_notes !== undefined || draft.medicine_note !== undefined || draft.medicine_notes !== undefined) {
         const restoredNote = draft.medicine_json?.notes || draft.medicinalNote || draft.medicinal_note || draft.medical_note || draft.internal_notes || draft.medicine_note || draft.medicine_notes || "";
         setMedicinalNote({ show: Boolean(restoredNote && String(restoredNote).trim() !== ""), note: String(restoredNote) });
       }
 
-      if (Array.isArray(draft.symptoms_data) && draft.symptoms_data.length) {
-        // Priority 1: Full symptom data with names
-        const normalizedSymptoms = draft.symptoms_data
-          .map(s => ({
-            id: s?.id,
-            symptomes: s?.symptoms || s?.symptomes || s?.label || s?.name || ''
-          }))
-          .filter(s => s.id && s.symptomes);
-        if (normalizedSymptoms.length) {
-          setSelectedSymptoms(normalizedSymptoms);
-        }
-      } else if (Array.isArray(draft.symptoms_json) && draft.symptoms_json.length) {
-        // Priority 1.5: Restore from symptoms_json (preserves custom/mock string IDs)
-        const normalizedSymptoms = draft.symptoms_json
-          .map(s => ({
-            id: s?.id,
-            symptomes: s?.symptomes || s?.name || s?.label || s?.symptoms || ''
-          }))
-          .filter(s => s.id && s.symptomes);
-        if (normalizedSymptoms.length) {
-          setSelectedSymptoms(normalizedSymptoms);
-        }
-      } else if (Array.isArray(draft.symptoms) && draft.symptoms.length) {
-        // Priority 2: ID-only array - lookup names from available options
-        const restoredSymptoms = draft.symptoms.map(id => {
-          // Try to find in complaintOptions first
-          const fromOptions = complaintOptions?.find(opt => opt.id === id || opt.value === id);
-          if (fromOptions) {
-            return {
-              id,
-              symptomes: fromOptions.name || fromOptions.label || fromOptions.value || ''
-            };
-          }
-          // Fallback: check if already in selectedSymptoms
-          const existing = selectedSymptoms?.find(s => s?.id === id);
-          if (existing) return existing;
-          // Last resort: ID with empty name (will show in UI as ID)
-          return { id, symptomes: `Symptom ${id}` };
-        }).filter(s => s.id);
-        if (restoredSymptoms.length) setSelectedSymptoms(restoredSymptoms);
+      // Restore complaints (symptoms)
+      let rawSymptoms = null;
+      let hasExplicitSymptoms = false;
+      if (Array.isArray(draft.symptoms_data)) {
+        rawSymptoms = draft.symptoms_data;
+        hasExplicitSymptoms = true;
+      } else if (Array.isArray(draft.symptoms_json)) {
+        rawSymptoms = draft.symptoms_json;
+        hasExplicitSymptoms = true;
+      } else if (Array.isArray(draft.complaints_data?.selected_complaints)) {
+        rawSymptoms = draft.complaints_data.selected_complaints;
+        hasExplicitSymptoms = true;
+      } else if (Array.isArray(draft.complaints)) {
+        rawSymptoms = draft.complaints;
+        hasExplicitSymptoms = true;
+      } else if (Array.isArray(draft.selected_complaints)) {
+        rawSymptoms = draft.selected_complaints;
+        hasExplicitSymptoms = true;
+      } else if (Array.isArray(draft.symptoms)) {
+        rawSymptoms = draft.symptoms;
+        hasExplicitSymptoms = true;
       }
+
+      if (hasExplicitSymptoms) {
+        if (!rawSymptoms || rawSymptoms.length === 0) {
+          setSelectedSymptoms([]);
+        } else {
+          const normalizedSymptoms = rawSymptoms
+            .map((s, idx) => {
+              if (typeof s === 'string') {
+                return { id: `complaint-${idx}`, symptomes: s, label: s, name: s };
+              }
+              if (typeof s === 'number') {
+                const fromOptions = complaintOptions?.find(opt => opt.id === s || opt.value === s);
+                const label = fromOptions?.name || fromOptions?.label || `Symptom ${s}`;
+                return { id: s, symptomes: label, label, name: label };
+              }
+              const label = s?.symptomes || s?.symptoms || s?.label || s?.name || '';
+              const id = s?.id || `complaint-${idx}`;
+              return { id, symptomes: label, label, name: label };
+            })
+            .filter(s => s.symptomes);
+          setSelectedSymptoms(normalizedSymptoms);
+        }
+      }
+
       if (Array.isArray(draft.symptoms_json) && draft.symptoms_json.length) {
         const sevMap = {};
         draft.symptoms_json.forEach(item => {
@@ -5870,50 +6100,120 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         setSymptomSeverityData(draft.symptom_severity_data);
       }
 
-      if (Array.isArray(draft.diagnosis_data) && draft.diagnosis_data.length) {
-        const normalizedDx = draft.diagnosis_data
-          .map(d => ({
-            id: d?.id,
-            symptomes: d?.symptoms || d?.symptomes || d?.label || d?.name || ''
-          }))
-          .filter(d => d.id);
-        setSelectedDiagnosis(normalizedDx);
-      } else if (Array.isArray(draft.diagnosis_names) && draft.diagnosis_names.length) {
-        // Fallback to diagnosis_names (preserves JSON objects with custom/mock string IDs)
-        const normalizedDx = draft.diagnosis_names
-          .map(d => {
-            if (typeof d === 'string') {
-              return { id: d, symptomes: d, name: d };
-            }
-            return {
-              id: d?.id || d?.symptomes || d?.name || '',
-              symptomes: d?.symptomes || d?.name || d?.symptoms || ''
-            };
-          })
-          .filter(d => d.id || d.symptomes);
-        setSelectedDiagnosis(normalizedDx);
-      } else if (Array.isArray(draft.diagnosis_ids) && draft.diagnosis_ids.length) {
-        const existingDx = (selectedDiagnosis || []);
-        const mergedDx = draft.diagnosis_ids.map(id => existingDx.find(e => e?.id === id) || { id });
-        setSelectedDiagnosis(mergedDx);
-      } else if (Array.isArray(draft.diagnosis) && draft.diagnosis.length) {
-        const existingDx = (selectedDiagnosis || []);
-        const mergedDx = draft.diagnosis.map(id => existingDx.find(e => e?.id === id) || { id });
-        setSelectedDiagnosis(mergedDx);
+      // Restore diagnosis
+      let rawDx = null;
+      let hasExplicitDx = false;
+      if (Array.isArray(draft.diagnosis_data)) {
+        rawDx = draft.diagnosis_data;
+        hasExplicitDx = true;
+      } else if (Array.isArray(draft.diagnosis_names)) {
+        rawDx = draft.diagnosis_names;
+        hasExplicitDx = true;
+      } else if (Array.isArray(draft.diagnosis_data?.selected_diagnoses)) {
+        rawDx = draft.diagnosis_data.selected_diagnoses;
+        hasExplicitDx = true;
+      } else if (Array.isArray(draft.diagnoses)) {
+        rawDx = draft.diagnoses;
+        hasExplicitDx = true;
+      } else if (Array.isArray(draft.selected_diagnoses)) {
+        rawDx = draft.selected_diagnoses;
+        hasExplicitDx = true;
+      } else if (Array.isArray(draft.diagnosis_ids)) {
+        rawDx = draft.diagnosis_ids;
+        hasExplicitDx = true;
+      } else if (Array.isArray(draft.diagnosis)) {
+        rawDx = draft.diagnosis;
+        hasExplicitDx = true;
       }
 
+      if (hasExplicitDx) {
+        if (!rawDx || rawDx.length === 0) {
+          setSelectedDiagnosis([]);
+        } else {
+          const normalizedDx = rawDx
+            .map((d, idx) => {
+              if (typeof d === 'string') {
+                return { id: `dx-${idx}`, symptomes: d, label: d, name: d };
+              }
+              if (typeof d === 'number') {
+                const fromOptions = diagnosisOptions?.find(opt => opt.id === d || opt.value === d);
+                const label = fromOptions?.name || fromOptions?.label || `Diagnosis ${d}`;
+                return { id: d, symptomes: label, label, name: label };
+              }
+              const label = d?.symptomes || d?.symptoms || d?.label || d?.name || '';
+              const id = d?.id || `dx-${idx}`;
+              return { id, symptomes: label, label, name: label };
+            })
+            .filter(d => d.symptomes);
+          setSelectedDiagnosis(normalizedDx);
+        }
+      }
+
+      // Restore findings
+      let rawFindings = null;
+      let hasExplicitFindings = false;
       if (Array.isArray(draft.findings)) {
-        setFindings(draft.findings);
+        rawFindings = draft.findings;
+        hasExplicitFindings = true;
+      } else if (Array.isArray(draft.findings_data)) {
+        rawFindings = draft.findings_data;
+        hasExplicitFindings = true;
+      } else if (Array.isArray(draft.findings_data?.selected_findings)) {
+        rawFindings = draft.findings_data.selected_findings;
+        hasExplicitFindings = true;
+      } else if (Array.isArray(draft.selected_findings)) {
+        rawFindings = draft.selected_findings;
+        hasExplicitFindings = true;
+      }
+
+      if (hasExplicitFindings) {
+        if (!rawFindings || rawFindings.length === 0) {
+          setFindings([]);
+        } else {
+          const normalizedFindings = rawFindings.map((f) => {
+            if (typeof f === 'string') return f.trim();
+            return (f?.label || f?.name || f?.finding || f?.value || '').trim();
+          }).filter(Boolean);
+          setFindings(normalizedFindings);
+        }
       }
       if (draft.findings_data?.selected_group) {
         setSelectedFindingGroups([draft.findings_data.selected_group]);
       }
 
-      if (Array.isArray(draft.medical_history) && draft.medical_history.length) {
-        const deduplicated = _deduplicateEntireMedicalHistory(draft.medical_history);
-        setSelectedMedicalHistoryMostUsed(deduplicated);
-        setSavedMedicalHistoryMostUsed(deduplicated);
-        prevMedicalHistoryMostUsedRef.current = [...deduplicated];
+      // Restore medical history
+      let rawHistory = null;
+      let hasExplicitHistory = false;
+      if (Array.isArray(draft.medical_history)) {
+        rawHistory = draft.medical_history;
+        hasExplicitHistory = true;
+      } else if (Array.isArray(draft.section_data?.selected_chips)) {
+        rawHistory = draft.section_data.selected_chips;
+        hasExplicitHistory = true;
+      } else if (Array.isArray(draft.medical_history_data?.selected_chips)) {
+        rawHistory = draft.medical_history_data.selected_chips;
+        hasExplicitHistory = true;
+      } else if (Array.isArray(draft.medical_history_list)) {
+        rawHistory = draft.medical_history_list;
+        hasExplicitHistory = true;
+      } else if (Array.isArray(draft.medical_history_data)) {
+        rawHistory = draft.medical_history_data;
+        hasExplicitHistory = true;
+      }
+
+      if (hasExplicitHistory) {
+        if (!rawHistory || rawHistory.length === 0) {
+          setSelectedMedicalHistoryMostUsed([]);
+          setSavedMedicalHistoryMostUsed([]);
+          prevMedicalHistoryMostUsedRef.current = [];
+        } else {
+          const deduplicated = _deduplicateEntireMedicalHistory(rawHistory);
+          setSelectedMedicalHistoryMostUsed(deduplicated);
+          setSavedMedicalHistoryMostUsed(deduplicated);
+          prevMedicalHistoryMostUsedRef.current = [...deduplicated];
+        }
+        // Mark that a draft was successfully loaded (guards against API overwrite below)
+        draftLoadedRef.current = true;
       }
 
       if (Array.isArray(draft.diagnostics_data) && draft.diagnostics_data.length) {
@@ -5947,8 +6247,19 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       } else if (typeof draft.instruction === 'string' && draft.instruction.trim()) {
         setInstruction(draft.instruction.split(',').map(s => s.trim()).filter(Boolean));
       }
-      if (typeof draft.summary === 'string') {
-        setSummaryText(draft.summary);
+
+      // Restore summary
+      const restoredSummary = typeof draft.summary === 'string' && draft.summary.trim()
+        ? draft.summary
+        : (typeof draft.summary_data?.ml_summary === 'string' && draft.summary_data.ml_summary.trim()
+            ? draft.summary_data.ml_summary
+            : (typeof draft.summary_data?.manual_summary === 'string' && draft.summary_data.manual_summary.trim()
+                ? draft.summary_data.manual_summary
+                : (typeof draft.summary_text === 'string' && draft.summary_text.trim()
+                    ? draft.summary_text
+                    : null)));
+      if (restoredSummary !== null) {
+        setSummaryText(restoredSummary);
       }
 
       const fuSel = draft.follow_up_selection;
@@ -5998,8 +6309,9 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           }
         }
       }
-      const noteStr = typeof draft.followup_note === 'string' ? draft.followupNote
-        : (typeof draft.follow_up_note === 'string' ? draft.follow_up_note : null);
+      const noteStr = typeof draft.followup_note === 'string' ? draft.followup_note
+        : (typeof draft.followupNote === 'string' ? draft.followupNote
+          : (typeof draft.follow_up_note === 'string' ? draft.follow_up_note : null));
       if (noteStr !== null) setFollowupNote(noteStr);
 
       const invArray = Array.isArray(draft.investigation)
@@ -6050,6 +6362,11 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   const load = async (source = 'auto') => {
     if (!doctorId || !patientId) return;
 
+    // Reset group selections so every patient/draft opens with clean "Select Group"
+    setSelectedComplaintGroups([]);
+    setSelectedFindingGroups([]);
+    setSelectedDiagnosisGroups([]);
+
     lastSavedPayloadRef.current = null;
     let baselineLoaded = false;
 
@@ -6058,29 +6375,41 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       await loadLastCaseData();
       baselineLoaded = true;
     } else if (source === 'auto') {
-      try {
-        const res = await getPrescriptionDraft(doctorId, patientId, appointmentIdForDraft);
-        if (Array.isArray(res) ? res.length : res) {
-          const draft = Array.isArray(res) ? res[0] : res;
-          // console.info('[Draft] load -> backend draft found', draft);
-          hydrateFromDraft(draft);
-          setHasRemoteDraft(true);
-          baselineLoaded = true;
-        }
-      } catch (e) {
-      }
-
-      if (!baselineLoaded && draftStorageKey) {
+      // 1. Try loading from localStorage first (most recent, fastest)
+      if (draftStorageKey) {
         try {
           const raw = localStorage.getItem(draftStorageKey);
           if (raw) {
             const localDraft = JSON.parse(raw);
-            console.info('[Draft] load -> local draft found', localDraft);
+            console.info('[Draft] load -> local draft found (localStorage)', localDraft);
             hydrateFromDraft(localDraft);
+            draftLoadedRef.current = true;
             baselineLoaded = true;
           }
         } catch (e) {
+          console.warn('[Draft] failed to parse local draft:', e);
         }
+      }
+
+      // 2. Always try to load remote draft (it may be newer/synced across devices)
+      try {
+        const res = await getPrescriptionDraft(doctorId, patientId, appointmentIdForDraft);
+        // getPrescriptionDraft returns a single object or null
+        if (res && typeof res === 'object' && !Array.isArray(res)) {
+          console.info('[Draft] load -> backend draft found', res);
+          hydrateFromDraft(res);
+          setHasRemoteDraft(true);
+          draftLoadedRef.current = true;
+          baselineLoaded = true;
+        } else if (Array.isArray(res) && res.length > 0) {
+          console.info('[Draft] load -> backend draft found (array)', res[0]);
+          hydrateFromDraft(res[0]);
+          setHasRemoteDraft(true);
+          draftLoadedRef.current = true;
+          baselineLoaded = true;
+        }
+      } catch (e) {
+        console.warn('[Draft] load -> backend draft fetch failed:', e);
       }
     }
 
@@ -6150,22 +6479,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   useEffect(() => {
     if (!doctorId || !patientId || !draftStorageKey) return;
 
-    const hasData =
-      (prescription && prescription.length > 0) ||
-      (selectedSymptoms && selectedSymptoms.length > 0) ||
-      (selectedDiagnosis && selectedDiagnosis.length > 0) ||
-      (findings && findings.length > 0) ||
-      (investigations && investigations.length > 0) ||
-      (labTest && labTest.length > 0) ||
-      (selectedMedicalHistoryMostUsed && selectedMedicalHistoryMostUsed.length > 0) ||
-      (vitalSign && Object.keys(vitalSign).some(k => vitalSign[k])) ||
-      (advice && advice.length > 0) ||
-      (instruction && instruction.length > 0) ||
-      (summaryText && summaryText.trim() !== "") ||
-      (followupNote && followupNote.trim() !== "");
-
-    if (!hasData) return;
-
+    // Always auto-save regardless of whether data is empty — so deletions persist too
     const timer = setTimeout(() => {
       try {
         const payload = buildDraftPayload();
@@ -6392,17 +6706,19 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     // Validate vitals to warn about invalid values
     const vitalValidationErrors = [];
     const VITAL_RULES = {
-      high_bp: { min: 40, max: 300, label: "Systolic BP" },
-      low_bp: { min: 20, max: 200, label: "Diastolic BP" },
-      pulse: { min: 30, max: 250, label: "Pulse" },
-      respiratory_rate: { min: 5, max: 60, label: "Respiratory Rate" },
-      spo2: { min: 50, max: 100, label: "SpO2" },
+      high_bp: { min: 0, max: 300, label: "Systolic BP" },
+      low_bp: { min: 0, max: 200, label: "Diastolic BP" },
+      pulse: { min: 0, max: 250, label: "Pulse" },
+      respiratory_rate: { min: 0, max: 60, label: "Respiratory Rate" },
+      spo2: { min: 0, max: 100, label: "SpO2" },
       weight: { min: 0.5, max: 500, label: "Weight" },
       height: { min: 10, max: 300, label: "Height" },
       head_circumference: { min: 10, max: 100, label: "Head Circumference" },
       waist: { min: 20, max: 200, label: "Waist" },
       hip: { min: 20, max: 200, label: "Hip" },
       glucose_level: { min: 20, max: 600, label: "Glucose Level" },
+      blood_glucose: { min: 20, max: 600, label: "Blood Glucose" },
+      menstrual: { min: 0, max: 100, label: "Menstrual Cycle" },
     };
     Object.entries(VITAL_RULES).forEach(([field, rule]) => {
       const val = vitalSign?.[field];
@@ -6524,6 +6840,10 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       try { localStorage.removeItem(draftStorageKey); } catch (e) { }
     }
     setHasRemoteDraft(false);
+    draftLoadedRef.current = false;
+    setSelectedComplaintGroups([]);
+    setSelectedFindingGroups([]);
+    setSelectedDiagnosisGroups([]);
   }, [draftStorageKey]);
 
   const [_savingDraft, setSavingDraft] = useState(false);
@@ -7530,15 +7850,41 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           category_id: null,
         }));
 
-        if (mappedStoredHistory.length > 0) {
+        if (mappedStoredHistory.length > 0 && !draftLoadedRef.current) {
           setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedStoredHistory));
           setSavedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedStoredHistory));
         }
       }
 
       if (storedPatient?.template) {
-        let template = storedPatient?.template;
-        handleSelectTemplate(template, false);
+        // Only apply the template if NO draft already exists (remote or local).
+        // If a draft is present, hydrateFromDraft already restored the medicines;
+        // applying the template again would overwrite the saved changes.
+        const doctorIdForCheck = dataValue?.dataState?.selectedDoctor;
+        const patientIdForCheck = storedPatient?.id;
+        const appointmentIdForCheck = storedPatient?.appointment_id || storedPatient?.appointment || null;
+        // Must match the draftStorageKey format used in the component
+        const localDraftKey = doctorIdForCheck && patientIdForCheck
+          ? `prescription-draft-${doctorIdForCheck}-${patientIdForCheck}-${appointmentIdForCheck || 'no-appointment'}`
+          : null;
+        const hasLocalDraft = localDraftKey && !!localStorage.getItem(localDraftKey);
+
+        if (!hasLocalDraft) {
+          // Also defer slightly so the async backend draft check (in `load()`) can run first
+          setTimeout(async () => {
+            let hasRemote = false;
+            try {
+              if (doctorIdForCheck && patientIdForCheck) {
+                const { getPrescriptionDraft: _getDraft } = await import('../../services/prescriptionDraft');
+                const remoteDraft = await _getDraft(doctorIdForCheck, patientIdForCheck);
+                hasRemote = !!(Array.isArray(remoteDraft) ? remoteDraft.length : remoteDraft);
+              }
+            } catch (_) {}
+            if (!hasRemote) {
+              handleSelectTemplate(storedPatient.template, false);
+            }
+          }, 800);
+        }
       }
 
       // Removed fetchPatientVitals and fetchPatientInvestigations (moved to lazy loading)
@@ -7568,7 +7914,10 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
                 category_id: null,
               }));
 
-              if (mappedFetchedHistory.length > 0) {
+              // Only update medical history from patient API if NO draft was loaded.
+              // A loaded draft (even with empty medical_history []) represents the doctor's
+              // intentional state for this session and must NOT be overwritten by the profile.
+              if (mappedFetchedHistory.length > 0 && !draftLoadedRef.current) {
                 setSelectedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
                 setSavedMedicalHistoryMostUsed((current) => (current && current.length > 0 ? current : mappedFetchedHistory));
               }
@@ -7778,7 +8127,21 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     }
 
     const colonMatch = l.match(/^([^:]+):/);
-    if (colonMatch) return colonMatch[1].trim().toLowerCase();
+    if (colonMatch) {
+      const prefix = colonMatch[1].trim().toLowerCase();
+      const isCategoryPrefix = [
+        "medical problem", "medical problems",
+        "family history",
+        "lifestyle", "life style",
+        "risk factor", "risk factors",
+        "allergies", "allergy", "allergic information",
+        "procedure", "procedures",
+        "other medical history", "other"
+      ].includes(prefix);
+      if (!isCategoryPrefix) {
+        return prefix;
+      }
+    }
 
     const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
     if (parenMatch) return parenMatch[1].trim().toLowerCase();
@@ -7797,17 +8160,28 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     const newLabel = _getItemLabel(newItem).toLowerCase();
     if (!newLabel) return list;
 
-    // Check if matching key (e.g. single-choice question, procedure, surgical, or question prefix) exists
-    const isSingleChoice = newKey.startsWith("__single_q__") || newKey.includes(":") || (typeof newItem === "object" && newItem?.answer_type === "single_select");
-    
+    // Extract category for comparison — items from DIFFERENT categories are never duplicates
+    const getItemCategory = (it) => {
+      if (!it || typeof it !== 'object') return null;
+      return (it.category_id || it.category || '').toLowerCase().trim() || null;
+    };
+    const newCategory = getItemCategory(newItem);
+
     const idx = list.findIndex((existing) => {
       const existingKey = _getItemKey(existing);
       const existingLabel = _getItemLabel(existing).toLowerCase();
+      const existingCategory = getItemCategory(existing);
+
+      // If both items have known, different category_ids → they are DISTINCT entries
+      // e.g. "Medical Problem: Obesity" vs "Family History: Obesity" must both be kept
+      if (newCategory && existingCategory && newCategory !== existingCategory) {
+        return false;
+      }
 
       // Exact label duplicate
       if (existingLabel === newLabel) return true;
 
-      // Conflicting response for the same question/topic
+      // Conflicting response for the same question/topic (e.g. surgical answer update)
       if (newKey && existingKey && newKey === existingKey) return true;
 
       return false;
@@ -8632,13 +9006,17 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           const raw = localStorage.getItem(draftStorageKey);
           if (raw) {
             const parsed = JSON.parse(raw);
+            // Update ALL medicine-related keys so every hydration path sees the deletion
             parsed.prescription = updated;
+            parsed.medicines = updated;
             parsed.medicine = updated.map(m => m?.id).filter(Boolean);
-            parsed.medicine_json = updated;
+            parsed.medicine_json = { details: updated, notes: parsed.medicine_json?.notes || parsed.medicinalNote || '' };
+            parsed.medicine_details = updated;
+            parsed.medicine_data = updated;
             localStorage.setItem(draftStorageKey, JSON.stringify(parsed));
           }
         } catch (e) {
-          console.warn("Failed to sync deletion to local draft:", e);
+          console.warn('Failed to sync deletion to local draft:', e);
         }
       }
       return updated;
@@ -8996,17 +9374,24 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     })
       .then((response) => {
         const apiSymptoms = (response?.data?.results || [])
-          .map((each) => ({
-            value: each?.label || each?.symptomes || each?.name || each?.value || '',
-            data: each,
-          }))
+          .map((each) => {
+            const val = each?.label || each?.symptomes || each?.name || each?.value || '';
+            const conf = getCanonicalConfidence('complaints', val, each?.confidence ?? each?.relevance_score ?? each?.score);
+            return {
+              value: val,
+              data: { ...each, confidence: conf },
+              confidence: conf,
+            };
+          })
           .filter((each) => each.value);
 
-        const selectedSymptomIds = new Set(selectedSymptoms.map((s) => s.id));
+        const selectedSymptomLabels = new Set(
+          selectedSymptoms.map((s) => (s?.symptomes || s?.label || s?.name || '').toLowerCase().trim())
+        );
 
         const options = apiSymptoms.map((symptom) => ({
           ...symptom,
-          isSelected: selectedSymptomIds.has(symptom.data.id),
+          isSelected: selectedSymptomLabels.has(String(symptom.value).toLowerCase().trim()),
           isExactMatch: normalizeLower(symptom.value) === normalizeLower(searchText),
         }));
 
@@ -9019,7 +9404,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       .finally(() => {
         setSymptomLoading(false);
       });
-  }, [buildComplaintContextPayload, selectedDoctor, selectedSymptoms]);
+  }, [buildComplaintContextPayload, selectedDoctor, selectedSymptoms, getCanonicalConfidence]);
 
   const onSymptomSelect = useCallback((selectedValue, selectedObj) => {
     if (selectedObj?.isSelected) {
@@ -9190,17 +9575,8 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
 
       const results = response?.data?.data?.results || response?.data?.results || [];
 
-      // Enrich with confidence from ML suggestions
-      const mlSuggestions = emrSuggestions?.['diagnosis'] || diagnosisMlSuggestions || [];
-      const diagConfMap = {};
-      mlSuggestions.forEach(r => {
-        const lbl = (r.symptomes || r.label || r.name || r.value || '').toLowerCase();
-        if (lbl) diagConfMap[lbl] = r.confidence ?? r.relevance_score ?? r.score;
-      });
-
       const options = results.map(each => {
-        const lbl = (each.label || '').toLowerCase();
-        const conf = diagConfMap[lbl] !== undefined ? diagConfMap[lbl] : (each.confidence ?? each.relevance_score ?? each.score);
+        const conf = getCanonicalConfidence('diagnosis', each.label, each.confidence ?? each.relevance_score ?? each.score);
         return {
           value: each.label,
           label: each.label,
@@ -9219,16 +9595,8 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       try {
         const fallback = await searchDiagnoses(selectedDoctor, searchText);
         if (fallback.success && fallback.data) {
-          const mlSuggestions = emrSuggestions?.['diagnosis'] || diagnosisMlSuggestions || [];
-          const diagConfMap = {};
-          mlSuggestions.forEach(r => {
-            const lbl = (r.symptomes || r.label || r.name || r.value || '').toLowerCase();
-            if (lbl) diagConfMap[lbl] = r.confidence ?? r.relevance_score ?? r.score;
-          });
-
           const options = fallback.data.diagnoses?.map(each => {
-            const lbl = (each.label || '').toLowerCase();
-            const conf = diagConfMap[lbl] !== undefined ? diagConfMap[lbl] : (each.confidence ?? each.relevance_score ?? each.score);
+            const conf = getCanonicalConfidence('diagnosis', each.label, each.confidence ?? each.relevance_score ?? each.score);
             return {
               value: each.label,
               label: each.label,
@@ -9831,6 +10199,11 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     let translatedPrescription = prescriptionDetails.prescription;
     let translatedAdvice = prescriptionDetails.advice;
     let translatedInstruction = prescriptionDetails.instruction;
+    let translatedSymptoms = prescriptionDetails.symptoms;
+    let translatedDiagnosis = prescriptionDetails.diagnosis;
+    let translatedFindings = prescriptionDetails.findings;
+    let translatedMedicalHistory = prescriptionDetails.medical_history;
+    let translatedSummary = prescriptionDetails.summary;
     const hasSubmittableMedicineData = medicineHasSubmittableData;
 
     if (addTranslation || (lang && lang !== 'en')) {
@@ -9839,7 +10212,15 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           prescriptionDetails.prescription,
           prescriptionDetails?.instruction,
           prescriptionDetails?.advice,
-          lang
+          lang,
+          {
+            symptoms: prescriptionDetails?.symptoms,
+            diagnosis: prescriptionDetails?.diagnosis,
+            findings: prescriptionDetails?.findings,
+            observations: prescriptionDetails?.observations,
+            summary: prescriptionDetails?.summary,
+            medicalHistory: prescriptionDetails?.medical_history,
+          }
         );
 
         if (translated && typeof translated === 'object') {
@@ -9851,6 +10232,21 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           }
           if (translated.instruction !== undefined && translated.instruction !== null) {
             translatedInstruction = translated.instruction;
+          }
+          if (translated.symptoms !== undefined && translated.symptoms !== null) {
+            translatedSymptoms = translated.symptoms;
+          }
+          if (translated.diagnosis !== undefined && translated.diagnosis !== null) {
+            translatedDiagnosis = translated.diagnosis;
+          }
+          if (translated.findings !== undefined && translated.findings !== null) {
+            translatedFindings = translated.findings;
+          }
+          if (translated.medicalHistory !== undefined && translated.medicalHistory !== null) {
+            translatedMedicalHistory = translated.medicalHistory;
+          }
+          if (translated.summary !== undefined && translated.summary !== null) {
+            translatedSummary = translated.summary;
           }
         }
       } catch (err) {
@@ -10027,43 +10423,22 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
 
         if (print) {
           if (lang && lang !== 'en') {
-            // Generate the translated HTML source code
-            const translatedHtml = getPrescriptionBody({
-              appointment_number: patient?.appointment_number,
-              patient: patient,
-              prescriptionDetails: {
-                ...prescriptionDetails,
-                prescription: translatedPrescription,
-                advice: translatedAdvice,
-                instruction: translatedInstruction,
-              },
-              date: format("D MMMM, YYYY"),
-              selectedDoctorDetails: selectedDoctorDetails,
-              selectedBranchDetails: selectedBranchDetails,
-              setting: settings,
-            });
-
-            // Call POST /apiV1/prescription/<id>/translate-for-print/
-            try {
-              await axios.post(`/apiV1/prescription/${_res.data.id}/translate-for-print/`, {
-                language: lang,
-                prescription_source_code: translatedHtml,
-              });
-            } catch (err) {
-              console.error("Error posting translate-for-print:", err);
-            }
-
             handlePrint(prescriptionDetails, {
               translatedPrescription,
               translatedAdvice,
               translatedInstruction,
-            });
+              translatedSymptoms,
+              translatedDiagnosis,
+              translatedFindings,
+              translatedMedicalHistory,
+              translatedSummary,
+            }, lang);
           } else {
             handlePrint(prescriptionDetails, {
               translatedPrescription: prescriptionDetails.prescription,
               translatedAdvice: prescriptionDetails.advice,
               translatedInstruction: translatedInstruction,
-            });
+            }, 'en');
           }
         }
         if (referredDoctor) {
@@ -11981,22 +12356,36 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
     onSubmit(true, false, lang);
   }
 
-  async function handlePrint(prescriptionDetails, translations) {
-    const { translatedPrescription, translatedAdvice, translatedInstruction } =
-      translations;
+  async function handlePrint(prescriptionDetails, translations, lang = 'en') {
+    const {
+      translatedPrescription,
+      translatedAdvice,
+      translatedInstruction,
+      translatedSymptoms,
+      translatedDiagnosis,
+      translatedFindings,
+      translatedMedicalHistory,
+      translatedSummary,
+    } = translations || {};
     printPrescription({
       appointment_number: patient?.appointment_number,
       patient: patient,
       prescriptionDetails: {
         ...prescriptionDetails,
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
+        prescription: translatedPrescription || prescriptionDetails.prescription,
+        advice: translatedAdvice || prescriptionDetails.advice,
+        instruction: translatedInstruction || prescriptionDetails.instruction,
+        symptoms: translatedSymptoms || prescriptionDetails.symptoms,
+        diagnosis: translatedDiagnosis || prescriptionDetails.diagnosis,
+        findings: translatedFindings || prescriptionDetails.findings,
+        medical_history: translatedMedicalHistory || prescriptionDetails.medical_history,
+        summary: translatedSummary || prescriptionDetails.summary,
       },
       date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
       settings: settings,
+      language: lang || 'en',
     });
   }
 
@@ -13214,37 +13603,50 @@ const medicineOptions = options.map((opt) => {
                         }}
                         searchOptions={(() => {
                           const selectedLabels = new Set(
-                            selectedSymptoms.map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase())
+                            selectedSymptoms.map(sd => (sd?.symptomes || sd?.label || sd?.name || '').toLowerCase().trim())
                           );
-                          // Start with DB/ML search results, fully excluding selected chips
-                          let opts = [..._symptomOptions].filter(
-                            opt => !selectedLabels.has((opt.value || '').toLowerCase())
-                          );
-                          // Merge emrSuggestions (section-level), also excluding selected
-                          const mlOpts = (emrSuggestions['complaints'] || [])
-                            .filter(s => !selectedLabels.has((s.label || '').toLowerCase()))
-                            .map(s => ({
-                              value: s.label,
-                              label: s.label,
-                              data: { ...s, confidence: s.relevance_score ?? s.confidence },
-                              confidence: s.relevance_score ?? s.confidence
-                            }));
-                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
-                          mlOpts.forEach(m => {
-                            const mVal = (m.value || '').toLowerCase();
-                            if (!existingVals.has(mVal)) {
-                              if (symptomFieldValue && !isSynonymMode && !mVal.includes(symptomFieldValue.toLowerCase())) {
+                          let opts = [..._symptomOptions];
+                          const crossRecs = getCrossRecProps('complaints')?.crossRecommended || [];
+
+                          // Merge cross-recommended items into search options when searching or in synonym mode
+                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase().trim()));
+                          crossRecs.forEach(m => {
+                            const mVal = (m.label || m.name || m.symptomes || '').trim();
+                            const mValLower = mVal.toLowerCase();
+                            if (!existingVals.has(mValLower)) {
+                              if (symptomFieldValue && !isSynonymMode && !mValLower.includes(symptomFieldValue.toLowerCase().trim())) {
                                 return;
                               }
-                              opts.unshift(m);
-                              existingVals.add(mVal);
+                              const conf = getCanonicalConfidence('complaints', mVal, m.confidence ?? m.relevance_score ?? m.score);
+                              opts.unshift({
+                                value: mVal,
+                                label: mVal,
+                                data: { ...m, confidence: conf },
+                                confidence: conf,
+                              });
+                              existingVals.add(mValLower);
                             }
                           });
-                          return opts.sort((a, b) => {
-                            const confA = a.data?.confidence ?? a.confidence ?? -1;
-                            const confB = b.data?.confidence ?? b.confidence ?? -1;
-                            return confB - confA;
-                          }).slice(0, 10);
+
+                          // Unify confidence scores for all options from canonical table
+                          opts.forEach(opt => {
+                            const optKey = (opt.value || opt.label || '').trim();
+                            const conf = getCanonicalConfidence('complaints', optKey, opt.confidence);
+                            opt.confidence = conf;
+                            if (opt.data) opt.data.confidence = conf;
+                          });
+
+                          return opts
+                            .filter(opt => opt.value)
+                            .map(opt => ({
+                              ...opt,
+                              isSelected: selectedLabels.has((opt.value || opt.label || '').toLowerCase().trim())
+                            }))
+                            .sort((a, b) => {
+                              const confA = a.data?.confidence ?? a.confidence ?? -1;
+                              const confB = b.data?.confidence ?? b.confidence ?? -1;
+                              return confB - confA;
+                            }).slice(0, 10);
                         })()}
                         synonymsLoading={synonymsLoading}
                         isSynonymMode={isSynonymMode}
@@ -13417,20 +13819,21 @@ const medicineOptions = options.map((opt) => {
                         onGroupDropdownOpen={fetchFindingGroups}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                         mlSuggestions={emrSuggestions['findings'] || []}
-                        selectedFindings={findings}
+                        selectedFindings={findings.map(f => typeof f === 'string' ? f : (f?.label || f?.name || f?.finding || f?.value || '')).filter(Boolean)}
                         findingOptions={findingOptions}
                         onFindingToggle={(finding) => {
-                          const isSelected = findings.includes(finding);
+                          const findingStr = typeof finding === 'string' ? finding : (finding?.label || finding?.name || finding?.finding || finding?.value || '');
+                          const isSelected = findings.some(f => (typeof f === 'string' ? f : (f?.label || f?.name || f?.finding || '')) === findingStr);
                           if (isSelected) {
-                            setFindings(prev => prev.filter(f => f !== finding));
-                            if (findingsSearchField.toLowerCase() === finding.toLowerCase()) {
+                            setFindings(prev => prev.filter(f => (typeof f === 'string' ? f : (f?.label || f?.name || f?.finding || '')) !== findingStr));
+                            if (findingsSearchField.toLowerCase() === findingStr.toLowerCase()) {
                               setFindingsSearchField('');
                               setIsFindingsSynonymMode(false);
                               setFindingsSearchOptions([]);
                             }
                           } else {
                             // Select from suggestions: add chip, clear search, disable synonym mode
-                            setFindings(prev => [...prev, finding]);
+                            setFindings(prev => [...prev.filter(f => (typeof f === 'string' ? f : (f?.label || f?.name || f?.finding || '')) !== findingStr), findingStr]);
                             setFindingsSearchField('');
                             setIsFindingsSynonymMode(false);
                             setFindingsSearchOptions([]);
@@ -13526,31 +13929,44 @@ const medicineOptions = options.map((opt) => {
                         }}
                         searchOptions={(() => {
                           let opts = [...diagnosisOptions];
-                          const mlOpts = (emrSuggestions['diagnosis'] || []).map(s => ({
-                            value: s.label || s.name || '',
-                            label: s.label || s.name || '',
-                            data: { ...s, confidence: s.relevance_score ?? s.confidence },
-                            confidence: s.relevance_score ?? s.confidence
-                          }));
-                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase()));
-                          mlOpts.forEach(m => {
-                            const mVal = (m.value || '').toLowerCase();
-                            if (!existingVals.has(mVal)) {
-                              if (diagnosisField && !isDiagnosisSynonymMode && !mVal.includes(diagnosisField.toLowerCase())) {
+                          const crossRecs = getCrossRecProps('diagnosis')?.crossRecommended || [];
+
+                          // Map cross-recommended items into search options when searching or in synonym mode
+                          const existingVals = new Set(opts.map(o => (o.value || '').toLowerCase().trim()));
+                          crossRecs.forEach(m => {
+                            const mVal = (m.label || m.name || m.symptomes || '').trim();
+                            const mValLower = mVal.toLowerCase();
+                            if (!existingVals.has(mValLower)) {
+                              if (diagnosisField && !isDiagnosisSynonymMode && !mValLower.includes(diagnosisField.toLowerCase().trim())) {
                                 return;
                               }
-                              opts.unshift(m);
-                              existingVals.add(mVal);
+                              const conf = getCanonicalConfidence('diagnosis', mVal, m.confidence ?? m.relevance_score ?? m.score);
+                              opts.unshift({
+                                value: mVal,
+                                label: mVal,
+                                data: { ...m, confidence: conf },
+                                confidence: conf
+                              });
+                              existingVals.add(mValLower);
                             }
                           });
+
+                          // Unify confidence scores for all options from canonical table
+                          opts.forEach(opt => {
+                            const optKey = (opt.value || opt.label || '').trim();
+                            const conf = getCanonicalConfidence('diagnosis', optKey, opt.confidence);
+                            opt.confidence = conf;
+                            if (opt.data) opt.data.confidence = conf;
+                          });
+
                           const selectedLabels = new Set(
                             selectedDiagnosis.map(sd => (sd?.label || sd?.name || sd?.symptomes || '').toLowerCase().trim())
                           );
                           return opts
-                            .filter(opt => opt.value && !selectedLabels.has(opt.value.toLowerCase().trim()))
+                            .filter(opt => opt.value)
                             .map(opt => ({
                               ...opt,
-                              isSelected: false
+                              isSelected: selectedLabels.has((opt.value || opt.label || '').toLowerCase().trim())
                             }))
                             .sort((a, b) => {
                               const confA = a.data?.confidence ?? a.confidence ?? -1;
@@ -15122,6 +15538,14 @@ const medicineOptions = options.map((opt) => {
                               }
                             });
                           }
+                          // Unify confidence scores for all options from canonical table (matching complaints & diagnosis)
+                          opts.forEach(opt => {
+                            const optKey = (opt.value || opt.label || '').trim();
+                            const conf = getCanonicalConfidence('diagnostic-tests', optKey, opt.confidence ?? opt.data?.confidence);
+                            opt.confidence = conf;
+                            if (opt.data) opt.data.confidence = conf;
+                          });
+
                           const selectedLabels = new Set(
                             labTest.map(test => (test?.name || test?.label || test || '').toLowerCase().trim())
                           );

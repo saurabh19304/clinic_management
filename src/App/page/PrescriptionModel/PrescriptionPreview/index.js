@@ -341,10 +341,16 @@ export const RX_HEADER_TRANSLATIONS = {
 };
 
 export const getRxHeader = (key, defaultText, lang = "en") => {
-  if (!lang || lang === "en") return defaultText || key;
+  if (!lang || lang === "en" || !key) return defaultText || key;
   const l = String(lang).toLowerCase().trim();
   const dict = RX_HEADER_TRANSLATIONS[l];
-  if (dict && dict[key]) return dict[key];
+  if (!dict) return defaultText || key;
+  if (dict[key]) return dict[key];
+  const upper = String(key).toUpperCase().trim();
+  if (dict[upper]) return dict[upper];
+  const lowerKey = String(key).toLowerCase().trim();
+  const foundKey = Object.keys(dict).find((k) => k.toLowerCase().trim() === lowerKey);
+  if (foundKey && dict[foundKey]) return dict[foundKey];
   return defaultText || key;
 };
 
@@ -666,7 +672,9 @@ function PrescriptionPreview({
       key?.includes("by") ||
       key?.includes("height") ||
       key?.includes("age") ||
-      !vitalSigns[key]
+      vitalSigns[key] === "" ||
+      vitalSigns[key] === null ||
+      vitalSigns[key] === undefined
     ) {
       return null;
     }
@@ -726,7 +734,9 @@ function PrescriptionPreview({
     const wUnit = vitalSigns?.weight_unit || "kg";
     vitals.unshift(`Weight : ${w} ${wUnit}`);
   }
-  if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
+  const hasLowBp = vitalSigns?.low_bp !== undefined && vitalSigns?.low_bp !== null && vitalSigns?.low_bp !== "";
+  const hasHighBp = vitalSigns?.high_bp !== undefined && vitalSigns?.high_bp !== null && vitalSigns?.high_bp !== "";
+  if (hasLowBp && hasHighBp) {
     const bpPos = vitalSigns?.bp_position
       ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
       : "";
@@ -874,16 +884,17 @@ function PrescriptionPreview({
         value: String(vitalSigns.blood_group).toUpperCase(),
       });
     }
-    if (vitalSigns?.respiratory_rate) {
+    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+    if (hasVal(vitalSigns?.respiratory_rate)) {
       rows.push({ label: "RR", value: `${vitalSigns.respiratory_rate} bpm` });
     }
-    if (vitalSigns?.pulse) {
+    if (hasVal(vitalSigns?.pulse)) {
       rows.push({ label: "Pulse", value: `${vitalSigns.pulse} bpm` });
     }
-    if (vitalSigns?.spo2) {
+    if (hasVal(vitalSigns?.spo2)) {
       rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
     }
-    if (vitalSigns?.high_bp && vitalSigns?.low_bp) {
+    if (hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
       const bpPos = vitalSigns?.bp_position
         ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
         : "";
@@ -1640,9 +1651,15 @@ function PrescriptionPreview({
                                 {freq
                                   ? `(${freq.replace(/^\(|\)$/g, "")}) `
                                   : ""}
-                                {med.Intake_obj?.title || med.Intake || ""}
+                                {language && language !== 'en'
+                                  ? (med.intake || med.Intake || med.instructions || med.timing || med.Intake_obj?.title || "")
+                                  : (med.Intake_obj?.title || med.Intake || med.intake || "")}
                               </div>
-                              {med.instructions && (
+                              {((language && language !== 'en')
+                                ? (med.instructions && med.instructions !== (med.intake || med.Intake)
+                                  ? med.instructions
+                                  : (med.timing && med.timing !== (med.intake || med.Intake) ? med.timing : null))
+                                : med.instructions) && (
                                 <div
                                   style={{
                                     fontSize: clFs(9.5),
@@ -1650,7 +1667,9 @@ function PrescriptionPreview({
                                     marginTop: 2,
                                   }}
                                 >
-                                  Timing - {med.instructions}
+                                  {getRxHeader("Timing", "Timing", language)} - {language && language !== 'en'
+                                    ? (med.instructions && med.instructions !== (med.intake || med.Intake) ? med.instructions : med.timing)
+                                    : med.instructions}
                                 </div>
                               )}
                             </td>
@@ -3365,7 +3384,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        MEDICAL HISTORY
+                        {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3394,7 +3413,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        VITAL SIGNS
+                        {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span
@@ -3437,7 +3456,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        COMPLAINTS / SYMPTOMS
+                        {getRxHeader("COMPLAINTS / SYMPTOMS", "COMPLAINTS / SYMPTOMS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3460,7 +3479,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        FINDINGS
+                        {getRxHeader("FINDINGS", "FINDINGS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3483,7 +3502,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        OBSERVATIONS
+                        {getRxHeader("OBSERVATIONS", "OBSERVATIONS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3506,7 +3525,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        DIAGNOSIS
+                        {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3529,7 +3548,7 @@ function PrescriptionPreview({
                           textTransform: "uppercase",
                         }}
                       >
-                        SUMMARY
+                        {getRxHeader("SUMMARY", "SUMMARY", language)}
                       </span>
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3578,7 +3597,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Drug name
+                      {getRxHeader("Drug name", "Drug name", language)}
                     </th>
                     <th
                       style={{
@@ -3589,7 +3608,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Dosage
+                      {getRxHeader("Dosage", "Dosage", language)}
                     </th>
                     <th
                       style={{
@@ -3600,7 +3619,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Instructions
+                      {getRxHeader("Timing", "Timing", language)}
                     </th>
                     <th
                       style={{
@@ -3611,7 +3630,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Timing
+                      {getRxHeader("Instructions", "Instructions", language)}
                     </th>
                     <th
                       style={{
@@ -3622,7 +3641,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      Duration
+                      {getRxHeader("Duration", "Duration", language)}
                     </th>
                   </tr>
                 </thead>
@@ -3679,7 +3698,9 @@ function PrescriptionPreview({
                             textAlign: "center",
                           }}
                         >
-                          {med.Intake_obj?.title || med.Intake || "—"}
+                          {language && language !== 'en'
+                            ? (med.intake || med.Intake || med.instructions || med.timing || med.Intake_obj?.title || "—")
+                            : (med.Intake_obj?.title || med.Intake || med.intake || "—")}
                         </td>
                         <td
                           style={{
@@ -3690,7 +3711,11 @@ function PrescriptionPreview({
                             textAlign: "center",
                           }}
                         >
-                          {med.instructions || "—"}
+                          {language && language !== 'en'
+                            ? (med.instructions && med.instructions !== (med.intake || med.Intake)
+                              ? med.instructions
+                              : (med.timing && med.timing !== (med.intake || med.Intake) ? med.timing : (med.internal_notes || "—")))
+                            : (med.instructions || "—")}
                         </td>
                         <td
                           style={{
@@ -3738,7 +3763,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    INVESTIGATIONS
+                    {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3757,7 +3782,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    NEXT VISIT
+                    {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -3777,7 +3802,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    ADVICE
+                    {getRxHeader("ADVICE", "ADVICE", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
@@ -3803,7 +3828,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    INSTRUCTIONS
+                    {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
@@ -3829,7 +3854,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    LAB TESTS
+                    {getRxHeader("LAB TESTS", "LAB TESTS", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
@@ -4372,7 +4397,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      MEDICAL HISTORY
+                      {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4392,7 +4417,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      VITAL SIGNS
+                      {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span
@@ -4432,7 +4457,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      COMPLAINTS / SYMPTOMS
+                      {getRxHeader("COMPLAINTS / SYMPTOMS", "COMPLAINTS / SYMPTOMS", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4455,7 +4480,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      FINDINGS
+                      {getRxHeader("FINDINGS", "FINDINGS", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4478,7 +4503,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      OBSERVATIONS
+                      {getRxHeader("OBSERVATIONS", "OBSERVATIONS", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4501,7 +4526,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      DIAGNOSIS
+                      {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4524,7 +4549,7 @@ function PrescriptionPreview({
                         textTransform: "uppercase",
                       }}
                     >
-                      SUMMARY
+                      {getRxHeader("SUMMARY", "SUMMARY", language)}
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4570,7 +4595,7 @@ function PrescriptionPreview({
                           width: "40px",
                         }}
                       >
-                        No.
+                        {getRxHeader("No.", "No.", language)}
                       </th>
                       <th
                         style={{
@@ -4581,7 +4606,7 @@ function PrescriptionPreview({
                           fontWeight: 600,
                         }}
                       >
-                        Drug Name
+                        {getRxHeader("Drug Name", "Drug Name", language)}
                       </th>
                       <th
                         style={{
@@ -4592,7 +4617,7 @@ function PrescriptionPreview({
                           fontWeight: 600,
                         }}
                       >
-                        Dosage
+                        {getRxHeader("Dosage", "Dosage", language)}
                       </th>
                       <th
                         style={{
@@ -4603,7 +4628,7 @@ function PrescriptionPreview({
                           fontWeight: 600,
                         }}
                       >
-                        Instructions
+                        {getRxHeader("Instructions", "Instructions", language)}
                       </th>
                       <th
                         style={{
@@ -4614,7 +4639,7 @@ function PrescriptionPreview({
                           fontWeight: 600,
                         }}
                       >
-                        Timing
+                        {getRxHeader("Timing", "Timing", language)}
                       </th>
                       <th
                         style={{
@@ -4626,7 +4651,7 @@ function PrescriptionPreview({
                           width: "120px",
                         }}
                       >
-                        Freq - Duration
+                        {getRxHeader("Duration", "Freq - Duration", language)}
                       </th>
                     </tr>
                   </thead>
@@ -4698,13 +4723,15 @@ function PrescriptionPreview({
                             <div
                               style={{ fontSize: mFs(11.5), color: "#111827" }}
                             >
-                              {med.instructions ||
-                                med.instruction ||
-                                med.instructions_obj?.title ||
-                                (freq && freq.includes(")") && freq.split(")")[1]?.trim()
-                                  ? freq.split(")")[1].trim()
-                                  : "") ||
-                                ""}
+                              {language && language !== 'en'
+                                ? (med.instructions || med.instruction || med.instructions_obj?.title || "")
+                                : (med.instructions ||
+                                  med.instruction ||
+                                  med.instructions_obj?.title ||
+                                  (freq && freq.includes(")") && freq.split(")")[1]?.trim()
+                                    ? freq.split(")")[1].trim()
+                                    : "") ||
+                                  "")}
                             </div>
                           </td>
                           <td
@@ -4713,7 +4740,9 @@ function PrescriptionPreview({
                             <div
                               style={{ fontSize: mFs(11.5), color: "#111827" }}
                             >
-                              {med.Intake_obj?.title || med.intake || med.timing || ""}
+                              {language && language !== 'en'
+                                ? (med.intake || med.Intake || med.timing || med.Intake_obj?.title || "")
+                                : (med.Intake_obj?.title || med.intake || med.timing || "")}
                             </div>
                           </td>
                           <td
@@ -4735,7 +4764,7 @@ function PrescriptionPreview({
                 </table>
                 {medicinalNote && (
                   <div style={{ marginTop: 8, fontSize: mFs(11), color: "#475569" }}>
-                    <span style={{ fontWeight: 700, color: "#111827" }}>Medicine Note: </span>
+                    <span style={{ fontWeight: 700, color: "#111827" }}>{getRxHeader("Medicine Note", "Medicine Note", language)}: </span>
                     {medicinalNote}
                   </div>
                 )}
@@ -4763,7 +4792,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    INVESTIGATIONS
+                    {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4782,7 +4811,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    NEXT VISIT
+                    {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
@@ -4802,7 +4831,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    ADVICE
+                    {getRxHeader("ADVICE", "ADVICE", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
@@ -4828,7 +4857,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    INSTRUCTIONS
+                    {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
@@ -4854,7 +4883,7 @@ function PrescriptionPreview({
                       textTransform: "uppercase",
                     }}
                   >
-                    LAB TESTS
+                    {getRxHeader("LAB TESTS", "LAB TESTS", language)}
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span
@@ -5316,7 +5345,7 @@ function PrescriptionPreview({
             >
               {hasValidData(medicalHistory) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Medical History : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Medical History", "Medical History", language)} : </span>
                   {formatMedicalHistoryList(medicalHistory)}
                 </div>
               )}
@@ -5328,7 +5357,7 @@ function PrescriptionPreview({
                     lineHeight: 1.7,
                   }}
                 >
-                  <span style={{ fontWeight: 600 }}>Vital Signs : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Vital Signs", "Vital Signs", language)} : </span>
                   {vitals.map((v, i) => (
                     <React.Fragment key={i}>
                       <span>{typeof v === "object" && v !== null ? `${v.label || ""} : ${v.value || ""}` : v}</span>
@@ -5342,7 +5371,7 @@ function PrescriptionPreview({
 
               {hasValidData(symptoms) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Complaints / Symptoms : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Complaints / Symptoms", "Complaints / Symptoms", language)} : </span>
                   {symptoms
                     .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : s)
                     .filter(Boolean)
@@ -5352,7 +5381,7 @@ function PrescriptionPreview({
 
               {hasValidData(findings) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Findings : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Findings", "Findings", language)} : </span>
                   {(Array.isArray(findings) ? findings : [findings])
                     .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : f)
                     .filter(Boolean)
@@ -5362,7 +5391,7 @@ function PrescriptionPreview({
 
               {hasValidData(observations) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Observations : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Observations", "Observations", language)} : </span>
                   {(Array.isArray(observations) ? observations : [observations])
                     .map((o) => typeof o === "object" && o !== null ? (o.name || o.observation || o.label || o.text || "") : o)
                     .filter(Boolean)
@@ -5372,7 +5401,7 @@ function PrescriptionPreview({
 
               {hasValidData(diagnosis) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Diagnosis : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Diagnosis", "Diagnosis", language)} : </span>
                   {(Array.isArray(diagnosis) ? diagnosis : [diagnosis])
                     .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : d)
                     .filter(Boolean)
@@ -5382,7 +5411,7 @@ function PrescriptionPreview({
 
               {hasValidData(summary) && (
                 <div style={{ fontSize: mFs(11) }}>
-                  <span style={{ fontWeight: 600 }}>Summary : </span>
+                  <span style={{ fontWeight: 600 }}>{getRxHeader("Summary", "Summary", language)} : </span>
                   {Array.isArray(summary) ? summary.join(", ") : summary}
                 </div>
               )}
@@ -5415,7 +5444,7 @@ function PrescriptionPreview({
                       fontWeight: 600,
                     }}
                   >
-                    Drug name
+                    {getRxHeader("Drug Name", "Drug name", language)}
                   </th>
                   <th
                     style={{
@@ -5426,7 +5455,7 @@ function PrescriptionPreview({
                       width: "28%",
                     }}
                   >
-                    Dosage
+                    {getRxHeader("Dosage", "Dosage", language)}
                   </th>
                   <th
                     style={{
@@ -5437,7 +5466,7 @@ function PrescriptionPreview({
                       width: "13%",
                     }}
                   >
-                    Duration
+                    {getRxHeader("Duration", "Duration", language)}
                   </th>
                   <th
                     style={{
@@ -5448,7 +5477,7 @@ function PrescriptionPreview({
                       width: "17%",
                     }}
                   >
-                    Timing
+                    {getRxHeader("Timing", "Timing", language)}
                   </th>
                 </tr>
               </thead>
@@ -5511,10 +5540,12 @@ function PrescriptionPreview({
                           fontSize: mFs(11),
                         }}
                       >
-                        {med.Intake_obj?.title ||
-                          med.Intake ||
-                          med.instructions ||
-                          "—"}
+                        {language && language !== 'en'
+                          ? (med.intake || med.Intake || med.instructions || med.Intake_obj?.title || "—")
+                          : (med.Intake_obj?.title ||
+                            med.Intake ||
+                            med.instructions ||
+                            "—")}
                       </td>
                     </tr>
                   );
@@ -5523,7 +5554,7 @@ function PrescriptionPreview({
             </table>
             {medicinalNote && (
               <div style={{ marginTop: 8, fontSize: mFs(11), color: "#475569" }}>
-                <span style={{ fontWeight: 700, color: "#111827" }}>Medicine Note: </span>
+                <span style={{ fontWeight: 700, color: "#111827" }}>{getRxHeader("Medicine Note", "Medicine Note", language)}: </span>
                 {medicinalNote}
               </div>
             )}
@@ -5544,7 +5575,7 @@ function PrescriptionPreview({
                 <span
                   style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}
                 >
-                  INVESTIGATIONS
+                  {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}
                 </span>
                 <span style={{ fontWeight: 600, color: "#111827" }}>
                   {investigations.map(formatInvestigation).join(", ")}
@@ -5556,7 +5587,7 @@ function PrescriptionPreview({
                 <span
                   style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}
                 >
-                  NEXT VISIT
+                  {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}
                 </span>
                 <span style={{ fontWeight: 600, color: "#111827" }}>
                   {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
@@ -5569,7 +5600,7 @@ function PrescriptionPreview({
                 <span
                   style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}
                 >
-                  ADVICE
+                  {getRxHeader("ADVICE", "ADVICE", language)}
                 </span>
                 <span
                   style={{
@@ -5587,7 +5618,7 @@ function PrescriptionPreview({
                 <span
                   style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}
                 >
-                  INSTRUCTIONS
+                  {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}
                 </span>
                 <span
                   style={{
@@ -5605,7 +5636,7 @@ function PrescriptionPreview({
                 <span
                   style={{ color: "#6B7280", width: "130px", fontWeight: 700 }}
                 >
-                  LAB TESTS
+                  {getRxHeader("LAB TESTS", "LAB TESTS", language)}
                 </span>
                 <span
                   style={{

@@ -64,7 +64,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     }
   }, [isSynonymMode, synonymsLoading]);
 
-  const filteredOptions = useMemo(() => searchOptions?.filter(opt => !opt.isSelected) || [], [searchOptions]);
+  const filteredOptions = useMemo(() => searchOptions || [], [searchOptions]);
 
   useEffect(() => {
     setHighlightedIndex(-1);

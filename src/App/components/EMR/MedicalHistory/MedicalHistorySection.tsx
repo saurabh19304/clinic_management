@@ -41,6 +41,70 @@ const mapFrontendToBackendTab = (catId: string): string => {
   return map[catId] || catId;
 };
 
+export const getCategoryDisplayPrefix = (catIdOrKey: string): string => {
+  if (!catIdOrKey) return "";
+  const normalized = String(catIdOrKey).toLowerCase().trim().replace(/[\s-]+/g, "_");
+  const prefixMap: Record<string, string> = {
+    medical_problem: "Medical Problem",
+    medical_problems: "Medical Problem",
+    medicalproblems: "Medical Problem",
+    family_history: "Family History",
+    familyhistory: "Family History",
+    surgical_history: "Surgical History",
+    surgicalhistory: "Surgical History",
+    lifestyle: "Lifestyle",
+    life_style: "Lifestyle",
+    risk_factor: "Risk Factor",
+    risk_factors: "Risk Factor",
+    riskfactor: "Risk Factor",
+    riskfactors: "Risk Factor",
+    allergies: "Allergies",
+    allergy: "Allergies",
+    allergic_information: "Allergies",
+    procedure: "Procedure",
+    procedures: "Procedure",
+    other_medical_history: "Other Medical History",
+    other_history: "Other Medical History",
+    other: "Other Medical History",
+    custom_questions: "Custom",
+    custom: "Custom",
+  };
+  return prefixMap[normalized] || "";
+};
+
+export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey?: string): string => {
+  if (!itemLabel || typeof itemLabel !== "string") return "";
+  const trimmed = itemLabel.trim();
+
+  const prefix = getCategoryDisplayPrefix(categoryIdOrKey || "");
+  if (!prefix) return trimmed;
+
+  const lowerTrimmed = trimmed.toLowerCase();
+  const lowerPrefix = prefix.toLowerCase();
+
+  if (lowerTrimmed.startsWith(lowerPrefix + ":") || lowerTrimmed.startsWith(lowerPrefix + "s:")) {
+    return trimmed;
+  }
+
+  const knownPrefixes = [
+    "medical problem", "medical problems",
+    "family history",
+    "surgical history",
+    "lifestyle", "life style",
+    "risk factor", "risk factors",
+    "allergies", "allergy", "allergic information",
+    "procedure", "procedures",
+    "other medical history", "other",
+    "custom", "hospitalization"
+  ];
+  const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":"));
+  if (hasKnownPrefix) {
+    return trimmed;
+  }
+
+  return `${prefix}: ${trimmed}`;
+};
+
 // ── Maps backend category IDs → AddNewQuestionModal keys ─────────────────────
 
 const MODAL_KEY_MAP: Record<string, string> = {
@@ -752,12 +816,13 @@ const finalModalCategories = React.useMemo(() => {
         // Defer async saving and parent updates
         setTimeout(async () => {
           try {
-            const name =
+            const rawName =
               suggestion.label ||
               suggestion.chip_label ||
               (typeof suggestion === "string" ? suggestion : "Unknown");
 
             const catId = suggestion.category_id || suggestion.category || null;
+            const name = formatMedicalHistoryItemLabel(rawName, catId);
 
             if (suggestion.is_new) {
               try {
@@ -775,7 +840,7 @@ const finalModalCategories = React.useMemo(() => {
               patient_id: patientIdStr,
             });
 
-            onSelectChip?.({ ...suggestion, label: name, category_id: catId });
+            onSelectChip?.({ ...suggestion, label: name, name, category_id: catId, category: catId });
 
             onDataChange?.({
               selected_items: [],
@@ -942,10 +1007,11 @@ const finalModalCategories = React.useMemo(() => {
             Array.isArray(data.selectedItems) &&
             data.selectedItems.length > 0
           ) {
-            // Save each selected item separately
+            // Save each selected item separately with category prefix
             for (const itemLabel of data.selectedItems) {
+              const formattedLabel = formatMedicalHistoryItemLabel(itemLabel, backendCategoryId);
               const res = await medicalHistoryService.createItem(doctorIdStr, {
-                name: itemLabel,
+                name: formattedLabel,
                 category_id: backendCategoryId,
                 notes: data.notes || "",
                 severity: data.severity || null,
@@ -959,23 +1025,29 @@ const finalModalCategories = React.useMemo(() => {
               if (res?.success && res.data) {
                 onSelectChip?.({
                   ...res.data,
-                  label: itemLabel,
+                  label: formattedLabel,
+                  name: formattedLabel,
                   category_id: backendCategoryId,
+                  category: backendCategoryId,
                 });
               } else {
                 onSelectChip?.({
-                  label: itemLabel,
+                  label: formattedLabel,
+                  name: formattedLabel,
                   category_id: backendCategoryId,
+                  category: backendCategoryId,
                 });
               }
             }
           } else {
-            const displayLabel =
+            const rawDisplayLabel =
               data.displayLabel ||
               data.label ||
               (isYesNoCategory
                 ? `${categoryLabelMap[categoryId] || data.label || "Procedure"}${data.surgicalAnswer ? ` (${formatAnswerLabel(data.surgicalAnswer)})` : ""}`
                 : categoryLabelMap[categoryId] || "Unknown");
+
+            const displayLabel = formatMedicalHistoryItemLabel(rawDisplayLabel, backendCategoryId);
 
             const res = await medicalHistoryService.createItem(doctorIdStr, {
               name: displayLabel,
@@ -993,12 +1065,16 @@ const finalModalCategories = React.useMemo(() => {
               onSelectChip?.({
                 ...res.data,
                 label: displayLabel,
+                name: displayLabel,
                 category_id: backendCategoryId,
+                category: backendCategoryId,
               });
             } else {
               onSelectChip?.({
                 label: displayLabel,
+                name: displayLabel,
                 category_id: backendCategoryId,
+                category: backendCategoryId,
               });
             }
           }
@@ -1094,7 +1170,21 @@ const finalModalCategories = React.useMemo(() => {
           }
 
           const colonMatch = l.match(/^([^:]+):/);
-          if (colonMatch) return colonMatch[1].trim().toLowerCase();
+          if (colonMatch) {
+            const prefix = colonMatch[1].trim().toLowerCase();
+            const isCategoryPrefix = [
+              "medical problem", "medical problems",
+              "family history",
+              "lifestyle", "life style",
+              "risk factor", "risk factors",
+              "allergies", "allergy", "allergic information",
+              "procedure", "procedures",
+              "other medical history", "other"
+            ].includes(prefix);
+            if (!isCategoryPrefix) {
+              return prefix;
+            }
+          }
 
           const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
           if (parenMatch) return parenMatch[1].trim().toLowerCase();
@@ -1105,12 +1195,25 @@ const finalModalCategories = React.useMemo(() => {
           return l.trim().toLowerCase();
         };
 
+        const getItemCategory = (it: any): string | null => {
+          if (!it || typeof it !== "object") return null;
+          return (it.category_id || it.category || "").toLowerCase().trim() || null;
+        };
+
         const itemKey = getItemKey(item);
         const itemLabel = label.trim().toLowerCase();
+        const itemCategory = getItemCategory(item);
 
         const idx = acc.findIndex((existing: any) => {
           const existingKey = getItemKey(existing);
           const existingLabel = (typeof existing === "string" ? existing : existing?.label || existing?.name || "").trim().toLowerCase();
+          const existingCategory = getItemCategory(existing);
+
+          // Items from DIFFERENT categories must never be collapsed into one
+          // e.g. "Medical Problem: Obesity" and "Family History: Obesity" are distinct
+          if (itemCategory && existingCategory && itemCategory !== existingCategory) {
+            return false;
+          }
 
           if (existingLabel === itemLabel) return true;
           if (itemKey && existingKey && itemKey === existingKey) return true;
@@ -1153,10 +1256,12 @@ const finalModalCategories = React.useMemo(() => {
 
               <div className="medical-history-chip-list">
                 {selectedItems.map((item: any, idx: number) => {
-                  const label =
+                  const rawLabel =
                     typeof item === "string"
                       ? item
                       : item?.label || item?.name || "Unknown";
+                  const cat = typeof item === "object" ? (item?.category_id || item?.category) : undefined;
+                  const label = formatMedicalHistoryItemLabel(rawLabel, cat);
 
                   return (
                     <span
