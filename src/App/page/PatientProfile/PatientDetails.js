@@ -40,6 +40,7 @@ import {
   Col,
   Table,
   Card,
+  Spin,
 } from "antd";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
@@ -318,9 +319,11 @@ function PatientDetails({
   const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
 
   const [patientVaccinationSummary, setPatientVaccinationSummary] = useState(null);
+  const [vaccinationLoading, setVaccinationLoading] = useState(false);
 
   const fetchVaccinationSummary = useCallback(() => {
     if (!details?.patient) return;
+    setVaccinationLoading(true);
     axios
       .get(`/apiV1/vaccination/patient/${details?.patient}/records/`)
       .then((res) => {
@@ -332,23 +335,39 @@ function PatientDetails({
           (rec.doses || []).forEach((d) => {
             if (d.status === "vaccinated") {
               const date = d.record?.administered_on || d.due_date;
-              if (!lastVaccinated || (date && dayjs(date).isAfter(dayjs(lastVaccinated.rawDate)))) {
+              if (
+                !lastVaccinated ||
+                (date && dayjs(date).isValid() && (!lastVaccinated.rawDate || dayjs(date).isAfter(dayjs(lastVaccinated.rawDate))))
+              ) {
                 lastVaccinated = {
-                  vaccineName: rec.vaccine_name || rec.short_name,
-                  doseName: d.dose_name,
-                  date: date ? dayjs(date).format("DD MMM YYYY") : "Completed",
+                  vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
+                  doseName: d.dose_name || `Dose ${d.sequence || 1}`,
+                  date: date && dayjs(date).isValid() ? dayjs(date).format("DD MMM YYYY") : "Completed",
                   rawDate: date,
-                  brand: d.record?.brand_name || rec.brand_name
+                  brand: d.record?.brand_name || rec.brand_name || "",
                 };
               }
-            } else if (d.status === "due" || d.status === "not_started" || d.status === "overdue") {
-              if (!nextDue || (d.due_date && dayjs(d.due_date).isBefore(dayjs(nextDue.rawDate)))) {
+            } else if (d.status === "due" || d.status === "overdue" || d.status === "not_started") {
+              const dueDate = d.due_date;
+              const isUrgent = d.status === "overdue" || d.status === "due";
+              const currentNextIsUrgent = nextDue && (nextDue.status === "overdue" || nextDue.status === "due");
+
+              // Prioritize overdue/due doses over not_started, then pick the earliest due date
+              const shouldReplace =
+                !nextDue ||
+                (isUrgent && !currentNextIsUrgent) ||
+                (isUrgent === currentNextIsUrgent &&
+                  dueDate &&
+                  dayjs(dueDate).isValid() &&
+                  (!nextDue.rawDate || dayjs(dueDate).isBefore(dayjs(nextDue.rawDate))));
+
+              if (shouldReplace) {
                 nextDue = {
-                  vaccineName: rec.vaccine_name || rec.short_name,
-                  doseName: d.dose_name,
-                  date: d.due_date ? dayjs(d.due_date).format("DD MMM YYYY") : "Pending",
-                  rawDate: d.due_date,
-                  status: d.status
+                  vaccineName: rec.vaccine_name || rec.short_name || "Vaccine",
+                  doseName: d.dose_name || `Dose ${d.sequence || 1}`,
+                  date: dueDate && dayjs(dueDate).isValid() ? dayjs(dueDate).format("DD MMM YYYY") : "Pending",
+                  rawDate: dueDate,
+                  status: d.status,
                 };
               }
             }
@@ -358,12 +377,15 @@ function PatientDetails({
         setPatientVaccinationSummary({
           lastVaccinated,
           nextDue,
-          total: res.data?.stats?.total || records.length,
-          vaccinated: res.data?.stats?.vaccinated || 0
+          total: res.data?.stats?.total ?? records.length,
+          vaccinated: res.data?.stats?.vaccinated ?? 0,
         });
       })
       .catch((err) => {
         console.warn("Patient vaccination summary fetch:", err);
+      })
+      .finally(() => {
+        setVaccinationLoading(false);
       });
   }, [details?.patient]);
 
@@ -2117,7 +2139,11 @@ function PatientDetails({
               }}>Vaccinations</h6>
             </div>
 
-            {patientVaccinationSummary?.lastVaccinated || patientVaccinationSummary?.nextDue ? (
+            {vaccinationLoading ? (
+              <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "140px" }}>
+                <Spin size="small" />
+              </div>
+            ) : patientVaccinationSummary?.lastVaccinated || patientVaccinationSummary?.nextDue ? (
               <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "1rem" }}>
                 {/* Section label */}
                 <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "4px" }}>
@@ -2180,68 +2206,24 @@ function PatientDetails({
                   )}
                 </div>
               </div>
-            ) : prescriptionHistory?.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "1rem" }}>
-                {/* Section label */}
-                <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px" }}>
-                  Last Vaccination
-                </div>
-
-                {/* Last Vaccinated Row */}
-                <div style={{ marginBottom: "12px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {prescriptionHistory[0]?.prescription?.diagnosis?.[0] || "General Visit"}
-                      </div>
-                      <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-                        {dayjs(prescriptionHistory[0]?.created_at).format("DD MMM YYYY")}
-                      </div>
-                    </div>
-                    <span style={{ backgroundColor: "#dcfce7", color: "#16a34a", fontSize: "12px", fontWeight: "500", padding: "2px 8px", borderRadius: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>
-                      Completed
-                    </span>
-                  </div>
-                </div>
-
-                <div style={{ borderTop: "1px solid #f1f5f9", margin: "12px 0" }} />
-
-                {/* Next Due Row */}
-                <div>
-                  <div style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", marginBottom: "12px", display: "flex", gap: "1rem" }}>
-                    Next Due
-                  </div>
-                  {prescriptionHistory[0]?.prescription?.next_follow_up ? (
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px" }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: "500", fontSize: "14px", color: "#0f172a" }}>Follow-up Visit</div>
-                        <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>
-                          {dayjs(prescriptionHistory[0].prescription.next_follow_up).format("DD MMM YYYY")}
-                        </div>
-                      </div>
-                      <span style={{ backgroundColor: "#fef9c3", color: "#ca8a04", fontSize: "12px", fontWeight: "500", padding: "2px 8px", borderRadius: "4px", whiteSpace: "nowrap", flexShrink: 0 }}>
-                        Upcoming
-                      </span>
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: "13px", color: "#64748b" }}>No upcoming visit scheduled</div>
-                  )}
-                </div>
-              </div>
             ) : (
-              <div style={{ textAlign: "center", padding: "20px 0", color: "#94a3b8", fontSize: "13px", flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ textAlign: "center", padding: "24px 0", color: "#94a3b8", fontSize: "13px", flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 No vaccination history found
               </div>
             )}
             <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
-
 
               {/* View Full History Button */}
               <Button
                 className="gradient-btn"
                 block
                 icon={<HistoryOutlined />}
-                onClick={() => navigate(`/patient-profile/details/vaccination?patientId=${patientId}`)}
+                onClick={() => {
+                  const targetPatientId = details?.patient || patientId;
+                  if (targetPatientId) {
+                    navigate(`/patient-profile/details/vaccination?patientId=${targetPatientId}`);
+                  }
+                }}
                 style={{ borderRadius: "8px", fontWeight: "600", fontSize: "13px", height: "38px", marginTop: "auto" }}
               >
                 View full history

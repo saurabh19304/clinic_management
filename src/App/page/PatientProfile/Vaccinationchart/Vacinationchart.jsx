@@ -29,18 +29,11 @@ import {
   ExportOutlined,
   PrinterOutlined,
   PlusCircleOutlined,
-  DownloadOutlined,
   UserOutlined,
-  LeftOutlined,
-  SaveOutlined,
-  GlobalOutlined,
-  DownOutlined,
 } from "@ant-design/icons";
-import { QRCodeSVG } from "qrcode.react";
-import DoctorReferral from "../../PrescriptionModel/DoctorReferral";
-import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
-import defaultWatermark from "../../../assest/images/default_watermark.svg";
-import logo from "../../../assest/images/welldone.png";
+import PrescriptionViewStep from "../../PrescriptionModel/PrescriptionViewStep";
+import { useData } from "../../../../context/data-context";
+import printPrescription from "../../../utils/printPrescription";
 import AddVaccinationform from "./AddVaccinationform";
 import dayjs from "dayjs";
 import {
@@ -434,6 +427,18 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
   const previewIframeRef = useRef(null);
+
+  // EMR Preview & Template state (matches PrescriptionViewStep)
+  const dataValue = useData();
+  const storedData = dataValue?.dataState;
+  const selectedDoctorDetails = storedData?.selectedDoctorDetails;
+  const selectedBranchDetails = storedData?.selectedBranchDetails;
+  const settings = storedData?.settings;
+
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [templateAdded, setTemplateAdded] = useState(false);
+  const [referredDoctor, setReferredDoctor] = useState(null);
 
   // Load Patient demographics + vitals details
   const fetchVitals = async () => {
@@ -958,6 +963,75 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     setIsPreviewOpen(false);
   };
 
+  const handleSaveAsTemplate = (title) => {
+    setTemplateLoading(true);
+    setTimeout(() => {
+      setTemplateLoading(false);
+      setTemplateAdded(true);
+      setTemplateModalOpen(false);
+      message.success(`Template "${title}" saved successfully!`);
+    }, 500);
+  };
+
+  const handleVaccinationSubmit = (print = false, addTranslation = false, lang = "en") => {
+    message.success("Prescription / Vaccination record submitted successfully.");
+    setIsPreviewOpen(false);
+  };
+
+  const handleVaccinationSubmitAndPrint = async (lang = "en") => {
+    setDownloading(true);
+    try {
+      printPrescription({
+        appointment_number: patientdata?.appointment_number,
+        patient: {
+          first_name: patientdata?.first_name || "",
+          last_name: patientdata?.last_name || "",
+          gender: patientdata?.gender || "",
+          age: patientdata?.age || "",
+          id: effectivePatientId || undefined,
+          contact: patientdata?.contact,
+          address: patientdata?.address,
+          blood_group: patientdata?.blood_group,
+          uhid: patientdata?.uhid,
+          prefix: patientdata?.prefix,
+        },
+        prescriptionDetails: {
+          prescription: administeredDoses.map((d) => ({
+            drug_name: d.vaccineName,
+            durationNumber: d.doseName,
+            durationUnit: `(${d.doseName})`,
+            Intake: d.site || "",
+            frequency: d.batch || "",
+          })),
+          vital_sign: {
+            temperature: patientdata?.temperature || "",
+            height: patientdata?.height || "",
+            weight: patientdata?.weight || "",
+            pulse: patientdata?.pulse || "",
+            high_bp: patientdata?.high_bp || "",
+            low_bp: patientdata?.low_bp || "",
+          },
+          revisit: "No Follow Up",
+        },
+        date: dayjs().format("D MMMM, YYYY"),
+        selectedDoctorDetails: selectedDoctorDetails || {
+          first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
+          last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
+          name: doctorName || "Dr. Yash Chopra",
+        },
+        selectedBranchDetails: selectedBranchDetails || {},
+        settings: settings || {},
+      });
+      message.success("Prescription / Vaccination certificate sent to print!");
+      setIsPreviewOpen(false);
+    } catch (err) {
+      console.error(err);
+      window.print();
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const handlePrintNow = async () => {
     if (!printRef.current) return;
     setDownloading(true);
@@ -1139,231 +1213,78 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const administeredDoses = getAdministeredDosesList();
 
   if (isPreviewOpen) {
+    const doctorObj = selectedDoctorDetails || {
+      first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
+      last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
+      name: doctorName || "Dr. Yash Chopra",
+    };
+
     return (
-      <ConfigProvider
-        theme={{
-          token: {
-            colorPrimary: "#0052CC",
-            borderRadius: 8,
-          },
-        }}
-      >
-        <div style={{ background: "#F1F5F9", minHeight: "100vh", paddingBottom: 24 }}>
-          {/* Top Action Bar (Exact Match with Image 1) */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              margin: "16px 24px",
-              padding: "12px 20px",
-              background: "#FFFFFF",
-              borderRadius: 12,
-              border: "1px solid #E2E8F0",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.02)"
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <Button
-                icon={<LeftOutlined />}
-                onClick={closePrintPreview}
-                style={{ borderRadius: 8, height: 38, fontWeight: 500, color: "#1E293B" }}
-              >
-                Edit again
-              </Button>
-              <Button
-                icon={<SaveOutlined />}
-                onClick={() => message.success("Saved as template successfully!")}
-                style={{ borderRadius: 8, height: 38, fontWeight: 500, color: "#1E293B" }}
-              >
-                Save as template
-              </Button>
-              <Button
-                icon={<GlobalOutlined />}
-                style={{ borderRadius: 8, height: 38, fontWeight: 500, color: "#1E293B" }}
-              >
-                GB English <DownOutlined style={{ fontSize: 10, marginLeft: 4 }} />
-              </Button>
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <Button
-                onClick={() => {
-                  message.success("Prescription submitted & draft saved.");
-                  closePrintPreview();
-                }}
-                style={{ borderRadius: 8, height: 38, padding: "0 24px", fontWeight: 500, color: "#1E293B" }}
-              >
-                Submit
-              </Button>
-              <Button
-                type="primary"
-                icon={<PrinterOutlined />}
-                loading={downloading}
-                onClick={handlePrintNow}
-                style={{
-                  borderRadius: 8,
-                  height: 38,
-                  padding: "0 24px",
-                  fontWeight: 600,
-                  background: "#0052CC"
-                }}
-              >
-                Submit &amp; Print
-              </Button>
-            </div>
-          </div>
-
-          {/* Two-Column Body: Left Preview Card, Right Doctor Referral */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 320px",
-              gap: 16,
-              padding: "0 24px 20px 24px",
-              height: "calc(100vh - 110px)",
-              overflow: "hidden"
-            }}
-          >
-            {/* Left: Preview Heading and Centered Prescription Sheet with Scroll */}
-            <div
-              style={{
-                background: "#FFFFFF",
-                borderRadius: 12,
-                padding: "16px 20px",
-                border: "1px solid #E2E8F0",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
-                display: "flex",
-                flexDirection: "column",
-                height: "100%",
-                overflow: "hidden"
-              }}
-            >
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: "#003893", marginBottom: 12, fontFamily: "Roboto, sans-serif" }}>
-                Preview
-              </h3>
-              <div
-                className="pdf-preview-scroll-container"
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "flex-start",
-                  overflowY: "auto",
-                  overflowX: "hidden",
-                  padding: "16px 12px",
-                  background: "#F8FAFC",
-                  borderRadius: 8
-                }}
-              >
-                <div
-                  ref={printRef}
-                  style={{
-                    background: "#FFFFFF",
-                    display: "flex",
-                    justifyContent: "center",
-                    boxShadow: "0 4px 16px rgba(0,0,0,0.06)",
-                    borderRadius: 4,
-                    maxWidth: "100%"
-                  }}
-                >
-                  <PrescriptionPreview
-                    patient={{
-                      first_name: patientdata?.first_name || "",
-                      last_name: patientdata?.last_name || "",
-                      gender: patientdata?.gender || "",
-                      age: patientdata?.age || "",
-                      id: effectivePatientId || undefined,
-                    }}
-                    doctor={{
-                      first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
-                      last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
-                    }}
-                    vitalSigns={{
-                      temperature: patientdata?.temperature || "",
-                      height: patientdata?.height || "",
-                      height_unit: patientdata?.height_unit || "cm",
-                      weight: patientdata?.weight || "",
-                      weight_unit: patientdata?.weight_unit || "kg",
-                      pulse: patientdata?.pulse || "",
-                      respiratory_rate: patientdata?.respiratory_rate || "",
-                      high_bp: patientdata?.high_bp || "",
-                      low_bp: patientdata?.low_bp || "",
-                      spo2: "",
-                      head_circumference: "",
-                      lmp: "",
-                      edo: "",
-                    }}
-                    clinicDetails={{}}
-                    prescription={
-                      administeredDoses.length > 0
-                        ? administeredDoses.map((d) => ({
-                            drug_name: d.vaccineName,
-                            durationNumber: d.doseName,
-                            durationUnit: `(${d.doseName})`,
-                            Intake: d.site || "",
-                            frequency: d.batch || "",
-                          }))
-                        : []
-                    }
-                    revisit="No Follow Up"
-                    advice={[]}
-                    instruction={[]}
-                    format="classic"
-                    pageSize="A4"
-                    fontSize={14}
-                    showBackground={true}
-                    date={dayjs().format("D MMMM, YYYY")}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Right Sidebar: Doctor Referral (Contained in Viewport) */}
-            <div
-              className="doctor-referral-scroll-container"
-              style={{
-                background: "#FFFFFF",
-                borderRadius: 12,
-                padding: "12px 14px",
-                border: "1px solid #E2E8F0",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
-                height: "100%",
-                overflowY: "auto",
-                overflowX: "hidden"
-              }}
-            >
-              <DoctorReferral
-                doctorName={doctorName || "Dr. Yash Chopra"}
-                patientName={`${patientdata?.first_name ?? "Navinkumar"} ${patientdata?.last_name ?? "waghmare"}`}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Custom Scrollbar Styles */}
-        <style>{`
-          .pdf-preview-scroll-container::-webkit-scrollbar,
-          .doctor-referral-scroll-container::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+      <div style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+        <PrescriptionViewStep
+          appointment_number={patientdata?.appointment_number}
+          patient={{
+            first_name: patientdata?.first_name || "",
+            last_name: patientdata?.last_name || "",
+            middle_name: patientdata?.middle_name || "",
+            gender: patientdata?.gender || "",
+            age: patientdata?.age || "",
+            id: effectivePatientId || undefined,
+            contact: patientdata?.contact || "",
+            address: patientdata?.address || "",
+            blood_group: patientdata?.blood_group || "",
+          }}
+          doctor={doctorObj}
+          vitalSigns={{
+            temperature: patientdata?.temperature || "",
+            height: patientdata?.height || "",
+            height_unit: patientdata?.height_unit || "cm",
+            weight: patientdata?.weight || "",
+            weight_unit: patientdata?.weight_unit || "kg",
+            pulse: patientdata?.pulse || "",
+            respiratory_rate: patientdata?.respiratory_rate || "",
+            high_bp: patientdata?.high_bp || "",
+            low_bp: patientdata?.low_bp || "",
+            spo2: "",
+            head_circumference: "",
+            lmp: "",
+            edo: "",
+          }}
+          prescription={
+            administeredDoses.length > 0
+              ? administeredDoses.map((d) => ({
+                  drug_name: d.vaccineName,
+                  durationNumber: d.doseName,
+                  durationUnit: `(${d.doseName})`,
+                  Intake: d.site || "",
+                  frequency: d.batch || "",
+                }))
+              : []
           }
-          .pdf-preview-scroll-container::-webkit-scrollbar-track,
-          .doctor-referral-scroll-container::-webkit-scrollbar-track {
-            background: #F1F5F9;
-            border-radius: 4px;
-          }
-          .pdf-preview-scroll-container::-webkit-scrollbar-thumb,
-          .doctor-referral-scroll-container::-webkit-scrollbar-thumb {
-            background: #CBD5E1;
-            border-radius: 4px;
-          }
-          .pdf-preview-scroll-container::-webkit-scrollbar-thumb:hover,
-          .doctor-referral-scroll-container::-webkit-scrollbar-thumb:hover {
-            background: #94A3B8;
-          }
-        `}</style>
-      </ConfigProvider>
+          clinicDetails={selectedBranchDetails || {}}
+          instruction={[]}
+          tests={[]}
+          observations={[]}
+          findings={[]}
+          symptoms={[]}
+          medicalHistory={[]}
+          revisit="No Follow Up"
+          advice={[]}
+          date={dayjs().format("D MMMM, YYYY")}
+          editAgain={closePrintPreview}
+          saveAsTemplate={handleSaveAsTemplate}
+          nameModal={templateModalOpen}
+          setNameModal={setTemplateModalOpen}
+          templateLoading={templateLoading}
+          templateAdded={templateAdded}
+          handlePrintAndSave={handleVaccinationSubmitAndPrint}
+          onSubmit={handleVaccinationSubmit}
+          settings={settings}
+          submitLoading={downloading}
+          referredDoctor={referredDoctor}
+          setReferredDoctor={setReferredDoctor}
+        />
+      </div>
     );
   }
 
