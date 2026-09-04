@@ -2,6 +2,11 @@ import { useCallback, useRef, useEffect, useState } from 'react';
 import {
   formatDurationWithLanguage,
   getMedicineInstruction,
+  getMedicineNotes,
+  getMedicineRoute,
+  getMedicineDosage,
+  getNoteLabel,
+  getRouteLabel,
   translateClinicalText,
   translateFollowupText,
 } from '../../App/utils/rxDynamicTranslations';
@@ -278,7 +283,7 @@ export const usePrescriptionCanvas = (options = {}) => {
     ctx.font = `${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.lightText;
     const rawItemsText = Array.isArray(items) ? items.join(', ') : items;
-    const shouldTranslate = (title === 'MEDICINE NOTE' || title === 'ADVICE' || title === 'INSTRUCTIONS' || title === 'NEXT VISIT');
+    const shouldTranslate = (title === 'MEDICINE NOTE' || title === 'INSTRUCTIONS' || title === 'NEXT VISIT');
     const itemsText = (shouldTranslate && lang && lang !== 'en') ? translateClinicalText(rawItemsText, lang) : rawItemsText;
     const labelOffset = Math.max(100, Math.min(180, ctx.measureText(`${localizedTitle}:`).width + 12));
     const lines = wrapText(ctx, itemsText, layoutWidth - margin * 2 - labelOffset);
@@ -310,13 +315,14 @@ export const usePrescriptionCanvas = (options = {}) => {
     ctx.fillText('Rx', margin, currentY);
     currentY += 10;
 
-    // Table Header - keep headings in English
+    // Table Header - 4 clean columns in English
     ctx.font = `bold ${fontSize.small}px Arial`;
     ctx.fillStyle = colors.lightText;
-    ctx.fillText('MEDICINE', margin + 50, currentY);
-    ctx.fillText('INSTRUCTION', layoutWidth / 2, currentY);
+    ctx.fillText('MEDICINE', margin + 40, currentY);
+    ctx.fillText('DOSAGE', margin + 250, currentY);
+    ctx.fillText('INSTRUCTION', margin + 360, currentY);
     ctx.fillText('DURATION', layoutWidth - margin - 60, currentY);
-    currentY += 15;
+    currentY += 16;
 
     // Medicines list
     prescription.forEach((med, index) => {
@@ -324,63 +330,69 @@ export const usePrescriptionCanvas = (options = {}) => {
       ctx.fillStyle = colors.text;
 
       // Drug number
-      ctx.fillText(`${index + 1}.`, margin + 20, currentY);
+      ctx.fillText(`${index + 1}.`, margin + 15, currentY);
 
       // Drug Name
       const drugName = med.drug_name || med.name || 'Unknown';
       const drugType = med.type ? `${med.type.toUpperCase()} ` : '';
       ctx.font = `bold ${fontSize.normal}px Arial`;
-      ctx.fillText(`${drugType}${drugName}`, margin + 50, currentY);
+      ctx.fillText(`${drugType}${drugName}`, margin + 40, currentY);
       ctx.font = `${fontSize.normal}px Arial`;
 
       // Composition (small text below drug name)
       if (med.composition_name && med.composition_name.length <= 40) {
         ctx.font = `${fontSize.small}px Arial`;
         ctx.fillStyle = colors.lightText;
-        ctx.fillText(med.composition_name.toUpperCase(), margin + 50, currentY + 14);
+        ctx.fillText(med.composition_name.toUpperCase(), margin + 40, currentY + 14);
         ctx.font = `${fontSize.normal}px Arial`;
         ctx.fillStyle = colors.text;
       }
 
-      // Instruction
-      const frequency = med.frequency_obj?.title || med.frequency || '—';
+      // Dosage
+      const dosageText = getMedicineDosage(med, lang);
       ctx.font = `bold ${fontSize.normal}px Arial`;
-      ctx.fillText(frequency, layoutWidth / 2, currentY);
+      ctx.fillText(dosageText, margin + 250, currentY);
       ctx.font = `${fontSize.normal}px Arial`;
 
+      // Instructions column (Instruction, Note below, Route below)
       const instructionText = getMedicineInstruction(med, lang);
+      const noteText = getMedicineNotes(med, lang);
+      const routeText = getMedicineRoute(med, lang);
+
+      let subYOffset = 0;
       if (instructionText && instructionText !== '—') {
         ctx.font = `${fontSize.small}px Arial`;
-        ctx.fillStyle = colors.lightText;
-        ctx.fillText(instructionText, layoutWidth / 2, currentY + 14);
-        ctx.font = `${fontSize.normal}px Arial`;
         ctx.fillStyle = colors.text;
+        ctx.fillText(instructionText, margin + 360, currentY + subYOffset);
+        subYOffset += 14;
       }
-       
-      // Extra fields: route, quantity, unit, date range
-      const extraParts = [];
-      if (med.route_of_administration) extraParts.push(`Route: ${med.route_of_administration}`);
-      if (med.quantity) extraParts.push(`Qty: ${med.quantity}${med.unit ? ` ${med.unit}` : ''}`);
-      if (med.date_range) extraParts.push(`Dates: ${med.date_range}`);
-      if (med.notes) extraParts.push(`Note: ${med.notes}`);
 
-      if (extraParts.length) {
+      if (noteText) {
         ctx.font = `${fontSize.small}px Arial`;
         ctx.fillStyle = colors.lightText;
-        ctx.fillText(extraParts.join('  •  '), layoutWidth / 2, currentY + 26);
-        ctx.font = `${fontSize.normal}px Arial`;
-        ctx.fillStyle = colors.text;
-        currentY += 12; // extra row height for this line
+        ctx.fillText(`${getNoteLabel(lang)}: ${noteText}`, margin + 360, currentY + subYOffset);
+        subYOffset += 14;
+      }
+
+      if (routeText) {
+        ctx.font = `${fontSize.small}px Arial`;
+        ctx.fillStyle = colors.lightText;
+        ctx.fillText(`${getRouteLabel(lang)}: ${routeText}`, margin + 360, currentY + subYOffset);
+        subYOffset += 14;
       }
 
       // Duration
       const duration = formatDurationWithLanguage(med.durationNumber, med.duration, lang);
+      ctx.font = `bold ${fontSize.normal}px Arial`;
+      ctx.fillStyle = colors.text;
       ctx.fillText(duration, layoutWidth - margin - 60, currentY);
+      ctx.font = `${fontSize.normal}px Arial`;
 
       const isTapering = med.is_tapering || med.tapering;
       const steps = med.tapering_steps || med.steps || [];
 
-      currentY += isTapering ? 47 : 40;
+      const baseRowHeight = Math.max(subYOffset + 6, 38);
+      currentY += isTapering ? baseRowHeight + 10 : baseRowHeight;
 
       // Tapering steps
       if (isTapering && steps && steps.length > 0) {
@@ -389,21 +401,21 @@ export const usePrescriptionCanvas = (options = {}) => {
           ctx.fillText('↳', margin + 15, currentY);
 
           ctx.font = `bold ${fontSize.small}px Arial`;
-          ctx.fillText(`Step ${stepIndex + 1}`, margin + 50, currentY);
+          ctx.fillText(`Step ${stepIndex + 1}`, margin + 40, currentY);
           ctx.font = `${fontSize.normal}px Arial`;
           ctx.fillStyle = colors.lightText;
 
-          const stepFreq = step.frequency_obj?.title || step.frequency || '—';
+          const stepDosage = getMedicineDosage(step, lang);
           ctx.font = `bold ${fontSize.small}px Arial`;
           ctx.fillStyle = colors.text;
-          ctx.fillText(stepFreq, layoutWidth / 2, currentY);
+          ctx.fillText(stepDosage, margin + 250, currentY);
           ctx.font = `${fontSize.normal}px Arial`;
 
           const stepInstruction = getMedicineInstruction(step, lang);
           if (stepInstruction && stepInstruction !== '—') {
             ctx.font = `${fontSize.small}px Arial`;
             ctx.fillStyle = colors.lightText;
-            ctx.fillText(stepInstruction, layoutWidth / 2, currentY + 12);
+            ctx.fillText(stepInstruction, margin + 360, currentY);
             ctx.font = `${fontSize.normal}px Arial`;
             ctx.fillStyle = colors.text;
           }
@@ -450,7 +462,7 @@ export const usePrescriptionCanvas = (options = {}) => {
     }
 
     if (advice && advice.length > 0) {
-      currentY = drawSection(ctx, 'ADVICE', advice, currentY, lang);
+      currentY = drawSection(ctx, 'ADVICE', advice, currentY, 'en');
     }
 
     if (instruction && instruction.length > 0) {
@@ -522,7 +534,7 @@ export const usePrescriptionCanvas = (options = {}) => {
       const activeDiagnosis = diagnosis;
       const activeMedicalHistory = medicalHistory;
       const activeSummary = summary;
-      const activeAdvice = (!isEn && tr?.advice && tr.advice.length > 0) ? tr.advice : advice;
+      const activeAdvice = advice;
       const activeInstruction = (!isEn && ((tr?.instruction && tr.instruction.length > 0) || (tr?.instructions && tr.instructions.length > 0)))
         ? (tr.instruction || tr.instructions)
         : instruction;

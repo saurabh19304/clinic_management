@@ -326,7 +326,7 @@ function PrescriptionViewStep({
         setTranslatedData({
           prescription: result?.prescription || transformPrescriptionForPreview(prescription),
           instruction: result?.instruction || instruction,
-          advice: result?.advice || advice,
+          advice: advice,
           symptoms: result?.symptoms || symptoms,
           diagnosis: result?.diagnosis || diagnosis,
           findings: result?.findings || findings,
@@ -574,7 +574,7 @@ function PrescriptionViewStep({
                 summary={summary}
                 prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
                 medicalHistory={medicalHistory}
-                advice={isEn ? memoizedAdvice : (translatedData?.advice?.length ? translatedData.advice : memoizedAdvice)}
+                advice={memoizedAdvice}
                 instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
                 revisit={revisit}
                 tests={tests}
@@ -613,7 +613,7 @@ function PrescriptionViewStep({
                     symptoms={symptoms}
                     medicalHistory={medicalHistory}
                     revisit={revisit}
-                    advice={isEn ? memoizedAdvice : (translatedData?.advice?.length ? translatedData.advice : memoizedAdvice)}
+                    advice={memoizedAdvice}
                     date={date}
                     language={previewLanguage}
                     followupNote={followupNote}

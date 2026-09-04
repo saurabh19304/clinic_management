@@ -20,6 +20,11 @@ import {
 import {
   formatDurationWithLanguage,
   getMedicineInstruction,
+  getMedicineNotes,
+  getMedicineRoute,
+  getMedicineDosage,
+  getNoteLabel,
+  getRouteLabel,
   translateClinicalText,
   translateFollowupText,
 } from "../../../utils/rxDynamicTranslations";
@@ -509,6 +514,70 @@ const formatDuration = (rawNum, rawDur, language = "en") => {
   return formatDurationWithLanguage(rawNum, rawDur, language);
 };
 
+export const renderInstructionColumnContent = (med, language = "en") => {
+  const instruction = getMedicineInstruction(med, language);
+  const note = getMedicineNotes(med, language);
+  const route = getMedicineRoute(med, language);
+
+  const hasInstruction = instruction && instruction !== "—";
+
+  if (!hasInstruction && !note && !route) {
+    return <span style={{ color: "#9CA3AF" }}>—</span>;
+  }
+
+  const noteLabel = getNoteLabel(language);
+  const routeLabel = getRouteLabel(language);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "3px", textAlign: "left" }}>
+      {/* 1. Instruction */}
+      {hasInstruction && (
+        <div style={{ fontWeight: 500, color: "#111827", lineHeight: 1.35 }}>
+          {instruction}
+        </div>
+      )}
+
+      {/* 2. Internal Notes / Notes (below instruction) */}
+      {note && (
+        <div
+          style={{
+            fontSize: "0.9em",
+            color: "#475569",
+            lineHeight: 1.3,
+            display: "flex",
+            alignItems: "baseline",
+            gap: "4px",
+          }}
+        >
+          <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+            {noteLabel}:
+          </span>
+          <span>{note}</span>
+        </div>
+      )}
+
+      {/* 3. Route of administration (below note, normal color and cleanly aligned) */}
+      {route && (
+        <div
+          style={{
+            fontSize: "0.9em",
+            color: "#475569",
+            lineHeight: 1.3,
+            display: "flex",
+            alignItems: "baseline",
+            gap: "4px",
+          }}
+        >
+          <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+            {routeLabel}:
+          </span>
+          <span>{route}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 function PrescriptionPreview({
   patient,
   appointment_number,
@@ -584,7 +653,7 @@ function PrescriptionPreview({
   const summary = _resolveSection(propSummary, 'summary', null);
   const prescription = _resolveSection(propPrescription, 'prescription', 'medicines');
   const instruction = _resolveSection(propInstruction, 'instruction', 'instructions');
-  const advice = _resolveSection(propAdvice, 'advice', null);
+  const advice = propAdvice;
   const symptoms = _resolveSection(propSymptoms, 'symptoms', 'complaints');
   const findings = _resolveSection(propFindings, 'findings', null);
   const observations = _resolveSection(propObservations, 'observations', null);
@@ -1551,18 +1620,7 @@ function PrescriptionPreview({
                             fontSize: clFs(10.5),
                             fontWeight: 700,
                             color: "#4b5563",
-                            width: "40px",
-                          }}
-                        >
-                          {getRxHeader("NO.", "NO.", language)}
-                        </th>
-                        <th
-                          style={{
-                            padding: "8px 10px",
-                            textAlign: "left",
-                            fontSize: clFs(10.5),
-                            fontWeight: 700,
-                            color: "#4b5563",
+                            width: "38%",
                           }}
                         >
                           {getRxHeader("Drug name", "Drug name", language)}
@@ -1574,10 +1632,22 @@ function PrescriptionPreview({
                             fontSize: clFs(10.5),
                             fontWeight: 700,
                             color: "#4b5563",
-                            width: "40%",
+                            width: "16%",
                           }}
                         >
-                          {getRxHeader("Instructions / Dosage", "Instructions / Dosage", language)}
+                          {getRxHeader("Dosage", "Dosage", language)}
+                        </th>
+                        <th
+                          style={{
+                            padding: "8px 10px",
+                            textAlign: "left",
+                            fontSize: clFs(10.5),
+                            fontWeight: 700,
+                            color: "#4b5563",
+                            width: "32%",
+                          }}
+                        >
+                          {getRxHeader("Instructions", "Instructions", language)}
                         </th>
                         <th
                           style={{
@@ -1586,7 +1656,7 @@ function PrescriptionPreview({
                             fontSize: clFs(10.5),
                             fontWeight: 700,
                             color: "#4b5563",
-                            width: "100px",
+                            width: "14%",
                           }}
                         >
                           {getRxHeader("Duration", "Duration", language)}
@@ -1601,8 +1671,6 @@ function PrescriptionPreview({
                           med.duration,
                           language
                         );
-                        const freq =
-                          med.frequency_obj?.title || med.frequency || "";
                         return (
                           <tr
                             key={idx}
@@ -1610,64 +1678,72 @@ function PrescriptionPreview({
                           >
                             <td
                               style={{
-                                padding: "4px 10px",
-                                fontSize: clFs(11.5),
-                                color: "#4b5563",
+                                padding: "6px 10px",
                                 verticalAlign: "top",
                               }}
                             >
-                              {absoluteIndex}
-                            </td>
-                            <td
-                              style={{
-                                padding: "4px 10px",
-                                verticalAlign: "top",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  fontWeight: 700,
-                                  fontSize: clFs(12),
-                                  color: "#0F2547",
-                                }}
-                              >
-                                {med.type ? `${med.type.toUpperCase()}. ` : ""}
-                                {med.drug_name?.toUpperCase()}
-                              </div>
-                              {med.composition_name && (
-                                <div
+                              <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+                                <span
                                   style={{
-                                    fontSize: clFs(9.5),
-                                    color: "#6b7280",
-                                    marginTop: 2,
+                                    fontSize: clFs(11.5),
+                                    color: "#64748b",
+                                    fontWeight: 600,
+                                    minWidth: "16px",
+                                    lineHeight: 1.35,
                                   }}
                                 >
-                                  {med.composition_name}
+                                  {absoluteIndex}.
+                                </span>
+                                <div>
+                                  <div
+                                    style={{
+                                      fontWeight: 700,
+                                      fontSize: clFs(12),
+                                      color: "#0F2547",
+                                      lineHeight: 1.3,
+                                    }}
+                                  >
+                                    {med.type ? `${med.type.toUpperCase()}. ` : ""}
+                                    {med.drug_name?.toUpperCase()}
+                                  </div>
+                                  {med.composition_name && (
+                                    <div
+                                      style={{
+                                        fontSize: clFs(9.5),
+                                        color: "#6b7280",
+                                        marginTop: 2,
+                                        lineHeight: 1.25,
+                                      }}
+                                    >
+                                      {med.composition_name}
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </td>
-                            <td
-                              style={{
-                                padding: "4px 10px",
-                                verticalAlign: "top",
-                              }}
-                            >
-                              <div
-                                style={{
-                                  fontSize: clFs(11.5),
-                                  color: "#111827",
-                                  fontWeight: 500,
-                                }}
-                              >
-                                {freq
-                                  ? `(${freq.replace(/^\(|\)$/g, "")}) `
-                                  : ""}
-                                {getMedicineInstruction(med, language)}
                               </div>
                             </td>
                             <td
                               style={{
-                                padding: "4px 10px",
+                                padding: "6px 10px",
+                                verticalAlign: "top",
+                                fontSize: clFs(11.5),
+                                fontWeight: 600,
+                                color: "#1e293b",
+                              }}
+                            >
+                              {getMedicineDosage(med, language)}
+                            </td>
+                            <td
+                              style={{
+                                padding: "6px 10px",
+                                verticalAlign: "top",
+                                fontSize: clFs(11.5),
+                              }}
+                            >
+                              {renderInstructionColumnContent(med, language)}
+                            </td>
+                            <td
+                              style={{
+                                padding: "6px 10px",
                                 verticalAlign: "top",
                                 fontSize: clFs(12),
                                 fontWeight: 600,
@@ -1793,7 +1869,7 @@ function PrescriptionPreview({
                           flex: 1,
                         }}
                       >
-                        {formatText(advice, language)}
+                        {formatText(advice, "en")}
                       </span>
                     </div>
                   )}
@@ -2513,90 +2589,144 @@ function PrescriptionPreview({
                 ></div>
               </div>
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid #CBD5E1" }}>
+                    <th
+                      style={{
+                        padding: "6px 8px",
+                        textAlign: "left",
+                        fontSize: cFs(10.5),
+                        fontWeight: 700,
+                        color: "#475569",
+                        width: "38%",
+                      }}
+                    >
+                      {getRxHeader("Drug name", "Drug name", language)}
+                    </th>
+                    <th
+                      style={{
+                        padding: "6px 8px",
+                        textAlign: "left",
+                        fontSize: cFs(10.5),
+                        fontWeight: 700,
+                        color: "#475569",
+                        width: "16%",
+                      }}
+                    >
+                      {getRxHeader("Dosage", "Dosage", language)}
+                    </th>
+                    <th
+                      style={{
+                        padding: "6px 8px",
+                        textAlign: "left",
+                        fontSize: cFs(10.5),
+                        fontWeight: 700,
+                        color: "#475569",
+                        width: "32%",
+                      }}
+                    >
+                      {getRxHeader("Instructions", "Instructions", language)}
+                    </th>
+                    <th
+                      style={{
+                        padding: "6px 8px",
+                        textAlign: "right",
+                        fontSize: cFs(10.5),
+                        fontWeight: 700,
+                        color: "#475569",
+                        width: "14%",
+                      }}
+                    >
+                      {getRxHeader("Duration", "Duration", language)}
+                    </th>
+                  </tr>
+                </thead>
                 <tbody>
                   {prescription?.map((med, i) => {
                     const dd = formatDuration(med.durationNumber, med.duration, language);
-                    const freq =
-                      med.frequency_obj?.title || med.frequency || "";
                     return (
-                      <tr key={i}>
+                      <tr key={i} style={{ borderBottom: "1px solid #E2E8F0" }}>
                         <td
                           style={{
-                            padding: "4px 6px",
-                            verticalAlign: "middle",
-                            width: 40,
-                            borderBottom: "none",
+                            padding: "6px 8px",
+                            verticalAlign: "top",
                           }}
                         >
-                          <div
-                            style={{
-                              width: 28,
-                              height: 28,
-                              borderRadius: "50%",
-                              border: "1px solid #CBD5E1",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: cFs(11),
-                              fontWeight: 600,
-                              color: "#4B5563",
-                            }}
-                          >
-                            {i + 1}
-                          </div>
-                        </td>
-                        <td
-                          style={{
-                            padding: "4px 8px",
-                            verticalAlign: "middle",
-                            width: "35%",
-                            borderBottom: "1px solid #E2E8F0",
-                          }}
-                        >
-                          <div
-                            style={{
-                              fontWeight: 700,
-                              fontSize: cFs(11.5),
-                              color: "#111827",
-                            }}
-                          >
-                            {med.type ? `${med.type.toUpperCase()}. ` : ""}
-                            {med.drug_name?.toUpperCase()}
-                          </div>
-                          {med.composition_name && (
+                          <div style={{ display: "flex", gap: "8px", alignItems: "flex-start" }}>
                             <div
                               style={{
-                                fontSize: cFs(10.5),
-                                color: "#64748B",
-                                marginTop: 2,
+                                width: 22,
+                                height: 22,
+                                borderRadius: "50%",
+                                border: "1px solid #CBD5E1",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: cFs(10),
+                                fontWeight: 600,
+                                color: "#4B5563",
+                                flexShrink: 0,
+                                marginTop: "1px",
                               }}
                             >
-                              {med.composition_name}
+                              {i + 1}
                             </div>
-                          )}
+                            <div>
+                              <div
+                                style={{
+                                  fontWeight: 700,
+                                  fontSize: cFs(11.5),
+                                  color: "#111827",
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {med.type ? `${med.type.toUpperCase()}. ` : ""}
+                                {med.drug_name?.toUpperCase()}
+                              </div>
+                              {med.composition_name && (
+                                <div
+                                  style={{
+                                    fontSize: cFs(10),
+                                    color: "#64748B",
+                                    marginTop: 2,
+                                    lineHeight: 1.25,
+                                  }}
+                                >
+                                  {med.composition_name}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </td>
                         <td
                           style={{
-                            padding: "4px 8px",
-                            verticalAlign: "middle",
+                            padding: "6px 8px",
+                            verticalAlign: "top",
                             fontSize: cFs(11.5),
-                            color: "#111827",
-                            borderBottom: "1px solid #E2E8F0",
+                            fontWeight: 600,
+                            color: "#1e293b",
                           }}
                         >
-                          {freq ? `(${freq.replace(/^\(|\)$/g, "")}) ` : ""}
-                          {getMedicineInstruction(med, language)}
+                          {getMedicineDosage(med, language)}
                         </td>
                         <td
                           style={{
-                            padding: "4px 8px",
-                            verticalAlign: "middle",
+                            padding: "6px 8px",
+                            verticalAlign: "top",
+                            fontSize: cFs(11.5),
+                          }}
+                        >
+                          {renderInstructionColumnContent(med, language)}
+                        </td>
+                        <td
+                          style={{
+                            padding: "6px 8px",
+                            verticalAlign: "top",
                             fontSize: cFs(11.5),
                             textAlign: "right",
                             fontWeight: 600,
                             color: "#111827",
                             whiteSpace: "nowrap",
-                            borderBottom: "1px solid #E2E8F0",
                           }}
                         >
                           {dd}
@@ -2685,7 +2815,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice, language)}
+                    {formatText(advice, "en")}
                   </span>
                 </div>
               )}
@@ -3576,8 +3706,8 @@ function PrescriptionPreview({
                 <thead>
                   <tr
                     style={{
-                      borderTop: "1px solid #ddd",
-                      borderBottom: "1px solid #ddd",
+                      borderTop: "1px solid #CBD5E1",
+                      borderBottom: "1px solid #CBD5E1",
                     }}
                   >
                     <th
@@ -3585,8 +3715,9 @@ function PrescriptionPreview({
                         padding: "8px 6px",
                         textAlign: "left",
                         fontSize: pFs(10.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        width: "38%",
                       }}
                     >
                       {getRxHeader("Drug name", "Drug name", language)}
@@ -3594,10 +3725,11 @@ function PrescriptionPreview({
                     <th
                       style={{
                         padding: "8px 6px",
-                        textAlign: "center",
+                        textAlign: "left",
                         fontSize: pFs(10.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        width: "16%",
                       }}
                     >
                       {getRxHeader("Dosage", "Dosage", language)}
@@ -3605,10 +3737,11 @@ function PrescriptionPreview({
                     <th
                       style={{
                         padding: "8px 6px",
-                        textAlign: "center",
+                        textAlign: "left",
                         fontSize: pFs(10.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        width: "32%",
                       }}
                     >
                       {getRxHeader("Instructions", "Instructions", language)}
@@ -3618,8 +3751,9 @@ function PrescriptionPreview({
                         padding: "8px 6px",
                         textAlign: "right",
                         fontSize: pFs(10.5),
-                        fontWeight: 500,
+                        fontWeight: 600,
                         color: "#111827",
+                        width: "14%",
                       }}
                     >
                       {getRxHeader("Duration", "Duration", language)}
@@ -3629,62 +3763,79 @@ function PrescriptionPreview({
                 <tbody>
                   {prescription?.map((med, i) => {
                     const dd = formatDuration(med.durationNumber, med.duration, language);
-                    const freq =
-                      med.frequency_obj?.title || med.frequency || "";
 
                     return (
                       <tr key={i} style={{ borderBottom: "1px solid #f1f5f9" }}>
                         <td
                           style={{
-                            padding: "4px 6px",
-                            verticalAlign: "middle",
-                            fontSize: pFs(11),
-                            fontWeight: 600,
-                            color: "#111827",
+                            padding: "6px 6px",
+                            verticalAlign: "top",
                           }}
                         >
-                          {med.type ? `${med.type.toUpperCase()}. ` : ""}
-                          {med.drug_name?.toUpperCase()}
-                          {med.composition_name && (
-                            <div
+                          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+                            <span
                               style={{
-                                fontSize: pFs(10),
+                                fontSize: pFs(11),
+                                fontWeight: 600,
                                 color: "#64748B",
-                                marginTop: 2,
-                                fontWeight: 400,
+                                minWidth: "16px",
+                                lineHeight: 1.35,
                               }}
                             >
-                              {med.composition_name}
+                              {i + 1}.
+                            </span>
+                            <div>
+                              <div
+                                style={{
+                                  fontSize: pFs(11),
+                                  fontWeight: 700,
+                                  color: "#111827",
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {med.type ? `${med.type.toUpperCase()}. ` : ""}
+                                {med.drug_name?.toUpperCase()}
+                              </div>
+                              {med.composition_name && (
+                                <div
+                                  style={{
+                                    fontSize: pFs(9.5),
+                                    color: "#64748B",
+                                    marginTop: 2,
+                                    fontWeight: 400,
+                                    lineHeight: 1.25,
+                                  }}
+                                >
+                                  {med.composition_name}
+                                </div>
+                              )}
                             </div>
-                          )}
+                          </div>
                         </td>
                         <td
                           style={{
-                            padding: "4px 6px",
-                            verticalAlign: "middle",
+                            padding: "6px 6px",
+                            verticalAlign: "top",
                             fontSize: pFs(11),
-                            color: "#111827",
-                            textAlign: "center",
+                            color: "#1e293b",
                             fontWeight: 600,
                           }}
                         >
-                          {freq.replace(/^\(|\)$/g, "") || "—"}
+                          {getMedicineDosage(med, language)}
                         </td>
                         <td
                           style={{
-                            padding: "4px 6px",
-                            verticalAlign: "middle",
+                            padding: "6px 6px",
+                            verticalAlign: "top",
                             fontSize: pFs(11),
-                            color: "#111827",
-                            textAlign: "center",
                           }}
                         >
-                          {getMedicineInstruction(med, language)}
+                          {renderInstructionColumnContent(med, language)}
                         </td>
                         <td
                           style={{
-                            padding: "4px 6px",
-                            verticalAlign: "middle",
+                            padding: "6px 6px",
+                            verticalAlign: "top",
                             fontSize: pFs(11),
                             color: "#111827",
                             textAlign: "right",
@@ -3777,7 +3928,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice, language)}
+                    {formatText(advice, "en")}
                   </span>
                 </div>
               )}
@@ -4551,60 +4702,51 @@ function PrescriptionPreview({
                     >
                       <th
                         style={{
-                          padding: "4px 8px",
+                          padding: "6px 8px",
                           textAlign: "left",
                           fontSize: mFs(11),
                           color: "#111827",
                           fontWeight: 600,
-                          width: "40px",
-                        }}
-                      >
-                        {getRxHeader("No.", "No.", language)}
-                      </th>
-                      <th
-                        style={{
-                          padding: "4px 8px",
-                          textAlign: "left",
-                          fontSize: mFs(11),
-                          color: "#111827",
-                          fontWeight: 600,
+                          width: "38%",
                         }}
                       >
                         {getRxHeader("Drug Name", "Drug Name", language)}
                       </th>
                       <th
                         style={{
-                          padding: "4px 8px",
+                          padding: "6px 8px",
                           textAlign: "left",
                           fontSize: mFs(11),
                           color: "#111827",
                           fontWeight: 600,
+                          width: "16%",
                         }}
                       >
                         {getRxHeader("Dosage", "Dosage", language)}
                       </th>
                       <th
                         style={{
-                          padding: "4px 8px",
+                          padding: "6px 8px",
                           textAlign: "left",
                           fontSize: mFs(11),
                           color: "#111827",
                           fontWeight: 600,
+                          width: "32%",
                         }}
                       >
                         {getRxHeader("Instructions", "Instructions", language)}
                       </th>
                       <th
                         style={{
-                          padding: "4px 8px",
+                          padding: "6px 8px",
                           textAlign: "right",
                           fontSize: mFs(11),
                           color: "#111827",
                           fontWeight: 600,
-                          width: "120px",
+                          width: "14%",
                         }}
                       >
-                        {getRxHeader("Duration", "Freq - Duration", language)}
+                        {getRxHeader("Duration", "Duration", language)}
                       </th>
                     </tr>
                   </thead>
@@ -4615,74 +4757,76 @@ function PrescriptionPreview({
                         med.duration,
                         language
                       );
-                      const freq =
-                        med.frequency_obj?.title || med.frequency || "";
                       return (
                         <tr
                           key={idx}
                           style={{ borderBottom: "1px solid #F1F5F9" }}
                         >
                           <td
-                            style={{
-                              padding: "4px 8px",
-                              fontSize: mFs(11.5),
-                              color: "#111827",
-                              verticalAlign: "top",
-                              fontWeight: 600,
-                            }}
+                            style={{ padding: "6px 8px", verticalAlign: "top" }}
                           >
-                            {idx + 1}
-                          </td>
-                          <td
-                            style={{ padding: "4px 8px", verticalAlign: "top" }}
-                          >
-                            <div
-                              style={{
-                                fontWeight: 700,
-                                fontSize: mFs(11.5),
-                                color: "#111827",
-                              }}
-                            >
-                              {med.type ? `${med.type.toUpperCase()}. ` : ""}
-                              {med.drug_name?.toUpperCase()}
-                            </div>
-                            {med.composition_name && (
-                              <div
+                            <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+                              <span
                                 style={{
-                                  fontSize: mFs(10.5),
-                                  color: "#64748B",
-                                  marginTop: 2,
+                                  fontSize: mFs(11.5),
+                                  color: "#64748b",
+                                  fontWeight: 600,
+                                  minWidth: "16px",
+                                  lineHeight: 1.35,
                                 }}
                               >
-                                {med.composition_name}
+                                {idx + 1}.
+                              </span>
+                              <div>
+                                <div
+                                  style={{
+                                    fontWeight: 700,
+                                    fontSize: mFs(11.5),
+                                    color: "#111827",
+                                    lineHeight: 1.3,
+                                  }}
+                                >
+                                  {med.type ? `${med.type.toUpperCase()}. ` : ""}
+                                  {med.drug_name?.toUpperCase()}
+                                </div>
+                                {med.composition_name && (
+                                  <div
+                                    style={{
+                                      fontSize: mFs(10),
+                                      color: "#64748B",
+                                      marginTop: 2,
+                                      lineHeight: 1.25,
+                                    }}
+                                  >
+                                    {med.composition_name}
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </td>
-                          <td
-                            style={{ padding: "4px 8px", verticalAlign: "top" }}
-                          >
-                            <div
-                              style={{ fontSize: mFs(11.5), color: "#111827" }}
-                            >
-                              {freq
-                                ? (freq.includes(")")
-                                    ? freq.split(")")[0].replace(/^\(/, "").trim()
-                                    : freq.trim())
-                                : ""}
-                            </div>
-                          </td>
-                          <td
-                            style={{ padding: "4px 8px", verticalAlign: "top" }}
-                          >
-                            <div
-                              style={{ fontSize: mFs(11.5), color: "#111827" }}
-                            >
-                              {getMedicineInstruction(med, language)}
                             </div>
                           </td>
                           <td
                             style={{
-                              padding: "4px 8px",
+                              padding: "6px 8px",
+                              verticalAlign: "top",
+                              fontSize: mFs(11.5),
+                              fontWeight: 600,
+                              color: "#1e293b",
+                            }}
+                          >
+                            {getMedicineDosage(med, language)}
+                          </td>
+                          <td
+                            style={{
+                              padding: "6px 8px",
+                              verticalAlign: "top",
+                              fontSize: mFs(11.5),
+                            }}
+                          >
+                            {renderInstructionColumnContent(med, language)}
+                          </td>
+                          <td
+                            style={{
+                              padding: "6px 8px",
                               verticalAlign: "top",
                               fontSize: mFs(11.5),
                               fontWeight: 600,
@@ -4777,7 +4921,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice, language)}
+                    {formatText(advice, "en")}
                   </span>
                 </div>
               )}
@@ -5357,59 +5501,47 @@ function PrescriptionPreview({
           <div style={{ position: "relative", zIndex: 1, marginTop: 10 }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
-                <tr>
+                <tr style={{ borderBottom: "1px solid #E2E8F0" }}>
                   <th
                     style={{
-                      width: 28,
-                      padding: "5px 4px",
-                      fontFamily: "Times New Roman, serif",
-                      fontSize: mFs(22),
-                      fontWeight: 700,
-                      textAlign: "left",
-                      verticalAlign: "middle",
-                    }}
-                  >
-                    ℞
-                  </th>
-                  <th
-                    style={{
-                      padding: "5px 8px",
+                      padding: "6px 8px",
                       textAlign: "left",
                       fontSize: mFs(11),
                       fontWeight: 600,
+                      width: "38%",
                     }}
                   >
                     {getRxHeader("Drug Name", "Drug name", language)}
                   </th>
                   <th
                     style={{
-                      padding: "5px 8px",
-                      textAlign: "center",
+                      padding: "6px 8px",
+                      textAlign: "left",
                       fontSize: mFs(11),
                       fontWeight: 600,
-                      width: "25%",
+                      width: "16%",
                     }}
                   >
                     {getRxHeader("Dosage", "Dosage", language)}
                   </th>
                   <th
                     style={{
-                      padding: "5px 8px",
+                      padding: "6px 8px",
                       textAlign: "left",
                       fontSize: mFs(11),
                       fontWeight: 600,
-                      width: "22%",
+                      width: "32%",
                     }}
                   >
                     {getRxHeader("Instructions", "Instructions", language)}
                   </th>
                   <th
                     style={{
-                      padding: "5px 8px",
+                      padding: "6px 8px",
                       textAlign: "right",
                       fontSize: mFs(11),
                       fontWeight: 600,
-                      width: "15%",
+                      width: "14%",
                     }}
                   >
                     {getRxHeader("Duration", "Duration", language)}
@@ -5420,60 +5552,69 @@ function PrescriptionPreview({
                 {prescription?.map((med, i) => {
                   const dd = formatDuration(med.durationNumber, med.duration, language);
                   return (
-                    <tr key={i}>
-                      <td
-                        style={{
-                          padding: "7px 4px",
-                          verticalAlign: "top",
-                          textAlign: "right",
-                          fontSize: mFs(11),
-                          color: "#666",
-                        }}
-                      >
-                        {i + 1}.
-                      </td>
-                      <td style={{ padding: "7px 8px", verticalAlign: "top" }}>
-                        <div style={{ fontWeight: 600, fontSize: mFs(11) }}>
-                          {med.type ? `${med.type.toUpperCase()}. ` : ""}
-                          {med.drug_name?.toUpperCase()}
-                        </div>
-                        {med.composition_name && (
-                          <div
+                    <tr key={i} style={{ borderBottom: "1px solid #F1F5F9" }}>
+                      <td style={{ padding: "6px 8px", verticalAlign: "top" }}>
+                        <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+                          <span
                             style={{
-                              fontSize: mFs(9),
-                              color: "#777",
-                              marginTop: 1,
+                              fontSize: mFs(11),
+                              color: "#666",
+                              fontWeight: 600,
+                              minWidth: "16px",
+                              lineHeight: 1.35,
                             }}
                           >
-                            {med.composition_name}
+                            {i + 1}.
+                          </span>
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: mFs(11), lineHeight: 1.3 }}>
+                              {med.type ? `${med.type.toUpperCase()}. ` : ""}
+                              {med.drug_name?.toUpperCase()}
+                            </div>
+                            {med.composition_name && (
+                              <div
+                                style={{
+                                  fontSize: mFs(9),
+                                  color: "#777",
+                                  marginTop: 1,
+                                  lineHeight: 1.25,
+                                }}
+                              >
+                                {med.composition_name}
+                              </div>
+                            )}
                           </div>
-                        )}
+                        </div>
                       </td>
                       <td
                         style={{
-                          padding: "7px 8px",
-                          textAlign: "center",
+                          padding: "6px 8px",
+                          textAlign: "left",
+                          verticalAlign: "top",
+                          fontSize: mFs(11),
+                          fontWeight: 600,
+                          color: "#1e293b",
+                        }}
+                      >
+                        {getMedicineDosage(med, language)}
+                      </td>
+                      <td
+                        style={{
+                          padding: "6px 8px",
                           verticalAlign: "top",
                           fontSize: mFs(11),
                         }}
                       >
-                        {med.frequency_obj?.title || med.frequency || "—"}
+                        {renderInstructionColumnContent(med, language)}
                       </td>
                       <td
                         style={{
-                          padding: "7px 8px",
-                          verticalAlign: "top",
-                          fontSize: mFs(11),
-                        }}
-                      >
-                        {getMedicineInstruction(med, language)}
-                      </td>
-                      <td
-                        style={{
-                          padding: "7px 8px",
+                          padding: "6px 8px",
                           verticalAlign: "top",
                           textAlign: "right",
                           fontSize: mFs(11),
+                          fontWeight: 600,
+                          color: "#111827",
                         }}
                       >
                         {dd}
@@ -5540,7 +5681,7 @@ function PrescriptionPreview({
                     whiteSpace: "pre-wrap",
                   }}
                 >
-                  {formatText(advice, language)}
+                  {formatText(advice, "en")}
                 </span>
               </div>
             )}
@@ -6119,47 +6260,51 @@ function PrescriptionPreview({
                 }}
               >
                 <thead>
-                  <tr style={{ borderBottom: "none" }}>
+                  <tr style={{ borderBottom: "1px solid #E5E7EB" }}>
                     <th
                       style={{
-                        padding: "10px 0",
+                        padding: "8px 0",
                         textAlign: "left",
                         fontWeight: 600,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         color: "#111827",
+                        width: "38%",
                       }}
                     >
                       {getRxHeader("Drug name", "Drug name", language)}
                     </th>
                     <th
                       style={{
-                        padding: "10px 0",
-                        textAlign: "center",
+                        padding: "8px 0",
+                        textAlign: "left",
                         fontWeight: 600,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         color: "#111827",
+                        width: "16%",
                       }}
                     >
                       {getRxHeader("Dosage", "Dosage", language)}
                     </th>
                     <th
                       style={{
-                        padding: "10px 0",
+                        padding: "8px 0",
                         textAlign: "left",
                         fontWeight: 600,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         color: "#111827",
+                        width: "32%",
                       }}
                     >
                       {getRxHeader("Instructions", "Instructions", language)}
                     </th>
                     <th
                       style={{
-                        padding: "10px 0",
+                        padding: "8px 0",
                         textAlign: "right",
                         fontWeight: 600,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         color: "#111827",
+                        width: "14%",
                       }}
                     >
                       {getRxHeader("Duration", "Duration", language)}
@@ -6167,79 +6312,84 @@ function PrescriptionPreview({
                   </tr>
                 </thead>
                 <tbody>
-                  {prescription?.map((each, index) => (
-                    <tr key={index}>
-                      <td
-                        style={{
-                          padding: "15px 0",
-                          verticalAlign: "middle",
-                          fontSize: 12,
-                        }}
-                      >
-                        <div style={{ fontWeight: 600, color: "#1F2937" }}>
-                          {each.type ? `${each.type.toUpperCase()}. ` : ""}
-                          {each.drug_name?.toUpperCase()}
-                        </div>
-                      </td>
-                      <td
-                        style={{
-                          padding: "15px 0",
-                          verticalAlign: "middle",
-                          textAlign: "center",
-                          fontSize: 12,
-                        }}
-                      >
-                        <div style={{ fontWeight: 600, color: "#374151" }}>
-                          {each.frequency_obj?.title || each.frequency || "—"}
-                        </div>
-                      </td>
-                      <td
-                        style={{
-                          padding: "15px 0",
-                          verticalAlign: "middle",
-                          textAlign: "left",
-                          fontSize: 12,
-                          color: "#4B5563",
-                        }}
-                      >
-                        {getMedicineInstruction(each, language)}
-                        {(each.route_of_administration ||
-                          each.quantity ||
-                          each.date_range ||
-                          each.internal_notes) && (
-                          <div
-                            style={{
-                              fontSize: 10,
-                              color: "#9CA3AF",
-                              marginTop: 2,
-                            }}
-                          >
-                            {[
-                              each.route_of_administration,
-                              each.quantity
-                                ? `Qty ${each.quantity}${each.unit ? " " + each.unit : ""}`
-                                : null,
-                              each.date_range,
-                              each.internal_notes,
-                            ]
-                              .filter(Boolean)
-                              .join(" • ")}
+                  {prescription?.map((each, index) => {
+                    const dd = formatDuration(each.durationNumber, each.duration, language);
+                    return (
+                      <tr key={index} style={{ borderBottom: "1px solid #F3F4F6" }}>
+                        <td
+                          style={{
+                            padding: "8px 0",
+                            verticalAlign: "top",
+                            fontSize: 12,
+                          }}
+                        >
+                          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+                            <span
+                              style={{
+                                fontSize: 11.5,
+                                color: "#6B7280",
+                                fontWeight: 600,
+                                minWidth: "16px",
+                                lineHeight: 1.35,
+                              }}
+                            >
+                              {index + 1}.
+                            </span>
+                            <div>
+                              <div style={{ fontWeight: 600, color: "#1F2937", lineHeight: 1.3 }}>
+                                {each.type ? `${each.type.toUpperCase()}. ` : ""}
+                                {each.drug_name?.toUpperCase()}
+                              </div>
+                              {each.composition_name && (
+                                <div
+                                  style={{
+                                    fontSize: 9.5,
+                                    color: "#6B7280",
+                                    marginTop: 2,
+                                    lineHeight: 1.25,
+                                  }}
+                                >
+                                  {each.composition_name}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        )}
-                      </td>
-                      <td
-                        style={{
-                          padding: "15px 0",
-                          verticalAlign: "middle",
-                          textAlign: "right",
-                          fontSize: 12,
-                          color: "#4B5563",
-                        }}
-                      >
-                        {formatDuration(each.durationNumber, each.duration, language)}
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 0",
+                            verticalAlign: "top",
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            color: "#1e293b",
+                          }}
+                        >
+                          {getMedicineDosage(each, language)}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 0",
+                            verticalAlign: "top",
+                            fontSize: 11.5,
+                          }}
+                        >
+                          {renderInstructionColumnContent(each, language)}
+                        </td>
+                        <td
+                          style={{
+                            padding: "8px 0",
+                            verticalAlign: "top",
+                            textAlign: "right",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: "#111827",
+                          }}
+                        >
+                          {dd}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {medicinalNote && (
@@ -6333,7 +6483,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice, language)}
+                    {formatText(advice, "en")}
                   </span>
                 </div>
               )}
