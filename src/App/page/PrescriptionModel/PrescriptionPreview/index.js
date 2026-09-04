@@ -476,18 +476,24 @@ const formatText = (data, language = "en") => {
       .map((item) => {
         if (typeof item === "object" && item !== null) {
           return (
+            item.translated ||
             item.name ||
             item.label ||
             item.value ||
             item.title ||
             item.text ||
+            item.instruction ||
+            item.advice ||
             ""
           );
         }
         return String(item).trim();
       })
       .filter(Boolean)
+      .map((str) => (language && language !== "en" ? translateClinicalText(str, language) : str))
+      .filter(Boolean)
       .join(", ");
+    return res;
   } else {
     res = String(data)
       .trim()
