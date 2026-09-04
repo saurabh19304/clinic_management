@@ -106,12 +106,7 @@ export const validateVaccinationInput = ({
       message: "Batch number must be at least 4 characters long.",
     };
   }
-  if (!brand && !resolvedBrandId) {
-    return {
-      valid: false,
-      message: "Please select or enter the vaccine brand.",
-    };
-  }
+  // Brand is optional per backend schema (null=True, blank=True)
   if (resolvedManufacturerId && resolvedBrandId) {
     const selectedBrand = brandsList.find((b) => b.id === resolvedBrandId);
     const belongsToMfr =

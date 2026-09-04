@@ -17,6 +17,7 @@ All APIs require JWT Token authentication. Please pass the token in the headers 
 7. [Patient Vaccination Flow APIs](#5-patient-vaccination-flow-apis)
 8. [Patient Vaccination Records (Extra Table) API](#6-patient-vaccination-records-extra-table-api)
 9. [Patient Vaccination History API (by Patient ID)](#7-patient-vaccination-history-api-by-patient-id)
+10. [Patient Vaccination Edit API](#8-patient-vaccination-edit-api)
 
 ---
 
@@ -24,7 +25,7 @@ All APIs require JWT Token authentication. Please pass the token in the headers 
 All endpoints are relative to the standard versioned prefix:
 `http://<your-server-ip-or-domain>/apiV1/vaccination/`
 
-> Note: All `<id>` placeholders are primary keys for the named resource. Use the vaccine ID for `/vaccines/<id>/`, the appointment ID for `/chart/<appointment_id>/` and `/records/<appointment_id>/`, and the patient_vaccine ID in `/update/`.
+> Note: All `<id>` placeholders are primary keys for the named resource. Use the vaccine ID for `/vaccines/<id>/`, the appointment ID for `/chart/<appointment_id>/` and `/records/<appointment_id>/`, the patient ID for `/patient/<patient_id>/records/`, and the `PatientVaccine.id` for `/update/` and `/patient-vaccine/<id>/`.
 
 ---
 
@@ -48,6 +49,7 @@ All endpoints are relative to the standard versioned prefix:
 | `/records/<appointment_id>/` | `GET` | Fetch patient-wise vaccination records grouped by vaccine using the appointment's ID |
 | `/patient/<patient_id>/records/` | `GET` | Fetch patient-level vaccination history grouped by vaccine, keyed by patient ID (supports `?status=` filtering) |
 | `/update/` | `POST` | Record a vaccination (mark a vaccine as administered/vaccinated) |
+| `/patient-vaccine/<id>/` | `PATCH` | Edit a patient vaccination's status, remarks, and administered-record fields |
 
 ---
 
@@ -945,6 +947,167 @@ A patient can have multiple appointments, and every appointment auto-generates i
     {
       "status": false,
       "message": "Invalid status filter. Allowed values: not_started, due, vaccinated, overdue, missed."
+    }
+    ```
+
+* **Unauthenticated request**
+  * **Status:** `401 Unauthorized` (missing/expired token).
+
+---
+
+## 8. Patient Vaccination Edit API
+
+Use this API to **edit an existing patient vaccination record**. It lets you update the vaccine's **status**, **remarks**, and — if the dose has been administered — the **brand**, **batch number**, **manufacturer**, **route**, **site**, **administered date**, and **notes**.
+
+Unlike `/update/` (which only *marks* a dose as vaccinated for the first time), this endpoint is a full **edit**: you can correct mistakes (e.g. wrong batch number, wrong route/site, notes) or change the status of a vaccine.
+
+### 8.1 Endpoint
+
+* **Endpoint:** `/patient-vaccine/<id>/`
+* **Method:** `PATCH`
+* **Path Parameter:**
+  * `<id>` — The ID of the `PatientVaccine` record (from the vaccination chart / records).
+* **Authentication:** JWT Bearer token required.
+
+> This is a **partial update**. Only send the fields you want to change; omitted fields keep their existing values.
+
+### 8.2 Editable Fields
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `status` | string | Vaccination status. Choices: `not_started`, `due`, `vaccinated`, `overdue`, `missed` |
+| `remarks` | string | Free-text remarks on the patient vaccine |
+| `manufacturer` | int (PK) | ID of the `Manufacturer` |
+| `brand` | int (PK) | ID of the `VaccineBrand` (must belong to the chosen manufacturer & vaccine) |
+| `batch_number` | string | Vaccine batch/lot number (min 4 chars when provided) |
+| `route` | string | `IM`, `SC`, `ID`, `ORAL`, `NASAL` |
+| `site` | string | `left_arm`, `right_arm`, `left_thigh`, `right_thigh`, `left_deltoid`, `right_deltoid` |
+| `administered_on` | date | `YYYY-MM-DD`. Cannot be in the future |
+| `adverse_event` | string | Any adverse event notes |
+| `notes` | string | Additional free-text notes |
+
+### 8.3 Example Requests
+
+**Example 1 — Edit only status & remarks (does not touch the record):**
+```json
+{
+  "status": "due",
+  "remarks": "Rescheduled for next week."
+}
+```
+
+**Example 2 — Edit vaccination record fields (batch number, brand, etc.):**
+```json
+{
+  "brand": 2,
+  "batch_number": "BAT-9901B",
+  "route": "IM",
+  "site": "right_arm",
+  "administered_on": "2026-07-29",
+  "notes": "Corrected batch number."
+}
+```
+
+### 8.4 Response Example (200 OK)
+
+```json
+{
+  "status": true,
+  "message": "Patient vaccination updated successfully.",
+  "data": {
+    "id": 204,
+    "vaccine_name": "Hepatitis B Vaccine",
+    "dose_name": "HepB Dose 1",
+    "due_date": "2026-07-28",
+    "status": "vaccinated",
+    "is_custom": false,
+    "remarks": "Rescheduled for next week."
+  },
+  "record": {
+    "id": 8,
+    "manufacturer_id": 3,
+    "manufacturer_name": "Serum Institute of India",
+    "brand_id": 2,
+    "brand_name": "GeneVac-B",
+    "batch_number": "BAT-9901B",
+    "route": "IM",
+    "site": "right_arm",
+    "administered_on": "2026-07-29",
+    "adverse_event": "",
+    "notes": "Corrected batch number."
+  }
+}
+```
+
+> `record` is `null` if the dose has not yet been administered (no `VaccinationRecord` exists yet).
+
+### 8.5 Error Responses
+
+* **Patient vaccine not found**
+  * **Status:** `404 Not Found`
+  * **Body:**
+    ```json
+    {
+      "status": false,
+      "message": "Patient vaccine record not found."
+    }
+    ```
+
+* **Editing record fields on a non-vaccinated dose (without marking it vaccinated)**
+  * **Status:** `400 Bad Request`
+  * **Body:**
+    ```json
+    {
+      "status": "Cannot edit vaccination record fields until the dose is marked as vaccinated."
+    }
+    ```
+
+* **Missing required record fields (when creating a record on a dose being marked vaccinated)**
+  * **Status:** `400 Bad Request`
+  * **Body:**
+    ```json
+    {
+      "manufacturer": "This field is required to create the vaccination record.",
+      "batch_number": "This field is required to create the vaccination record.",
+      "route": "This field is required to create the vaccination record.",
+      "site": "This field is required to create the vaccination record.",
+      "administered_on": "This field is required to create the vaccination record."
+    }
+    ```
+
+* **Brand does not belong to the manufacturer**
+  * **Status:** `400 Bad Request`
+  * **Body:**
+    ```json
+    {
+      "brand": "Selected brand does not belong to the selected manufacturer."
+    }
+    ```
+
+* **Brand does not belong to this vaccine**
+  * **Status:** `400 Bad Request`
+  * **Body:**
+    ```json
+    {
+      "brand": "Selected brand does not belong to this vaccine."
+    }
+    ```
+
+* **Administration date in the future**
+  * **Status:** `400 Bad Request`
+  * **Body:**
+    ```json
+    {
+      "administered_on": "Administration date cannot be in the future."
+    }
+    ```
+
+* **Batch number too short**
+  * **Status:** `400 Bad Request`
+  * **Body:**
+    ```json
+    {
+      "batch_number": "Batch number is too short."
     }
     ```
 
