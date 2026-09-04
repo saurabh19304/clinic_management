@@ -1491,7 +1491,28 @@ useEffect(() => {
     const follow_up_date = raw.follow_up_date || raw.next_follow_up || pBlob.next_follow_up || raw.next_follow_up_date || null;
     const followup_note = raw.followup_note || pBlob.followup_note || raw.followupNote || pBlob.followupNote || '';
     const medicinal_note = raw.medicinal_note || raw.medicinalNote || pBlob.medicinalNote || pBlob.medicinal_note || '';
-    const notes = raw.notes || pBlob.notes || pBlob.summary || '';
+    const notes = raw.notes || pBlob.notes || '';
+
+    // 12. Summary
+    const rawSummary =
+      raw.summary ||
+      pBlob.summary ||
+      raw.ml_summary ||
+      pBlob.ml_summary ||
+      raw.summary_text ||
+      pBlob.summary_text ||
+      raw.prescription_data?.summary ||
+      raw.prescription_data?.ml_summary ||
+      '';
+
+    let summary = '';
+    if (Array.isArray(rawSummary)) {
+      summary = rawSummary.filter(Boolean).join('\n');
+    } else if (typeof rawSummary === 'object' && rawSummary !== null) {
+      summary = rawSummary.summary || rawSummary.text || rawSummary.narrative || JSON.stringify(rawSummary);
+    } else if (typeof rawSummary === 'string') {
+      summary = rawSummary.trim();
+    }
 
     const doctor_name =
       raw.doctor_name ||
@@ -1510,6 +1531,7 @@ useEffect(() => {
       complaints,
       findings,
       diagnosis,
+      summary,
       medicines,
       investigations,
       advice,
@@ -1721,6 +1743,9 @@ useEffect(() => {
     }
     if (v.medicinal_note) {
       setMedicinalNote({ note: v.medicinal_note, show: true });
+    }
+    if (v.summary && v.summary.trim()) {
+      setSummaryText(v.summary);
     }
     message.success("Visit data loaded as template");
     setVisitHistoryModalOpen(false);
@@ -4879,52 +4904,54 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     return;
   }
 
+  const getGroupName = (g) => {
+    if (!g) return "";
+    if (typeof g === "string") return g;
+    return g.name || g.label || g.value || "";
+  };
+
   const groupData =
-    diagnosisGroups.find(
-      g => (g.name || g.label || g.value) === group
-    ) ||
-    customDiagnosisGroups.find(
-      g => (g.name || g.label || g.value) === group
-    );
+    customDiagnosisGroups.find((g) => getGroupName(g) === group) ||
+    diagnosisGroups.find((g) => getGroupName(g) === group);
    
-  console.log("Selected Group:", group);
-  console.log("Group Data:", groupData);
+  console.log("[Diagnosis] Selected Group:", group);
+  console.log("[Diagnosis] Group Data:", groupData);
 
-  // IMPORTANT: use items instead of diagnosis
-  if (groupData && Array.isArray(groupData.items) && groupData.items.length > 0) {
+  if (!groupData) {
+    console.warn("[Diagnosis] Group not found:", group);
+    return;
+  }
 
-    const diagnosisItems = groupData.items.map(item =>
-      typeof item === "string"
-        ? item
-        : item?.diagnosis || item?.label || item?.name || ""
+  const rawItems =
+    groupData.diagnosis ||
+    groupData.diagnoses ||
+    groupData.items ||
+    groupData.data ||
+    [];
+
+  const diagnosisItems = Array.isArray(rawItems)
+    ? rawItems
+        .map(item =>
+          typeof item === "string"
+            ? item
+            : item?.diagnosis || item?.symptomes || item?.symptoms || item?.label || item?.name || item?.value || ""
+        )
+        .filter(Boolean)
+    : [];
+
+  if (diagnosisItems.length > 0) {
+    setSelectedDiagnosis(
+      diagnosisItems.map(item => ({
+        symptomes: item,
+        label: item,
+        name: item,
+        diagnosis: item,
+      }))
     );
 
-    _setDiagnosis(prev => {
-      const existing = new Set(
-        prev.map(item =>
-          (
-            typeof item === "string"
-              ? item
-              : item?.diagnosis || item?.label || item?.name || ""
-          ).toLowerCase()
-        )
-      );
-
-      const newItems = diagnosisItems.filter(
-        item => item && !existing.has(item.toLowerCase())
-      );
-
-      if (newItems.length > 0) {
-        message.success(
-          `Added ${newItems.length} diagnoses from ${group}`
-        );
-      } else {
-        message.info("All diagnoses are already added.");
-      }
-
-      return [...prev, ...newItems];
-    });
-
+    message.success(
+      `Loaded ${diagnosisItems.length} diagnoses from ${group}`
+    );
   } else {
     message.warning(`Group "${group}" has no diagnosis items.`);
   }
@@ -4932,8 +4959,29 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
   setSelectedDiagnosisGroups(prev =>
     prev[0] === group ? [] : [group]
   );
-
 }, [diagnosisGroups, customDiagnosisGroups]);
+
+const findGroupForDiagnosis = useCallback((diagnosisName) => {
+  if (!diagnosisName) return null;
+  const norm = String(diagnosisName).toLowerCase().trim();
+  const allGroups = [...customDiagnosisGroups, ...diagnosisGroups];
+  for (const g of allGroups) {
+    const gName = g?.name || g?.label || g?.value || (typeof g === 'string' ? g : '');
+    const rawItems = g?.diagnosis || g?.diagnoses || g?.items || g?.data || [];
+    if (Array.isArray(rawItems)) {
+      const itemNames = rawItems.map(item =>
+        typeof item === 'string'
+          ? item
+          : (item?.diagnosis || item?.symptomes || item?.symptoms || item?.label || item?.name || item?.value || '')
+      ).filter(Boolean);
+      const match = itemNames.some(name => name.toLowerCase().trim() === norm);
+      if (match) {
+        return { name: gName, items: itemNames };
+      }
+    }
+  }
+  return null;
+}, [customDiagnosisGroups, diagnosisGroups]);
 
   const openVitalSettingsModal = useCallback(() => {
     const current = vitalSettingRows.length ? vitalSettingRows : getSavedVitalSettings();
@@ -5087,7 +5135,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     } else if (section === "Findings") {
         return checkGroups(customFindingGroups) || checkBackend(FINDING_GROUP_OPTIONS);
       } else if (section === "Diagnosis") {
-        return checkGroups(customDiagnosisGroups) || checkBackend(DIAGNOSIS_GROUP_OPTIONS);
+        return checkGroups(customDiagnosisGroups) || checkBackend(diagnosisGroups);
       } else if (section === "Investigation") {
         return checkGroups(customInvestigationGroups) || checkBackend(INVESTIGATION_GROUP_OPTIONS);
         
@@ -5124,12 +5172,15 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     } else if (section === "Diagnosis") {
       targetGroups = customDiagnosisGroups;
       setTargetGroups = setCustomDiagnosisGroups;
-      currentItems = (selectedDiagnosisStateRef.current || []).filter(i => i?.parameter?.trim())
+      currentItems = (selectedDiagnosisStateRef.current || []).map(d => {
+        if (typeof d === 'string') return d.trim();
+        return (d?.diagnosis || d?.symptomes || d?.label || d?.name || d?.value || '').trim();
+      }).filter(Boolean);
     } else if (section === "Investigation") {
-  targetGroups = customInvestigationGroups;
-  setTargetGroups = setCustomInvestigationGroups;
-  currentItems = (investigationsDataRef.current || []).filter(i => i?.parameter?.trim());
-} else if (section === "Advice") {
+      targetGroups = customInvestigationGroups;
+      setTargetGroups = setCustomInvestigationGroups;
+      currentItems = (investigationsDataRef.current || []).filter(i => i?.parameter?.trim());
+    } else if (section === "Advice") {
       targetGroups = customAdviceGroups;
       setTargetGroups = setCustomAdviceGroups;
       currentItems = adviceListRef.current;
@@ -5162,12 +5213,12 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     } else if (section === "Findings") {
       newGroup.findings = findingsStateRef.current.map(f => typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || ''));
     } else if (section === "Diagnosis") {
-      newGroup.diagnosis = selectedDiagnosisStateRef.current.map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.symptomes || d?.label || d?.name || d?.value || ''));
+      newGroup.diagnosis = (selectedDiagnosisStateRef.current || []).map(d => typeof d === 'string' ? d : (d?.diagnosis || d?.symptomes || d?.label || d?.name || d?.value || '')).filter(Boolean);
     } else if (section === "Investigation") {
-  newGroup.investigations = investigationsDataRef.current
-    .map(i => typeof i === 'string' ? i : (i?.parameter || i?.investigation || i?.label || i?.name || ''))
-    .filter(Boolean);
-}else if (section === "Advice") {
+      newGroup.investigations = investigationsDataRef.current
+        .map(i => typeof i === 'string' ? i : (i?.parameter || i?.investigation || i?.label || i?.name || ''))
+        .filter(Boolean);
+    } else if (section === "Advice") {
       newGroup.advice = adviceListRef.current.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
     } else if (section === "Instructions") {
       newGroup.instructions = instructionListRef.current.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
@@ -5176,9 +5227,6 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     } else if (section === "Diagnostic Tests") {
       newGroup.tests = (labTestStateRef.current || []).map(t => typeof t === 'string' ? t : (t?.name || t?.label || t?.value || '')).filter(Boolean);
     }
-
-  
-    
 
     if (selectedDoctor) {
       const saveToBackend = () => {
@@ -5203,7 +5251,11 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       };
 
       saveToBackend()
-        .then(() => {
+        .then((res) => {
+          const created = res?.data || res;
+          if (created?.id) {
+            newGroup.id = created.id;
+          }
           message.success(`${trimmedName} group created and saved to server`);
         })
         .catch((err) => {
@@ -5216,13 +5268,26 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     }
 
     setTargetGroups((prev) => [...(prev || []), newGroup]);
+
+    // Reset selected tags after creating group (Row 1 requirement)
+    if (section === "Complaints") {
+      setSelectedSymptoms([]);
+      setSelectedComplaintGroups([]);
+      setPrefilledDiagnosis([]);
+      setSymptomSeverityData({});
+    } else if (section === "Diagnosis") {
+      setSelectedDiagnosis([]);
+      setSelectedDiagnosisGroups([]);
+    }
+
     closeCreateGroupModal();
-  }, [createGroupModal.section, closeCreateGroupModal, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customMedicineGroups, customDiagnosticGroups, diagnosticGroups, selectedDoctor]);
+  }, [createGroupModal.section, closeCreateGroupModal, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customMedicineGroups, customDiagnosticGroups, complaintGroups, diagnosisGroups, diagnosticGroups, selectedDoctor]);
 
   const _deleteCustomGroup = useCallback((groupName, section) => {
     const deleteFromBackend = (groupToDelete, deleteFn) => {
-      if (groupToDelete?.id && selectedDoctor) {
-        deleteFn(selectedDoctor, groupToDelete.id)
+      const groupId = groupToDelete?.id || groupToDelete?._id;
+      if (groupId && selectedDoctor) {
+        deleteFn(selectedDoctor, groupId)
           .then(() => {
             message.success(`"${groupName}" group deleted from server`);
           })
@@ -5234,55 +5299,64 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     };
 
     if (section === "Complaints") {
-      const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName);
+      const groupToDelete = complaintGroups.find(g => (g.name || g.label || g.value) === groupName) ||
+        customComplaintGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteComplaintGroup);
-      setCustomComplaintGroups(prev => prev.filter(g => g.name !== groupName));
+      setComplaintGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomComplaintGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedComplaintGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Findings") {
       const groupToDelete = findingGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customFindingGroups.find(g => g.name === groupName);
+        customFindingGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteFindingGroup);
-      setCustomFindingGroups(prev => prev.filter(g => g.name !== groupName));
+      setFindingGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomFindingGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedFindingGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Diagnosis") {
       const groupToDelete = diagnosisGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customDiagnosisGroups.find(g => g.name === groupName);
+        customDiagnosisGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteDiagnosisGroup);
-      setCustomDiagnosisGroups(prev => prev.filter(g => g.name !== groupName));
+      setDiagnosisGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomDiagnosisGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedDiagnosisGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Investigation") {
       const groupToDelete = investigationGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customInvestigationGroups.find(g => g.name === groupName);
+        customInvestigationGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteInvestigationGroup);
-      setCustomInvestigationGroups(prev => prev.filter(g => g.name !== groupName));
+      setInvestigationGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomInvestigationGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedInvestigationGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Advice") {
       const groupToDelete = adviceGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customAdviceGroups.find(g => g.name === groupName);
+        customAdviceGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteAdviceGroup);
-      setCustomAdviceGroups(prev => prev.filter(g => g.name !== groupName));
+      setAdviceGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomAdviceGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedAdviceGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Instructions") {
       const groupToDelete = instructionGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customInstructionGroups.find(g => g.name === groupName);
+        customInstructionGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteInstructionGroup);
-      setCustomInstructionGroups(prev => prev.filter(g => g.name !== groupName));
+      setInstructionGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomInstructionGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedInstructionGroups(prev => prev.filter(g => g !== groupName));
     } else if (section === "Medicines") {
       const groupToDelete = medicineGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customMedicineGroups.find(g => g.name === groupName);
+        customMedicineGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteMedicineGroupApi);
-      setCustomMedicineGroups(prev => prev.filter(g => g.name !== groupName));
+      setMedicineGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomMedicineGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedMedicineGroup(prev => prev.filter(g => g !== groupName));
     } else if (section === "Diagnostic Tests") {
       const groupToDelete = diagnosticGroups.find(g => (g.name || g.label || g.value) === groupName) ||
-        customDiagnosticGroups.find(g => g.name === groupName);
+        customDiagnosticGroups.find(g => (g.name || g.label || g.value) === groupName);
       deleteFromBackend(groupToDelete, deleteDiagnosticTestGroup);
-      setCustomDiagnosticGroups(prev => prev.filter(g => g.name !== groupName));
+      setDiagnosticGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
+      setCustomDiagnosticGroups(prev => prev.filter(g => (g.name || g.label || g.value || g) !== groupName));
       setSelectedDiagnosticGroups(prev => prev.filter(g => g !== groupName));
     }
     message.success(`"${groupName}" group deleted`);
-  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, instructionGroups, medicineGroups, diagnosticGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customInstructionGroups, customMedicineGroups, customDiagnosticGroups, selectedDoctor]);
+  }, [complaintGroups, findingGroups, diagnosisGroups, investigationGroups, adviceGroups, instructionGroups, medicineGroups, diagnosticGroups, customComplaintGroups, customFindingGroups, customDiagnosisGroups, customInvestigationGroups, customAdviceGroups, customInstructionGroups, customMedicineGroups, customDiagnosticGroups, selectedDoctor]);
 
   const updateVitalDraftRow = useCallback((rowId, patch) => {
     setVitalSettingsDraftRows((prev) => {
@@ -9823,10 +9897,33 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
       return;
     }
 
-    setSelectedDiagnosis([...selectedDiagnosis, selectedObj?.data]);
+    const newDx = selectedObj?.data || { symptomes: selectedValue, name: selectedValue, label: selectedValue, diagnosis: selectedValue };
+    let updatedDiagnosis = [...selectedDiagnosis, newDx];
+    setSelectedDiagnosis(updatedDiagnosis);
     setDiagnosisField("");
     setDiagnosisOptions([]);
     setIsDiagnosisSynonymMode(false);
+
+    // Auto-select corresponding group if this diagnosis belongs to a configured group (Row 3 requirement)
+    const matchedGroup = findGroupForDiagnosis(selectedValue || newDx?.symptomes || newDx?.name || newDx?.label);
+    if (matchedGroup) {
+      setSelectedDiagnosisGroups([matchedGroup.name]);
+      const groupItems = matchedGroup.items || [];
+      if (groupItems.length > 0) {
+        const combined = new Map();
+        updatedDiagnosis.forEach(d => {
+          const key = (d?.symptomes || d?.label || d?.name || d?.diagnosis || (typeof d === 'string' ? d : '')).toLowerCase().trim();
+          if (key) combined.set(key, typeof d === 'object' ? d : { symptomes: d, label: d, name: d, diagnosis: d });
+        });
+        groupItems.forEach(item => {
+          const key = item.toLowerCase().trim();
+          if (key && !combined.has(key)) {
+            combined.set(key, { symptomes: item, label: item, name: item, diagnosis: item });
+          }
+        });
+        setSelectedDiagnosis(Array.from(combined.values()));
+      }
+    }
 
     // Feedback logging disabled - backend endpoints not available yet
     // if (feedbackLogger.current && selectedObj?.data) {
@@ -9836,7 +9933,7 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
     setOpenSubSections(prev => new Set([...prev, 'medicine-list']));
 
     triggerCascadingPredictionRef.current?.('diagnosis');
-  }, [selectedDiagnosis]);
+  }, [selectedDiagnosis, findGroupForDiagnosis]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -10282,6 +10379,12 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
         prescription: translatedPrescription,
         advice: translatedAdvice,
         instruction: translatedInstruction,
+        // Include translated section content so saved HTML reflects chosen language
+        symptoms: translatedSymptoms || prescriptionDetails.symptoms,
+        diagnosis: translatedDiagnosis || prescriptionDetails.diagnosis,
+        findings: translatedFindings || prescriptionDetails.findings,
+        medical_history: translatedMedicalHistory || prescriptionDetails.medical_history,
+        summary: translatedSummary || prescriptionDetails.summary,
       },
       date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
@@ -10688,6 +10791,20 @@ const toggleDiagnosisGroupSelection = useCallback((group) => {
           show: true,
           note: presData.medicinalNote
         });
+      }
+
+      // Restore summary text
+      const lastCaseSummary =
+        presData?.summary ||
+        presData?.ml_summary ||
+        presData?.summary_text ||
+        prescription?.summary ||
+        prescription?.ml_summary ||
+        '';
+      if (lastCaseSummary && typeof lastCaseSummary === 'string' && lastCaseSummary.trim()) {
+        setSummaryText(lastCaseSummary.trim());
+      } else if (Array.isArray(lastCaseSummary) && lastCaseSummary.length > 0) {
+        setSummaryText(lastCaseSummary.filter(Boolean).join('\n'));
       }
 
       console.info('[LastCase] Successfully loaded last prescription data');
@@ -13653,11 +13770,14 @@ const medicineOptions = options.map((opt) => {
                         onSearchSelect={onSymptomSelect}
                         selectedGroup={selectedComplaintGroups[0] || null}
                         onGroupChange={(group) => toggleComplaintGroupSelection(group)}
-                          // ✅ FIX: Use the complaintGroups state instead of COMPLAINT_GROUP_OPTIONS
-                        groupOptions={[
-                            ...complaintGroups.map(g => g.name || g.label || g.value || g), 
-                            ...customComplaintGroups.map(g => g.name || g)
-                        ].map((g) => ({ value: g, label: g }))}
+                        groupOptions={(() => {
+                          const allNames = [
+                            ...complaintGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')), 
+                            ...customComplaintGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || ''))
+                          ].filter(Boolean);
+                          const uniqueNames = Array.from(new Set(allNames));
+                          return uniqueNames.map((g) => ({ value: g, label: g }));
+                        })()}
 
                         mlSuggestions={(emrSuggestions['complaints'] || []).filter(s => {
                           const label = (s.label || '').toLowerCase();
@@ -13732,6 +13852,7 @@ const medicineOptions = options.map((opt) => {
                         createGroupButtonRef={createGroupBtnRefs.Complaints}
                         onClearAll={() => {
                           setSelectedSymptoms([]);
+                          setSelectedComplaintGroups([]);
                           setPrefilledDiagnosis([]);
                           setSymptomSeverityData({});
                           message.success({ content: "All complaints cleared", key: "clear-all-msg" });
@@ -13903,16 +14024,39 @@ const medicineOptions = options.map((opt) => {
                             }
                           } else {
                             const newDiagnosis = typeof diagnosis === 'string'
-                              ? { symptomes: diagnosis, name: diagnosis, label: diagnosis }
-                              : { ...diagnosis, symptomes: diagnosis?.symptomes || diagnosis?.name || diagnosis?.label || id };
-                            setSelectedDiagnosis([...selectedDiagnosis, newDiagnosis]);
+                              ? { symptomes: diagnosis, name: diagnosis, label: diagnosis, diagnosis }
+                              : { ...diagnosis, symptomes: diagnosis?.symptomes || diagnosis?.name || diagnosis?.label || id, diagnosis: diagnosis?.diagnosis || diagnosis?.symptomes || diagnosis?.name || id };
+                            const updatedDiagnosis = [...selectedDiagnosis, newDiagnosis];
+                            setSelectedDiagnosis(updatedDiagnosis);
                             setDiagnosisField('');
                             setIsDiagnosisSynonymMode(false);
                             setDiagnosisOptions([]);
+
+                            // Auto-select corresponding group if this diagnosis belongs to a configured group
+                            const matchedGroup = findGroupForDiagnosis(name);
+                            if (matchedGroup) {
+                              setSelectedDiagnosisGroups([matchedGroup.name]);
+                              const groupItems = matchedGroup.items || [];
+                              if (groupItems.length > 0) {
+                                const combined = new Map();
+                                updatedDiagnosis.forEach(d => {
+                                  const key = (d?.symptomes || d?.label || d?.name || d?.diagnosis || (typeof d === 'string' ? d : '')).toLowerCase().trim();
+                                  if (key) combined.set(key, typeof d === 'object' ? d : { symptomes: d, label: d, name: d, diagnosis: d });
+                                });
+                                groupItems.forEach(item => {
+                                  const key = item.toLowerCase().trim();
+                                  if (key && !combined.has(key)) {
+                                    combined.set(key, { symptomes: item, label: item, name: item, diagnosis: item });
+                                  }
+                                });
+                                setSelectedDiagnosis(Array.from(combined.values()));
+                              }
+                            }
                           }
                         }}
                         onClearAll={() => {
                           setSelectedDiagnosis([]);
+                          setSelectedDiagnosisGroups([]);
                           message.success({ content: "All diagnosis cleared", key: "clear-all-msg" });
                         }}
                         searchValue={diagnosisField}
@@ -13923,7 +14067,28 @@ const medicineOptions = options.map((opt) => {
                           if (!trimmed) return;
                           const exists = selectedDiagnosis.some(d => (d?.symptomes || d?.name || d?.label || '').toLowerCase() === trimmed.toLowerCase());
                           if (!exists) {
-                            setSelectedDiagnosis(prev => [...prev, { symptomes: trimmed, name: trimmed, label: trimmed }]);
+                            const newDx = { symptomes: trimmed, name: trimmed, label: trimmed, diagnosis: trimmed };
+                            const updatedDiagnosis = [...selectedDiagnosis, newDx];
+                            setSelectedDiagnosis(updatedDiagnosis);
+                            const matchedGroup = findGroupForDiagnosis(trimmed);
+                            if (matchedGroup) {
+                              setSelectedDiagnosisGroups([matchedGroup.name]);
+                              const groupItems = matchedGroup.items || [];
+                              if (groupItems.length > 0) {
+                                const combined = new Map();
+                                updatedDiagnosis.forEach(d => {
+                                  const key = (d?.symptomes || d?.label || d?.name || d?.diagnosis || (typeof d === 'string' ? d : '')).toLowerCase().trim();
+                                  if (key) combined.set(key, typeof d === 'object' ? d : { symptomes: d, label: d, name: d, diagnosis: d });
+                                });
+                                groupItems.forEach(item => {
+                                  const key = item.toLowerCase().trim();
+                                  if (key && !combined.has(key)) {
+                                    combined.set(key, { symptomes: item, label: item, name: item, diagnosis: item });
+                                  }
+                                });
+                                setSelectedDiagnosis(Array.from(combined.values()));
+                              }
+                            }
                           }
                           setDiagnosisField("");
                         }}
@@ -13996,7 +14161,14 @@ const medicineOptions = options.map((opt) => {
                         createGroupButtonRef={createGroupBtnRefs.Diagnosis}
                         selectedGroup={selectedDiagnosisGroups[0] || null}
                         onGroupChange={(group) => toggleDiagnosisGroupSelection(group)}
-                        groupOptions={[...DIAGNOSIS_GROUP_OPTIONS, ...customDiagnosisGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
+                        groupOptions={(() => {
+                          const allNames = [
+                            ...diagnosisGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')),
+                            ...customDiagnosisGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || ''))
+                          ].filter(Boolean);
+                          const uniqueNames = Array.from(new Set(allNames));
+                          return uniqueNames.map((g) => ({ value: g, label: g }));
+                        })()}
                         mlSuggestions={diagnosisMlSuggestions}
                         diagnosisLoading={diagnosisLoading}
                         onEditItem={(index, newValue) => {
@@ -16101,6 +16273,35 @@ const medicineOptions = options.map((opt) => {
                                             {typeof diag === 'object' ? (diag?.label || diag?.name || diag?.symptomes || diag?.diagnosis || JSON.stringify(diag)) : diag}
                                           </Typography.Text>
                                         ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 5b. Summary Card */}
+                                  {visit.summary && visit.summary.trim() && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Summary</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          setSummaryText(visit.summary);
+                                          message.success('Summary copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ marginTop: '12px', paddingBottom: '4px' }}>
+                                        <Typography.Text style={{ fontSize: '14px', color: '#334155', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+                                          {visit.summary}
+                                        </Typography.Text>
                                       </div>
                                     </div>
                                   )}

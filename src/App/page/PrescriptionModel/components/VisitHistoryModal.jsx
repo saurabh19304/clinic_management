@@ -338,7 +338,25 @@ const parseVisitData = (raw) => {
     pBlob.medicinalNote ||
     pBlob.medicinal_note ||
     "";
-  const notes = raw.notes || pBlob.notes || pBlob.summary || "";
+  const notes = raw.notes || pBlob.notes || "";
+
+  // 12. Summary
+  const rawSummary =
+    raw.summary ||
+    pBlob.summary ||
+    raw.ml_summary ||
+    pBlob.ml_summary ||
+    raw.summary_text ||
+    pBlob.summary_text ||
+    "";
+  let summary = "";
+  if (Array.isArray(rawSummary)) {
+    summary = rawSummary.filter(Boolean).join("\n");
+  } else if (typeof rawSummary === "object" && rawSummary !== null) {
+    summary = rawSummary.summary || rawSummary.text || rawSummary.narrative || JSON.stringify(rawSummary);
+  } else if (typeof rawSummary === "string") {
+    summary = rawSummary.trim();
+  }
 
   const doctor_name =
     raw.doctor_name ||
@@ -368,6 +386,7 @@ const parseVisitData = (raw) => {
     followup_note,
     medicinal_note,
     notes,
+    summary,
     raw,
     rawPrescriptionBlob: pBlob,
     patient_name: raw.patient_name,
@@ -1191,6 +1210,18 @@ const VisitHistoryModal = ({
             icon: FileDoneOutlined,
             copyData: data?.diagnosis,
             children: renderDiagnosis(data?.diagnosis),
+          })}
+
+          {/* 5b. Summary */}
+          {data?.summary && data.summary.trim() && renderSection({
+            title: "Summary",
+            icon: FileTextOutlined,
+            copyData: data?.summary,
+            children: (
+              <div style={{ fontSize: '14px', color: '#334155', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+                {data.summary}
+              </div>
+            ),
           })}
 
           {/* 6. Medicines */}

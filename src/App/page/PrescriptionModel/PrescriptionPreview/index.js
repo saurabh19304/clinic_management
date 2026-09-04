@@ -17,6 +17,12 @@ import {
   hasPatientBarcode,
   resolvePatientBarcodeRaw,
 } from "../../../utils/prescriptionBarcode";
+import {
+  formatDurationWithLanguage,
+  getMedicineInstruction,
+  translateClinicalText,
+  translateFollowupText,
+} from "../../../utils/rxDynamicTranslations";
 
 const formatFrequency = (freq) => {
   if (!freq) return "";
@@ -341,16 +347,6 @@ export const RX_HEADER_TRANSLATIONS = {
 };
 
 export const getRxHeader = (key, defaultText, lang = "en") => {
-  if (!lang || lang === "en" || !key) return defaultText || key;
-  const l = String(lang).toLowerCase().trim();
-  const dict = RX_HEADER_TRANSLATIONS[l];
-  if (!dict) return defaultText || key;
-  if (dict[key]) return dict[key];
-  const upper = String(key).toUpperCase().trim();
-  if (dict[upper]) return dict[upper];
-  const lowerKey = String(key).toLowerCase().trim();
-  const foundKey = Object.keys(dict).find((k) => k.toLowerCase().trim() === lowerKey);
-  if (foundKey && dict[foundKey]) return dict[foundKey];
   return defaultText || key;
 };
 
@@ -370,7 +366,7 @@ const hasValidData = (data) => {
   return Boolean(String(data).trim());
 };
 
-const formatMedicalHistoryList = (rawInput) => {
+const formatMedicalHistoryList = (rawInput, language = "en") => {
   if (!rawInput) return "";
 
   const results = [];
@@ -458,7 +454,8 @@ const formatMedicalHistoryList = (rawInput) => {
     }
   });
 
-  return cleanList.join(", ");
+  const res = cleanList.join(", ");
+  return res;
 };
 
 const formatInvestigation = (inv) => {
@@ -470,10 +467,11 @@ const formatInvestigation = (inv) => {
   return [res ? `${name} - ${res}` : name, ref].filter(Boolean).join(" ");
 };
 
-const formatText = (data) => {
+const formatText = (data, language = "en") => {
   if (!data) return "";
+  let res = "";
   if (Array.isArray(data)) {
-    return data
+    res = data
       .filter(Boolean)
       .map((item) => {
         if (typeof item === "object" && item !== null) {
@@ -490,60 +488,19 @@ const formatText = (data) => {
       })
       .filter(Boolean)
       .join(", ");
+  } else {
+    res = String(data)
+      .trim()
+      .replace(/\s*;\s*$/, "");
   }
-  return String(data)
-    .trim()
-    .replace(/\s*;\s*$/, "");
+  if (language && language !== "en" && res) {
+    return translateClinicalText(res, language);
+  }
+  return res;
 };
 
-const formatDuration = (rawNum, rawDur) => {
-  let num = String(rawNum || "").trim();
-  let unit = String(rawDur || "").trim();
-
-  // If rawDur contains both number and unit (e.g. "8 days", "6 weeks")
-  const match = unit.match(/^(\d+)\s*(.*)$/);
-  if (match) {
-    if (!num) num = match[1];
-    unit = (match[2] || "").trim();
-  }
-
-  // Remove leading numbers from unit
-  unit = unit.replace(/^\d+\s*/, "");
-
-  // If unit is purely numeric (like "213" or an ID), clear it
-  const isPureNumber = /^\d+$/.test(unit);
-  if (isPureNumber) {
-    if (!num) num = unit;
-    unit = "";
-  }
-
-  // Standardize duration unit to valid words: days, weeks, months, years
-  const lowerUnit = unit.toLowerCase();
-  let normalizedUnit = "";
-  if (lowerUnit.includes("day") || lowerUnit === "daily") {
-    const count = parseInt(num, 10);
-    normalizedUnit = count === 1 ? "day" : "days";
-  } else if (lowerUnit.includes("week") || lowerUnit === "weekly") {
-    const count = parseInt(num, 10);
-    normalizedUnit = count === 1 ? "week" : "weeks";
-  } else if (lowerUnit.includes("month") || lowerUnit === "monthly") {
-    const count = parseInt(num, 10);
-    normalizedUnit = count === 1 ? "month" : "months";
-  } else if (lowerUnit.includes("year")) {
-    const count = parseInt(num, 10);
-    normalizedUnit = count === 1 ? "year" : "years";
-  } else if (unit && !isPureNumber) {
-    normalizedUnit = unit.toLowerCase();
-  }
-
-  if (!num && !normalizedUnit) return "—";
-  if (!normalizedUnit) {
-    const count = parseInt(num, 10);
-    normalizedUnit = !isNaN(count) && count === 1 ? "day" : "days";
-  }
-  if (!num) return normalizedUnit;
-
-  return `${num} ${normalizedUnit}`;
+const formatDuration = (rawNum, rawDur, language = "en") => {
+  return formatDurationWithLanguage(rawNum, rawDur, language);
 };
 
 function PrescriptionPreview({
@@ -551,23 +508,23 @@ function PrescriptionPreview({
   appointment_number,
   doctor,
   vitalSigns,
-  diagnosis,
-  summary,
-  prescription,
+  diagnosis: propDiagnosis,
+  summary: propSummary,
+  prescription: propPrescription,
   clinicDetails,
   format,
   revisit,
   tests,
-  instruction,
-  advice,
+  instruction: propInstruction,
+  advice: propAdvice,
   customLayout,
   topMargin = 0,
   bottomMargin = 0,
   leftMargin = 1.5,
   rightMargin = 1.5,
-  symptoms,
-  observations,
-  findings,
+  symptoms: propSymptoms,
+  observations: propObservations,
+  findings: propFindings,
   date,
   pageSize,
   fontSize,
@@ -580,7 +537,7 @@ function PrescriptionPreview({
   isPrint = false,
   medicinalNote,
   investigations = [],
-  medicalHistory = [],
+  medicalHistory: propMedicalHistory = [],
   headerHeight = 0,
   useHeaderHeight = false,
   footerHeight = 0,
@@ -588,7 +545,45 @@ function PrescriptionPreview({
   watermarkIntensity = 50,
   useCustomWatermark = true,
   language = "en",
+  translatedRx = null,
+  translated_prescription = null,
 }) {
+  const isNonEn = Boolean(language && language !== "en");
+  // activeRx is used only by medicine-cell renderers that need to pick
+  // translated instructions for a specific medicine object.
+  // Section content (symptoms, diagnosis, findings, etc.) is already
+  // pre-resolved by PrescriptionViewStep and passed as direct props.
+  const activeRx =
+    translatedRx?.translated_prescription ||
+    translatedRx?.translated_data ||
+    translated_prescription ||
+    (typeof translatedRx === "object" && translatedRx !== null ? translatedRx : null);
+
+  // Trust props that PrescriptionViewStep already resolved; activeRx is the
+  // raw API response and may be missing some keys — so we only fall back to it
+  // when the prop itself is empty.
+  const _resolveSection = (propVal, rxKey1, rxKey2) => {
+    let resolved = propVal;
+    if (!(propVal && (typeof propVal === 'string' ? propVal.trim() : propVal.length > 0))) {
+      if (isNonEn && activeRx) {
+        const v = rxKey1 ? activeRx[rxKey1] : undefined;
+        const v2 = rxKey2 ? activeRx[rxKey2] : undefined;
+        resolved = v || v2 || propVal;
+      }
+    }
+    return resolved;
+  };
+
+  const diagnosis = _resolveSection(propDiagnosis, 'diagnosis', 'diagnosis_data');
+  const summary = _resolveSection(propSummary, 'summary', null);
+  const prescription = _resolveSection(propPrescription, 'prescription', 'medicines');
+  const instruction = _resolveSection(propInstruction, 'instruction', 'instructions');
+  const advice = _resolveSection(propAdvice, 'advice', null);
+  const symptoms = _resolveSection(propSymptoms, 'symptoms', 'complaints');
+  const findings = _resolveSection(propFindings, 'findings', null);
+  const observations = _resolveSection(propObservations, 'observations', null);
+  const medicalHistory = _resolveSection(propMedicalHistory, 'medical_history', 'medicalHistory');
+
   const isModern = format === "modern";
   const headerBg = isModern ? "#134E4A" : "#0F172A";
   const accentColor = isModern ? "#10B981" : "#E11D48";
@@ -598,7 +593,7 @@ function PrescriptionPreview({
     return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
   };
 
-  const formatDateWithDay = (dateString, currentDate = new Date()) => {
+  const formatDateWithDay = (dateString, currentDate = new Date(), lang = "en") => {
     if (!dateString) return "";
 
     let revisitDate;
@@ -615,7 +610,7 @@ function PrescriptionPreview({
     }
 
     if (isNaN(revisitDate.getTime())) {
-      return dateString;
+      return lang && lang !== "en" ? translateFollowupText(dateString, lang) : dateString;
     }
 
     const days = [
@@ -648,13 +643,19 @@ function PrescriptionPreview({
     const timeDiff = revisitDate.getTime() - currentDate.getTime();
     const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
 
+    let result = "";
     if (daysDiff > 0) {
-      return `After ${daysDiff} day${daysDiff !== 1 ? "s" : ""} - ${formattedDate} (${dayName})`;
+      result = `After ${daysDiff} day${daysDiff !== 1 ? "s" : ""} - ${formattedDate} (${dayName})`;
     } else if (daysDiff === 0) {
-      return `Today - ${formattedDate} (${dayName})`;
+      result = `Today - ${formattedDate} (${dayName})`;
     } else {
-      return `${formattedDate} (${dayName})`;
+      result = `${formattedDate} (${dayName})`;
     }
+
+    if (lang && lang !== "en") {
+      return translateFollowupText(result, lang);
+    }
+    return result;
   };
 
   let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
@@ -1259,8 +1260,11 @@ function PrescriptionPreview({
               : new Date(val);
           })()
         : new Date(val);
-      if (isNaN(d.getTime())) return String(val);
-      return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+      if (isNaN(d.getTime())) {
+        return language && language !== "en" ? translateFollowupText(String(val), language) : String(val);
+      }
+      const res = `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+      return language && language !== "en" ? translateFollowupText(res, language) : res;
     };
 
     const containerHeightCm = isA5 ? 21.0 : 29.7;
@@ -1589,6 +1593,7 @@ function PrescriptionPreview({
                         const dd = formatDuration(
                           med.durationNumber,
                           med.duration,
+                          language
                         );
                         const freq =
                           med.frequency_obj?.title || med.frequency || "";
@@ -1651,27 +1656,8 @@ function PrescriptionPreview({
                                 {freq
                                   ? `(${freq.replace(/^\(|\)$/g, "")}) `
                                   : ""}
-                                {language && language !== 'en'
-                                  ? (med.intake || med.Intake || med.instructions || med.timing || med.Intake_obj?.title || "")
-                                  : (med.Intake_obj?.title || med.Intake || med.intake || "")}
+                                {getMedicineInstruction(med, language)}
                               </div>
-                              {((language && language !== 'en')
-                                ? (med.instructions && med.instructions !== (med.intake || med.Intake)
-                                  ? med.instructions
-                                  : (med.timing && med.timing !== (med.intake || med.Intake) ? med.timing : null))
-                                : med.instructions) && (
-                                <div
-                                  style={{
-                                    fontSize: clFs(9.5),
-                                    color: "#6b7280",
-                                    marginTop: 2,
-                                  }}
-                                >
-                                  {getRxHeader("Timing", "Timing", language)} - {language && language !== 'en'
-                                    ? (med.instructions && med.instructions !== (med.intake || med.Intake) ? med.instructions : med.timing)
-                                    : med.instructions}
-                                </div>
-                              )}
                             </td>
                             <td
                               style={{
@@ -1693,7 +1679,7 @@ function PrescriptionPreview({
                   {medicinalNote && (
                     <div style={{ marginTop: 8, fontSize: clFs(11), color: "#475569" }}>
                       <span style={{ fontWeight: 700, color: "#0F2547" }}>{getRxHeader("Medicine Note:", "Medicine Note:", language)} </span>
-                      {medicinalNote}
+                      {translateClinicalText(typeof medicinalNote === "object" ? (medicinalNote.note || "") : medicinalNote, language)}
                     </div>
                   )}
                 </div>
@@ -1768,7 +1754,7 @@ function PrescriptionPreview({
                       <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                       <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
                         {revisit && revisit !== "No Follow Up" && revisit !== "—" ? clFormatRevisit(revisit) : ""}
-                        {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
+                        {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${translateClinicalText(followupNote, language)})` : translateClinicalText(followupNote, language)) : ""}
                       </span>
                     </div>
                   )}
@@ -1801,7 +1787,7 @@ function PrescriptionPreview({
                           flex: 1,
                         }}
                       >
-                        {formatText(advice)}
+                        {formatText(advice, language)}
                       </span>
                     </div>
                   )}
@@ -1834,7 +1820,7 @@ function PrescriptionPreview({
                           flex: 1,
                         }}
                       >
-                        {formatText(instruction)}
+                        {formatText(instruction, language)}
                       </span>
                     </div>
                   )}
@@ -2523,7 +2509,7 @@ function PrescriptionPreview({
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <tbody>
                   {prescription?.map((med, i) => {
-                    const dd = formatDuration(med.durationNumber, med.duration);
+                    const dd = formatDuration(med.durationNumber, med.duration, language);
                     const freq =
                       med.frequency_obj?.title || med.frequency || "";
                     return (
@@ -2593,7 +2579,7 @@ function PrescriptionPreview({
                           }}
                         >
                           {freq ? `(${freq.replace(/^\(|\)$/g, "")}) ` : ""}
-                          {med.Intake_obj?.title || med.Intake || ""}
+                          {getMedicineInstruction(med, language)}
                         </td>
                         <td
                           style={{
@@ -2617,7 +2603,7 @@ function PrescriptionPreview({
               {medicinalNote && (
                 <div style={{ marginTop: 8, fontSize: cFs(11), color: "#475569" }}>
                   <span style={{ fontWeight: 700, color: "#111827" }}>Medicine Note: </span>
-                  {medicinalNote}
+                  {translateClinicalText(typeof medicinalNote === "object" ? (medicinalNote.note || "") : medicinalNote, language)}
                 </div>
               )}
             </div>
@@ -2666,8 +2652,8 @@ function PrescriptionPreview({
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
-                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
+                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit, new Date(), language) : ""}
+                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${translateClinicalText(followupNote, language)})` : translateClinicalText(followupNote, language)) : ""}
                   </span>
                 </div>
               )}
@@ -2693,7 +2679,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice)}
+                    {formatText(advice, language)}
                   </span>
                 </div>
               )}
@@ -2719,7 +2705,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(instruction)}
+                    {formatText(instruction, language)}
                   </span>
                 </div>
               )}
@@ -3619,17 +3605,6 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      {getRxHeader("Timing", "Timing", language)}
-                    </th>
-                    <th
-                      style={{
-                        padding: "8px 6px",
-                        textAlign: "center",
-                        fontSize: pFs(10.5),
-                        fontWeight: 500,
-                        color: "#111827",
-                      }}
-                    >
                       {getRxHeader("Instructions", "Instructions", language)}
                     </th>
                     <th
@@ -3647,7 +3622,7 @@ function PrescriptionPreview({
                 </thead>
                 <tbody>
                   {prescription?.map((med, i) => {
-                    const dd = formatDuration(med.durationNumber, med.duration);
+                    const dd = formatDuration(med.durationNumber, med.duration, language);
                     const freq =
                       med.frequency_obj?.title || med.frequency || "";
 
@@ -3698,24 +3673,7 @@ function PrescriptionPreview({
                             textAlign: "center",
                           }}
                         >
-                          {language && language !== 'en'
-                            ? (med.intake || med.Intake || med.instructions || med.timing || med.Intake_obj?.title || "—")
-                            : (med.Intake_obj?.title || med.Intake || med.intake || "—")}
-                        </td>
-                        <td
-                          style={{
-                            padding: "4px 6px",
-                            verticalAlign: "middle",
-                            fontSize: pFs(11),
-                            color: "#111827",
-                            textAlign: "center",
-                          }}
-                        >
-                          {language && language !== 'en'
-                            ? (med.instructions && med.instructions !== (med.intake || med.Intake)
-                              ? med.instructions
-                              : (med.timing && med.timing !== (med.intake || med.Intake) ? med.timing : (med.internal_notes || "—")))
-                            : (med.instructions || "—")}
+                          {getMedicineInstruction(med, language)}
                         </td>
                         <td
                           style={{
@@ -3737,7 +3695,7 @@ function PrescriptionPreview({
               {medicinalNote && (
                 <div style={{ marginTop: 8, fontSize: pFs(11), color: "#475569" }}>
                   <span style={{ fontWeight: 700, color: "#111827" }}>Medicine Note: </span>
-                  {medicinalNote}
+                  {translateClinicalText(typeof medicinalNote === "object" ? (medicinalNote.note || "") : medicinalNote, language)}
                 </div>
               )}
             </div>
@@ -3786,8 +3744,8 @@ function PrescriptionPreview({
                   </span>
                   <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
-                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
+                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit, new Date(), language) : ""}
+                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${translateClinicalText(followupNote, language)})` : translateClinicalText(followupNote, language)) : ""}
                   </span>
                 </div>
               )}
@@ -3813,7 +3771,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice)}
+                    {formatText(advice, language)}
                   </span>
                 </div>
               )}
@@ -3839,7 +3797,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(instruction)}
+                    {formatText(instruction, language)}
                   </span>
                 </div>
               )}
@@ -4401,7 +4359,7 @@ function PrescriptionPreview({
                     </span>
                     <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                     <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                      {formatMedicalHistoryList(medicalHistory)}
+                      {formatMedicalHistoryList(medicalHistory, language)}
                     </span>
                   </div>
                 )}
@@ -4633,17 +4591,6 @@ function PrescriptionPreview({
                       <th
                         style={{
                           padding: "4px 8px",
-                          textAlign: "left",
-                          fontSize: mFs(11),
-                          color: "#111827",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {getRxHeader("Timing", "Timing", language)}
-                      </th>
-                      <th
-                        style={{
-                          padding: "4px 8px",
                           textAlign: "right",
                           fontSize: mFs(11),
                           color: "#111827",
@@ -4660,6 +4607,7 @@ function PrescriptionPreview({
                       const dd = formatDuration(
                         med.durationNumber,
                         med.duration,
+                        language
                       );
                       const freq =
                         med.frequency_obj?.title || med.frequency || "";
@@ -4723,26 +4671,7 @@ function PrescriptionPreview({
                             <div
                               style={{ fontSize: mFs(11.5), color: "#111827" }}
                             >
-                              {language && language !== 'en'
-                                ? (med.instructions || med.instruction || med.instructions_obj?.title || "")
-                                : (med.instructions ||
-                                  med.instruction ||
-                                  med.instructions_obj?.title ||
-                                  (freq && freq.includes(")") && freq.split(")")[1]?.trim()
-                                    ? freq.split(")")[1].trim()
-                                    : "") ||
-                                  "")}
-                            </div>
-                          </td>
-                          <td
-                            style={{ padding: "4px 8px", verticalAlign: "top" }}
-                          >
-                            <div
-                              style={{ fontSize: mFs(11.5), color: "#111827" }}
-                            >
-                              {language && language !== 'en'
-                                ? (med.intake || med.Intake || med.timing || med.Intake_obj?.title || "")
-                                : (med.Intake_obj?.title || med.intake || med.timing || "")}
+                              {getMedicineInstruction(med, language)}
                             </div>
                           </td>
                           <td
@@ -4765,7 +4694,7 @@ function PrescriptionPreview({
                 {medicinalNote && (
                   <div style={{ marginTop: 8, fontSize: mFs(11), color: "#475569" }}>
                     <span style={{ fontWeight: 700, color: "#111827" }}>{getRxHeader("Medicine Note", "Medicine Note", language)}: </span>
-                    {medicinalNote}
+                    {translateClinicalText(typeof medicinalNote === "object" ? (medicinalNote.note || "") : medicinalNote, language)}
                   </div>
                 )}
               </div>
@@ -4815,8 +4744,8 @@ function PrescriptionPreview({
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
-                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
+                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit, new Date(), language) : ""}
+                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${translateClinicalText(followupNote, language)})` : translateClinicalText(followupNote, language)) : ""}
                   </span>
                 </div>
               )}
@@ -4842,7 +4771,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice)}
+                    {formatText(advice, language)}
                   </span>
                 </div>
               )}
@@ -4868,7 +4797,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(instruction)}
+                    {formatText(instruction, language)}
                   </span>
                 </div>
               )}
@@ -5452,7 +5381,7 @@ function PrescriptionPreview({
                       textAlign: "center",
                       fontSize: mFs(11),
                       fontWeight: 600,
-                      width: "28%",
+                      width: "25%",
                     }}
                   >
                     {getRxHeader("Dosage", "Dosage", language)}
@@ -5463,27 +5392,27 @@ function PrescriptionPreview({
                       textAlign: "left",
                       fontSize: mFs(11),
                       fontWeight: 600,
-                      width: "13%",
+                      width: "22%",
                     }}
                   >
-                    {getRxHeader("Duration", "Duration", language)}
+                    {getRxHeader("Instructions", "Instructions", language)}
                   </th>
                   <th
                     style={{
                       padding: "5px 8px",
-                      textAlign: "left",
+                      textAlign: "right",
                       fontSize: mFs(11),
                       fontWeight: 600,
-                      width: "17%",
+                      width: "15%",
                     }}
                   >
-                    {getRxHeader("Timing", "Timing", language)}
+                    {getRxHeader("Duration", "Duration", language)}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {prescription?.map((med, i) => {
-                  const dd = formatDuration(med.durationNumber, med.duration);
+                  const dd = formatDuration(med.durationNumber, med.duration, language);
                   return (
                     <tr key={i}>
                       <td
@@ -5531,21 +5460,17 @@ function PrescriptionPreview({
                           fontSize: mFs(11),
                         }}
                       >
-                        {dd}
+                        {getMedicineInstruction(med, language)}
                       </td>
                       <td
                         style={{
                           padding: "7px 8px",
                           verticalAlign: "top",
+                          textAlign: "right",
                           fontSize: mFs(11),
                         }}
                       >
-                        {language && language !== 'en'
-                          ? (med.intake || med.Intake || med.instructions || med.Intake_obj?.title || "—")
-                          : (med.Intake_obj?.title ||
-                            med.Intake ||
-                            med.instructions ||
-                            "—")}
+                        {dd}
                       </td>
                     </tr>
                   );
@@ -5555,7 +5480,7 @@ function PrescriptionPreview({
             {medicinalNote && (
               <div style={{ marginTop: 8, fontSize: mFs(11), color: "#475569" }}>
                 <span style={{ fontWeight: 700, color: "#111827" }}>{getRxHeader("Medicine Note", "Medicine Note", language)}: </span>
-                {medicinalNote}
+                {translateClinicalText(typeof medicinalNote === "object" ? (medicinalNote.note || "") : medicinalNote, language)}
               </div>
             )}
           </div>
@@ -5590,8 +5515,8 @@ function PrescriptionPreview({
                   {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}
                 </span>
                 <span style={{ fontWeight: 600, color: "#111827" }}>
-                  {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
-                  {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
+                  {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit, new Date(), language) : ""}
+                  {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${translateClinicalText(followupNote, language)})` : translateClinicalText(followupNote, language)) : ""}
                 </span>
               </div>
             )}
@@ -5609,7 +5534,7 @@ function PrescriptionPreview({
                     whiteSpace: "pre-wrap",
                   }}
                 >
-                  {formatText(advice)}
+                  {formatText(advice, language)}
                 </span>
               </div>
             )}
@@ -5627,7 +5552,7 @@ function PrescriptionPreview({
                     whiteSpace: "pre-wrap",
                   }}
                 >
-                  {formatText(instruction)}
+                  {formatText(instruction, language)}
                 </span>
               </div>
             )}
@@ -6004,7 +5929,7 @@ function PrescriptionPreview({
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                    {formatMedicalHistoryList(medicalHistory)}
+                    {formatMedicalHistoryList(medicalHistory, language)}
                   </span>
                 </div>
               )}
@@ -6214,13 +6139,13 @@ function PrescriptionPreview({
                     <th
                       style={{
                         padding: "10px 0",
-                        textAlign: "center",
+                        textAlign: "left",
                         fontWeight: 600,
                         fontSize: 13,
                         color: "#111827",
                       }}
                     >
-                      {getRxHeader("Duration", "Duration", language)}
+                      {getRxHeader("Instructions", "Instructions", language)}
                     </th>
                     <th
                       style={{
@@ -6231,7 +6156,7 @@ function PrescriptionPreview({
                         color: "#111827",
                       }}
                     >
-                      {getRxHeader("Timing", "Timing", language)}
+                      {getRxHeader("Duration", "Duration", language)}
                     </th>
                   </tr>
                 </thead>
@@ -6261,41 +6186,17 @@ function PrescriptionPreview({
                         <div style={{ fontWeight: 600, color: "#374151" }}>
                           {each.frequency_obj?.title || each.frequency || "—"}
                         </div>
-                        <div
-                          style={{
-                            color: "#6B7280",
-                            fontSize: 10,
-                            marginTop: 4,
-                          }}
-                        >
-                          {(
-                            each.Intake_obj?.title ||
-                            each.Intake ||
-                            ""
-                          ).toUpperCase()}
-                        </div>
                       </td>
                       <td
                         style={{
                           padding: "15px 0",
                           verticalAlign: "middle",
-                          textAlign: "center",
+                          textAlign: "left",
                           fontSize: 12,
                           color: "#4B5563",
                         }}
                       >
-                        {formatDuration(each.durationNumber, each.duration)}
-                      </td>
-                      <td
-                        style={{
-                          padding: "15px 0",
-                          verticalAlign: "middle",
-                          textAlign: "right",
-                          fontSize: 12,
-                          color: "#4B5563",
-                        }}
-                      >
-                        {each.instructions || "—"}
+                        {getMedicineInstruction(each, language)}
                         {(each.route_of_administration ||
                           each.quantity ||
                           each.date_range ||
@@ -6320,6 +6221,17 @@ function PrescriptionPreview({
                           </div>
                         )}
                       </td>
+                      <td
+                        style={{
+                          padding: "15px 0",
+                          verticalAlign: "middle",
+                          textAlign: "right",
+                          fontSize: 12,
+                          color: "#4B5563",
+                        }}
+                      >
+                        {formatDuration(each.durationNumber, each.duration, language)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -6327,7 +6239,7 @@ function PrescriptionPreview({
               {medicinalNote && (
                 <div style={{ marginTop: 8, fontSize: 12, color: "#475569" }}>
                   <span style={{ fontWeight: 700, color: "#1F2937" }}>{getRxHeader("Medicine Note:", "Medicine Note:", language)} </span>
-                  {medicinalNote}
+                  {translateClinicalText(typeof medicinalNote === "object" ? (medicinalNote.note || "") : medicinalNote, language)}
                 </div>
               )}
             </div>
@@ -6388,8 +6300,8 @@ function PrescriptionPreview({
                   </span>
                   <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
                   <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>
-                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit) : ""}
-                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${followupNote})` : followupNote) : ""}
+                    {revisit && revisit !== "No Follow Up" && revisit !== "—" ? formatDateWithDay(revisit, new Date(), language) : ""}
+                    {followupNote ? (revisit && revisit !== "No Follow Up" && revisit !== "—" ? ` (${translateClinicalText(followupNote, language)})` : translateClinicalText(followupNote, language)) : ""}
                   </span>
                 </div>
               )}
@@ -6415,7 +6327,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(advice)}
+                    {formatText(advice, language)}
                   </span>
                 </div>
               )}
@@ -6441,7 +6353,7 @@ function PrescriptionPreview({
                       flex: 1,
                     }}
                   >
-                    {formatText(instruction)}
+                    {formatText(instruction, language)}
                   </span>
                 </div>
               )}
@@ -6645,40 +6557,40 @@ const UnifiedPatientHeader = ({
   };
 
   const getSymptomsStr = () => {
-    if (!symptoms || symptoms.length === 0) return "";
-    return symptoms
-      .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : s)
+    if (!symptoms || (Array.isArray(symptoms) && symptoms.length === 0)) return "";
+    return (Array.isArray(symptoms) ? symptoms : [symptoms])
+      .map((s) => typeof s === "object" && s !== null ? (s.symptom_name || s.symptoms || s.name || s.label || "") : String(s || "").trim())
       .filter(Boolean)
       .join(", ");
   };
 
   const getFindingsStr = () => {
-    if (!findings || findings.length === 0) return "";
+    if (!findings || (Array.isArray(findings) && findings.length === 0)) return "";
     return (Array.isArray(findings) ? findings : [findings])
-      .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : f)
+      .map((f) => typeof f === "object" && f !== null ? (f.name || f.finding || f.label || "") : String(f || "").trim())
       .filter(Boolean)
       .join(", ");
   };
 
   const getObservationsStr = () => {
-    if (!observations || observations.length === 0) return "";
+    if (!observations || (Array.isArray(observations) && observations.length === 0)) return "";
     return (Array.isArray(observations) ? observations : [observations])
-      .map((o) => typeof o === "object" && o !== null ? (o.name || o.observation || o.label || o.text || "") : o)
+      .map((o) => typeof o === "object" && o !== null ? (o.name || o.observation || o.label || o.text || "") : String(o || "").trim())
       .filter(Boolean)
       .join(", ");
   };
 
   const getDiagnosisStr = () => {
-    if (!diagnosis || diagnosis.length === 0) return "";
+    if (!diagnosis || (Array.isArray(diagnosis) && diagnosis.length === 0)) return "";
     return (Array.isArray(diagnosis) ? diagnosis : [diagnosis])
-      .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : d)
+      .map((d) => typeof d === "object" && d !== null ? (d.symptomes || d.name || d.label || "") : String(d || "").trim())
       .filter(Boolean)
       .join(", ");
   };
 
   const getSummaryStr = () => {
     if (!summary) return "";
-    return Array.isArray(summary) ? summary.join(", ") : summary;
+    return Array.isArray(summary) ? summary.filter(Boolean).join(", ") : String(summary).trim();
   };
 
   const ageGender =

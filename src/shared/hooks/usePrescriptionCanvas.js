@@ -1,5 +1,10 @@
 import { useCallback, useRef, useEffect, useState } from 'react';
-import { getRxHeader } from '../../App/page/PrescriptionModel/PrescriptionPreview';
+import {
+  formatDurationWithLanguage,
+  getMedicineInstruction,
+  translateClinicalText,
+  translateFollowupText,
+} from '../../App/utils/rxDynamicTranslations';
 
 // Custom hook to track device pixel ratio changes
 const useDevicePixelRatio = () => {
@@ -265,14 +270,16 @@ export const usePrescriptionCanvas = (options = {}) => {
     ctx.stroke();
     currentY += 12;
 
-    const localizedTitle = getRxHeader(title, title, lang);
+    const localizedTitle = title;
     ctx.font = `bold ${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.text;
     ctx.fillText(`${localizedTitle}:`, margin, currentY);
 
     ctx.font = `${fontSize.normal}px Arial`;
     ctx.fillStyle = colors.lightText;
-    const itemsText = Array.isArray(items) ? items.join(', ') : items;
+    const rawItemsText = Array.isArray(items) ? items.join(', ') : items;
+    const shouldTranslate = (title === 'MEDICINE NOTE' || title === 'ADVICE' || title === 'INSTRUCTIONS' || title === 'NEXT VISIT');
+    const itemsText = (shouldTranslate && lang && lang !== 'en') ? translateClinicalText(rawItemsText, lang) : rawItemsText;
     const labelOffset = Math.max(100, Math.min(180, ctx.measureText(`${localizedTitle}:`).width + 12));
     const lines = wrapText(ctx, itemsText, layoutWidth - margin * 2 - labelOffset);
     lines.forEach((line, index) => {
@@ -298,44 +305,32 @@ export const usePrescriptionCanvas = (options = {}) => {
     currentY += 20;
 
     // Rx symbol
-    ctx.font = `bold 24px Arial`;
-    ctx.fillStyle = colors.text;
-    ctx.fillText('℞', margin, currentY);
-    currentY += 30;
+    ctx.font = `bold ${fontSize.large}px Arial`;
+    ctx.fillStyle = colors.primary;
+    ctx.fillText('Rx', margin, currentY);
+    currentY += 10;
 
-    // Medicine table header
-    const tableY = currentY;
-    ctx.fillStyle = '#f4f4f4';
-    ctx.fillRect(margin, tableY - 20, layoutWidth - margin * 2, 30);
+    // Table Header - keep headings in English
+    ctx.font = `bold ${fontSize.small}px Arial`;
+    ctx.fillStyle = colors.lightText;
+    ctx.fillText('MEDICINE', margin + 50, currentY);
+    ctx.fillText('INSTRUCTION', layoutWidth / 2, currentY);
+    ctx.fillText('DURATION', layoutWidth - margin - 60, currentY);
+    currentY += 15;
 
-    ctx.font = `bold ${fontSize.normal}px Arial`;
-    ctx.fillStyle = colors.text;
-    ctx.fillText(getRxHeader('No.', 'No.', lang), margin + 5, tableY);
-    ctx.fillText(getRxHeader('Drug Name', 'Drug Name', lang), margin + 50, tableY);
-    ctx.fillText(getRxHeader('Instructions / Dosage', 'Instruction', lang), layoutWidth / 2, tableY);
-    ctx.fillText(getRxHeader('Duration', 'Duration', lang), layoutWidth - margin - 60, tableY);
-
-    currentY += 20;
-
-    // Medicine rows
-    ctx.font = `${fontSize.normal}px Arial`;
-    ctx.fillStyle = colors.text;
-
+    // Medicines list
     prescription.forEach((med, index) => {
-      const isTapering = med.isTapering || med.is_tapering;
-      // Validate taper schedule is an array
-      const rawSteps = med.taperingSteps || med.taper_schedule;
-      const steps = isTapering && Array.isArray(rawSteps) ? rawSteps : null;
+      ctx.font = `${fontSize.normal}px Arial`;
+      ctx.fillStyle = colors.text;
 
-      // Row number
-      ctx.fillText(`${index + 1}`, margin + 10, currentY);
+      // Drug number
+      ctx.fillText(`${index + 1}.`, margin + 20, currentY);
 
-      // Drug name
-      const drugName = med.type && med.drug_name
-        ? `${med.type.toUpperCase()}.${med.drug_name.toUpperCase().replace(med.type.toUpperCase(), '')}`
-        : med.drug_name?.toUpperCase() || '-';
+      // Drug Name
+      const drugName = med.drug_name || med.name || 'Unknown';
+      const drugType = med.type ? `${med.type.toUpperCase()} ` : '';
       ctx.font = `bold ${fontSize.normal}px Arial`;
-      ctx.fillText(drugName, margin + 50, currentY);
+      ctx.fillText(`${drugType}${drugName}`, margin + 50, currentY);
       ctx.font = `${fontSize.normal}px Arial`;
 
       // Composition (small text below drug name)
@@ -353,24 +348,11 @@ export const usePrescriptionCanvas = (options = {}) => {
       ctx.fillText(frequency, layoutWidth / 2, currentY);
       ctx.font = `${fontSize.normal}px Arial`;
 
-      const intake = med.Intake_obj?.title || med.Intake || '';
-      const notes = med.instructions || '';
-      const timingParts = [
-        intake,
-        notes && notes !== intake ? notes : ''
-      ].filter(Boolean);
-      
-      let timingText = '';
-      if (timingParts.length === 1) {
-        timingText = `Timing: ${timingParts[0]}`;
-      } else if (timingParts.length === 2) {
-        timingText = `Timing: ${timingParts[0]} (${timingParts[1]})`;
-      }
-      
-      if (timingText) {
+      const instructionText = getMedicineInstruction(med, lang);
+      if (instructionText && instructionText !== '—') {
         ctx.font = `${fontSize.small}px Arial`;
         ctx.fillStyle = colors.lightText;
-        ctx.fillText(timingText, layoutWidth / 2, currentY + 14);
+        ctx.fillText(instructionText, layoutWidth / 2, currentY + 14);
         ctx.font = `${fontSize.normal}px Arial`;
         ctx.fillStyle = colors.text;
       }
@@ -392,23 +374,11 @@ export const usePrescriptionCanvas = (options = {}) => {
       }
 
       // Duration
-      let duration = '-';
-      if (med.durationNumber || med.duration) {
-        let num = String(med.durationNumber || '').trim();
-        let unit = String(med.duration || '').trim();
-        if (/^\d+$/.test(unit)) {
-          if (!num) num = unit;
-          unit = 'days';
-        }
-        const lowerUnit = unit.toLowerCase();
-        let normUnit = 'days';
-        if (lowerUnit.includes('day') || lowerUnit === 'daily') normUnit = Number(num) === 1 ? 'day' : 'days';
-        else if (lowerUnit.includes('week') || lowerUnit === 'weekly') normUnit = Number(num) === 1 ? 'week' : 'weeks';
-        else if (lowerUnit.includes('month') || lowerUnit === 'monthly') normUnit = Number(num) === 1 ? 'month' : 'months';
-        else if (unit) normUnit = unit.toLowerCase();
-        duration = num ? `${num} ${normUnit}` : normUnit;
-      }
+      const duration = formatDurationWithLanguage(med.durationNumber, med.duration, lang);
       ctx.fillText(duration, layoutWidth - margin - 60, currentY);
+
+      const isTapering = med.is_tapering || med.tapering;
+      const steps = med.tapering_steps || med.steps || [];
 
       currentY += isTapering ? 47 : 40;
 
@@ -429,31 +399,16 @@ export const usePrescriptionCanvas = (options = {}) => {
           ctx.fillText(stepFreq, layoutWidth / 2, currentY);
           ctx.font = `${fontSize.normal}px Arial`;
 
-          const stepIntake = step.Intake_obj?.title || step.Intake || '';
-          const stepNotes = step.instructions || '';
-          const stepTimingParts = [
-            stepIntake,
-            stepNotes && stepNotes !== stepIntake ? stepNotes : ''
-          ].filter(Boolean);
-
-          let stepTimingText = '';
-          if (stepTimingParts.length === 1) {
-            stepTimingText = `Timing: ${stepTimingParts[0]}`;
-          } else if (stepTimingParts.length === 2) {
-            stepTimingText = `Timing: ${stepTimingParts[0]} (${stepTimingParts[1]})`;
-          }
-
-          if (stepTimingText) {
+          const stepInstruction = getMedicineInstruction(step, lang);
+          if (stepInstruction && stepInstruction !== '—') {
             ctx.font = `${fontSize.small}px Arial`;
             ctx.fillStyle = colors.lightText;
-            ctx.fillText(stepTimingText, layoutWidth / 2, currentY + 12);
+            ctx.fillText(stepInstruction, layoutWidth / 2, currentY + 12);
             ctx.font = `${fontSize.normal}px Arial`;
             ctx.fillStyle = colors.text;
           }
 
-          const stepDuration = step.durationNumber && step.duration
-            ? `${step.durationNumber} ${step.duration}`
-            : '-';
+          const stepDuration = formatDurationWithLanguage(step.durationNumber, step.duration, lang);
           ctx.fillText(stepDuration, layoutWidth - margin - 60, currentY);
 
           currentY += 22;
@@ -489,7 +444,9 @@ export const usePrescriptionCanvas = (options = {}) => {
     }
 
     if (revisit) {
-      currentY = drawSection(ctx, 'NEXT VISIT', [revisit + (followupNote ? ` (${followupNote})` : '')], currentY, lang);
+      const revisitText = (lang && lang !== 'en') ? translateFollowupText(revisit, lang) : revisit;
+      const noteText = followupNote ? ` (${(lang && lang !== 'en') ? translateClinicalText(followupNote, lang) : followupNote})` : '';
+      currentY = drawSection(ctx, 'NEXT VISIT', [revisitText + noteText], currentY, lang);
     }
 
     if (advice && advice.length > 0) {
@@ -553,7 +510,23 @@ export const usePrescriptionCanvas = (options = {}) => {
         medicinalNote,
         medicalHistory,
         language = 'en',
+        translatedRx,
       } = data;
+
+      const isEn = !language || language === 'en';
+      const tr = !isEn ? (translatedRx?.translated_prescription || translatedRx?.translated_data || translatedRx || data.translated_prescription || null) : null;
+
+      const activeSymptoms = symptoms;
+      const activeFindings = findings;
+      const activeObservations = observations;
+      const activeDiagnosis = diagnosis;
+      const activeMedicalHistory = medicalHistory;
+      const activeSummary = summary;
+      const activeAdvice = (!isEn && tr?.advice && tr.advice.length > 0) ? tr.advice : advice;
+      const activeInstruction = (!isEn && ((tr?.instruction && tr.instruction.length > 0) || (tr?.instructions && tr.instructions.length > 0)))
+        ? (tr.instruction || tr.instructions)
+        : instruction;
+      const activePrescription = (!isEn && tr?.prescription && tr.prescription.length > 0) ? tr.prescription : prescription;
 
       const { margin, colors, width: layoutWidth, height: layoutHeight } = PRESCRIPTION_LAYOUT;
 
@@ -570,21 +543,21 @@ export const usePrescriptionCanvas = (options = {}) => {
       currentY = drawPatientInfo(ctx, patient, appointment_number, date, vitalSigns, currentY);
 
       // Pre-Rx Sequence: Medical History -> Vitals -> Symptoms -> Findings -> Observations -> Diagnosis -> Summary
-      if (medicalHistory && medicalHistory.length > 0) {
-        currentY = drawSection(ctx, 'MEDICAL HISTORY', medicalHistory, currentY, language);
+      if (activeMedicalHistory && activeMedicalHistory.length > 0) {
+        currentY = drawSection(ctx, 'MEDICAL HISTORY', activeMedicalHistory, currentY, language);
       }
 
       // Vitals
       currentY = drawVitals(ctx, vitalSigns, currentY);
 
       // Symptoms / Complaints
-      currentY = drawSection(ctx, 'COMPLAINTS / SYMPTOMS', symptoms, currentY, language);
+      currentY = drawSection(ctx, 'COMPLAINTS / SYMPTOMS', activeSymptoms, currentY, language);
 
       // Findings
-      currentY = drawSection(ctx, 'FINDINGS', findings, currentY, language);
+      currentY = drawSection(ctx, 'FINDINGS', activeFindings, currentY, language);
 
       // Observations
-      const obsText = observations?.map(obs => 
+      const obsText = activeObservations?.map(obs => 
         typeof obs === 'string' ? obs : (obs.text || obs.name || obs.label || '')
       ).filter(Boolean);
       if (obsText && obsText.length > 0) {
@@ -592,13 +565,13 @@ export const usePrescriptionCanvas = (options = {}) => {
       }
 
       // Diagnosis
-      currentY = drawSection(ctx, 'DIAGNOSIS', diagnosis, currentY, language);
+      currentY = drawSection(ctx, 'DIAGNOSIS', activeDiagnosis, currentY, language);
 
       // Summary
-      currentY = drawSection(ctx, 'SUMMARY', summary, currentY, language);
+      currentY = drawSection(ctx, 'SUMMARY', activeSummary, currentY, language);
 
       // Medicines
-      currentY = drawMedicines(ctx, prescription, currentY, language);
+      currentY = drawMedicines(ctx, activePrescription, currentY, language);
 
       // Medicinal Note right below Rx
       if (medicinalNote && medicinalNote.length > 0) {
@@ -606,7 +579,7 @@ export const usePrescriptionCanvas = (options = {}) => {
       }
 
       // Footer Post-Rx: Investigations -> Next Visit -> Advice -> Instructions -> Lab Tests
-      drawFooter(ctx, revisit, advice, instruction, tests, investigations, followupNote, medicinalNote, currentY, language);
+      drawFooter(ctx, revisit, activeAdvice, activeInstruction, tests, investigations, followupNote, medicinalNote, currentY, language);
 
       setIsRendering(false);
     } catch (error) {

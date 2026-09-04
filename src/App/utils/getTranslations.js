@@ -136,9 +136,51 @@ export const translatePrescriptionForPreview = async (
       ? prescriptionData.summary.join(', ')
       : '';
 
+  // Format prescription medicines to match API contract:
+  // Each medicine needs drug_name, dosage_frequency, and instructions populated
+  const formattedPrescription = (prescriptionData?.prescription || []).map((med) => {
+    const intake = (
+      med?.intake ||
+      med?.Intake ||
+      med?.Intake_obj?.title ||
+      ''
+    ).trim();
+    const inst = (
+      med?.instructions ||
+      med?.instruction ||
+      med?.instructions_obj?.title ||
+      med?.timing ||
+      ''
+    ).trim();
+    const timingOnly = (med?.timing || '').trim();
+    const parts = [];
+    if (intake) parts.push(intake);
+    if (inst && inst.toLowerCase() !== intake.toLowerCase()) parts.push(inst);
+    if (timingOnly && !parts.some(p => p.toLowerCase() === timingOnly.toLowerCase())) parts.push(timingOnly);
+    const instructionsText = parts.join(' • ');
+    const freqText = (
+      med?.dosage_frequency ||
+      med?.frequency_obj?.title ||
+      med?.frequency ||
+      ''
+    ).trim();
+    const drugName = (
+      med?.drug_name ||
+      med?.product_name ||
+      med?.name ||
+      ''
+    ).trim();
+    return {
+      ...med,
+      drug_name: drugName,
+      dosage_frequency: freqText,
+      instructions: instructionsText,
+    };
+  });
+
   const payloadRxData = {
-    prescription: prescriptionData?.prescription || [],
-    medicines: prescriptionData?.prescription || [],
+    prescription: formattedPrescription,
+    medicines: formattedPrescription,
     symptoms: flatSymptoms,
     complaints: flatSymptoms,
     diagnosis: flatDiagnosis,
@@ -186,8 +228,35 @@ export const translatePrescriptionForPreview = async (
       return orig;
     }
 
+    // Merge translated instructions into rich frontend medicine objects so duration, type, etc. are retained
+    const rawTranslatedMeds = Array.isArray(translated.prescription)
+      ? translated.prescription
+      : Array.isArray(translated.medicines)
+        ? translated.medicines
+        : Array.isArray(translated.medicine)
+          ? translated.medicine
+          : [];
+
+    const mergedPrescription = (prescriptionData?.prescription || []).map((origMed, idx) => {
+      const transMed = rawTranslatedMeds[idx] ||
+        rawTranslatedMeds.find(
+          (tm) => tm?.drug_name && origMed?.drug_name &&
+            tm.drug_name.toLowerCase().trim() === origMed.drug_name.toLowerCase().trim()
+        );
+      if (!transMed) return origMed;
+      const transInstruction = transMed.instructions || transMed.timing || '';
+      return {
+        ...origMed,
+        instructions: transInstruction || origMed.instructions,
+        intake: transInstruction || origMed.intake,
+        Intake: transInstruction || origMed.Intake,
+        timing: transInstruction || origMed.timing,
+        translated_instructions: transInstruction,
+      };
+    });
+
     const result = {
-      prescription: translated.prescription ?? translated.medicines ?? translated.medicine ?? prescriptionData?.prescription,
+      prescription: mergedPrescription.length ? mergedPrescription : (translated.prescription ?? translated.medicines ?? prescriptionData?.prescription),
       symptoms: translated.symptoms ?? translated.complaints ?? translated.symptom_with_severity ?? prescriptionData?.symptoms,
       diagnosis: translated.diagnosis ?? translated.diagnosis_data ?? prescriptionData?.diagnosis,
       advice: translated.advice ?? prescriptionData?.advice,
@@ -196,6 +265,8 @@ export const translatePrescriptionForPreview = async (
       observations: translated.observations ?? translated.findings ?? prescriptionData?.observations,
       summary: translated.summary ?? prescriptionData?.summary,
       medicalHistory: translated.medicalHistory ?? translated.medical_history ?? translated.medical_history_data ?? prescriptionData?.medicalHistory,
+      translated_prescription: translated,
+      translated_data: translated,
     };
 
     translationCache.set(cacheKey, result);

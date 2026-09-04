@@ -73,9 +73,13 @@ const EMRGroupDropdown = ({
   }, [onOpen]);
 
   const handleSelect = useCallback((value) => {
-    const isSelected = selectedGroups.includes(value);
-    onGroupChange(isSelected ? selectedGroups.filter(g => g !== value) : [...selectedGroups, value]);
+    const isSelected = selectedGroups.some((g) => {
+      const v = typeof g === "string" ? g : (g?.value || g?.name || g?.label || "");
+      return v === value;
+    });
+    onGroupChange(isSelected ? [] : [value]);
     setActiveDeleteId(null);
+    setIsOpen(false);
   }, [selectedGroups, onGroupChange]);
 
   const handleMoreClick = useCallback((e, value) => {
@@ -140,7 +144,10 @@ const EMRGroupDropdown = ({
             </div>
           ) : (
             options.map((option) => {
-              const isSelected = selectedGroups.includes(option.value);
+              const isSelected = selectedGroups.some((g) => {
+                const v = typeof g === "string" ? g : (g?.value || g?.name || g?.label || "");
+                return v === option.value;
+              });
               const showDelete = activeDeleteId === option.value;
 
               return (
@@ -158,24 +165,39 @@ const EMRGroupDropdown = ({
                   </button>
 
                   {onDeleteGroup && (
-                    <div className="emr-group-actions">
+                    <div className={`emr-group-actions ${showDelete ? "is-active" : ""}`} onClick={(e) => e.stopPropagation()}>
                       {showDelete ? (
-                        <button
-                          type="button"
-                          className="emr-group-delete-confirm-btn"
-                          onClick={(e) => handleDelete(e, option.value)}
-                        >
-                          <DeleteOutlined style={{ fontSize: 11 }} />
-                          <span>Delete</span>
-                        </button>
+                        <div className="emr-group-delete-confirm-wrap">
+                          <button
+                            type="button"
+                            className="emr-group-delete-confirm-btn"
+                            onClick={(e) => handleDelete(e, option.value)}
+                            title="Confirm delete"
+                          >
+                            <DeleteOutlined style={{ fontSize: 11 }} />
+                            <span>Delete</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="emr-group-delete-cancel-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveDeleteId(null);
+                            }}
+                            title="Cancel"
+                          >
+                            <CloseOutlined style={{ fontSize: 10 }} />
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
-                          className="emr-group-more-btn"
+                          className="emr-group-delete-icon-btn"
                           onClick={(e) => handleMoreClick(e, option.value)}
-                          title="More"
+                          title="Delete group"
+                          aria-label={`Delete ${option.label}`}
                         >
-                          &#8942;
+                          <DeleteOutlined style={{ fontSize: 13 }} />
                         </button>
                       )}
                     </div>

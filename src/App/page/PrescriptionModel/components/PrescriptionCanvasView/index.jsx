@@ -35,6 +35,7 @@ const PrescriptionCanvasView = ({
   clinicDetails,
   medicinalNote,
   language = 'en',
+  translatedRx,
   onClose,
   onPrint,
 }) => {
@@ -147,6 +148,7 @@ const PrescriptionCanvasView = ({
         clinicDetails,
         medicinalNote,
         language,
+        translatedRx,
       });
     } catch (e) {
       console.warn("Failed to stringify prescription data", e);
@@ -155,7 +157,7 @@ const PrescriptionCanvasView = ({
   }, [
     doctor, patient, appointment_number, date, vitalSigns, symptoms, findings, 
     observations, diagnosis, summary, prescription, medicalHistory, advice, instruction, revisit, 
-    tests, investigations, followupNote, clinicDetails, medicinalNote, language
+    tests, investigations, followupNote, clinicDetails, medicinalNote, language, translatedRx
   ]);
 
   const prescriptionData = useMemo(() => {

@@ -184,7 +184,7 @@
   white-space: nowrap;
 }
 
-/* Actions area (hidden by default, shown on CSS :hover) */
+/* Actions area (hidden by default, shown on CSS :hover or when active confirm) */
 .emr-group-actions {
   flex-shrink: 0;
   display: flex;
@@ -192,11 +192,33 @@
   visibility: hidden;
 }
 
-.emr-group-row:hover .emr-group-actions {
+.emr-group-row:hover .emr-group-actions,
+.emr-group-actions.is-active {
   visibility: visible;
 }
 
-/* Three-dot button */
+/* Delete icon button */
+.emr-group-delete-icon-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.emr-group-delete-icon-btn:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+/* Legacy three-dot button */
 .emr-group-more-btn {
   width: 24px;
   height: 24px;
@@ -219,6 +241,13 @@
   color: #334155;
 }
 
+/* Inline Delete confirm wrap */
+.emr-group-delete-confirm-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* Inline Delete confirm button */
 .emr-group-delete-confirm-btn {
   display: flex;
@@ -235,11 +264,32 @@
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s;
-  /* Keep visible even when not technically hovered on row */
   visibility: visible !important;
 }
 
 .emr-group-delete-confirm-btn:hover {
   background: #fee2e2;
   border-color: #f87171;
+}
+
+/* Delete cancel button */
+.emr-group-delete-cancel-btn {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.15s ease;
+  visibility: visible !important;
+}
+
+.emr-group-delete-cancel-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
 }

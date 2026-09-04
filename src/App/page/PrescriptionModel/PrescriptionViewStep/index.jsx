@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import axios from "axios";
 import PrescriptionPreview from "../PrescriptionPreview";
 import PrescriptionCanvasView from "../components/PrescriptionCanvasView";
@@ -253,6 +253,25 @@ function PrescriptionViewStep({
 
   const transformedPrescription = transformPrescriptionForPreview(prescription);
 
+  // Stabilize data dependencies to prevent new object references on each parent render from cancelling translation
+  const serializedTranslationInput = useMemo(() => {
+    try {
+      return JSON.stringify({
+        prescription,
+        instruction,
+        advice,
+        symptoms,
+        diagnosis,
+        findings,
+        observations,
+        summary,
+        medicalHistory,
+      });
+    } catch (e) {
+      return "";
+    }
+  }, [prescription, instruction, advice, symptoms, diagnosis, findings, observations, summary, medicalHistory]);
+
   // Comprehensive translation effect — fires when previewLanguage changes or data changes
   useEffect(() => {
     const targetLang = previewLanguage ?? 'en';
@@ -283,14 +302,14 @@ function PrescriptionViewStep({
         const result = await translatePrescriptionForPreview(
           {
             prescription: transformPrescriptionForPreview(prescription),
-            instruction: Array.isArray(instruction) ? instruction : [],
-            advice: Array.isArray(advice) ? advice : [],
-            symptoms: Array.isArray(symptoms) ? symptoms : [],
-            diagnosis: Array.isArray(diagnosis) ? diagnosis : [],
-            findings: Array.isArray(findings) ? findings : [],
-            observations: Array.isArray(observations) ? observations : [],
-            summary: typeof summary === 'string' ? [summary] : Array.isArray(summary) ? summary : [],
-            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : [],
+            instruction: Array.isArray(instruction) ? instruction : (typeof instruction === 'string' && instruction.trim() ? [instruction] : []),
+            advice: Array.isArray(advice) ? advice : (typeof advice === 'string' && advice.trim() ? [advice] : []),
+            symptoms: Array.isArray(symptoms) ? symptoms : (typeof symptoms === 'string' && symptoms.trim() ? [symptoms] : []),
+            diagnosis: Array.isArray(diagnosis) ? diagnosis : (typeof diagnosis === 'string' && diagnosis.trim() ? [diagnosis] : []),
+            findings: Array.isArray(findings) ? findings : (typeof findings === 'string' && findings.trim() ? [findings] : []),
+            observations: Array.isArray(observations) ? observations : (typeof observations === 'string' && observations.trim() ? [observations] : []),
+            summary: typeof summary === 'string' ? summary : Array.isArray(summary) ? summary.join(", ") : '',
+            medicalHistory: Array.isArray(medicalHistory) ? medicalHistory : (typeof medicalHistory === 'string' && medicalHistory.trim() ? [medicalHistory] : []),
           },
           targetLang,
           prescriptionId,
@@ -314,6 +333,8 @@ function PrescriptionViewStep({
           observations: result?.observations || observations,
           summary: result?.summary || summary,
           medicalHistory: result?.medicalHistory || medicalHistory,
+          translated_prescription: result?.translated_prescription || result,
+          translated_data: result?.translated_data || result,
         });
       } catch (err) {
         if (cancelled) return;
@@ -336,7 +357,7 @@ function PrescriptionViewStep({
       } finally {
         if (!cancelled) setIsTranslating(false);
       }
-    }, 400);
+    }, 250);
 
     return () => {
       cancelled = true;
@@ -344,16 +365,8 @@ function PrescriptionViewStep({
     };
   }, [
     previewLanguage,
+    serializedTranslationInput,
     prescriptionId,
-    prescription,
-    instruction,
-    advice,
-    symptoms,
-    diagnosis,
-    findings,
-    observations,
-    summary,
-    medicalHistory,
     doctorId,
     doctor?.id,
     patient?.id,
@@ -554,15 +567,15 @@ function PrescriptionViewStep({
                 appointment_number={appointment_number}
                 date={date}
                 vitalSigns={vitalSigns}
-                symptoms={isEn ? symptoms : translatedData.symptoms}
-                findings={isEn ? findings : translatedData.findings}
-                observations={isEn ? observations : translatedData.observations}
-                diagnosis={isEn ? diagnosis : translatedData.diagnosis}
-                summary={isEn ? summary : translatedData.summary}
-                prescription={isEn ? transformedPrescription : translatedData.prescription}
-                medicalHistory={isEn ? medicalHistory : translatedData.medicalHistory}
-                advice={isEn ? memoizedAdvice : translatedData.advice}
-                instruction={isEn ? memoizedInstruction : translatedData.instruction}
+                symptoms={symptoms}
+                findings={findings}
+                observations={observations}
+                diagnosis={diagnosis}
+                summary={summary}
+                prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
+                medicalHistory={medicalHistory}
+                advice={isEn ? memoizedAdvice : (translatedData?.advice?.length ? translatedData.advice : memoizedAdvice)}
+                instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
                 revisit={revisit}
                 tests={tests}
                 investigations={investigations}
@@ -570,6 +583,7 @@ function PrescriptionViewStep({
                 clinicDetails={clinicDetails}
                 medicinalNote={medicinalNote}
                 language={previewLanguage}
+                translatedRx={translatedData}
                 onClose={editAgain}
               />
             </div>
@@ -586,23 +600,24 @@ function PrescriptionViewStep({
                     patient={patient}
                     doctor={doctor}
                     vitalSigns={vitalSigns}
-                    diagnosis={isEn ? diagnosis : translatedData.diagnosis}
-                    summary={isEn ? summary : translatedData.summary}
-                    prescription={isEn ? transformedPrescription : translatedData.prescription}
+                    diagnosis={diagnosis}
+                    summary={summary}
+                    prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
                     medicinalNote={medicinalNote}
                     clinicDetails={clinicDetails}
-                    instruction={isEn ? memoizedInstruction : translatedData.instruction}
+                    instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
                     tests={tests}
                     investigations={investigations}
-                    findings={isEn ? findings : translatedData.findings}
-                    observations={isEn ? observations : translatedData.observations}
-                    symptoms={isEn ? symptoms : translatedData.symptoms}
-                    medicalHistory={isEn ? medicalHistory : translatedData.medicalHistory}
+                    findings={findings}
+                    observations={observations}
+                    symptoms={symptoms}
+                    medicalHistory={medicalHistory}
                     revisit={revisit}
-                    advice={isEn ? memoizedAdvice : translatedData.advice}
+                    advice={isEn ? memoizedAdvice : (translatedData?.advice?.length ? translatedData.advice : memoizedAdvice)}
                     date={date}
                     language={previewLanguage}
                     followupNote={followupNote}
+                    translatedRx={translatedData}
                   />
                 </div>
               </div>
