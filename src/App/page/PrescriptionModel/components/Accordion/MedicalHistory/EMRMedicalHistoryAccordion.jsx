@@ -6,6 +6,7 @@ import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
 import "./EMRMedicalHistoryAccordion.css";
+import { cleanMedicalHistoryLabel } from "../../../../../utils/cleanMedicalHistory";
 
 // Debounce utility
 const useDebounce = (value, delay) => {
@@ -48,6 +49,16 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
   const [searchResults, setSearchResults] = useState([]);
   const searchRowRef = useRef(null);
+  const suggestionsContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (selectedSuggestionIndex >= 0 && suggestionsContainerRef.current) {
+      const items = suggestionsContainerRef.current.querySelectorAll('.medical-history-suggestion-item');
+      if (items[selectedSuggestionIndex]) {
+        items[selectedSuggestionIndex].scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }, [selectedSuggestionIndex]);
 
   // Hover state for collapsed chips
   const [hoveredChip, setHoveredChip] = useState(null);
@@ -109,34 +120,62 @@ const EMRMedicalHistoryAccordion = forwardRef(({
 
   // Filter suggestions based on search value
   const filteredSuggestions = useMemo(() => {
-    console.log('Filtered Suggestions - searchValue:', searchValue);
-    console.log('Filtered Suggestions - searchResults:', searchResults);
-    
     if (!searchValue?.trim()) return [];
+
+    const query = searchValue.toLowerCase().trim();
+
+    const normalizeItem = (item) => {
+      const raw = typeof item === 'string' ? item : item?.label || item?.name || item?.id || '';
+      const cleaned = cleanMedicalHistoryLabel(typeof raw === 'string' ? raw : String(raw));
+      if (typeof item === 'object' && item !== null) {
+        return { ...item, label: cleaned };
+      }
+      return { label: cleaned, category: 'medical_problems' };
+    };
+
+    const deduplicateItems = (items) => {
+      const seen = new Map();
+      (items || []).forEach(it => {
+        const normalized = normalizeItem(it);
+        if (!normalized.label) return;
+        const key = normalized.label.toLowerCase();
+        const conf = normalized.confidence ?? normalized.relevance_score ?? normalized.ml_score ?? null;
+        if (!seen.has(key)) {
+          seen.set(key, { ...normalized, confidence: conf });
+        } else {
+          const existing = seen.get(key);
+          const existingConf = existing.confidence != null ? Number(existing.confidence) : -1;
+          const newConf = conf != null ? Number(conf) : -1;
+          if (newConf > existingConf) {
+            seen.set(key, { ...normalized, confidence: conf });
+          }
+        }
+      });
+      return Array.from(seen.values());
+    };
 
     // If we have API search results, use them
     if (searchResults.length > 0) {
-      console.log('Using API search results:', searchResults);
-      return searchResults;
+      return deduplicateItems(searchResults);
     }
 
     // Fallback to local filtering
-    const query = searchValue.toLowerCase().trim();
+    const cleanedLocal = deduplicateItems(searchSuggestions);
 
     // Check if search matches any category name
-    const matchingCategories = searchSuggestions
+    const matchingCategories = cleanedLocal
       ?.map(s => s.category_name || s.category)
       ?.filter((cat, idx, arr) => arr.indexOf(cat) === idx)
       ?.filter(cat => cat?.toLowerCase().includes(query)) || [];
 
     if (matchingCategories.length > 0) {
-      return searchSuggestions?.filter(s =>
+      return cleanedLocal?.filter(s =>
         matchingCategories.includes(s.category_name || s.category)
       ) || [];
     }
 
     // Otherwise, search chip labels
-    return searchSuggestions
+    return cleanedLocal
       ?.filter(s => s.label?.toLowerCase().includes(query))
       ?.slice(0, 10) || [];
   }, [searchValue, searchSuggestions, searchResults]);
@@ -144,17 +183,30 @@ const EMRMedicalHistoryAccordion = forwardRef(({
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedSuggestionIndex(prev =>
-        prev < filteredSuggestions.length - 1 ? prev + 1 : prev
-      );
+      setSelectedSuggestionIndex(prev => {
+        if (filteredSuggestions.length === 0) return -1;
+        return prev < filteredSuggestions.length - 1 ? prev + 1 : 0;
+      });
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1);
+      setSelectedSuggestionIndex(prev => {
+        if (filteredSuggestions.length === 0) return -1;
+        return prev > 0 ? prev - 1 : filteredSuggestions.length - 1;
+      });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < filteredSuggestions.length) {
+        handleSuggestionClick(filteredSuggestions[selectedSuggestionIndex]);
+      } else if (filteredSuggestions.length > 0) {
+        handleSuggestionClick(filteredSuggestions[0]);
+      } else if (searchValue?.trim()) {
+        const clean = cleanMedicalHistoryLabel(searchValue.trim());
+        handleSuggestionClick({ label: clean, category: 'medical_problems' });
+      }
     } else if (e.key === 'Escape') {
       setShowSuggestions(false);
       setSelectedSuggestionIndex(-1);
     }
-    // Note: Enter key intentionally removed - user must click to select
   };
 
   const handleSuggestionClick = (suggestion) => {
@@ -231,7 +283,7 @@ const EMRMedicalHistoryAccordion = forwardRef(({
         prefix={<SearchOutlined style={{ color: "#0B57D0" }} />}
       />
       {showSuggestions && (filteredSuggestions.length > 0 || isSearching) && (
-        <div className="medical-history-search-suggestions">
+        <div ref={suggestionsContainerRef} className="medical-history-search-suggestions">
           {isSearching && (
             <div className="medical-history-search-loading" style={{ padding: '8px 12px', color: '#999' }}>
               <Spin size="small" style={{ marginRight: 8 }} /> Searching...

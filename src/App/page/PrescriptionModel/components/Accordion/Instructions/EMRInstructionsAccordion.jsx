@@ -257,6 +257,7 @@ const EMRInstructionsAccordion = forwardRef(({
                     key={index}
                     className="instruction-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => {
                       onSearchSelect?.(option.value, option);
                       setShowSuggestions(false);

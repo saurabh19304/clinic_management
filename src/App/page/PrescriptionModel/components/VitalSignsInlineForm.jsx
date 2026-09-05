@@ -741,6 +741,44 @@ export default function VitalSignsInlineForm({
 
 
   const [lmpError, setLmpError] = React.useState(null);
+  const [lmpAlphaError, setLmpAlphaError] = React.useState(null);
+  const [edoAlphaError, setEdoAlphaError] = React.useState(null);
+
+  const handleDateKeyDown = (e, setError) => {
+    // Allow modifier combinations (e.g. Ctrl+C, Ctrl+V, Ctrl+A)
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Allow navigation/control keys (Backspace, Delete, Tab, Enter, Arrows, etc.)
+    if (e.key && e.key.length > 1) {
+      if (e.key === 'Backspace' || e.key === 'Delete') {
+        setError(null);
+      }
+      return;
+    }
+
+    // Check if key is an alphabetic character
+    if (/^[a-zA-Z]$/.test(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      setError("Alphabets are not allowed. Please enter numbers only (DD/MM/YYYY).");
+      return;
+    }
+
+    // Clear error if numeric or valid separator
+    if (/^[\d\/\-]$/.test(e.key)) {
+      setError(null);
+    }
+  };
+
+  const handleDatePaste = (e, setError) => {
+    const pasteText = e.clipboardData?.getData("text") || "";
+    if (/[a-zA-Z]/.test(pasteText)) {
+      e.preventDefault();
+      e.stopPropagation();
+      setError("Alphabets are not allowed. Please enter numbers only (DD/MM/YYYY).");
+    } else {
+      setError(null);
+    }
+  };
 
   useEffect(() => {
     const lmp = vitalSign?.lmp;
@@ -987,60 +1025,84 @@ export default function VitalSignsInlineForm({
             ))}
           <div className="vs-split-field">
             <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
-            <DatePicker
-              className={`vs-value-unit vs-date-picker-inline ${lmpError ? 'vs-date-picker-error' : ''}`}
-              value={(() => {
-                const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
-                return lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal) : null;
-              })()}
-              onChange={(date) => {
-                const dateStr = date ? date.format("YYYY-MM-DD") : null;
-                patch({ lmp: dateStr });
+            <div
+              onKeyDownCapture={(e) => handleDateKeyDown(e, setLmpAlphaError)}
+              onPasteCapture={(e) => handleDatePaste(e, setLmpAlphaError)}
+            >
+              <DatePicker
+                className={`vs-value-unit vs-date-picker-inline ${lmpError || lmpAlphaError ? 'vs-date-picker-error' : ''}`}
+                status={lmpError || lmpAlphaError ? "error" : undefined}
+                value={(() => {
+                  const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
+                  return lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal) : null;
+                })()}
+                onChange={(date) => {
+                  setLmpAlphaError(null);
+                  const dateStr = date ? date.format("YYYY-MM-DD") : null;
+                  patch({ lmp: dateStr });
 
-                if (dateStr) {
-                  const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
-                  const result = calculateEDO(dateStr, cycleLength, 'delivery');
-                  setLmpError(result.error);
+                  if (dateStr) {
+                    const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
+                    const result = calculateEDO(dateStr, cycleLength, 'delivery');
+                    setLmpError(result.error);
 
-                  if (result.error) {
-                    message.warning(result.error);
-                  } else if (result.value && !manualEditsRef.current.has('edo')) {
-                    patch({ edo: result.value });
+                    if (result.error) {
+                      message.warning(result.error);
+                    } else if (result.value && !manualEditsRef.current.has('edo')) {
+                      patch({ edo: result.value });
+                    }
+                  } else {
+                    setLmpError(null);
+                    if (!manualEditsRef.current.has('edo')) {
+                      patch({ edo: null });
+                    }
                   }
-                } else {
-                  setLmpError(null);
-                  if (!manualEditsRef.current.has('edo')) {
-                    patch({ edo: null });
-                  }
-                }
-              }}
-              format="DD/MM/YYYY"
-              placeholder="DD/MM/YYYY"
-              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-            />
+                }}
+                format="DD/MM/YYYY"
+                placeholder="DD/MM/YYYY"
+                suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+              />
+            </div>
+            {lmpAlphaError && (
+              <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                {lmpAlphaError}
+              </div>
+            )}
           </div>
           <SplitField label="EDO (Auto)">
-            <DatePicker
-              className="vs-value-unit vs-date-picker-inline"
-              value={(() => {
-                const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
-                return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
-              })()}
-              disabledDate={(current) => {
-                if (!vitalSign?.lmp) return false;
-                const lmpDate = dayjs(vitalSign.lmp).startOf('day');
-                const oneYearAfter = lmpDate.add(1, 'year').endOf('day');
-                return current && (current.isBefore(lmpDate) || current.isAfter(oneYearAfter));
-              }}
-              onChange={(date) => {
-                const dateStr = date ? date.format("YYYY-MM-DD") : null;
-                patch({ edo: dateStr });
-                manualEditsRef.current.add('edo'); // Track manual edit
-              }}
-              format="DD/MM/YYYY"
-              placeholder="DD/MM/YYYY"
-              suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-            />
+            <div
+              onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
+              onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
+            >
+              <DatePicker
+                className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
+                status={edoAlphaError ? "error" : undefined}
+                value={(() => {
+                  const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
+                  return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
+                })()}
+                disabledDate={(current) => {
+                  if (!vitalSign?.lmp) return false;
+                  const lmpDate = dayjs(vitalSign.lmp).startOf('day');
+                  const oneYearAfter = lmpDate.add(1, 'year').endOf('day');
+                  return current && (current.isBefore(lmpDate) || current.isAfter(oneYearAfter));
+                }}
+                onChange={(date) => {
+                  setEdoAlphaError(null);
+                  const dateStr = date ? date.format("YYYY-MM-DD") : null;
+                  patch({ edo: dateStr });
+                  manualEditsRef.current.add('edo'); // Track manual edit
+                }}
+                format="DD/MM/YYYY"
+                placeholder="DD/MM/YYYY"
+                suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+              />
+            </div>
+            {edoAlphaError && (
+              <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                {edoAlphaError}
+              </div>
+            )}
           </SplitField>
         </div>
       </div>

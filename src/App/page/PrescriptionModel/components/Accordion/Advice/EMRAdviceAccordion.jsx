@@ -259,6 +259,7 @@ const EMRAdviceAccordion = forwardRef(({
                   key={index}
                   className="advice-suggestion-item"
                   style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                  onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => {
                     onSearchSelect?.(option.value, option);
                     setShowSuggestions(false);

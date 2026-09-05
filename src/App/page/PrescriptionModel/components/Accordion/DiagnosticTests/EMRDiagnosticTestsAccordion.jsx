@@ -350,6 +350,7 @@ const EMRDiagnosticTestsAccordion = forwardRef(({
                     alignItems: 'center',
                     gap: '8px'
                   }}
+                  onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => {
                     if (onSearchSelect) onSearchSelect(option.value, option);
                     setShowSuggestions(false);

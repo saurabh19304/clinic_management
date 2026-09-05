@@ -329,6 +329,7 @@ const EMRComplaintsAccordion = forwardRef(({
                     key={index}
                     className="complaints-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => { onSearchSelect?.(option.value, option); setShowSuggestions(false); }}
                   >
                     <span className="complaints-suggestion-text">

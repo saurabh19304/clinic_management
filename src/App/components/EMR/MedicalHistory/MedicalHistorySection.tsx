@@ -21,8 +21,8 @@ import {
 } from "./api";
 
 // @ts-ignore
-
 import "./MedicalHistorySectionJSX.css";
+import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
 
 import { useDebouncedValue } from "../shared/useDebounce";
 // import axios from "axios";
@@ -358,6 +358,16 @@ const finalModalCategories = React.useMemo(() => {
     const [hoveredChip, setHoveredChip] = useState<number | null>(null);
 
     const searchRowRef = useRef<HTMLDivElement>(null);
+    const suggestionsRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+      if (activeIndex >= 0 && suggestionsRef.current) {
+        const items = suggestionsRef.current.querySelectorAll('.medical-history-suggestion-item');
+        if (items[activeIndex]) {
+          (items[activeIndex] as HTMLElement).scrollIntoView({ block: 'nearest' });
+        }
+      }
+    }, [activeIndex]);
 
     const debouncedQuery = useDebouncedValue(searchValue, 300);
 
@@ -685,7 +695,8 @@ const finalModalCategories = React.useMemo(() => {
           const deduplicatedResultsMap = new Map<string, any>();
 
           const addResultItem = (item: any, catId: string, defaultCatDisplay: string) => {
-            const lbl = (item.chip_label || item.label || item.name || item.text || item.id || "").trim();
+            const rawLbl = (item.chip_label || item.label || item.name || item.text || item.id || "").trim();
+            const lbl = cleanMedicalHistoryLabel(rawLbl);
             if (!lbl) return;
             const key = lbl.toLowerCase();
             if (selectedLabels.has(key)) return;
@@ -1098,13 +1109,19 @@ const finalModalCategories = React.useMemo(() => {
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
-        setActiveIndex((i) => Math.min(i + 1, searchResults.length - 1));
+        setActiveIndex((i) => (searchResults.length > 0 ? (i + 1) % searchResults.length : -1));
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setActiveIndex((i) => Math.max(i - 1, 0));
-      } else if (e.key === "Enter" && activeIndex >= 0) {
+        setActiveIndex((i) => (searchResults.length > 0 ? (i <= 0 ? searchResults.length - 1 : i - 1) : -1));
+      } else if (e.key === "Enter") {
         e.preventDefault();
-        handleSuggestionClick(searchResults[activeIndex]);
+        if (activeIndex >= 0 && activeIndex < searchResults.length) {
+          handleSuggestionClick(searchResults[activeIndex]);
+        } else if (searchResults.length > 0) {
+          handleSuggestionClick(searchResults[0]);
+        } else if (searchValue?.trim()) {
+          handleAddAsNew();
+        }
       } else if (e.key === "Escape") {
         setShowSuggestions(false);
         setActiveIndex(-1);
@@ -1324,7 +1341,7 @@ const finalModalCategories = React.useMemo(() => {
             />
 
             {showSuggestions && (searchResults.length > 0 || isSearching) && (
-              <div className="medical-history-search-suggestions">
+              <div ref={suggestionsRef} className="medical-history-search-suggestions">
                 {isSearching && (
                   <div className="medical-history-search-loading">
                     <Spin size="small" style={{ marginRight: 8 }} />{" "}

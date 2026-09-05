@@ -84,17 +84,49 @@ const unpackMedicalHistoryItems = (input) => {
   return [];
 };
 
+// Helper to safely extract clean summary text across diverse data shapes
+const extractSummaryString = (rawVal) => {
+  if (!rawVal) return "";
+  if (typeof rawVal === "string") return rawVal.trim();
+  if (Array.isArray(rawVal)) {
+    return rawVal
+      .map((item) => extractSummaryString(item))
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+  if (typeof rawVal === "object" && rawVal !== null) {
+    if (rawVal.summary) return extractSummaryString(rawVal.summary);
+    if (rawVal.ml_summary) return extractSummaryString(rawVal.ml_summary);
+    if (rawVal.manual_summary) return extractSummaryString(rawVal.manual_summary);
+    if (rawVal.summary_text) return extractSummaryString(rawVal.summary_text);
+    if (rawVal.text) return extractSummaryString(rawVal.text);
+    if (rawVal.narrative) return extractSummaryString(rawVal.narrative);
+    if (rawVal.value) return extractSummaryString(rawVal.value);
+    try {
+      const str = JSON.stringify(rawVal);
+      return str !== "{}" ? str : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  return String(rawVal).trim();
+};
+
 // Helper to normalize visit data
 const parseVisitData = (raw) => {
   if (!raw) return null;
 
-  let pBlob = raw.prescription || {};
+  let pBlob = raw.rawPrescriptionBlob || raw.prescription_data || raw.prescription || {};
   if (typeof pBlob === "string") {
     try {
       pBlob = JSON.parse(pBlob);
     } catch (e) {
       pBlob = {};
     }
+  }
+  if (Array.isArray(pBlob)) {
+    pBlob = raw.rawPrescriptionBlob || raw.prescription_data || {};
   }
 
   // 1. Medical History
@@ -343,20 +375,26 @@ const parseVisitData = (raw) => {
   // 12. Summary
   const rawSummary =
     raw.summary ||
-    pBlob.summary ||
-    raw.ml_summary ||
-    pBlob.ml_summary ||
     raw.summary_text ||
+    raw.ml_summary ||
+    raw.summary_data ||
+    pBlob.summary ||
     pBlob.summary_text ||
+    pBlob.ml_summary ||
+    pBlob.summary_data ||
+    raw.prescription_data?.summary ||
+    raw.prescription_data?.ml_summary ||
+    raw.prescription_data?.summary_text ||
+    raw.prescription_data?.summary_data ||
+    pBlob.prescription?.summary ||
+    pBlob.prescription?.summary_text ||
+    pBlob.prescription?.ml_summary ||
+    pBlob.prescription_data?.summary ||
+    raw.rawPrescriptionBlob?.summary ||
+    raw.rawPrescriptionBlob?.summary_text ||
+    raw.rawPrescriptionBlob?.ml_summary ||
     "";
-  let summary = "";
-  if (Array.isArray(rawSummary)) {
-    summary = rawSummary.filter(Boolean).join("\n");
-  } else if (typeof rawSummary === "object" && rawSummary !== null) {
-    summary = rawSummary.summary || rawSummary.text || rawSummary.narrative || JSON.stringify(rawSummary);
-  } else if (typeof rawSummary === "string") {
-    summary = rawSummary.trim();
-  }
+  const summary = extractSummaryString(rawSummary);
 
   const doctor_name =
     raw.doctor_name ||
@@ -1212,19 +1250,33 @@ const VisitHistoryModal = ({
             children: renderDiagnosis(data?.diagnosis),
           })}
 
-          {/* 5b. Summary */}
-          {data?.summary && data.summary.trim() && renderSection({
-            title: "Summary",
-            icon: FileTextOutlined,
-            copyData: data?.summary,
-            children: (
-              <div style={{ fontSize: '14px', color: '#334155', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
-                {data.summary}
-              </div>
-            ),
-          })}
+          {/* 6. Summary */}
+          {(() => {
+            const displaySummary = extractSummaryString(
+              data?.summary ||
+              data?.summary_text ||
+              data?.ml_summary ||
+              data?.raw?.summary ||
+              data?.raw?.summary_text ||
+              data?.raw?.ml_summary ||
+              data?.rawPrescriptionBlob?.summary ||
+              data?.rawPrescriptionBlob?.summary_text ||
+              data?.rawPrescriptionBlob?.ml_summary
+            );
+            if (!displaySummary) return null;
+            return renderSection({
+              title: "Summary",
+              icon: FileTextOutlined,
+              copyData: displaySummary,
+              children: (
+                <div style={{ fontSize: '14px', color: '#334155', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+                  {displaySummary}
+                </div>
+              ),
+            });
+          })()}
 
-          {/* 6. Medicines */}
+          {/* 7. Medicines */}
           <Card
             className="visit-history-section medicine-section"
             loading={loading}
@@ -1258,7 +1310,7 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 7. Investigation */}
+          {/* 8. Investigation */}
           <Card
             className="visit-history-section investigation-section"
             loading={loading}
@@ -1294,24 +1346,6 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 8. Follow Up & Notes */}
-          {renderSection({
-            title: "Follow Up & Notes",
-            icon: NotificationOutlined,
-            copyData: {
-              follow_up_date: data?.follow_up_date,
-              followup_note: data?.followup_note,
-              medicinal_note: data?.medicinal_note,
-              notes: data?.notes,
-            },
-            children: renderFollowUpAndNotes(
-              data?.follow_up_date,
-              data?.followup_note,
-              data?.medicinal_note,
-              data?.notes
-            ),
-          })}
-
           {/* 9. Advice */}
           {renderSection({
             title: "Advice",
@@ -1334,6 +1368,24 @@ const VisitHistoryModal = ({
             icon: ScheduleOutlined,
             copyData: data?.tests_for_next_visit,
             children: renderTests(data?.tests_for_next_visit),
+          })}
+
+          {/* 12. Follow Up & Notes */}
+          {renderSection({
+            title: "Follow Up & Notes",
+            icon: NotificationOutlined,
+            copyData: {
+              follow_up_date: data?.follow_up_date,
+              followup_note: data?.followup_note,
+              medicinal_note: data?.medicinal_note,
+              notes: data?.notes,
+            },
+            children: renderFollowUpAndNotes(
+              data?.follow_up_date,
+              data?.followup_note,
+              data?.medicinal_note,
+              data?.notes
+            ),
           })}
         </div>
       </div>

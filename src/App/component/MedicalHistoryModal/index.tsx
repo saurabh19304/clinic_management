@@ -30,6 +30,7 @@ import { addEmrTrainingData } from "../../services/emrTrainingDataService";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
 import "../../page/PrescriptionModel/components/Accordion/EMRSuggestionChips.css";
+import { cleanMedicalHistoryLabel } from "../../utils/cleanMedicalHistory";
 
 // ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
 interface AddNewQuestionModalProps {
@@ -278,6 +279,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   const searchInputRef = useRef<any>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const dropdownListRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (highlightedIndex >= 0 && dropdownListRef.current) {
+      const items = dropdownListRef.current.querySelectorAll('.mh-suggestion-item');
+      if (items[highlightedIndex]) {
+        (items[highlightedIndex] as HTMLElement).scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }, [highlightedIndex]);
 
   const debouncedSearchValue = useDebouncedValue(searchValue, 300);
   const debouncedSelectedItems = useDebouncedValue(selectedItems, 300);
@@ -446,9 +457,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         if (cancelled) return;
         const results = res?.results || [];
         const mapped = results.map((r: any) => ({
-          label: r.chip_label || r.label || r.name,
+          label: cleanMedicalHistoryLabel(r.chip_label || r.label || r.name),
           confidence: r.ml_score ?? r.relevance ?? r.confidence ?? null,
-        }));
+        })).filter((item: any) => Boolean(item.label));
         // Sort descending by confidence score
         mapped.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
         setBackendSearchResults(mapped.slice(0, 10));
@@ -546,12 +557,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             const optionsWithConfidence = suggestions.map((s: any) => {
               if (typeof s === "object") {
                 return {
-                  label: s.chip_label || s.label || s.name || s.id,
+                  label: cleanMedicalHistoryLabel(s.chip_label || s.label || s.name || s.id),
                   confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null,
                 };
               }
-              return { label: s, confidence: null };
-            });
+              return { label: cleanMedicalHistoryLabel(s), confidence: null };
+            }).filter((item: any) => Boolean(item.label));
             setOptions(optionsWithConfidence);
             return true;
           }
@@ -903,9 +914,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       return;
     }
 
-    const finalSelectedItems = [...selectedItems];
-    if (searchValue.trim() && !finalSelectedItems.includes(searchValue.trim())) {
-      finalSelectedItems.push(searchValue.trim());
+    const finalSelectedItems = selectedItems.map((item) => cleanMedicalHistoryLabel(item)).filter(Boolean);
+    if (searchValue.trim()) {
+      const cleanSearch = cleanMedicalHistoryLabel(searchValue.trim());
+      if (cleanSearch && !finalSelectedItems.some((i) => i.toLowerCase() === cleanSearch.toLowerCase())) {
+        finalSelectedItems.push(cleanSearch);
+      }
     }
 
     let payload: any = {
@@ -1571,7 +1585,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     const rawOptions = searchValue.trim()
       ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
-          const label = typeof opt === "string" ? opt : opt?.label || opt?.name;
+          const raw = typeof opt === "string" ? opt : opt?.label || opt?.name;
+          const label = cleanMedicalHistoryLabel(raw);
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
       : defaultOptions;
@@ -1579,7 +1594,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     // Deduplicate options by lowercase trimmed label, keeping highest confidence
     const deduplicatedOptionsMap = new Map<string, any>();
     (rawOptions || []).forEach((opt: any) => {
-      const label = (typeof opt === "string" ? opt : opt?.label || opt?.name || "").trim();
+      const rawLabel = (typeof opt === "string" ? opt : opt?.label || opt?.name || "").trim();
+      const label = cleanMedicalHistoryLabel(rawLabel);
       if (!label) return;
       const key = label.toLowerCase();
       const confidence = typeof opt === "object" && opt !== null ? (opt.confidence ?? null) : null;
@@ -1606,6 +1622,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const hasExactMatch = filtered.some(
       (opt: any) => opt.label.toLowerCase() === queryTrimmed.toLowerCase()
     ) || selectedItems.some((s) => s.toLowerCase() === queryTrimmed.toLowerCase());
+
+    const showAddNew = queryTrimmed.length > 0 && !hasExactMatch;
+    const totalDropdownItems = filtered.length + (showAddNew ? 1 : 0);
 
     const handleSelectOption = (label: string) => {
       handleChipToggle(label);
@@ -1708,14 +1727,22 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
-                  setHighlightedIndex((i) => Math.min(i + 1, filtered.length - 1));
+                  if (totalDropdownItems > 0) {
+                    setHighlightedIndex((i) => (i + 1) % totalDropdownItems);
+                  }
                 } else if (e.key === "ArrowUp") {
                   e.preventDefault();
-                  setHighlightedIndex((i) => Math.max(i - 1, 0));
+                  if (totalDropdownItems > 0) {
+                    setHighlightedIndex((i) => (i <= 0 ? totalDropdownItems - 1 : i - 1));
+                  }
                 } else if (e.key === "Enter") {
                   e.preventDefault();
                   if (highlightedIndex >= 0 && highlightedIndex < filtered.length) {
                     handleSelectOption(filtered[highlightedIndex].label);
+                  } else if (showAddNew && highlightedIndex === filtered.length) {
+                    handleAddNew(queryTrimmed);
+                  } else if (filtered.length > 0) {
+                    handleSelectOption(filtered[0].label);
                   } else if (queryTrimmed) {
                     handleAddNew(queryTrimmed);
                   }
@@ -1754,7 +1781,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
           {/* Search Dropdown for Top 10 Confidence Score Suggestions & Add New Button */}
           {showDropdown && (filtered.length > 0 || queryTrimmed.length > 0) && (
-            <div className="mh-search-suggestions">
+            <div ref={dropdownListRef} className="mh-search-suggestions">
               {filtered.map((opt: any, idx: number) => {
                 const isSelected = selectedItems.includes(opt.label);
                 return (
@@ -1776,11 +1803,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               })}
 
               {/* Add As New option if search does not match existing suggestions */}
-              {queryTrimmed.length > 0 && !hasExactMatch && (
+              {showAddNew && (
                 <div
-                  className="mh-suggestion-item mh-add-new-suggestion"
+                  className={`mh-suggestion-item mh-add-new-suggestion${highlightedIndex === filtered.length ? " selected" : ""}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleAddNew(queryTrimmed)}
+                  onMouseEnter={() => setHighlightedIndex(filtered.length)}
                 >
                   <span className="mh-add-new-text">Add "{queryTrimmed}" as new</span>
                 </div>

@@ -495,6 +495,7 @@ function PatientProfile() {
 
   function handleNewCase(templateDetails, options = {}) {
     let data = selectedPatient;
+    const isNewCaseStudy = Boolean(options?.isNewCase && options?.source !== 'last-case');
     let obj = {
       appointment_id: data?.id,
       appointment_number: data?.appointment_number,
@@ -507,16 +508,16 @@ function PatientProfile() {
       age: data?.patient__age,
       dob: data?.patient__dob,
       blood_group: data?.patient__blood_group,
-      weight: data?.patient__weight,
-      high_bp: data?.patient__high_bp,
-      low_bp: data?.patient__low_bp,
-      temperature: data?.patient__temperature,
-      pulse: data?.patient__pulse,
-      respiratory_rate: data?.patient__respiratory_rate,
-      height: data?.patient__height,
-      height_unit: data?.patient__height_unit,
-      menstrual: data?.patient__menstrual,
-      glucose_level: data?.patient__glucose_level,
+      weight: isNewCaseStudy ? '' : data?.patient__weight,
+      high_bp: isNewCaseStudy ? '' : data?.patient__high_bp,
+      low_bp: isNewCaseStudy ? '' : data?.patient__low_bp,
+      temperature: isNewCaseStudy ? '' : data?.patient__temperature,
+      pulse: isNewCaseStudy ? '' : data?.patient__pulse,
+      respiratory_rate: isNewCaseStudy ? '' : data?.patient__respiratory_rate,
+      height: isNewCaseStudy ? '' : data?.patient__height,
+      height_unit: isNewCaseStudy ? '' : data?.patient__height_unit,
+      menstrual: isNewCaseStudy ? '' : data?.patient__menstrual,
+      glucose_level: isNewCaseStudy ? '' : data?.patient__glucose_level,
       allergy: data?.patient__allergy,
       medical_history: data?.patient__medical_history,
       referred_by: data?.patient__referred_by,
