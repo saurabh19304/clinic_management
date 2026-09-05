@@ -85,7 +85,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     const allOptions = crossOthers?.length > 0 ? crossOthers : (diagnosisOptions || []);
     const selectedIds = new Set((selectedDiagnosis || []).map(d => d?.id).filter(Boolean));
     const selectedNames = new Set((selectedDiagnosis || []).map(d => {
-      const name = d?.symptomes || d?.name || d?.label || '';
+      const name = d?.diagnosis || d?.symptomes || d?.name || d?.label || (typeof d === 'string' ? d : '') || '';
       return typeof name === 'string' ? name.toLowerCase() : '';
     }));
 
@@ -94,7 +94,7 @@ const EMRDiagnosisAccordion = forwardRef(({
       if (!opt) return false;
       if (typeof opt === 'string') return selectedNames.has(opt.toLowerCase());
       const optId = opt.id;
-      const optName = opt.symptomes || opt.name || opt.label || '';
+      const optName = opt.diagnosis || opt.symptomes || opt.name || opt.label || '';
       return (optId && selectedIds.has(optId)) || selectedNames.has(optName.toLowerCase());
     };
 
@@ -175,7 +175,7 @@ const EMRDiagnosisAccordion = forwardRef(({
     <div className="diagnosis-collapsed-content">
       <div className="diagnosis-collapsed-chips">
         {selectedDiagnosis?.map((item, index) => {
-          const label = item?.symptomes || item?.name || item?.label || '';
+          const label = item?.diagnosis || item?.symptomes || item?.name || item?.label || (typeof item === 'string' ? item : '') || '';
           return (
             <span
               key={index}
@@ -233,7 +233,7 @@ const EMRDiagnosisAccordion = forwardRef(({
             <div className="diagnosis-chips-container">
               <div className="diagnosis-chips-row">
                 {selectedDiagnosis?.map((item, index) => {
-                  const label = item?.symptomes || item?.name || item?.label || '';
+                  const label = item?.diagnosis || item?.symptomes || item?.name || item?.label || (typeof item === 'string' ? item : '') || '';
                   return (
                     <span
                       key={`selected-${index}`}
@@ -259,7 +259,7 @@ const EMRDiagnosisAccordion = forwardRef(({
 
         <EMRCrossRecommendChips
           recommended={crossRecommended}
-          onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
+          onSelect={(suggestion) => onDiagnosisToggle?.({ symptomes: suggestion.label, diagnosis: suggestion.label, name: suggestion.label, label: suggestion.label, id: suggestion.id })}
           selectedItems={selectedDiagnosis}
         />
 

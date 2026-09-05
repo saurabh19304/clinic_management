@@ -5812,20 +5812,20 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
           if (!severityData || Object.keys(severityData).length === 0) return name;
 
           const hasValidSeverityData =
-            (severityData?.facing_since && severityData.facing_since.trim() !== '') ||
-            (severityData?.severity && severityData.severity.trim() !== '') ||
-            (severityData?.note && severityData.note.trim() !== '');
+            (severityData?.facing_since && String(severityData.facing_since).trim() !== '') ||
+            (severityData?.severity && String(severityData.severity).trim() !== '') ||
+            (severityData?.note && String(severityData.note).trim() !== '');
 
           if (!hasValidSeverityData) return name;
 
           const parts = [];
-          if (severityData?.facing_since && severityData.facing_since.trim() !== '') {
+          if (severityData?.facing_since && String(severityData.facing_since).trim() !== '') {
             parts.push(`Suffering since ${severityData.facing_since} days`);
           }
-          if (severityData?.severity && severityData.severity.trim() !== '') {
+          if (severityData?.severity && String(severityData.severity).trim() !== '') {
             parts.push(severityData.severity);
           }
-          if (severityData?.note && severityData.note.trim() !== '') {
+          if (severityData?.note && String(severityData.note).trim() !== '') {
             parts.push(`Note: ${severityData.note}`);
           }
 
@@ -5833,13 +5833,16 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
         }),
 
         symptoms_json: (selectedSymptoms || [])
-          .map(each => {
-            const id = each?.id || each?.symptomes || each?.label || each?.name || 'temp_id';
-            const sev = symptomSeverityData?.[id] || {};
+          .map((each, idx) => {
+            const name = each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '');
+            if (!name) return null;
+            const id = each?.id || `complaint-${idx}`;
+            const sev = (each?.id != null ? symptomSeverityData?.[each.id] : undefined) || symptomSeverityData?.[id] || {};
             return {
               id,
-              symptomes: each?.symptomes || each?.label || each?.name || '',
-              name: each?.symptomes || each?.label || each?.name || '',
+              symptomes: name,
+              name,
+              label: name,
               note: sev?.note || '',
               severity: sev?.severity || '',
               facing_since: sev?.facing_since || ''
@@ -5847,6 +5850,29 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
           })
           .filter(Boolean),
         symptom_severity_data: symptomSeverityData || {},
+        complaints: (selectedSymptoms || [])
+          .map(e => e?.symptomes || e?.label || e?.name || (typeof e === 'string' ? e : ''))
+          .filter(Boolean),
+        selected_complaints: (selectedSymptoms || []).map((each, idx) => {
+          const name = each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '');
+          return {
+            id: each?.id || `complaint-${idx}`,
+            symptomes: name,
+            label: name,
+            name: name,
+          };
+        }).filter(s => s.symptomes),
+        symptoms_data: (selectedSymptoms || []).map((each, idx) => {
+          const name = each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '');
+          return {
+            id: each?.id || `complaint-${idx}`,
+            symptoms: name,
+            symptomes: name,
+            label: name,
+            name: name,
+          };
+        }).filter(s => s.symptoms),
+
         diagnosis: (selectedDiagnosis || [])
           .map(e => e?.id)
           .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
@@ -5855,19 +5881,40 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
           .map(e => e?.id)
           .filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim())))
           .map(id => typeof id === 'number' ? id : parseInt(id, 10)),
-        diagnosis_names: (selectedDiagnosis || []).map(e => ({
-          id: e?.id || e?.symptomes || e?.value || e?.name || e?.label || 'temp_dx_id',
-          symptomes: e?.symptomes || e?.value || e?.name || e?.label || '',
-          name: e?.symptomes || e?.value || e?.name || e?.label || '',
-        })).filter(d => d.symptomes),
-        symptoms_data: (selectedSymptoms || []).map((each, idx) => ({
-          id: each?.id || `complaint-${idx}`,
-          symptoms: each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '')
-        })).filter(s => s.symptoms),
-        diagnosis_data: (selectedDiagnosis || []).map((each, idx) => ({
-          id: each?.id || `dx-${idx}`,
-          symptoms: each?.symptomes || each?.label || each?.name || (typeof each === 'string' ? each : '')
-        })).filter(s => s.symptoms),
+        diagnoses: (selectedDiagnosis || [])
+          .map(e => e?.diagnosis || e?.symptomes || e?.name || e?.label || e?.value || (typeof e === 'string' ? e : ''))
+          .filter(Boolean),
+        selected_diagnoses: (selectedDiagnosis || []).map((e, idx) => {
+          const name = e?.diagnosis || e?.symptomes || e?.name || e?.label || e?.value || (typeof e === 'string' ? e : '');
+          return {
+            id: e?.id || `dx-${idx}`,
+            diagnosis: name,
+            symptomes: name,
+            name: name,
+            label: name,
+          };
+        }).filter(d => d.diagnosis),
+        diagnosis_names: (selectedDiagnosis || []).map((e, idx) => {
+          const name = e?.diagnosis || e?.symptomes || e?.value || e?.name || e?.label || (typeof e === 'string' ? e : '');
+          return {
+            id: e?.id || `dx-${idx}`,
+            diagnosis: name,
+            symptomes: name,
+            name: name,
+            label: name,
+          };
+        }).filter(d => d.diagnosis || d.symptomes),
+        diagnosis_data: (selectedDiagnosis || []).map((each, idx) => {
+          const name = each?.diagnosis || each?.symptomes || each?.name || each?.label || each?.value || (typeof each === 'string' ? each : '');
+          return {
+            id: each?.id || `dx-${idx}`,
+            diagnosis: name,
+            symptomes: name,
+            name: name,
+            label: name,
+            symptoms: name,
+          };
+        }).filter(s => s.diagnosis || s.symptomes),
         observation: [],
         findings: findings || [],
         findings_data: findings || [],
@@ -6175,23 +6222,20 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
       // Restore complaints (symptoms)
       let rawSymptoms = null;
       let hasExplicitSymptoms = false;
-      if (Array.isArray(draft.symptoms_data)) {
-        rawSymptoms = draft.symptoms_data;
+      const symptomSources = [
+        draft.symptoms_data,
+        draft.symptoms_json,
+        draft.complaints_data?.selected_complaints,
+        draft.complaints,
+        draft.selected_complaints,
+        draft.symptoms,
+      ];
+      const foundSymptoms = symptomSources.find(arr => Array.isArray(arr) && arr.length > 0);
+      if (foundSymptoms) {
+        rawSymptoms = foundSymptoms;
         hasExplicitSymptoms = true;
-      } else if (Array.isArray(draft.symptoms_json)) {
-        rawSymptoms = draft.symptoms_json;
-        hasExplicitSymptoms = true;
-      } else if (Array.isArray(draft.complaints_data?.selected_complaints)) {
-        rawSymptoms = draft.complaints_data.selected_complaints;
-        hasExplicitSymptoms = true;
-      } else if (Array.isArray(draft.complaints)) {
-        rawSymptoms = draft.complaints;
-        hasExplicitSymptoms = true;
-      } else if (Array.isArray(draft.selected_complaints)) {
-        rawSymptoms = draft.selected_complaints;
-        hasExplicitSymptoms = true;
-      } else if (Array.isArray(draft.symptoms)) {
-        rawSymptoms = draft.symptoms;
+      } else if (symptomSources.some(arr => Array.isArray(arr))) {
+        rawSymptoms = [];
         hasExplicitSymptoms = true;
       }
 
@@ -6205,15 +6249,16 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
                 return { id: `complaint-${idx}`, symptomes: s, label: s, name: s };
               }
               if (typeof s === 'number') {
-                const fromOptions = complaintOptions?.find(opt => opt.id === s || opt.value === s);
-                const label = fromOptions?.name || fromOptions?.label || `Symptom ${s}`;
+                const fromOptions = (complaintOptions || []).find(opt => opt.id === s || opt.value === s) ||
+                                    (_symptomOptions || []).find(opt => opt.id === s || opt.value === s);
+                const label = fromOptions?.name || fromOptions?.label || fromOptions?.symptomes || `Symptom ${s}`;
                 return { id: s, symptomes: label, label, name: label };
               }
-              const label = s?.symptomes || s?.symptoms || s?.label || s?.name || '';
+              const label = s?.symptomes || s?.symptoms || s?.label || s?.name || s?.value || '';
               const id = s?.id || `complaint-${idx}`;
-              return { id, symptomes: label, label, name: label };
+              return { ...s, id, symptomes: label, label, name: label };
             })
-            .filter(s => s.symptomes);
+            .filter(s => s.symptomes || s.label || s.name);
           setSelectedSymptoms(normalizedSymptoms);
         }
       }
@@ -6237,26 +6282,21 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
       // Restore diagnosis
       let rawDx = null;
       let hasExplicitDx = false;
-      if (Array.isArray(draft.diagnosis_data)) {
-        rawDx = draft.diagnosis_data;
+      const dxSources = [
+        draft.diagnosis_data,
+        draft.diagnosis_names,
+        draft.diagnosis_data?.selected_diagnoses,
+        draft.diagnoses,
+        draft.selected_diagnoses,
+        draft.diagnosis_ids,
+        draft.diagnosis,
+      ];
+      const foundDx = dxSources.find(arr => Array.isArray(arr) && arr.length > 0);
+      if (foundDx) {
+        rawDx = foundDx;
         hasExplicitDx = true;
-      } else if (Array.isArray(draft.diagnosis_names)) {
-        rawDx = draft.diagnosis_names;
-        hasExplicitDx = true;
-      } else if (Array.isArray(draft.diagnosis_data?.selected_diagnoses)) {
-        rawDx = draft.diagnosis_data.selected_diagnoses;
-        hasExplicitDx = true;
-      } else if (Array.isArray(draft.diagnoses)) {
-        rawDx = draft.diagnoses;
-        hasExplicitDx = true;
-      } else if (Array.isArray(draft.selected_diagnoses)) {
-        rawDx = draft.selected_diagnoses;
-        hasExplicitDx = true;
-      } else if (Array.isArray(draft.diagnosis_ids)) {
-        rawDx = draft.diagnosis_ids;
-        hasExplicitDx = true;
-      } else if (Array.isArray(draft.diagnosis)) {
-        rawDx = draft.diagnosis;
+      } else if (dxSources.some(arr => Array.isArray(arr))) {
+        rawDx = [];
         hasExplicitDx = true;
       }
 
@@ -6267,18 +6307,18 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
           const normalizedDx = rawDx
             .map((d, idx) => {
               if (typeof d === 'string') {
-                return { id: `dx-${idx}`, symptomes: d, label: d, name: d };
+                return { id: `dx-${idx}`, symptomes: d, diagnosis: d, label: d, name: d };
               }
               if (typeof d === 'number') {
-                const fromOptions = diagnosisOptions?.find(opt => opt.id === d || opt.value === d);
-                const label = fromOptions?.name || fromOptions?.label || `Diagnosis ${d}`;
-                return { id: d, symptomes: label, label, name: label };
+                const fromOptions = (diagnosisOptions || []).find(opt => opt.id === d || opt.value === d);
+                const label = fromOptions?.name || fromOptions?.label || fromOptions?.symptomes || fromOptions?.diagnosis || `Diagnosis ${d}`;
+                return { id: d, symptomes: label, diagnosis: label, label, name: label };
               }
-              const label = d?.symptomes || d?.symptoms || d?.label || d?.name || '';
+              const label = d?.diagnosis || d?.symptomes || d?.symptoms || d?.label || d?.name || d?.value || '';
               const id = d?.id || `dx-${idx}`;
-              return { id, symptomes: label, label, name: label };
+              return { ...d, id, symptomes: label, diagnosis: label, label, name: label };
             })
-            .filter(d => d.symptomes);
+            .filter(d => d.symptomes || d.diagnosis);
           setSelectedDiagnosis(normalizedDx);
         }
       }
@@ -6491,7 +6531,7 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
     } catch (e) {
       console.warn('Failed to hydrate from draft', e);
     }
-  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile]);
+  }, [doctorId, patientId, patient, prescriptionIds, medicinalNote, prescription, selectedSymptoms, selectedDiagnosis, findings, labTest, advice, instruction, days, selectedDate, followupNote, symptomSeverityData, symptomFile, complaintOptions, diagnosisOptions, _symptomOptions]);
 
   const load = async (source = 'auto') => {
     if (!doctorId || !patientId) return;
@@ -6509,12 +6549,13 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
       await loadLastCaseData();
       baselineLoaded = true;
     } else if (source === 'auto') {
+      let localDraft = null;
       // 1. Try loading from localStorage first (most recent, fastest)
       if (draftStorageKey) {
         try {
           const raw = localStorage.getItem(draftStorageKey);
           if (raw) {
-            const localDraft = JSON.parse(raw);
+            localDraft = JSON.parse(raw);
             console.info('[Draft] load -> local draft found (localStorage)', localDraft);
             hydrateFromDraft(localDraft);
             draftLoadedRef.current = true;
@@ -6528,16 +6569,43 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
       // 2. Always try to load remote draft (it may be newer/synced across devices)
       try {
         const res = await getPrescriptionDraft(doctorId, patientId, appointmentIdForDraft);
-        // getPrescriptionDraft returns a single object or null
-        if (res && typeof res === 'object' && !Array.isArray(res)) {
-          console.info('[Draft] load -> backend draft found', res);
-          hydrateFromDraft(res);
-          setHasRemoteDraft(true);
-          draftLoadedRef.current = true;
-          baselineLoaded = true;
-        } else if (Array.isArray(res) && res.length > 0) {
-          console.info('[Draft] load -> backend draft found (array)', res[0]);
-          hydrateFromDraft(res[0]);
+        const remoteDraft = Array.isArray(res) && res.length > 0 ? res[0] : (res && typeof res === 'object' ? res : null);
+        if (remoteDraft) {
+          console.info('[Draft] load -> backend draft found', remoteDraft);
+          const mergedDraft = { ...remoteDraft };
+
+          // If remote draft does not contain rich complaint / diagnosis objects, but local draft does,
+          // merge the rich complaint and diagnosis data from localDraft into mergedDraft so they are not wiped!
+          const remoteHasComplaints = (Array.isArray(remoteDraft.symptoms_data) && remoteDraft.symptoms_data.length > 0) ||
+            (Array.isArray(remoteDraft.symptoms_json) && remoteDraft.symptoms_json.length > 0) ||
+            (Array.isArray(remoteDraft.complaints) && remoteDraft.complaints.length > 0) ||
+            (Array.isArray(remoteDraft.selected_complaints) && remoteDraft.selected_complaints.length > 0) ||
+            (Array.isArray(remoteDraft.symptoms) && remoteDraft.symptoms.length > 0);
+
+          if (!remoteHasComplaints && localDraft) {
+            if (localDraft.symptoms_data) mergedDraft.symptoms_data = localDraft.symptoms_data;
+            if (localDraft.symptoms_json) mergedDraft.symptoms_json = localDraft.symptoms_json;
+            if (localDraft.complaints) mergedDraft.complaints = localDraft.complaints;
+            if (localDraft.selected_complaints) mergedDraft.selected_complaints = localDraft.selected_complaints;
+            if (localDraft.symptom_severity_data) mergedDraft.symptom_severity_data = localDraft.symptom_severity_data;
+            if (localDraft.symptoms && localDraft.symptoms.length > 0) mergedDraft.symptoms = localDraft.symptoms;
+          }
+
+          const remoteHasDiagnosis = (Array.isArray(remoteDraft.diagnosis_data) && remoteDraft.diagnosis_data.length > 0) ||
+            (Array.isArray(remoteDraft.diagnosis_names) && remoteDraft.diagnosis_names.length > 0) ||
+            (Array.isArray(remoteDraft.diagnoses) && remoteDraft.diagnoses.length > 0) ||
+            (Array.isArray(remoteDraft.selected_diagnoses) && remoteDraft.selected_diagnoses.length > 0) ||
+            (Array.isArray(remoteDraft.diagnosis) && remoteDraft.diagnosis.length > 0);
+
+          if (!remoteHasDiagnosis && localDraft) {
+            if (localDraft.diagnosis_data) mergedDraft.diagnosis_data = localDraft.diagnosis_data;
+            if (localDraft.diagnosis_names) mergedDraft.diagnosis_names = localDraft.diagnosis_names;
+            if (localDraft.diagnoses) mergedDraft.diagnoses = localDraft.diagnoses;
+            if (localDraft.selected_diagnoses) mergedDraft.selected_diagnoses = localDraft.selected_diagnoses;
+            if (localDraft.diagnosis && localDraft.diagnosis.length > 0) mergedDraft.diagnosis = localDraft.diagnosis;
+          }
+
+          hydrateFromDraft(mergedDraft);
           setHasRemoteDraft(true);
           draftLoadedRef.current = true;
           baselineLoaded = true;
@@ -6745,10 +6813,19 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
 
     const normalizeWithTempId = (items) => (items || []).map((item, idx) => {
       if (typeof item === 'string') {
-        return { id: `temp-${idx}`, label: item, symptomes: item, name: item };
+        return { id: `temp-${idx}`, label: item, symptomes: item, name: item, diagnosis: item };
       }
-      if (typeof item === 'object' && item !== null && !item.id) {
-        return { ...item, id: `temp-${idx}` };
+      if (typeof item === 'object' && item !== null) {
+        const id = item.id || `temp-${idx}`;
+        const name = item.diagnosis || item.symptomes || item.name || item.label || '';
+        return {
+          ...item,
+          id,
+          label: item.label || name,
+          symptomes: item.symptomes || name,
+          name: item.name || name,
+          diagnosis: item.diagnosis || name
+        };
       }
       return item;
     });
@@ -14210,22 +14287,45 @@ const medicineOptions = options.map((opt) => {
                         onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Diagnosis')}
                         onGroupDropdownOpen={fetchDiagnosisGroups}
                         onToggle={() => toggleSubSection('diagnosis')}
-                        onClose={(e) => {
+                        onClose={async (e) => {
                           closeSubSection(e, 'diagnosis');
                           setSelectedDiagnosisGroups([]);
+                          if (selectedDoctor) {
+                            try {
+                              await saveDiagnosisSectionStateApi(selectedDoctor, {
+                                patient_id: patient?.id,
+                                appointment_id: patient?.appointment_id,
+                                diagnosis_data: {
+                                  selected_diagnoses: (selectedDiagnosis || []).map((d, idx) => ({
+                                    id: d?.id || `temp-${idx}`,
+                                    label: d?.label || d?.diagnosis || d?.symptomes || d?.name || d,
+                                    symptomes: d?.symptomes || d?.diagnosis || d?.label || d?.name || d,
+                                    name: d?.name || d?.diagnosis || d?.label || d?.symptomes || d,
+                                    diagnosis: d?.diagnosis || d?.symptomes || d?.name || d?.label || d,
+                                  })),
+                                  custom_diagnoses: [],
+                                  diagnosis_categories: [],
+                                  clinical_notes: '',
+                                },
+                              });
+                            } catch (err) {
+                              console.warn('Diagnosis section save failed on close', err);
+                            }
+                          }
+                          _handleSaveDraftClick();
                         }}
                         selectedDiagnosis={selectedDiagnosis}
                         diagnosisOptions={diagnosisOptions}
                         onDiagnosisToggle={(diagnosis) => {
-                          const id = diagnosis?.id ?? (diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || '');
-                          const name = diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || id;
+                          const id = diagnosis?.id ?? (diagnosis?.diagnosis || diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || '');
+                          const name = diagnosis?.diagnosis || diagnosis?.symptomes || diagnosis?.value || diagnosis?.name || diagnosis?.label || id;
                           const exists = selectedDiagnosis.some((item) => {
-                            const itemId = item?.id ?? (item?.symptomes || item?.value || item?.name || item?.label || '');
+                            const itemId = item?.id ?? (item?.diagnosis || item?.symptomes || item?.value || item?.name || item?.label || '');
                             return itemId === id;
                           });
                           if (exists) {
                             setSelectedDiagnosis(selectedDiagnosis.filter((item) => {
-                              const itemId = item?.id ?? (item?.symptomes || item?.value || item?.name || item?.label || '');
+                              const itemId = item?.id ?? (item?.diagnosis || item?.symptomes || item?.value || item?.name || item?.label || '');
                               return itemId !== id;
                             }));
                             if (diagnosisField.toLowerCase() === name.toLowerCase()) {
@@ -14236,7 +14336,7 @@ const medicineOptions = options.map((opt) => {
                           } else {
                             const newDiagnosis = typeof diagnosis === 'string'
                               ? { symptomes: diagnosis, name: diagnosis, label: diagnosis, diagnosis }
-                              : { ...diagnosis, symptomes: diagnosis?.symptomes || diagnosis?.name || diagnosis?.label || id, diagnosis: diagnosis?.diagnosis || diagnosis?.symptomes || diagnosis?.name || id };
+                              : { ...diagnosis, symptomes: diagnosis?.symptomes || diagnosis?.diagnosis || diagnosis?.name || diagnosis?.label || id, diagnosis: diagnosis?.diagnosis || diagnosis?.symptomes || diagnosis?.name || diagnosis?.label || id };
                             const updatedDiagnosis = [...selectedDiagnosis, newDiagnosis];
                             setSelectedDiagnosis(updatedDiagnosis);
                             setDiagnosisField('');
@@ -14251,7 +14351,7 @@ const medicineOptions = options.map((opt) => {
                               if (groupItems.length > 0) {
                                 const combined = new Map();
                                 updatedDiagnosis.forEach(d => {
-                                  const key = (d?.symptomes || d?.label || d?.name || d?.diagnosis || (typeof d === 'string' ? d : '')).toLowerCase().trim();
+                                  const key = (d?.diagnosis || d?.symptomes || d?.label || d?.name || (typeof d === 'string' ? d : '')).toLowerCase().trim();
                                   if (key) combined.set(key, typeof d === 'object' ? d : { symptomes: d, label: d, name: d, diagnosis: d });
                                 });
                                 groupItems.forEach(item => {
@@ -14276,7 +14376,7 @@ const medicineOptions = options.map((opt) => {
                         onSearchSubmit={(value) => {
                           const trimmed = (value || '').trim();
                           if (!trimmed) return;
-                          const exists = selectedDiagnosis.some(d => (d?.symptomes || d?.name || d?.label || '').toLowerCase() === trimmed.toLowerCase());
+                          const exists = selectedDiagnosis.some(d => (d?.diagnosis || d?.symptomes || d?.name || d?.label || '').toLowerCase() === trimmed.toLowerCase());
                           if (!exists) {
                             const newDx = { symptomes: trimmed, name: trimmed, label: trimmed, diagnosis: trimmed };
                             const updatedDiagnosis = [...selectedDiagnosis, newDx];
