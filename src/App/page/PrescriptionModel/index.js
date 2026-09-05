@@ -4005,10 +4005,14 @@ useEffect(() => {
 
     if (vitalSign?.lmp) {
       const calculatedEdo = calculateEDO(vitalSign.lmp, vitalSign?.menstrual || 28, 'delivery');
-      if (calculatedEdo && calculatedEdo !== vitalSign?.edo) {
-        patch.edo = calculatedEdo;
+      const edoValue = calculatedEdo?.value || null;
+      if (edoValue !== vitalSign?.edo) {
+        patch.edo = edoValue;
         changed = true;
       }
+    } else if (vitalSign?.edo) {
+      patch.edo = null;
+      changed = true;
     }
 
     if (vitalSign?.waist && vitalSign?.hip) {
@@ -11883,6 +11887,13 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
           validationErrors.push(`Invalid low BP: ${vitalSign.low_bp} (must be 20-200)`);
         }
       }
+      if (vitalSign.high_bp && vitalSign.low_bp) {
+        const highBp = parseFloat(vitalSign.high_bp);
+        const lowBp = parseFloat(vitalSign.low_bp);
+        if (!isNaN(highBp) && !isNaN(lowBp) && highBp <= lowBp) {
+          validationErrors.push(`Systolic BP (${vitalSign.high_bp}) must be greater than Diastolic BP (${vitalSign.low_bp})`);
+        }
+      }
 
       // Pulse validation
       if (vitalSign.pulse) {
@@ -12029,6 +12040,26 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
         }
       });
 
+      // Sanitize lmp and edo to ensure valid date strings (YYYY-MM-DD), never objects or 'Invalid Date'
+      if (vitalsToSave.lmp) {
+        const rawLmp = typeof vitalsToSave.lmp === 'object' && vitalsToSave.lmp?.value ? vitalsToSave.lmp.value : vitalsToSave.lmp;
+        const parsedLmp = dayjs(rawLmp);
+        if (parsedLmp.isValid() && rawLmp !== 'Invalid Date') {
+          vitalsToSave.lmp = parsedLmp.format('YYYY-MM-DD');
+        } else {
+          delete vitalsToSave.lmp;
+        }
+      }
+      if (vitalsToSave.edo) {
+        const rawEdo = typeof vitalsToSave.edo === 'object' && vitalsToSave.edo?.value ? vitalsToSave.edo.value : vitalsToSave.edo;
+        const parsedEdo = dayjs(rawEdo);
+        if (parsedEdo.isValid() && rawEdo !== 'Invalid Date') {
+          vitalsToSave.edo = parsedEdo.format('YYYY-MM-DD');
+        } else {
+          delete vitalsToSave.edo;
+        }
+      }
+
       // Remove unit fields if their corresponding value is not present
       // Backend validation requires value+unit pairs to be complete
       if (!vitalsToSave.weight) delete vitalsToSave.weight_unit;
@@ -12037,6 +12068,10 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
       if (!vitalsToSave.head_circumference) delete vitalsToSave.head_circumference_unit;
       if (!vitalsToSave.waist) delete vitalsToSave.waist_unit;
       if (!vitalsToSave.hip) delete vitalsToSave.hip_unit;
+      if (!vitalsToSave.high_bp && !vitalsToSave.low_bp) {
+        delete vitalsToSave.bp_unit;
+        delete vitalsToSave.bp_position;
+      }
 
       // console.log('[Vitals Save] Payload:', JSON.stringify(vitalsToSave, null, 2));
 
@@ -12049,7 +12084,7 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
 
       // Handle error response from service
       if (response?.error) {
-        throw { response: { status: response.status, data: { detail: response.message } } };
+        throw { response: { status: response.status, data: response.data || { detail: response.message } } };
       }
 
       if (response) {
@@ -13518,10 +13553,16 @@ const medicineOptions = options.map((opt) => {
                             }
 
                             if (isRowVisible('lmp') && vitalSign.lmp) {
-                              chips.push({ label: 'LMP', value: dayjs(vitalSign.lmp).format('DD/MM/YYYY') });
+                              const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
+                              if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
+                                chips.push({ label: 'LMP', value: dayjs(lmpVal).format('DD/MM/YYYY') });
+                              }
                             }
                             if (isRowVisible('edo') && vitalSign.edo) {
-                              chips.push({ label: 'EDO', value: dayjs(vitalSign.edo).format('DD/MM/YYYY') });
+                              const edoVal = typeof vitalSign.edo === 'object' && vitalSign.edo?.value ? vitalSign.edo.value : vitalSign.edo;
+                              if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
+                                chips.push({ label: 'EDO', value: dayjs(edoVal).format('DD/MM/YYYY') });
+                              }
                             }
 
                             if (isRowVisible('glucose_level') && isValidVital('glucose_level', vitalSign.glucose_level)) {
@@ -16175,8 +16216,8 @@ const medicineOptions = options.map((opt) => {
                                         {(visit.vitals.child || visit.vitals.child_pugh) && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>Child-Pugh - <span style={{ fontWeight: 600 }}>{visit.vitals.child || visit.vitals.child_pugh}</span></Typography.Text>}
                                         {visit.vitals.meld && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>MELD - <span style={{ fontWeight: 600 }}>{visit.vitals.meld}</span></Typography.Text>}
                                         {visit.vitals.egfr && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>eGFR - <span style={{ fontWeight: 600 }}>{visit.vitals.egfr} mL/min</span></Typography.Text>}
-                                        {visit.vitals.lmp && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>LMP - <span style={{ fontWeight: 600 }}>{dayjs(visit.vitals.lmp).format('DD/MM/YYYY')}</span></Typography.Text>}
-                                        {visit.vitals.edo && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>EDO - <span style={{ fontWeight: 600 }}>{dayjs(visit.vitals.edo).format('DD/MM/YYYY')}</span></Typography.Text>}
+                                        {visit.vitals.lmp && dayjs(typeof visit.vitals.lmp === 'object' ? visit.vitals.lmp?.value : visit.vitals.lmp).isValid() && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>LMP - <span style={{ fontWeight: 600 }}>{dayjs(typeof visit.vitals.lmp === 'object' ? visit.vitals.lmp?.value : visit.vitals.lmp).format('DD/MM/YYYY')}</span></Typography.Text>}
+                                        {visit.vitals.edo && dayjs(typeof visit.vitals.edo === 'object' ? visit.vitals.edo?.value : visit.vitals.edo).isValid() && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>EDO - <span style={{ fontWeight: 600 }}>{dayjs(typeof visit.vitals.edo === 'object' ? visit.vitals.edo?.value : visit.vitals.edo).format('DD/MM/YYYY')}</span></Typography.Text>}
                                         {visit.vitals.waist_hip && <Typography.Text style={{ fontSize: '14px', color: '#01549A', whiteSpace: 'nowrap' }}>WHR - <span style={{ fontWeight: 600 }}>{visit.vitals.waist_hip}</span></Typography.Text>}
                                       </div>
                                     </div>

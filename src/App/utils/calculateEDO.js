@@ -20,7 +20,20 @@ export const calculateEDO = (lmp, cycleLength = 28, calculationType = 'delivery'
     return { value: null, error: null };
   }
 
-  const lmpDate = dayjs(lmp);
+  let lmpDate = dayjs(lmp);
+  if (!lmpDate.isValid() && typeof lmp === 'string') {
+    // Handle DD/MM/YYYY or DD-MM-YYYY formats commonly used in clinics
+    const parts = lmp.includes('/') ? lmp.split('/') : lmp.includes('-') ? lmp.split('-') : [];
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        // YYYY-MM-DD
+        lmpDate = dayjs(`${parts[0]}-${parts[1]}-${parts[2]}`);
+      } else {
+        // DD/MM/YYYY or DD-MM-YYYY
+        lmpDate = dayjs(`${parts[2]}-${parts[1]}-${parts[0]}`);
+      }
+    }
+  }
   const today = dayjs();
 
   if (!lmpDate.isValid()) {

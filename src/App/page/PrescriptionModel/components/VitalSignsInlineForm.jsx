@@ -303,9 +303,18 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   };
 
   if (row.id === "bp") {
-    const lowBpError = validateVital('low_bp', d('low_bp'));
     const highBpError = validateVital('high_bp', d('high_bp'));
-    const hasError = lowBpError || highBpError;
+    const lowBpError = validateVital('low_bp', d('low_bp'));
+    
+    // Check if systolic <= diastolic when both values are entered
+    let relationError = null;
+    const highNum = parseFloat(d('high_bp'));
+    const lowNum = parseFloat(d('low_bp'));
+    if (!isNaN(highNum) && !isNaN(lowNum) && highNum > 0 && lowNum > 0 && highNum <= lowNum) {
+      relationError = 'Systolic BP must be greater than Diastolic BP';
+    }
+
+    const hasError = highBpError || lowBpError || relationError;
 
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
@@ -315,34 +324,9 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               className="vs-value-unit__value"
               variant="borderless"
               min={0}
-              max={200}
-              value={d("low_bp")}
-              placeholder=""
-              onChange={(v) => {
-                patch({ low_bp: v });
-                if (v !== "" && v !== null && v !== undefined) {
-                  const err = validateVital('low_bp', v);
-                  if (err) {
-                    message.warning({
-                      content: `Diastolic BP: ${err}`,
-                      key: 'vital-val-low_bp',
-                      duration: 3,
-                    });
-                  }
-                }
-              }}
-              onBlur={handleLowBpBlur}
-              controls={false}
-              type="number"
-            />
-            <span className="vs-bp-slash">/</span>
-            <InputNumber
-              className="vs-value-unit__value"
-              variant="borderless"
-              min={0}
               max={300}
               value={d("high_bp")}
-              placeholder=""
+              placeholder="120"
               onChange={(v) => {
                 patch({ high_bp: v });
                 if (v !== "" && v !== null && v !== undefined) {
@@ -357,6 +341,31 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
                 }
               }}
               onBlur={handleHighBpBlur}
+              controls={false}
+              type="number"
+            />
+            <span className="vs-bp-slash">/</span>
+            <InputNumber
+              className="vs-value-unit__value"
+              variant="borderless"
+              min={0}
+              max={200}
+              value={d("low_bp")}
+              placeholder="80"
+              onChange={(v) => {
+                patch({ low_bp: v });
+                if (v !== "" && v !== null && v !== undefined) {
+                  const err = validateVital('low_bp', v);
+                  if (err) {
+                    message.warning({
+                      content: `Diastolic BP: ${err}`,
+                      key: 'vital-val-low_bp',
+                      duration: 3,
+                    });
+                  }
+                }
+              }}
+              onBlur={handleLowBpBlur}
               controls={false}
               type="number"
             />
@@ -393,7 +402,7 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
         </div>
         {hasError && (
           <div className="vs-field-error">
-            {lowBpError || highBpError}
+            {highBpError || lowBpError || relationError}
           </div>
         )}
       </SplitField>
@@ -980,7 +989,10 @@ export default function VitalSignsInlineForm({
             <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
             <DatePicker
               className={`vs-value-unit vs-date-picker-inline ${lmpError ? 'vs-date-picker-error' : ''}`}
-              value={vitalSign?.lmp ? dayjs(vitalSign.lmp) : null}
+              value={(() => {
+                const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
+                return lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal) : null;
+              })()}
               onChange={(date) => {
                 const dateStr = date ? date.format("YYYY-MM-DD") : null;
                 patch({ lmp: dateStr });
@@ -1010,7 +1022,10 @@ export default function VitalSignsInlineForm({
           <SplitField label="EDO (Auto)">
             <DatePicker
               className="vs-value-unit vs-date-picker-inline"
-              value={vitalSign?.edo ? dayjs(vitalSign.edo) : null}
+              value={(() => {
+                const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
+                return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
+              })()}
               disabledDate={(current) => {
                 if (!vitalSign?.lmp) return false;
                 const lmpDate = dayjs(vitalSign.lmp).startOf('day');
