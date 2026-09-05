@@ -523,10 +523,51 @@
 
 /* Actions column in table body - white background */
 .investigation-cell.cell-actions {
-  justify-content: flex-end;
+  justify-content: center;
+  align-items: center;
   border-right: none;
   background: #FDFDFC;
-  padding: 10px;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.investigation-cell.cell-actions:hover {
+  background-color: #FEE2E2 !important;
+}
+
+.investigation-delete-btn {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+}
+
+.investigation-delete-btn * {
+  pointer-events: none !important;
+}
+
+.investigation-cell.has-ref-error {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+}
+
+.investigation-cell.has-ref-error .ant-input {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 4px 10px 0 10px !important;
+}
+
+.ref-range-error-msg {
+  color: #ff4d4f;
+  font-size: 11px;
+  line-height: 14px;
+  padding: 0 10px 3px 10px;
+  font-weight: 500;
+  display: block;
 }
 
 .investigation-header-add-btn:hover {

@@ -11247,8 +11247,9 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
     });
   }, []);
 
-  const investigationDragFromRef = useRef(null);
+    const investigationDragFromRef = useRef(null);
   const [investigationDragOver, setInvestigationDragOver] = useState(null);
+  const [refRangeErrors, setRefRangeErrors] = useState({});
 
 
   const renderInvestigationRows = useCallback(() => {
@@ -11336,15 +11337,39 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
 
           {/* Ref. Range */}
           <div
-            className={`investigation-cell${getReqClass(investigation.ref_range)}${isFilled(investigation.ref_range) ? ' is-filled' : ''}`}
+            className={`investigation-cell${getReqClass(investigation.ref_range)}${isFilled(investigation.ref_range) ? ' is-filled' : ''}${refRangeErrors[investigation.id] ? ' has-ref-error' : ''}`}
             title={shouldShowError(investigation.ref_range) ? "Ref. Range is required" : undefined}
           >
             <Input
               value={investigation.ref_range}
-              onChange={(e) => updateInvestigation(investigation.id, 'ref_range', e.target.value)}
+              onChange={(e) => {
+                const rawVal = e.target.value;
+                if (/[a-zA-Z]/.test(rawVal)) {
+                  setRefRangeErrors((prev) => ({
+                    ...prev,
+                    [investigation.id]: "Only numbers are allowed",
+                  }));
+                  const sanitized = rawVal.replace(/[a-zA-Z]/g, "");
+                  updateInvestigation(investigation.id, "ref_range", sanitized);
+                } else {
+                  if (refRangeErrors[investigation.id]) {
+                    setRefRangeErrors((prev) => {
+                      const updated = { ...prev };
+                      delete updated[investigation.id];
+                      return updated;
+                    });
+                  }
+                  updateInvestigation(investigation.id, "ref_range", rawVal);
+                }
+              }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
               placeholder={shouldShowError(investigation.ref_range) ? "Ref. Range (Required)" : "e.g., 70-100"}
             />
+            {refRangeErrors[investigation.id] && (
+              <span className="ref-range-error-msg">
+                {refRangeErrors[investigation.id]}
+              </span>
+            )}
           </div>
 
           {/* Unit */}
@@ -11386,20 +11411,32 @@ const handleHeaderInvestigationSelect = useCallback(async (value, option) => {
           ))}
 
           {/* Delete */}
-          <div className="investigation-cell cell-actions">
+          <div
+            className="investigation-cell cell-actions"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              removeInvestigation(investigation.id);
+            }}
+            title="Remove investigation"
+          >
             <Button
               type="text"
               danger
               className="investigation-delete-btn"
-              onClick={() => removeInvestigation(investigation.id)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                removeInvestigation(investigation.id);
+              }}
               aria-label="Remove investigation"
-              icon={<DeleteOutlined />}
+              icon={<DeleteOutlined style={{ pointerEvents: "none" }} />}
             />
           </div>
         </div>
       );
     });
-  }, [investigations, investigationOptions, investigationDragOver, investigationDateRangeVisible, pastDateColumns, updateInvestigation, searchInvestigationTemplates, handleInvestigationSelect, handleInvestigationEnterKey, removeInvestigation]);
+  }, [investigations, investigationOptions, investigationDragOver, investigationDateRangeVisible, pastDateColumns, updateInvestigation, searchInvestigationTemplates, handleInvestigationSelect, handleInvestigationEnterKey, removeInvestigation, refRangeErrors]);
 
   const handleSearchPatient = useCallback((params = {}) => {
     setPatientLoading(true);
@@ -14703,6 +14740,7 @@ const medicineOptions = options.map((opt) => {
                                 onAddMedicine={openMedicineSettingsModal}
                                 visibleOptionalColumns={visibleOptionalMedicineColumns}
                                 tableMinWidth={medicineTableMinWidth}
+                                medicineTypeOptions={medicineTypeOptions}
                               />
                               <div className="med-table" style={{ width: `${medicineTableMinWidth}px`, minWidth: `${medicineTableMinWidth}px` }}>
                                 {visiblePrescriptionEntries.map(({ medicine: each, originalIndex }) => (

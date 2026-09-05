@@ -765,6 +765,11 @@ function MedicineMetrics({
             ? ""
             : actualValue;
 
+      if (property === "frequency" && typeof valueToStore === "string" && /--+/.test(valueToStore)) {
+        message.error("Multiple dashes are not allowed in dosage frequency");
+        return;
+      }
+
       setPrescription((prevPrescription) => {
         return prevPrescription.map((med, idx) => {
           if (idx !== index) return med;
@@ -1404,6 +1409,10 @@ function MedicineMetrics({
   ) => {
     const val = searchValue?.trim();
     if (!val) return;
+    if (field === "frequency" && /--+/.test(val)) {
+      message.error("Multiple dashes are not allowed in dosage frequency");
+      return;
+    }
     if (field === "durationType" && (/^\d+$/.test(val) || /^\d/.test(val))) {
       message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
       return;
@@ -1547,6 +1556,11 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
 
     if (!value) {
       message.warning("Please enter a value");
+      return;
+    }
+
+    if (field === "frequency" && /--+/.test(value)) {
+      message.error("Multiple dashes are not allowed in dosage frequency");
       return;
     }
 
@@ -4264,7 +4278,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
       {renderStepSelects(medicine, null)}
       {renderOptionalCells(medicine)}
 
-      <div className="cell cell-actions">
+      <div
+        className="cell cell-actions"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleRemovePrescrip(index);
+        }}
+        style={{ cursor: "pointer" }}
+        title="Delete medicine row"
+      >
         <Button
           type="text"
           danger
@@ -4278,10 +4301,11 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             handleRemovePrescrip(index);
           }}
           icon={
-            <DeleteOutlined style={{ fontSize: "16px", color: "#FF0000" }} />
+            <DeleteOutlined style={{ fontSize: "16px", color: "#FF0000", pointerEvents: "none" }} />
           }
           className="med-delete-btn"
           title="Delete medicine row"
+          style={{ width: "100%", height: "100%", minHeight: "28px" }}
         />
       </div>
 
@@ -4307,18 +4331,32 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             </span>
             {renderStepSelects(step, stepIndex)}
             {renderOptionalCells(step, true)}
-            <div className="cell cell-actions">
+            <div
+              className="cell cell-actions"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleRemoveTaperStep(index, stepIndex);
+              }}
+              style={{ cursor: "pointer" }}
+              title="Remove this dose"
+            >
               <Button
                 type="text"
                 danger
-                onClick={() => handleRemoveTaperStep(index, stepIndex)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleRemoveTaperStep(index, stepIndex);
+                }}
                 icon={
                   <DeleteOutlined
-                    style={{ fontSize: "16px", color: "#FF0000" }}
+                    style={{ fontSize: "16px", color: "#FF0000", pointerEvents: "none" }}
                   />
                 }
                 className="med-delete-btn"
                 title="Remove this dose"
+                style={{ width: "100%", height: "100%", minHeight: "28px" }}
               />
             </div>
           </React.Fragment>
