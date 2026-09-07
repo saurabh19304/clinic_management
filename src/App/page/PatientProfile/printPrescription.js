@@ -42,20 +42,30 @@ function printPrescription({
       /* Apply print-specific styles here */
       @page {
         size: A4 portrait;
+        margin: 0;
       }                      
       @media print {
-        body {
-          background-color: white;
+        html, body {
+          background-color: white !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
-        }
-        .prescription-container {
           width: 100% !important;
-          height: 100vh !important;
-          min-height: 100vh !important;
           margin: 0 !important;
+          padding: 0 !important;
+        }
+        .prescription-container,
+        .classic-rx-container,
+        .clinical-rx-container,
+        .premium-rx-container,
+        .minimal-rx-container,
+        .modern-rx-container {
+          width: 210mm !important;
+          max-width: 210mm !important;
+          min-height: 297mm !important;
+          margin: 0 auto !important;
           border: none !important;
           box-shadow: none !important;
+          box-sizing: border-box !important;
         }
         .container {
           width: 100%;

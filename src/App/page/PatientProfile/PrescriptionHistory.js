@@ -400,6 +400,7 @@ function PrescriptionHistory({
                     medicinalNote={prescriptionDetails?.medicinalNote}
                     medicalHistory={prescriptionDetails?.medical_history}
                     {...settings}
+                    pageSize="A4"
                   />
                 </div>
               </div>

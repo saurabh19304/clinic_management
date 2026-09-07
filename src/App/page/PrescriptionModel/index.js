@@ -2100,35 +2100,19 @@ function PrescriptionModel() {
     if (!selectedDoctor) return;
     setMedicalHistoryConfigLoading(true);
     try {
-      // Use optimized medical history service - get lightweight meta first
-      const response = await medicalHistoryService.getMeta(selectedDoctor);
-
-      if (response) {
-        setMedicalHistoryConfig(response);
-
-        // Fetch most used items separately
-        const mostUsedResponse = await medicalHistoryService.getMostUsed(selectedDoctor);
-        if (mostUsedResponse?.most_used) {
-          // Do not overwrite patient's selected medical history with doctor's config/suggestions
-        }
-
-        // Fetch groups separately
+      if (!selectedMedicalHistoryGroups || selectedMedicalHistoryGroups.length === 0) {
         const groupsResponse = await medicalHistoryService.getGroups(selectedDoctor);
         if (groupsResponse?.selected_groups) {
           setSelectedMedicalHistoryGroups(groupsResponse.selected_groups);
           prevMedicalHistoryGroupsRef.current = [...groupsResponse.selected_groups];
         }
-
-        return response.data;
       }
     } catch (error) {
-      console.warn("Failed to load medical history config:", error);
-      setMedicalHistoryConfig(null);
-      return null;
+      console.warn("Failed to load medical history groups:", error);
     } finally {
       setMedicalHistoryConfigLoading(false);
     }
-  }, [selectedDoctor]);
+  }, [selectedDoctor, selectedMedicalHistoryGroups]);
 
   // Vitals are now patient data, not doctor configuration
   // Removed fetchVitalSettingsConfig - vitals loaded per patient instead
@@ -2932,7 +2916,6 @@ function PrescriptionModel() {
     if (isMedicalHistoryOpen && selectedDoctor && !loadedOnceRef.current['medical-history']) {
       loadedOnceRef.current['medical-history'] = true;
       fetchMedicalHistoryConfig();
-      fetchMedicalHistoryCatalog();
     }
   }, [isMedicalHistoryOpen, selectedDoctor]);
 
@@ -3355,13 +3338,13 @@ function PrescriptionModel() {
     }
   }, [isAdviceOpen, selectedDoctor]);
 
+  const isInstructionsOpen = openSubSections.has('instructions');
   useEffect(() => {
-    const isInstructionsOpen = openSubSections.has('instructions');
     if (isInstructionsOpen && selectedDoctor && !loadedOnceRef.current['instructions']) {
       loadedOnceRef.current['instructions'] = true;
       fetchSectionSuggestions('instructions');
     }
-  }, [openSubSections, selectedDoctor, fetchSectionSuggestions]);
+  }, [isInstructionsOpen, selectedDoctor, fetchSectionSuggestions]);
 
   const isFollowUpOpen = openSubSections.has('followup-date');
   useEffect(() => {
@@ -3371,8 +3354,9 @@ function PrescriptionModel() {
       fetchSectionSuggestions('followup');
     }
   }, [isFollowUpOpen, selectedDoctor, fetchFollowUpConfiguration]);
+
+  const isMedicineOpen = openSubSections.has('medicine-list');
   useEffect(() => {
-    const isMedicineOpen = openSubSections.has('medicine-list');
     if (isMedicineOpen && selectedDoctor && !loadedOnceRef.current['medicine-list']) {
       loadedOnceRef.current['medicine-list'] = true;
       fetchMedicineTypes();
@@ -3382,7 +3366,7 @@ function PrescriptionModel() {
 
       fetchSectionSuggestions('medicines');
     }
-  }, [openSubSections, selectedDoctor, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
+  }, [isMedicineOpen, selectedDoctor, fetchMedicineTypes, fetchDurationConfig, fetchMedicineInstructions, fetchMedicineColumnConfig]);
   // Fetch medicine groups on mount / whenever doctor changes, not just when accordion opens
   useEffect(() => {
     if (selectedDoctor) {
@@ -3433,14 +3417,14 @@ function PrescriptionModel() {
     }
   }, [selectedDoctor]);
 
+  const isDiagnosticTestsOpen = openSubSections.has('diagnostic-tests');
   useEffect(() => {
-    const isDiagnosticTestsOpen = openSubSections.has('diagnostic-tests');
     if (isDiagnosticTestsOpen && selectedDoctor && !loadedOnceRef.current['diagnostic-tests']) {
       loadedOnceRef.current['diagnostic-tests'] = true;
       fetchDiagnosticTestsCatalog();
       fetchSectionSuggestions('diagnostic-tests');
     }
-  }, [openSubSections, selectedDoctor, fetchDiagnosticTestsCatalog, fetchSectionSuggestions]);
+  }, [isDiagnosticTestsOpen, selectedDoctor, fetchDiagnosticTestsCatalog, fetchSectionSuggestions]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -4369,6 +4353,8 @@ function PrescriptionModel() {
     setCrossRecommendations((prev) => ({ ...prev, [section]: result }));
   }, [selectedDoctor, patient?.id, patient?.appointment_id, buildContextUpdateSelected]);
 
+  const prevContextSelectedHashRef = useRef('');
+
   // Dynamic Context Update (API 4) + cross-recommend on selection change
   useEffect(() => {
     if (!patient?.id || !selectedDoctor) return;
@@ -4376,8 +4362,12 @@ function PrescriptionModel() {
     const selectedState = buildContextUpdateSelected();
     if (Object.keys(selectedState).length === 0) return;
 
+    const currentHash = JSON.stringify(selectedState);
+    if (prevContextSelectedHashRef.current === currentHash) return;
+
     const delayDebounceFn = setTimeout(async () => {
       try {
+        prevContextSelectedHashRef.current = currentHash;
         const branchId = localStorage.getItem('selectedBranch') || dataValue?.dataState?.selectedBranch || null;
         const [updatedSuggestions, crossRecs, medRecs] = await Promise.all([
           Promise.resolve({}), // fetchEMRContextUpdate disabled
@@ -8275,7 +8265,10 @@ function PrescriptionModel() {
     }
 
     if (sectionName === 'complaints') {
-      await fetchComplaintPatternAnalysis();
+      const hasSymptoms = (selectedSymptoms || []).length > 0;
+      if (hasSymptoms) {
+        await fetchComplaintPatternAnalysis();
+      }
     }
 
 
@@ -8444,11 +8437,14 @@ function PrescriptionModel() {
       const isCategoryPrefix = [
         "medical problem", "medical problems",
         "family history",
+        "surgical history",
         "lifestyle", "life style",
         "risk factor", "risk factors",
         "allergies", "allergy", "allergic information",
         "procedure", "procedures",
-        "other medical history", "other"
+        "other medical history", "other",
+        "custom", "custom questions",
+        "hospitalization"
       ].includes(prefix);
       if (!isCategoryPrefix) {
         return prefix;
@@ -8488,6 +8484,14 @@ function PrescriptionModel() {
       // e.g. "Medical Problem: Obesity" vs "Family History: Obesity" must both be kept
       if (newCategory && existingCategory && newCategory !== existingCategory) {
         return false;
+      }
+
+      // Custom items should only be collapsed if they have the exact same label or id
+      if (existingLabel.startsWith("custom:") || newLabel.startsWith("custom:") || existingCategory === "custom" || newCategory === "custom") {
+        const existingId = typeof existing === "object" ? existing?.id : null;
+        const newId = typeof newItem === "object" ? newItem?.id : null;
+        if (existingId && newId) return existingId === newId;
+        return existingLabel === newLabel;
       }
 
       // Exact label duplicate
@@ -9351,7 +9355,6 @@ function PrescriptionModel() {
     }
   }, [setPrescription, setPrescriptionIds, draftStorageKey, saveDraft]);
 
-  const isMedicineOpen = openSubSections.has('medicine-list');
   useEffect(() => {
     if (isMedicineOpen && !loadedOnceRef.current['medicine-catalog']) {
       loadedOnceRef.current['medicine-catalog'] = true;
@@ -13558,9 +13561,10 @@ function PrescriptionModel() {
                       Save Draft
                     </Button>
                   </Popconfirm>
-                  <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
+                  {/* Anatomy button commented out as requested */}
+                  {/* <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<UserOutlined />} style={{ width: "138px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setShowAnatomyDrawer(true)}>
                     Anatomy
-                  </Button>
+                  </Button> */}
                   <Button className="prescription-toolbar-btn prescription-figma-toolbar-btn" size="large" icon={<FilePdfOutlined />} style={{ width: "172px", height: "40px", gap: "10px", padding: "8px 20px", borderRadius: "10px", borderWidth: "1px", color: "#0F172A", border: "1px solid #BFDBFE", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "400", fontSize: "16px", opacity: 1 }} onClick={() => setTemplateDrawer(true)}>
                     Use Template
                   </Button>
@@ -15619,15 +15623,33 @@ function PrescriptionModel() {
                                 let futureDate = null;
 
                                 if (days !== undefined && days !== null) {
-                                  futureDate = dayjs().add(days, 'day');
-                                  const dayName = futureDate.format('dddd');
-                                  const dayTiming = clinicTimings.find(timing => timing.day === dayName);
-                                  const isClosed = (dayTiming && dayTiming.is_open === false) || futureDate.day() === 0;
-
-                                  if (isClosed) {
-                                    isDisabledOption = true;
-                                    disabledReason = `Clinic is closed on ${dayName}`;
+                                  // For calendar month presets (1 Month, 3 Months, 6 Months), calculate with calendar months
+                                  if (suggestion.id === '1m' || /1\s*Month/i.test(suggestion.label) || days === 30) {
+                                    futureDate = dayjs().add(1, 'month');
+                                  } else if (suggestion.id === '3m' || /3\s*Month/i.test(suggestion.label) || days === 90) {
+                                    futureDate = dayjs().add(3, 'month');
+                                  } else if (suggestion.id === '6m' || /6\s*Month/i.test(suggestion.label) || days === 180) {
+                                    futureDate = dayjs().add(6, 'month');
+                                  } else {
+                                    futureDate = dayjs().add(days, 'day');
                                   }
+
+                                  // If target date lands on a closed day or Sunday, roll forward to the next working day
+                                  let checks = 0;
+                                  while (checks < 7) {
+                                    const dayName = futureDate.format('dddd');
+                                    const dayTiming = clinicTimings.find(timing => timing.day === dayName);
+                                    const isClosed = (dayTiming && dayTiming.is_open === false);
+                                    if (isClosed) {
+                                      futureDate = futureDate.add(1, 'day');
+                                      checks++;
+                                    } else {
+                                      break;
+                                    }
+                                  }
+
+                                  // Follow up presets should always remain selectable and enabled
+                                  isDisabledOption = false;
                                 }
 
                                 const dateText = futureDate
@@ -16131,6 +16153,7 @@ function PrescriptionModel() {
                             id: option.data?.id || null,
                             name: testName,
                             category_id: option.data?.category_id || option.data?.category || null,
+                            test_type: option.data?.test_type || option.test_type || diagnosticTestType || 'requested',
                           };
 
                           setLabTest(prev => [...prev, newTest]);
@@ -16146,6 +16169,13 @@ function PrescriptionModel() {
                         testType={diagnosticTestType}
                         onTestTypeChange={setDiagnosticTestType}
                         testTypeOptions={diagnosticTestTypes}
+                        onUpdateTestType={(targetTest, newType) => {
+                          setLabTest(prev => prev.map(t => {
+                            const match = (t.id && targetTest.id && t.id === targetTest.id) ||
+                              (t.name && targetTest.name && t.name.toLowerCase() === targetTest.name.toLowerCase());
+                            return match ? { ...t, test_type: newType } : t;
+                          }));
+                        }}
                         catalogTests={diagnosticTestsCatalog?.tests_flat || []}
                         catalogCategories={diagnosticTestCategories}
                         catalogLoading={openSubSections.has("diagnostic-tests") && !diagnosticTestsCatalog}
@@ -16162,7 +16192,11 @@ function PrescriptionModel() {
                           );
 
                           if (!isDuplicate) {
-                            setLabTest(prev => [...prev, test]);
+                            const testWithType = {
+                              ...test,
+                              test_type: test.test_type || diagnosticTestType || 'requested',
+                            };
+                            setLabTest(prev => [...prev, testWithType]);
                             setOpenSubSections(prev => {
                               const next = new Set(prev);
                               next.delete('instructions');

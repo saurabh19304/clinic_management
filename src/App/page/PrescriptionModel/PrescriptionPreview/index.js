@@ -733,11 +733,11 @@ function PrescriptionPreview({
     return result;
   };
 
-  let headingFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
-  let paraFont = pageSize == "A5" ? `${fontSize - 4}px ` : `${fontSize}px `;
-  let tableFont = pageSize == "A5" ? `${fontSize - 6}px ` : `${fontSize}px `;
+  let headingFont = (!isPrint && pageSize == "A5") ? `${fontSize - 6}px ` : `${fontSize}px `;
+  let paraFont = (!isPrint && pageSize == "A5") ? `${fontSize - 4}px ` : `${fontSize}px `;
+  let tableFont = (!isPrint && pageSize == "A5") ? `${fontSize - 6}px ` : `${fontSize}px `;
   let margins =
-    pageSize == "A5"
+    (!isPrint && pageSize == "A5")
       ? `${fontSize > 14 ? 12 : fontSize - 4}px`
       : `${fontSize < 14 ? fontSize - 4 : 15}px`;
 
@@ -1059,7 +1059,7 @@ function PrescriptionPreview({
       ? Math.min(18, Math.max(8, parsedBaseFontSize))
       : 14;
   const fontScale = normalizedBaseFontSize / 14;
-  const isA5 = String(pageSize).toUpperCase() === "A5";
+  const isA5 = !isPrint && String(pageSize).toUpperCase() === "A5";
   const paperWidth = isA5 ? "148mm" : "210mm";
   const bodyMargins = {
     paddingTop: topMargin ? `${topMargin}cm` : 0,

@@ -359,6 +359,7 @@ const finalModalCategories = React.useMemo(() => {
 
     const searchRowRef = useRef<HTMLDivElement>(null);
     const suggestionsRef = useRef<HTMLDivElement | null>(null);
+    const loadedContextRef = useRef<string | null>(null);
 
     useEffect(() => {
       if (activeIndex >= 0 && suggestionsRef.current) {
@@ -374,7 +375,11 @@ const finalModalCategories = React.useMemo(() => {
     // ── Load modal catalog options when section opens ────────────────────────
 
     useEffect(() => {
-  if (!isOpen || !doctorIdStr || !patientIdStr || !appointmentIdStr) return;
+      if (!isOpen || !doctorIdStr || !patientIdStr || !appointmentIdStr) return;
+
+      const contextKey = `${doctorIdStr}_${patientIdStr}_${appointmentIdStr}`;
+      if (loadedContextRef.current === contextKey) return;
+      loadedContextRef.current = contextKey;
 
       const load = async () => {
         // 3. Category chip options for modals
@@ -887,7 +892,14 @@ const finalModalCategories = React.useMemo(() => {
             patient_id: patientIdStr,
           });
 
-          onSelectChip?.({ label: value, category_id: null });
+          const uniqueCustomId = `custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+          onSelectChip?.({
+            id: uniqueCustomId,
+            label: value,
+            name: value,
+            category_id: "custom",
+            category: "custom"
+          });
 
           onDataChange?.({
             selected_items: [],
@@ -1192,11 +1204,14 @@ const finalModalCategories = React.useMemo(() => {
             const isCategoryPrefix = [
               "medical problem", "medical problems",
               "family history",
+              "surgical history",
               "lifestyle", "life style",
               "risk factor", "risk factors",
               "allergies", "allergy", "allergic information",
               "procedure", "procedures",
-              "other medical history", "other"
+              "other medical history", "other",
+              "custom", "custom questions",
+              "hospitalization"
             ].includes(prefix);
             if (!isCategoryPrefix) {
               return prefix;
@@ -1230,6 +1245,14 @@ const finalModalCategories = React.useMemo(() => {
           // e.g. "Medical Problem: Obesity" and "Family History: Obesity" are distinct
           if (itemCategory && existingCategory && itemCategory !== existingCategory) {
             return false;
+          }
+
+          // Custom items should only be collapsed if they have the exact same label or id
+          if (existingLabel.startsWith("custom:") || itemLabel.startsWith("custom:") || existingCategory === "custom" || itemCategory === "custom") {
+            const existingId = typeof existing === "object" ? existing?.id : null;
+            const itemId = typeof item === "object" ? item?.id : null;
+            if (existingId && itemId) return existingId === itemId;
+            return existingLabel === itemLabel;
           }
 
           if (existingLabel === itemLabel) return true;

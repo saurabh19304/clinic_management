@@ -111,8 +111,19 @@ import timeProvider, { getTimestamp, timestamp } from "./timeProvider";
 import dayjs from "dayjs";
 
 
-const getDateWithDayName = (daysToAdd) => {
-  const futureDate = dayjs().add(daysToAdd, 'day');
+const getDateWithDayName = (daysToAdd, label = "") => {
+  let futureDate;
+  if (/3\s*month/i.test(label) || daysToAdd === 90) {
+    futureDate = dayjs().add(3, 'month');
+  } else if (/6\s*month/i.test(label) || daysToAdd === 180) {
+    futureDate = dayjs().add(6, 'month');
+  } else if (/1\s*month/i.test(label) || daysToAdd === 30) {
+    futureDate = dayjs().add(1, 'month');
+  } else if (daysToAdd !== undefined && daysToAdd !== null) {
+    futureDate = dayjs().add(daysToAdd, 'day');
+  } else {
+    futureDate = dayjs();
+  }
   const dayName = futureDate.format('dddd'); // Full day name (Monday, Tuesday, etc.)
   const dateStr = futureDate.format('DD MMM YYYY');
   return `${dateStr} (${dayName})`;
@@ -167,7 +178,17 @@ export const getFollowUpDisplayText = (selectedFollowUp, selectedDate = null, op
   // Try to find option by days value first (backend format), then by value (legacy format)
   const option = options.find(o => o.days === selectedFollowUp || o.value === selectedFollowUp);
   if (option) {
-    return `${option.label} - ${getDateWithDayName(option.days || selectedFollowUp)}`;
+    return `${option.label} - ${getDateWithDayName(option.days || selectedFollowUp, option.label)}`;
+  }
+  
+  if (selectedFollowUp === 90) {
+    return `3 Months - ${getDateWithDayName(90, '3 Months')}`;
+  }
+  if (selectedFollowUp === 180) {
+    return `6 Months - ${getDateWithDayName(180, '6 Months')}`;
+  }
+  if (selectedFollowUp === 30) {
+    return `1 Month - ${getDateWithDayName(30, '1 Month')}`;
   }
   
   // Fallback for legacy format if no options provided

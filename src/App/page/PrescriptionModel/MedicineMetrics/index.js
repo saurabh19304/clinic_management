@@ -1777,20 +1777,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
   };
 
   const ensureValueSavedToDropdownAndBackend = useCallback(
-    async (field, val, conf = null) => {
+    (field, val, conf = null) => {
       if (val === undefined || val === null) return;
       const strVal = String(val).trim();
       if (!strVal) return;
-
-      const settingTypeMap = {
-        frequency: "dosage_frequency",
-        instruction: "instruction",
-        durationType: "duration_type",
-        duration: "duration",
-        type: "type",
-        route: "route_of_administration",
-        quantity: "quantity",
-      };
 
       const setChoicesMap = {
         frequency: setDosageChoices,
@@ -1830,30 +1820,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           ];
         });
       }
-
-      if (doctorId) {
-        try {
-          const payloadVal = field === "duration" || field === "quantity" ? Number(strVal) : strVal;
-          if (field === "duration" || field === "quantity") {
-            if (!Number.isInteger(payloadVal) || payloadVal <= 0) return;
-          }
-          if (field === "durationType" && /^\d+$/.test(strVal)) return;
-
-          await addDosageFieldValue({
-            field,
-            value: payloadVal,
-            doctor: doctorId,
-            drug: medicine?.drug_name,
-          });
-
-          invalidateMedicineSettingCache(doctorId, settingTypeMap[field]);
-          setRefreshMedicineCounter?.((prev) => (prev || 0) + 1);
-        } catch (err) {
-          // Already in DB or failed silently
-        }
-      }
     },
-    [doctorId, medicine?.drug_name, setRefreshMedicineCounter]
+    []
   );
 
   const applyRecommendation = (rec) => {

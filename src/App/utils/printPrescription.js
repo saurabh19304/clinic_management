@@ -21,16 +21,14 @@ function printPrescription({
   }
   
   const barcodeValue = resolvePatientBarcodeRaw(patient);
-  const pageSize = settings?.pageSize || "A4";
-  const isA5 = false; // Forced to A4
+  const pageSize = "A4";
+  const isA5 = false;
   const paperWidth = '210mm';
 
   const topMargin = settings?.topMargin ?? 0;
   const bottomMargin = settings?.bottomMargin ?? 0;
-  // const leftMargin = settings?.leftMargin ?? 0;
-  // const rightMargin = settings?.rightMargin ?? 0;
-const rightMargin = 0
-const leftMargin = 0
+  const rightMargin = 0;
+  const leftMargin = 0;
   // Extract all stylesheets and links from the parent head dynamically
   const headElements = Array.from(window.document.head.querySelectorAll("style, link"))
     .map(el => el.outerHTML)
@@ -75,13 +73,14 @@ const leftMargin = 0
     ${headElements}
     <style>
       @page {
-        size: ${pageSize} portrait;
+        size: A4 portrait;
         margin: 0;
       }
       html, body {
-        margin: 0;
-        padding: 0;
-        background: #fff;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        background: #fff !important;
       }
       body {
         display: flex;
@@ -91,18 +90,21 @@ const leftMargin = 0
       .prescription-container,
       .clinical-rx-container,
       .premium-rx-container,
-      .minimal-rx-container {
+      .minimal-rx-container,
+      .modern-rx-container {
         width: ${paperWidth} !important;
         max-width: ${paperWidth} !important;
+        min-height: 297mm !important;
         margin: 0 auto !important;
         box-shadow: none !important;
         border: none !important;
+        box-sizing: border-box !important;
       }
       .classic-rx-container {
         width: ${paperWidth} !important;
         max-width: ${paperWidth} !important;
-        height: ${isA5 ? '210mm' : '297mm'} !important;
-        min-height: ${isA5 ? '210mm' : '297mm'} !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
         margin: 0 auto !important;
         box-shadow: none !important;
         border: none !important;
@@ -110,28 +112,34 @@ const leftMargin = 0
         box-sizing: border-box !important;
       }
       @media print {
-        body {
-          background-color: white;
+        html, body {
+          background-color: white !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
         }
         .prescription-container,
         .clinical-rx-container,
         .premium-rx-container,
-        .minimal-rx-container {
+        .minimal-rx-container,
+        .modern-rx-container {
           width: ${paperWidth} !important;
           max-width: ${paperWidth} !important;
-          margin: 0 !important;
+          min-height: 297mm !important;
+          margin: 0 auto !important;
           border: none !important;
           box-shadow: none !important;
           page-break-inside: auto !important;
+          box-sizing: border-box !important;
         }
         .classic-rx-container {
           width: ${paperWidth} !important;
           max-width: ${paperWidth} !important;
-          height: ${isA5 ? '210mm' : '297mm'} !important;
-          min-height: ${isA5 ? '210mm' : '297mm'} !important;
-          margin: 0 !important;
+          height: 297mm !important;
+          min-height: 297mm !important;
+          margin: 0 auto !important;
           border: none !important;
           box-shadow: none !important;
           page-break-inside: avoid !important;
@@ -233,11 +241,11 @@ const leftMargin = 0
         followupNote={prescriptionDetails?.followup_note || prescriptionDetails?.followupNote}
         medicinalNote={prescriptionDetails?.medicinalNote || prescriptionDetails?.medicinal_note}
         date={date}
-        isPrint={true}
-        pageSize="A4"
-        language={language || settings?.language || 'en'}
         format={settings?.format || settings?.selectedFormat || settings?.prescriptionFormat || "classic"}
         {...sanitizedSettings}
+        pageSize="A4"
+        isPrint={true}
+        language={language || settings?.language || 'en'}
       />
     )}
   </body>
