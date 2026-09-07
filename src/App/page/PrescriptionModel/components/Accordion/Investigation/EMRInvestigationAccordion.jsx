@@ -116,12 +116,26 @@ const EMRInvestigationAccordion = forwardRef(({
     </>
   ) : null;
 
+  const formatRefRange = (raw) => {
+    if (!raw || !raw.toString().trim()) return '-';
+    const str = raw.toString().trim();
+    const parts = str.split(/\s*[-–—]\s*/);
+    if (parts.length >= 2) {
+      const minVal = parseFloat(parts[0]);
+      const maxVal = parseFloat(parts[1]);
+      if (!isNaN(minVal) && !isNaN(maxVal) && minVal >= maxVal) {
+        return parts[0] || '-';
+      }
+    }
+    return str;
+  };
+
   const getPreviewLabel = (inv) => {
     const parameter = inv?.parameter || inv?.name || inv?.label || inv?.value;
     if (parameter?.trim?.()) return parameter.trim();
     const resultParts = [inv?.result, inv?.unit].filter((part) => part?.trim?.());
     if (resultParts.length) return resultParts.join(" ");
-    if (inv?.ref_range?.trim?.()) return `Ref. ${inv.ref_range.trim()}`;
+    if (inv?.ref_range?.trim?.()) return `Ref. ${formatRefRange(inv.ref_range)}`;
     return "";
   };
 
@@ -167,7 +181,7 @@ const EMRInvestigationAccordion = forwardRef(({
               <div className="investigation-collapsed-table-cell">{inv.parameter || inv.name || 'Test'}</div>
               <div className="investigation-collapsed-table-cell">{inv.result || '-'}</div>
               <div className="investigation-collapsed-table-cell">{inv.unit || '-'}</div>
-              <div className="investigation-collapsed-table-cell">{inv.ref_range || '-'}</div>
+              <div className="investigation-collapsed-table-cell">{formatRefRange(inv.ref_range)}</div>
               {(pastDateColumns || []).map(col => (
                 <div key={col.id} className="investigation-collapsed-table-cell">
                   {inv[`past_result_${col.id}`] || '-'}

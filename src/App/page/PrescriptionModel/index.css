@@ -4051,38 +4051,26 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
 
 .vs-collapsed-content {
   display: flex;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   padding: 0;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
   border-top: 1px solid #bfdbfe;
 }
 
 .vs-collapsed-chips {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 8px 12px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #bfdbfe transparent;
+  overflow: visible;
+  width: 100%;
 }
 
 .vs-collapsed-chips::-webkit-scrollbar {
-  height: 4px;
-}
-
-.vs-collapsed-chips::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.vs-collapsed-chips::-webkit-scrollbar-thumb {
-  background: #bfdbfe;
-  border-radius: 2px;
+  display: none;
+  height: 0;
 }
 
 .vs-chip {

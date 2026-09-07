@@ -4066,7 +4066,8 @@ function PrescriptionModel() {
       }
     }
 
-    if (vitalSign?.lmp && isVitalCalculatorEnabled(calculatorConfigs, 'edo')) {
+    const isPatientMale = String(patient?.gender || patient?.sex || '').trim().toLowerCase() === 'male';
+    if (!isPatientMale && vitalSign?.lmp && isVitalCalculatorEnabled(calculatorConfigs, 'edo')) {
       const calculatedEdo = calculateEDO(vitalSign.lmp, vitalSign?.menstrual || 28, 'delivery');
       const edoValue = calculatedEdo?.value || null;
       if (edoValue !== vitalSign?.edo) {
@@ -4076,6 +4077,17 @@ function PrescriptionModel() {
     } else if (vitalSign?.edo) {
       patch.edo = null;
       changed = true;
+    }
+
+    if (isPatientMale) {
+      if (vitalSign?.lmp) {
+        patch.lmp = null;
+        changed = true;
+      }
+      if (vitalSign?.menstrual) {
+        patch.menstrual = "";
+        changed = true;
+      }
     }
 
     if (vitalSign?.waist && vitalSign?.hip) {
@@ -4111,7 +4123,9 @@ function PrescriptionModel() {
     vitalSign?.waist_unit,
     vitalSign?.hip_unit,
     calculatorConfigs,
-    patient?.weight
+    patient?.weight,
+    patient?.gender,
+    patient?.sex
   ]);
 
   // Medicine column settings
@@ -11592,41 +11606,165 @@ function PrescriptionModel() {
           </div>
 
           {/* Ref. Range */}
-          <div
-            className={`investigation-cell${getReqClass(investigation.ref_range)}${isFilled(investigation.ref_range) ? ' is-filled' : ''}${refRangeErrors[investigation.id] ? ' has-ref-error' : ''}`}
-            title={shouldShowError(investigation.ref_range) ? "Ref. Range is required" : undefined}
-          >
-            <Input
-              value={investigation.ref_range}
-              onChange={(e) => {
-                const rawVal = e.target.value;
-                if (/[a-zA-Z]/.test(rawVal)) {
-                  setRefRangeErrors((prev) => ({
-                    ...prev,
-                    [investigation.id]: "Only numbers are allowed",
-                  }));
-                  const sanitized = rawVal.replace(/[a-zA-Z]/g, "");
-                  updateInvestigation(investigation.id, "ref_range", sanitized);
-                } else {
-                  if (refRangeErrors[investigation.id]) {
-                    setRefRangeErrors((prev) => {
-                      const updated = { ...prev };
-                      delete updated[investigation.id];
-                      return updated;
-                    });
-                  }
-                  updateInvestigation(investigation.id, "ref_range", rawVal);
+          {(() => {
+            const rawRef = investigation.ref_range || "";
+            const parts = String(rawRef).split(/\s*[-–—]\s*/);
+            const rangeStart = parts.length >= 2 ? parts[0].replace(/[^0-9.]/g, "") : (parts[0] ? parts[0].replace(/[^0-9.]/g, "") : "");
+            const rangeEnd = parts.length >= 2 ? parts.slice(1).join("-").replace(/[^0-9.]/g, "") : "";
+
+            const numStart = parseFloat(rangeStart);
+            const numEnd = parseFloat(rangeEnd);
+            const hasConflict = rangeStart !== "" && rangeEnd !== "" && !isNaN(numStart) && !isNaN(numEnd) && numStart >= numEnd;
+
+            const handleDualRangeChange = (newStart, newEnd) => {
+              const cleanStart = String(newStart ?? "").replace(/[^0-9.]/g, "");
+              const cleanEnd = String(newEnd ?? "").replace(/[^0-9.]/g, "");
+              let combined = "";
+              if (cleanStart && cleanEnd) {
+                combined = `${cleanStart} - ${cleanEnd}`;
+              } else if (cleanStart) {
+                combined = cleanStart;
+              } else if (cleanEnd) {
+                combined = `- ${cleanEnd}`;
+              }
+              updateInvestigation(investigation.id, "ref_range", combined);
+            };
+
+            return (
+              <div
+                className={`investigation-cell${getReqClass(investigation.ref_range)}${isFilled(investigation.ref_range) ? ' is-filled' : ''}${hasConflict ? ' has-range-conflict' : ''}`}
+                title={
+                  hasConflict
+                    ? `Min (${rangeStart}) must be smaller than Max (${rangeEnd})`
+                    : (shouldShowError(investigation.ref_range) ? "Ref. Range is required" : undefined)
                 }
-              }}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
-              placeholder={shouldShowError(investigation.ref_range) ? "Ref. Range (Required)" : "e.g., 70-100"}
-            />
-            {refRangeErrors[investigation.id] && (
-              <span className="ref-range-error-msg">
-                {refRangeErrors[investigation.id]}
-              </span>
-            )}
-          </div>
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0 6px',
+                  gap: '3px',
+                  border: hasConflict ? '1.5px solid #ef4444' : undefined,
+                  background: hasConflict ? '#fef2f2' : undefined,
+                  borderRadius: hasConflict ? '4px' : undefined,
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <Input
+                  value={rangeStart}
+                  status={hasConflict ? "error" : undefined}
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/[^0-9.]/g, "");
+                    if (clean && rangeEnd) {
+                      const minVal = parseFloat(clean);
+                      const maxVal = parseFloat(rangeEnd);
+                      if (!isNaN(minVal) && !isNaN(maxVal) && minVal >= maxVal && clean.length >= rangeEnd.length) {
+                        message.warning({
+                          content: `Min value (${clean}) must be smaller than Max value (${rangeEnd})`,
+                          key: `inv-min-err-${investigation.id}`,
+                        });
+                        return;
+                      }
+                    }
+                    handleDualRangeChange(clean, rangeEnd);
+                  }}
+                  onBlur={() => {
+                    if (rangeStart && rangeEnd) {
+                      const minVal = parseFloat(rangeStart);
+                      const maxVal = parseFloat(rangeEnd);
+                      if (!isNaN(minVal) && !isNaN(maxVal) && minVal >= maxVal) {
+                        message.warning({
+                          content: `Min value (${rangeStart}) must be smaller than Max value (${rangeEnd}). Value reset.`,
+                          key: `inv-min-err-${investigation.id}`,
+                        });
+                        handleDualRangeChange("", rangeEnd);
+                      }
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      if (hasConflict) {
+                        message.warning({
+                          content: `Min (${rangeStart}) must be strictly smaller than Max (${rangeEnd})`,
+                          key: `inv-min-err-${investigation.id}`,
+                        });
+                        return;
+                      }
+                      handleInvestigationEnterKey(investigation.id);
+                    }
+                  }}
+                  placeholder="Min"
+                  style={{
+                    textAlign: 'center',
+                    padding: '4px 2px',
+                    fontSize: '14px',
+                    flex: 1,
+                    minWidth: 0,
+                    height: '100%',
+                    background: 'transparent',
+                    border: 'none',
+                    color: hasConflict ? '#dc2626' : undefined,
+                  }}
+                />
+                <span style={{ color: hasConflict ? '#dc2626' : '#64748B', fontWeight: 600, fontSize: '14px', userSelect: 'none', padding: '0 2px' }}>-</span>
+                <Input
+                  value={rangeEnd}
+                  status={hasConflict ? "error" : undefined}
+                  onChange={(e) => {
+                    const clean = e.target.value.replace(/[^0-9.]/g, "");
+                    if (clean && rangeStart) {
+                      const minVal = parseFloat(rangeStart);
+                      const maxVal = parseFloat(clean);
+                      if (!isNaN(minVal) && !isNaN(maxVal) && maxVal <= minVal && clean.length >= rangeStart.length) {
+                        message.warning({
+                          content: `Max value must be greater than Min value (${rangeStart})`,
+                          key: `inv-max-err-${investigation.id}`,
+                        });
+                        return;
+                      }
+                    }
+                    handleDualRangeChange(rangeStart, clean);
+                  }}
+                  onBlur={() => {
+                    if (rangeStart && rangeEnd) {
+                      const minVal = parseFloat(rangeStart);
+                      const maxVal = parseFloat(rangeEnd);
+                      if (!isNaN(minVal) && !isNaN(maxVal) && maxVal <= minVal) {
+                        message.warning({
+                          content: `Max value (${rangeEnd}) cannot be smaller than or equal to Min value (${rangeStart}). Cleared.`,
+                          key: `inv-max-err-${investigation.id}`,
+                        });
+                        handleDualRangeChange(rangeStart, "");
+                      }
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      if (hasConflict) {
+                        message.warning({
+                          content: `Max must be greater than Min (${rangeStart})`,
+                          key: `inv-max-err-${investigation.id}`,
+                        });
+                        return;
+                      }
+                      handleInvestigationEnterKey(investigation.id);
+                    }
+                  }}
+                  placeholder="Max"
+                  style={{
+                    textAlign: 'center',
+                    padding: '4px 2px',
+                    fontSize: '14px',
+                    flex: 1,
+                    minWidth: 0,
+                    height: '100%',
+                    background: 'transparent',
+                    border: 'none',
+                    color: hasConflict ? '#dc2626' : undefined,
+                  }}
+                />
+              </div>
+            );
+          })()}
 
           {/* Unit */}
           <div
@@ -12123,6 +12261,14 @@ function PrescriptionModel() {
           }
         }
 
+        // Clear sex-specific vitals if male patient
+        const isPatientMale = String(patient?.gender || patient?.sex || '').trim().toLowerCase() === 'male';
+        if (isPatientMale) {
+          loadedVitals.menstrual = '';
+          loadedVitals.lmp = null;
+          loadedVitals.edo = null;
+        }
+
         // Snapshot what came from the API so auto-save won't fire on initial load
         vitalsFromApiRef.current = JSON.stringify(loadedVitals);
         if (!isNewCaseSessionRef?.current) {
@@ -12335,24 +12481,94 @@ function PrescriptionModel() {
         }
       });
 
-      // Sanitize lmp and edo to ensure valid date strings (YYYY-MM-DD), never objects or 'Invalid Date'
-      if (vitalsToSave.lmp) {
-        const rawLmp = typeof vitalsToSave.lmp === 'object' && vitalsToSave.lmp?.value ? vitalsToSave.lmp.value : vitalsToSave.lmp;
-        const parsedLmp = dayjs(rawLmp);
-        if (parsedLmp.isValid() && rawLmp !== 'Invalid Date') {
-          vitalsToSave.lmp = parsedLmp.format('YYYY-MM-DD');
-        } else {
-          delete vitalsToSave.lmp;
+      const isPatientMale = String(patient?.gender || patient?.sex || '').trim().toLowerCase() === 'male';
+      if (isPatientMale) {
+        // Male patients must never have menstrual, lmp, or edo sent
+        delete vitalsToSave.menstrual;
+        delete vitalsToSave.lmp;
+        delete vitalsToSave.edo;
+      } else {
+        // Female patient validations per Backend Vitals API Spec
+        if (vitalsToSave.menstrual !== undefined && vitalsToSave.menstrual !== null && vitalsToSave.menstrual !== '') {
+          const mNum = parseInt(vitalsToSave.menstrual, 10);
+          if (!isNaN(mNum) && mNum >= 15 && mNum <= 45) {
+            vitalsToSave.menstrual = String(mNum);
+          } else if (mNum === 0) {
+            vitalsToSave.menstrual = "0";
+          } else {
+            delete vitalsToSave.menstrual;
+          }
+        }
+
+        // Sanitize lmp (cannot be in future, and cannot be > 300 days in past)
+        if (vitalsToSave.lmp) {
+          const rawLmp = typeof vitalsToSave.lmp === 'object' && vitalsToSave.lmp?.value ? vitalsToSave.lmp.value : vitalsToSave.lmp;
+          const parsedLmp = dayjs(rawLmp);
+          const today = dayjs().endOf('day');
+          if (parsedLmp.isValid() && rawLmp !== 'Invalid Date' && !parsedLmp.isAfter(today) && today.diff(parsedLmp, 'day') <= 300) {
+            vitalsToSave.lmp = parsedLmp.format('YYYY-MM-DD');
+          } else {
+            delete vitalsToSave.lmp;
+            delete vitalsToSave.edo;
+          }
+        }
+        if (vitalsToSave.edo) {
+          const rawEdo = typeof vitalsToSave.edo === 'object' && vitalsToSave.edo?.value ? vitalsToSave.edo.value : vitalsToSave.edo;
+          const parsedEdo = dayjs(rawEdo);
+          if (parsedEdo.isValid() && rawEdo !== 'Invalid Date') {
+            vitalsToSave.edo = parsedEdo.format('YYYY-MM-DD');
+          } else {
+            delete vitalsToSave.edo;
+          }
         }
       }
-      if (vitalsToSave.edo) {
-        const rawEdo = typeof vitalsToSave.edo === 'object' && vitalsToSave.edo?.value ? vitalsToSave.edo.value : vitalsToSave.edo;
-        const parsedEdo = dayjs(rawEdo);
-        if (parsedEdo.isValid() && rawEdo !== 'Invalid Date') {
-          vitalsToSave.edo = parsedEdo.format('YYYY-MM-DD');
-        } else {
-          delete vitalsToSave.edo;
+
+      // Systolic BP must be greater than Diastolic BP when both are measured
+      if (vitalsToSave.high_bp && vitalsToSave.low_bp) {
+        const high = parseFloat(vitalsToSave.high_bp);
+        const low = parseFloat(vitalsToSave.low_bp);
+        if (!isNaN(high) && !isNaN(low) && high > 0 && low > 0 && high <= low) {
+          delete vitalsToSave.high_bp;
+          delete vitalsToSave.low_bp;
         }
+      }
+
+      // Normalize bp_unit to "mmHg" or "kPa"
+      if (vitalsToSave.high_bp || vitalsToSave.low_bp) {
+        const rawBpUnit = String(vitalsToSave.bp_unit || '').toLowerCase();
+        vitalsToSave.bp_unit = rawBpUnit === 'kpa' ? 'kPa' : 'mmHg';
+      }
+
+      // Normalize head_circumference_unit to "cm" or "inch"
+      if (vitalsToSave.head_circumference) {
+        const rawHcUnit = String(vitalsToSave.head_circumference_unit || '').toLowerCase();
+        vitalsToSave.head_circumference_unit = rawHcUnit === 'inch' ? 'inch' : 'cm';
+      }
+
+      // Normalize height_unit
+      if (vitalsToSave.height) {
+        const rawHUnit = String(vitalsToSave.height_unit || '').toLowerCase();
+        if (['meter', 'meters', 'metre', 'm'].includes(rawHUnit)) {
+          vitalsToSave.height_unit = 'm';
+        } else if (['inch', 'inches'].includes(rawHUnit)) {
+          vitalsToSave.height_unit = 'inch';
+        } else {
+          vitalsToSave.height_unit = 'cm';
+        }
+      }
+
+      // Compute waist_hip if both waist and hip are recorded
+      if (vitalsToSave.waist && vitalsToSave.hip) {
+        const w = parseFloat(vitalsToSave.waist);
+        const h = parseFloat(vitalsToSave.hip);
+        if (!isNaN(w) && !isNaN(h) && h > 0) {
+          vitalsToSave.waist_hip = parseFloat((w / h).toFixed(2));
+        }
+      }
+
+      // Notes max 1000 characters
+      if (vitalsToSave.notes) {
+        vitalsToSave.notes = String(vitalsToSave.notes).slice(0, 1000);
       }
 
       // Remove unit fields if their corresponding value is not present
@@ -13848,13 +14064,15 @@ function PrescriptionModel() {
                               chips.push({ label: 'BP', value: `${vitalSign.high_bp}/${vitalSign.low_bp}${unit}${bpPosStr}` });
                             }
 
-                            if (isRowVisible('lmp') && vitalSign.lmp) {
+                            const isPatientMale = String(patient?.gender || patient?.sex || '').trim().toLowerCase() === 'male';
+
+                            if (!isPatientMale && isRowVisible('lmp') && vitalSign.lmp) {
                               const lmpVal = typeof vitalSign.lmp === 'object' && vitalSign.lmp?.value ? vitalSign.lmp.value : vitalSign.lmp;
                               if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
                                 chips.push({ label: 'LMP', value: dayjs(lmpVal).format('DD/MM/YYYY') });
                               }
                             }
-                            if (isVitalCalculatorEnabled(calculatorConfigs, 'edo') && isRowVisible('edo') && vitalSign.edo) {
+                            if (!isPatientMale && isVitalCalculatorEnabled(calculatorConfigs, 'edo') && isRowVisible('edo') && vitalSign.edo) {
                               const edoVal = typeof vitalSign.edo === 'object' && vitalSign.edo?.value ? vitalSign.edo.value : vitalSign.edo;
                               if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
                                 chips.push({ label: 'EDO', value: dayjs(edoVal).format('DD/MM/YYYY') });
@@ -13888,7 +14106,7 @@ function PrescriptionModel() {
                               chips.push({ label: 'Temp Method', value: methodLabels[vitalSign.temperature_method] || vitalSign.temperature_method });
                             }
 
-                            if (isRowVisible('menstrual') && vitalSign.menstrual !== "" && vitalSign.menstrual != null) {
+                            if (!isPatientMale && isRowVisible('menstrual') && vitalSign.menstrual !== "" && vitalSign.menstrual != null && vitalSign.menstrual !== 0 && vitalSign.menstrual !== "0") {
                               chips.push({ label: 'Menstrual', value: `${vitalSign.menstrual} days` });
                             }
                             if (isRowVisible('blood_group') && vitalSign.blood_group && vitalSign.blood_group !== "") {
@@ -13945,7 +14163,7 @@ function PrescriptionModel() {
 
                             return (
                               <div className="vs-collapsed-content">
-                                <div className="vs-collapsed-chips">
+                                <div className="vs-collapsed-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', overflow: 'visible', width: '100%' }}>
                                   {chips.map((chip, idx) => (
                                     <span key={idx} className="vs-chip">
                                       <span className="vs-chip-label">{chip.label}</span>
@@ -13990,6 +14208,7 @@ function PrescriptionModel() {
                           appointmentId={patient?.appointment_id}
                           previousSectionsData={vitalSignsPreviousSectionsData}
                           onMlRecommendationsChange={handleVitalSignsMlRecommendationsChange}
+                          patient={patient}
                         />
                       </EMRAccordion>
                     )}

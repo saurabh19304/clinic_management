@@ -52,8 +52,8 @@ const VITAL_VALIDATION_RULES = {
   glucose_level: { min: 20, max: 600, message: "Glucose: 20-600" },
   blood_glucose: { min: 20, max: 600, message: "Glucose: 20-600" },
 
-  // Menstrual cycle (0 is valid, e.g. menopause/amenorrhea)
-  menstrual: { min: 0, max: 100, message: "Menstrual Cycle: 0-100" },
+  // Menstrual cycle (0 is valid for unmeasured; 15-45 per backend specification)
+  menstrual: { min: 15, max: 45, message: "Menstrual Cycle: 15-45 days" },
 };
 
 
@@ -73,6 +73,15 @@ function validateVital(fieldId, value, unit) {
     const tempRule = isCelsius ? rule.celsius : rule.fahrenheit;
     if (numValue < tempRule.min || numValue > tempRule.max) {
       return tempRule.message;
+    }
+    return null;
+  }
+
+  // Menstrual cycle: 0 means not measured and is valid
+  if (fieldId === 'menstrual') {
+    if (numValue === 0) return null;
+    if (numValue < 15 || numValue > 45) {
+      return "Menstrual Cycle: 15-45 days (or 0 for unmeasured)";
     }
     return null;
   }
@@ -653,8 +662,10 @@ export default function VitalSignsInlineForm({
   appointmentId,
   previousSectionsData,
   onMlRecommendationsChange,
+  patient,
 }) {
   const patch = (partial) => setVitalSign((prev) => ({ ...prev, ...partial }));
+  const isPatientMale = String(patient?.gender || patient?.sex || previousSectionsData?.patientContext?.gender || '').trim().toLowerCase() === 'male';
 
 
   const [contextualSuggestions, setContextualSuggestions] = useState([]);
@@ -684,12 +695,14 @@ export default function VitalSignsInlineForm({
       { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
       { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
       { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
-      { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
-      { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+      ...(!isPatientMale ? [
+        { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
+        { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
+      ] : []),
     ];
 
     return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
-  }, [vitalSign]);
+  }, [vitalSign, isPatientMale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -926,14 +939,19 @@ export default function VitalSignsInlineForm({
 
   const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
 
-  const manualRows = visibleRows.filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa");
+  const manualRows = visibleRows
+    .filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa")
+    .filter(row => !isPatientMale || (row.id !== 'menstrual' && row.id !== 'lmp' && row.id !== 'edo'));
 
-  const autoRows = visibleRows.filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa");
-
+  const autoRows = visibleRows
+    .filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa")
+    .filter(row => !isPatientMale || (row.id !== 'edo' && row.id !== 'lmp'));
 
   const allAutoFields = [
     ...autoRows,
-    ...visibleCalculators.map(calc => ({
+    ...visibleCalculators
+      .filter(calc => !isPatientMale || (calc.id !== 'edo' && calc.id !== 'lmp'))
+      .map(calc => ({
       ...calc,
       type: "Number",
       unit: calc.id === 'bmi' ? 'kg/m²' :
@@ -1023,53 +1041,55 @@ export default function VitalSignsInlineForm({
                 onManualEdit={() => manualEditsRef.current.add(row.id)}
               />
             ))}
-          <div className="vs-split-field">
-            <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
-            <div
-              onKeyDownCapture={(e) => handleDateKeyDown(e, setLmpAlphaError)}
-              onPasteCapture={(e) => handleDatePaste(e, setLmpAlphaError)}
-            >
-              <DatePicker
-                className={`vs-value-unit vs-date-picker-inline ${lmpError || lmpAlphaError ? 'vs-date-picker-error' : ''}`}
-                status={lmpError || lmpAlphaError ? "error" : undefined}
-                value={(() => {
-                  const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
-                  return lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal) : null;
-                })()}
-                onChange={(date) => {
-                  setLmpAlphaError(null);
-                  const dateStr = date ? date.format("YYYY-MM-DD") : null;
-                  patch({ lmp: dateStr });
+          {!isPatientMale && (
+            <div className="vs-split-field">
+              <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
+              <div
+                onKeyDownCapture={(e) => handleDateKeyDown(e, setLmpAlphaError)}
+                onPasteCapture={(e) => handleDatePaste(e, setLmpAlphaError)}
+              >
+                <DatePicker
+                  className={`vs-value-unit vs-date-picker-inline ${lmpError || lmpAlphaError ? 'vs-date-picker-error' : ''}`}
+                  status={lmpError || lmpAlphaError ? "error" : undefined}
+                  value={(() => {
+                    const lmpVal = typeof vitalSign?.lmp === 'object' && vitalSign?.lmp?.value ? vitalSign.lmp.value : vitalSign?.lmp;
+                    return lmpVal && dayjs(lmpVal).isValid() ? dayjs(lmpVal) : null;
+                  })()}
+                  onChange={(date) => {
+                    setLmpAlphaError(null);
+                    const dateStr = date ? date.format("YYYY-MM-DD") : null;
+                    patch({ lmp: dateStr });
 
-                  if (dateStr) {
-                    const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
-                    const result = calculateEDO(dateStr, cycleLength, 'delivery');
-                    setLmpError(result.error);
+                    if (dateStr) {
+                      const cycleLength = vitalSign?.menstrual || DEFAULT_MENSTRUAL_CYCLE_DAYS;
+                      const result = calculateEDO(dateStr, cycleLength, 'delivery');
+                      setLmpError(result.error);
 
-                    if (result.error) {
-                      message.warning(result.error);
-                    } else if (result.value && !manualEditsRef.current.has('edo')) {
-                      patch({ edo: result.value });
+                      if (result.error) {
+                        message.warning(result.error);
+                      } else if (result.value && !manualEditsRef.current.has('edo')) {
+                        patch({ edo: result.value });
+                      }
+                    } else {
+                      setLmpError(null);
+                      if (!manualEditsRef.current.has('edo')) {
+                        patch({ edo: null });
+                      }
                     }
-                  } else {
-                    setLmpError(null);
-                    if (!manualEditsRef.current.has('edo')) {
-                      patch({ edo: null });
-                    }
-                  }
-                }}
-                format="DD/MM/YYYY"
-                placeholder="DD/MM/YYYY"
-                suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-              />
-            </div>
-            {lmpAlphaError && (
-              <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
-                {lmpAlphaError}
+                  }}
+                  format="DD/MM/YYYY"
+                  placeholder="DD/MM/YYYY"
+                  suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+                />
               </div>
-            )}
-          </div>
-          {isCalculatorVisible('edo') && (
+              {lmpAlphaError && (
+                <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                  {lmpAlphaError}
+                </div>
+              )}
+            </div>
+          )}
+          {!isPatientMale && isCalculatorVisible('edo') && (
             <SplitField label="EDO (Auto)">
               <div
                 onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}

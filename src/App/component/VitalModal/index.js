@@ -318,6 +318,27 @@ function VitalModal({
       vitals.medical_history =
         medicalHistory?.length > 0 ? medicalHistory?.toString() : '';
       vitals.vital_updated_date = format('YYYY-MM-DD');
+
+      const isPatientMale = String(patientVitals?.gender || patientVitals?.sex || '').trim().toLowerCase() === 'male';
+      if (isPatientMale) {
+        delete vitals.menstrual;
+        delete vitals.lmp;
+        delete vitals.edo;
+      } else if (vitals.menstrual !== undefined && vitals.menstrual !== null && vitals.menstrual !== '') {
+        const m = parseInt(vitals.menstrual, 10);
+        if (isNaN(m) || m < 15 || m > 45) {
+          if (m === 0) {
+            vitals.menstrual = "0";
+          } else {
+            delete vitals.menstrual;
+          }
+        }
+      }
+      if (vitals.high_bp && vitals.low_bp && parseFloat(vitals.high_bp) <= parseFloat(vitals.low_bp)) {
+        delete vitals.high_bp;
+        delete vitals.low_bp;
+      }
+
       // Save to dedicated vitals endpoint (same endpoint PrescriptionModel fetches from)
       axios
         .put(`/apiV1/patient/${patient}/vitals/`, vitals)
