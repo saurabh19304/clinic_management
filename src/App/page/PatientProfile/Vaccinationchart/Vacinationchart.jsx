@@ -17,6 +17,7 @@ import {
   AutoComplete,
   Space,
   Empty,
+  Tooltip,
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -257,7 +258,8 @@ const PatientInfoHeader = ({
   onAddVaccination,
   filterContent,
   isFilterOpen,
-  setIsFilterOpen
+  setIsFilterOpen,
+  onExit
 }) => {
   const initials = patientName
     ? patientName.split(" ").filter(Boolean).map(n => n[0]?.toUpperCase()).slice(0, 2).join("") || "NW"
@@ -279,7 +281,40 @@ const PatientInfoHeader = ({
       }}
     >
       {/* Left Patient Info */}
-      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Tooltip title="Exit to Patient Profile">
+          <div
+            onClick={onExit}
+            onMouseEnter={e => {
+              e.currentTarget.style.backgroundColor = '#eff6ff';
+              e.currentTarget.style.borderColor = '#93c5fd';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.backgroundColor = '#fff';
+              e.currentTarget.style.borderColor = '#bfdbfe';
+            }}
+            style={{
+              marginRight: "4px",
+              border: "1px solid #bfdbfe",
+              backgroundColor: "#fff",
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              borderRadius: "50%",
+              width: "40px",
+              height: "40px",
+              cursor: "pointer",
+              transition: "all 0.2s",
+              flexShrink: 0
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#003893" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="9 16 5 12 9 8" />
+              <line x1="5" y1="12" x2="13" y2="12" />
+            </svg>
+          </div>
+        </Tooltip>
         <Avatar
           size={52}
           style={{
@@ -580,6 +615,14 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     patientId ||
     new URLSearchParams(window.location.search).get("patientId") ||
     undefined;
+
+  const handleExit = () => {
+    if (effectivePatientId) {
+      navigate(`/patient-profile/details?patientId=${effectivePatientId}`);
+    } else {
+      navigate("/patient-profile/patients");
+    }
+  };
 
 
 
@@ -1638,21 +1681,18 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       }}
     >
       <div style={{ padding: 24, background: "#F1F5F9", minHeight: "100vh" }}>
-        {vitalLoading ? (
-          <div style={{ padding: 100, textAlign: "center" }}><Spin size="large" /></div>
-        ) : (
-          <PatientInfoHeader
-            patientName={`${patientdata?.first_name ?? "Navinkumar"} ${patientdata?.last_name ?? "waghmare"}`.trim()}
-            gender={patientdata.gender || "Male"}
-            age={`${patientdata.age ? Math.trunc(patientdata.age) : 22} yrs`}
-            doctorName={doctorName}
-            onPrintPreview={openPrintPreview}
-            onAddVaccination={() => setOpen(true)}
-            filterContent={filterContent}
-            isFilterOpen={isFilterOpen}
-            setIsFilterOpen={setIsFilterOpen}
-          />
-        )}
+        <PatientInfoHeader
+          patientName={`${patientdata?.first_name ?? "Navinkumar"} ${patientdata?.last_name ?? "waghmare"}`.trim()}
+          gender={patientdata.gender || "Male"}
+          age={`${patientdata.age ? Math.trunc(patientdata.age) : 22} yrs`}
+          doctorName={doctorName}
+          onPrintPreview={openPrintPreview}
+          onAddVaccination={() => setOpen(true)}
+          filterContent={filterContent}
+          isFilterOpen={isFilterOpen}
+          setIsFilterOpen={setIsFilterOpen}
+          onExit={handleExit}
+        />
 
 
 
