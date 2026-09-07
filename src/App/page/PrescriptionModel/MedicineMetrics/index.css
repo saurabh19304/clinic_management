@@ -6,18 +6,19 @@
 } */
 
 .emr-group-more-btn {
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 20px;
   border: none;
   background: transparent;
   border-radius: 4px;
   cursor: pointer;
   color: #64748b;
-  font-size: 18px;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  margin: 0;
   transition:
     background 0.15s,
     color 0.15s;
@@ -45,8 +46,25 @@
   background: #fee2e2;
   border-color: #f87171;
 }
+/* Actions area: reserve a very small space (16px) on the right, transparent by default, visible on hover */
 .emr-group-actions {
   flex-shrink: 0;
+  width: 16px;
   display: flex;
   align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.ant-select-item-option:hover .emr-group-actions,
+.emr-group-row:hover .emr-group-actions,
+.emr-group-actions.is-active {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.emr-group-actions.is-active {
+  width: auto !important;
 }

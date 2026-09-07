@@ -406,75 +406,86 @@ export const searchMedicinesIntelligent = async (
   const lowerQ = searchQuery.toLowerCase();
   const cacheKey = `${doctorId}_${lowerQ}`;
 
-  // Check in-memory cache for instant 0ms response
-  const cached = medicineSearchCache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-    return cached.data;
-  }
-
   const limit = (typeof paramsOrQuery === 'object' ? paramsOrQuery.limit : contextOpts?.limit) || 50;
   const signal = contextOpts?.signal;
   const config = signal ? { signal } : {};
 
-  // Strict query matching helper: item must match search term in name, composition, or brand
-  const searchTerms = lowerQ.split(/\s+/).filter(Boolean);
-  const matchesSearch = (item: any): boolean => {
-    const name = String(item?.drug_name || item?.product_name || item?.label || '').toLowerCase();
-    const brand = String(item?.brand_name || '').toLowerCase();
-    const comp = String(item?.composition_name || item?.composition || '').toLowerCase();
-    const combinedText = `${name} ${brand} ${comp}`;
-    return searchTerms.every(term => combinedText.includes(term));
-  };
-
   let catalogResults: any[] = [];
-  try {
-    const catalogRes = await api.get(`/branch-medicine-catlog/`, {
-      params: { search: searchQuery, page_size: limit },
-      ...config,
-    });
-    const items = catalogRes.data?.results || catalogRes.data?.data || (Array.isArray(catalogRes.data) ? catalogRes.data : []);
-    if (Array.isArray(items) && items.length > 0) {
-      catalogResults = items;
-    }
-  } catch (err: any) {
-    if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
-      try {
-        const fb = await api.get(`/medicines/${doctorId}/search?q=${encodeURIComponent(searchQuery)}`, config);
-        const fbItems = fb.data?.group || fb.data?.results || fb.data?.data || [];
-        if (Array.isArray(fbItems) && fbItems.length > 0) {
-          catalogResults = fbItems;
-        }
-      } catch {
-        // Ignore fallback errors
-      }
-    }
+
+  const requests: Promise<any>[] = [];
+
+  // 1. Primary backend medicine-search endpoint (intelligent search)
+  if (doctorId) {
+    requests.push(
+      api.get(`/medicines/${doctorId}/search`, {
+        params: { q: searchQuery, search: searchQuery, limit },
+        ...config,
+      })
+    );
   }
 
-  const seen = new Set<string>();
+  // 2. Branch medicine catalog
+  requests.push(
+    api.get(`/branch-medicine-catlog/`, {
+      params: { search: searchQuery, page_size: limit, limit },
+      ...config,
+    })
+  );
+
+  // 3. Global medicine catalog
+  requests.push(
+    api.get(`/medicine-catlog/`, {
+      params: { search: searchQuery, page_size: limit, limit },
+      ...config,
+    })
+  );
+
+  try {
+    const settled = await Promise.allSettled(requests);
+    settled.forEach((res) => {
+      if (res.status === 'fulfilled' && res.value?.data) {
+        const data = res.value.data;
+        const items =
+          data?.results ||
+          data?.group ||
+          data?.data ||
+          data?.medicines ||
+          (Array.isArray(data) ? data : []);
+        if (Array.isArray(items) && items.length > 0) {
+          catalogResults.push(...items);
+        }
+      }
+    });
+  } catch (err) {
+    console.warn('[Medicine Search] Error fetching results:', err);
+  }
+
+  const seenKeys = new Set<string>();
   const combined: any[] = [];
 
   catalogResults.forEach((item) => {
-    if (!matchesSearch(item)) return;
-    const name = String(item?.drug_name || item?.product_name || item?.label || item?.brand_name || '').toLowerCase().trim();
-    if (name && !seen.has(name)) {
-      seen.add(name);
+    const rawName =
+      item?.product_name ||
+      item?.name ||
+      item?.medicine_name ||
+      item?.drug_name ||
+      item?.label ||
+      item?.brand_name ||
+      '';
+    const name = String(rawName).trim();
+    const key = item?.id
+      ? `id_${item.id}`
+      : `${name}_${item?.drug_form || item?.type || ''}_${item?.composition_name || ''}`.toLowerCase();
+    if (name && !seenKeys.has(key)) {
+      seenKeys.add(key);
       combined.push({
         ...item,
-        drug_name: item?.drug_name || item?.product_name || item?.label || name,
-        product_name: item?.product_name || item?.drug_name || item?.label || name,
+        drug_name: name,
+        product_name: name,
         confidence: item.confidence ?? item.confidence_score ?? 0,
       });
     }
   });
-
-  // Store in cache
-  if (combined.length > 0) {
-    medicineSearchCache.set(cacheKey, { data: combined, timestamp: Date.now() });
-    if (medicineSearchCache.size > 150) {
-      const oldestKey = medicineSearchCache.keys().next().value;
-      if (oldestKey) medicineSearchCache.delete(oldestKey);
-    }
-  }
 
   return combined;
 };

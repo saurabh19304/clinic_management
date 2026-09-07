@@ -734,7 +734,11 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
 
     if (hasFuzzyMatch) {
       optionsMap.set(key, { ...opt, value: key, _minDist: minDistance, _matchRank: 5 });
+      return;
     }
+
+    // Keep all options returned by search API with fallback rank
+    optionsMap.set(key, { ...opt, value: key, _minDist: 999, _matchRank: 6 });
   };
 
   (options || []).forEach(opt => processOption(opt));
@@ -8818,7 +8822,11 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
   }, [value, crossRecommendations, prescription]);
 
   const handleSearch = useCallback(async (searchText) => {
-    const doctorId = dataValue?.dataState?.selectedDoctor;
+    const doctorId =
+      dataValue?.dataState?.selectedDoctor ||
+      localStorage.getItem("selectedDoctor") ||
+      localStorage.getItem("doctorId") ||
+      "";
     const cleanSearch = (searchText || '').trim();
 
     if (!cleanSearch) {
@@ -8834,8 +8842,7 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
 
     try {
       let results = [];
-      if (doctorId) {
-        try {
+      try {
           const symptomsList = (symptoms || []).map(s => typeof s === 'string' ? s : s?.symptomes || s?.name || s?.value).filter(Boolean);
           const diagnosisList = (selectedDiagnosis || []).map(d => typeof d === 'string' ? d : d?.symptomes || d?.name || d?.value).filter(Boolean);
           const patientId = patient?.id;
@@ -8846,7 +8853,7 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
             appointment_id: appointmentId,
             selected_symptoms: symptomsList,
             selected_diagnosis: diagnosisList,
-            limit: 30,
+            limit: 50,
             signal: abortController.signal,
           });
           if (apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
@@ -8857,7 +8864,6 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
             console.warn('Medicine intelligent search failed, falling back:', e);
           }
         }
-      }
 
       if (abortController.signal.aborted) return;
 
@@ -8873,25 +8879,30 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
       };
 
       const combinedList = [];
-      const seenNames = new Set();
+      const seenKeys = new Set();
 
-      // Add matching API results
+      // Add matching API results - all results returned from the backend search query are preserved
       (results || []).forEach(r => {
-        const pName = r?.drug_name || r?.product_name || r?.label || r?.brand_name || '';
-        const compName = r?.composition_name || r?.composition || '';
-        const brandName = r?.brand_name || '';
-        const isMatch = matchesSearch(pName) || matchesSearch(compName) || matchesSearch(brandName);
-        if (pName && isMatch && !seenNames.has(pName.toLowerCase())) {
-          seenNames.add(pName.toLowerCase());
-          combinedList.push(r);
+        const pName = r?.product_name || r?.name || r?.medicine_name || r?.drug_name || r?.label || r?.brand_name || '';
+        const uniqueKey = r?.id
+          ? `id_${r.id}`
+          : `${pName}_${r?.drug_form || r?.type || ''}_${r?.composition_name || ''}`.toLowerCase();
+        if (pName && !seenKeys.has(uniqueKey)) {
+          seenKeys.add(uniqueKey);
+          combinedList.push({
+            ...r,
+            product_name: pName,
+            drug_name: pName,
+          });
         }
       });
 
       // Add matching cross-recommendations
       medRecs.forEach(rec => {
         const rName = rec?.label || '';
-        if (rName && matchesSearch(rName) && !seenNames.has(rName.toLowerCase())) {
-          seenNames.add(rName.toLowerCase());
+        const uniqueKey = `rec_${rName.toLowerCase()}`;
+        if (rName && matchesSearch(rName) && !seenKeys.has(uniqueKey)) {
+          seenKeys.add(uniqueKey);
           combinedList.push({ ...rec, product_name: rec.label, confidence: rec.confidence });
         }
       });
@@ -9057,7 +9068,7 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
   const onMedicineSelect = useCallback((selectedValue, selectedDrug) => {
     setMedicineSerchValue("");
     setValue("");
-    const selId = selectedDrug?.data?.id;
+    const selId = selectedDrug?.data?.id || `drug-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const defaultDosage = selectedDrug?.data?.default_dosage;
     const frequencyTitle = defaultDosage?.frequency || selectedDrug?.data?.additional?.frequency_obj?.title || "";
 
@@ -9100,6 +9111,8 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
       new_instruction: "",
       route_of_administration: defaultDosage?.route || "",
       route_obj: "",
+      _autoFilled: false,
+      _userCleared: {},
     };
 
     if (isDrugDuplicate(newDrug, prescription)) {
@@ -9139,13 +9152,13 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
             if (m.id === selId) {
               return {
                 ...m,
-                frequency: prediction.dosage || m.frequency,
-                Intake: prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake,
-                durationNumber: prediction.duration || m.durationNumber,
-                durationType: prediction.duration_type || m.durationType,
-                duration: (prediction.duration && prediction.duration_type)
-                  ? `${prediction.duration} ${prediction.duration_type}`
-                  : m.duration,
+                frequency: m._userCleared?.frequency ? m.frequency : (prediction.dosage || m.frequency),
+                Intake: m._userCleared?.Intake ? m.Intake : (prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake),
+                durationNumber: m._userCleared?.durationNumber ? m.durationNumber : (prediction.duration || m.durationNumber),
+                durationType: m._userCleared?.durationType ? m.durationType : (prediction.duration_type || m.durationType),
+                duration: (m._userCleared?.durationNumber || m._userCleared?.durationType)
+                  ? m.duration
+                  : ((prediction.duration && prediction.duration_type) ? `${prediction.duration} ${prediction.duration_type}` : m.duration),
                 ml_note: prediction.note || ""
               };
             }
@@ -9230,13 +9243,13 @@ const findGroupForDiagnosis = useCallback((diagnosisName) => {
               if (m.id === res?.data?.id) {
                 return {
                   ...m,
-                  frequency: prediction.dosage || m.frequency,
-                  Intake: prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake,
-                  durationNumber: prediction.duration || m.durationNumber,
-                  durationType: prediction.duration_type || m.durationType,
-                  duration: (prediction.duration && prediction.duration_type)
-                    ? `${prediction.duration} ${prediction.duration_type}`
-                    : m.duration,
+                  frequency: m._userCleared?.frequency ? m.frequency : (prediction.dosage || m.frequency),
+                  Intake: m._userCleared?.Intake ? m.Intake : (prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake),
+                  durationNumber: m._userCleared?.durationNumber ? m.durationNumber : (prediction.duration || m.durationNumber),
+                  durationType: m._userCleared?.durationType ? m.durationType : (prediction.duration_type || m.durationType),
+                  duration: (m._userCleared?.durationNumber || m._userCleared?.durationType)
+                    ? m.duration
+                    : ((prediction.duration && prediction.duration_type) ? `${prediction.duration} ${prediction.duration_type}` : m.duration),
                   ml_note: prediction.note || ""
                 };
               }
@@ -13226,7 +13239,7 @@ const medicineOptions = options.map((opt) => {
       let normalizedResults = [];
 
       try {
-        const results = await searchMedicinesApi(doctorId, searchTerm);
+        const results = await searchMedicinesApi(doctorId, searchTerm, { limit: 50 });
 
         if (results && Array.isArray(results)) {
           normalizedResults = results.map((medicine) => ({

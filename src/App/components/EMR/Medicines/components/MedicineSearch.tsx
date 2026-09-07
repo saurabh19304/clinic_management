@@ -64,14 +64,14 @@ export const MedicineSearch: React.FC<MedicineSearchProps> = ({
       </div>
 
       {results.length > 0 && (
-        <div className="mt-2 bg-white border rounded-lg shadow-lg max-h-60 overflow-y-auto" style={{ position: 'absolute', zIndex: 10001, top: '100%', left: 0, right: 0 }}>
-          {results.slice(0, 4).map((medicine) => {
+        <div className="mt-2 bg-white border rounded-lg shadow-lg max-h-80 overflow-y-auto" style={{ position: 'absolute', zIndex: 10001, top: '100%', left: 0, right: 0 }}>
+          {results.map((medicine, idx) => {
             const isSelected = selectedMedicineIds.includes(medicine.id);
             return (
               <div
                 key={medicine.id}
-                className={`p-3 border-b hover:bg-gray-50 cursor-pointer flex items-center justify-between ${
-                  isSelected ? 'bg-gray-100' : ''
+                className={`p-3 border-b hover:bg-blue-100 cursor-pointer flex items-center justify-between ${
+                  isSelected ? 'bg-gray-100' : (idx === 0 ? 'bg-blue-50' : '')
                 }`}
                 onClick={() => !isSelected && handleAddMedicine(medicine)}
               >

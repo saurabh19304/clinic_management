@@ -492,25 +492,27 @@
   margin-top: 0 !important;
   transform: none !important;
   pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
 }
 
-/* Clear button styling on hover */
+/* Clear button replaces dropdown icon on hover */
 .cell .ant-select-clear {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   top: 0 !important;
   bottom: 0 !important;
-  right: 20px !important;
+  right: 6px !important;
   height: 100% !important;
   margin-top: 0 !important;
   transform: none !important;
-  background: transparent !important;
+  background: #FFFFFF !important;
   color: #94A3B8 !important;
   font-size: 15px !important;
   cursor: pointer !important;
-  z-index: 2 !important;
+  z-index: 3 !important;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.15s ease, color 0.15s ease;
 }
 
@@ -522,6 +524,15 @@
 .cell:hover .ant-select-clear,
 .cell .ant-select:hover .ant-select-clear {
   opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* When clear icon is shown on hover, hide the dropdown caret icon so clear replaces it */
+.cell:hover .ant-select-clear ~ .ant-select-arrow,
+.cell .ant-select:hover .ant-select-clear ~ .ant-select-arrow,
+.cell:hover .ant-select:has(.ant-select-clear) .ant-select-arrow {
+  opacity: 0 !important;
+  visibility: hidden !important;
 }
 
 .cell .ant-select-clear:hover {

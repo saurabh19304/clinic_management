@@ -776,6 +776,11 @@ function MedicineMetrics({
 
           const updatedMed = {
             ...med,
+            _autoFilled: true,
+            _userCleared: {
+              ...(med._userCleared || {}),
+              ...(valueToStore ? { [property]: false } : { [property]: true }),
+            },
             taperingSteps: med.taperingSteps
               ? med.taperingSteps.map((step) => ({ ...step }))
               : undefined,
@@ -1141,17 +1146,18 @@ function MedicineMetrics({
           }
 
           if (
+            !currentMed._autoFilled &&
             !isDosageAlreadyFilled &&
             recs &&
             recs.length > 0
           ) {
             const topRec = recs[0];
 
-            if (!currentMed.frequency && topRec.frequency) {
+            if (!currentMed.frequency && !currentMed._userCleared?.frequency && topRec.frequency) {
               handlePropertyChange(currentIndex, "frequency", topRec.frequency);
               ensureValueSavedToDropdownAndBackend("frequency", topRec.frequency, topRec.frequency_confidence);
             }
-            if (!currentMed.Intake && topRec.instructions) {
+            if (!currentMed.Intake && !currentMed._userCleared?.Intake && topRec.instructions) {
               const mappedInstruction = mapPredictedInstruction(
                 topRec.instructions,
                 instructionChoicesRef.current,
@@ -1161,6 +1167,7 @@ function MedicineMetrics({
             }
             if (
               !currentMed.route_of_administration &&
+              !currentMed._userCleared?.route_of_administration &&
               topRec.route_of_administration
             ) {
               handlePropertyChange(
@@ -1170,14 +1177,14 @@ function MedicineMetrics({
               );
               ensureValueSavedToDropdownAndBackend("route", topRec.route_of_administration, topRec.route_confidence);
             }
-            if (!currentMed.type && (topRec.dosage_form || topRec.type)) {
+            if (!currentMed.type && !currentMed._userCleared?.type && (topRec.dosage_form || topRec.type)) {
               const mappedType = mapPredictedType(
                 topRec.dosage_form || topRec.type,
                 medicineTypeOptions,
               );
               handlePropertyChange(currentIndex, "type", mappedType);
             }
-            if (!currentMed.durationNumber && topRec.duration) {
+            if (!currentMed.durationNumber && !currentMed._userCleared?.durationNumber && topRec.duration) {
               handlePropertyChange(
                 currentIndex,
                 "durationNumber",
@@ -1185,7 +1192,7 @@ function MedicineMetrics({
               );
               ensureValueSavedToDropdownAndBackend("duration", topRec.duration, topRec.duration_confidence);
             }
-            if (!currentMed.durationType && topRec.duration_type) {
+            if (!currentMed.durationType && !currentMed._userCleared?.durationType && topRec.duration_type) {
               const dt = String(topRec.duration_type).trim();
               if (!/^\d+$/.test(dt)) {
                 const formattedDType = formatDurationLabel(dt) || dt;
@@ -1202,7 +1209,7 @@ function MedicineMetrics({
                 ensureValueSavedToDropdownAndBackend("durationType", formattedDType, topRec.duration_type_confidence);
               }
             }
-            if (!currentMed.quantity && topRec.quantity) {
+            if (!currentMed.quantity && !currentMed._userCleared?.quantity && topRec.quantity) {
               handlePropertyChange(currentIndex, "quantity", topRec.quantity);
               ensureValueSavedToDropdownAndBackend("quantity", topRec.quantity, topRec.quantity_confidence);
             }
@@ -1451,23 +1458,27 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
+          marginRight: "6px",
         }}
       >
         {label}
       </span>
-      {extraNode && (
-        <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-          {extraNode}
-        </div>
-      )}
       <div
-        className="emr-group-actions"
         style={{
-          visibility: "visible",
           display: "flex",
           alignItems: "center",
+          gap: "6px",
           flexShrink: 0,
+          marginLeft: "auto",
         }}
+      >
+        {extraNode && (
+          <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
+            {extraNode}
+          </div>
+        )}
+        <div
+          className={`emr-group-actions ${showDelete ? "is-active" : ""}`}
         onMouseDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1513,6 +1524,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             &#8942;
           </button>
         )}
+      </div>
       </div>
     </div>
   );
@@ -3158,6 +3170,132 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     ensureValueSavedToDropdownAndBackend
   ]);
 
+  // Auto-fill highest confidence score / suggested data into any empty dropdown columns
+  // ONLY ONCE when a medicine is selected. If cleared or modified by the user, never re-fill.
+  const autoFilledOnceRef = useRef(false);
+  const drugKey = medicine?.id || medicine?._tempId || medicine?.drug_name;
+  const lastDrugIdentifierRef = useRef(drugKey);
+
+  if (lastDrugIdentifierRef.current !== drugKey) {
+    lastDrugIdentifierRef.current = drugKey;
+    autoFilledOnceRef.current = false;
+  }
+
+  useEffect(() => {
+    if (!medicine?.drug_name || autoFilledOnceRef.current || medicine?._autoFilled) return;
+
+    // Check if at least some choices have loaded
+    const hasChoices =
+      (effectiveTypeChoices && effectiveTypeChoices.length > 0) ||
+      (effectiveDosageChoices && effectiveDosageChoices.length > 0) ||
+      (effectiveInstructionChoices && effectiveInstructionChoices.length > 0) ||
+      (effectiveDurationTypeChoices && effectiveDurationTypeChoices.length > 0) ||
+      (effectiveDurationChoices && effectiveDurationChoices.length > 0);
+
+    if (!hasChoices) return;
+
+    // Mark as auto-filled ONCE for this medicine so subsequent clears won't re-fill
+    autoFilledOnceRef.current = true;
+
+    const currentMed = prescriptionRef.current?.[index] || medicine;
+    if (currentMed?._autoFilled) return;
+
+    let typeVal = currentMed.type;
+    let freqVal = currentMed.frequency;
+    let freqObj = currentMed.frequency_obj;
+    let intakeVal = currentMed.Intake;
+    let intakeObj = currentMed.Intake_obj;
+    let durTypeVal = currentMed.durationType;
+    let durVal = currentMed.duration;
+    let durNumVal = currentMed.durationNumber;
+    let routeVal = currentMed.route_of_administration;
+
+    // 1. Type
+    if (!typeVal && !currentMed._userCleared?.type && effectiveTypeChoices?.length > 0) {
+      const top = effectiveTypeChoices[0];
+      const val = typeof top === 'string' ? top : (top.value || top.title);
+      if (val) typeVal = val;
+    }
+
+    // 2. Dosage Frequency
+    if (!freqVal && !currentMed._userCleared?.frequency && effectiveDosageChoices?.length > 0) {
+      const top = effectiveDosageChoices[0];
+      const val = top.title || top.value;
+      if (val) {
+        freqVal = val;
+        freqObj = top;
+      }
+    }
+
+    // 3. Intake / Instructions
+    if (!intakeVal && !currentMed._userCleared?.Intake && effectiveInstructionChoices?.length > 0) {
+      const top = effectiveInstructionChoices[0];
+      const val = top.title || top.value;
+      if (val) {
+        intakeVal = val;
+        intakeObj = top;
+      }
+    }
+
+    // 4. Duration Type
+    if (!durTypeVal && !currentMed._userCleared?.durationType && effectiveDurationTypeChoices?.length > 0) {
+      const top = effectiveDurationTypeChoices[0];
+      const rawDt = typeof top === 'string' ? top : (top.value || top.title);
+      if (rawDt && !/^\d+$/.test(String(rawDt).trim())) {
+        const formatted = formatDurationLabel(rawDt) || rawDt;
+        durTypeVal = String(rawDt).toLowerCase();
+        durVal = formatted;
+      }
+    }
+
+    // 5. Duration Number
+    if (!durNumVal && !currentMed._userCleared?.durationNumber && effectiveDurationChoices?.length > 0) {
+      const top = effectiveDurationChoices[0];
+      const val = top.title || top.value;
+      if (val !== undefined && val !== null && val !== "") {
+        durNumVal = Number(val) || val;
+      }
+    }
+
+    // 6. Route of administration
+    if (!routeVal && !currentMed._userCleared?.route_of_administration && effectiveRouteChoices?.length > 0) {
+      const top = effectiveRouteChoices[0];
+      const val = typeof top === 'string' ? top : (top.title || top.label || top.value);
+      if (val) routeVal = val;
+    }
+
+    setPrescription((prevPrescription) => {
+      return (prevPrescription || []).map((med, idx) => {
+        if (idx !== index) return med;
+        return {
+          ...med,
+          _autoFilled: true,
+          type: typeVal,
+          frequency: freqVal,
+          frequency_obj: freqObj,
+          Intake: intakeVal,
+          Intake_obj: intakeObj,
+          durationType: durTypeVal,
+          duration: durVal,
+          durationNumber: durNumVal,
+          route_of_administration: routeVal,
+        };
+      });
+    });
+  }, [
+    medicine?.id,
+    medicine?.drug_name,
+    medicine?._autoFilled,
+    effectiveTypeChoices,
+    effectiveDosageChoices,
+    effectiveInstructionChoices,
+    effectiveDurationTypeChoices,
+    effectiveDurationChoices,
+    effectiveRouteChoices,
+    index,
+    setPrescription,
+  ]);
+
   const renderStepSelects = (step, stepIndex) => {
     const stepKey = getStepKey(stepIndex);
 
@@ -3242,10 +3380,14 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             }}
             open={isDropdownOpen("dosage", stepIndex)}
             onOpenChange={(open) => setDropdownOpen("dosage", stepIndex, open)}
+            onClear={() => {
+              handlePropertyChange(index, "frequency", "", null, stepIndex);
+              setDropdownOpen("dosage", stepIndex, false);
+            }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{ popup: { root: { maxWidth: 90 } } }}
+            styles={{ popup: { root: { minWidth: 150 } } }}
           >
             {effectiveDosageChoices.map((item) => {
               const score = getConfidenceForDosage(item);
@@ -3360,10 +3502,14 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             onOpenChange={(open) =>
               setDropdownOpen("instruction", stepIndex, open)
             }
+            onClear={() => {
+              handlePropertyChange(index, "Intake", "", null, stepIndex);
+              setDropdownOpen("instruction", stepIndex, false);
+            }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{ popup: { root: { maxWidth: 90 } } }}
+            styles={{ popup: { root: { minWidth: 160 } } }}
           >
             {effectiveInstructionChoices.map((item) => {
               const score = getConfidenceForInstruction(item);
@@ -3491,10 +3637,15 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             onOpenChange={(open) =>
               setDropdownOpen("durationType", stepIndex, open)
             }
+            onClear={() => {
+              handlePropertyChange(index, "durationType", "", null, stepIndex);
+              handlePropertyChange(index, "duration", "", null, stepIndex);
+              setDropdownOpen("durationType", stepIndex, false);
+            }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{ popup: { root: { maxWidth: 90 } } }}
+            styles={{ popup: { root: { minWidth: 150 } } }}
           >
             {effectiveDurationTypeChoices.map((type) => {
               const score = getConfidenceForDurationType(type);
@@ -3587,10 +3738,14 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             onOpenChange={(open) =>
               setDropdownOpen("duration", stepIndex, open)
             }
+            onClear={() => {
+              handlePropertyChange(index, "durationNumber", "", null, stepIndex);
+              setDropdownOpen("duration", stepIndex, false);
+            }}
             style={{ width: "100%", height: "100%" }}
             listHeight={200}
             popupMatchSelectWidth={false}
-            styles={{ popup: { root: { maxWidth: 90 } } }}
+            styles={{ popup: { root: { minWidth: 150 } } }}
           >
             {effectiveDurationChoices.map((item) => {
               const score = getConfidenceForDuration(item);
@@ -3699,6 +3854,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               }
               onChange={(value) => {
                 handlePropertyChange(index, "quantity", value ?? "");
+                setDropdownOpen("quantity", null, false);
+              }}
+              onClear={() => {
+                handlePropertyChange(index, "quantity", "");
                 setDropdownOpen("quantity", null, false);
               }}
               style={{ width: "100%", height: "100%" }}
@@ -3823,6 +3982,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   value || "",
                   obj || null,
                 );
+                setDropdownOpen("route", null, false);
+              }}
+              onClear={() => {
+                handlePropertyChange(index, "route_of_administration", "", null);
                 setDropdownOpen("route", null, false);
               }}
               style={{ width: "100%", height: "100%" }}
@@ -3986,6 +4149,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 }
                 setDropdownOpen("internal_notes", null, false);
               }}
+              onClear={() => {
+                handlePropertyChange(index, "internal_notes", "", null);
+                setDropdownOpen("internal_notes", null, false);
+              }}
               style={{ width: "100%", height: "100%" }}
               listHeight={200}
               popupMatchSelectWidth={false}
@@ -4114,11 +4281,15 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           }}
           open={isDropdownOpen("type", null)}
           onOpenChange={(open) => setDropdownOpen("type", null, open)}
+          onClear={() => {
+            handlePropertyChange(index, "type", "");
+            setDropdownOpen("type", null, false);
+          }}
           style={{ width: "100%", height: "100%" }}
           placeholder={shouldShowFieldError(medicine, medicine?.type) ? "Type (Required)" : "Type"}
           listHeight={200}
           popupMatchSelectWidth={false}
-          styles={{ popup: { root: { minWidth: 100 } } }}
+          styles={{ popup: { root: { minWidth: 150 } } }}
         >
           {effectiveTypeChoices.map((typeOpt) => {
             const typeVal = typeOpt.value || typeOpt.title;

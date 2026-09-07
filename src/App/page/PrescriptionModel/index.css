@@ -99,7 +99,29 @@
   border-bottom: none;
 }
 .medicine-search-dropdown .ant-select-item-option-active {
-  background-color: #EFF6FF !important;
+  background-color: #E6F4FF !important;
+}
+
+/* Highlight top/first result with noticeable light blue color across all search dropdowns */
+.ant-select-dropdown .rc-virtual-list-holder-inner > div:first-child .ant-select-item-option,
+.ant-select-dropdown .ant-select-item-option:first-child,
+.medicine-search-dropdown .ant-select-item-option:first-child,
+.medicines-dropdown .ant-select-item-option:first-child,
+.medicines-search .ant-select-item-option:first-child {
+  background-color: #E6F4FF !important;
+}
+
+.ant-select-dropdown .rc-virtual-list-holder-inner > div:first-child .ant-select-item-option:hover,
+.ant-select-dropdown .rc-virtual-list-holder-inner > div:first-child .ant-select-item-option.ant-select-item-option-active,
+.medicine-search-dropdown .ant-select-item-option:first-child:hover,
+.medicine-search-dropdown .ant-select-item-option:first-child.ant-select-item-option-active {
+  background-color: #D4EDFF !important;
+}
+
+/* Non-top items hover style */
+.ant-select-dropdown .rc-virtual-list-holder-inner > div:not(:first-child) .ant-select-item-option:hover,
+.ant-select-dropdown .rc-virtual-list-holder-inner > div:not(:first-child) .ant-select-item-option.ant-select-item-option-active {
+  background-color: #F0F7FF !important;
 }
 
 .emr-patient-strip {
