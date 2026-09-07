@@ -8883,7 +8883,7 @@ function PrescriptionModel() {
   const handleSearch = useCallback(async (searchText) => {
     const cleanSearch = (searchText || '').trim();
 
-    if (!cleanSearch) {
+    if (!cleanSearch || cleanSearch.length < 2) {
       loadMedicineOnFocus();
       return;
     }
@@ -9083,12 +9083,12 @@ function PrescriptionModel() {
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (value && value.length >= 1) {
+      if (value && value.trim().length >= 2) {
         handleSearch(value);
       } else {
         loadMedicineOnFocus();
       }
-    }, 380);
+    }, 250);
 
     return () => clearTimeout(debounceTimer);
   }, [value, handleSearch, loadMedicineOnFocus]);

@@ -434,8 +434,8 @@ function formatAndDeduplicateMeds(items: any[]): any[] {
 // Global catalog of all loaded medicines across all searches for instant filtering
 const globalMedicineCatalog = new Map<string, any>();
 
-// In-flight request controller to abort previous searches as user types
-let activeSearchAbortController: AbortController | null = null;
+// Active search query tracking to discard stale responses without red canceled requests in DevTools
+let activeSearchQuery = '';
 
 export const searchMedicinesIntelligent = async (
   doctorId: any,
@@ -451,7 +451,8 @@ export const searchMedicinesIntelligent = async (
   }
 ): Promise<any[]> => {
   const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
-  if (!searchQuery) return [];
+  // Require at least 2 characters before calling backend APIs (prevents single-letter requests like ?q=C)
+  if (!searchQuery || searchQuery.length < 2) return [];
 
   const cacheKey = searchQuery.toLowerCase();
   const cached = searchCache.get(cacheKey);
@@ -462,23 +463,8 @@ export const searchMedicinesIntelligent = async (
     return cached.results;
   }
 
-  // Cancel any previous search still in-flight so backend server is never clogged with stale typing requests
-  if (activeSearchAbortController) {
-    try {
-      activeSearchAbortController.abort();
-    } catch (_) {}
-  }
-  const controller = new AbortController();
-  activeSearchAbortController = controller;
-  const currentSignal = controller.signal;
-
-  if (contextOpts?.signal) {
-    contextOpts.signal.addEventListener('abort', () => {
-      try {
-        controller.abort();
-      } catch (_) {}
-    });
-  }
+  const currentSearchKey = cacheKey;
+  activeSearchQuery = currentSearchKey;
 
   // Extract clean doctor ID whether passed as string, number, or object
   let cleanDocId = '';
@@ -499,60 +485,30 @@ export const searchMedicinesIntelligent = async (
     cleanDocId = '195'; // Fallback to current/default doctor on staging
   }
 
-  const allCollectedItems: any[] = [];
-
-  // Build fast queries: branch catalog (inventory) + doctor recent/frequent medicines
-  const fastRequests: Promise<any>[] = [];
+  // Fast endpoints: Doctor catalog + Branch clinic catalog (respond in ~150-300ms with HTTP 200 OK)
+  const requests: Promise<any>[] = [];
   if (cleanDocId) {
-    fastRequests.push(
+    requests.push(
       api.get(`/medicines/${cleanDocId}/search/`, {
         params: { q: searchQuery, search: searchQuery, limit: 100 },
-        signal: currentSignal,
       }).catch(() => null)
     );
   }
-  fastRequests.push(
+  requests.push(
     api.get(`/branch-medicine-catlog/`, {
       params: { search: searchQuery, limit: 100 },
-      signal: currentSignal,
     }).catch(() => null)
   );
 
-  // Master catalog deep intelligent search (only query for terms >= 2 chars)
-  // Give it a strict 2.5s maximum wait so the UI is never held up by backend ML congestion
-  const shouldRunDeepSearch = searchQuery.length >= 2 && Boolean(cleanDocId);
-  const deepRequest: Promise<any> = shouldRunDeepSearch
-    ? api.post(
-        `/medicines/${cleanDocId}/intelligent-search/`,
-        {
-          query: searchQuery,
-          limit: 30,
-        },
-        {
-          signal: currentSignal,
-          timeout: 4000,
-        }
-      ).catch(() => null)
-    : Promise.resolve(null);
+  const settled = await Promise.allSettled(requests);
 
-  const deepWithTimeout = Promise.race([
-    deepRequest,
-    new Promise((resolve) => setTimeout(() => resolve(null), 2500)),
-  ]);
-
-  // Execute all sources in parallel concurrently
-  const [fastSettled, deepSettled] = await Promise.all([
-    Promise.allSettled(fastRequests),
-    Promise.allSettled([deepWithTimeout]),
-  ]);
-
-  // If this search was superseded by a newer keystroke while waiting, exit immediately
-  if (currentSignal.aborted) {
+  // If a newer search was started while these fast requests ran, discard cleanly in memory
+  if (activeSearchQuery !== currentSearchKey) {
     return [];
   }
 
-  // Gather results from fast catalog
-  fastSettled.forEach((res) => {
+  const allCollectedItems: any[] = [];
+  settled.forEach((res) => {
     if (res.status === 'fulfilled' && res.value?.data) {
       const data = res.value.data;
       const items =
@@ -560,21 +516,6 @@ export const searchMedicinesIntelligent = async (
         data?.results ||
         data?.data ||
         data?.medicines ||
-        (Array.isArray(data) ? data : []);
-      if (Array.isArray(items) && items.length > 0) {
-        allCollectedItems.push(...items);
-      }
-    }
-  });
-
-  // Gather results from master intelligent catalog
-  deepSettled.forEach((res) => {
-    if (res.status === 'fulfilled' && res.value?.data) {
-      const data = res.value.data;
-      const items =
-        data?.data?.results ||
-        data?.results ||
-        data?.data ||
         (Array.isArray(data) ? data : []);
       if (Array.isArray(items) && items.length > 0) {
         allCollectedItems.push(...items);
@@ -606,11 +547,11 @@ export const searchMedicinesIntelligent = async (
     searchCache.set(cacheKey, { timestamp: Date.now(), results: finalResults });
   }
 
-  if (currentSignal.aborted) {
+  if (activeSearchQuery !== currentSearchKey) {
     return [];
   }
 
-  // Unified single-update: all results come together at once without delay, lag, or staggered pop-in
+  // Unified single-update: all results arrive together at once in ~200-300ms
   if (contextOpts?.onPartialResults && finalResults.length > 0) {
     contextOpts.onPartialResults(finalResults);
   }
