@@ -16,9 +16,7 @@ import {
   Spin,
   AutoComplete,
   Space,
-  Tooltip,
   Empty,
-  Alert
 } from "antd";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -28,7 +26,6 @@ import {
   CheckCircleFilled,
   ClockCircleFilled,
   SlidersOutlined,
-  ExportOutlined,
   PrinterOutlined,
   PlusCircleOutlined,
   UserOutlined,
@@ -43,7 +40,6 @@ import {
   defaultMilestoneForSeq,
   getMilestoneDays,
   validateVaccinationInput,
-  resolveIdFromList,
 } from "./vaccinationUtils";
 
 const { Text } = Typography;
@@ -257,7 +253,6 @@ const PatientInfoHeader = ({
   gender = "Male",
   age = "22 yrs",
   doctorName = "Dr. Yash Chopra",
-  onSaveDraft,
   onPrintPreview,
   onAddVaccination,
   filterContent,
@@ -315,40 +310,7 @@ const PatientInfoHeader = ({
 
       {/* Right Action Buttons */}
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        {/* 1. Save Draft (First with hover tooltip message) */}
-        <Tooltip
-          title="Your changes are being saved to drafts. Feel free to exit."
-          placement="top"
-          color="#FFF7ED"
-          overlayInnerStyle={{
-            color: "#9A3412",
-            borderRadius: 8,
-            fontSize: 12,
-            fontWeight: 500,
-            border: "1px solid #FED7AA",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-            padding: "6px 12px",
-          }}
-        >
-          <Button
-            className="save-draft-btn"
-            icon={<ExportOutlined style={{ fontSize: 14 }} />}
-            onClick={onSaveDraft}
-            style={{
-              borderRadius: 8,
-              height: 40,
-              padding: "0 18px",
-              fontWeight: 600,
-              color: "#1E293B",
-              borderColor: "#CBD5E1",
-              transition: "all 0.2s ease",
-            }}
-          >
-            Save Draft
-          </Button>
-        </Tooltip>
-
-        {/* 2. Filter */}
+        {/* 1. Filter */}
         <Popover
           content={filterContent}
           title={<span style={{ fontSize: 14, fontWeight: 600, color: "#003893" }}>Filter Vaccination</span>}
@@ -391,15 +353,25 @@ const PatientInfoHeader = ({
         {/* 4. Print & Preview */}
         <Button
           type="primary"
-          icon={<PrinterOutlined style={{ fontSize: 15 }} />}
+          className="prescription-figma-submit-print"
+          icon={<PrinterOutlined style={{ fontSize: 16, color: "#FFFFFF" }} />}
           onClick={onPrintPreview}
           style={{
-            background: "#0052CC",
-            borderRadius: 8,
             height: 40,
-            padding: "0 22px",
-            fontWeight: 600,
-            fontSize: "14px"
+            padding: "8px 20px",
+            borderRadius: 10,
+            background: "linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)",
+            fontFamily: "Roboto, system-ui, sans-serif",
+            fontWeight: 500,
+            fontSize: 16,
+            letterSpacing: "-0.02em",
+            color: "#FFFFFF",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            border: "none",
+            boxShadow: "none"
           }}
         >
           Print &amp; Preview
@@ -609,9 +581,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     new URLSearchParams(window.location.search).get("patientId") ||
     undefined;
 
-  const [hasActiveDraft, setHasActiveDraft] = useState(false);
-  const [draftSavedAt, setDraftSavedAt] = useState(null);
-  const [draftExitModalOpen, setDraftExitModalOpen] = useState(false);
+
 
   const [ageColumns, setAgeColumns] = useState(STATIC_AGE_MILESTONES);
   const [vaccineData, setVaccineData] = useState(buildInitialVaccineData);
@@ -653,9 +623,6 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const selectedBranchDetails = storedData?.selectedBranchDetails;
   const settings = storedData?.settings;
 
-  const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [templateLoading, setTemplateLoading] = useState(false);
-  const [templateAdded, setTemplateAdded] = useState(false);
   const [referredDoctor, setReferredDoctor] = useState(null);
 
   // Load Patient demographics + vitals details
@@ -861,54 +828,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         row.totalDoses = Object.keys(row.doses).length;
       });
 
-      // 6. Check for saved draft in localStorage and restore unsaved modifications
-      if (effectivePatientId) {
-        try {
-          const rawDraft = localStorage.getItem(`vaccination-draft-${effectivePatientId}`);
-          if (rawDraft) {
-            const draftObj = JSON.parse(rawDraft);
-            if (draftObj && Array.isArray(draftObj.vaccineData)) {
-              const draftMap = new Map(draftObj.vaccineData.map((r) => [r.key, r]));
 
-              // Overlay drafted dose modifications onto existing rows
-              mergedRows.forEach((row) => {
-                const draftRow = draftMap.get(row.key);
-                if (draftRow && draftRow.doses) {
-                  Object.keys(draftRow.doses).forEach((col) => {
-                    const draftedDose = draftRow.doses[col];
-                    if (draftedDose) {
-                      row.doses[col] = {
-                        ...(row.doses[col] || {}),
-                        ...draftedDose,
-                      };
-                    }
-                  });
-                }
-                draftMap.delete(row.key);
-              });
-
-              // Append any custom added vaccines that exist in draft
-              draftMap.forEach((extraDraftRow) => {
-                mergedRows.push(extraDraftRow);
-              });
-
-              // Restore any custom age milestone columns
-              if (Array.isArray(draftObj.ageColumns)) {
-                draftObj.ageColumns.forEach((col) => {
-                  if (!STATIC_AGE_MILESTONES.includes(col)) {
-                    STATIC_AGE_MILESTONES.push(col);
-                  }
-                });
-              }
-
-              setHasActiveDraft(true);
-              setDraftSavedAt(draftObj.savedAt || new Date().toISOString());
-            }
-          }
-        } catch (draftErr) {
-          console.warn("Could not restore vaccination draft from localStorage:", draftErr);
-        }
-      }
 
       setAgeColumns([...STATIC_AGE_MILESTONES]);
       setVaccineData(mergedRows);
@@ -1098,8 +1018,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       vaccineLabel: formattedLabel,
       status: initialStatus,
       doseDate: dose.date ? dayjs(dose.date, ["DD MMM YYYY", "YYYY-MM-DD", "At birth, DD MMM YYYY"]) : dayjs(),
-      brand: dose.brand || undefined,
-      manufacturer: dose.manufacturer || undefined,
+      brand: dose.brand_id || undefined,
+      manufacturer: dose.manufacturer_id || undefined,
       batch: dose.batch || "",
       route: dose.route || "IM",
       site: dose.site || "left_arm",
@@ -1122,16 +1042,9 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         const pool = activeVaccineBrands.length > 0
           ? activeVaccineBrands
           : availableBrandsForActiveDose;
-        let resolvedBrandId = resolveIdFromList(brand, pool);
-        let resolvedManufacturerId = resolveIdFromList(manufacturer, manufacturersList);
-
-        // Auto-infer manufacturer ID from selected brand if not explicitly resolved
-        if (!resolvedManufacturerId && resolvedBrandId) {
-          const matchedBrand = pool.find((b) => b.id === resolvedBrandId);
-          if (matchedBrand && (matchedBrand.manufacturer || matchedBrand.manufacturer_id)) {
-            resolvedManufacturerId = matchedBrand.manufacturer || matchedBrand.manufacturer_id;
-          }
-        }
+        // Brand and manufacturer are now IDs directly from Select components
+        const resolvedBrandId = brand; // number or undefined
+        const resolvedManufacturerId = manufacturer; // number or undefined
 
         const rawPk = dose?.patientVaccineId ?? dose?.id;
         const patientVaccinePk = rawPk && !isNaN(Number(rawPk)) ? Number(rawPk) : null;
@@ -1142,13 +1055,11 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             return;
           }
 
-          // Strict validation: if user typed a brand that belongs to a different vaccine, reject it
-          if (brand && !resolvedBrandId && pool.length > 0) {
-            const isForeignBrand = brandsList.some(
-              (b) => (b.name || "").toLowerCase() === String(brand).toLowerCase() && !pool.some((pb) => pb.id === b.id)
-            );
-            if (isForeignBrand) {
-              message.error(`Selected brand "${brand}" does not belong to this vaccine.`);
+          // Validate brand belongs to this vaccine (using pool)
+          if (resolvedBrandId && pool.length > 0) {
+            const matchedBrand = pool.find((b) => b.id === resolvedBrandId);
+            if (!matchedBrand) {
+              message.error("Selected brand does not belong to this vaccine.");
               return;
             }
           }
@@ -1158,7 +1069,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             administeredDay,
             dueDate: dose?.dueDate,
             batch,
-            brand,
+            brand: resolvedBrandId ? String(resolvedBrandId) : undefined,
             resolvedManufacturerId,
             resolvedBrandId,
             brandsList: pool,
@@ -1186,8 +1097,10 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             }
 
             let res;
-            if (dose.completed || dose.status === "vaccinated") {
-              // Edit existing vaccinated dose via PATCH /patient-vaccine/<id>/
+            const hasExistingRecord = dose.brand_id || dose.batch || dose.manufacturer_id || (dose.record && Object.keys(dose.record).length > 0);
+            if (dose.completed || dose.status === "vaccinated" || hasExistingRecord) {
+              // Edit existing record via PATCH /patient-vaccine/<id>/
+              // (covers already-vaccinated doses AND doses with existing VaccinationRecord regardless of status)
               const patchPayload = {
                 status: "vaccinated",
                 batch_number: payload.batch_number,
@@ -1351,41 +1264,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     }
   };
 
-  /** Save current chart state to local storage drafts and prompt for exit */
-  const onSaveDraft = () => {
-    if (!effectivePatientId) {
-      message.warning("Patient ID missing. Cannot save draft.");
-      return;
-    }
-    try {
-      const draftPayload = {
-        patientId: effectivePatientId,
-        savedAt: new Date().toISOString(),
-        vaccineData,
-        ageColumns,
-        patientdata,
-      };
-      localStorage.setItem(`vaccination-draft-${effectivePatientId}`, JSON.stringify(draftPayload));
-      setHasActiveDraft(true);
-      setDraftSavedAt(draftPayload.savedAt);
-      message.success("Vaccination chart draft saved successfully!");
-      setDraftExitModalOpen(true);
-    } catch (err) {
-      console.error("Failed to save draft:", err);
-      message.error("Could not save draft to local storage.");
-    }
-  };
 
-  /** Discard active draft and reload fresh backend schedule */
-  const handleDiscardDraft = () => {
-    if (effectivePatientId) {
-      localStorage.removeItem(`vaccination-draft-${effectivePatientId}`);
-    }
-    setHasActiveDraft(false);
-    setDraftSavedAt(null);
-    message.info("Draft discarded. Reloading live schedule.");
-    fetchVaccinationData();
-  };
 
   /** Flatten administered list for PDF layouts */
   const getAdministeredDosesList = () => {
@@ -1444,15 +1323,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     setIsPreviewOpen(false);
   };
 
-  const handleSaveAsTemplate = (title) => {
-    setTemplateLoading(true);
-    setTimeout(() => {
-      setTemplateLoading(false);
-      setTemplateAdded(true);
-      setTemplateModalOpen(false);
-      message.success(`Template "${title}" saved successfully!`);
-    }, 500);
-  };
+
 
   const handleVaccinationSubmit = (print = false, addTranslation = false, lang = "en") => {
     message.success("Prescription / Vaccination record submitted successfully.");
@@ -1745,11 +1616,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           advice={[]}
           date={dayjs().format("D MMMM, YYYY")}
           editAgain={closePrintPreview}
-          saveAsTemplate={handleSaveAsTemplate}
-          nameModal={templateModalOpen}
-          setNameModal={setTemplateModalOpen}
-          templateLoading={templateLoading}
-          templateAdded={templateAdded}
+          hideSaveTemplate={true}
           handlePrintAndSave={handleVaccinationSubmitAndPrint}
           onSubmit={handleVaccinationSubmit}
           settings={settings}
@@ -1779,7 +1646,6 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             gender={patientdata.gender || "Male"}
             age={`${patientdata.age ? Math.trunc(patientdata.age) : 22} yrs`}
             doctorName={doctorName}
-            onSaveDraft={onSaveDraft}
             onPrintPreview={openPrintPreview}
             onAddVaccination={() => setOpen(true)}
             filterContent={filterContent}
@@ -1788,32 +1654,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           />
         )}
 
-        {/* Draft Active Alert Banner */}
-        {hasActiveDraft && (
-          <div style={{ marginBottom: 16 }}>
-            <Alert
-              message={
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", flexWrap: "wrap", gap: 8 }}>
-                  <span style={{ fontSize: 13, color: "#92400E" }}>
-                    <strong>Draft Restored:</strong> Showing saved draft changes
-                    {draftSavedAt ? ` from ${dayjs(draftSavedAt).format("DD MMM YYYY, hh:mm A")}` : ""}.
-                  </span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <Button size="small" type="primary" style={{ background: "#D97706", borderColor: "#D97706" }} onClick={onSaveDraft}>
-                      Save Draft
-                    </Button>
-                    <Button size="small" danger onClick={handleDiscardDraft}>
-                      Discard Draft
-                    </Button>
-                  </div>
-                </div>
-              }
-              type="warning"
-              showIcon
-              style={{ borderRadius: 10, border: "1px solid #FED7AA", background: "#FFFBEB" }}
-            />
-          </div>
-        )}
+
 
         {/* Matrix Card Container */}
         <div
@@ -1939,52 +1780,17 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         .vaccination-matrix-table .ant-table-bordered .ant-table-container {
           border: 1px solid #E2E8F0 !important;
         }
-        .save-draft-btn:hover,
-        .save-draft-btn:focus {
-          background-color: #FFF7ED !important;
-          border-color: #F97316 !important;
-          color: #C2650A !important;
-        }
-        .save-draft-btn:hover .anticon,
-        .save-draft-btn:focus .anticon {
-          color: #C2650A !important;
+        .prescription-figma-submit-print:hover,
+        .prescription-figma-submit-print:focus {
+          background: linear-gradient(202.72deg, #005BB0 14.76%, #003F7A 103.57%, #005BB0 192.39%) !important;
+          color: #ffffff !important;
         }
       `}</style>
 
       {/* ---- Add Vaccination Modal Drawer ---- */}
       <AddVaccinationform setOpen={setOpen} open={open} patientId={patientId} onSaveSuccess={handleAddVaccinationSuccess} />
 
-      {/* ---- Draft Saved Exit Modal ---- */}
-      <Modal
-        title={
-          <span style={{ color: "#003893", fontWeight: 700, fontSize: 17, fontFamily: "Roboto, sans-serif" }}>
-            Draft Saved Successfully
-          </span>
-        }
-        open={draftExitModalOpen}
-        onCancel={() => setDraftExitModalOpen(false)}
-        footer={[
-          <Button key="stay" onClick={() => setDraftExitModalOpen(false)}>
-            Stay on Chart
-          </Button>,
-          <Button
-            key="exit"
-            type="primary"
-            style={{ background: "#003893", borderColor: "#003893" }}
-            onClick={() => {
-              setDraftExitModalOpen(false);
-              navigate(-1);
-            }}
-          >
-            Exit to Patient Profile
-          </Button>,
-        ]}
-        centered
-      >
-        <p style={{ fontSize: 14, color: "#475569", margin: "14px 0 10px", lineHeight: 1.5 }}>
-          Your vaccination changes have been safely saved to drafts. Feel free to exit back to the patient profile or continue editing the chart.
-        </p>
-      </Modal>
+
       <Modal
         title={
           <span style={{ color: "#003893", fontWeight: 700, fontSize: 18, fontFamily: "Roboto, sans-serif" }}>
@@ -2025,7 +1831,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               borderRadius: "8px 8px 0 0",
               padding: "12px 16px",
               display: "grid",
-              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr",
+              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr 1fr",
               gap: 12,
               alignItems: "center",
               marginTop: 12,
@@ -2036,6 +1842,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
             <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>STATUS</span>
             <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>DATE</span>
             <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>BRAND</span>
+            <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>MANUFACTURER</span>
             <span style={{ color: "#0052CC", fontWeight: 700, fontSize: 12, letterSpacing: "0.5px" }}>BATCH</span>
           </div>
 
@@ -2043,7 +1850,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr",
+              gridTemplateColumns: "1.4fr 1.1fr 1fr 1fr 1fr 1fr",
               gap: 12,
               alignItems: "center",
               marginBottom: 16
@@ -2095,43 +1902,70 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
               />
             </Form.Item>
 
-            {/* BRAND (Optional per backend schema) */}
+            {/* BRAND - Dropdown only (no free-text) */}
             <Form.Item
               name="brand"
               style={{ marginBottom: 0 }}
             >
-              <AutoComplete
-                placeholder={
-                  brandsLoading
-                    ? "Loading brands..."
-                    : (activeVaccineBrands.length > 0 || availableBrandsForActiveDose.length > 0)
-                    ? "Brand"
-                    : "No brands configured for this vaccine"
-                }
-                allowClear
-                style={{ height: 40, width: "100%" }}
-                options={
-                  activeVaccineBrands.length > 0
-                    ? activeVaccineBrands.map((b) => ({ value: b.name, label: b.name }))
-                    : availableBrandsForActiveDose.length > 0
-                    ? availableBrandsForActiveDose.map((b) => ({ value: b.name, label: b.name }))
-                    : []
-                }
-                onSelect={(val) => {
-                  const pool = activeVaccineBrands.length > 0 ? activeVaccineBrands : availableBrandsForActiveDose;
-                  const matched = pool.find(
-                    (b) => (b.name || "").toLowerCase() === (val || "").toLowerCase()
+              {(() => {
+                const brandOptions = activeVaccineBrands.length > 0
+                  ? activeVaccineBrands
+                  : availableBrandsForActiveDose;
+                if (brandOptions.length === 0) {
+                  return (
+                    <Select
+                      disabled
+                      placeholder="No brands configured"
+                      style={{ height: 40, width: "100%" }}
+                      options={[]}
+                    />
                   );
-                  if (matched && (matched.manufacturer_name || matched.manufacturer)) {
-                    updateForm.setFieldsValue({ manufacturer: matched.manufacturer_name || matched.manufacturer });
-                  }
-                }}
-                filterOption={(inputValue, option) =>
-                  (option?.label || option?.value || '')
-                    .toLowerCase()
-                    .includes(inputValue.toLowerCase())
                 }
-              />
+                return (
+                  <Select
+                    placeholder="Select brand"
+                    style={{ height: 40, width: "100%" }}
+                    allowClear
+                    options={brandOptions.map((b) => ({
+                      value: b.id,
+                      label: b.name,
+                    }))}
+                    onChange={(value) => {
+                      if (value) {
+                        const matched = brandOptions.find((b) => b.id === value);
+                        if (matched && (matched.manufacturer_name || matched.manufacturer)) {
+                          updateForm.setFieldsValue({ manufacturer: matched.manufacturer || matched.manufacturer_name });
+                        }
+                      }
+                    }}
+                  />
+                );
+              })()}
+            </Form.Item>
+
+            {/* MANUFACTURER - Dropdown only */}
+            <Form.Item
+              name="manufacturer"
+              style={{ marginBottom: 0 }}
+            >
+              {manufacturersList.length === 0 ? (
+                <Select
+                  disabled
+                  placeholder="No manufacturers"
+                  style={{ height: 40, width: "100%" }}
+                  options={[]}
+                />
+              ) : (
+                <Select
+                  placeholder="Select manufacturer"
+                  style={{ height: 40, width: "100%" }}
+                  allowClear
+                  options={manufacturersList.map((m) => ({
+                    value: m.id,
+                    label: m.name || m.m_name,
+                  }))}
+                />
+              )}
             </Form.Item>
 
             {/* BATCH */}

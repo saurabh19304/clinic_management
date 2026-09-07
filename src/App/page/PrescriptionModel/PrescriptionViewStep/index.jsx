@@ -48,6 +48,7 @@ function PrescriptionViewStep({
   setNameModal,
   templateLoading,
   templateAdded,
+  hideSaveTemplate = false,
   handlePrintAndSave,
   onSubmit,
   settings,
@@ -369,11 +370,11 @@ function PrescriptionViewStep({
                 >
                   Edit again
                 </Button>
-                {!templateAdded && (
+                {!hideSaveTemplate && Boolean(saveAsTemplate) && !templateAdded && (
                   <Button
                     className="prescription-figma-toolbar-btn"
                     onClick={() => {
-                      setNameModal(true);
+                      if (typeof setNameModal === "function") setNameModal(true);
                     }}
                     icon={<SaveOutlined />}
                     style={{ height: 32, display: 'inline-flex', alignItems: 'center', gap: 6 }}
@@ -544,7 +545,8 @@ function PrescriptionViewStep({
         )}
       </div>
 
-      <Modal
+      {!hideSaveTemplate && Boolean(saveAsTemplate) && (
+        <Modal
         className="create-template-modal"
         open={nameModal}
         onCancel={() => setNameModal(false)}
@@ -646,7 +648,8 @@ function PrescriptionViewStep({
             Submit
           </Button>
         </div>
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 }
