@@ -61,7 +61,8 @@ const leftMargin = 0
       .prescription-container,
       .clinical-rx-container,
       .premium-rx-container,
-      .minimal-rx-container {
+      .minimal-rx-container,
+      .figma-rx-container {
         width: ${paperWidth} !important;
         max-width: ${paperWidth} !important;
         margin: 0 auto !important;
@@ -88,13 +89,16 @@ const leftMargin = 0
         .prescription-container,
         .clinical-rx-container,
         .premium-rx-container,
-        .minimal-rx-container {
+        .minimal-rx-container,
+        .figma-rx-container {
           width: ${paperWidth} !important;
           max-width: ${paperWidth} !important;
           margin: 0 !important;
           border: none !important;
           box-shadow: none !important;
           page-break-inside: auto !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
         .classic-rx-container {
           width: ${paperWidth} !important;
@@ -204,9 +208,16 @@ const leftMargin = 0
         medicalHistory={prescriptionDetails?.medical_history}
         followupNote={prescriptionDetails?.followup_note}
         medicinalNote={prescriptionDetails?.medicinalNote}
-        date={date}
         isPrint={true}
         pageSize="A4"
+        isVaccination={prescriptionDetails?.isVaccination ?? false}
+        secondDoctor={prescriptionDetails?.secondDoctor ?? null}
+        doctorsList={prescriptionDetails?.doctorsList ?? null}
+        reasonForVisit={prescriptionDetails?.reasonForVisit ?? ""}
+        nextVaccine={prescriptionDetails?.nextVaccine ?? ""}
+        dueDate={prescriptionDetails?.dueDate ?? ""}
+        nextVisit={prescriptionDetails?.nextVisit ?? ""}
+        format={prescriptionDetails?.format || settings?.format}
         {...settings}
       />
     )}

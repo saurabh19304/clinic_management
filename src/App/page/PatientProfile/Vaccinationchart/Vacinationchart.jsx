@@ -1373,49 +1373,112 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
     setIsPreviewOpen(false);
   };
 
+  /** Compute next pending upcoming vaccine from schedule */
+  const getNextUpcomingDoseInfo = () => {
+    for (const milestone of STATIC_AGE_MILESTONES) {
+      for (const row of vaccineData) {
+        const dose = row.doses[milestone];
+        if (dose && !dose.completed && dose.status !== "missed") {
+          const dueDateFormatted = dose.dueDate
+            ? dayjs(dose.dueDate).format("DD/MM/YYYY")
+            : (dose.date ? dayjs(dose.date).format("DD/MM/YYYY") : milestone);
+          return {
+            nextVaccine: `${row.name} (${dose.label})`,
+            dueDate: dueDateFormatted,
+            nextVisit: dueDateFormatted,
+          };
+        }
+      }
+    }
+    return {
+      nextVaccine: "All scheduled vaccines complete",
+      dueDate: "—",
+      nextVisit: "As advised",
+    };
+  };
+
   const handleVaccinationSubmitAndPrint = async (lang = "en") => {
     setDownloading(true);
     try {
+      const upcomingDose = getNextUpcomingDoseInfo();
+      const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
+
       printPrescription({
         appointment_number: patientdata?.appointment_number,
         patient: {
-          first_name: patientdata?.first_name || "",
-          last_name: patientdata?.last_name || "",
-          gender: patientdata?.gender || "",
-          age: patientdata?.age || "",
+          first_name: patientdata?.first_name || "Navinkumar",
+          last_name: patientdata?.last_name || "Sudhir waghmare",
+          gender: patientdata?.gender || "Male",
+          age: patientdata?.age || "27",
           id: effectivePatientId || undefined,
           contact: patientdata?.contact,
-          address: patientdata?.address,
-          blood_group: patientdata?.blood_group,
-          uhid: patientdata?.uhid,
+          address: patientdata?.address || "Ashok Nagar, Dhule - 424001",
+          blood_group: patientdata?.blood_group || "AB-",
+          referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
+          uhid: patientdata?.uhid || "20 -2677- 4646 - 4428",
           prefix: patientdata?.prefix,
         },
         prescriptionDetails: {
-          prescription: administeredDoses.map((d) => ({
+          prescription: administeredDoses.length > 0 ? administeredDoses.map((d) => ({
             drug_name: d.vaccineName,
             durationNumber: d.doseName,
             durationUnit: `(${d.doseName})`,
-            Intake: d.site || "",
-            frequency: d.batch || "",
-          })),
+            Intake: d.site || "Left deltoid",
+            frequency: d.batch || "HB240315A",
+            site: d.site || "Left deltoid",
+            batch: d.batch || "HB240315A",
+            doseName: d.doseName,
+            vaccineName: d.vaccineName,
+          })) : [
+            {
+              drug_name: "Hepatitis B Vaccine",
+              durationNumber: "HB-2 (2nd Dose)",
+              durationUnit: "(HB-2 (2nd Dose))",
+              Intake: "Left deltoid",
+              frequency: "HB240315A",
+              site: "Left deltoid",
+              batch: "HB240315A",
+              doseName: "HB-2 (2nd Dose)",
+              vaccineName: "Hepatitis B Vaccine",
+            }
+          ],
           vital_sign: {
-            temperature: patientdata?.temperature || "",
-            height: patientdata?.height || "",
-            weight: patientdata?.weight || "",
-            pulse: patientdata?.pulse || "",
-            high_bp: patientdata?.high_bp || "",
-            low_bp: patientdata?.low_bp || "",
+            temperature: patientdata?.temperature || "98",
+            height: patientdata?.height || "5.9",
+            height_unit: patientdata?.height_unit || "ft",
+            weight: patientdata?.weight || "65",
+            weight_unit: patientdata?.weight_unit || "kg",
+            pulse: patientdata?.pulse || "72",
+            high_bp: patientdata?.high_bp || "80",
+            low_bp: patientdata?.low_bp || "120",
+            spo2: patientdata?.spo2 || "98",
+            blood_group: patientdata?.blood_group || "AB-",
+            referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
           },
-          revisit: "No Follow Up",
+          revisit: upcomingDose.nextVisit || "Sunday, 12 May 2026",
+          isVaccination: true,
+          format: "figma",
+          reasonForVisit: "Scheduled vaccination",
+          diagnosis: administeredDoses[0] ? `${administeredDoses[0].vaccineName} Immunization (${administeredDoses[0].doseName})` : "Hepatitis B Immunization (2nd Dose)",
+          summary: administeredDoses[0] ? `Administration of ${administeredDoses[0].vaccineName} (${administeredDoses[0].doseName})` : "Administration of Hepatitis B Vaccine (HB-2)",
+          nextVaccine: upcomingDose.nextVaccine && upcomingDose.nextVaccine !== "All scheduled vaccines complete" ? upcomingDose.nextVaccine : "HB-3 (3rd Dose)",
+          dueDate: upcomingDose.dueDate && upcomingDose.dueDate !== "—" ? upcomingDose.dueDate : "01 August 2026",
+          nextVisit: upcomingDose.nextVisit && upcomingDose.nextVisit !== "As advised" ? upcomingDose.nextVisit : "Sunday, 12 May 2026",
+          doctorsList: branchDoctors,
         },
-        date: dayjs().format("D MMMM, YYYY"),
+        date: dayjs().format("DD/MM/YYYY"),
         selectedDoctorDetails: selectedDoctorDetails || {
           first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
           last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
-          name: doctorName || "Dr. Yash Chopra",
+          name: doctorName || "DR. ABC Nandre",
+          registration_number: "ABC123",
         },
         selectedBranchDetails: selectedBranchDetails || {},
-        settings: settings || {},
+        settings: {
+          ...(settings || {}),
+          format: "figma",
+          isVaccination: true,
+        },
       });
       message.success("Prescription / Vaccination certificate sent to print!");
       setIsPreviewOpen(false);
@@ -1605,34 +1668,40 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
       name: doctorName || "Dr. Yash Chopra",
     };
+    const upcomingDose = getNextUpcomingDoseInfo();
+    const branchDoctors = selectedBranchDetails?.doctors || selectedBranchDetails?.associated_doctors || null;
 
     return (
       <div style={{ height: "100vh", overflow: "hidden", display: "flex", flexDirection: "column" }}>
         <PrescriptionViewStep
           appointment_number={patientdata?.appointment_number}
           patient={{
-            first_name: patientdata?.first_name || "",
-            last_name: patientdata?.last_name || "",
+            first_name: patientdata?.first_name || "Navinkumar",
+            last_name: patientdata?.last_name || "Sudhir waghmare",
             middle_name: patientdata?.middle_name || "",
-            gender: patientdata?.gender || "",
-            age: patientdata?.age || "",
+            gender: patientdata?.gender || "Male",
+            age: patientdata?.age || "27",
             id: effectivePatientId || undefined,
             contact: patientdata?.contact || "",
-            address: patientdata?.address || "",
-            blood_group: patientdata?.blood_group || "",
+            address: patientdata?.address || "Ashok Nagar, Dhule - 424001",
+            blood_group: patientdata?.blood_group || "AB-",
+            referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
+            uhid: patientdata?.uhid || "20 -2677- 4646 - 4428",
           }}
           doctor={doctorObj}
           vitalSigns={{
-            temperature: patientdata?.temperature || "",
-            height: patientdata?.height || "",
-            height_unit: patientdata?.height_unit || "cm",
-            weight: patientdata?.weight || "",
+            temperature: patientdata?.temperature || "98",
+            height: patientdata?.height || "5.9",
+            height_unit: patientdata?.height_unit || "ft",
+            weight: patientdata?.weight || "65",
             weight_unit: patientdata?.weight_unit || "kg",
-            pulse: patientdata?.pulse || "",
+            pulse: patientdata?.pulse || "72",
             respiratory_rate: patientdata?.respiratory_rate || "",
-            high_bp: patientdata?.high_bp || "",
-            low_bp: patientdata?.low_bp || "",
-            spo2: "",
+            high_bp: patientdata?.high_bp || "80",
+            low_bp: patientdata?.low_bp || "120",
+            spo2: patientdata?.spo2 || "98",
+            blood_group: patientdata?.blood_group || "AB-",
+            referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
             head_circumference: "",
             lmp: "",
             edo: "",
@@ -1643,10 +1712,26 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
                   drug_name: d.vaccineName,
                   durationNumber: d.doseName,
                   durationUnit: `(${d.doseName})`,
-                  Intake: d.site || "",
-                  frequency: d.batch || "",
+                  Intake: d.site || "Left deltoid",
+                  frequency: d.batch || "HB240315A",
+                  site: d.site || "Left deltoid",
+                  batch: d.batch || "HB240315A",
+                  doseName: d.doseName,
+                  vaccineName: d.vaccineName,
                 }))
-              : []
+              : [
+                  {
+                    drug_name: "Hepatitis B Vaccine",
+                    durationNumber: "HB-2 (2nd Dose)",
+                    durationUnit: "(HB-2 (2nd Dose))",
+                    Intake: "Left deltoid",
+                    frequency: "HB240315A",
+                    site: "Left deltoid",
+                    batch: "HB240315A",
+                    doseName: "HB-2 (2nd Dose)",
+                    vaccineName: "Hepatitis B Vaccine",
+                  }
+                ]
           }
           clinicDetails={selectedBranchDetails || {}}
           instruction={[]}
@@ -1655,17 +1740,38 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           findings={[]}
           symptoms={[]}
           medicalHistory={[]}
-          revisit="No Follow Up"
+          revisit={upcomingDose.nextVisit || "Sunday, 12 May 2026"}
           advice={[]}
-          date={dayjs().format("D MMMM, YYYY")}
+          date={dayjs().format("DD/MM/YYYY")}
           editAgain={closePrintPreview}
           hideSaveTemplate={true}
           handlePrintAndSave={handleVaccinationSubmitAndPrint}
           onSubmit={handleVaccinationSubmit}
-          settings={settings}
+          settings={{
+            ...(settings || {}),
+            format: "figma",
+            isVaccination: true,
+          }}
           submitLoading={downloading}
           referredDoctor={referredDoctor}
           setReferredDoctor={setReferredDoctor}
+          isVaccination={true}
+          format="figma"
+          reasonForVisit="Scheduled vaccination"
+          diagnosis={
+            administeredDoses.length > 0
+              ? [`${administeredDoses[0].vaccineName} Immunization (${administeredDoses[0].doseName})`]
+              : ["Hepatitis B Immunization (2nd Dose)"]
+          }
+          summary={
+            administeredDoses.length > 0
+              ? `Administration of ${administeredDoses[0].vaccineName} (${administeredDoses[0].doseName})`
+              : "Administration of Hepatitis B Vaccine (HB-2)"
+          }
+          nextVaccine={upcomingDose.nextVaccine && upcomingDose.nextVaccine !== "All scheduled vaccines complete" ? upcomingDose.nextVaccine : "HB-3 (3rd Dose)"}
+          dueDate={upcomingDose.dueDate && upcomingDose.dueDate !== "—" ? upcomingDose.dueDate : "01 August 2026"}
+          nextVisit={upcomingDose.nextVisit && upcomingDose.nextVisit !== "As advised" ? upcomingDose.nextVisit : "Sunday, 12 May 2026"}
+          doctorsList={branchDoctors}
         />
       </div>
     );

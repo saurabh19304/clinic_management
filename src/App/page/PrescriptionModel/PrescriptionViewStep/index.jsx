@@ -59,6 +59,14 @@ function PrescriptionViewStep({
   medicinalNote,
   investigations = [],
   prescriptionId,
+  isVaccination = false,
+  secondDoctor = null,
+  doctorsList = null,
+  reasonForVisit = "",
+  nextVaccine = "",
+  dueDate = "",
+  nextVisit = "",
+  format = null,
 }) {
   const [form] = useForm();
   const dataValue = useData();
@@ -516,6 +524,14 @@ function PrescriptionViewStep({
                     date={date}
                     {...config}
                     followupNote={followupNote}
+                    isVaccination={isVaccination}
+                    secondDoctor={secondDoctor}
+                    doctorsList={doctorsList}
+                    reasonForVisit={reasonForVisit}
+                    nextVaccine={nextVaccine}
+                    dueDate={dueDate}
+                    nextVisit={nextVisit}
+                    format={format || config?.format}
                   />
                 </div>
               </div>
