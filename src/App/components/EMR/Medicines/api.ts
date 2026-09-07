@@ -389,7 +389,7 @@ const medicineSearchCache = new Map<string, { data: any[]; timestamp: number }>(
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 export const searchMedicinesIntelligent = async (
-  doctorId: string,
+  doctorId: any,
   paramsOrQuery: IntelligentMedicineSearchParams | string,
   contextOpts?: {
     patient_id?: string | number;
@@ -403,31 +403,51 @@ export const searchMedicinesIntelligent = async (
   const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
   if (!searchQuery) return [];
 
-  const lowerQ = searchQuery.toLowerCase();
-  const cacheKey = `${doctorId}_${lowerQ}`;
+  // Extract clean doctor ID whether passed as string, number, or object
+  let cleanDocId = '';
+  if (doctorId) {
+    if (typeof doctorId === 'object') {
+      cleanDocId = String(doctorId.id || doctorId.doctor_id || doctorId.value || '');
+    } else {
+      cleanDocId = String(doctorId).trim();
+    }
+  }
 
   const limit = (typeof paramsOrQuery === 'object' ? paramsOrQuery.limit : contextOpts?.limit) || 50;
   const signal = contextOpts?.signal;
   const config = signal ? { signal } : {};
 
   let catalogResults: any[] = [];
-
   const requests: Promise<any>[] = [];
 
+  const searchParams = {
+    q: searchQuery,
+    search: searchQuery,
+    query: searchQuery,
+    limit,
+    page_size: limit,
+  };
+
   // 1. Primary backend medicine-search endpoint (intelligent search)
-  if (doctorId) {
+  if (cleanDocId && cleanDocId !== 'null' && cleanDocId !== 'undefined') {
     requests.push(
-      api.get(`/medicines/${doctorId}/search`, {
-        params: { q: searchQuery, search: searchQuery, limit },
+      api.get(`/medicines/${cleanDocId}/search`, {
+        params: searchParams,
         ...config,
-      })
+      }).catch(() =>
+        // Fallback with trailing slash in case Django APPEND_SLASH requires it
+        api.get(`/medicines/${cleanDocId}/search/`, {
+          params: searchParams,
+          ...config,
+        })
+      )
     );
   }
 
   // 2. Branch medicine catalog
   requests.push(
     api.get(`/branch-medicine-catlog/`, {
-      params: { search: searchQuery, page_size: limit, limit },
+      params: searchParams,
       ...config,
     })
   );
@@ -435,7 +455,7 @@ export const searchMedicinesIntelligent = async (
   // 3. Global medicine catalog
   requests.push(
     api.get(`/medicine-catlog/`, {
-      params: { search: searchQuery, page_size: limit, limit },
+      params: searchParams,
       ...config,
     })
   );
@@ -466,23 +486,32 @@ export const searchMedicinesIntelligent = async (
   catalogResults.forEach((item) => {
     const rawName =
       item?.product_name ||
-      item?.name ||
-      item?.medicine_name ||
       item?.drug_name ||
+      item?.medicine_name ||
+      item?.name ||
       item?.label ||
       item?.brand_name ||
       '';
     const name = String(rawName).trim();
+    if (!name) return;
+
+    const form = String(item?.drug_form || item?.type || item?.dosage_form || '').trim();
+    const composition = String(item?.composition_name || item?.generic_name || item?.strength || '').trim();
+
+    // Unique key MUST preserve all distinct variants (form, composition, or database ID)
     const key = item?.id
       ? `id_${item.id}`
-      : `${name}_${item?.drug_form || item?.type || ''}_${item?.composition_name || ''}`.toLowerCase();
-    if (name && !seenKeys.has(key)) {
+      : `${name}_${form}_${composition}`.toLowerCase();
+
+    if (!seenKeys.has(key)) {
       seenKeys.add(key);
       combined.push({
         ...item,
         drug_name: name,
         product_name: name,
-        confidence: item.confidence ?? item.confidence_score ?? 0,
+        drug_form: form || item?.drug_form,
+        composition_name: composition || item?.composition_name,
+        confidence: item.confidence ?? item.confidence_score ?? item.relevance_score ?? 0,
       });
     }
   });

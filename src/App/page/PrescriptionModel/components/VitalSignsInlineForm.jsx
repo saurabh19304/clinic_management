@@ -1069,41 +1069,43 @@ export default function VitalSignsInlineForm({
               </div>
             )}
           </div>
-          <SplitField label="EDO (Auto)">
-            <div
-              onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
-              onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
-            >
-              <DatePicker
-                className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
-                status={edoAlphaError ? "error" : undefined}
-                value={(() => {
-                  const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
-                  return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
-                })()}
-                disabledDate={(current) => {
-                  if (!vitalSign?.lmp) return false;
-                  const lmpDate = dayjs(vitalSign.lmp).startOf('day');
-                  const oneYearAfter = lmpDate.add(1, 'year').endOf('day');
-                  return current && (current.isBefore(lmpDate) || current.isAfter(oneYearAfter));
-                }}
-                onChange={(date) => {
-                  setEdoAlphaError(null);
-                  const dateStr = date ? date.format("YYYY-MM-DD") : null;
-                  patch({ edo: dateStr });
-                  manualEditsRef.current.add('edo'); // Track manual edit
-                }}
-                format="DD/MM/YYYY"
-                placeholder="DD/MM/YYYY"
-                suffixIcon={<CalendarOutlined className="vs-date-icon" />}
-              />
-            </div>
-            {edoAlphaError && (
-              <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
-                {edoAlphaError}
+          {isCalculatorVisible('edo') && (
+            <SplitField label="EDO (Auto)">
+              <div
+                onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}
+                onPasteCapture={(e) => handleDatePaste(e, setEdoAlphaError)}
+              >
+                <DatePicker
+                  className={`vs-value-unit vs-date-picker-inline ${edoAlphaError ? 'vs-date-picker-error' : ''}`}
+                  status={edoAlphaError ? "error" : undefined}
+                  value={(() => {
+                    const edoVal = typeof vitalSign?.edo === 'object' && vitalSign?.edo?.value ? vitalSign.edo.value : vitalSign?.edo;
+                    return edoVal && dayjs(edoVal).isValid() ? dayjs(edoVal) : null;
+                  })()}
+                  disabledDate={(current) => {
+                    if (!vitalSign?.lmp) return false;
+                    const lmpDate = dayjs(vitalSign.lmp).startOf('day');
+                    const oneYearAfter = lmpDate.add(1, 'year').endOf('day');
+                    return current && (current.isBefore(lmpDate) || current.isAfter(oneYearAfter));
+                  }}
+                  onChange={(date) => {
+                    setEdoAlphaError(null);
+                    const dateStr = date ? date.format("YYYY-MM-DD") : null;
+                    patch({ edo: dateStr });
+                    manualEditsRef.current.add('edo'); // Track manual edit
+                  }}
+                  format="DD/MM/YYYY"
+                  placeholder="DD/MM/YYYY"
+                  suffixIcon={<CalendarOutlined className="vs-date-icon" />}
+                />
               </div>
-            )}
-          </SplitField>
+              {edoAlphaError && (
+                <div className="vs-date-error-text" style={{ color: "#DC2626", fontSize: "11px", marginTop: "4px", lineHeight: "1.2" }}>
+                  {edoAlphaError}
+                </div>
+              )}
+            </SplitField>
+          )}
         </div>
       </div>
     </div>

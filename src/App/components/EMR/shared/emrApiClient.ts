@@ -19,9 +19,29 @@ export function createEMRAxiosInstance(): AxiosInstance {
   });
 
   instance.interceptors.request.use((config) => {
-    const token = localStorage.getItem('jwt_token');
+    let token = '';
+    if (typeof document !== 'undefined' && document.cookie) {
+      token = document.cookie.replace(
+        /(?:(?:^|.*;\s*)token\s*=\s*([^;]*).*$)|^.*$/,
+        '$1'
+      );
+    }
+    if (!token && typeof localStorage !== 'undefined') {
+      token =
+        localStorage.getItem('authToken') ||
+        localStorage.getItem('jwt_token') ||
+        localStorage.getItem('token') ||
+        '';
+    }
+
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      // Clean token and ensure JWT prefix expected by Django REST Framework
+      const cleanToken = token.trim();
+      const authHeader =
+        cleanToken.startsWith('JWT ') || cleanToken.startsWith('Bearer ')
+          ? cleanToken
+          : `JWT ${cleanToken}`;
+      config.headers.Authorization = authHeader;
     }
     return config;
   });

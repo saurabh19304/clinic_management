@@ -360,7 +360,12 @@ const EMRInvestigationAccordion = forwardRef(({
                     className="investigation-suggestion-item"
                     style={{ backgroundColor: highlightedIndex === index ? '#f0f5ff' : undefined }}
                     onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => {
+                    onClick={(e) => {
+                      const selection = window.getSelection()?.toString()?.trim();
+                      if (selection && selection.length > 0) {
+                        // User was highlighting/copying text, do NOT add to table
+                        return;
+                      }
                       onSearchSelect?.(option.value, option);
                       setShowSuggestions(false);
                     }}
