@@ -76,7 +76,10 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
     setSearchName('');
     setPatientSearchList([]);
     setPatientSearchLoading(false);
+    setPatientFormMode('search');
   };
+
+  const [patientFormMode, setPatientFormMode] = useState('search'); // 'search' | 'merge'
 
   const handleSearchPatient = (params = {}) => {
     if (search?.length > 0) {
@@ -220,6 +223,8 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
             setPatientList={setPatientSearchList}
             patientLoading={patientSearchLoading}
             setPatientLoading={setPatientSearchLoading}
+            patientFormMode={patientFormMode}
+            setPatientFormMode={setPatientFormMode}
           />
         );
       case 1:
@@ -309,38 +314,42 @@ export default function AppointmentModal({ modalVisible, closeModal }) {
             />
           }
           title={
-            <div>
-              {activeStep > 0 && (
-                <LeftOutlined className='mr-2' onClick={handleBackStep} />
-              )}
-              Add Appointment
-              <div style={{ fontSize: '14px', marginTop: '5px' }} className=''>
-                <a
-                  href='https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s'
-                  target='__blank'
-                  className=''
-                >
-                  <YoutubeFilled className='' style={{ color: '#FE0000' }} />{' '}
-                  Need Help?
-                </a>
+            patientFormMode === 'merge' ? null : (
+              <div>
+                {activeStep > 0 && (
+                  <LeftOutlined className='mr-2' onClick={handleBackStep} />
+                )}
+                Add Appointment
+                <div style={{ fontSize: '14px', marginTop: '5px' }} className=''>
+                  <a
+                    href='https://www.youtube.com/watch?v=L1BVKADpIWg&t=3s'
+                    target='__blank'
+                    className=''
+                  >
+                    <YoutubeFilled className='' style={{ color: '#FE0000' }} />{' '}
+                    Need Help?
+                  </a>
+                </div>
               </div>
-            </div>
+            )
           }
           footer={null}
           width={window.innerWidth > 700 ? 700 : window.innerWidth - 10}
           centered={false}
           className='th-full-screen-modal'
         >
-          <div style={{ marginBottom: '20px' }}>
-            <Steps
-              current={activeStep}
-              items={stepItems}
-              size='small'
-              direction='horizontal'
-              status={doctorLoading.show ? 'process' : 'process'}
-              style={{ marginBottom: '10px' }}
-            />
-          </div>
+          {patientFormMode !== 'merge' && (
+            <div style={{ marginBottom: '20px' }}>
+              <Steps
+                current={activeStep}
+                items={stepItems}
+                size='small'
+                direction='horizontal'
+                status={doctorLoading.show ? 'process' : 'process'}
+                style={{ marginBottom: '10px' }}
+              />
+            </div>
+          )}
           {renderStepContent()}
         </Modal>
       </div>
