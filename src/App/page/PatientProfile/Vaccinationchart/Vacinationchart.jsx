@@ -52,7 +52,7 @@ const MockQRCode = () => (
     <rect x="5" y="5" width="25" height="25" fill="#1d1378" />
     <rect x="10" y="10" width="15" height="15" fill="white" />
     <rect x="12" y="12" width="11" height="11" fill="#1d1378" />
-    
+
     <rect x="70" y="5" width="25" height="25" fill="#1d1378" />
     <rect x="75" y="10" width="15" height="15" fill="white" />
     <rect x="77" y="12" width="11" height="11" fill="#1d1378" />
@@ -75,7 +75,7 @@ const MockQRCode = () => (
 
 /** Dose dots progress row */
 const DoseDots = ({ total = 4, done = 1 }) => (
-  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+  <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 8 }}>
     {Array.from({ length: Math.max(total, 1) }).map((_, i) => (
       <span
         key={i}
@@ -629,11 +629,11 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   const [ageColumns, setAgeColumns] = useState(STATIC_AGE_MILESTONES);
   const [vaccineData, setVaccineData] = useState(buildInitialVaccineData);
   const [manufacturersList, setManufacturersList] = useState([]);
-  
+
   const [chartLoading, setChartLoading] = useState(false);
   const [vitalLoading, setVitalLoading] = useState(false);
   const [chartError, setChartError] = useState("");
-  
+
   const [patientdata, setPatientData] = useState({
     first_name: "",
     last_name: "",
@@ -646,7 +646,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
   // Filters & Modal States
   const [statusFilter, setStatusFilter] = useState("all");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  
+
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const [updateForm] = Form.useForm();
   const [activeDose, setActiveDose] = useState(null);
@@ -1054,8 +1054,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       dose.status === "missed"
         ? "missed"
         : dose.status === "not_started"
-        ? "not_started"
-        : "vaccinated";
+          ? "not_started"
+          : "vaccinated";
 
     updateForm.setFieldsValue({
       vaccineLabel: formattedLabel,
@@ -1406,79 +1406,58 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       printPrescription({
         appointment_number: patientdata?.appointment_number,
         patient: {
-          first_name: patientdata?.first_name || "Navinkumar",
-          last_name: patientdata?.last_name || "Sudhir waghmare",
-          gender: patientdata?.gender || "Male",
-          age: patientdata?.age || "27",
+          first_name: patientdata?.first_name || "",
+          last_name: patientdata?.last_name || "",
+          gender: patientdata?.gender || "",
+          age: patientdata?.age || "",
           id: effectivePatientId || undefined,
           contact: patientdata?.contact,
-          address: patientdata?.address || "Ashok Nagar, Dhule - 424001",
-          blood_group: patientdata?.blood_group || "AB-",
-          referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
-          uhid: patientdata?.uhid || "20 -2677- 4646 - 4428",
+          address: patientdata?.address,
+          blood_group: patientdata?.blood_group,
+          uhid: patientdata?.uhid,
           prefix: patientdata?.prefix,
         },
         prescriptionDetails: {
-          prescription: administeredDoses.length > 0 ? administeredDoses.map((d) => ({
+          prescription: administeredDoses.map((d) => ({
             drug_name: d.vaccineName,
             durationNumber: d.doseName,
             durationUnit: `(${d.doseName})`,
-            Intake: d.site || "Left deltoid",
-            frequency: d.batch || "HB240315A",
-            site: d.site || "Left deltoid",
-            batch: d.batch || "HB240315A",
+            Intake: d.site || "Left Arm",
+            frequency: d.batch || "-",
+            site: d.site || "Left Arm",
+            batch: d.batch || "-",
             doseName: d.doseName,
             vaccineName: d.vaccineName,
-          })) : [
-            {
-              drug_name: "Hepatitis B Vaccine",
-              durationNumber: "HB-2 (2nd Dose)",
-              durationUnit: "(HB-2 (2nd Dose))",
-              Intake: "Left deltoid",
-              frequency: "HB240315A",
-              site: "Left deltoid",
-              batch: "HB240315A",
-              doseName: "HB-2 (2nd Dose)",
-              vaccineName: "Hepatitis B Vaccine",
-            }
-          ],
+          })),
           vital_sign: {
-            temperature: patientdata?.temperature || "98",
-            height: patientdata?.height || "5.9",
-            height_unit: patientdata?.height_unit || "ft",
-            weight: patientdata?.weight || "65",
-            weight_unit: patientdata?.weight_unit || "kg",
-            pulse: patientdata?.pulse || "72",
-            high_bp: patientdata?.high_bp || "80",
-            low_bp: patientdata?.low_bp || "120",
-            spo2: patientdata?.spo2 || "98",
-            blood_group: patientdata?.blood_group || "AB-",
-            referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
+            temperature: patientdata?.temperature || "",
+            height: patientdata?.height || "",
+            weight: patientdata?.weight || "",
+            pulse: patientdata?.pulse || "",
+            high_bp: patientdata?.high_bp || "",
+            low_bp: patientdata?.low_bp || "",
+            spo2: patientdata?.spo2 || "",
+            blood_group: patientdata?.blood_group || "",
           },
-          revisit: upcomingDose.nextVisit || "Sunday, 12 May 2026",
+          revisit: upcomingDose.nextVisit,
           isVaccination: true,
           format: "figma",
           reasonForVisit: "Scheduled vaccination",
-          diagnosis: administeredDoses[0] ? `${administeredDoses[0].vaccineName} Immunization (${administeredDoses[0].doseName})` : "Hepatitis B Immunization (2nd Dose)",
-          summary: administeredDoses[0] ? `Administration of ${administeredDoses[0].vaccineName} (${administeredDoses[0].doseName})` : "Administration of Hepatitis B Vaccine (HB-2)",
-          nextVaccine: upcomingDose.nextVaccine && upcomingDose.nextVaccine !== "All scheduled vaccines complete" ? upcomingDose.nextVaccine : "HB-3 (3rd Dose)",
-          dueDate: upcomingDose.dueDate && upcomingDose.dueDate !== "—" ? upcomingDose.dueDate : "01 August 2026",
-          nextVisit: upcomingDose.nextVisit && upcomingDose.nextVisit !== "As advised" ? upcomingDose.nextVisit : "Sunday, 12 May 2026",
+          diagnosis: "Routine Immunization & Growth Check",
+          summary: "Vaccines administered as per National Immunization Schedule.",
+          nextVaccine: upcomingDose.nextVaccine,
+          dueDate: upcomingDose.dueDate,
+          nextVisit: upcomingDose.nextVisit,
           doctorsList: branchDoctors,
         },
         date: dayjs().format("DD/MM/YYYY"),
         selectedDoctorDetails: selectedDoctorDetails || {
           first_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ")[0] : "",
           last_name: doctorName ? doctorName.replace(/^Dr\.?\s*/i, "").split(" ").slice(1).join(" ") : "",
-          name: doctorName || "DR. ABC Nandre",
-          registration_number: "ABC123",
+          name: doctorName || "Dr. Yash Chopra",
         },
         selectedBranchDetails: selectedBranchDetails || {},
-        settings: {
-          ...(settings || {}),
-          format: "figma",
-          isVaccination: true,
-        },
+        settings: settings || {},
       });
       message.success("Prescription / Vaccination certificate sent to print!");
       setIsPreviewOpen(false);
@@ -1528,6 +1507,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
       key: "name",
       fixed: "left",
       width: 170,
+      align: "center",
       onCell: () => ({
         style: {
           background: "#E0EEFE",
@@ -1535,13 +1515,40 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           borderBottom: "1px solid #E2E8F0",
           padding: 0,
           cursor: "default",
+          textAlign: "center",
+          verticalAlign: "middle",
         }
       }),
       render: (name, record) => {
         const doneCount = Object.values(record.doses).filter((d) => d.completed).length;
         return (
-          <div style={{ padding: "16px 20px", background: "#E0EEFE", minHeight: 64, width: "100%", height: "100%", boxSizing: "border-box" }}>
-            <span style={{ color: "#003893", fontSize: "14px", fontWeight: 700, fontFamily: "Roboto, sans-serif" }}>
+          <div
+            style={{
+              padding: "16px 14px",
+              background: "#E0EEFE",
+              minHeight: 64,
+              width: "100%",
+              height: "100%",
+              boxSizing: "border-box",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "center",
+              textAlign: "center",
+            }}
+          >
+            <span
+              style={{
+                color: "#003893",
+                fontSize: "14px",
+                fontWeight: 700,
+                fontFamily: "Roboto, sans-serif",
+                textAlign: "center",
+                display: "block",
+                width: "100%",
+                lineHeight: 1.3,
+              }}
+            >
               {name}
             </span>
             <DoseDots
@@ -1676,32 +1683,29 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
         <PrescriptionViewStep
           appointment_number={patientdata?.appointment_number}
           patient={{
-            first_name: patientdata?.first_name || "Navinkumar",
-            last_name: patientdata?.last_name || "Sudhir waghmare",
+            first_name: patientdata?.first_name || "",
+            last_name: patientdata?.last_name || "",
             middle_name: patientdata?.middle_name || "",
-            gender: patientdata?.gender || "Male",
-            age: patientdata?.age || "27",
+            gender: patientdata?.gender || "",
+            age: patientdata?.age || "",
             id: effectivePatientId || undefined,
             contact: patientdata?.contact || "",
-            address: patientdata?.address || "Ashok Nagar, Dhule - 424001",
-            blood_group: patientdata?.blood_group || "AB-",
-            referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
-            uhid: patientdata?.uhid || "20 -2677- 4646 - 4428",
+            address: patientdata?.address || "",
+            blood_group: patientdata?.blood_group || "",
           }}
           doctor={doctorObj}
           vitalSigns={{
-            temperature: patientdata?.temperature || "98",
-            height: patientdata?.height || "5.9",
-            height_unit: patientdata?.height_unit || "ft",
-            weight: patientdata?.weight || "65",
+            temperature: patientdata?.temperature || "",
+            height: patientdata?.height || "",
+            height_unit: patientdata?.height_unit || "cm",
+            weight: patientdata?.weight || "",
             weight_unit: patientdata?.weight_unit || "kg",
-            pulse: patientdata?.pulse || "72",
+            pulse: patientdata?.pulse || "",
             respiratory_rate: patientdata?.respiratory_rate || "",
-            high_bp: patientdata?.high_bp || "80",
-            low_bp: patientdata?.low_bp || "120",
-            spo2: patientdata?.spo2 || "98",
-            blood_group: patientdata?.blood_group || "AB-",
-            referred_by: patientdata?.referred_by || "Dr. Dipak Sharma",
+            high_bp: patientdata?.high_bp || "",
+            low_bp: patientdata?.low_bp || "",
+            spo2: patientdata?.spo2 || "",
+            blood_group: patientdata?.blood_group || "",
             head_circumference: "",
             lmp: "",
             edo: "",
@@ -1709,29 +1713,17 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           prescription={
             administeredDoses.length > 0
               ? administeredDoses.map((d) => ({
-                  drug_name: d.vaccineName,
-                  durationNumber: d.doseName,
-                  durationUnit: `(${d.doseName})`,
-                  Intake: d.site || "Left deltoid",
-                  frequency: d.batch || "HB240315A",
-                  site: d.site || "Left deltoid",
-                  batch: d.batch || "HB240315A",
-                  doseName: d.doseName,
-                  vaccineName: d.vaccineName,
-                }))
-              : [
-                  {
-                    drug_name: "Hepatitis B Vaccine",
-                    durationNumber: "HB-2 (2nd Dose)",
-                    durationUnit: "(HB-2 (2nd Dose))",
-                    Intake: "Left deltoid",
-                    frequency: "HB240315A",
-                    site: "Left deltoid",
-                    batch: "HB240315A",
-                    doseName: "HB-2 (2nd Dose)",
-                    vaccineName: "Hepatitis B Vaccine",
-                  }
-                ]
+                drug_name: d.vaccineName,
+                durationNumber: d.doseName,
+                durationUnit: `(${d.doseName})`,
+                Intake: d.site || "Left Arm",
+                frequency: d.batch || "-",
+                site: d.site || "Left Arm",
+                batch: d.batch || "-",
+                doseName: d.doseName,
+                vaccineName: d.vaccineName,
+              }))
+              : []
           }
           clinicDetails={selectedBranchDetails || {}}
           instruction={[]}
@@ -1740,37 +1732,25 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           findings={[]}
           symptoms={[]}
           medicalHistory={[]}
-          revisit={upcomingDose.nextVisit || "Sunday, 12 May 2026"}
+          revisit={upcomingDose.nextVisit}
           advice={[]}
           date={dayjs().format("DD/MM/YYYY")}
           editAgain={closePrintPreview}
           hideSaveTemplate={true}
           handlePrintAndSave={handleVaccinationSubmitAndPrint}
           onSubmit={handleVaccinationSubmit}
-          settings={{
-            ...(settings || {}),
-            format: "figma",
-            isVaccination: true,
-          }}
+          settings={settings}
           submitLoading={downloading}
           referredDoctor={referredDoctor}
           setReferredDoctor={setReferredDoctor}
           isVaccination={true}
           format="figma"
           reasonForVisit="Scheduled vaccination"
-          diagnosis={
-            administeredDoses.length > 0
-              ? [`${administeredDoses[0].vaccineName} Immunization (${administeredDoses[0].doseName})`]
-              : ["Hepatitis B Immunization (2nd Dose)"]
-          }
-          summary={
-            administeredDoses.length > 0
-              ? `Administration of ${administeredDoses[0].vaccineName} (${administeredDoses[0].doseName})`
-              : "Administration of Hepatitis B Vaccine (HB-2)"
-          }
-          nextVaccine={upcomingDose.nextVaccine && upcomingDose.nextVaccine !== "All scheduled vaccines complete" ? upcomingDose.nextVaccine : "HB-3 (3rd Dose)"}
-          dueDate={upcomingDose.dueDate && upcomingDose.dueDate !== "—" ? upcomingDose.dueDate : "01 August 2026"}
-          nextVisit={upcomingDose.nextVisit && upcomingDose.nextVisit !== "As advised" ? upcomingDose.nextVisit : "Sunday, 12 May 2026"}
+          diagnosis={["Routine Immunization & Growth Check"]}
+          summary="Vaccines administered as per National Immunization Schedule."
+          nextVaccine={upcomingDose.nextVaccine}
+          dueDate={upcomingDose.dueDate}
+          nextVisit={upcomingDose.nextVisit}
           doctorsList={branchDoctors}
         />
       </div>
@@ -1906,6 +1886,8 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           border-bottom: 1px solid #E2E8F0 !important;
           padding: 0 !important;
           cursor: default !important;
+          text-align: center !important;
+          vertical-align: middle !important;
         }
 
         /* Header sticky left cell */
@@ -1916,7 +1898,7 @@ export default function Vaccinationchart({ patientId, doctorName = "Dr. Yash Cho
           left: 0 !important;
           z-index: 4 !important;
           background-color: #D8E9FE !important;
-          text-align: left !important;
+          text-align: center !important;
           border-right: 1px solid #C7DDFD !important;
           border-bottom: 1px solid #C7DDFD !important;
         }
