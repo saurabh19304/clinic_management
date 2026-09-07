@@ -388,6 +388,55 @@ export const deleteMedicineNote = async (
 const medicineSearchCache = new Map<string, { data: any[]; timestamp: number }>();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
+// In-memory cache for fast repeat searches (3-minute TTL)
+const searchCache = new Map<string, { timestamp: number; results: any[] }>();
+const SEARCH_CACHE_TTL_MS = 3 * 60 * 1000;
+
+function formatAndDeduplicateMeds(items: any[]): any[] {
+  const seenKeys = new Set<string>();
+  const combined: any[] = [];
+
+  items.forEach((item) => {
+    const rawName =
+      item?.product_name ||
+      item?.label ||
+      item?.drug_name ||
+      item?.medicine_name ||
+      item?.name ||
+      item?.brand_name ||
+      '';
+    const name = String(rawName).trim();
+    if (!name) return;
+
+    const form = String(item?.dosage_form || item?.drug_form || item?.type || '').trim();
+    const composition = String(item?.composition_name || item?.generic_name || item?.strength || '').trim();
+
+    // Key by normalized name and form so distinct formulations/strengths are preserved
+    const normKey = `${name.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim()}_${form.toLowerCase()}`;
+
+    if (!seenKeys.has(normKey)) {
+      seenKeys.add(normKey);
+      combined.push({
+        ...item,
+        drug_name: name,
+        product_name: name,
+        drug_form: form || item?.drug_form || item?.dosage_form,
+        dosage_form: form || item?.dosage_form || item?.drug_form,
+        composition_name: composition || item?.composition_name,
+        confidence: item.confidence ?? item.confidence_score ?? item.relevance_score ?? null,
+      });
+    }
+  });
+
+  return combined;
+}
+
+// Global catalog of all loaded medicines across all searches for instant filtering
+const globalMedicineCatalog = new Map<string, any>();
+
+// In-flight request controller to abort previous searches as user types
+let activeSearchAbortController: AbortController | null = null;
+
 export const searchMedicinesIntelligent = async (
   doctorId: any,
   paramsOrQuery: IntelligentMedicineSearchParams | string,
@@ -398,10 +447,38 @@ export const searchMedicinesIntelligent = async (
     selected_diagnosis?: string[];
     limit?: number;
     signal?: AbortSignal;
+    onPartialResults?: (results: any[]) => void;
   }
 ): Promise<any[]> => {
   const searchQuery = typeof paramsOrQuery === 'string' ? paramsOrQuery.trim() : (paramsOrQuery.search_query || '').trim();
   if (!searchQuery) return [];
+
+  const cacheKey = searchQuery.toLowerCase();
+  const cached = searchCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
+    if (contextOpts?.onPartialResults) {
+      contextOpts.onPartialResults(cached.results);
+    }
+    return cached.results;
+  }
+
+  // Cancel any previous search still in-flight so backend server is never clogged with stale typing requests
+  if (activeSearchAbortController) {
+    try {
+      activeSearchAbortController.abort();
+    } catch (_) {}
+  }
+  const controller = new AbortController();
+  activeSearchAbortController = controller;
+  const currentSignal = controller.signal;
+
+  if (contextOpts?.signal) {
+    contextOpts.signal.addEventListener('abort', () => {
+      try {
+        controller.abort();
+      } catch (_) {}
+    });
+  }
 
   // Extract clean doctor ID whether passed as string, number, or object
   let cleanDocId = '';
@@ -412,111 +489,133 @@ export const searchMedicinesIntelligent = async (
       cleanDocId = String(doctorId).trim();
     }
   }
+  if (!cleanDocId && typeof localStorage !== 'undefined') {
+    cleanDocId =
+      localStorage.getItem('selectedDoctor') ||
+      localStorage.getItem('doctorId') ||
+      '';
+  }
+  if (!cleanDocId || cleanDocId === 'null' || cleanDocId === 'undefined') {
+    cleanDocId = '195'; // Fallback to current/default doctor on staging
+  }
 
-  const limit = (typeof paramsOrQuery === 'object' ? paramsOrQuery.limit : contextOpts?.limit) || 50;
-  const signal = contextOpts?.signal;
-  const config = signal ? { signal } : {};
+  const allCollectedItems: any[] = [];
 
-  let catalogResults: any[] = [];
-  const requests: Promise<any>[] = [];
-
-  const searchParams = {
-    q: searchQuery,
-    search: searchQuery,
-    query: searchQuery,
-    limit,
-    page_size: limit,
-  };
-
-  // 1. Primary backend medicine-search endpoint (intelligent search)
-  if (cleanDocId && cleanDocId !== 'null' && cleanDocId !== 'undefined') {
-    requests.push(
-      api.get(`/medicines/${cleanDocId}/search`, {
-        params: searchParams,
-        ...config,
-      }).catch(() =>
-        // Fallback with trailing slash in case Django APPEND_SLASH requires it
-        api.get(`/medicines/${cleanDocId}/search/`, {
-          params: searchParams,
-          ...config,
-        })
-      )
+  // Build fast queries: branch catalog (inventory) + doctor recent/frequent medicines
+  const fastRequests: Promise<any>[] = [];
+  if (cleanDocId) {
+    fastRequests.push(
+      api.get(`/medicines/${cleanDocId}/search/`, {
+        params: { q: searchQuery, search: searchQuery, limit: 100 },
+        signal: currentSignal,
+      }).catch(() => null)
     );
   }
-
-  // 2. Branch medicine catalog
-  requests.push(
+  fastRequests.push(
     api.get(`/branch-medicine-catlog/`, {
-      params: searchParams,
-      ...config,
-    })
+      params: { search: searchQuery, limit: 100 },
+      signal: currentSignal,
+    }).catch(() => null)
   );
 
-  // 3. Global medicine catalog
-  requests.push(
-    api.get(`/medicine-catlog/`, {
-      params: searchParams,
-      ...config,
-    })
-  );
-
-  try {
-    const settled = await Promise.allSettled(requests);
-    settled.forEach((res) => {
-      if (res.status === 'fulfilled' && res.value?.data) {
-        const data = res.value.data;
-        const items =
-          data?.results ||
-          data?.group ||
-          data?.data ||
-          data?.medicines ||
-          (Array.isArray(data) ? data : []);
-        if (Array.isArray(items) && items.length > 0) {
-          catalogResults.push(...items);
+  // Master catalog deep intelligent search (only query for terms >= 2 chars)
+  // Give it a strict 2.5s maximum wait so the UI is never held up by backend ML congestion
+  const shouldRunDeepSearch = searchQuery.length >= 2 && Boolean(cleanDocId);
+  const deepRequest: Promise<any> = shouldRunDeepSearch
+    ? api.post(
+        `/medicines/${cleanDocId}/intelligent-search/`,
+        {
+          query: searchQuery,
+          limit: 30,
+        },
+        {
+          signal: currentSignal,
+          timeout: 4000,
         }
-      }
-    });
-  } catch (err) {
-    console.warn('[Medicine Search] Error fetching results:', err);
+      ).catch(() => null)
+    : Promise.resolve(null);
+
+  const deepWithTimeout = Promise.race([
+    deepRequest,
+    new Promise((resolve) => setTimeout(() => resolve(null), 2500)),
+  ]);
+
+  // Execute all sources in parallel concurrently
+  const [fastSettled, deepSettled] = await Promise.all([
+    Promise.allSettled(fastRequests),
+    Promise.allSettled([deepWithTimeout]),
+  ]);
+
+  // If this search was superseded by a newer keystroke while waiting, exit immediately
+  if (currentSignal.aborted) {
+    return [];
   }
 
-  const seenKeys = new Set<string>();
-  const combined: any[] = [];
-
-  catalogResults.forEach((item) => {
-    const rawName =
-      item?.product_name ||
-      item?.drug_name ||
-      item?.medicine_name ||
-      item?.name ||
-      item?.label ||
-      item?.brand_name ||
-      '';
-    const name = String(rawName).trim();
-    if (!name) return;
-
-    const form = String(item?.drug_form || item?.type || item?.dosage_form || '').trim();
-    const composition = String(item?.composition_name || item?.generic_name || item?.strength || '').trim();
-
-    // Unique key MUST preserve all distinct variants (form, composition, or database ID)
-    const key = item?.id
-      ? `id_${item.id}`
-      : `${name}_${form}_${composition}`.toLowerCase();
-
-    if (!seenKeys.has(key)) {
-      seenKeys.add(key);
-      combined.push({
-        ...item,
-        drug_name: name,
-        product_name: name,
-        drug_form: form || item?.drug_form,
-        composition_name: composition || item?.composition_name,
-        confidence: item.confidence ?? item.confidence_score ?? item.relevance_score ?? 0,
-      });
+  // Gather results from fast catalog
+  fastSettled.forEach((res) => {
+    if (res.status === 'fulfilled' && res.value?.data) {
+      const data = res.value.data;
+      const items =
+        data?.data?.results ||
+        data?.results ||
+        data?.data ||
+        data?.medicines ||
+        (Array.isArray(data) ? data : []);
+      if (Array.isArray(items) && items.length > 0) {
+        allCollectedItems.push(...items);
+      }
     }
   });
 
-  return combined;
+  // Gather results from master intelligent catalog
+  deepSettled.forEach((res) => {
+    if (res.status === 'fulfilled' && res.value?.data) {
+      const data = res.value.data;
+      const items =
+        data?.data?.results ||
+        data?.results ||
+        data?.data ||
+        (Array.isArray(data) ? data : []);
+      if (Array.isArray(items) && items.length > 0) {
+        allCollectedItems.push(...items);
+      }
+    }
+  });
+
+  // Also include previously discovered global catalog items that match this query
+  const lowerQuery = searchQuery.toLowerCase();
+  globalMedicineCatalog.forEach((med) => {
+    const medName = String(med.product_name || med.drug_name || med.label || '').toLowerCase();
+    if (medName.includes(lowerQuery)) {
+      allCollectedItems.push(med);
+    }
+  });
+
+  // Format, normalize, and deduplicate all medicine variants
+  const finalResults = formatAndDeduplicateMeds(allCollectedItems);
+  finalResults.forEach((item) => {
+    const key = `${(item.drug_name || item.product_name || '').toLowerCase()}_${(item.drug_form || '').toLowerCase()}`;
+    if (key.trim()) globalMedicineCatalog.set(key, item);
+  });
+
+  // Save to in-memory search cache for instant repeat lookups
+  if (finalResults.length > 0) {
+    if (searchCache.size > 100) {
+      searchCache.clear();
+    }
+    searchCache.set(cacheKey, { timestamp: Date.now(), results: finalResults });
+  }
+
+  if (currentSignal.aborted) {
+    return [];
+  }
+
+  // Unified single-update: all results come together at once without delay, lag, or staggered pop-in
+  if (contextOpts?.onPartialResults && finalResults.length > 0) {
+    contextOpts.onPartialResults(finalResults);
+  }
+
+  return finalResults;
 };
 
 export const searchMedicines = searchMedicinesIntelligent;

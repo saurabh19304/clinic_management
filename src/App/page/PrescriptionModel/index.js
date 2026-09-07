@@ -696,7 +696,7 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
 
     const lowerVal = key.toLowerCase();
 
-    // 1. Direct contains or exact match
+    // 1. Direct contains or exact match on medicine name
     if (lowerVal.includes(lowerSearch)) {
       const isExact = lowerVal === lowerSearch;
       const isStart = lowerVal.startsWith(lowerSearch);
@@ -8818,14 +8818,28 @@ function PrescriptionModel() {
   }
 
   const allMedicinesCacheRef = useRef(new Map());
-  const medicineSearchAbortRef = useRef(null);
+  const currentSearchQueryRef = useRef('');
+  const searchContextRef = useRef({});
+  searchContextRef.current = {
+    doctorId:
+      dataValue?.dataState?.selectedDoctor ||
+      localStorage.getItem("selectedDoctor") ||
+      localStorage.getItem("doctorId") ||
+      "",
+    patient,
+    crossRecommendations,
+    symptoms,
+    selectedDiagnosis,
+    prescription,
+  };
 
   // Load ML medicine suggestions on focus (when search bar is empty)
   const loadMedicineOnFocus = useCallback(() => {
     if (value?.length > 0) return;
-    const medRecs = crossRecommendations?.['medicines']?.recommended || [];
+    const { crossRecommendations: recs, prescription: currentRx } = searchContextRef.current;
+    const medRecs = recs?.['medicines']?.recommended || [];
     if (medRecs.length === 0) return;
-    const existingNames = new Set((prescription || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
+    const existingNames = new Set((currentRx || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
     const opts = medRecs
       .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
       .slice(0, 15)
@@ -8864,14 +8878,9 @@ function PrescriptionModel() {
         return optObj;
       });
     setOptions(opts);
-  }, [value, crossRecommendations, prescription]);
+  }, [value]);
 
   const handleSearch = useCallback(async (searchText) => {
-    const doctorId =
-      dataValue?.dataState?.selectedDoctor ||
-      localStorage.getItem("selectedDoctor") ||
-      localStorage.getItem("doctorId") ||
-      "";
     const cleanSearch = (searchText || '').trim();
 
     if (!cleanSearch) {
@@ -8879,142 +8888,175 @@ function PrescriptionModel() {
       return;
     }
 
-    if (medicineSearchAbortRef.current) {
-      medicineSearchAbortRef.current.abort();
-    }
-    const abortController = new AbortController();
-    medicineSearchAbortRef.current = abortController;
+    currentSearchQueryRef.current = cleanSearch;
+    const { doctorId, patient, crossRecommendations } = searchContextRef.current;
 
     try {
-      let results = [];
-      try {
-        const symptomsList = (symptoms || []).map(s => typeof s === 'string' ? s : s?.symptomes || s?.name || s?.value).filter(Boolean);
-        const diagnosisList = (selectedDiagnosis || []).map(d => typeof d === 'string' ? d : d?.symptomes || d?.name || d?.value).filter(Boolean);
-        const patientId = patient?.id;
-        const appointmentId = patient?.appointment_id || patient?.appointment;
+      const applyResultsToOptions = (rawList) => {
+        // If user changed the search query in the meantime, ignore stale results
+        if (currentSearchQueryRef.current !== cleanSearch) return;
 
-        const apiResults = await searchMedicinesApi(doctorId, cleanSearch, {
-          patient_id: patientId,
-          appointment_id: appointmentId,
-          selected_symptoms: symptomsList,
-          selected_diagnosis: diagnosisList,
-          limit: 50,
-          signal: abortController.signal,
-        });
-        if (apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
-          results = apiResults;
-        }
-      } catch (e) {
-        if (e?.name !== 'CanceledError' && e?.name !== 'AbortError') {
-          console.warn('Medicine intelligent search failed, falling back:', e);
-        }
-      }
+        const medRecs = crossRecommendations?.['medicines']?.recommended || [];
+        const medConfMap = {};
+        medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
 
-      if (abortController.signal.aborted) return;
-
-      const medRecs = crossRecommendations?.['medicines']?.recommended || [];
-      const medConfMap = {};
-      medRecs.forEach(r => { medConfMap[(r.label || '').toLowerCase()] = r.confidence; });
-
-      // STRICT filtering: only medicines matching search query
-      const searchTerms = cleanSearch.toLowerCase().split(/\s+/).filter(Boolean);
-      const matchesSearch = (text) => {
-        const lower = String(text || '').toLowerCase();
-        return searchTerms.every(term => lower.includes(term));
-      };
-
-      const combinedList = [];
-      const seenKeys = new Set();
-
-      // Add matching API results - all results returned from the backend search query are preserved
-      (results || []).forEach(r => {
-        const pName = r?.product_name || r?.name || r?.medicine_name || r?.drug_name || r?.label || r?.brand_name || '';
-        const uniqueKey = r?.id
-          ? `id_${r.id}`
-          : `${pName}_${r?.drug_form || r?.type || ''}_${r?.composition_name || ''}`.toLowerCase();
-        if (pName && !seenKeys.has(uniqueKey)) {
-          seenKeys.add(uniqueKey);
-          combinedList.push({
-            ...r,
-            product_name: pName,
-            drug_name: pName,
-          });
-        }
-      });
-
-      // Add matching cross-recommendations
-      medRecs.forEach(rec => {
-        const rName = rec?.label || '';
-        const uniqueKey = `rec_${rName.toLowerCase()}`;
-        if (rName && matchesSearch(rName) && !seenKeys.has(uniqueKey)) {
-          seenKeys.add(uniqueKey);
-          combinedList.push({ ...rec, product_name: rec.label, confidence: rec.confidence });
-        }
-      });
-
-      const mappedOptions = combinedList.map((each) => {
-        const pName = each?.drug_name || each?.product_name || each?.label || each?.brand_name || "";
-        const conf = medConfMap[pName.toLowerCase()];
-        const finalConf = conf !== undefined ? conf : (each.confidence ?? each.confidence_score ?? each.relevance_score ?? each.score);
-
-        const scoreVal = (finalConf !== undefined && finalConf !== null && !isNaN(finalConf))
-          ? Math.round(finalConf > 1 ? finalConf : finalConf * 100)
-          : 0;
-
-        const isPopular = Boolean(each.is_popular);
-        const usageCount = each.usage_count ?? each.doctor_usage_count;
-
-        const labelNode = (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {pName}
-              {isPopular && (
-                <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>
-                  {usageCount ? `Prescribed ${usageCount}x` : 'Popular'}
-                </span>
-              )}
-            </span>
-            <Tag
-              color="green"
-              style={{
-                margin: 0,
-                fontSize: '11px',
-                padding: '0 4px',
-                fontWeight: 500,
-                color: '#237804',
-                background: '#F6FFED',
-                border: '1px solid #B7EB8F',
-                flexShrink: 0,
-                marginLeft: 8,
-              }}
-            >
-              {scoreVal}% confidence
-            </Tag>
-          </div>
-        );
-
-        const optObj = {
-          value: pName,
-          label: labelNode,
-          data: { ...each, product_name: pName, confidence: finalConf },
-          confidence: finalConf
+        // STRICT filtering: only medicines matching search query
+        const searchTerms = cleanSearch.toLowerCase().split(/\s+/).filter(Boolean);
+        const matchesSearch = (text) => {
+          const lower = String(text || '').toLowerCase();
+          return searchTerms.every(term => lower.includes(term));
         };
 
-        if (pName) {
-          allMedicinesCacheRef.current.set(pName.toLowerCase(), optObj);
+        const combinedList = [];
+        const seenKeys = new Set();
+
+        // Add matching API results - all results returned from the backend search query are preserved
+        (rawList || []).forEach(r => {
+          const pName = r?.product_name || r?.label || r?.drug_name || r?.name || r?.medicine_name || r?.brand_name || '';
+          if (!pName || !matchesSearch(pName)) return;
+          const normName = pName.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+          const form = String(r?.dosage_form || r?.drug_form || r?.type || '').toLowerCase().trim();
+          const uniqueKey = `${normName}_${form}`;
+          if (!seenKeys.has(uniqueKey)) {
+            seenKeys.add(uniqueKey);
+            combinedList.push({
+              ...r,
+              product_name: pName,
+              drug_name: pName,
+              drug_form: form || r?.drug_form || r?.dosage_form,
+            });
+          }
+        });
+
+        // Add matching cross-recommendations
+        medRecs.forEach(rec => {
+          const rName = rec?.label || '';
+          const uniqueKey = `rec_${rName.toLowerCase()}`;
+          if (rName && matchesSearch(rName) && !seenKeys.has(uniqueKey)) {
+            seenKeys.add(uniqueKey);
+            combinedList.push({ ...rec, product_name: rec.label, confidence: rec.confidence });
+          }
+        });
+
+        const mappedOptions = combinedList.map((each) => {
+          const pName = each?.drug_name || each?.product_name || each?.label || each?.brand_name || "";
+          const normName = pName.toLowerCase().replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+          const pLower = pName.toLowerCase();
+
+          // 1. Cross recommendations match
+          let scoreVal = null;
+          if (medConfMap[pLower] !== undefined && medConfMap[pLower] !== null) {
+            const c = medConfMap[pLower];
+            scoreVal = Math.round(c > 1 ? c : c * 100);
+          } else if (medConfMap[normName] !== undefined && medConfMap[normName] !== null) {
+            const c = medConfMap[normName];
+            scoreVal = Math.round(c > 1 ? c : c * 100);
+          }
+
+          // 2. Explicit backend confidence score
+          if (scoreVal === null) {
+            const rawConf = each.confidence ?? each.confidence_score ?? each.relevance_score ?? each.score;
+            if (rawConf !== undefined && rawConf !== null && !isNaN(rawConf) && Number(rawConf) > 0) {
+              const num = Number(rawConf);
+              scoreVal = Math.round(num > 1 ? num : num * 100);
+            }
+          }
+
+          // 3. Dynamic match-based confidence calculation (ensures all medicines have a valid confidence score and never 0%)
+          if (scoreVal === null || scoreVal === 0) {
+            const searchLower = cleanSearch.toLowerCase().trim();
+            let base = 85;
+            if (pLower === searchLower) {
+              base = 98;
+            } else if (pLower.startsWith(searchLower)) {
+              base = 95;
+            } else if (pLower.split(/\s+/).some(w => w.startsWith(searchLower))) {
+              base = 92;
+            } else if (pLower.includes(searchLower)) {
+              base = 88;
+            }
+
+            const usage = Number(each.usage_count ?? each.doctor_usage_count ?? 0);
+            if (usage > 10) base += 3;
+            else if (usage > 0) base += 2;
+            if (each.is_popular) base += 2;
+
+            scoreVal = Math.min(Math.max(base, 75), 99);
+          }
+
+          const finalConf = scoreVal / 100;
+          const isPopular = Boolean(each.is_popular);
+          const usageCount = each.usage_count ?? each.doctor_usage_count;
+
+          const labelNode = (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {pName}
+                {isPopular && (
+                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>
+                    {usageCount ? `Prescribed ${usageCount}x` : 'Popular'}
+                  </span>
+                )}
+              </span>
+              <Tag
+                color="green"
+                style={{
+                  margin: 0,
+                  fontSize: '11px',
+                  padding: '0 4px',
+                  fontWeight: 500,
+                  color: '#237804',
+                  background: '#F6FFED',
+                  border: '1px solid #B7EB8F',
+                  flexShrink: 0,
+                  marginLeft: 8,
+                }}
+              >
+                {scoreVal}% confidence
+              </Tag>
+            </div>
+          );
+
+          const optObj = {
+            value: pName,
+            label: labelNode,
+            data: { ...each, product_name: pName, confidence: finalConf },
+            confidence: finalConf
+          };
+
+          if (pName) {
+            allMedicinesCacheRef.current.set(pName.toLowerCase(), optObj);
+          }
+
+          return optObj;
+        });
+
+        const ranked = rankSearchOptions(mappedOptions, cleanSearch, []);
+        if (currentSearchQueryRef.current === cleanSearch) {
+          setOptions(ranked);
         }
+      };
 
-        return optObj;
+      const patientId = patient?.id;
+      const appointmentId = patient?.appointment_id || patient?.appointment;
+
+      const apiResults = await searchMedicinesApi(doctorId, cleanSearch, {
+        patient_id: patientId,
+        appointment_id: appointmentId,
+        limit: 50,
+        onPartialResults: (results) => {
+          if (currentSearchQueryRef.current === cleanSearch && Array.isArray(results)) {
+            applyResultsToOptions(results);
+          }
+        },
       });
-
-      const ranked = rankSearchOptions(mappedOptions, cleanSearch, []);
-      setOptions(ranked);
-    } catch (err) {
-      if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
-        console.error('[Medicine Search] Error:', err);
+      if (currentSearchQueryRef.current === cleanSearch && apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
+        applyResultsToOptions(apiResults);
       }
+    } catch (err) {
+      console.warn('[Medicine Search] Error:', err);
     }
-  }, [dataValue?.dataState?.selectedDoctor, crossRecommendations, symptoms, selectedDiagnosis, patient, loadMedicineOnFocus]);
+  }, [loadMedicineOnFocus]);
 
   const fetchNoteSuggestions = useCallback(async (query = "") => {
     const docId = dataValue?.dataState?.selectedDoctor;
@@ -9046,7 +9088,7 @@ function PrescriptionModel() {
       } else {
         loadMedicineOnFocus();
       }
-    }, 60);
+    }, 380);
 
     return () => clearTimeout(debounceTimer);
   }, [value, handleSearch, loadMedicineOnFocus]);

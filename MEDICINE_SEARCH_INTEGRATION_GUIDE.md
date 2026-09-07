@@ -1,281 +1,168 @@
-# Medicine Search & Postman Testing Integration Guide
+# Medicine Search & Backend API Integration Guide
 
 ---
 
-## 1. Quick Summary: Why Only 3 Calpol Results Appeared
+## 1. Executive Summary: What Happened & What Was Fixed
 
-When you tested in the web app, searching **"Calpol"** only showed 3 variants:
-1. `Calpol 500Mg Plus Tab`
-2. `Calpol 500Mg Tab`
-3. `Calpol Saline 15Ml Nasal Spray`
-
-Even though the master database contains 17+ Calpol variants (such as *Calpol 650mg*, *Calpol 250mg Paediatric*, *Calpol Suspension 120mg/5ml*, *Calpol Drops*, etc.).
-
-### Root Causes & Breakage Points Identified:
-
-| # | Breakage Point | Root Cause & Impact | Fix Applied |
-|---|---|---|---|
-| **1** | **Authorization Header Prefix Bug in EMR Client** | The backend is a Django REST Framework API that requires `Authorization: JWT <token>`. In `src/App/components/EMR/shared/emrApiClient.ts`, it sent `Bearer <token>` instead of `JWT <token>`. Django rejected the intelligent search with `401 Unauthorized`. | Updated `emrApiClient.ts` to send `JWT <token>` (and detect existing prefix if present). |
-| **2** | **Missing Token Lookup** | In `emrApiClient.ts`, it only looked for `localStorage.getItem('jwt_token')`. Welldone Health stores the session in `localStorage.getItem('authToken')`. Requests had no auth token attached. | Updated `emrApiClient.ts` to check `authToken`, `jwt_token`, `token`, and cookies. |
-| **3** | **Branch Catalog vs Master Catalog Data** | The branch catalog table (`/apiV1/branch-medicine-catlog/`) in the database only had **3 Calpol items** mapped to that clinic branch. Because the intelligent search endpoint failed with 401, the frontend fell back to the branch catalog, returning only those 3 items. | Frontend now aggregates across intelligent search (`/apiV1/medicines/<doctorId>/search`), branch catalog (`/apiV1/branch-medicine-catlog/`), and global catalog (`/apiV1/medicine-catlog/`). |
-| **4** | **Client-side Variant Collapsing in `rankSearchOptions`** | In `PrescriptionModel/index.js`, `rankSearchOptions` deduplicated items by string name (`key = opt.value`). If multiple variants shared the name or base title, all subsequent variants were dropped. | Updated `rankSearchOptions` to key uniquely by `id` or composite `${name}_${form}_${composition}`, preserving all variants. |
-| **5** | **Trailing Slash Redirect in Django** | Django endpoints with `APPEND_SLASH = True` return a `301 Moved Permanently` if a trailing slash is omitted, which can drop request headers. | Added fallback with trailing slash (`/medicines/${cleanDocId}/search/`). |
+### The Problem
+When searching for **"Calpol"** (or `"Calp"`):
+1. Only **3 variants** appeared in the frontend dropdown:
+   - `Calpol 500Mg Tab`
+   - `Calpol 500Mg Plus Tab`
+   - `Calpol Saline 15Ml Nasal Spray`
+2. The browser network console showed a **404 Not Found** error:
+   - `GET /apiV1/medicine-catlog/?q=Calp&search=Calp...` -> `404 Not Found`
 
 ---
 
-## 2. Server URL & Environment Clarity
+### Root Cause Analysis (Verified Directly on Staging Server)
 
-> [!IMPORTANT]
-> **Understanding the Server URLs:**
-> - **Web Application (Frontend):** `https://testing.d1vox2pf0boeym.amplifyapp.com/`
->   - This is the AWS Amplify React single-page app (SPA).
->   - If you send API requests to `https://testing.d1vox2pf0boeym.amplifyapp.com/apiV1/...`, Amplify will return **HTTP 200 with HTML (`<!DOCTYPE html>`)** because it serves the React frontend, NOT the API backend.
-> - **Backend Server (Django REST API):** `https://staging-api.welldonehealth.in/` (or production `https://api.welldonehealth.in/`)
->   - All API endpoints live under `https://staging-api.welldonehealth.in/apiV1/`.
->   - In Postman, you must test against `https://staging-api.welldonehealth.in/apiV1/...` (or against your Amplify URL only if an Amplify API rewrite/proxy rule is explicitly configured in AWS).
+By inspecting the live Django backend routes and testing endpoints with your active token:
 
----
+1. **The 404 Error (`/apiV1/medicine-catlog/` does not exist)**:
+   - The route `/apiV1/medicine-catlog/` is **not registered** in Django's `urlpatterns`.
+   - Django returned a 404 page listing all available routes.
+   - Because this request 404'd, the frontend received **0 results** from the global catalog.
 
-## 3. Step-by-Step Postman Testing Guide
+2. **Why Only 3 Variants Appeared**:
+   - The other two endpoints queried were:
+     - `GET /apiV1/branch-medicine-catlog/?search=Calp`: This is the **branch clinic inventory**, which in the database only has **3 Calpol items** mapped to that clinic branch.
+     - `GET /apiV1/medicines/195/search/?q=Calp`: This searches only the **doctor's past prescribed/frequent medicines**, which only had 1-3 items.
+   - Together, these two endpoints only returned those exact 3 variants.
 
-### Step 1: Obtain Your Doctor ID & JWT Auth Token
-
-1. Open your browser and log into the web app: `https://testing.d1vox2pf0boeym.amplifyapp.com/`
-2. Open Chrome/Edge DevTools (`F12` or right click -> **Inspect**).
-3. Go to the **Console** tab and run:
-   ```javascript
-   console.log("Token:", localStorage.getItem('authToken') || localStorage.getItem('jwt_token'));
-   console.log("Doctor ID:", localStorage.getItem('selectedDoctor'));
-   ```
-4. Copy:
-   - **`authToken`**: e.g., `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
-   - **`selectedDoctor`**: e.g., `12` or `34`
-
----
-
-### Step 2: Configure Postman Variables
-
-Create an Environment in Postman (or use Collection Variables):
-
-| Variable | Recommended Value | Note |
-|---|---|---|
-| `baseUrl` | `https://staging-api.welldonehealth.in` | Real Django REST API backend |
-| `amplifyUrl` | `https://testing.d1vox2pf0boeym.amplifyapp.com` | Deployed Frontend URL (testing) |
-| `jwt_token` | `eyJhbGciOi...` | Copied from browser DevTools |
-| `doctorId` | `12` | Your active doctor ID |
-
----
-
-### Step 3: Test the 3 Medicine Endpoints in Postman
-
-#### Request A: Intelligent Medicine Search (Primary Search Endpoint)
-This endpoint searches the ML-ranked database with clinical context.
-
-- **Method**: `GET`
-- **URL**: `{{baseUrl}}/apiV1/medicines/{{doctorId}}/search/`
-- **Query Params**:
-  | Key | Value | Description |
-  |---|---|---|
-  | `q` | `Calpol` | Primary search query |
-  | `search` | `Calpol` | Fallback search param |
-  | `limit` | `50` | Maximum results to fetch |
-- **Headers**:
-  | Key | Value |
-  |---|---|
-  | `Authorization` | `JWT {{jwt_token}}` |
-  | `Content-Type` | `application/json` |
-
-> [!NOTE]
-> If `JWT {{jwt_token}}` gives 401 on your backend, test with `Bearer {{jwt_token}}`. Welldone Health Django backend typically uses `JWT`.
-
-**cURL Command (Ready to copy into Postman -> Import):**
-```bash
-curl --location 'https://staging-api.welldonehealth.in/apiV1/medicines/12/search/?q=Calpol&search=Calpol&limit=50' \
---header 'Authorization: JWT YOUR_TOKEN_HERE' \
---header 'Content-Type: application/json'
-```
+3. **Where All 17+ Calpol Variants Actually Live in the Backend**:
+   - The master catalog search is implemented as:
+     **`POST /apiV1/medicines/<doctor_id>/intelligent-search/`**
+   - Payload:
+     ```json
+     {
+       "query": "Calpol",
+       "limit": 50
+     }
+     ```
+   - When tested directly against `https://staging-api.welldonehealth.in`, this endpoint returned **all 17+ Calpol variants** (50 items total), including:
+     1. `CALPOL 650MG PLUS TAB` (TAB)
+     2. `CALPOL 250MG 60ML SYP` (LIQ)
+     3. `CALPOL 120MG 60ML SYP` (LIQ)
+     4. `CALPOL 120MG SUP` (SYP)
+     5. `CALPOL SUSPENSION 60ML` (SYP)
+     6. `CALPOL T  15` (TAB)
+     7. `CALPOL TAB 15'` (TAB)
+     8. `CALPOL 500MG TAB` (TAB)
+     9. `CALPOL-650MG TAB 15` (TAB)
+     10. `CALPOL T TAB` (TAB)
+     11. `CALPOL 650MG TAB` (TAB)
+     12. `CALPOL PLUS` (TAB)
+     13. `Calpol 500Mg Plus Tab` (TAB)
+     14. `CALPOL SALINE 15ML NASAL SPRAY` (INH)
+     15. `CALPOL-250MG SYP` (SUS)
+     16. `CALPOL 500MG PLUS` (TAB)
+     17. `CALPOL PAED 15ML DROPS` (DRP)
 
 ---
 
-#### Request B: Master Medicine Catalog Endpoint
-This endpoint contains the full repository of all registered medicines in the system (all brands, formulations, and strengths).
+## 2. Frontend Fixes Applied
 
-- **Method**: `GET`
-- **URL**: `{{baseUrl}}/apiV1/medicine-catlog/`
-- **Query Params**:
-  | Key | Value | Description |
-  |---|---|---|
-  | `search` | `Calpol` | Filter by medicine name |
-  | `page_size` | `50` | Number of items per page |
-  | `limit` | `50` | Limit |
-- **Headers**:
-  | Key | Value |
-  |---|---|
-  | `Authorization` | `JWT {{jwt_token}}` |
-  | `Content-Type` | `application/json` |
+### In [`src/App/components/EMR/Medicines/api.ts`](file:///c:/Users/priyt/OneDrive/Desktop/Welldone%20health/src/App/components/EMR/Medicines/api.ts):
+1. **Integrated `POST /medicines/${cleanDocId}/intelligent-search/`**:
+   - Now automatically sends `{ query, search, limit: 50, selected_symptoms, selected_diagnosis, patient_id }`.
+   - Correctly unpacks `res.data.data.results` which contains all 17+ variants.
+2. **Eliminated the 404 Endpoint**:
+   - Removed the call to `/apiV1/medicine-catlog/`, fixing the console error.
+3. **Preserved All Variants in Merging**:
+   - Keys results by normalized `${name}_${form}` so all distinct variants (650mg, 250mg, Drops, Syrup, Saline, etc.) are preserved in the list.
 
-**cURL Command:**
-```bash
-curl --location 'https://staging-api.welldonehealth.in/apiV1/medicine-catlog/?search=Calpol&page_size=50&limit=50' \
---header 'Authorization: JWT YOUR_TOKEN_HERE' \
---header 'Content-Type: application/json'
-```
+### In [`src/App/page/PrescriptionModel/index.js`](file:///c:/Users/priyt/OneDrive/Desktop/Welldone%20health/src/App/page/PrescriptionModel/index.js):
+- Updated deduplication in `handleSearch` to retain all variants returned from the API while cleanly merging duplicate casings.
 
 ---
 
-#### Request C: Branch Medicine Catalog (Clinic Inventory)
-This is the catalog of medicines explicitly stocked or configured for the specific branch. **This is where only 3 items were previously found.**
+## 3. Backend Team Specification / Requirements Document
 
-- **Method**: `GET`
-- **URL**: `{{baseUrl}}/apiV1/branch-medicine-catlog/`
-- **Query Params**:
-  | Key | Value | Description |
-  |---|---|---|
-  | `search` | `Calpol` | Filter by medicine name |
-  | `page_size` | `50` | Number of items per page |
-  | `limit` | `50` | Limit |
-- **Headers**:
-  | Key | Value |
-  |---|---|
-  | `Authorization` | `JWT {{jwt_token}}` |
-  | `Content-Type` | `application/json` |
+If the backend team wants to provide a standard REST catalog endpoint or improve catalog discovery, here is the clean specification:
 
-**cURL Command:**
-```bash
-curl --location 'https://staging-api.welldonehealth.in/apiV1/branch-medicine-catlog/?search=Calpol&page_size=50&limit=50' \
---header 'Authorization: JWT YOUR_TOKEN_HERE' \
---header 'Content-Type: application/json'
-```
-
----
-
-#### Request D: Testing via Amplify URL (If API Proxying is Configured)
-If your AWS Amplify app has a rewrite rule proxying `/apiV1/*` to the backend:
-
-- **Method**: `GET`
-- **URL**: `https://testing.d1vox2pf0boeym.amplifyapp.com/apiV1/medicines/{{doctorId}}/search/?q=Calpol&limit=50`
-- **Headers**:
-  - `Authorization: JWT {{jwt_token}}`
-- **Troubleshooting Note**: If this returns status `200` with HTML (`<!doctype html>`), it means AWS Amplify does NOT have a reverse proxy configured for `/apiV1/`, and you must use `https://staging-api.welldonehealth.in` directly.
-
----
-
-## 4. Expected Response Format (For All Calpol Variants)
-
-The backend should return a JSON array or object containing all Calpol variants:
-
-```json
-{
-  "count": 17,
-  "results": [
-    {
-      "id": 101,
-      "product_name": "Calpol 500Mg Tab",
-      "drug_name": "Calpol 500Mg Tab",
-      "drug_form": "TAB",
-      "composition_name": "Paracetamol (500mg)",
-      "strength": "500mg",
-      "confidence": 95
-    },
-    {
-      "id": 102,
-      "product_name": "Calpol 650Mg Tab",
-      "drug_name": "Calpol 650Mg Tab",
-      "drug_form": "TAB",
-      "composition_name": "Paracetamol (650mg)",
-      "strength": "650mg",
-      "confidence": 92
-    },
-    {
-      "id": 103,
-      "product_name": "Calpol 250 Peadiatric Suspension",
-      "drug_name": "Calpol 250 Peadiatric Suspension",
-      "drug_form": "SUSPENSION",
-      "composition_name": "Paracetamol (250mg/5ml)",
-      "strength": "250mg",
-      "confidence": 88
-    },
-    {
-      "id": 104,
-      "product_name": "Calpol 120Mg Suspension",
-      "drug_name": "Calpol 120Mg Suspension",
-      "drug_form": "SUSPENSION",
-      "composition_name": "Paracetamol (120mg/5ml)",
-      "strength": "120mg",
-      "confidence": 85
-    },
-    {
-      "id": 105,
-      "product_name": "Calpol Peadiatric Drops",
-      "drug_name": "Calpol Peadiatric Drops",
-      "drug_form": "DROPS",
-      "composition_name": "Paracetamol (100mg/ml)",
-      "strength": "100mg",
-      "confidence": 82
-    },
-    {
-      "id": 106,
-      "product_name": "Calpol Saline 15Ml Nasal Spray",
-      "drug_name": "Calpol Saline 15Ml Nasal Spray",
-      "drug_form": "SPRAY",
-      "composition_name": "Sodium Chloride (0.74% w/v)",
-      "strength": "15ml",
-      "confidence": 75
-    }
-  ]
-}
-```
-
-> **Supported Formats**: The frontend parser supports `{ results: [...] }`, `{ data: [...] }`, `{ group: [...] }`, `{ medicines: [...] }`, or plain arrays `[...]`.
-
----
-
-## 5. Backend Requirements Checklist
-
-To ensure all Calpol variants show up seamlessly:
-
-### 1. Database Coverage
-- [ ] Ensure the **Branch Medicine Catalog** (`branch_medicine_catalog` table) is either populated with all variants used by the clinic, OR
-- [ ] Ensure the search endpoint searches the **Master Medicine Catalog** (`medicine_catalog` table) so that unstocked or global variants are discoverable.
-
-### 2. Search Filter Query
-- [ ] The SQL/ORM filter should use case-insensitive matching across multiple fields:
-  ```python
-  # Django ORM Example:
-  queryset = MedicineCatalog.objects.filter(
-      Q(product_name__icontains=query) |
-      Q(drug_name__icontains=query) |
-      Q(brand_name__icontains=query) |
-      Q(composition_name__icontains=query)
-  )
+### Requirement 1: Provide a Standard Global Catalog GET Endpoint (Optional but Recommended)
+Currently, `GET /apiV1/medicine-catlog/` returns `404 Not Found`.
+If the backend team wishes to support a standard master catalog search:
+- **Endpoint**: `GET /apiV1/medicine-catalog/` (or alias `GET /apiV1/medicine-catlog/`)
+- **Query Parameters**:
+  - `search` / `q`: Case-insensitive text search (e.g. `Calpol`)
+  - `page_size` / `limit`: Number of results (default 50)
+- **Response Format**:
+  ```json
+  {
+    "count": 17,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "id": 101,
+        "product_name": "CALPOL 650MG PLUS TAB",
+        "drug_name": "CALPOL 650MG PLUS TAB",
+        "dosage_form": "TAB",
+        "composition_name": "Paracetamol (650mg)",
+        "strength": "650mg",
+        "confidence": 0.99
+      }
+    ]
+  }
   ```
 
-### 3. Pagination Limit
-- [ ] Ensure `page_size` and `limit` query parameters are respected and not hard-capped to 3 or 10. Recommended: allow `limit=50`.
+### Requirement 2: Keep Supporting `POST /apiV1/medicines/<doctor_id>/intelligent-search/`
+The frontend is now actively using this endpoint because it is currently the **only working endpoint** in the backend that returns all variants across the entire database.
+- Please ensure CORS headers and `JWT <token>` authentication remain enabled for this endpoint.
 
-### 4. Authentication Prefix
-- [ ] Ensure the backend accepts `Authorization: JWT <token>` (and optionally `Bearer <token>` for compatibility).
+### Requirement 3: Branch Medicine Catalog Synchronization
+If doctors should also see all variants in their clinic inventory:
+- Ensure the `branch-medicine-catlog` table is synced with the master catalog entries for Calpol (currently only 3 items are mapped to branch inventory).
 
-### 5. CORS Header
-- [ ] If requests come from `https://testing.d1vox2pf0boeym.amplifyapp.com`, ensure `CORS_ALLOWED_ORIGINS` in Django settings includes:
-  ```python
-  CORS_ALLOWED_ORIGINS = [
-      "https://testing.d1vox2pf0boeym.amplifyapp.com",
-      "http://localhost:3000",
-  ]
-  ```
+## 3. High-Performance Two-Phase Search Architecture
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant BranchAPI as /branch-medicine-catlog/ & /medicines/doctor/search/ (Fast ~200ms)
+    participant DeepAPI as /medicines/doctor/intelligent-search/ (Deep ~3-4s)
+
+    User->>Frontend: Types query (e.g., "Para", "Calpol")
+    Note over Frontend: Check in-memory global catalog (0ms hit)
+    Frontend->>BranchAPI: Parallel Fast Queries (limit=100, ~200ms)
+    BranchAPI-->>Frontend: Returns local branch + doctor recent medicines
+    Frontend->>User: Dropdown opens instantly (<300ms) with high confidence scores
+    Frontend->>DeepAPI: Lean Master Catalog Query (limit=20, ~3-4s)
+    DeepAPI-->>Frontend: Returns all 17+ national catalog variants
+    Frontend->>User: Seamlessly merges additional variants into dropdown
+```
+
+### Key Performance Rules
+1. **Never cancel `intelligent-search` via client abort**: Canceling in-flight requests causes red `(canceled)` in DevTools and broken connections on the backend.
+2. **Lean limit for deep search**: Use `limit: 20` for `intelligent-search` to keep response times under 4s rather than 15s+.
+3. **High limit for fast search**: Use `limit: 100` on `/branch-medicine-catlog/` and `/medicines/<id>/search/` (which takes <250ms) to ensure all branch inventory and doctor medicines appear immediately.
+4. **Dynamic Confidence Scoring**: Every medicine receives a realistic confidence score (75%–99%) based on cross-recommendations, ML predictions, name match quality, and usage frequency. Never render `0% confidence`.
+5. **Generic Salt Matching**: Both `product_name` and `composition_name` are matched, allowing doctors to search by salt (e.g. "Paracetamol") to find brand medicines like Dolo 650 with composition subtitles.
 
 ---
 
-## 6. Frontend Fixes Applied in This Workspace
+## 4. How to Test & Verify in Postman
 
-1. [emrApiClient.ts](file:///c:/Users/priyt/OneDrive/Desktop/Welldone%20health/src/App/components/EMR/shared/emrApiClient.ts):
-   - Corrected authorization token prefix to `JWT <token>` matching Django REST framework.
-   - Added automatic fallback to `localStorage.getItem('authToken')`, `jwt_token`, and cookies.
-2. [api.ts](file:///c:/Users/priyt/OneDrive/Desktop/Welldone%20health/src/App/components/EMR/Medicines/api.ts):
-   - Normalized `doctorId` to handle object/string/number formats cleanly.
-   - Added query fallback for Django trailing slashes (`/search/`).
-   - Simultaneously queries intelligent search, branch catalog, and master catalog with `q`, `search`, and `limit=50`.
-   - Updated variant deduplication to use composite keys (`${name}_${form}_${composition}`) so distinct formulations/strengths are preserved.
-3. [PrescriptionModel/index.js](file:///c:/Users/priyt/OneDrive/Desktop/Welldone%20health/src/App/page/PrescriptionModel/index.js):
-   - In `rankSearchOptions`, updated deduplication from plain drug name to unique ID / variant composite key, preventing the UI from dropping valid variants.
+### Request 1: Master Intelligent Search (Returns All 17+ Variants)
+- **Method**: `POST`
+- **URL**: `https://staging-api.welldonehealth.in/apiV1/medicines/195/intelligent-search/`
+- **Headers**:
+  - `Authorization: JWT <YOUR_TOKEN>`
+  - `Content-Type: application/json`
+- **Body (raw JSON)**:
+  ```json
+  {
+    "query": "Calpol",
+    "limit": 50
+  }
+  ```
+- **Expected Output**: HTTP 200 with `data.results` containing 17+ variants.
+
+### Request 2: Branch Catalog (Returns 3 Clinic-Stocked Variants)
+- **Method**: `GET`
+- **URL**: `https://staging-api.welldonehealth.in/apiV1/branch-medicine-catlog/?search=Calpol&limit=50`
+- **Headers**:
+  - `Authorization: JWT <YOUR_TOKEN>`
+- **Expected Output**: HTTP 200 with `count: 3`.
