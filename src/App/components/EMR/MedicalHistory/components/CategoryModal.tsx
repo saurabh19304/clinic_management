@@ -66,6 +66,7 @@ interface CategoryModalProps {
   patientId: any;
   selectedSymptoms: any;
   selectedDiagnosis: any;
+  previewItems?: any[];
 }
 
 interface ChipDetailModalProps {
@@ -114,6 +115,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   patientId,
   selectedSymptoms,
   selectedDiagnosis,
+  previewItems,
 }) => {
   if (!category) return null;
 
@@ -174,6 +176,7 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
       patientId={patientId}
       selectedSymptoms={selectedSymptoms}
       selectedDiagnosis={selectedDiagnosis}
+      previewItems={previewItems}
     />
   );
 };

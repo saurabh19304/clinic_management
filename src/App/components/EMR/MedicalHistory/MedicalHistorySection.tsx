@@ -1027,12 +1027,48 @@ const finalModalCategories = React.useMemo(() => {
             );
           } else if (
             data.selectedItems &&
-            Array.isArray(data.selectedItems) &&
-            data.selectedItems.length > 0
+            Array.isArray(data.selectedItems)
           ) {
-            // Save each selected item separately with category prefix
+            const categoryPrefix = getCategoryDisplayPrefix(backendCategoryId).toLowerCase();
+
+            // Find existing preview items that belong to this category
+            const existingItemsForCategory = (previewItems || []).filter((p: any) => {
+              const pCat = typeof p === "object" && p !== null ? (p.category_id || p.category) : null;
+              const pRaw = typeof p === "string" ? p : (p.label || p.name || "");
+              const pPrefix = (pRaw.match(/^([^:]+):/) || [])[1]?.trim().toLowerCase();
+              return (pCat && mapFrontendToBackendTab(pCat) === backendCategoryId) || (pPrefix && pPrefix === categoryPrefix);
+            });
+
+            const existingNamesSet = new Set(
+              existingItemsForCategory.map((p: any) => {
+                const pRaw = typeof p === "string" ? p : (p.label || p.name || "");
+                return cleanMedicalHistoryLabel(pRaw).toLowerCase().trim();
+              })
+            );
+
+            const submittedNamesSet = new Set(
+              (data.selectedItems || []).map((s: string) => cleanMedicalHistoryLabel(s).toLowerCase().trim())
+            );
+
+            // 1. Remove items that were deleted by user from above the search box
+            for (const existingItem of existingItemsForCategory) {
+              const raw = typeof existingItem === "string" ? existingItem : (existingItem.label || existingItem.name || "");
+              const clean = cleanMedicalHistoryLabel(raw).toLowerCase().trim();
+              if (!submittedNamesSet.has(clean)) {
+                onRemoveChip?.(existingItem);
+              }
+            }
+
+            // 2. Save each newly selected item separately with category prefix
             for (const itemLabel of data.selectedItems) {
-              const formattedLabel = formatMedicalHistoryItemLabel(itemLabel, backendCategoryId);
+              const clean = cleanMedicalHistoryLabel(itemLabel);
+              if (!clean) continue;
+              if (existingNamesSet.has(clean.toLowerCase().trim())) {
+                // Already in preview - do not duplicate
+                continue;
+              }
+
+              const formattedLabel = formatMedicalHistoryItemLabel(clean, backendCategoryId);
               const res = await medicalHistoryService.createItem(doctorIdStr, {
                 name: formattedLabel,
                 category_id: backendCategoryId,
@@ -1071,6 +1107,16 @@ const finalModalCategories = React.useMemo(() => {
                 : categoryLabelMap[categoryId] || "Unknown");
 
             const displayLabel = formatMedicalHistoryItemLabel(rawDisplayLabel, backendCategoryId);
+
+            // Remove existing item for this single-choice / text category if already present
+            const categoryPrefix = getCategoryDisplayPrefix(backendCategoryId).toLowerCase();
+            const existingItemsForCategory = (previewItems || []).filter((p: any) => {
+              const pCat = typeof p === "object" && p !== null ? (p.category_id || p.category) : null;
+              const pRaw = typeof p === "string" ? p : (p.label || p.name || "");
+              const pPrefix = (pRaw.match(/^([^:]+):/) || [])[1]?.trim().toLowerCase();
+              return (pCat && mapFrontendToBackendTab(pCat) === backendCategoryId) || (pPrefix && pPrefix === categoryPrefix);
+            });
+            existingItemsForCategory.forEach((ex) => onRemoveChip?.(ex));
 
             const res = await medicalHistoryService.createItem(doctorIdStr, {
               name: displayLabel,
@@ -1113,7 +1159,7 @@ const finalModalCategories = React.useMemo(() => {
           setModalCategory(null);
         }
       },
-      [doctorIdStr, onDataChange, onSelectChip, patientIdStr],
+      [doctorIdStr, onDataChange, onSelectChip, onRemoveChip, patientIdStr, previewItems],
     );
 
     // ── Keyboard nav ──────────────────────────────────────────────────────────
@@ -1565,6 +1611,8 @@ const finalModalCategories = React.useMemo(() => {
           selectedSymptoms={selectedSymptoms}
 
           selectedDiagnosis={selectedDiagnosis}
+
+          previewItems={previewItems}
 
           onSearch={async (query: string, modalKey?: string) => {
             const actualCatId = modalKey

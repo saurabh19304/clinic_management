@@ -49,6 +49,7 @@ interface AddNewQuestionModalProps {
   patientId?: string | number;
   selectedSymptoms?: any[];
   selectedDiagnosis?: any[];
+  previewItems?: any[];
 }
 
 const FALLBACK_CATEGORIES = [
@@ -191,6 +192,101 @@ const validateBackendData = (data: any) => {
   });
 };
 
+export const normalizeModalCategoryKey = (catIdOrKey: string): string => {
+  if (!catIdOrKey) return "medicalProblems";
+  const normalized = String(catIdOrKey).toLowerCase().replace(/[\s_-]+/g, "");
+  const keyMap: Record<string, string> = {
+    medicalproblem: "medicalProblems",
+    medicalproblems: "medicalProblems",
+    medicalhistory: "medicalProblems",
+    illness: "medicalProblems",
+    illnesses: "medicalProblems",
+    disease: "medicalProblems",
+    diseases: "medicalProblems",
+    pastmedicalhistory: "medicalProblems",
+    pasthistory: "medicalProblems",
+
+    familyhistory: "familyHistory",
+    family: "familyHistory",
+
+    surgicalhistory: "surgicalHistory",
+    surgery: "surgicalHistory",
+    surgeries: "surgicalHistory",
+
+    lifestyle: "lifestyle",
+    life: "lifestyle",
+
+    riskfactor: "riskFactor",
+    riskfactors: "riskFactor",
+    risk: "riskFactor",
+
+    allergies: "allergies",
+    allergy: "allergies",
+    allergic: "allergies",
+    allergicinformation: "allergies",
+
+    procedure: "procedure",
+    procedures: "procedure",
+
+    other: "other",
+    otherhistory: "other",
+    othermedicalhistory: "other",
+
+    custom: "custom",
+    customquestion: "custom",
+    customquestions: "custom",
+  };
+  return keyMap[normalized] || catIdOrKey;
+};
+
+export const buildInitialTabMap = (items: any[]): Record<string, string[]> => {
+  const tabMap: Record<string, string[]> = {
+    medicalProblems: [],
+    familyHistory: [],
+    surgicalHistory: [],
+    lifestyle: [],
+    riskFactor: [],
+    allergies: [],
+    procedure: [],
+    other: [],
+    custom: [],
+  };
+
+  (items || []).forEach((item: any) => {
+    const { tabKey, cleanName } = parsePreviewItemForModal(item);
+    if (cleanName) {
+      if (!tabMap[tabKey]) tabMap[tabKey] = [];
+      if (!tabMap[tabKey].some((s) => s.toLowerCase() === cleanName.toLowerCase())) {
+        tabMap[tabKey].push(cleanName);
+      }
+    }
+  });
+
+  return tabMap;
+};
+
+export const parsePreviewItemForModal = (item: any): { tabKey: string; cleanName: string; rawLabel: string } => {
+  const raw = typeof item === "string" ? item.trim() : (item?.label || item?.name || item?.medicalHistory || item?.text || "");
+  const categoryRaw = typeof item === "object" && item !== null ? (item.category_id || item.category || "") : "";
+
+  let tabKey = categoryRaw ? normalizeModalCategoryKey(categoryRaw) : "";
+  let clean = cleanMedicalHistoryLabel(raw);
+
+  if (!tabKey) {
+    const colonMatch = raw.match(/^([^:]+):/);
+    if (colonMatch) {
+      const prefix = colonMatch[1].trim();
+      tabKey = normalizeModalCategoryKey(prefix);
+    }
+  }
+
+  if (!tabKey) {
+    tabKey = "medicalProblems";
+  }
+
+  return { tabKey, cleanName: clean, rawLabel: raw };
+};
+
 const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   open,
   onClose,
@@ -205,6 +301,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   patientId,
   selectedSymptoms,
   selectedDiagnosis,
+  previewItems,
 }) => {
   const validBackendCategories = useMemo(
     () => validateBackendData(categories),
@@ -249,7 +346,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
  
   const [required, setRequired] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const [selectedItemsByTab, setSelectedItemsByTab] = useState<Record<string, string[]>>(() => buildInitialTabMap(previewItems || []));
+  const [selectedItems, setSelectedItems] = useState<string[]>(() => {
+    const map = buildInitialTabMap(previewItems || []);
+    return map[initialCategory] || [];
+  });
   const [surgicalAnswer, setSurgicalAnswer] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [backendSearchResults, setBackendSearchResults] = useState<{label: string; confidence: number | null}[] | null>(null);
@@ -361,7 +462,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   useEffect(() => {
     if (open) {
       setSelectedCategory(initialCategory);
-      setSurgicalAnswer(null);
       setBackendSearchResults(null);
       setIsSearching(false);
       setShowDropdown(false);
@@ -374,6 +474,62 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       } catch (e) {}
 
       fetchSavedCustomQuestions();
+
+      // Initialize tab map with previously submitted/selected items from previewItems
+      const tabMap = buildInitialTabMap(previewItems || []);
+
+      let initialSurgicalAns: string | null = null;
+      let initialProcedureAns: string | null = null;
+      let initialHosp = "";
+      let initialMedHist = "";
+      const existingAnswers: Record<string | number, any> = {};
+
+      (previewItems || []).forEach((item: any) => {
+        const { tabKey, cleanName, rawLabel } = parsePreviewItemForModal(item);
+        if (cleanName) {
+          if (!tabMap[tabKey]) tabMap[tabKey] = [];
+          if (!tabMap[tabKey].some((s) => s.toLowerCase() === cleanName.toLowerCase())) {
+            tabMap[tabKey].push(cleanName);
+          }
+        }
+
+        if (tabKey === "surgicalHistory") {
+          const lower = rawLabel.toLowerCase();
+          if (lower.includes("yes")) initialSurgicalAns = "yes";
+          else if (lower.includes("no")) initialSurgicalAns = "no";
+          else if (lower.includes("don't know") || lower.includes("dont know")) initialSurgicalAns = "don't_know";
+        }
+        if (tabKey === "procedure") {
+          const lower = rawLabel.toLowerCase();
+          if (lower.includes("yes")) initialProcedureAns = "yes";
+          else if (lower.includes("no")) initialProcedureAns = "no";
+          else if (lower.includes("don't know") || lower.includes("dont know")) initialProcedureAns = "don't_know";
+        }
+        if (tabKey === "other") {
+          if (/hospitalization:/i.test(rawLabel)) {
+            initialHosp = rawLabel.replace(/.*hospitalization:\s*/i, "").trim();
+          }
+          if (/medical history:/i.test(rawLabel)) {
+            initialMedHist = rawLabel.replace(/.*medical history:\s*/i, "").trim();
+          }
+        }
+        if (tabKey === "custom") {
+          const id = typeof item === "object" && item !== null ? item.id : null;
+          const ans = typeof item === "object" && item !== null ? (item.userAnswer ?? item.answer ?? item.selectedAnswer) : null;
+          if (id && ans) {
+            existingAnswers[id] = ans;
+          }
+        }
+      });
+
+      setSelectedItemsByTab(tabMap);
+      setSelectedItems(tabMap[initialCategory] || []);
+      setSurgicalAnswer(initialCategory === "surgicalHistory" ? initialSurgicalAns : initialCategory === "procedure" ? initialProcedureAns : null);
+      if (initialHosp) setHospitalizationValue(initialHosp);
+      if (initialMedHist) setMedicalHistoryValue(initialMedHist);
+      if (Object.keys(existingAnswers).length > 0) {
+        setPreviewAnswers((prev) => ({ ...existingAnswers, ...prev }));
+      }
 
       if (initialCategory === "custom" && questionId) {
         const fetchQuestion = async () => {
@@ -411,6 +567,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setRequired(false);
       setSearchValue("");
       setSelectedItems([]);
+      setSelectedItemsByTab({});
       setSurgicalAnswer(null);
       setBackendSearchResults(null);
       setIsSearching(false);
@@ -419,7 +576,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setEditingQuestionId(null);
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     }
-  }, [open, initialCategory, questionId, fetchSavedCustomQuestions]);
+  }, [open, initialCategory, questionId, fetchSavedCustomQuestions, previewItems]);
 
   // Intelligent Search against real emr_training_data
   useEffect(() => {
@@ -513,14 +670,35 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }, 400);
   }, [onSearch]);
 
-  useEffect(() => {
-    // When switching tabs, clear previously-selected chips and search so that
-    // items from one category tab don't bleed into another category.
-    setSelectedItems([]);
+  const handleCategorySelect = (newCategoryKey: string, catObj?: any) => {
+    // 1. Sync current tab selections into selectedItemsByTab
+    setSelectedItemsByTab((prev) => {
+      const updated = {
+        ...prev,
+        [selectedCategory]: selectedItems,
+      };
+      // 2. Set new tab selections
+      const nextItems = updated[newCategoryKey] || [];
+      setSelectedItems(nextItems);
+      return updated;
+    });
+
+    setSelectedCategory(newCategoryKey);
     setSearchValue("");
     setBackendSearchResults(null);
     setShowDropdown(false);
+    setHighlightedIndex(-1);
 
+    if (newCategoryKey === "custom") {
+      setOptions(["Yes", "No"]);
+    }
+
+    if (onCategorySelect) {
+      onCategorySelect(newCategoryKey, catObj);
+    }
+  };
+
+  useEffect(() => {
     if (selectedCategory && selectedCategory !== "custom") {
       const fetchDynamicOptions = async () => {
         if (!doctorId || !patientId) return false;
@@ -779,12 +957,19 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const handleChipToggle = (item: string) => {
     const trimmed = (item || "").trim();
     if (!trimmed) return;
+    const cleanItem = cleanMedicalHistoryLabel(trimmed);
+    if (!cleanItem) return;
+
     setSelectedItems((prev) => {
-      const exists = prev.some((i) => i.toLowerCase().trim() === trimmed.toLowerCase());
-      if (exists) {
-        return prev.filter((i) => i.toLowerCase().trim() !== trimmed.toLowerCase());
-      }
-      return [...prev, trimmed];
+      const exists = prev.some((i) => i.toLowerCase().trim() === cleanItem.toLowerCase());
+      const next = exists
+        ? prev.filter((i) => i.toLowerCase().trim() !== cleanItem.toLowerCase())
+        : [...prev, cleanItem];
+      setSelectedItemsByTab((byTab) => ({
+        ...byTab,
+        [selectedCategory]: next,
+      }));
+      return next;
     });
   };
 
@@ -800,7 +985,68 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const category = getCategoryConfig(selectedCategory);
     
     if (selectedCategory === "custom") {
-      // If there is active text in the builder, format it with its preview answer
+      // 1. Mandatory validation: check all required questions in savedCustomQuestions
+      for (const q of savedCustomQuestions) {
+        if (q.required) {
+          const ans = previewAnswers[q.id];
+          const hasAnswer = Array.isArray(ans)
+            ? ans.length > 0
+            : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
+          if (!hasAnswer) {
+            setIsSubmitting(false);
+            const qTitle = q.question || q.questionText || q.label || "Question";
+            message.error(`"${qTitle}" is mandatory. Please provide an answer in the live preview before submitting.`);
+            return;
+          }
+        }
+      }
+
+      // Check active draft if required
+      if (questionText.trim() && required) {
+        const draftAns = previewAnswers["draft"];
+        const hasDraftAnswer = Array.isArray(draftAns)
+          ? draftAns.length > 0
+          : (draftAns !== undefined && draftAns !== null && String(draftAns).trim().length > 0);
+        if (!hasDraftAnswer) {
+          setIsSubmitting(false);
+          message.error(`"${questionText.trim()}" is mandatory. Please provide an answer in the live preview before submitting.`);
+          return;
+        }
+      }
+
+      // 2. Collect all answered, required, or selected questions
+      const questionsToSubmit = savedCustomQuestions
+        .filter((q) => {
+          const ans = previewAnswers[q.id];
+          const hasAnswer = Array.isArray(ans) ? ans.length > 0 : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
+          return hasAnswer || q.required || selectedCustomQuestionIds.includes(q.id);
+        })
+        .map((q) => {
+          const qText = q.question || q.questionText || q.label || "Untitled Question";
+          const rawAns = previewAnswers[q.id];
+          let formattedAns = "";
+          if (Array.isArray(rawAns)) {
+            formattedAns = rawAns.filter(Boolean).join(", ");
+          } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
+            formattedAns = String(rawAns).trim();
+          }
+
+          const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
+
+          return {
+            ...q,
+            label: finalLabel,
+            name: finalLabel,
+            question: qText,
+            questionText: qText,
+            answer: formattedAns,
+            selectedAnswer: formattedAns,
+            userAnswer: rawAns,
+            category: "custom",
+            categoryLabel: "Custom",
+          };
+        });
+
       let currentDraftPayload: any = null;
       if (questionText.trim()) {
         const apiAnswerType = answerType;
@@ -836,60 +1082,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
       }
 
-      // Collect all selected saved questions and format with their preview answers
-      const selectedQuestions = savedCustomQuestions
-        .filter((q) => selectedCustomQuestionIds.includes(q.id))
-        .map((q) => {
-          const qText = q.question || q.questionText || q.label || "Untitled Question";
-          const rawAns = previewAnswers[q.id];
-          let formattedAns = "";
-          if (Array.isArray(rawAns)) {
-            formattedAns = rawAns.filter(Boolean).join(", ");
-          } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
-            formattedAns = String(rawAns).trim();
-          }
-
-          const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
-
-          return {
-            ...q,
-            label: finalLabel,
-            name: finalLabel,
-            question: qText,
-            questionText: qText,
-            answer: formattedAns,
-            selectedAnswer: formattedAns,
-            userAnswer: rawAns,
-            category: "custom",
-            categoryLabel: "Custom",
-          };
-        });
-
       const itemsToSubmit = currentDraftPayload 
-        ? [currentDraftPayload, ...selectedQuestions.filter(q => (q.question || q.label)?.toLowerCase() !== (currentDraftPayload.question || currentDraftPayload.label)?.toLowerCase())]
-        : selectedQuestions;
+        ? [currentDraftPayload, ...questionsToSubmit.filter(q => (q.question || q.label)?.toLowerCase() !== (currentDraftPayload.question || currentDraftPayload.label)?.toLowerCase())]
+        : questionsToSubmit;
 
       if (itemsToSubmit.length === 0) {
         setIsSubmitting(false);
-        message.warning("Please save or select at least one custom question");
+        message.warning("Please answer at least one custom question before submitting.");
         return;
-      }
-
-      // Check required / mandatory validation for all custom questions
-      for (const item of itemsToSubmit) {
-        if (item.required) {
-          const rawAns = item.userAnswer ?? item.answer ?? item.selectedAnswer;
-          const isAnswered = Array.isArray(rawAns)
-            ? rawAns.length > 0
-            : (rawAns !== undefined && rawAns !== null && String(rawAns).trim().length > 0);
-
-          if (!isAnswered) {
-            setIsSubmitting(false);
-            const qTitle = item.question || item.questionText || "Question";
-            message.error(`"${qTitle}" is mandatory. Please select or enter an answer in the live preview before submitting.`);
-            return;
-          }
-        }
       }
 
       try {
@@ -1011,7 +1211,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   const sanitizeInput = (input: string) => {
     if (!input) return "";
-    return input.replace(/<[^>]*>/g, "").replace(/[<>\"'&]/g, "").trim().substring(0, 500);
+    return input.replace(/<[^>]*>/g, "").replace(/[<>"'&]/g, "").trim().substring(0, 500);
   };
 
   const handleQuestionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -1023,7 +1223,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   const validateOption = (value: string) => {
     if (!value) return "";
-    return value.replace(/<[^>]*>/g, "").replace(/[<>\"'&]/g, "").trim().substring(0, 100);
+    return value.replace(/<[^>]*>/g, "").replace(/[<>"'&]/g, "").trim().substring(0, 100);
   };
 
   const hasDuplicateOptions = () => {
@@ -1043,7 +1243,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       return selectedItems.length === 0 && !searchValue.trim();
     }
 
-    // Custom questions: enabled if there are selected questions or valid question text in form
+    // Custom questions: enabled if there are saved questions, selected questions, or valid question text in form
+    if (savedCustomQuestions.length > 0) return false;
     if (selectedCustomQuestionIds.length > 0) return false;
     const trimmedQuestion = questionText.trim();
     if (!trimmedQuestion) return true;
@@ -1309,13 +1510,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         </div>
       </div>
 
-      {/* ── 3. Live Preview of ALL Selected Questions & Current Draft (Bottom of tab) ── */}
+      {/* ── 3. Live Preview of ALL Saved Questions & Current Draft (Bottom of tab) ── */}
       {(() => {
-        const selectedQuestions = savedCustomQuestions.filter((q) =>
-          selectedCustomQuestionIds.includes(q.id)
-        );
+        const allQuestionsToPreview = savedCustomQuestions;
         const hasDraft = questionText.trim().length > 0;
-        const totalToPreview = selectedQuestions.length + (hasDraft ? 1 : 0);
+        const totalToPreview = allQuestionsToPreview.length + (hasDraft ? 1 : 0);
 
         return (
           <div className="gf-preview-section">
@@ -1327,12 +1526,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             {totalToPreview === 0 ? (
               <div className="gf-preview-empty">
                 <EyeOutlined style={{ fontSize: 22, color: "#94a3b8", marginBottom: 6 }} />
-                <div>Select saved questions above or start drafting a question in the form to see preview here.</div>
+                <div>No custom questions saved yet. Create a question using the form below to see preview here.</div>
               </div>
             ) : (
               <div className="gf-preview-cards-container">
-                {/* 1. Preview of all selected saved questions */}
-                {selectedQuestions.map((q: any, qIdx: number) => {
+                {/* 1. Preview of all saved custom questions */}
+                {allQuestionsToPreview.map((q: any, qIdx: number) => {
                   const qText = q.question || q.questionText || q.label || "Untitled Question";
                   const qType = q.answer_type === "paragraph" || q.answer_type === "para" || q.answer_type === "textarea" ? "paragraph" : q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
                   const opts = Array.isArray(q.options)
@@ -1434,7 +1633,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                   <div className="gf-preview-card gf-preview-draft-card">
                     <div className="gf-preview-card-header">
                       <div className="gf-preview-question">
-                        <span className="gf-preview-num">Q{selectedQuestions.length + 1}.</span> {sanitizeInput(questionText)}
+                        <span className="gf-preview-num">Q{allQuestionsToPreview.length + 1}.</span> {sanitizeInput(questionText)}
                         {required && <span className="gf-required-star"> *</span>}
                         <span className="gf-draft-tag">Active Draft</span>
                       </div>
@@ -1783,7 +1982,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           {showDropdown && (filtered.length > 0 || queryTrimmed.length > 0) && (
             <div ref={dropdownListRef} className="mh-search-suggestions">
               {filtered.map((opt: any, idx: number) => {
-                const isSelected = selectedItems.includes(opt.label);
+                const isSelected = selectedItems.some((s) => s.toLowerCase().trim() === opt.label.toLowerCase().trim());
                 return (
                   <div
                     key={`dropdown-sugg-${opt.label}-${idx}`}
@@ -1826,7 +2025,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         {/* Suggestion Chips Below Search Box (Max 10 with Confidence Scores) */}
         <div className="mh-chip-container" style={{ marginTop: 14 }}>
           {filtered.map((opt: any, i: number) => {
-            const selected = selectedItems.includes(opt.label);
+            const selected = selectedItems.some((s) => s.toLowerCase().trim() === opt.label.toLowerCase().trim());
             return (
               <div
                 key={`${opt.label}-${i}`}
@@ -1939,12 +2138,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               <div
                 key={cat.key}
                 className={`mh-sidebar-item ${selectedCategory === cat.key ? "mh-active" : ""}`}
-                onClick={() => {
-                  setSelectedCategory(cat.key);
-                  if (cat.key === "custom") setOptions(["Yes", "No"]);
-                  // ✅ FIX 3: Pass both cat.key and cat object to satisfy CategoryModal's signature
-                  if (onCategorySelect) onCategorySelect(cat.key, cat);
-                }}
+                onClick={() => handleCategorySelect(cat.key, cat)}
               >
                 {cat.label}
               </div>

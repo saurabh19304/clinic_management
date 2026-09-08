@@ -78,6 +78,7 @@ import dayjs from "dayjs";
 import { EMRFeedbackLogger } from "../../services/emrFeedbackService";
 import { add, format } from "../../utils/timeProvider";
 import { cleanMedicalHistoryLabel } from "../../utils/cleanMedicalHistory";
+import { formatMedicalHistoryItemLabel } from "../../components/EMR/MedicalHistory";
 import { useData } from "../../../context/data-context";
 import PrescriptionPreview from "./PrescriptionPreview/index";
 
@@ -358,22 +359,23 @@ export const parseMedicalHistoryItems = (rawInput) => {
     for (const key of collectionKeys) {
       if (Array.isArray(obj[key]) && obj[key].length > 0) {
         foundCollection = true;
-        obj[key].forEach(processItem);
+        obj[key].forEach((v) => processItem(v, key));
       } else if (typeof obj[key] === 'string' && obj[key].trim()) {
         foundCollection = true;
-        processItem(obj[key]);
+        processItem(obj[key], key);
       }
     }
 
     if (!foundCollection) {
       const label = obj.label || obj.name || obj.medicalHistory || obj.title || obj.value || obj.text || '';
+      const cat = obj.category_id || obj.category || '';
       if (label && typeof label === 'string' && !label.trim().startsWith('{')) {
-        results.push(label.trim());
+        results.push(formatMedicalHistoryItemLabel(label.trim(), cat));
       }
     }
   };
 
-  const processItem = (item) => {
+  const processItem = (item, defaultCategory = '') => {
     if (!item) return;
     if (typeof item === 'string') {
       const trimmed = item.trim();
@@ -382,7 +384,7 @@ export const parseMedicalHistoryItems = (rawInput) => {
         try {
           const parsed = JSON.parse(trimmed);
           if (Array.isArray(parsed)) {
-            parsed.forEach(processItem);
+            parsed.forEach((p) => processItem(p, defaultCategory));
           } else if (typeof parsed === 'object') {
             extractFromObject(parsed);
           }
@@ -391,15 +393,17 @@ export const parseMedicalHistoryItems = (rawInput) => {
       }
       if (trimmed.includes(',') && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
         trimmed.split(',').map(s => s.trim()).filter(Boolean).forEach(s => {
-          if (!s.startsWith('{') && !s.startsWith('[')) results.push(s);
+          if (!s.startsWith('{') && !s.startsWith('[')) {
+            results.push(formatMedicalHistoryItemLabel(s, defaultCategory));
+          }
         });
         return;
       }
       if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-        results.push(trimmed);
+        results.push(formatMedicalHistoryItemLabel(trimmed, defaultCategory));
       }
     } else if (Array.isArray(item)) {
-      item.forEach(processItem);
+      item.forEach((p) => processItem(p, defaultCategory));
     } else if (typeof item === 'object') {
       extractFromObject(item);
     }
@@ -411,11 +415,14 @@ export const parseMedicalHistoryItems = (rawInput) => {
   const cleanList = [];
   results.forEach(text => {
     const raw = String(text).trim();
-    const clean = cleanMedicalHistoryLabel(raw);
-    const lower = clean.toLowerCase();
-    if (clean && !clean.startsWith('{') && !clean.startsWith('[') && !seen.has(lower)) {
-      seen.add(lower);
-      cleanList.push(clean);
+    if (!raw || raw.startsWith('{') || raw.startsWith('[')) return;
+    const colonMatch = raw.match(/^([^:]+):/);
+    const catPrefix = colonMatch ? colonMatch[1].trim().toLowerCase() : 'medical problem';
+    const clean = cleanMedicalHistoryLabel(raw).toLowerCase().trim();
+    const dedupeKey = `${catPrefix}:::${clean}`;
+    if (!seen.has(dedupeKey)) {
+      seen.add(dedupeKey);
+      cleanList.push(raw);
     }
   });
 
@@ -8463,6 +8470,22 @@ function PrescriptionModel() {
       if (!isCategoryPrefix) {
         return prefix;
       }
+      const clean = cleanMedicalHistoryLabel(l).toLowerCase().trim();
+      return `${prefix}:::${clean}`;
+    }
+
+    const normCat = c.replace(/[\s_-]+/g, '');
+    const isMultiItemCategory = [
+      "medicalproblems", "medicalproblem", "medicalhistory",
+      "familyhistory", "family",
+      "lifestyle", "life",
+      "riskfactors", "riskfactor", "risk",
+      "allergies", "allergy", "allergicinformation"
+    ].includes(normCat);
+
+    if (isMultiItemCategory) {
+      const clean = cleanMedicalHistoryLabel(l).toLowerCase().trim();
+      return `${c}:::${clean}`;
     }
 
     const parenMatch = l.match(/^([^(]+)\s*\([^)]+\)$/);
@@ -8479,25 +8502,46 @@ function PrescriptionModel() {
     if (!newItem) return list;
 
     const newKey = _getItemKey(newItem);
-    const newLabel = _getItemLabel(newItem).toLowerCase();
+    const newRawLabel = _getItemLabel(newItem);
+    const newLabel = newRawLabel.toLowerCase();
     if (!newLabel) return list;
 
-    // Extract category for comparison — items from DIFFERENT categories are never duplicates
+    // Helper to get category from category_id or label prefix
     const getItemCategory = (it) => {
-      if (!it || typeof it !== 'object') return null;
-      return (it.category_id || it.category || '').toLowerCase().trim() || null;
+      if (!it) return null;
+      if (typeof it === 'object' && (it.category_id || it.category)) {
+        return String(it.category_id || it.category).toLowerCase().trim();
+      }
+      const l = _getItemLabel(it);
+      const colonMatch = l.match(/^([^:]+):/);
+      if (colonMatch) {
+        return colonMatch[1].trim().toLowerCase();
+      }
+      return null;
     };
+
+    const getItemClean = (it) => {
+      const l = _getItemLabel(it);
+      return cleanMedicalHistoryLabel(l).toLowerCase().trim();
+    };
+
     const newCategory = getItemCategory(newItem);
+    const newClean = getItemClean(newItem);
 
     const idx = list.findIndex((existing) => {
       const existingKey = _getItemKey(existing);
-      const existingLabel = _getItemLabel(existing).toLowerCase();
+      const existingRawLabel = _getItemLabel(existing);
+      const existingLabel = existingRawLabel.toLowerCase();
       const existingCategory = getItemCategory(existing);
+      const existingClean = getItemClean(existing);
 
-      // If both items have known, different category_ids → they are DISTINCT entries
+      // If both items have known, different categories → they are DISTINCT entries
       // e.g. "Medical Problem: Obesity" vs "Family History: Obesity" must both be kept
-      if (newCategory && existingCategory && newCategory !== existingCategory) {
-        return false;
+      if (newCategory && existingCategory) {
+        const normCat = (c) => c.replace(/[\s_-]+/g, '');
+        if (normCat(newCategory) !== normCat(existingCategory)) {
+          return false;
+        }
       }
 
       // Custom items should only be collapsed if they have the exact same label or id
@@ -8510,6 +8554,11 @@ function PrescriptionModel() {
 
       // Exact label duplicate
       if (existingLabel === newLabel) return true;
+
+      // Same clean name within the same tab/category -> duplicate!
+      if (newClean && existingClean && newClean === existingClean) {
+        return true;
+      }
 
       // Conflicting response for the same question/topic (e.g. surgical answer update)
       if (newKey && existingKey && newKey === existingKey) return true;
@@ -13929,12 +13978,27 @@ function PrescriptionModel() {
                         onSelectChip={_addMedicalHistorySelected}
                         onRemoveChip={async (chip) => {
                           const chipId = typeof chip === 'object' && chip !== null && chip.id ? chip.id : (typeof chip === 'object' && chip !== null ? (chip.label || chip.name) : chip);
-                          const newMostUsed = selectedMedicalHistoryMostUsed.filter(item => {
+                          const chipClean = cleanMedicalHistoryLabel(typeof chip === 'object' && chip !== null ? (chip.label || chip.name || '') : String(chip)).toLowerCase().trim();
+                          const chipCat = typeof chip === 'object' && chip !== null ? (chip.category_id || chip.category || '') : '';
+                          const chipPrefix = (String(typeof chip === 'object' && chip !== null ? (chip.label || chip.name || '') : chip).match(/^([^:]+):/) || [])[1]?.trim().toLowerCase() || '';
+
+                          const filterFn = (item) => {
                             const itemId = typeof item === 'object' && item !== null && item.id ? item.id : (typeof item === 'object' && item !== null ? (item.label || item.name) : item);
-                            return itemId !== chipId;
-                          });
-                          setSelectedMedicalHistoryMostUsed(newMostUsed);
-                          setSavedMedicalHistoryMostUsed(newMostUsed);
+                            if (chipId && itemId && String(itemId) === String(chipId)) return false;
+
+                            const itemRaw = typeof item === 'object' && item !== null ? (item.label || item.name || '') : String(item);
+                            const itemClean = cleanMedicalHistoryLabel(itemRaw).toLowerCase().trim();
+                            const itemCat = typeof item === 'object' && item !== null ? (item.category_id || item.category || '') : '';
+                            const itemPrefix = (itemRaw.match(/^([^:]+):/) || [])[1]?.trim().toLowerCase() || '';
+
+                            const sameCategory = (chipCat && itemCat && chipCat === itemCat) || (chipPrefix && itemPrefix && chipPrefix === itemPrefix) || (!chipCat && !itemCat && !chipPrefix && !itemPrefix);
+                            if (sameCategory && chipClean && itemClean && chipClean === itemClean) return false;
+
+                            return true;
+                          };
+
+                          setSelectedMedicalHistoryMostUsed((prev) => (Array.isArray(prev) ? prev.filter(filterFn) : []));
+                          setSavedMedicalHistoryMostUsed((prev) => (Array.isArray(prev) ? prev.filter(filterFn) : []));
                         }}
                         onClearAll={async () => {
                           setSelectedMedicalHistoryMostUsed([]);

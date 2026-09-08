@@ -1,6 +1,7 @@
 import React, { forwardRef, useState, useCallback } from "react";
 import PropTypes from "prop-types";
 import { MedicalHistorySection, formatMedicalHistoryItemLabel } from "../../../../../components/EMR/MedicalHistory";
+import { cleanMedicalHistoryLabel } from "../../../../../utils/cleanMedicalHistory";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import MedicalHistoryLoadingSkeleton from "../../../../../components/LoadingStates/MedicalHistoryLoadingSkeleton";
@@ -98,11 +99,11 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
             if (Array.isArray(parsed[k])) {
               parsed[k].forEach((val) => {
                 if (typeof val === "string" && val.trim() && !val.startsWith("{")) {
-                  list.push(val.trim());
+                  list.push({ label: val.trim(), category_id: k });
                 }
               });
             } else if (typeof parsed[k] === "string" && parsed[k].trim() && !parsed[k].startsWith("{")) {
-              list.push(parsed[k].trim());
+              list.push({ label: parsed[k].trim(), category_id: k });
             }
           });
           if (list.length > 0) return list;
@@ -112,15 +113,32 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     return [item];
   });
 
-  const collapsedSummary = flattenedPreview.length > 0 ? (
+  const deduplicatedPreview = [];
+  const seenTabItems = new Set();
+
+  flattenedPreview.forEach((item) => {
+    const rawLabel = typeof item === "string"
+      ? item
+      : (item?.label || item?.name || item?.id || "Unknown");
+    const cat = typeof item === "object" ? (item?.category_id || item?.category) : undefined;
+    const displayLabel = formatMedicalHistoryItemLabel(rawLabel, cat);
+    if (!displayLabel) return;
+
+    const colonMatch = displayLabel.match(/^([^:]+):/);
+    const catPrefix = colonMatch ? colonMatch[1].trim().toLowerCase() : (cat ? String(cat).toLowerCase() : "medical problem");
+    const clean = cleanMedicalHistoryLabel(displayLabel).toLowerCase().trim();
+    const dedupeKey = `${catPrefix}:::${clean}`;
+
+    if (!seenTabItems.has(dedupeKey)) {
+      seenTabItems.add(dedupeKey);
+      deduplicatedPreview.push({ item, displayLabel });
+    }
+  });
+
+  const collapsedSummary = deduplicatedPreview.length > 0 ? (
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
-        {flattenedPreview.map((item, index) => {
-          const rawLabel = typeof item === "string"
-            ? item
-            : (item?.label || item?.name || item?.id || "Unknown");
-          const cat = typeof item === "object" ? (item?.category_id || item?.category) : undefined;
-          const displayLabel = formatMedicalHistoryItemLabel(rawLabel, cat);
+        {deduplicatedPreview.map(({ item, displayLabel }, index) => {
           return (
             <span
               key={`${displayLabel}-${index}`}

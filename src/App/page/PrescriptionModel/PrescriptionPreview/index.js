@@ -28,6 +28,8 @@ import {
   translateClinicalText,
   translateFollowupText,
 } from "../../../utils/rxDynamicTranslations";
+import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
+import { formatMedicalHistoryItemLabel } from "../../../components/EMR/MedicalHistory";
 
 const formatFrequency = (freq) => {
   if (!freq) return "";
@@ -376,7 +378,7 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
 
   const results = [];
 
-  const extractFromObject = (obj) => {
+  const extractFromObject = (obj, defaultCategory = "") => {
     if (!obj || typeof obj !== "object") return;
     const collectionKeys = [
       "medical_problem",
@@ -399,22 +401,23 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
     for (const key of collectionKeys) {
       if (Array.isArray(obj[key]) && obj[key].length > 0) {
         found = true;
-        obj[key].forEach(processItem);
+        obj[key].forEach((v) => processItem(v, key));
       } else if (typeof obj[key] === "string" && obj[key].trim()) {
         found = true;
-        processItem(obj[key]);
+        processItem(obj[key], key);
       }
     }
 
     if (!found) {
       const label = obj.label || obj.name || obj.medicalHistory || obj.title || obj.value || obj.text || "";
+      const cat = obj.category_id || obj.category || defaultCategory || "";
       if (label && typeof label === "string" && !label.trim().startsWith("{")) {
-        results.push(label.trim());
+        results.push(formatMedicalHistoryItemLabel(label.trim(), cat));
       }
     }
   };
 
-  const processItem = (item) => {
+  const processItem = (item, defaultCategory = "") => {
     if (!item) return;
     if (typeof item === "string") {
       const trimmed = item.trim();
@@ -423,26 +426,28 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
         try {
           const parsed = JSON.parse(trimmed);
           if (Array.isArray(parsed)) {
-            parsed.forEach(processItem);
+            parsed.forEach((p) => processItem(p, defaultCategory));
           } else if (typeof parsed === "object") {
-            extractFromObject(parsed);
+            extractFromObject(parsed, defaultCategory);
           }
           return;
         } catch (e) {}
       }
       if (trimmed.includes(",") && !trimmed.startsWith("{") && !trimmed.startsWith("[")) {
         trimmed.split(",").map((s) => s.trim()).filter(Boolean).forEach((s) => {
-          if (!s.startsWith("{") && !s.startsWith("[")) results.push(s);
+          if (!s.startsWith("{") && !s.startsWith("[")) {
+            results.push(formatMedicalHistoryItemLabel(s, defaultCategory));
+          }
         });
         return;
       }
       if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
-        results.push(trimmed);
+        results.push(formatMedicalHistoryItemLabel(trimmed, defaultCategory));
       }
     } else if (Array.isArray(item)) {
-      item.forEach(processItem);
+      item.forEach((p) => processItem(p, defaultCategory));
     } else if (typeof item === "object") {
-      extractFromObject(item);
+      extractFromObject(item, defaultCategory);
     }
   };
 
@@ -451,11 +456,15 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
   const seen = new Set();
   const cleanList = [];
   results.forEach((text) => {
-    const clean = String(text).trim();
-    const lower = clean.toLowerCase();
-    if (clean && !clean.startsWith("{") && !clean.startsWith("[") && !seen.has(lower)) {
-      seen.add(lower);
-      cleanList.push(clean);
+    const raw = String(text).trim();
+    if (!raw || raw.startsWith("{") || raw.startsWith("[")) return;
+    const colonMatch = raw.match(/^([^:]+):/);
+    const catPrefix = colonMatch ? colonMatch[1].trim().toLowerCase() : "medical problem";
+    const clean = cleanMedicalHistoryLabel(raw).toLowerCase().trim();
+    const dedupeKey = `${catPrefix}:::${clean}`;
+    if (!seen.has(dedupeKey)) {
+      seen.add(dedupeKey);
+      cleanList.push(raw);
     }
   });
 
