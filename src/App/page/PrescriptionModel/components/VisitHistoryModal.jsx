@@ -443,6 +443,8 @@ const VisitHistoryModal = ({
   visitData,
   patientId,
   onUseAsTemplate,
+  onSaveAsTemplate,
+  onCopyAll,
   onLastCaseFollowUp,
 }) => {
   const [loading, setLoading] = useState(false);
@@ -1179,19 +1181,28 @@ const VisitHistoryModal = ({
               <Button
                 type="default"
                 className="action-btn"
-                onClick={() => handleCopyToForm(data)}
+                onClick={() => {
+                  if (onSaveAsTemplate) {
+                    onSaveAsTemplate(data);
+                  } else {
+                    handleCopyToForm(data);
+                  }
+                }}
               >
-                Use as template
+                Save as Template
               </Button>
               <Button
                 type="default"
                 className="action-btn primary"
                 onClick={() => {
-                  onLastCaseFollowUp?.(data);
-                  handleCopyToForm(data);
+                  if (onCopyAll) {
+                    onCopyAll(data);
+                  } else {
+                    handleCopy("Prescription Details", data);
+                  }
                 }}
               >
-                Last case follow up
+                Copy All
               </Button>
               <Button
                 type="text"
@@ -1399,6 +1410,8 @@ VisitHistoryModal.propTypes = {
   visitData: PropTypes.object,
   patientId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   onUseAsTemplate: PropTypes.func,
+  onSaveAsTemplate: PropTypes.func,
+  onCopyAll: PropTypes.func,
   onLastCaseFollowUp: PropTypes.func,
 };
 

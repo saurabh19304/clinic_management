@@ -81,34 +81,6 @@ function ConfigForm({ settings, handleChangeSettings }) {
   return (
     <Form layout="vertical" className="rx-config-form">
       <style>{`
-        .default-language-select .ant-select-selector {
-          height: 44px !important;
-          border: 1px solid #BFDBFE !important;
-          border-radius: 10px !important;
-          padding: 10px !important;
-          background: #FFFFFF !important;
-          display: flex;
-          align-items: center;
-          justify-content: flex-start;
-        }
-
-        .default-language-select .ant-select-selection-item,
-        .default-language-select .ant-select-selection-placeholder,
-        .default-language-select .ant-select-selection-search-input {
-          width: 100% !important;
-          height: 44px !important;
-          margin: 0 !important;
-          padding: 0 12px !important;
-          display: flex !important;
-          align-items: center !important;
-          justify-content: flex-start !important;
-          font-family: "Roboto", sans-serif !important;
-          font-weight: 400 !important;
-          font-size: 16px !important;
-          line-height: 20px !important;
-          color: #0F172A !important;
-        }
-
         .margin-input {
           border: 1px solid #BFDBFE !important;
           height: 44px !important;
@@ -183,36 +155,6 @@ function ConfigForm({ settings, handleChangeSettings }) {
       `}</style>
 
       <div style={{ marginBottom: "24px" }}>
-        <Form.Item
-          label={
-            <span
-              style={{
-                width: 326,
-                height: 19,
-                display: "inline-block",
-                fontFamily: "Roboto",
-                fontWeight: 500,
-                fontSize: 16,
-                lineHeight: "100%",
-                letterSpacing: "-0.02em",
-                color: "#000000",
-              }}
-            >
-              Default Language
-            </span>
-          }
-        >
-          <Select
-            placeholder="Select Default Language"
-            value={communicationLanguage}
-            onChange={(e) => handleChangeSettings("communicationLanguage", e)}
-            className="default-language-select"
-            style={{ width: 306, height: 44 }}
-          >
-            {languageOptions}
-          </Select>
-        </Form.Item>
-
         <Form.Item label={<span style={{ fontFamily: "Roboto", fontWeight: 500, fontSize: 16, lineHeight: "100%", letterSpacing: "-0.02em", color: "#000000" }}>Base Font Size</span>} style={{ marginBottom: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <Slider

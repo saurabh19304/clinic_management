@@ -260,6 +260,18 @@ const BASELINE_CONFIDENCE = {
     "14": 0.68,
     "100": 0.65,
   },
+  internalNotes: {
+    "continue previous dose": 0.95,
+    "monitor blood pressure": 0.92,
+    "take with plenty of water": 0.90,
+    "check liver enzymes": 0.88,
+    "review after 1 week": 0.85,
+    "follow renal diet": 0.82,
+    "check fasting blood sugar": 0.80,
+    "avoid alcohol": 0.78,
+    "do not crush or chew": 0.75,
+    "consult if symptoms persist": 0.70,
+  },
 };
 
 const ML_BASE_FREQUENCY_CATALOG = [
@@ -2488,6 +2500,41 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     },
     [],
   );
+
+  // Helper function to calculate score for Internal Notes dropdown
+  const getConfidenceForInternalNotes = useCallback(
+    (noteItem) => {
+      const noteStr = typeof noteItem === 'object' ? noteItem?.title || noteItem?.note || noteItem?.label || noteItem?.value : String(noteItem ?? '');
+      if (!noteStr) return 0;
+      const target = noteStr.toLowerCase().trim();
+
+      if (typeof noteItem === 'object' && noteItem.confidence_score != null) {
+        const val = Number(noteItem.confidence_score);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+      if (typeof noteItem === 'object' && noteItem.confidence != null && Number(noteItem.confidence) > 0) {
+        const val = Number(noteItem.confidence);
+        return Math.round(val > 1 ? val : val * 100);
+      }
+
+      const globalScore = getGlobalConfidence('internalNotes', target);
+      if (globalScore > 0) return globalScore;
+
+      const baseMatch = ML_BASE_INTERNAL_NOTES_CATALOG.find(b => b.title.toLowerCase().trim() === target || b.value?.toLowerCase().trim() === target);
+      if (baseMatch && baseMatch.confidence_score != null) {
+        return Math.round(baseMatch.confidence_score > 1 ? baseMatch.confidence_score : baseMatch.confidence_score * 100);
+      }
+
+      const baseline = BASELINE_CONFIDENCE.internalNotes?.[target];
+      if (baseline != null) {
+        return Math.round(baseline * 100);
+      }
+
+      return 75;
+    },
+    [],
+  );
+
   const effectiveDosageChoices = useMemo(() => {
     const list = [...(dosageChoices || []), ...(globalMedicineChoicesRegistry.dosage || [])];
     const norm = (s) => String(s || '').toLowerCase().trim().replace(/[\s_-]+/g, '');
@@ -3140,13 +3187,13 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
         return str.includes(q);
       })
       .sort((a, b) => {
-        const rawA = a.confidence ?? a.confidence_score ?? 0;
-        const rawB = b.confidence ?? b.confidence_score ?? 0;
-        return Number(rawB) - Number(rawA);
+        const scoreA = getConfidenceForInternalNotes(a);
+        const scoreB = getConfidenceForInternalNotes(b);
+        return scoreB - scoreA;
       });
 
     return q ? sorted : sorted.slice(0, 10);
-  }, [internalNotesChoices, internalNotesSearchInput, globalStoreVersion]);
+  }, [internalNotesChoices, internalNotesSearchInput, getConfidenceForInternalNotes, globalStoreVersion]);
 
   // Sync any prefilled or suggestion-chip selected values to dropdowns & backend database
   useEffect(() => {
@@ -3218,58 +3265,69 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
     let durNumVal = currentMed.durationNumber;
     let routeVal = currentMed.route_of_administration;
 
-    // 1. Type
-    if (!typeVal && !currentMed._userCleared?.type && effectiveTypeChoices?.length > 0) {
+    // 1. Type (Form) - Auto-select highest confidence score form
+    if (!currentMed._userCleared?.type && effectiveTypeChoices?.length > 0) {
       const top = effectiveTypeChoices[0];
       const val = typeof top === 'string' ? top : (top.value || top.title);
-      if (val) typeVal = val;
+      if (val && (!typeVal || getConfidenceForType(typeVal) < getConfidenceForType(top))) {
+        typeVal = val;
+      }
     }
 
-    // 2. Dosage Frequency
-    if (!freqVal && !currentMed._userCleared?.frequency && effectiveDosageChoices?.length > 0) {
+    // 2. Dosage Frequency - Auto-select highest confidence score frequency
+    if (!currentMed._userCleared?.frequency && effectiveDosageChoices?.length > 0) {
       const top = effectiveDosageChoices[0];
       const val = top.title || top.value;
-      if (val) {
+      if (val && (!freqVal || getConfidenceForDosage(freqVal) < getConfidenceForDosage(top))) {
         freqVal = val;
         freqObj = top;
       }
     }
 
-    // 3. Intake / Instructions
-    if (!intakeVal && !currentMed._userCleared?.Intake && effectiveInstructionChoices?.length > 0) {
+    // 3. Intake / Instructions - Auto-select highest confidence score instruction
+    if (!currentMed._userCleared?.Intake && effectiveInstructionChoices?.length > 0) {
       const top = effectiveInstructionChoices[0];
       const val = top.title || top.value;
-      if (val) {
+      if (val && (!intakeVal || getConfidenceForInstruction(intakeVal) < getConfidenceForInstruction(top))) {
         intakeVal = val;
         intakeObj = top;
       }
     }
 
-    // 4. Duration Type
-    if (!durTypeVal && !currentMed._userCleared?.durationType && effectiveDurationTypeChoices?.length > 0) {
+    // 4. Duration Type - Auto-select highest confidence score duration type
+    if (!currentMed._userCleared?.durationType && effectiveDurationTypeChoices?.length > 0) {
       const top = effectiveDurationTypeChoices[0];
       const rawDt = typeof top === 'string' ? top : (top.value || top.title);
       if (rawDt && !/^\d+$/.test(String(rawDt).trim())) {
-        const formatted = formatDurationLabel(rawDt) || rawDt;
-        durTypeVal = String(rawDt).toLowerCase();
-        durVal = formatted;
+        if (!durTypeVal || getConfidenceForDurationType(durTypeVal) < getConfidenceForDurationType(top)) {
+          durTypeVal = String(rawDt).toLowerCase();
+        }
       }
     }
 
-    // 5. Duration Number
-    if (!durNumVal && !currentMed._userCleared?.durationNumber && effectiveDurationChoices?.length > 0) {
+    // 5. Duration Number - Auto-select highest confidence score duration number
+    if (!currentMed._userCleared?.durationNumber && effectiveDurationChoices?.length > 0) {
       const top = effectiveDurationChoices[0];
       const val = top.title || top.value;
       if (val !== undefined && val !== null && val !== "") {
-        durNumVal = Number(val) || val;
+        if (!durNumVal || getConfidenceForDuration(durNumVal) < getConfidenceForDuration(top)) {
+          durNumVal = Number(val) || val;
+        }
       }
     }
 
-    // 6. Route of administration
-    if (!routeVal && !currentMed._userCleared?.route_of_administration && effectiveRouteChoices?.length > 0) {
+    // Format composite duration string if both number and type are available
+    if (durNumVal && durTypeVal) {
+      durVal = `${durNumVal} ${formatDurationLabel(durTypeVal) || durTypeVal}`;
+    }
+
+    // 6. Route of administration - Auto-select highest confidence score route
+    if (!currentMed._userCleared?.route_of_administration && effectiveRouteChoices?.length > 0) {
       const top = effectiveRouteChoices[0];
       const val = typeof top === 'string' ? top : (top.title || top.label || top.value);
-      if (val) routeVal = val;
+      if (val && (!routeVal || getConfidenceForRoute(routeVal) < getConfidenceForRoute(top))) {
+        routeVal = val;
+      }
     }
 
     setPrescription((prevPrescription) => {
@@ -4205,10 +4263,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               popupMatchSelectWidth={false}
             >
               {effectiveInternalNotesChoices?.map((item) => {
-                const rawConf = item.confidence ?? item.confidence_score ?? 0;
-                const score = Math.round(
-                  Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100,
-                );
+                const score = getConfidenceForInternalNotes(item);
                 const optText = item?.title || item?.note || item?.label || "";
                 return (
                   <Option
@@ -4234,7 +4289,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                           border: "1px solid #B7EB8F",
                         }}
                       >
-                        {score > 0 ? `${score}%` : "100%"}
+                        {score}%
                       </Tag>,
                     )}
                   </Option>

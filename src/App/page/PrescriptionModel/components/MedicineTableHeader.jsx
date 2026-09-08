@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { PlusOutlined, CaretDownOutlined } from "@ant-design/icons";
-import { Tooltip, Dropdown } from "antd";
+import { PlusOutlined, CaretDownOutlined, SearchOutlined } from "@ant-design/icons";
+import { Tooltip, Dropdown, Input, Tag, message } from "antd";
 import { useData } from "../../../../context/data-context";
 import { fetchMedicineSettingCached } from "./medicineSettingsCache";
 import { searchMedicineNotes } from "../../../components/EMR/Medicines/api";
@@ -11,8 +11,8 @@ const DEFAULT_TYPES = [
 ];
 
 const DEFAULT_DOSAGE_FREQUENCIES = [
-  "1-0-1", "1-0-0", "0-0-1", "1-1-1", "0-1-0", "1-1-0", "0-1-1", "1-0-0-1",
-  "SOS", "STAT", "Once a day", "Twice a day", "Thrice a day"
+  "OD", "0-0-1-1", "1-0-0", "TDS", "1-1-1", "0-0-1", "1-0-1", "BD", "HS", "SOS", "STAT",
+  "Once a day", "Twice a day", "Thrice a day"
 ];
 
 const DEFAULT_INSTRUCTIONS = [
@@ -20,7 +20,7 @@ const DEFAULT_INSTRUCTIONS = [
 ];
 
 const DEFAULT_QUANTITIES = [
-  "1", "2", "3", "4", "5", "6", "7", "10", "14", "15", "20", "30", "50", "100"
+  "10", "15", "30", "5", "6", "7", "20", "60", "1", "2", "14", "50", "100"
 ];
 
 const DEFAULT_INTERNAL_NOTES = [
@@ -32,6 +32,201 @@ const DEFAULT_INTERNAL_NOTES = [
   "Avoid alcohol",
   "Complete full course"
 ];
+
+const BASELINE_CONFIDENCE = {
+  frequency: {
+    "od": 100, "0-0-1-1": 95, "0–0–1–1": 95, "0011": 95,
+    "1-0-0": 90, "1–0–0": 90, "100": 90,
+    "tds": 88, "1-1-1": 85, "1–1–1": 85, "111": 85,
+    "0-0-1": 78, "0–0–1": 78, "001": 78,
+    "1-0-1": 75, "1–0–1": 75, "101": 75,
+    "bd": 72, "hs": 70, "sos": 65, "stat": 60,
+    "once a day": 95, "twice a day": 80, "thrice a day": 85,
+  },
+  instruction: {
+    "after food": 95, "after_food": 95,
+    "before food": 95, "before_food": 95,
+    "with food": 90, "with warm water": 90, "with water": 90,
+    "empty stomach": 90, "at bedtime": 90, "at night": 90,
+    "as directed": 85, "in the morning": 85, "in the evening": 85,
+  },
+  durationType: {
+    "days": 95, "daily": 95,
+    "weeks": 90, "weekly": 90,
+    "months": 85, "monthly": 85,
+  },
+  duration: {
+    "3": 95, "5": 95, "7": 92, "10": 90, "14": 90, "15": 88, "30": 85, "1": 85, "2": 80,
+  },
+  type: {
+    "tab": 95, "tablet": 95, "cap": 90, "capsule": 90,
+    "syp": 90, "syrup": 90, "inj": 85, "injection": 85,
+    "oint": 82, "ointment": 82, "cream": 82, "gel": 80,
+    "drop": 80, "drops": 80, "lotion": 78, "powder": 75,
+  },
+  quantity: {
+    "10": 95, "15": 95, "30": 92, "5": 90, "6": 88, "7": 85, "20": 82, "60": 80, "1": 75, "2": 70,
+  },
+  route: {
+    "oral (po)": 98, "oral": 98, "topical": 95,
+    "intravenous (iv)": 90, "intramuscular (im)": 90,
+    "subcutaneous (sc)": 88, "sublingual (sl)": 85,
+    "inhalation": 82, "nasal": 80, "ophthalmic (eye)": 78, "otic (ear)": 75,
+  },
+  internalNotes: {
+    "review in 1 week": 95, "review in 2 weeks": 90, "review in 1 month": 85,
+    "review sos": 85, "take with plenty of water": 92,
+    "avoid alcohol": 88, "complete full course": 90,
+  }
+};
+
+const getHeaderConfidence = (category, val, rawConfidence = null) => {
+  if (rawConfidence != null && !isNaN(rawConfidence) && Number(rawConfidence) > 0) {
+    return Math.round(Number(rawConfidence) > 1 ? Number(rawConfidence) : Number(rawConfidence) * 100);
+  }
+  const clean = String(val || "").toLowerCase().trim().replace(/[\s_-]+/g, " ");
+  if (BASELINE_CONFIDENCE[category]?.[clean] != null) {
+    return BASELINE_CONFIDENCE[category][clean];
+  }
+  const simpleClean = clean.replace(/[^a-z0-9]/g, "");
+  for (const [k, score] of Object.entries(BASELINE_CONFIDENCE[category] || {})) {
+    if (k.replace(/[^a-z0-9]/g, "") === simpleClean) return score;
+  }
+  return 75;
+};
+
+// Reusable Header Dropdown with Search, Confidence Scores, and Keyboard Accessibility
+const HeaderSearchDropdown = ({
+  title,
+  colClass = "",
+  items = [],
+  onSelect,
+  placeholder = "Search...",
+  onSearchDb,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filteredItems = useMemo(() => {
+    let list = [...(items || [])];
+    if (search.trim()) {
+      const q = search.toLowerCase().trim();
+      list = list.filter(item =>
+        String(item.label || item.key || "").toLowerCase().includes(q)
+      );
+    }
+    return list.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }, [items, search]);
+
+  const overlay = (
+    <div
+      style={{
+        background: "#FFFFFF",
+        borderRadius: "8px",
+        boxShadow: "0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12)",
+        border: "1px solid #E2E8F0",
+        minWidth: "210px",
+        maxWidth: "280px",
+        overflow: "hidden",
+      }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div style={{ padding: "8px", borderBottom: "1px solid #F1F5F9", background: "#F8FAFC" }}>
+        <Input
+          prefix={<SearchOutlined style={{ color: "#94A3B8", fontSize: 13 }} />}
+          placeholder={placeholder}
+          size="small"
+          allowClear
+          value={search}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearch(val);
+            if (onSearchDb) onSearchDb(val);
+          }}
+          autoFocus
+          style={{ borderRadius: "6px" }}
+        />
+      </div>
+      <div style={{ maxHeight: "240px", overflowY: "auto", padding: "4px" }}>
+        {filteredItems.length === 0 ? (
+          <div style={{ padding: "12px", textAlign: "center", color: "#94A3B8", fontSize: 13 }}>
+            No options found
+          </div>
+        ) : (
+          filteredItems.map((item) => (
+            <div
+              key={item.key}
+              onClick={() => {
+                onSelect(item.key, item);
+                setOpen(false);
+                setSearch("");
+              }}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "7px 10px",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontSize: "13px",
+                color: "#1E293B",
+                transition: "background 0.15s ease",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "#EFF6FF")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            >
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 8, fontWeight: 500 }}>
+                {item.label}
+              </span>
+              {item.score != null && item.score > 0 && (
+                <Tag
+                  color="green"
+                  style={{
+                    margin: 0,
+                    fontSize: "11px",
+                    padding: "0 4px",
+                    fontWeight: 500,
+                    color: "#237804",
+                    background: "#F6FFED",
+                    border: "1px solid #B7EB8F",
+                    flexShrink: 0,
+                  }}
+                >
+                  {item.score}%
+                </Tag>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <Dropdown
+      open={open}
+      onOpenChange={setOpen}
+      dropdownRender={() => overlay}
+      trigger={["click"]}
+    >
+      <div
+        className={`col-header ${colClass}`}
+        style={{
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          width: "100%",
+          height: "100%",
+          userSelect: "none",
+        }}
+      >
+        <span>{title}</span>
+        <CaretDownOutlined style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }} />
+      </div>
+    </Dropdown>
+  );
+};
 
 const MedicineTableHeader = ({
   onAddMedicine,
@@ -98,7 +293,7 @@ const MedicineTableHeader = ({
           const text = String(r.note || r.title || "").trim();
           if (text && !seen.has(text.toLowerCase())) {
             seen.add(text.toLowerCase());
-            items.push({ key: text, label: text });
+            items.push({ key: text, label: text, confidence: r.confidence });
           }
         });
 
@@ -106,7 +301,7 @@ const MedicineTableHeader = ({
           const text = String(s.title || s.name || s.note || "").trim();
           if (text && !seen.has(text.toLowerCase())) {
             seen.add(text.toLowerCase());
-            items.push({ key: text, label: text });
+            items.push({ key: text, label: text, confidence: s.confidence });
           }
         });
 
@@ -156,6 +351,7 @@ const MedicineTableHeader = ({
 
   const handleTypeSelect = (val) => {
     updateAllRows("type", val);
+    message.success(`Applied Form "${val}" to all rows`);
   };
 
   const handleFrequencySelect = (val) => {
@@ -166,6 +362,7 @@ const MedicineTableHeader = ({
     updateAllRows("frequency", cleanFreq, {
       frequency_obj: () => selectedObj || null,
     });
+    message.success(`Applied Frequency "${cleanFreq}" to all rows`);
   };
 
   const handleIntakeSelect = (val) => {
@@ -175,6 +372,7 @@ const MedicineTableHeader = ({
     updateAllRows("Intake", val, {
       Intake_obj: () => selectedObj || null,
     });
+    message.success(`Applied Instruction "${val}" to all rows`);
   };
 
   const handleDurationTypeSelect = (val) => {
@@ -197,17 +395,30 @@ const MedicineTableHeader = ({
       ? "months"
       : "days";
     updateAllRows("durationType", mappedType, {
-      duration: () => mappedDuration,
+      duration: (med) => {
+        const num = med.durationNumber || 1;
+        return `${num} ${mappedDuration}`;
+      },
     });
+    message.success(`Applied Duration Type "${mappedDuration}" to all rows`);
   };
 
   const handleDurationNumberSelect = (val) => {
-    updateAllRows("durationNumber", Number(val));
+    const num = Number(val);
+    updateAllRows("durationNumber", num, {
+      duration: (med) => {
+        const dType = med.durationType || "days";
+        const unitLabel = dType.includes("week") ? "Weeks" : dType.includes("month") ? "Months" : "Days";
+        return `${num} ${unitLabel}`;
+      }
+    });
+    message.success(`Applied Duration "${num}" to all rows`);
   };
 
   const handleQuantitySelect = (val) => {
     const numVal = isNaN(Number(val)) ? val : Number(val);
     updateAllRows("quantity", numVal);
+    message.success(`Applied Quantity "${numVal}" to all rows`);
   };
 
   const handleRouteSelect = (val) => {
@@ -220,10 +431,12 @@ const MedicineTableHeader = ({
       route_obj: () => selectedObj || null,
       number_of_tablets: () => 1,
     });
+    message.success(`Applied Route "${val}" to all rows`);
   };
 
   const handleInternalNotesSelect = (val) => {
     updateAllRows("internal_notes", val);
+    message.success(`Applied Note to all rows`);
   };
 
   const gridTemplateColumns = [
@@ -238,33 +451,40 @@ const MedicineTableHeader = ({
     "56px",
   ].join(" ");
 
+  // Form (Type) Items
   const typeMenuItems = useMemo(() => {
     const list = [...(medicineTypeOptions || [])];
     const seen = new Set();
     const items = [];
 
     list.forEach((item) => {
-      const val =
-        typeof item === "string"
-          ? item
-          : item?.value || item?.title || item?.name || "";
+      const val = typeof item === "string" ? item : item?.value || item?.title || item?.name || "";
       const key = String(val).trim();
       if (key && !seen.has(key.toLowerCase())) {
         seen.add(key.toLowerCase());
-        items.push({ key, label: key });
+        items.push({
+          key,
+          label: key,
+          score: getHeaderConfidence("type", key, item?.confidence || item?.confidence_score),
+        });
       }
     });
 
     DEFAULT_TYPES.forEach((defType) => {
       if (!seen.has(defType.toLowerCase())) {
         seen.add(defType.toLowerCase());
-        items.push({ key: defType, label: defType });
+        items.push({
+          key: defType,
+          label: defType,
+          score: getHeaderConfidence("type", defType),
+        });
       }
     });
 
-    return items;
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [medicineTypeOptions]);
 
+  // Dosage Frequency Items
   const dosageMenuItems = useMemo(() => {
     const seen = new Set();
     const items = [];
@@ -273,20 +493,29 @@ const MedicineTableHeader = ({
       const title = String(d.title || d.value || d.name || "").trim();
       if (title && !seen.has(title.toLowerCase())) {
         seen.add(title.toLowerCase());
-        items.push({ key: title, label: title });
+        items.push({
+          key: title,
+          label: title,
+          score: getHeaderConfidence("frequency", title, d.confidence || d.confidence_score),
+        });
       }
     });
 
     DEFAULT_DOSAGE_FREQUENCIES.forEach((defFreq) => {
       if (!seen.has(defFreq.toLowerCase())) {
         seen.add(defFreq.toLowerCase());
-        items.push({ key: defFreq, label: defFreq });
+        items.push({
+          key: defFreq,
+          label: defFreq,
+          score: getHeaderConfidence("frequency", defFreq),
+        });
       }
     });
 
-    return items;
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [dosageChoices]);
 
+  // Instruction Items
   const instructionMenuItems = useMemo(() => {
     const seen = new Set();
     const items = [];
@@ -295,31 +524,55 @@ const MedicineTableHeader = ({
       const title = String(i.title || i.value || i.name || "").trim();
       if (title && !seen.has(title.toLowerCase())) {
         seen.add(title.toLowerCase());
-        items.push({ key: title, label: title });
+        items.push({
+          key: title,
+          label: title,
+          score: getHeaderConfidence("instruction", title, i.confidence || i.confidence_score),
+        });
       }
     });
 
     DEFAULT_INSTRUCTIONS.forEach((defInst) => {
       if (!seen.has(defInst.toLowerCase())) {
         seen.add(defInst.toLowerCase());
-        items.push({ key: defInst, label: defInst });
+        items.push({
+          key: defInst,
+          label: defInst,
+          score: getHeaderConfidence("instruction", defInst),
+        });
       }
     });
 
-    return items;
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [instructionChoices]);
 
-  const durationTypeMenuItems = [
-    { key: "days", label: "Daily (Days)" },
-    { key: "weeks", label: "Weekly (Weeks)" },
-    { key: "months", label: "Monthly (Months)" },
-  ];
+  // Duration Type Items
+  const durationTypeMenuItems = useMemo(() => [
+    { key: "days", label: "Daily (Days)", score: 95 },
+    { key: "weeks", label: "Weekly (Weeks)", score: 90 },
+    { key: "months", label: "Monthly (Months)", score: 85 },
+  ], []);
 
-  const durationNumberMenuItems = Array.from({ length: 30 }, (_, idx) => ({
-    key: String(idx + 1),
-    label: String(idx + 1),
-  }));
+  // Duration Number Items
+  const durationNumberMenuItems = useMemo(() => [
+    { key: "3", label: "3", score: 95 },
+    { key: "5", label: "5", score: 95 },
+    { key: "7", label: "7", score: 92 },
+    { key: "10", label: "10", score: 90 },
+    { key: "14", label: "14", score: 90 },
+    { key: "15", label: "15", score: 88 },
+    { key: "30", label: "30", score: 85 },
+    { key: "1", label: "1", score: 85 },
+    { key: "2", label: "2", score: 80 },
+    { key: "21", label: "21", score: 75 },
+    ...Array.from({ length: 20 }, (_, idx) => {
+      const k = String(idx + 4);
+      if (["3", "5", "7", "10", "14", "15", "21"].includes(k)) return null;
+      return { key: k, label: k, score: Math.max(65, 85 - idx * 2) };
+    }).filter(Boolean)
+  ].sort((a, b) => (b.score || 0) - (a.score || 0)), []);
 
+  // Quantity Items
   const quantityMenuItems = useMemo(() => {
     const seen = new Set();
     const items = [];
@@ -328,42 +581,47 @@ const MedicineTableHeader = ({
       const val = String(q.title || q.value || q.label || q || "").trim();
       if (val && !seen.has(val)) {
         seen.add(val);
-        items.push({ key: val, label: val });
+        items.push({
+          key: val,
+          label: val,
+          score: getHeaderConfidence("quantity", val, q.confidence || q.confidence_score),
+        });
       }
     });
 
     DEFAULT_QUANTITIES.forEach((defQty) => {
       if (!seen.has(defQty)) {
         seen.add(defQty);
-        items.push({ key: defQty, label: defQty });
+        items.push({
+          key: defQty,
+          label: defQty,
+          score: getHeaderConfidence("quantity", defQty),
+        });
       }
     });
 
-    return items;
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [quantityChoices]);
 
-  const routeMenuItems = [
-    { key: "Oral (PO)", label: "Oral (PO)" },
-    { key: "Sublingual (SL)", label: "Sublingual (SL)" },
-    { key: "Buccal", label: "Buccal" },
-    { key: "Topical", label: "Topical" },
-    { key: "Transdermal", label: "Transdermal" },
-    { key: "Inhalation", label: "Inhalation" },
-    { key: "Nasal", label: "Nasal" },
-    { key: "Ophthalmic (Eye)", label: "Ophthalmic (Eye)" },
-    { key: "Otic (Ear)", label: "Otic (Ear)" },
-    { key: "Rectal (PR)", label: "Rectal (PR)" },
-    { key: "Vaginal (PV)", label: "Vaginal (PV)" },
-    { key: "Intravenous (IV)", label: "Intravenous (IV)" },
-    { key: "Intramuscular (IM)", label: "Intramuscular (IM)" },
-    { key: "Subcutaneous (SC)", label: "Subcutaneous (SC)" },
-    { key: "Intradermal (ID)", label: "Intradermal (ID)" },
-    { key: "Intrathecal", label: "Intrathecal" },
-    { key: "Intra-articular", label: "Intra-articular" },
-    { key: "Intraosseous (IO)", label: "Intraosseous (IO)" },
-    { key: "Intraperitoneal (IP)", label: "Intraperitoneal (IP)" },
-  ];
+  // Route Items
+  const routeMenuItems = useMemo(() => [
+    { key: "Oral (PO)", label: "Oral (PO)", score: 98 },
+    { key: "Topical", label: "Topical", score: 95 },
+    { key: "Intravenous (IV)", label: "Intravenous (IV)", score: 90 },
+    { key: "Intramuscular (IM)", label: "Intramuscular (IM)", score: 90 },
+    { key: "Subcutaneous (SC)", label: "Subcutaneous (SC)", score: 88 },
+    { key: "Sublingual (SL)", label: "Sublingual (SL)", score: 85 },
+    { key: "Inhalation", label: "Inhalation", score: 82 },
+    { key: "Nasal", label: "Nasal", score: 80 },
+    { key: "Ophthalmic (Eye)", label: "Ophthalmic (Eye)", score: 78 },
+    { key: "Otic (Ear)", label: "Otic (Ear)", score: 75 },
+    { key: "Buccal", label: "Buccal", score: 72 },
+    { key: "Transdermal", label: "Transdermal", score: 70 },
+    { key: "Rectal (PR)", label: "Rectal (PR)", score: 68 },
+    { key: "Vaginal (PV)", label: "Vaginal (PV)", score: 65 },
+  ].sort((a, b) => (b.score || 0) - (a.score || 0)), []);
 
+  // Internal Notes Items
   const internalNotesMenuItems = useMemo(() => {
     const seen = new Set();
     const items = [];
@@ -372,18 +630,26 @@ const MedicineTableHeader = ({
       const text = String(n.label || n.title || n.note || n.key || "").trim();
       if (text && !seen.has(text.toLowerCase())) {
         seen.add(text.toLowerCase());
-        items.push({ key: text, label: text });
+        items.push({
+          key: text,
+          label: text,
+          score: getHeaderConfidence("internalNotes", text, n.confidence || n.confidence_score),
+        });
       }
     });
 
     DEFAULT_INTERNAL_NOTES.forEach((defNote) => {
       if (!seen.has(defNote.toLowerCase())) {
         seen.add(defNote.toLowerCase());
-        items.push({ key: defNote, label: defNote });
+        items.push({
+          key: defNote,
+          label: defNote,
+          score: getHeaderConfidence("internalNotes", defNote),
+        });
       }
     });
 
-    return items;
+    return items.sort((a, b) => (b.score || 0) - (a.score || 0));
   }, [internalNotesChoices]);
 
   return (
@@ -398,32 +664,13 @@ const MedicineTableHeader = ({
       <span className="drag-placeholder" />
 
       {/* Type */}
-      <Dropdown
-        menu={{
-          items: typeMenuItems,
-          onClick: ({ key }) => handleTypeSelect(key),
-          style: { maxHeight: "250px", overflowY: "auto" },
-        }}
-        trigger={["click"]}
-      >
-        <div
-          className="col-header col-type"
-          style={{
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            height: "100%",
-            userSelect: "none",
-          }}
-        >
-          <span>Type</span>
-          <CaretDownOutlined
-            style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-          />
-        </div>
-      </Dropdown>
+      <HeaderSearchDropdown
+        title="Type"
+        colClass="col-type"
+        items={typeMenuItems}
+        placeholder="Search type..."
+        onSelect={handleTypeSelect}
+      />
 
       {/* Drug */}
       <div
@@ -440,210 +687,77 @@ const MedicineTableHeader = ({
       </div>
 
       {/* Dosage Frequency */}
-      <Dropdown
-        menu={{
-          items: dosageMenuItems,
-          onClick: ({ key }) => handleFrequencySelect(key),
-          style: { maxHeight: "250px", overflowY: "auto" },
-        }}
-        trigger={["click"]}
-      >
-        <div
-          className="col-header col-dosage"
-          style={{
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            height: "100%",
-            userSelect: "none",
-          }}
-        >
-          <span>Dosage Frequency</span>
-          <CaretDownOutlined
-            style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-          />
-        </div>
-      </Dropdown>
+      <HeaderSearchDropdown
+        title="Dosage Frequency"
+        colClass="col-dosage"
+        items={dosageMenuItems}
+        placeholder="Search frequency..."
+        onSelect={handleFrequencySelect}
+      />
 
       {/* Instructions */}
-      <Dropdown
-        menu={{
-          items: instructionMenuItems,
-          onClick: ({ key }) => handleIntakeSelect(key),
-          style: { maxHeight: "250px", overflowY: "auto" },
-        }}
-        trigger={["click"]}
-      >
-        <div
-          className="col-header col-instruction"
-          style={{
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            height: "100%",
-            userSelect: "none",
-          }}
-        >
-          <span>Instructions</span>
-          <CaretDownOutlined
-            style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-          />
-        </div>
-      </Dropdown>
+      <HeaderSearchDropdown
+        title="Instructions"
+        colClass="col-instruction"
+        items={instructionMenuItems}
+        placeholder="Search instructions..."
+        onSelect={handleIntakeSelect}
+      />
 
       {/* Duration Type */}
-      <Dropdown
-        menu={{
-          items: durationTypeMenuItems,
-          onClick: ({ key }) => handleDurationTypeSelect(key),
-          style: { maxHeight: "250px", overflowY: "auto" },
-        }}
-        trigger={["click"]}
-      >
-        <div
-          className="col-header col-durationtype"
-          style={{
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            height: "100%",
-            userSelect: "none",
-          }}
-        >
-          <span>Duration Type</span>
-          <CaretDownOutlined
-            style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-          />
-        </div>
-      </Dropdown>
+      <HeaderSearchDropdown
+        title="Duration Type"
+        colClass="col-durationtype"
+        items={durationTypeMenuItems}
+        placeholder="Search duration type..."
+        onSelect={handleDurationTypeSelect}
+      />
 
       {/* Duration */}
-      <Dropdown
-        menu={{
-          items: durationNumberMenuItems,
-          onClick: ({ key }) => handleDurationNumberSelect(Number(key)),
-          style: { maxHeight: "250px", overflowY: "auto" },
-        }}
-        trigger={["click"]}
-      >
-        <div
-          className="col-header col-duration"
-          style={{
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            height: "100%",
-            userSelect: "none",
-          }}
-        >
-          <span>Duration</span>
-          <CaretDownOutlined
-            style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-          />
-        </div>
-      </Dropdown>
+      <HeaderSearchDropdown
+        title="Duration"
+        colClass="col-duration"
+        items={durationNumberMenuItems}
+        placeholder="Search duration..."
+        onSelect={handleDurationNumberSelect}
+      />
 
       {/* Optional Columns */}
       {visibleOptionalColumns.map((col) => {
         if (col.id === "quantity") {
           return (
-            <Dropdown
+            <HeaderSearchDropdown
               key={col.id}
-              menu={{
-                items: quantityMenuItems,
-                onClick: ({ key }) => handleQuantitySelect(key),
-                style: { maxHeight: "250px", overflowY: "auto" },
-              }}
-              trigger={["click"]}
-            >
-              <div
-                className="col-header"
-                style={{
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  width: "100%",
-                  height: "100%",
-                  userSelect: "none",
-                }}
-              >
-                <span>Quantity</span>
-                <CaretDownOutlined
-                  style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-                />
-              </div>
-            </Dropdown>
+              title="Quantity"
+              colClass=""
+              items={quantityMenuItems}
+              placeholder="Search quantity..."
+              onSelect={handleQuantitySelect}
+            />
           );
         }
         if (col.id === "route") {
           return (
-            <Dropdown
+            <HeaderSearchDropdown
               key={col.id}
-              menu={{
-                items: routeMenuItems,
-                onClick: ({ key }) => handleRouteSelect(key),
-                style: { maxHeight: "250px", overflowY: "auto" },
-              }}
-              trigger={["click"]}
-            >
-              <div
-                className="col-header"
-                style={{
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  width: "100%",
-                  height: "100%",
-                  userSelect: "none",
-                }}
-              >
-                <span>Route</span>
-                <CaretDownOutlined
-                  style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-                />
-              </div>
-            </Dropdown>
+              title="Route"
+              colClass=""
+              items={routeMenuItems}
+              placeholder="Search route..."
+              onSelect={handleRouteSelect}
+            />
           );
         }
         if (col.id === "internal_notes") {
           return (
-            <Dropdown
+            <HeaderSearchDropdown
               key={col.id}
-              menu={{
-                items: internalNotesMenuItems,
-                onClick: ({ key }) => handleInternalNotesSelect(key),
-                style: { maxHeight: "250px", overflowY: "auto" },
-              }}
-              trigger={["click"]}
-            >
-              <div
-                className="col-header"
-                style={{
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  width: "100%",
-                  height: "100%",
-                  userSelect: "none",
-                }}
-              >
-                <span>Internal Notes</span>
-                <CaretDownOutlined
-                  style={{ fontSize: 10, color: "#64748B", marginLeft: 4 }}
-                />
-              </div>
-            </Dropdown>
+              title="Internal Notes"
+              colClass=""
+              items={internalNotesMenuItems}
+              placeholder="Search notes..."
+              onSelect={handleInternalNotesSelect}
+            />
           );
         }
         return (

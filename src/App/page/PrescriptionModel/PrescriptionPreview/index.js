@@ -3535,18 +3535,7 @@ function PrescriptionPreview({
                         lineHeight: 1.6,
                       }}
                     >
-                      <span
-                        style={{
-                          color: "#64748B",
-                          width: "175px",
-                          fontWeight: 700,
-                          flexShrink: 0,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
-                      </span>
-                      <span style={{ color: "#64748B", fontWeight: 700 }}>:</span>
+                      
                       <span
                         style={{
                           flex: 1,
@@ -4532,18 +4521,7 @@ function PrescriptionPreview({
 
                 {mVitals.length > 0 && (
                   <div style={{ display: "flex", gap: 8, fontSize: 12, alignItems: "baseline" }}>
-                    <span
-                      style={{
-                        color: "#6B7280",
-                        width: "175px",
-                        fontWeight: 700,
-                        flexShrink: 0,
-                        textTransform: "uppercase",
-                      }}
-                    >
-                      {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
-                    </span>
-                    <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                    
                     <span
                       style={{
                         fontWeight: 600,
@@ -5445,7 +5423,7 @@ function PrescriptionPreview({
                     lineHeight: 1.7,
                   }}
                 >
-                  <span style={{ fontWeight: 600 }}>{getRxHeader("Vital Signs", "Vital Signs", language)} : </span>
+                  
                   {vitals.map((v, i) => (
                     <React.Fragment key={i}>
                       <span>{typeof v === "object" && v !== null ? `${v.label || ""} : ${v.value || ""}` : v}</span>
@@ -6091,18 +6069,7 @@ function PrescriptionPreview({
               )}
               {vitalsBar.length > 0 && (
                 <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-                  <span
-                    style={{
-                      color: "#6B7280",
-                      width: "175px",
-                      fontWeight: 700,
-                      flexShrink: 0,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
-                  </span>
-                  <span style={{ color: "#6B7280", fontWeight: 700 }}>:</span>
+                  
                   <span
                     style={{
                       flex: 1,
@@ -6891,10 +6858,7 @@ const UnifiedPatientHeader = ({
 
         {getVitalsStr() && (
           <div style={{ display: "flex", gap: 8, marginBottom: 4, alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, textTransform: "uppercase", width: "175px", flexShrink: 0, color: "#475569" }}>
-              {getRxHeader("VITAL SIGNS", "VITAL SIGNS", language)}
-            </span>
-            <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
+            
             <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getVitalsStr()}</span>
           </div>
         )}

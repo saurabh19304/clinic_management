@@ -154,8 +154,25 @@ const PatientCard = ({ patient, onClick, index }) => {
 
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
-          <div style={{ color: "#3B82F6", fontWeight: 700, fontSize: "11px", textTransform: "uppercase" }}>
-            TOKEN #{token}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <div style={{ color: "#3B82F6", fontWeight: 700, fontSize: "11px", textTransform: "uppercase" }}>
+              TOKEN #{token}
+            </div>
+            {patient?._category && (
+              <span style={{
+                padding: "2px 8px",
+                borderRadius: "100px",
+                fontSize: "10px",
+                fontWeight: 700,
+                letterSpacing: "0.4px",
+                textTransform: "uppercase",
+                backgroundColor: patient._category === "Recent" ? "#DCFCE7" : patient._category === "Delay" ? "#FFEDD5" : "#E0F2FE",
+                color: patient._category === "Recent" ? "#15803D" : patient._category === "Delay" ? "#C2410C" : "#0369A1",
+                border: `1px solid ${patient._category === "Recent" ? "#86EFAC" : patient._category === "Delay" ? "#FDBA74" : "#7DD3FC"}`
+              }}>
+                {patient._category === "Delay" ? "Dealy" : patient._category}
+              </span>
+            )}
           </div>
           {timeDisplay && (
             <div style={{ fontSize: "11px", color: "#6B7280", fontWeight: 600 }}>
@@ -220,7 +237,7 @@ const PatientGrid = () => {
   const { selectedDoctor, selectedDoctorDetails, appointmentCounter } = storedData;
 
   const [selectedDate] = useState(now());
-  const [selectedTab, setSelectedTab] = useState("Queue");
+  const [selectedTab, setSelectedTab] = useState("All");
   const [viewMode, setViewMode] = useState("tiles");
   const [queueData, setQueueData] = useState([]);
   const [inQueue, setInQueue] = useState([]);
@@ -241,12 +258,16 @@ const PatientGrid = () => {
         let in_queue = [
           ...(res.data?.accepted || [])?.filter((e) => !e.is_prescription_generated),
           ...(res.data?.equeue || []),
-        ];
+        ].map(p => ({ ...p, _category: 'Queue' }));
         setInQueue([...in_queue]);
 
-        const recentList = (res.data?.accepted || [])?.filter((e) => e.is_prescription_generated);
+        const recentList = ((res.data?.accepted || [])?.filter((e) => e.is_prescription_generated) || [])
+          .map(p => ({ ...p, _category: 'Recent' }));
         setRecent(recentList);
-        setDelay([...(res.data?.delayed || [])]);
+        
+        const delayList = ((res.data?.delayed || []) || [])
+          .map(p => ({ ...p, _category: 'Delay' }));
+        setDelay([...delayList]);
       })
       .catch((error) => {
         console.log(error, error?.response?.data?.message);
@@ -265,7 +286,18 @@ const PatientGrid = () => {
   }, [selectedDate, appointmentCounter, selectedDoctor]);
 
   const getFilteredPatientList = useMemo(() => {
-    const currentList = selectedTab === "Queue" ? inQueue : selectedTab === "Recent" ? recent : delay;
+    let currentList = [];
+    if (selectedTab === "All") {
+      // First queue, then recent, then delay
+      currentList = [...inQueue, ...recent, ...delay];
+    } else if (selectedTab === "Queue") {
+      currentList = inQueue;
+    } else if (selectedTab === "Recent") {
+      currentList = recent;
+    } else {
+      currentList = delay;
+    }
+
     if (!searchQuery.trim()) return currentList;
 
     const query = searchQuery.toLowerCase().trim();
@@ -277,11 +309,15 @@ const PatientGrid = () => {
       ].join(" ").toLowerCase();
       const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
       const contactNumber = (patient?.patient__contact || "").toString().toLowerCase();
+      const token = (patient?.waiting_no || "").toString().toLowerCase();
+      const category = (patient?._category || "").toLowerCase();
 
       return (
         fullName.includes(query) ||
         appointmentNumber.includes(query) ||
-        contactNumber.includes(query)
+        contactNumber.includes(query) ||
+        token.includes(query) ||
+        category.includes(query)
       );
     });
   }, [inQueue, recent, delay, selectedTab, searchQuery]);
@@ -446,6 +482,35 @@ const PatientGrid = () => {
   };
 
   const tableColumns = [
+    {
+      title: 'Status',
+      key: 'category',
+      render: (_, record) => {
+        const cat = record._category || 'Queue';
+        const isRecent = cat === 'Recent';
+        const isDelay = cat === 'Delay' || cat === 'Dealy';
+        const bg = isRecent ? '#DCFCE7' : isDelay ? '#FFEDD5' : '#E0F2FE';
+        const color = isRecent ? '#15803D' : isDelay ? '#C2410C' : '#0369A1';
+        const border = isRecent ? '#86EFAC' : isDelay ? '#FDBA74' : '#7DD3FC';
+        return (
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '3px 10px',
+            borderRadius: '100px',
+            fontSize: '11px',
+            fontWeight: 700,
+            backgroundColor: bg,
+            color: color,
+            border: `1px solid ${border}`,
+            textTransform: 'uppercase'
+          }}>
+            {isDelay ? 'Dealy' : cat}
+          </span>
+        );
+      },
+      width: '10%'
+    },
     {
       title: 'Token NO',
       key: 'token',
@@ -632,7 +697,7 @@ const PatientGrid = () => {
             Dr. {doctorName}
           </div>
           <div style={{ fontSize: "12px", color: "#6B7280" }}>
-            {selectedDate.format("DD MMMM YYYY")} ({selectedTab})
+            {selectedDate.format("DD MMMM YYYY")} ({selectedTab === "All" ? "All Patients" : selectedTab === "Delay" ? "Dealy" : selectedTab})
           </div>
         </div>
 
@@ -649,6 +714,14 @@ const PatientGrid = () => {
             padding: "4px",
             borderRadius: "100px",
           }}>
+            <SegmentItem 
+              label="All" 
+              value="All" 
+              count={(inQueue?.length || 0) + (recent?.length || 0) + (delay?.length || 0)} 
+              isActive={selectedTab === "All"} 
+              activeColor="#006CC7" 
+              inactiveColor="#9CA3AF"
+            />
             <SegmentItem 
               label="Queue" 
               value="Queue" 
@@ -678,9 +751,21 @@ const PatientGrid = () => {
           <div className="vaccines flex">
             <Button hidden onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
           </div>
-        <div style={{ display: "flex", gap: "16px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
-          {/* Spacer */}
-          <div style={{ flex: 1, maxWidth: "300px", display: "none" }}></div>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
+          <Input
+            placeholder="Search patients..."
+            prefix={<SearchOutlined style={{ color: "#94A3B8" }} />}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            allowClear
+            style={{
+              width: "200px",
+              borderRadius: "10px",
+              border: "1px solid #E2E8F0",
+              backgroundColor: "#F8FAFC",
+              height: "38px"
+            }}
+          />
           
           <Dropdown menu={viewMenuProps} trigger={['click']}>
             <div style={{
@@ -694,7 +779,9 @@ const PatientGrid = () => {
               fontSize: "14px",
               fontWeight: 500,
               color: "#334155",
-              backgroundColor: "#F8FAFC"
+              backgroundColor: "#F8FAFC",
+              height: "38px",
+              boxSizing: "border-box"
             }}>
               <AppstoreOutlined style={{ fontSize: "16px" }} /> View <DownOutlined style={{ fontSize: "10px" }} />
             </div>
@@ -706,7 +793,9 @@ const PatientGrid = () => {
       <Spin spinning={queueLoading}>
         {getFilteredPatientList.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 0", color: "#6B7280" }}>
-            <div style={{ fontSize: "16px" }}>No patients found in {selectedTab}.</div>
+            <div style={{ fontSize: "16px" }}>
+              No patients found{selectedTab === "All" ? "." : ` in ${selectedTab === "Delay" ? "Dealy" : selectedTab}.`}
+            </div>
           </div>
         ) : (
           viewMode === "details" ? (
@@ -724,6 +813,65 @@ const PatientGrid = () => {
                   };
                 }}
               />
+            </div>
+          ) : selectedTab === "All" ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+              {/* Queue Section */}
+              {getFilteredPatientList.filter(p => p._category === "Queue").length > 0 && (
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                    <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#006CC7" }} />
+                    <span style={{ fontSize: "15px", fontWeight: 700, color: "#1E293B" }}>Queue Patients</span>
+                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284C7", backgroundColor: "#E0F2FE", padding: "2px 8px", borderRadius: "100px" }}>
+                      {getFilteredPatientList.filter(p => p._category === "Queue").length}
+                    </span>
+                    <div style={{ flex: 1, height: "1px", backgroundColor: "#E2E8F0" }} />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
+                    {getFilteredPatientList.filter(p => p._category === "Queue").map((patient, index) => (
+                      <PatientCard key={patient.id || `q-${index}`} index={index} patient={patient} onClick={handleSelectPatient} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Recent Section */}
+              {getFilteredPatientList.filter(p => p._category === "Recent").length > 0 && (
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                    <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#16A34A" }} />
+                    <span style={{ fontSize: "15px", fontWeight: 700, color: "#1E293B" }}>Recent Patients</span>
+                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#15803D", backgroundColor: "#DCFCE7", padding: "2px 8px", borderRadius: "100px" }}>
+                      {getFilteredPatientList.filter(p => p._category === "Recent").length}
+                    </span>
+                    <div style={{ flex: 1, height: "1px", backgroundColor: "#E2E8F0" }} />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
+                    {getFilteredPatientList.filter(p => p._category === "Recent").map((patient, index) => (
+                      <PatientCard key={patient.id || `r-${index}`} index={index} patient={patient} onClick={handleSelectPatient} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Dealy Section */}
+              {getFilteredPatientList.filter(p => p._category === "Delay").length > 0 && (
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                    <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#EA580C" }} />
+                    <span style={{ fontSize: "15px", fontWeight: 700, color: "#1E293B" }}>Dealy Patients</span>
+                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#C2410C", backgroundColor: "#FFEDD5", padding: "2px 8px", borderRadius: "100px" }}>
+                      {getFilteredPatientList.filter(p => p._category === "Delay").length}
+                    </span>
+                    <div style={{ flex: 1, height: "1px", backgroundColor: "#E2E8F0" }} />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
+                    {getFilteredPatientList.filter(p => p._category === "Delay").map((patient, index) => (
+                      <PatientCard key={patient.id || `d-${index}`} index={index} patient={patient} onClick={handleSelectPatient} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div

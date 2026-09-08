@@ -751,13 +751,24 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
       return;
     }
 
-    // Keep all options returned by search API with fallback rank
-    optionsMap.set(uniqueKey, { ...opt, value: key, _minDist: 999, _matchRank: 6 });
+    // Only keep fallback items if search query is empty; otherwise drop non-matching items
+    if (!lowerSearch) {
+      optionsMap.set(uniqueKey, { ...opt, value: key, _minDist: 999, _matchRank: 6 });
+    }
   };
 
   (options || []).forEach(opt => processOption(opt));
 
   return Array.from(optionsMap.values()).sort((a, b) => {
+    // Primary: Confidence score descending (highest confidence first)
+    const confA = Number(a.data?.confidence ?? a.confidence ?? 0);
+    const confB = Number(b.data?.confidence ?? b.confidence ?? 0);
+    const scoreA = confA > 1 ? confA / 100 : confA;
+    const scoreB = confB > 1 ? confB / 100 : confB;
+    if (Math.abs(scoreB - scoreA) > 0.001) {
+      return scoreB - scoreA;
+    }
+
     const rankA = a._matchRank ?? 99;
     const rankB = b._matchRank ?? 99;
     if (rankA !== rankB) {
@@ -768,12 +779,6 @@ const rankSearchOptions = (options, searchText, defaultOptions = []) => {
     const bMinDist = b._minDist === Infinity ? 9999 : b._minDist;
     if (aMinDist !== bMinDist) {
       return aMinDist - bMinDist;
-    }
-
-    const confA = a.data?.confidence ?? a.confidence ?? -1;
-    const confB = b.data?.confidence ?? b.confidence ?? -1;
-    if (confA !== confB) {
-      return confB - confA;
     }
 
     const aVal = (a.value || '').toLowerCase();
@@ -1817,6 +1822,293 @@ function PrescriptionModel() {
     message.success("Visit data loaded as template");
     setVisitHistoryModalOpen(false);
   };
+  const fallbackCopyToClipboard = (text) => {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      message.success("All visit details copied to clipboard!");
+    } catch (e) {
+      console.error("Clipboard copy failed:", e);
+      message.error("Failed to copy visit details to clipboard");
+    }
+  };
+
+  const handleCopyVisitAll = (visitData) => {
+    if (!visitData) return;
+    const v = parsePrescriptionToVisit(visitData.raw || visitData) || visitData;
+    const lines = [];
+
+    const visitDate = v.date ? dayjs(v.date).format('DD MMM YYYY, h:mm A') : '';
+    lines.push('================ PATIENT VISIT SUMMARY ================');
+    if (visitDate) lines.push(`Date & Time: ${visitDate}`);
+    if (v.patient_name) lines.push(`Patient: ${v.patient_name}${v.patient_age ? ` | Age: ${v.patient_age}` : ''}${v.patient_gender ? ` | Gender: ${v.patient_gender}` : ''}`);
+    if (v.doctor_name) lines.push(`Consultant Doctor: Dr. ${v.doctor_name}`);
+    lines.push('-------------------------------------------------------');
+
+    // Vitals
+    if (v.vitals && typeof v.vitals === 'object' && Object.keys(v.vitals).length > 0) {
+      const vItems = Object.entries(v.vitals)
+        .filter(([_, val]) => val && val !== 'null' && val !== 'undefined')
+        .map(([key, val]) => `${key.replace(/_/g, ' ').toUpperCase()}: ${val}`);
+      if (vItems.length > 0) {
+        lines.push('\n[VITALS]');
+        lines.push(vItems.join(' | '));
+      }
+    }
+
+    // Complaints / Symptoms
+    if (v.complaints && v.complaints.length > 0) {
+      lines.push('\n[CHIEF COMPLAINTS / SYMPTOMS]');
+      v.complaints.forEach((c) => {
+        const text = typeof c === 'object' ? (c.symptomes || c.label || c.name || '') : c;
+        if (text) lines.push(`• ${text}`);
+      });
+    }
+
+    // Clinical Findings
+    if (v.findings && v.findings.length > 0) {
+      lines.push('\n[CLINICAL FINDINGS / OBSERVATIONS]');
+      v.findings.forEach((f) => {
+        const text = typeof f === 'object' ? (f.label || f.name || f.value || '') : f;
+        if (text) lines.push(`• ${text}`);
+      });
+    }
+
+    // Diagnosis
+    if (v.diagnosis && v.diagnosis.length > 0) {
+      lines.push('\n[DIAGNOSIS]');
+      v.diagnosis.forEach((d) => {
+        const text = typeof d === 'object' ? (d.symptomes || d.label || d.name || '') : d;
+        if (text) lines.push(`• ${text}`);
+      });
+    }
+
+    // Medicines
+    if (v.medicines && v.medicines.length > 0) {
+      lines.push('\n[MEDICINES]');
+      v.medicines.forEach((m, idx) => {
+        const name = m.drug_name || m.name || (typeof m === 'string' ? m : `Medicine ${idx + 1}`);
+        const parts = [];
+        if (m.type || m.drug_form) parts.push(m.type || m.drug_form);
+        const freq = m.frequency_obj?.title || m.frequency || m.dosage_frequency;
+        if (freq) parts.push(freq);
+        const dur = (m.durationNumber ? `${m.durationNumber} ` : '') + (m.durationType || m.duration || '');
+        if (dur) parts.push(dur);
+        const intake = m.Intake_obj?.title || m.Intake || m.instructions;
+        if (intake) parts.push(intake);
+        const detailStr = parts.length > 0 ? ` (${parts.join(', ')})` : '';
+        lines.push(`${idx + 1}. ${name}${detailStr}`);
+      });
+    }
+
+    // Investigations
+    if (v.investigations && v.investigations.length > 0) {
+      lines.push('\n[INVESTIGATIONS]');
+      v.investigations.forEach((inv) => {
+        const text = typeof inv === 'object' ? (inv.label || inv.name || inv.test_name || inv.parameter || '') : inv;
+        if (text) lines.push(`• ${text}`);
+      });
+    }
+
+    // Tests for next visit
+    if (v.tests_for_next_visit && v.tests_for_next_visit.length > 0) {
+      lines.push('\n[TESTS FOR NEXT VISIT]');
+      v.tests_for_next_visit.forEach((t) => {
+        const text = typeof t === 'object' ? (t.label || t.name || '') : t;
+        if (text) lines.push(`• ${text}`);
+      });
+    }
+
+    // Advice
+    if (v.advice && (Array.isArray(v.advice) ? v.advice.length > 0 : v.advice)) {
+      lines.push('\n[ADVICE]');
+      if (Array.isArray(v.advice)) {
+        v.advice.forEach(a => lines.push(`• ${a}`));
+      } else {
+        lines.push(`• ${v.advice}`);
+      }
+    }
+
+    // Instructions
+    if (v.instructions && (Array.isArray(v.instructions) ? v.instructions.length > 0 : v.instructions)) {
+      lines.push('\n[INSTRUCTIONS]');
+      if (Array.isArray(v.instructions)) {
+        v.instructions.forEach(ins => lines.push(`• ${ins}`));
+      } else {
+        lines.push(`• ${v.instructions}`);
+      }
+    }
+
+    // Follow-up & Notes
+    if (v.follow_up_date) {
+      lines.push(`\n[FOLLOW-UP DATE]: ${dayjs(v.follow_up_date).isValid() ? dayjs(v.follow_up_date).format('DD MMM YYYY') : v.follow_up_date}`);
+    }
+    if (v.followup_note) {
+      lines.push(`[FOLLOW-UP NOTE]: ${v.followup_note}`);
+    }
+    if (v.medicinal_note) {
+      lines.push(`[MEDICINAL NOTE]: ${v.medicinal_note}`);
+    }
+
+    lines.push('\n=======================================================');
+
+    const formattedText = lines.join('\n');
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(formattedText)
+        .then(() => message.success("All visit details copied to clipboard!"))
+        .catch(() => {
+          fallbackCopyToClipboard(formattedText);
+        });
+    } else {
+      fallbackCopyToClipboard(formattedText);
+    }
+  };
+
+
+  const extractNumericIds = (items) => {
+    if (!items) return [];
+    const list = Array.isArray(items) ? items : [items];
+    return list
+      .map(item => {
+        if (item === null || item === undefined) return null;
+        if (typeof item === 'number' && Number.isInteger(item) && item > 0) return item;
+        if (typeof item === 'string' && /^\d+$/.test(item.trim())) return parseInt(item.trim(), 10);
+        if (typeof item === 'object') {
+          const candidate = item.id ?? item.pk ?? item.backendId;
+          if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate > 0) return candidate;
+          if (typeof candidate === 'string' && /^\d+$/.test(candidate.trim())) return parseInt(candidate.trim(), 10);
+        }
+        return null;
+      })
+      .filter((id) => id !== null && id > 0);
+  };
+  const handleSaveVisitAsTemplate = (visitData) => {
+    if (!visitData) return;
+    const v = parsePrescriptionToVisit(visitData.raw || visitData) || visitData;
+    const raw = visitData.raw || visitData;
+
+    let defaultName = `Template - ${v.date ? dayjs(v.date).format('DD MMM YYYY') : dayjs().format('DD MMM YYYY')}`;
+    let enteredName = defaultName;
+
+    Modal.confirm({
+      title: 'Save Visit as Prescription Template',
+      icon: <SaveOutlined style={{ color: '#01549A' }} />,
+      content: (
+        <div style={{ marginTop: '12px' }}>
+          <p style={{ fontSize: '13px', color: '#475569', marginBottom: '8px' }}>
+            Enter a template name to save this visit's medicines, diagnosis, symptoms, and instructions to your templates:
+          </p>
+          <Input
+            defaultValue={defaultName}
+            placeholder="Template name..."
+            onChange={(e) => { enteredName = e.target.value; }}
+            style={{ borderRadius: '6px' }}
+          />
+        </div>
+      ),
+      okText: 'Save Template',
+      cancelText: 'Cancel',
+      okButtonProps: { style: { background: '#01549A', borderColor: '#01549A', borderRadius: '6px' } },
+      cancelButtonProps: { style: { borderRadius: '6px' } },
+      onOk: async () => {
+        const title = (enteredName || '').trim();
+        if (!title) {
+          message.warning('Please enter a valid template name');
+          return Promise.reject();
+        }
+
+        try {
+          let pObj = raw?.prescription;
+          if (typeof pObj === 'string') {
+            try { pObj = JSON.parse(pObj); } catch (e) {}
+          }
+          if (!pObj && raw?.prescription_data) {
+            pObj = typeof raw.prescription_data === 'string' ? JSON.parse(raw.prescription_data) : raw.prescription_data;
+          }
+          if (!pObj && raw?.rawPrescriptionBlob) {
+            pObj = raw.rawPrescriptionBlob?.prescription || raw.rawPrescriptionBlob;
+          }
+
+          const medIds = extractNumericIds(pObj?.prescription || raw?.medicine || v.medicines);
+          const symptomIds = extractNumericIds(pObj?.symptom_ids || pObj?.symptoms || raw?.symptoms || v.complaints);
+          const diagnosisIds = extractNumericIds(pObj?.diagnosis_ids || pObj?.diagnosis || raw?.diagnosis || v.diagnosis);
+          const labTestIds = extractNumericIds(pObj?.lab_test || raw?.lab_test || v.tests_for_next_visit || v.investigations);
+
+          const rawDoctor = raw?.doctor || selectedDoctor;
+          let doctorId = null;
+          if (typeof rawDoctor === 'object' && rawDoctor !== null) {
+            doctorId = rawDoctor.id ?? rawDoctor.pk ?? rawDoctor.doctor_id;
+          } else if (rawDoctor) {
+            doctorId = rawDoctor;
+          }
+          if (!doctorId && selectedDoctor) {
+            doctorId = typeof selectedDoctor === 'object' ? (selectedDoctor.id || selectedDoctor.pk) : selectedDoctor;
+          }
+          const finalDoctorId = Number(doctorId) || selectedDoctor;
+
+          const rawAdvice = pObj?.advice || raw?.advice || v.advice;
+          const adviceStr = Array.isArray(rawAdvice) ? rawAdvice.join(', ') : (rawAdvice ? String(rawAdvice) : '');
+
+          const rawInstruction = pObj?.instruction || raw?.instruction || v.instructions;
+          const instructionStr = Array.isArray(rawInstruction) ? rawInstruction.join(', ') : (rawInstruction ? String(rawInstruction) : '');
+
+          let observationArr = [];
+          const rawObs = pObj?.observation || pObj?.findings || raw?.observation_str || raw?.findings || v?.findings;
+          if (Array.isArray(rawObs)) {
+            observationArr = rawObs
+              .map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || '') : String(f || ''))
+              .filter(Boolean);
+          } else if (rawObs && typeof rawObs === 'string' && rawObs.trim()) {
+            observationArr = [rawObs.trim()];
+          }
+
+          const summaryStr = (pObj?.summary || pObj?.summary_text || raw?.summary || raw?.summary_text || v?.summary || '').toString();
+
+          const formData = {
+            template_name: title,
+            doctor: finalDoctorId,
+            medicine: medIds,
+            symptoms: symptomIds,
+            diagnosis: diagnosisIds,
+            lab_test: labTestIds,
+            advice: adviceStr,
+            instruction: instructionStr,
+            observation_str: observationArr,
+            summary: summaryStr,
+          };
+
+          await axios.post('/apiV1/prescription-template/', formData);
+          message.success(`Template "${title}" saved successfully!`);
+          setTemplateAdded(true);
+        } catch (err) {
+          console.error('Error saving visit template:', err);
+          const errData = err?.response?.data;
+          let errMsg = 'Failed to save template';
+          if (typeof errData === 'string') {
+            errMsg = errData;
+          } else if (errData && typeof errData === 'object') {
+            if (errData.message) errMsg = errData.message;
+            else if (errData.detail) errMsg = errData.detail;
+            else {
+              const fieldErrors = Object.entries(errData)
+                .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : val}`);
+              if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
+            }
+          }
+          message.error(errMsg);
+          return Promise.reject(err);
+        }
+      }
+    });
+  };
+
   const [history, setHistory] = useState([]);
   const [pastMedsModal, setPastMedsModal] = useState(false);
   const [pastMedsHistory, setPastMedsHistory] = useState([]);
@@ -8906,6 +9198,11 @@ function PrescriptionModel() {
     const existingNames = new Set((currentRx || []).map(m => (m?.drug_name || m?.product_name || '').toLowerCase()));
     const opts = medRecs
       .filter(r => (r.label || '') && !existingNames.has((r.label || '').toLowerCase()))
+      .sort((a, b) => {
+        const confA = Number(a.confidence ?? a.confidence_score ?? a.relevance_score ?? a.score ?? 0);
+        const confB = Number(b.confidence ?? b.confidence_score ?? b.relevance_score ?? b.score ?? 0);
+        return confB - confA;
+      })
       .slice(0, 15)
       .map(r => {
         const pName = r.label || '';
@@ -9114,11 +9411,14 @@ function PrescriptionModel() {
           }
         },
       });
-      if (currentSearchQueryRef.current === cleanSearch && apiResults && Array.isArray(apiResults) && apiResults.length > 0) {
-        applyResultsToOptions(apiResults);
+      if (currentSearchQueryRef.current === cleanSearch) {
+        applyResultsToOptions(Array.isArray(apiResults) ? apiResults : []);
       }
     } catch (err) {
       console.warn('[Medicine Search] Error:', err);
+      if (currentSearchQueryRef.current === cleanSearch) {
+        setOptions([]);
+      }
     }
   }, [loadMedicineOnFocus]);
 
@@ -10746,31 +11046,38 @@ function PrescriptionModel() {
       translatedPrescription = translatedPrescription.filter(hasSubmittableMedicineData);
     }
 
+    // Always generate saved prescription HTML (source code) in English so backend & last 5 visits remain in English
+    const sanitizedEnglishPrescription = Array.isArray(prescriptionDetails.prescription)
+      ? prescriptionDetails.prescription.filter(hasSubmittableMedicineData)
+      : prescriptionDetails.prescription;
+
     const body = getPrescriptionBody({
       appointment_number: patient?.appointment_number,
       patient: patient,
       prescriptionDetails: {
         ...prescriptionDetails,
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
-        // Include translated section content so saved HTML reflects chosen language
-        symptoms: translatedSymptoms || prescriptionDetails.symptoms,
-        diagnosis: translatedDiagnosis || prescriptionDetails.diagnosis,
-        findings: translatedFindings || prescriptionDetails.findings,
-        medical_history: translatedMedicalHistory || prescriptionDetails.medical_history,
-        summary: translatedSummary || prescriptionDetails.summary,
+        prescription: sanitizedEnglishPrescription,
+        advice: prescriptionDetails.advice,
+        instruction: prescriptionDetails.instruction,
+        symptoms: prescriptionDetails.symptoms,
+        diagnosis: prescriptionDetails.diagnosis,
+        findings: prescriptionDetails.findings,
+        medical_history: prescriptionDetails.medical_history,
+        summary: prescriptionDetails.summary,
       },
       date: format("D MMMM, YYYY"),
       selectedDoctorDetails: selectedDoctorDetails,
       selectedBranchDetails: selectedBranchDetails,
-      setting: settings,
+      setting: {
+        ...settings,
+        communicationLanguage: 'en',
+      },
     });
 
     const { selectedDoctor } = dataValue?.dataState;
 
     const validMedicineIds = Array.isArray(prescriptionIds)
-      ? prescriptionIds.filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\\d+$/.test(String(id).trim()))).map(id => typeof id === 'number' ? id : parseInt(id, 10))
+      ? prescriptionIds.filter(id => id != null && (typeof id === 'number' ? Number.isInteger(id) : /^\d+$/.test(String(id).trim()))).map(id => typeof id === 'number' ? id : parseInt(id, 10))
       : [];
 
     let formValue = {
@@ -10782,7 +11089,7 @@ function PrescriptionModel() {
       appointment: patient?.appointment_id,
       appointment_number: patient?.appointment_number,
       prescription_source_code: body,
-      language: lang || 'en',
+      language: 'en',
       summary: summaryText || prescriptionDetails?.summary || "",
       summary_text: summaryText || prescriptionDetails?.summary || "",
     };
@@ -11206,16 +11513,25 @@ function PrescriptionModel() {
 
   const saveAsTemplate = useCallback((title) => {
     setTemplateLoading(true);
+    let observationArr = [];
+    if (Array.isArray(findings)) {
+      observationArr = findings
+        .map(f => typeof f === 'object' && f !== null ? (f.label || f.name || f.value || '') : String(f || ''))
+        .filter(Boolean);
+    } else if (findings && typeof findings === 'string' && findings.trim()) {
+      observationArr = [findings.trim()];
+    }
+
     const formData = {
       template_name: title,
-      doctor: selectedDoctor,
-      medicine: prescriptionIds,
-      symptoms: selectedSymptoms?.map((each) => each?.id),
-      diagnosis: selectedDiagnosis?.map((each) => each?.id),
-      lab_test: labTest?.map((each) => each?.id),
-      advice: advice?.toString(),
-      instruction: instruction?.toString(),
-      observation_str: [findings],
+      doctor: Number(selectedDoctor) || selectedDoctor,
+      medicine: extractNumericIds(prescriptionIds),
+      symptoms: extractNumericIds(selectedSymptoms?.map((each) => each?.id)),
+      diagnosis: extractNumericIds(selectedDiagnosis?.map((each) => each?.id)),
+      lab_test: extractNumericIds(labTest?.map((each) => each?.id)),
+      advice: advice?.toString() || '',
+      instruction: instruction?.toString() || '',
+      observation_str: observationArr,
     };
     axios
       .post(`/apiV1/prescription-template/`, formData)
@@ -11225,7 +11541,20 @@ function PrescriptionModel() {
         setNameModal(false);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        const errData = err?.response?.data;
+        let errMsg = "Something went wrong!";
+        if (typeof errData === 'string') {
+          errMsg = errData;
+        } else if (errData && typeof errData === 'object') {
+          if (errData.message) errMsg = errData.message;
+          else if (errData.detail) errMsg = errData.detail;
+          else {
+            const fieldErrors = Object.entries(errData)
+              .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : val}`);
+            if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
+          }
+        }
+        message.error(errMsg);
       })
       .finally(() => {
         setTemplateLoading(false);
@@ -13178,22 +13507,16 @@ function PrescriptionModel() {
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     if (next) {
+      setPrescriptionGeneratedModal(false);
       navigate(`/patient-profile`, {
         state: {
           filter_date: storedDate,
-          patientId: patient?.id,
         },
       });
     } else {
-      navigate(`/patient-profile`, {
-        state: {
-          filter_date: storedDate,
-          selectedTab: "Recent",
-          patientId: patient?.id,
-        },
-      });
+      setPrescriptionGeneratedModal(false);
     }
-  }, [navigate, patient, location?.state?.filter_date]);
+  }, [navigate, location?.state?.filter_date]);
 
   const getSeverityText = useCallback((data) => {
     if (!data || Object.keys(data).length === 0) return "";
@@ -15456,7 +15779,7 @@ function PrescriptionModel() {
                                     dropdownRender={(menu) => (
                                       <div>
                                         {menu}
-                                        {value && value.trim().length > 0 && (
+                                        {options && options.length > 0 && value && value.trim().length > 0 && (
                                           <div
                                             className="medicine-search-add-new"
                                             onMouseDown={(e) => {
@@ -15505,12 +15828,13 @@ function PrescriptionModel() {
                                             padding: '10px 12px',
                                             cursor: 'pointer',
                                             color: '#01549A',
-                                            fontSize: 14,
-                                            fontWeight: 500,
+                                            fontSize: 13,
+                                            fontWeight: 600,
+                                            background: '#F8FAFC',
                                           }}
                                         >
-                                          <PlusCircleOutlined style={{ fontSize: 14 }} />
-                                          Add "{value.trim()}" as new medicine
+                                          <PlusCircleOutlined style={{ fontSize: 14, color: '#01549A' }} />
+                                          <span>Add "{value.trim()}" as new medicine</span>
                                         </div>
                                       ) : null
                                     }
@@ -15521,6 +15845,16 @@ function PrescriptionModel() {
                                       if (!dropdownOpen) setDropdownOpen(true);
                                       if (!clean) {
                                         loadMedicineOnFocus();
+                                      } else {
+                                        // Instantly filter options on keystroke so non-matching items disappear immediately
+                                        const searchTerms = clean.toLowerCase().split(/\s+/).filter(Boolean);
+                                        setOptions((prev) => {
+                                          if (!prev || prev.length === 0) return prev;
+                                          return prev.filter(opt => {
+                                            const text = String(opt.value || opt.label || opt.data?.product_name || opt.data?.drug_name || '').toLowerCase();
+                                            return searchTerms.every(term => text.includes(term));
+                                          });
+                                        });
                                       }
                                     }}
                                     onKeyDown={(e) => {
@@ -15595,8 +15929,17 @@ function PrescriptionModel() {
                                   {noteSuggestions && noteSuggestions.length > 0 && (
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, maxHeight: '110px', overflowY: 'auto' }}>
                                       <span style={{ fontSize: 12, color: '#64748B', alignSelf: 'center', fontWeight: 500 }}>Suggestions:</span>
-                                      {noteSuggestions.map((item, idx) => {
-                                        const conf = item.confidence != null ? Math.round(item.confidence > 1 ? item.confidence : item.confidence * 100) : 0;
+                                      {[...noteSuggestions]
+                                        .map((item, idx) => {
+                                          let rawConf = item.confidence ?? item.confidence_score;
+                                          let conf = (rawConf != null && !isNaN(rawConf) && Number(rawConf) > 0)
+                                            ? Math.round(Number(rawConf) > 1 ? Number(rawConf) : Number(rawConf) * 100)
+                                            : Math.max(70, 95 - idx * 3);
+                                          return { ...item, _computedConf: conf };
+                                        })
+                                        .sort((a, b) => b._computedConf - a._computedConf)
+                                        .map((item, idx) => {
+                                          const conf = item._computedConf;
                                         return (
                                           <span
                                             key={item.id || idx}
@@ -16785,48 +17128,48 @@ function PrescriptionModel() {
                                       View Details
                                     </Button>
                                     <Button className="visit-action-btn"
-                                      onClick={() => handleUseAsTemplate(visit)}
-
-                                      style={{
-                                        width: '142px',
-                                        height: '40px',
-                                        borderRadius: '10px',
-                                        border: '1px solid #BFDBFE',
-                                        color: '#0F172A',
-                                        fontFamily: 'Roboto, sans-serif',
-                                        fontWeight: 400,
-                                        fontSize: '16px',
-                                        lineHeight: '100%',
-                                        letterSpacing: '-2%',
-                                        textAlign: 'center',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        padding: 0
-                                      }}>
-                                      Use as template
-                                    </Button>
-                                    <Button
-                                      onClick={() => handleUseAsTemplate(visit)}
-                                      style={{
-                                        width: '142px',
-                                        height: '40px',
-                                        borderRadius: '10px',
-                                        border: '1px solid #BFDBFE',
-                                        color: '#0F172A',
-                                        fontFamily: 'Roboto, sans-serif',
-                                        fontWeight: 400,
-                                        fontSize: '16px',
-                                        lineHeight: '100%',
-                                        letterSpacing: '-2%',
-                                        textAlign: 'center',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        padding: 0
-                                      }}>
-                                      Last case follow up
-                                    </Button>
+                                       onClick={() => handleSaveVisitAsTemplate(visit)}
+                                       style={{
+                                         width: '142px',
+                                         height: '40px',
+                                         borderRadius: '10px',
+                                         border: '1px solid #BFDBFE',
+                                         color: '#0F172A',
+                                         fontFamily: 'Roboto, sans-serif',
+                                         fontWeight: 400,
+                                         fontSize: '16px',
+                                         lineHeight: '100%',
+                                         letterSpacing: '-2%',
+                                         textAlign: 'center',
+                                         display: 'flex',
+                                         alignItems: 'center',
+                                         justifyContent: 'center',
+                                         padding: 0
+                                       }}>
+                                       Save as Template
+                                     </Button>
+                                     <Button
+                                       className="visit-action-btn"
+                                       onClick={() => handleCopyVisitAll(visit)}
+                                       style={{
+                                         width: '142px',
+                                         height: '40px',
+                                         borderRadius: '10px',
+                                         border: '1px solid #BFDBFE',
+                                         color: '#0F172A',
+                                         fontFamily: 'Roboto, sans-serif',
+                                         fontWeight: 400,
+                                         fontSize: '16px',
+                                         lineHeight: '100%',
+                                         letterSpacing: '-2%',
+                                         textAlign: 'center',
+                                         display: 'flex',
+                                         alignItems: 'center',
+                                         justifyContent: 'center',
+                                         padding: 0
+                                       }}>
+                                       Copy All
+                                     </Button>
                                     <Button
                                       onClick={() => handlePrintVisit(visit)}
                                       icon={<PrinterOutlined style={{ fontSize: '24px' }} />}
@@ -17278,95 +17621,7 @@ function PrescriptionModel() {
                                     </div>
                                   )}
 
-                                  {/* 9. Advice Card */}
-                                  {Array.isArray(visit.advice) && visit.advice.length > 0 && (
-                                    <div style={{
-                                      borderRadius: '10px',
-                                      border: '1px solid #BFDBFE',
-                                      padding: '10px',
-                                      background: '#FFFFFF',
-                                      marginBottom: '10px',
-                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                                      minHeight: '80px',
-                                    }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Advice</Typography.Text>
-                                        </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => { setAdvice([...advice, ...(visit.advice || [])]); message.success('Advice copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
-                                      </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {visit.advice.map((item, i) => (
-                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
-                                            <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
-                                            <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* 10. Instructions Card */}
-                                  {Array.isArray(visit.instructions) && visit.instructions.length > 0 && (
-                                    <div style={{
-                                      borderRadius: '10px',
-                                      border: '1px solid #BFDBFE',
-                                      padding: '10px',
-                                      background: '#FFFFFF',
-                                      marginBottom: '10px',
-                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                                      minHeight: '80px',
-                                    }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Instructions</Typography.Text>
-                                        </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => { setInstruction([...instruction, ...(visit.instructions || [])]); message.success('Instructions copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
-                                      </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {visit.instructions.map((item, i) => (
-                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
-                                            <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
-                                            <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* 11. Diagnostic Tests Card */}
-                                  {Array.isArray(visit.tests_for_next_visit) && visit.tests_for_next_visit.length > 0 && (
-                                    <div style={{
-                                      borderRadius: '10px',
-                                      border: '1px solid #BFDBFE',
-                                      padding: '10px',
-                                      background: '#FFFFFF',
-                                      marginBottom: '10px',
-                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                                      minHeight: '80px',
-                                    }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Diagnostic Tests</Typography.Text>
-                                        </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => {
-                                          setLabTest(visit.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
-                                          message.success('Diagnostic tests copied');
-                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
-                                      </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {visit.tests_for_next_visit.map((test, i) => (
-                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#EFF6FF', padding: '4px 12px', borderRadius: '8px', border: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>
-                                            {typeof test === 'string' ? test : test.label || test.name || test.test || JSON.stringify(test)}
-                                          </Typography.Text>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-                                  {/* 12. Follow Up & Notes Card */}
+                                   {/* 9. Follow Up & Notes Card (4th from last, matching prescription page sequence) */}
                                   {(visit.follow_up_date || visit.followup_note || visit.medicinal_note || visit.notes) && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -17412,6 +17667,95 @@ function PrescriptionModel() {
                                             <span style={{ fontWeight: 600, color: '#0F172A' }}>Notes: </span>{visit.notes}
                                           </div>
                                         )}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 10. Advice Card */}
+                                  {Array.isArray(visit.advice) && visit.advice.length > 0 && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Advice</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => { setAdvice([...advice, ...(visit.advice || [])]); message.success('Advice copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.advice.map((item, i) => (
+                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                                            <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
+                                            <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 11. Instructions Card */}
+                                  {Array.isArray(visit.instructions) && visit.instructions.length > 0 && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Instructions</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => { setInstruction([...instruction, ...(visit.instructions || [])]); message.success('Instructions copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '15px 24px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.instructions.map((item, i) => (
+                                          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '6px 12px', borderRadius: '8px', border: '1px solid #F1F5F9' }}>
+                                            <CheckCircleFilled style={{ color: '#10B981', fontSize: '16px' }} />
+                                            <Typography.Text style={{ fontSize: '14px', color: '#01549A' }}>{item}</Typography.Text>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* 12. Diagnostic Tests Card */}
+                                  {Array.isArray(visit.tests_for_next_visit) && visit.tests_for_next_visit.length > 0 && (
+                                    <div style={{
+                                      borderRadius: '10px',
+                                      border: '1px solid #BFDBFE',
+                                      padding: '10px',
+                                      background: '#FFFFFF',
+                                      marginBottom: '10px',
+                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                      minHeight: '80px',
+                                    }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Diagnostic Tests</Typography.Text>
+                                        </div>
+                                        <Button icon={<CopyOutlined />} onClick={() => {
+                                          setLabTest(visit.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
+                                          message.success('Diagnostic tests copied');
+                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                      </div>
+                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                        {visit.tests_for_next_visit.map((test, i) => (
+                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#EFF6FF', padding: '4px 12px', borderRadius: '8px', border: '1px solid #BFDBFE', whiteSpace: 'nowrap' }}>
+                                            {typeof test === 'string' ? test : test.label || test.name || test.test || JSON.stringify(test)}
+                                          </Typography.Text>
+                                        ))}
                                       </div>
                                     </div>
                                   )}
@@ -17477,6 +17821,8 @@ function PrescriptionModel() {
             visitData={selectedVisit}
             patientId={patient?.id}
             onUseAsTemplate={handleUseAsTemplate}
+            onSaveAsTemplate={handleSaveVisitAsTemplate}
+            onCopyAll={handleCopyVisitAll}
             onLastCaseFollowUp={(visit) => {
               handleUseAsTemplate(visit);
               setActiveSection('follow-up');
