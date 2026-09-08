@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Spin, message, Radio, Button } from 'antd';
-import { CheckCircleFilled } from '@ant-design/icons';
+import { CheckCircleFilled, CloseCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { formatUhidForDisplay } from '../../../utils/stringFunctions';
@@ -201,7 +201,15 @@ export default function PatientMergePanel({
       if (res.data?.success) {
         message.success('Patients merged successfully!');
         if (onMergeSuccess) {
-          onMergeSuccess(primaryPatient);
+          const surviving = { ...primaryPatient };
+          if (payloadResolutions) {
+            Object.entries(payloadResolutions).forEach(([k, source]) => {
+              if (source === 'secondary' && secondaryPatient) {
+                surviving[k] = secondaryPatient[k];
+              }
+            });
+          }
+          onMergeSuccess(surviving, secondaryPatient);
         }
       }
     } catch (err) {
@@ -744,11 +752,26 @@ export default function PatientMergePanel({
       {/* Footer Actions */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
         <Button
-          type="text"
           danger
           loading={dismissing}
           onClick={handleDismiss}
-          style={{ fontSize: 12.5, fontWeight: 500, padding: '0 6px' }}
+          icon={<CloseCircleOutlined style={{ fontSize: 13 }} />}
+          style={{
+            background: '#FFF1F0',
+            border: '1px solid #FFA39E',
+            color: '#CF1322',
+            height: 34,
+            borderRadius: 6,
+            fontWeight: 600,
+            fontSize: 12.5,
+            padding: '0 14px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            boxShadow: '0 1px 2px rgba(207, 19, 34, 0.06)',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease-in-out',
+          }}
         >
           Not a duplicate — dismiss
         </Button>

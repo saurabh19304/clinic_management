@@ -126,24 +126,50 @@ export default function PatientForm({
     return null;
   }, [patientList]);
 
-  const handleMergeSuccess = (survivingPatient) => {
-    // Re-fetch search list to clear the merged patient
-    handleSearchPatient();
+  const handleMergeSuccess = (survivingPatient, secondaryPatient) => {
+    const survivingId = survivingPatient?.id;
+    const retiredId = secondaryPatient?.id || (duplicatePair ? duplicatePair.find((id) => id !== survivingId) : null);
+
+    // Optimistically update patientList client-side to remove retired patient and update surviving patient
+    if (survivingId) {
+      setPatientList((prevList) => {
+        if (!Array.isArray(prevList)) return prevList;
+        return prevList
+          .filter((p) => p?.id !== retiredId)
+          .map((p) => {
+            if (p?.id === survivingId) {
+              return {
+                ...p,
+                ...survivingPatient,
+                duplicate_status: null,
+                duplicate_match_ids: [],
+              };
+            }
+            return p;
+          });
+      });
+    }
+
+    // Re-fetch search list to get accurate data from server without auto-advancing
+    if (searchContact?.length > 0 || searchName?.length > 0 || searchUhid?.length > 0) {
+      handleSearchPatient({ skipAutoSelect: true });
+    } else if (survivingPatient?.contact) {
+      handleSearchPatient({ contact: survivingPatient.contact, skipAutoSelect: true });
+    } else if (survivingPatient?.first_name) {
+      handleSearchPatient({ search: survivingPatient.first_name, skipAutoSelect: true });
+    }
 
     const mergedName = [survivingPatient?.first_name, survivingPatient?.middle_name, survivingPatient?.last_name]
       .filter(Boolean)
-      .join(' ');
+      .join(' ')
+      .toUpperCase();
     setJustMergedName(mergedName);
-    setSelectedIds(new Set());
-    setPatientFormMode('search');
-
-    // Auto-select surviving patient for the appointment
-    if (survivingPatient?.id) {
-      setPatientDetails({
-        id: survivingPatient.id,
-        last_appointment: survivingPatient.last_appointment,
-      });
+    if (survivingId) {
+      setSelectedIds(new Set([survivingId]));
+    } else {
+      setSelectedIds(new Set());
     }
+    setPatientFormMode('search');
   };
 
   const handleDismissSuccess = () => {
@@ -416,11 +442,15 @@ export default function PatientForm({
   };
 
   const handleSearchPatient = (params = {}) => {
+    const { skipAutoSelect, ...queryParams } = params;
     // Check if we have at least one search parameter
     if (
       searchContact?.length > 0 ||
       searchName?.length > 0 ||
-      searchUhid?.length > 0
+      searchUhid?.length > 0 ||
+      queryParams.contact ||
+      queryParams.search ||
+      queryParams.uhid
     ) {
       setPatientLoading(true);
 
@@ -440,7 +470,7 @@ export default function PatientForm({
       }
 
       // Include any additional params passed to the function
-      Object.assign(searchParams, params);
+      Object.assign(searchParams, queryParams);
 
       axios
         .get(`/apiV1/patient-basic-info/`, { params: searchParams })
@@ -455,7 +485,7 @@ export default function PatientForm({
                 const resultsUhid = resUhid?.data?.result || [];
                 setPatientList(resultsUhid);
 
-                if (resultsUhid.length === 1) {
+                if (!skipAutoSelect && resultsUhid.length === 1) {
                   const singlePatient = resultsUhid[0];
                   setPatientDetails({
                     id: singlePatient.id,
@@ -473,7 +503,7 @@ export default function PatientForm({
             setPatientList(results);
 
             // Auto-select patient if we queried by UHID (from a barcode scan) and got exactly one match!
-            if (searchParams.uhid && results.length === 1) {
+            if (!skipAutoSelect && searchParams.uhid && results.length === 1) {
               const singlePatient = results[0];
               setPatientDetails({
                 id: singlePatient.id,
@@ -585,20 +615,28 @@ export default function PatientForm({
       {patientFormMode === 'merge' ? (
         <Card
           title={
-            <div className='find-patient-title'>
+            <div className='find-patient-title' style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Button
+                type='text'
+                icon={<LeftOutlined style={{ fontSize: 16, color: '#4B5563' }} />}
+                onClick={() => setPatientFormMode('search')}
+                style={{
+                  width: 32,
+                  height: 32,
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '50%',
+                  background: '#F3F4F6',
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
+                title='Exit'
+              />
               <UserOutlined />
               <span className='mobile-card-title'>Merge Duplicate Patients</span>
             </div>
-          }
-          extra={
-            <Button
-              type='text'
-              icon={<LeftOutlined />}
-              onClick={() => setPatientFormMode('search')}
-              className='mobile-back-button'
-            >
-              <span className='mobile-back-text'>Back</span>
-            </Button>
           }
           className='patient-search-card'
         >
@@ -1245,6 +1283,29 @@ export default function PatientForm({
           </Row>
 
           <div className='patient-list-container mt-2'>
+            {/* Green Merge Success Banner */}
+            {justMergedName && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  background: '#E7F7EE',
+                  border: '1px solid #B9E6CB',
+                  borderRadius: 10,
+                  padding: '11px 16px',
+                  marginBottom: 14,
+                  fontSize: 13,
+                  color: '#155C36',
+                }}
+              >
+                <CheckCircleFilled style={{ color: '#1E8E52', fontSize: 16, flexShrink: 0 }} />
+                <span>
+                  <b>{justMergedName}</b> was merged successfully. Appointment history from both records is now combined.
+                </span>
+              </div>
+            )}
+
             {patientLoading ? (
               <div className='text-center my-3'>
                 <Spin size='default' />
@@ -1252,28 +1313,6 @@ export default function PatientForm({
               </div>
             ) : patientList?.length > 0 ? (
               <>
-                {/* Green Merge Success Banner */}
-                {justMergedName && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      background: '#E7F7EE',
-                      border: '1px solid #B9E6CB',
-                      borderRadius: 10,
-                      padding: '11px 16px',
-                      marginBottom: 14,
-                      fontSize: 13,
-                      color: '#155C36',
-                    }}
-                  >
-                    <CheckCircleFilled style={{ color: '#1E8E52', fontSize: 16, flexShrink: 0 }} />
-                    <span>
-                      <b>{justMergedName}</b> was merged successfully. Appointment history from both records is now combined.
-                    </span>
-                  </div>
-                )}
 
                 {/* Amber Duplicate Detection Banner (Matching Demo HTML) */}
                 {duplicateDetected && (
