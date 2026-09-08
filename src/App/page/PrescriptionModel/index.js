@@ -972,8 +972,10 @@ function getMedicineSubmitValidationErrors(medicines) {
       med?.dosage_frequency ||
       ""
     ).trim();
-    if (!frequency || frequency === '-') {
+    if (!frequency || frequency === '-' || frequency === '–' || frequency === '—') {
       errors.push(`${name}: dosage frequency is required`);
+    } else if (/[-–—]{2,}/.test(frequency)) {
+      errors.push(`${name}: multiple dashes are not allowed in dosage frequency`);
     }
 
     const instruction = String(
@@ -1006,8 +1008,10 @@ function getMedicineSubmitValidationErrors(medicines) {
       med.taperingSteps.forEach((step, sIdx) => {
         const stepName = `${name} (Dose ${sIdx + 2})`;
         const sFreq = String(step?.frequency || step?.dosage_frequency || "").trim();
-        if (!sFreq || sFreq === '-') {
+        if (!sFreq || sFreq === '-' || sFreq === '–' || sFreq === '—') {
           errors.push(`${stepName}: dosage frequency is required`);
+        } else if (/[-–—]{2,}/.test(sFreq)) {
+          errors.push(`${stepName}: multiple dashes are not allowed in dosage frequency`);
         }
         const sIntake = String(step?.Intake || step?.instructions || step?.intake || "").trim();
         if (!sIntake || sIntake === '-') {
@@ -3761,7 +3765,7 @@ function PrescriptionModel() {
   });
   const [enableSymptomPopup, _setEnableSymptomPopup] = useState(true);
 
-  const [selectedDate, setSelectedDate] = useState(dayjs());
+  const [selectedDate, setSelectedDate] = useState(null);
   const [selectedFollowUp, setSelectedFollowUp] = useState(null);
   const [days, setDays] = useState(7);
   const [followupNote, setFollowupNote] = useState("");
@@ -4230,12 +4234,15 @@ function PrescriptionModel() {
   // Tracks whether a draft (local or remote) was loaded for this session.
   // Prevents patient-profile API responses from overwriting draft-cleared medical history.
   const draftLoadedRef = useRef(false);
-  const isNewCaseSessionRef = useRef(Boolean(location?.state?.isNewCase && location?.state?.source !== 'last-case'));
+  const isNewCaseSessionRef = useRef(Boolean(
+    (location?.state?.isNewCase || (typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true")) &&
+    location?.state?.source !== 'last-case'
+  ));
   const handledInitialLoadRef = useRef(false);
   const medicalHistoryPrefilledRef = useRef(false);
   const currentPatientIdRef = useRef(null);
 
-  const doctorId = dataValue?.dataState?.selectedDoctor;
+  const doctorId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor') || selectedDoctor;
 
   // Dynamic EMR State helpers
   const getEMRKnownTabs = useCallback(() => {
@@ -4541,7 +4548,10 @@ function PrescriptionModel() {
   if (currentPatientIdRef.current !== patientId) {
     currentPatientIdRef.current = patientId;
     handledInitialLoadRef.current = false;
-    isNewCaseSessionRef.current = Boolean(location?.state?.isNewCase && location?.state?.source !== 'last-case');
+    isNewCaseSessionRef.current = Boolean(
+      (location?.state?.isNewCase || (typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true")) &&
+      location?.state?.source !== 'last-case'
+    );
     medicalHistoryPrefilledRef.current = false;
   }
 
@@ -6675,7 +6685,8 @@ function PrescriptionModel() {
     if (!doctorId || !patientId || handledInitialLoadRef.current) return;
     handledInitialLoadRef.current = true;
 
-    const isNewCase = Boolean(location?.state?.isNewCase);
+    const isNewCaseFromStorage = typeof window !== 'undefined' && sessionStorage.getItem("isNewCase") === "true";
+    const isNewCase = Boolean((location?.state?.isNewCase || isNewCaseFromStorage) && location?.state?.source !== 'last-case');
     const source = location?.state?.source;
 
     if (isNewCase && source === 'last-case') {
@@ -6743,6 +6754,10 @@ function PrescriptionModel() {
         activity_level: "",
         notes: "",
       });
+
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem("isNewCase");
+      }
 
       if (location?.state?.isNewCase) {
         const state = { ...location.state };
@@ -12364,6 +12379,8 @@ function PrescriptionModel() {
         vitalsFromApiRef.current = JSON.stringify(loadedVitals);
         if (!isNewCaseSessionRef?.current) {
           setVitalSign(prev => ({ ...prev, ...loadedVitals }));
+        } else {
+          setVitalSign(prev => ({ ...prev, notes: "" }));
         }
 
         console.log(`[Vitals Fetch] Loaded vitals for patient ${id}:`, vitalsData);
@@ -13156,11 +13173,8 @@ function PrescriptionModel() {
       return; // keep the accordion open
     }
 
-    // For preset options, close the accordion to show preview (existing behavior)
-    if (openSubSections.has("followup-date")) {
-      toggleSubSection("followup-date");
-    }
-  }, [selectedDate, openSubSections, toggleSubSection]);
+    // Do not auto-close the section upon selection; it closes when user clicks another section
+  }, [selectedDate]);
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     if (next) {

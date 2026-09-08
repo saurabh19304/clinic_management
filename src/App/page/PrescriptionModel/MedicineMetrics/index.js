@@ -146,7 +146,7 @@ const mapPredictedInstruction = (inst, choices) => {
 
 const normalizeDosageFrequencyLabel = (value) => {
   if (!value) return value;
-  return value.toString().replace(/-{2,}/g, "-");
+  return value.toString().replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
 };
 
 // Global synchronized confidence store across all medicine rows
@@ -164,15 +164,20 @@ const BASELINE_CONFIDENCE = {
   frequency: {
     "od": 1.0,
     "0-0-1-1": 0.95,
+    "0–0–1–1": 0.95,
     "0011": 0.95,
     "1-0-0": 0.90,
+    "1–0–0": 0.90,
     "100": 0.90,
     "tds": 0.88,
     "1-1-1": 0.85,
+    "1–1–1": 0.85,
     "111": 0.85,
     "0-0-1": 0.78,
+    "0–0–1": 0.78,
     "001": 0.78,
     "1-0-1": 0.75,
+    "1–0–1": 0.75,
     "101": 0.75,
     "bd": 0.72,
     "hs": 0.70,
@@ -259,12 +264,12 @@ const BASELINE_CONFIDENCE = {
 
 const ML_BASE_FREQUENCY_CATALOG = [
   { id: "ml-base-freq-1", title: "OD", value: "OD", confidence_score: 1.0 },
-  { id: "ml-base-freq-2", title: "0-0-1-1", value: "0-0-1-1", confidence_score: 0.95 },
-  { id: "ml-base-freq-3", title: "1-0-0", value: "1-0-0", confidence_score: 0.90 },
+  { id: "ml-base-freq-2", title: "0–0–1–1", value: "0–0–1–1", confidence_score: 0.95 },
+  { id: "ml-base-freq-3", title: "1–0–0", value: "1–0–0", confidence_score: 0.90 },
   { id: "ml-base-freq-4", title: "TDS", value: "TDS", confidence_score: 0.88 },
-  { id: "ml-base-freq-5", title: "1-1-1", value: "1-1-1", confidence_score: 0.85 },
-  { id: "ml-base-freq-6", title: "0-0-1", value: "0-0-1", confidence_score: 0.78 },
-  { id: "ml-base-freq-7", title: "1-0-1", value: "1-0-1", confidence_score: 0.75 },
+  { id: "ml-base-freq-5", title: "1–1–1", value: "1–1–1", confidence_score: 0.85 },
+  { id: "ml-base-freq-6", title: "0–0–1", value: "0–0–1", confidence_score: 0.78 },
+  { id: "ml-base-freq-7", title: "1–0–1", value: "1–0–1", confidence_score: 0.75 },
   { id: "ml-base-freq-8", title: "BD", value: "BD", confidence_score: 0.72 },
   { id: "ml-base-freq-9", title: "HS", value: "HS", confidence_score: 0.70 },
   { id: "ml-base-freq-10", title: "SOS", value: "SOS", confidence_score: 0.65 },
@@ -765,9 +770,12 @@ function MedicineMetrics({
             ? ""
             : actualValue;
 
-      if (property === "frequency" && typeof valueToStore === "string" && /--+/.test(valueToStore)) {
-        message.error("Multiple dashes are not allowed in dosage frequency");
-        return;
+      if (property === "frequency" && typeof valueToStore === "string") {
+        valueToStore = valueToStore.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
+        if (/–{2,}/.test(valueToStore)) {
+          message.error("Multiple dashes are not allowed in dosage frequency");
+          return;
+        }
       }
 
       setPrescription((prevPrescription) => {
@@ -1414,11 +1422,14 @@ function MedicineMetrics({
     stepIndex,
     e,
   ) => {
-    const val = searchValue?.trim();
+    let val = searchValue?.trim();
     if (!val) return;
-    if (field === "frequency" && /--+/.test(val)) {
-      message.error("Multiple dashes are not allowed in dosage frequency");
-      return;
+    if (field === "frequency" && typeof val === "string") {
+      val = val.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
+      if (/–{2,}/.test(val)) {
+        message.error("Multiple dashes are not allowed in dosage frequency");
+        return;
+      }
     }
     if (field === "durationType" && (/^\d+$/.test(val) || /^\d/.test(val))) {
       message.error("Numbers are not valid duration types. Please select Daily, Weekly, or Monthly.");
@@ -1757,7 +1768,36 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             }
             value={addNewInput}
             status={isDurationTypeNumber ? "error" : ""}
-            onChange={(e) => setAddNewInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (field === "frequency" && (e.key === "-" || e.key === "–" || e.key === "—")) {
+                const input = e.target;
+                const val = input.value || "";
+                const start = input.selectionStart ?? val.length;
+                const prevChar = start > 0 ? val[start - 1] : "";
+                if (prevChar === "-" || prevChar === "–" || prevChar === "—") {
+                  e.preventDefault();
+                  return;
+                }
+                if (e.key === "-") {
+                  e.preventDefault();
+                  if (!document.execCommand || !document.execCommand("insertText", false, "–")) {
+                    const end = input.selectionEnd ?? val.length;
+                    const nextVal = val.slice(0, start) + "–" + val.slice(end);
+                    input.value = nextVal;
+                    input.setSelectionRange(start + 1, start + 1);
+                    input.dispatchEvent(new Event("input", { bubbles: true }));
+                  }
+                  return;
+                }
+              }
+            }}
+            onChange={(e) => {
+              let val = e.target.value;
+              if (field === "frequency" && val) {
+                val = val.replace(/[-—]/g, "–").replace(/–{2,}/g, "–");
+              }
+              setAddNewInput(val);
+            }}
             onPressEnter={() =>
               handleAddNew(field, setChoices, propertyName, stepIndex)
             }
@@ -3279,7 +3319,7 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             data-row={index}
             data-select="dosage"
             data-step={stepKey}
-            value={step.frequency || undefined}
+            value={step.frequency ? normalizeDosageFrequencyLabel(step.frequency) : undefined}
             showSearch
             allowClear={true}
             defaultActiveFirstOption={true}
@@ -3300,9 +3340,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               </>
             )}
             onInputKeyDown={(e) => {
-              if (e.key === "Enter")
+              if (e.key === "Enter") {
+                const cleanInput = dosageFreqSearchInput ? normalizeDosageFrequencyLabel(dosageFreqSearchInput) : "";
                 handleEnterToAdd(
-                  dosageFreqSearchInput,
+                  cleanInput,
                   dosageChoices,
                   "frequency",
                   setDosageChoices,
@@ -3310,17 +3351,53 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                   stepIndex,
                   e,
                 );
+                return;
+              }
+
+              // Prevent typing multiple consecutive dashes and convert regular '-' to long dash '–'
+              if (e.key === "-" || e.key === "–" || e.key === "—") {
+                const input = e.target;
+                const val = input.value || "";
+                const start = input.selectionStart ?? val.length;
+                const prevChar = start > 0 ? val[start - 1] : "";
+
+                // Disallow consecutive dashes
+                if (prevChar === "-" || prevChar === "–" || prevChar === "—") {
+                  e.preventDefault();
+                  return;
+                }
+
+                // If user typed regular '-', insert long dash '–' (en-dash)
+                if (e.key === "-") {
+                  e.preventDefault();
+                  if (!document.execCommand || !document.execCommand("insertText", false, "–")) {
+                    const end = input.selectionEnd ?? val.length;
+                    const nextVal = val.slice(0, start) + "–" + val.slice(end);
+                    input.value = nextVal;
+                    input.setSelectionRange(start + 1, start + 1);
+                    input.dispatchEvent(new Event("input", { bubbles: true }));
+                  }
+                  return;
+                }
+              }
             }}
             onSearch={(value) => {
-              setDosageFreqSearchInput(value);
-              if (!value) return;
+              let cleanValue = value ? value.replace(/[-—]/g, "–").replace(/–{2,}/g, "–") : value;
+              setDosageFreqSearchInput(cleanValue);
+              if (!cleanValue) return;
               fetchMedicineSettingCached(
                 doctorId,
                 "dosage_frequency",
-                value,
+                cleanValue,
               ).then((response) => {
                 setDosageChoices(response.data.results || []);
               });
+            }}
+            filterOption={(input, option) => {
+              if (!input || !input.trim()) return true;
+              const normInput = input.replace(/[—–-]/g, "-").toLowerCase().trim();
+              const optVal = String(option?.value || option?.label || "").replace(/[—–-]/g, "-").toLowerCase().trim();
+              return optVal.includes(normInput);
             }}
             onChange={(value) => {
               if (!value) {
@@ -3328,15 +3405,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 setDropdownOpen("dosage", stepIndex, false);
                 return;
               }
+              const cleanValue = normalizeDosageFrequencyLabel(value);
               const selectedObject = effectiveDosageChoices.find(
-                (item) => item.title === value,
+                (item) => item.title === cleanValue || item.title === value,
               ) || dosageChoices.find(
-                (item) => item.title === value,
+                (item) => item.title === cleanValue || item.title === value,
               );
               handlePropertyChange(
                 index,
                 "frequency",
-                value,
+                cleanValue,
                 selectedObject,
                 stepIndex,
               );
@@ -3358,15 +3436,16 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             styles={{ popup: { root: { minWidth: 150 } } }}
           >
             {effectiveDosageChoices.map((item) => {
+              const displayTitle = normalizeDosageFrequencyLabel(item.title);
               const score = getConfidenceForDosage(item);
               return (
                 <Option
                   key={`custom-dosage-${item.id}`}
-                  value={item.title}
-                  label={item.title}
+                  value={displayTitle}
+                  label={displayTitle}
                 >
                   {renderDeletableOption(
-                    item.title,
+                    displayTitle,
                     item,
                     setDosageChoices,
                     "dosage_frequency",

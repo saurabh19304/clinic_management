@@ -52,11 +52,11 @@ export const validateSection = (section, formState) => {
         return false;
       }
       const freq = med.frequency || med.dosage_frequency;
-      if (!freq || String(freq).trim() === '' || String(freq).trim() === '-') {
+      if (!freq || String(freq).trim() === '' || String(freq).trim() === '-' || String(freq).trim() === '–' || String(freq).trim() === '—') {
         message.error(`Dosage frequency is required for ${medName}!`);
         return false;
       }
-      if (/--+/.test(String(freq))) {
+      if (/[-–—]{2,}/.test(String(freq))) {
         message.error(`Multiple dashes are not allowed in dosage frequency for ${medName}!`);
         return false;
       }

@@ -539,12 +539,18 @@ function PatientProfile() {
     sessionStorage.setItem("patientData", JSON.stringify(obj));
     sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
+    if (isNewCaseStudy) {
+      sessionStorage.setItem("isNewCase", "true");
+    } else {
+      sessionStorage.removeItem("isNewCase");
+    }
     if (options?.isNewCase) {
       const doctorId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor');
       const patientId = data?.patient;
       const appointmentId = selectedPatient?.id || data?.appointment_id || data?.appointment;
       if (doctorId && patientId) {
         localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`);
+        localStorage.removeItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`);
       }
     }
 
