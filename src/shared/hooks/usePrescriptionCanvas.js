@@ -446,7 +446,6 @@ export const usePrescriptionCanvas = (options = {}) => {
           let text = inv.parameter.trim();
           if (inv.result && String(inv.result).trim()) text += ` - ${String(inv.result).trim()}`;
           if (inv.unit && String(inv.unit).trim()) text += ` ${String(inv.unit).trim()}`;
-          if (inv.ref_range && String(inv.ref_range).trim()) text += ` (Ref: ${String(inv.ref_range).trim()})`;
           return text;
         })
         .join(', ');

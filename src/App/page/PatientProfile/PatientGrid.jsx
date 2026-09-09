@@ -245,6 +245,7 @@ const PatientGrid = () => {
   const [delay, setDelay] = useState([]);
   const [queueLoading, setQueueLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchInput, setSearchInput] = useState("");
 
   const fetchQueue = (params = {}) => {
     setQueueLoading(true);
@@ -305,11 +306,15 @@ const PatientGrid = () => {
       const fullName = [
         patient?.patient__first_name || "",
         patient?.patient__middle_name || "",
-        patient?.patient__last_name || ""
+        patient?.patient__last_name || "",
+        patient?.patient_name || "",
+        patient?.name || "",
       ].join(" ").toLowerCase();
       const appointmentNumber = (patient?.appointment_number || "").toString().toLowerCase();
-      const contactNumber = (patient?.patient__contact || "").toString().toLowerCase();
-      const token = (patient?.waiting_no || "").toString().toLowerCase();
+      const contactNumber = (patient?.patient__contact || patient?.patient__phone || patient?.patient__mobile || "").toString().toLowerCase();
+      const token = (patient?.waiting_no || patient?.equeue_no || "").toString().toLowerCase();
+      const uhid = (patient?.patient__uhid || patient?.uhid || "").toString().toLowerCase();
+      const abha = (patient?.patient__abha_number || patient?.abha_number || "").toString().toLowerCase();
       const category = (patient?._category || "").toLowerCase();
 
       return (
@@ -317,6 +322,8 @@ const PatientGrid = () => {
         appointmentNumber.includes(query) ||
         contactNumber.includes(query) ||
         token.includes(query) ||
+        uhid.includes(query) ||
+        abha.includes(query) ||
         category.includes(query)
       );
     });
@@ -751,21 +758,65 @@ const PatientGrid = () => {
           <div className="vaccines flex">
             <Button hidden onClick={()=> navigate('/patient-profile/createvaccines')} color="purple" variant="outlined" style={{display:"flex", gap:"1rem",fontSize:"1rem"}}> <PlusCircleOutlined  /> Create Vaccines</Button>
           </div>
-        <div style={{ display: "flex", gap: "12px", alignItems: "center", minWidth: "200px", justifyContent: "flex-end" }}>
-          <Input
-            placeholder="Search patients..."
-            prefix={<SearchOutlined style={{ color: "#94A3B8" }} />}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            allowClear
-            style={{
-              width: "200px",
-              borderRadius: "10px",
-              border: "1px solid #E2E8F0",
-              backgroundColor: "#F8FAFC",
-              height: "38px"
-            }}
-          />
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", minWidth: "280px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <Input
+              placeholder="Search patient (name, mobile, token, UHID)..."
+              prefix={<SearchOutlined style={{ color: "#94A3B8" }} />}
+              value={searchInput}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                setSearchQuery(e.target.value);
+              }}
+              onPressEnter={() => setSearchQuery(searchInput)}
+              allowClear
+              onClear={() => {
+                setSearchInput("");
+                setSearchQuery("");
+              }}
+              style={{
+                width: "280px",
+                borderRadius: "10px",
+                border: "1px solid #E2E8F0",
+                backgroundColor: "#F8FAFC",
+                height: "38px"
+              }}
+            />
+            <Button
+              type="primary"
+              icon={<SearchOutlined />}
+              onClick={() => setSearchQuery(searchInput)}
+              style={{
+                borderRadius: "10px",
+                height: "38px",
+                backgroundColor: "#006CC7",
+                borderColor: "#006CC7",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px"
+              }}
+            >
+              Search
+            </Button>
+            {searchQuery && (
+              <Button
+                onClick={() => {
+                  setSearchInput("");
+                  setSearchQuery("");
+                }}
+                style={{
+                  borderRadius: "10px",
+                  height: "38px",
+                  color: "#64748B",
+                  borderColor: "#E2E8F0",
+                  backgroundColor: "#ffffff"
+                }}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
           
           <Dropdown menu={viewMenuProps} trigger={['click']}>
             <div style={{
@@ -791,11 +842,54 @@ const PatientGrid = () => {
 
       {/* Grid/Table Content */}
       <Spin spinning={queueLoading}>
+        {searchQuery && (
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "8px 16px",
+            background: "#EFF6FF",
+            borderRadius: "8px",
+            border: "1px solid #BFDBFE",
+            marginBottom: "16px",
+            fontSize: "13px",
+            color: "#1E40AF"
+          }}>
+            <span>
+              Found <strong>{getFilteredPatientList.length}</strong> patient{getFilteredPatientList.length === 1 ? "" : "s"} matching "<strong>{searchQuery}</strong>" in <strong>{selectedTab === "All" ? "All Patients" : selectedTab === "Delay" ? "Dealy" : selectedTab}</strong>
+            </span>
+            <Button
+              type="link"
+              size="small"
+              onClick={() => {
+                setSearchInput("");
+                setSearchQuery("");
+              }}
+              style={{ color: "#1D4ED8", fontWeight: 600, padding: 0 }}
+            >
+              Reset Search
+            </Button>
+          </div>
+        )}
         {getFilteredPatientList.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 0", color: "#6B7280" }}>
-            <div style={{ fontSize: "16px" }}>
-              No patients found{selectedTab === "All" ? "." : ` in ${selectedTab === "Delay" ? "Dealy" : selectedTab}.`}
+            <div style={{ fontSize: "16px", fontWeight: 500, marginBottom: searchQuery ? "12px" : 0 }}>
+              {searchQuery
+                ? `No patients found matching "${searchQuery}" in ${selectedTab === "All" ? "All Patients" : selectedTab === "Delay" ? "Dealy" : selectedTab}.`
+                : `No patients found${selectedTab === "All" ? "." : ` in ${selectedTab === "Delay" ? "Dealy" : selectedTab}.`}`}
             </div>
+            {searchQuery && (
+              <Button
+                type="primary"
+                onClick={() => {
+                  setSearchInput("");
+                  setSearchQuery("");
+                }}
+                style={{ borderRadius: "8px", backgroundColor: "#006CC7" }}
+              >
+                Clear Search
+              </Button>
+            )}
           </div>
         ) : (
           viewMode === "details" ? (

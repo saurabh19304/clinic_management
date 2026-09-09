@@ -477,8 +477,7 @@ const formatInvestigation = (inv) => {
   if (typeof inv === "string") return inv;
   const name = inv.parameter || inv.name || inv.label || "-";
   const res = [inv.result, inv.unit].filter((x) => x !== undefined && x !== null && String(x).trim() !== "").join(" ");
-  const ref = inv.ref_range ? `(Ref: ${inv.ref_range})` : "";
-  return [res ? `${name} - ${res}` : name, ref].filter(Boolean).join(" ");
+  return res ? `${name} - ${res}` : name;
 };
 
 const formatText = (data, language = "en") => {
@@ -923,9 +922,6 @@ function PrescriptionPreview({
         .map((val) => String(val).trim());
       if (valParts.length > 0) {
         text += `: ${valParts.join(" ")}`;
-      }
-      if (inv.ref_range && String(inv.ref_range).trim()) {
-        text += ` (Ref: ${String(inv.ref_range).trim()})`;
       }
       return text;
     });

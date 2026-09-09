@@ -9531,8 +9531,8 @@ function PrescriptionModel() {
       cleanDrugName = cleanDrugName.replace(regex, '').trim();
     }
 
-    const durationVal = defaultDosage?.duration_type || selectedDrug?.data?.additional?.duration || "Days";
-    const durationNumberVal = defaultDosage?.duration || selectedDrug?.data?.additional?.durationNumber;
+    const durationVal = defaultDosage?.duration_type || selectedDrug?.data?.additional?.duration || "";
+    const durationNumberVal = defaultDosage?.duration || selectedDrug?.data?.additional?.durationNumber || "";
     const intakeVal = defaultDosage?.instruction || selectedDrug?.data?.additional?.Intake_obj?.title || "";
 
     const newDrug = {
@@ -9552,8 +9552,8 @@ function PrescriptionModel() {
       durationNumber: durationNumberVal,
       duration: durationVal,
       durationType: selectedDrug?.data?.additional?.durationType ?? (
-        durationVal.toLowerCase().includes('week') ? 'weeks' :
-          durationVal.toLowerCase().includes('month') ? 'months' : 'days'
+        durationVal ? (durationVal.toLowerCase().includes('week') ? 'weeks' :
+          durationVal.toLowerCase().includes('month') ? 'months' : 'days') : ""
       ),
       new_dosage: "",
       new_route: "",
@@ -9564,6 +9564,7 @@ function PrescriptionModel() {
       route_obj: "",
       _autoFilled: false,
       _userCleared: {},
+      _userModified: {},
     };
 
     if (isDrugDuplicate(newDrug, prescription)) {
@@ -9603,11 +9604,11 @@ function PrescriptionModel() {
             if (m.id === selId) {
               return {
                 ...m,
-                frequency: m._userCleared?.frequency ? m.frequency : (prediction.dosage || m.frequency),
-                Intake: m._userCleared?.Intake ? m.Intake : (prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake),
-                durationNumber: m._userCleared?.durationNumber ? m.durationNumber : (prediction.duration || m.durationNumber),
-                durationType: m._userCleared?.durationType ? m.durationType : (prediction.duration_type || m.durationType),
-                duration: (m._userCleared?.durationNumber || m._userCleared?.durationType)
+                frequency: (m._userCleared?.frequency || m._userModified?.frequency) ? m.frequency : (prediction.dosage || m.frequency),
+                Intake: (m._userCleared?.Intake || m._userModified?.Intake) ? m.Intake : (prediction.instruction ? prediction.instruction.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : m.Intake),
+                durationNumber: (m._userCleared?.durationNumber || m._userModified?.durationNumber) ? m.durationNumber : (prediction.duration || m.durationNumber),
+                durationType: (m._userCleared?.durationType || m._userModified?.durationType) ? m.durationType : (prediction.duration_type || m.durationType),
+                duration: (m._userCleared?.durationNumber || m._userCleared?.durationType || m._userModified?.durationNumber || m._userModified?.durationType)
                   ? m.duration
                   : ((prediction.duration && prediction.duration_type) ? `${prediction.duration} ${prediction.duration_type}` : m.duration),
                 ml_note: prediction.note || ""
