@@ -11764,8 +11764,19 @@ function PrescriptionModel() {
   }, [allInvestigationTemplates]);
 
   const updateInvestigation = useCallback((id, field, value) => {
-    const safeValue = (value ?? "").toString();
-    const processedValue = field === 'parameter' ? capitalizeFirstLetter(safeValue) : value;
+    let safeValue = (value ?? "").toString();
+    if (field === 'result' || field.startsWith('past_result')) {
+      // Strictly allow only numbers, decimal point, and optional leading minus (no alphabets)
+      safeValue = safeValue.replace(/[^0-9.-]/g, '');
+      const isNeg = safeValue.startsWith('-');
+      safeValue = safeValue.replace(/-/g, '');
+      if (isNeg) safeValue = '-' + safeValue;
+      const dotIdx = safeValue.indexOf('.');
+      if (dotIdx !== -1) {
+        safeValue = safeValue.slice(0, dotIdx + 1) + safeValue.slice(dotIdx + 1).replace(/\./g, '');
+      }
+    }
+    const processedValue = field === 'parameter' ? capitalizeFirstLetter(safeValue) : safeValue;
 
     setInvestigations(prev => prev.map(inv =>
       inv.id === id ? { ...inv, [field]: processedValue } : inv
@@ -12223,8 +12234,17 @@ function PrescriptionModel() {
           >
             <Input
               value={investigation.result}
-              onChange={(e) => updateInvestigation(investigation.id, 'result', e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
+              onChange={(e) => {
+                const cleanVal = e.target.value.replace(/[^0-9.-]/g, '');
+                updateInvestigation(investigation.id, 'result', cleanVal);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id);
+                // Block alphabet and non-numeric keys directly
+                if (e.key.length === 1 && !/[0-9.-]/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+                  e.preventDefault();
+                }
+              }}
               placeholder={shouldShowError(investigation.result) ? "Today's Result (Required)" : "Today's Result"}
             />
           </div>
@@ -12234,8 +12254,16 @@ function PrescriptionModel() {
             <div key={col.id} className={`investigation-cell cell-past${investigation[`past_result_${col.id}`] ? ' is-filled' : ''}`}>
               <Input
                 value={investigation[`past_result_${col.id}`] || ''}
-                onChange={(e) => updateInvestigation(investigation.id, `past_result_${col.id}`, e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id); }}
+                onChange={(e) => {
+                  const cleanVal = e.target.value.replace(/[^0-9.-]/g, '');
+                  updateInvestigation(investigation.id, `past_result_${col.id}`, cleanVal);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleInvestigationEnterKey(investigation.id);
+                  if (e.key.length === 1 && !/[0-9.-]/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                  }
+                }}
                 placeholder="Past Result"
               />
             </div>

@@ -446,6 +446,21 @@ export const usePrescriptionCanvas = (options = {}) => {
           let text = inv.parameter.trim();
           if (inv.result && String(inv.result).trim()) text += ` - ${String(inv.result).trim()}`;
           if (inv.unit && String(inv.unit).trim()) text += ` ${String(inv.unit).trim()}`;
+
+          // Past result
+          let pastVal = "";
+          if (Array.isArray(inv.past_results) && inv.past_results.length > 0) {
+            const v = inv.past_results.find(pr => pr && pr.value && String(pr.value).trim());
+            if (v) pastVal = String(v.value).trim() + (v.date ? ` (${v.date})` : '');
+          } else if (inv.past_result && String(inv.past_result).trim()) {
+            pastVal = String(inv.past_result).trim();
+          } else {
+            const pk = Object.keys(inv).find(k => k.startsWith('past_result_') && inv[k] && String(inv[k]).trim());
+            if (pk) pastVal = String(inv[pk]).trim();
+          }
+          if (pastVal) {
+            text += ` (Past: ${pastVal}${inv.unit && !pastVal.includes(inv.unit) ? ' ' + String(inv.unit).trim() : ''})`;
+          }
           return text;
         })
         .join(', ');

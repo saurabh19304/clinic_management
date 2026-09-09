@@ -10739,3 +10739,204 @@ textarea.prescription-figma-drawer-input {
   word-break: break-word;
 }
 
+
+/* ==========================================================================
+   TABLET RESPONSIVENESS ENHANCEMENTS (iPad, Android Tablets, 768px - 1024px)
+   ========================================================================== */
+
+@media screen and (max-width: 1024px) {
+  /* 1. Header Toolbar */
+  .prescription-sticky-patient-toolbar {
+    padding: 10px 12px 6px 12px !important;
+    min-height: auto !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 35 !important;
+  }
+
+  .prescription-sticky-patient-toolbar__card {
+    flex-wrap: wrap !important;
+    min-height: auto !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    border-radius: 10px !important;
+  }
+
+  .emr-header-patient-info {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .emr-header-toolbar {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-top: 4px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .emr-header-toolbar .ant-space {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .emr-header-toolbar .ant-space-item {
+    flex: 1 1 calc(25% - 8px) !important;
+    min-width: 95px !important;
+  }
+
+  .prescription-toolbar-btn,
+  .prescription-figma-toolbar-btn,
+  .emr-settings-btn,
+  .prescription-figma-submit-print {
+    width: 100% !important;
+    min-width: 90px !important;
+    height: 38px !important;
+    font-size: 13px !important;
+    padding: 4px 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+  }
+
+  /* 2. Scroll container & Layout */
+  .prescrpition-main-container {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .scroll-spy-container {
+    padding: 8px 12px 20px 12px !important;
+  }
+
+  /* Timeline connector on tablet */
+  .emr-timeline-layout {
+    width: 100% !important;
+  }
+
+  /* 3. Follow-up banner */
+  .scroll-spy-container div[style*="background: rgb(255, 251, 235)"],
+  .scroll-spy-container div[style*="background: #FFFBEB"] {
+    height: auto !important;
+    min-height: 42px !important;
+    padding: 6px 10px !important;
+  }
+
+  /* 4. Sections & Accordions */
+  .section-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .clinic-notes-accordion {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin-bottom: 10px !important;
+  }
+
+  .clinic-notes-accordion-header {
+    padding: 8px 12px !important;
+    min-height: 42px !important;
+  }
+
+  .accordion-expanded-content {
+    padding: 10px 12px !important;
+  }
+
+  /* 5. Follow Up Date Presets */
+  #followup-date .date-filters {
+    gap: 8px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+  }
+
+  #followup-date .date-filters__button,
+  #followup-date .date-filters__button-selected {
+    flex: 1 1 calc(25% - 8px) !important;
+    min-width: 80px !important;
+    max-width: calc(33.333% - 6px) !important;
+    height: 36px !important;
+    font-size: 12px !important;
+    padding: 4px 6px !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+
+  /* 6. Medicine Table Horizontal Scrolling on Tablet */
+  .emr-med-table,
+  .med-table,
+  .medicines-table-container,
+  .emr-medicines-table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* 7. Investigations Table Horizontal Scrolling on Tablet */
+  .investigation-open-panel,
+  .investigation-table-header,
+  .investigation-table-body,
+  .investigation-collapsed-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* 8. Vitals Grid Responsiveness */
+  .vitals-grid-container,
+  .vital-signs-inline-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  /* 9. Chips Layout on Tablet */
+  .complaints-chips-container,
+  .diagnosis-chips-container,
+  .findings-chips-container,
+  .emr-chips-wrap {
+    gap: 6px !important;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  /* Smaller tablet / portrait view */
+  .prescription-sticky-patient-toolbar {
+    padding: 8px 8px 4px 8px !important;
+  }
+
+  .prescription-sticky-patient-toolbar__card {
+    padding: 8px 10px !important;
+  }
+
+  .scroll-spy-container {
+    padding: 6px 8px 16px 8px !important;
+  }
+
+  .emr-header-toolbar .ant-space-item {
+    flex: 1 1 calc(50% - 6px) !important;
+  }
+
+  #followup-date .date-filters__button,
+  #followup-date .date-filters__button-selected {
+    flex: 1 1 calc(50% - 6px) !important;
+    max-width: 100% !important;
+  }
+
+  .vitals-grid-container,
+  .vital-signs-inline-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
