@@ -14,7 +14,9 @@ import {
   DeleteOutlined,
   ThunderboltOutlined,
   CheckCircleFilled,
+  CheckOutlined,
 } from "@ant-design/icons";
+import HighlightedText from "../../HighlightedText";
 import EMRAccordion from "../EMRAccordion/EMRAccordion";
 import EMRAccordionHeader from "../EMRAccordion/EMRAccordionHeader";
 import { addEmrTrainingData } from "../../../../../services/emrTrainingDataService";
@@ -113,28 +115,52 @@ const DEFAULT_INSTRUCTION_OPTIONS = [
   { value: 'as_directed', label: 'As Directed' },
 ];
 
-const renderOptionLabel = (val, confidence) => {
+const renderOptionLabel = (val, confidence, searchVal = '', isSelected = false) => {
   const pct = (confidence !== undefined && confidence !== null)
     ? Math.round(Number(confidence) > 1 ? Number(confidence) : Number(confidence) * 100)
     : 0;
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: 6 }}>
-      <span>{val}</span>
-      <Tag
-        color="green"
-        style={{
-          margin: 0,
-          fontSize: 10,
-          padding: '0 3px',
-          lineHeight: '14px',
-          fontWeight: 500,
-          color: '#237804',
-          background: '#F6FFED',
-          border: '1px solid #B7EB8F',
-        }}
-      >
-        {pct}%
-      </Tag>
+    <div
+      className={isSelected ? "is-selected-option" : ""}
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        width: '100%',
+        gap: 6,
+        backgroundColor: isSelected ? '#F0F9FF' : undefined,
+        color: isSelected ? '#0369A1' : undefined,
+        fontWeight: isSelected ? 600 : 400,
+        borderRadius: isSelected ? 4 : undefined,
+        padding: isSelected ? '2px 6px' : undefined,
+        border: isSelected ? '1px solid #BAE6FD' : '1px solid transparent',
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {isSelected && (
+          <CheckOutlined style={{ color: '#0284C7', fontSize: 12, flexShrink: 0 }} />
+        )}
+        <HighlightedText text={String(val || '')} highlight={searchVal} />
+      </span>
+      {pct > 0 && (
+        <Tag
+          color="green"
+          style={{
+            margin: 0,
+            fontSize: 10,
+            padding: '0 3px',
+            lineHeight: '14px',
+            fontWeight: 500,
+            color: '#237804',
+            background: '#F6FFED',
+            border: '1px solid #B7EB8F',
+            flexShrink: 0,
+            marginLeft: 'auto',
+          }}
+        >
+          {pct}%
+        </Tag>
+      )}
     </div>
   );
 };
@@ -437,13 +463,30 @@ const EMRMedicinesAccordion = forwardRef(({
     });
   };
 
+  const enrichedSearchOptions = React.useMemo(() => {
+    if (!Array.isArray(searchOptions)) return [];
+    return searchOptions.map((opt) => {
+      const val = opt?.value || (typeof opt?.label === 'string' ? opt.label : '');
+      const isSelected = (medicines || []).some(
+        (m) => (m.name || m.drug_name || '').toLowerCase() === String(val).toLowerCase()
+      );
+      if (React.isValidElement(opt?.label)) {
+        return opt;
+      }
+      return {
+        ...opt,
+        label: renderOptionLabel(val, opt?.confidence ?? opt?.confidence_score, searchValue, isSelected),
+      };
+    });
+  }, [searchOptions, searchValue, medicines]);
+
   const headerActions = (
     <>
       <div style={{ position: 'relative' }}>
         <AutoComplete
           className="medicines-search medicines-search--header"
           value={searchValue}
-          options={searchOptions}
+          options={enrichedSearchOptions}
           onSelect={onSearchSelect}
           onChange={onSearchChange}
           placeholder="Add Medicines"

@@ -91,6 +91,7 @@ import moment from "moment";
 import { validateSection as validateSectionModule, validateAllSections } from "./validateSection";
 import TextArea from "antd/es/input/TextArea";
 import MedicineMetrics from "./MedicineMetrics";
+import HighlightedText from "./components/HighlightedText";
 import MyDesktop from "../../component/UtilComponents/MyDesktop";
 import getRandomColor from "../../component/UtilComponents/getRandomColor";
 import _ from "lodash";
@@ -136,6 +137,7 @@ import {
 import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
 import FollowUpNoteSelect from "./components/FollowUpNoteSelect";
+import { trackDoctorFollowupNoteUsage } from "../../services/followupNotesService";
 import { fetchInvestigationsIntelligentSearch as fetchInvestigationsIntelligentSearchApi } from "../../components/EMR/Investigation/api";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
@@ -9212,9 +9214,37 @@ function PrescriptionModel() {
           ? Math.round(finalConf > 1 ? finalConf : finalConf * 100)
           : 0;
 
+        const isSelected = (currentRx || []).some(
+          (med) => (med?.drug_name || med?.name || med?.product_name || '').toLowerCase() === pName.toLowerCase()
+        );
+
         const labelNode = (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pName}</span>
+          <div
+            className={isSelected ? "is-selected-option" : ""}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              width: '100%',
+              backgroundColor: isSelected ? '#F0F9FF' : undefined,
+              color: isSelected ? '#0369A1' : undefined,
+              fontWeight: isSelected ? 600 : 400,
+              borderRadius: isSelected ? 4 : undefined,
+              padding: isSelected ? '2px 6px' : undefined,
+              border: isSelected ? '1px solid #BAE6FD' : '1px solid transparent',
+            }}
+          >
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {isSelected && (
+                <CheckCircleFilled style={{ color: '#0284C7', fontSize: 13, flexShrink: 0 }} />
+              )}
+              <HighlightedText text={pName} highlight={value || ''} />
+              {isSelected && (
+                <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0E7FF', color: '#4338CA', borderRadius: 4, fontWeight: 600 }}>
+                  Added
+                </span>
+              )}
+            </span>
             <Tag
               color="green"
               style={{
@@ -9350,13 +9380,39 @@ function PrescriptionModel() {
           const isPopular = Boolean(each.is_popular);
           const usageCount = each.usage_count ?? each.doctor_usage_count;
 
+          const isSelected = (prescription || []).some(
+            (med) => (med?.drug_name || med?.name || med?.product_name || '').toLowerCase() === pLower
+          );
+
           const labelNode = (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {pName}
+            <div
+              className={isSelected ? "is-selected-option" : ""}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                width: '100%',
+                backgroundColor: isSelected ? '#F0F9FF' : undefined,
+                color: isSelected ? '#0369A1' : undefined,
+                fontWeight: isSelected ? 600 : 400,
+                borderRadius: isSelected ? 4 : undefined,
+                padding: isSelected ? '2px 6px' : undefined,
+                border: isSelected ? '1px solid #BAE6FD' : '1px solid transparent',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {isSelected && (
+                  <CheckCircleFilled style={{ color: '#0284C7', fontSize: 13, flexShrink: 0 }} />
+                )}
+                <HighlightedText text={pName} highlight={cleanSearch} />
                 {isPopular && (
                   <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0F2FE', color: '#0369A1', borderRadius: 4, fontWeight: 500 }}>
                     {usageCount ? `Prescribed ${usageCount}x` : 'Popular'}
+                  </span>
+                )}
+                {isSelected && (
+                  <span style={{ marginLeft: 6, fontSize: 10, padding: '1px 4px', background: '#E0E7FF', color: '#4338CA', borderRadius: 4, fontWeight: 600 }}>
+                    Added
                   </span>
                 )}
               </span>
@@ -11235,6 +11291,12 @@ function PrescriptionModel() {
         }
         if (referredDoctor) {
           referDoctor();
+        }
+
+        // Track follow-up note usage in backend ML model
+        const noteToTrack = (followupNote || formValue?.followup_notes || prescriptionDetails?.followup_notes || "").trim();
+        if (noteToTrack) {
+          trackDoctorFollowupNoteUsage(doctorId, noteToTrack);
         }
 
         message.success("Prescription Created Successfully!");

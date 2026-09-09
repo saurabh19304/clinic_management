@@ -23,7 +23,9 @@ import {
   EditOutlined,
   BulbOutlined,
   CheckCircleFilled,
+  CheckOutlined,
 } from "@ant-design/icons";
+import HighlightedText from "../components/HighlightedText";
 import { addDosageFieldValue } from "../../../services/dosageFieldService";
 import { PlusOutlined } from "@ant-design/icons";
 import {
@@ -1464,18 +1466,33 @@ function MedicineMetrics({
     e.preventDefault();
     handleAddNew(field, setChoices, propertyName, stepIndex, val);
   };
-const renderDeletableOption = (label, item, setChoices, settingType, extraNode = null) => {
-  const rowKey = `${settingType}-${item.id || item.title || item.note}`;
+const renderDeletableOption = (
+  label,
+  item,
+  setChoices,
+  settingType,
+  extraNode = null,
+  searchHighlight = "",
+  isSelected = false
+) => {
+  const rowKey = `${settingType}-${item?.id || item?.title || item?.note || label}`;
   const showDelete = openMenuKey === rowKey;
   return (
     <div
-      className="emr-group-row"
+      className={`emr-group-row ${isSelected ? "is-selected-option" : ""}`}
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         width: "100%",
         gap: "6px",
+        backgroundColor: isSelected ? "#F0F9FF" : undefined,
+        color: isSelected ? "#0369A1" : undefined,
+        fontWeight: isSelected ? 600 : 400,
+        borderRadius: isSelected ? "4px" : undefined,
+        padding: isSelected ? "3px 6px" : "2px 4px",
+        border: isSelected ? "1px solid #BAE6FD" : "1px solid transparent",
+        transition: "all 0.15s ease",
       }}
     >
       <span
@@ -1486,9 +1503,15 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
           marginRight: "6px",
+          display: "flex",
+          alignItems: "center",
+          gap: "4px",
         }}
       >
-        {label}
+        {isSelected && (
+          <CheckOutlined style={{ color: "#0284C7", fontSize: 12, flexShrink: 0 }} />
+        )}
+        <HighlightedText text={String(label || "")} highlight={searchHighlight} />
       </span>
       <div
         style={{
@@ -3492,6 +3515,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             {effectiveDosageChoices.map((item) => {
               const displayTitle = normalizeDosageFrequencyLabel(item.title);
               const score = getConfidenceForDosage(item);
+              const isSelected = Boolean(
+                step.frequency &&
+                (step.frequency === displayTitle ||
+                  step.frequency === item.title ||
+                  normalizeDosageFrequencyLabel(step.frequency) === displayTitle)
+              );
               return (
                 <Option
                   key={`custom-dosage-${item.id}`}
@@ -3517,6 +3546,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     >
                       {score || 0}%
                     </Tag>,
+                    dosageFreqSearchInput,
+                    isSelected
                   )}
                 </Option>
               );
@@ -3614,6 +3645,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             {effectiveInstructionChoices.map((item) => {
               const score = getConfidenceForInstruction(item);
+              const isSelected = Boolean(
+                step.Intake &&
+                (step.Intake === item.title || step.Intake === item.value)
+              );
               return (
                 <Option
                   key={`custom-instruction-${item.id}`}
@@ -3639,6 +3674,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     >
                       {score || 0}%
                     </Tag>,
+                    instructionSearchInput,
+                    isSelected
                   )}
                 </Option>
               );
@@ -3750,14 +3787,22 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             {effectiveDurationTypeChoices.map((type) => {
               const score = getConfidenceForDurationType(type);
+              const formattedLabel = formatDurationLabel(type.title);
+              const normVal = normalizeDurationTypeValue(type.title) || type.title;
+              const isSelected = Boolean(
+                step.durationType &&
+                (step.durationType === type.title ||
+                  step.durationType === normVal ||
+                  normalizeDurationTypeValue(step.durationType) === normVal)
+              );
               return (
                 <Option
                   key={`custom-duration-type-${type.id}`}
-                  value={normalizeDurationTypeValue(type.title) || type.title}
-                  label={formatDurationLabel(type.title)}
+                  value={normVal}
+                  label={formattedLabel}
                 >
                   {renderDeletableOption(
-                    formatDurationLabel(type.title),
+                    formattedLabel,
                     type,
                     setDurationTypeChoices,
                     "duration_type",
@@ -3775,6 +3820,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     >
                       {score || 0}%
                     </Tag>,
+                    durationTypeSearchInput,
+                    isSelected
                   )}
                 </Option>
               );
@@ -3850,6 +3897,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
           >
             {effectiveDurationChoices.map((item) => {
               const score = getConfidenceForDuration(item);
+              const isSelected = Boolean(
+                step.durationNumber !== undefined &&
+                step.durationNumber !== null &&
+                step.durationNumber !== "" &&
+                String(step.durationNumber) === String(item.title)
+              );
               return (
                 <Option
                   key={`custom-duration-${item.id}`}
@@ -3875,6 +3928,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                     >
                       {score || 0}%
                     </Tag>,
+                    durationSearchInput,
+                    isSelected
                   )}
                 </Option>
               );
@@ -3969,6 +4024,12 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                 const score = getConfidenceForQuantity(item);
                 const itemVal = item.title ?? item.value;
                 const optValue = isNaN(Number(itemVal)) ? String(itemVal) : Number(itemVal);
+                const isSelected = Boolean(
+                  record?.quantity !== undefined &&
+                  record?.quantity !== null &&
+                  record?.quantity !== "" &&
+                  String(record.quantity) === String(itemVal)
+                );
                 return (
                   <Option
                     key={`custom-qty-${item.id}`}
@@ -3994,6 +4055,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                       >
                         {score || 0}%
                       </Tag>,
+                      quantitySearchInput,
+                      isSelected
                     )}
                   </Option>
                 );
@@ -4095,15 +4158,20 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             >
               {effectiveRouteChoices?.map((rt) => {
                 const score = getConfidenceForRoute(rt);
+                const rtText = rt?.label || rt?.title || "";
+                const isSelected = Boolean(
+                  record?.route_of_administration &&
+                  (record.route_of_administration === rtText || record.route_of_administration === rt?.value)
+                );
                 return (
                   <Option
                     obj={rt}
-                    value={rt?.label || rt?.title}
-                    label={rt?.label || rt?.title}
-                    key={rt?.id}
+                    value={rtText}
+                    label={rtText}
+                    key={rt?.id || rtText}
                   >
                     {renderDeletableOption(
-                      rt?.label || rt?.title,
+                      rtText,
                       rt,
                       setRouteChoices,
                       "route_of_administration",
@@ -4121,6 +4189,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                       >
                         {score || 0}%
                       </Tag>,
+                      routeText,
+                      isSelected
                     )}
                   </Option>
                 );
@@ -4261,6 +4331,10 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
               {effectiveInternalNotesChoices?.map((item) => {
                 const score = getConfidenceForInternalNotes(item);
                 const optText = item?.title || item?.note || item?.label || "";
+                const isSelected = Boolean(
+                  record?.internal_notes &&
+                  record.internal_notes.trim().toLowerCase() === optText.trim().toLowerCase()
+                );
                 return (
                   <Option
                     obj={item}
@@ -4287,6 +4361,8 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
                       >
                         {score}%
                       </Tag>,
+                      internalNotesSearchInput,
+                      isSelected
                     )}
                   </Option>
                 );
@@ -4393,10 +4469,34 @@ const renderDeletableOption = (label, item, setChoices, settingType, extraNode =
             const typeVal = typeOpt.value || typeOpt.title;
             const typeLabel = typeOpt.title || typeOpt.value;
             const score = getConfidenceForType(typeOpt);
+            const isSelected = Boolean(
+              medicine?.type &&
+              (medicine.type === typeVal || medicine.type === typeLabel)
+            );
             return (
               <Option value={typeVal} key={typeOpt.id || typeVal} label={typeLabel}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: 6 }}>
-                  <span>{typeLabel}</span>
+                <div
+                  className={isSelected ? "is-selected-option" : ""}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    width: "100%",
+                    gap: 6,
+                    backgroundColor: isSelected ? "#F0F9FF" : undefined,
+                    color: isSelected ? "#0369A1" : undefined,
+                    fontWeight: isSelected ? 600 : 400,
+                    borderRadius: isSelected ? 4 : undefined,
+                    padding: isSelected ? "3px 6px" : "2px 4px",
+                    border: isSelected ? "1px solid #BAE6FD" : "1px solid transparent",
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    {isSelected && (
+                      <CheckOutlined style={{ color: "#0284C7", fontSize: 12, flexShrink: 0 }} />
+                    )}
+                    <HighlightedText text={typeLabel} highlight={typeSearchInput} />
+                  </span>
                   {score > 0 && (
                     <Tag
                       color="green"

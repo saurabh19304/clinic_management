@@ -2,20 +2,37 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 const HighlightedText = ({ text = '', highlight = '' }) => {
-  if (!highlight.trim()) {
-    return <span>{text}</span>;
+  if (!text) return null;
+  const strText = String(text);
+  const cleanHighlight = (highlight || '').trim();
+
+  if (!cleanHighlight) {
+    return <span>{strText}</span>;
   }
 
   // Escape string for regex
   const escapeRegExp = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`(${escapeRegExp(highlight)})`, 'gi');
-  const parts = text.split(regex);
+  const words = cleanHighlight.split(/\s+/).filter(Boolean).map(escapeRegExp);
+  if (words.length === 0) {
+    return <span>{strText}</span>;
+  }
+
+  const regex = new RegExp(`(${words.join('|')})`, 'gi');
+  const parts = strText.split(regex);
 
   return (
     <span>
-      {parts.map((part, i) => 
+      {parts.map((part, i) =>
         regex.test(part) ? (
-          <span key={i} className="highlight-text" style={{ fontWeight: 600, color: '#1890ff' }}>
+          <span
+            key={i}
+            className="highlight-text"
+            style={{
+              fontWeight: 700,
+              color: '#000000',
+              display: 'inline',
+            }}
+          >
             {part}
           </span>
         ) : (
@@ -27,8 +44,9 @@ const HighlightedText = ({ text = '', highlight = '' }) => {
 };
 
 HighlightedText.propTypes = {
-  text: PropTypes.string,
+  text: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   highlight: PropTypes.string,
 };
 
 export default HighlightedText;
+

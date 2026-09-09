@@ -10,6 +10,7 @@ import DoctorOnly from "../DoctorOnly";
 import { now } from "../../utils/timeProvider";
 import { useDynamicAbha } from "../../../hooks/useDynamicAbha";
 import calculateAge from "../../utils/calculateAge";
+import HighlightedText from "../PrescriptionModel/components/HighlightedText";
 
 const DynamicAbhaTableText = ({ patientId, initialAbha }) => {
   const dynamicAbha = useDynamicAbha(patientId, initialAbha);
@@ -57,7 +58,7 @@ const DynamicAbhaTableBadge = ({ patientId, initialAbha }) => {
   );
 };
 
-const PatientCard = ({ patient, onClick, index }) => {
+const PatientCard = ({ patient, onClick, index, searchQuery = "" }) => {
   // Extract data with fallbacks
   const initials = [
     patient?.patient__first_name?.charAt(0) || "",
@@ -204,7 +205,7 @@ const PatientCard = ({ patient, onClick, index }) => {
           {/* Details */}
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: "15px", fontWeight: 600, color: "#1F2937", marginBottom: "2px" }}>
-              {fullName}
+              {searchQuery ? <HighlightedText text={fullName} highlight={searchQuery} /> : fullName}
             </div>
             {ageGenderStr && (
               <div style={{ fontSize: "13px", color: "#4B5563", marginBottom: "8px" }}>
@@ -544,7 +545,7 @@ const PatientGrid = () => {
         }
         return (
           <div>
-            <span style={{ color: "#006cc7", fontWeight: 700, fontSize: "14px" }}>{fullName}</span>
+            <span style={{ color: "#006cc7", fontWeight: 700, fontSize: "14px" }}>{searchQuery ? <HighlightedText text={fullName} highlight={searchQuery} /> : fullName}</span>
             {ageFormatted && <span style={{ color: "#64748B", fontSize: "13px", marginLeft: "8px", fontWeight: 500 }}>{ageFormatted}</span>}
           </div>
         );
@@ -923,7 +924,7 @@ const PatientGrid = () => {
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
                     {getFilteredPatientList.filter(p => p._category === "Queue").map((patient, index) => (
-                      <PatientCard key={patient.id || `q-${index}`} index={index} patient={patient} onClick={handleSelectPatient} />
+                      <PatientCard key={patient.id || `q-${index}`} index={index} patient={patient} onClick={handleSelectPatient} searchQuery={searchQuery} />
                     ))}
                   </div>
                 </div>
@@ -942,7 +943,7 @@ const PatientGrid = () => {
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
                     {getFilteredPatientList.filter(p => p._category === "Recent").map((patient, index) => (
-                      <PatientCard key={patient.id || `r-${index}`} index={index} patient={patient} onClick={handleSelectPatient} />
+                      <PatientCard key={patient.id || `r-${index}`} index={index} patient={patient} onClick={handleSelectPatient} searchQuery={searchQuery} />
                     ))}
                   </div>
                 </div>
@@ -961,7 +962,7 @@ const PatientGrid = () => {
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
                     {getFilteredPatientList.filter(p => p._category === "Delay").map((patient, index) => (
-                      <PatientCard key={patient.id || `d-${index}`} index={index} patient={patient} onClick={handleSelectPatient} />
+                      <PatientCard key={patient.id || `d-${index}`} index={index} patient={patient} onClick={handleSelectPatient} searchQuery={searchQuery} />
                     ))}
                   </div>
                 </div>
@@ -976,7 +977,7 @@ const PatientGrid = () => {
               }}
             >
               {getFilteredPatientList.map((patient, index) => (
-                <PatientCard key={patient.id || index} index={index} patient={patient} onClick={handleSelectPatient} />
+                <PatientCard key={patient.id || index} index={index} patient={patient} onClick={handleSelectPatient} searchQuery={searchQuery} />
               ))}
             </div>
           )

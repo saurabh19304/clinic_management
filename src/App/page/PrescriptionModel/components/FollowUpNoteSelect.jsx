@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AutoComplete, Input, Button, Tag, message } from "antd";
-import { PlusOutlined, DeleteOutlined, CloseOutlined } from "@ant-design/icons";
+import { PlusOutlined, DeleteOutlined, CloseOutlined, CheckOutlined } from "@ant-design/icons";
+import HighlightedText from "./HighlightedText";
 import {
   fetchDoctorFollowupNotes,
   saveDoctorFollowupNote,
@@ -46,6 +47,37 @@ export default function FollowUpNoteSelect({
       isMounted = false;
     };
   }, [doctorId]);
+
+  // Live search from backend ML database as user types
+  useEffect(() => {
+    const query = (value || "").trim();
+    if (!query || query.length < 2) return;
+
+    const timer = setTimeout(() => {
+      fetchDoctorFollowupNotes(doctorId, query)
+        .then((serverResults) => {
+          if (Array.isArray(serverResults) && serverResults.length > 0) {
+            setNotes((prev) => {
+              const existingIds = new Set(prev.map((p) => p.id));
+              const existingTexts = new Set(prev.map((p) => String(p.note || '').trim().toLowerCase()));
+              const toAdd = [];
+              serverResults.forEach((sr) => {
+                const noteLower = String(sr.note || '').trim().toLowerCase();
+                if (!existingIds.has(sr.id) && !existingTexts.has(noteLower)) {
+                  existingIds.add(sr.id);
+                  existingTexts.add(noteLower);
+                  toAdd.push(sr);
+                }
+              });
+              return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
+            });
+          }
+        })
+        .catch(() => {});
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [value, doctorId]);
 
   // Merge server notes with any ML / EMR cross-recommendations
   const mergedChoices = useMemo(() => {
@@ -102,11 +134,12 @@ export default function FollowUpNoteSelect({
 
     setAddNewLoading(true);
     try {
-      const saved = await saveDoctorFollowupNote(doctorId, cleanVal, 95);
+      const saved = await saveDoctorFollowupNote(doctorId, cleanVal);
       const newEntry = {
         id: saved?.id || Date.now(),
+        doctor: saved?.doctor || doctorId,
         note: cleanVal,
-        confidence: saved?.confidence ?? 95,
+        confidence: saved?.confidence ?? 0,
         usage_count: saved?.usage_count ?? 1,
       };
 
@@ -172,20 +205,26 @@ export default function FollowUpNoteSelect({
       const rowKey = `followup-${item.id || label}`;
       const showDelete = openMenuKey === rowKey;
       const score = item.confidence ?? 90;
+      const isSelected = Boolean(
+        currentText && label && currentText.toLowerCase() === label.toLowerCase()
+      );
 
       return {
         value: label,
         obj: item,
         label: (
           <div
-            className="emr-group-row"
+            className={`emr-group-row ${isSelected ? "is-selected-option" : ""}`}
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               width: "100%",
               gap: "8px",
-              padding: "3px 0",
+              padding: isSelected ? "3px 6px" : "3px 0",
+              backgroundColor: isSelected ? "#F0F9FF" : undefined,
+              borderRadius: isSelected ? "4px" : undefined,
+              border: isSelected ? "1px solid #BAE6FD" : "1px solid transparent",
             }}
           >
             <span
@@ -196,11 +235,18 @@ export default function FollowUpNoteSelect({
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
                 fontSize: "13px",
-                color: "#1E293B",
+                color: isSelected ? "#0369A1" : "#1E293B",
+                fontWeight: isSelected ? 600 : 400,
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
               }}
               title={label}
             >
-              {label}
+              {isSelected && (
+                <CheckOutlined style={{ color: "#0284C7", fontSize: 12, flexShrink: 0 }} />
+              )}
+              <HighlightedText text={label} highlight={currentText} />
             </span>
 
             <div
