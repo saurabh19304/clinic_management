@@ -5679,15 +5679,23 @@ function PrescriptionModel() {
 
     setTargetGroups((prev) => [...(prev || []), newGroup]);
 
-    // Reset selected tags after creating group (Row 1 requirement)
+    // Retain selected tags (do NOT clear them) and set created group as the selected group
     if (section === "Complaints") {
-      setSelectedSymptoms([]);
-      setSelectedComplaintGroups([]);
-      setPrefilledDiagnosis([]);
-      setSymptomSeverityData({});
+      setSelectedComplaintGroups([trimmedName]);
+    } else if (section === "Findings") {
+      setSelectedFindingGroups([trimmedName]);
     } else if (section === "Diagnosis") {
-      setSelectedDiagnosis([]);
-      setSelectedDiagnosisGroups([]);
+      setSelectedDiagnosisGroups([trimmedName]);
+    } else if (section === "Investigation") {
+      setSelectedInvestigationGroups([trimmedName]);
+    } else if (section === "Advice") {
+      setSelectedAdviceGroups([trimmedName]);
+    } else if (section === "Instructions") {
+      setSelectedInstructionGroups([trimmedName]);
+    } else if (section === "Medicines") {
+      setSelectedMedicineGroup([trimmedName]);
+    } else if (section === "Diagnostic Tests") {
+      setSelectedDiagnosticGroups([trimmedName]);
     }
 
     closeCreateGroupModal();
@@ -15846,7 +15854,7 @@ function PrescriptionModel() {
                                     ref={medicineSearchRef}
                                     open={dropdownOpen}
                                     onOpenChange={setDropdownOpen}
-                                    style={{ width: '100%', height: 40 }}
+                                    style={{ width: '100%', height: 40, textTransform: 'uppercase' }}
                                     options={options}
                                     filterOption={false}
                                     placement="bottomLeft"
@@ -15877,7 +15885,7 @@ function PrescriptionModel() {
                                             onMouseDown={(e) => {
                                               e.preventDefault();
                                               setOpenDrawer(true);
-                                              addNewDrugForm.setFieldValue("product_name", value.trim());
+                                              addNewDrugForm.setFieldValue("product_name", value.trim().toUpperCase());
                                               setMedicineSerchValue("");
                                               setValue("");
                                               setDropdownOpen(false);
@@ -15908,7 +15916,7 @@ function PrescriptionModel() {
                                           onMouseDown={(e) => {
                                             e.preventDefault();
                                             setOpenDrawer(true);
-                                            addNewDrugForm.setFieldValue("product_name", value.trim());
+                                            addNewDrugForm.setFieldValue("product_name", value.trim().toUpperCase());
                                             setMedicineSerchValue("");
                                             setValue("");
                                             setDropdownOpen(false);
@@ -15931,8 +15939,9 @@ function PrescriptionModel() {
                                       ) : null
                                     }
                                     onChange={(newValue) => {
-                                      setMedicineSerchValue(newValue);
-                                      const clean = newValue ? newValue.trim() : "";
+                                      const upper = (newValue || '').toUpperCase();
+                                      setMedicineSerchValue(upper);
+                                      const clean = upper ? upper.trim() : "";
                                       setValue(clean);
                                       if (!dropdownOpen) setDropdownOpen(true);
                                       if (!clean) {
@@ -18562,22 +18571,29 @@ function PrescriptionModel() {
             name="product_name"
             rules={[{ required: true, message: "Please enter Product Name!" }]}
             required={false}
+            normalize={(val) => (val ? String(val).toUpperCase() : "")}
           >
             <AutoComplete
               placeholder="Search or enter product name...."
+              style={{ textTransform: 'uppercase' }}
               options={medicineSearchResults.map(medicine => ({
-                value: medicine.product_name,
+                value: (medicine.product_name || "").toUpperCase(),
                 label: (
                   <div>
-                    <div style={{ fontWeight: 'bold' }}>{medicine.product_name}</div>
+                    <div style={{ fontWeight: 'bold' }}>{(medicine.product_name || "").toUpperCase()}</div>
                     {medicine.manufacturer && <div style={{ fontSize: '12px', color: '#666' }}>Manufacturer: {medicine.manufacturer}</div>}
-                    {medicine.drug_form && <div style={{ fontSize: '12px', color: '#666' }}>Form: {medicine.drug_form}</div>}
+                    {medicine.drug_form && <div style={{ fontSize: '12px', color: '#666' }}>Form: {String(medicine.drug_form || "").toUpperCase()}</div>}
                   </div>
                 ),
                 data: medicine
               }))}
               defaultActiveFirstOption={true}
-              onSearch={handleMedicineSearch}
+              onSearch={(text) => handleMedicineSearch(text ? text.toUpperCase() : "")}
+              onChange={(text) => {
+                if (text) {
+                  addNewDrugForm.setFieldValue("product_name", text.toUpperCase());
+                }
+              }}
               onSelect={(_value, option) => {
                 const medicine = option.data;
                 addNewDrugForm.setFieldsValue({
@@ -18609,18 +18625,28 @@ function PrescriptionModel() {
             name="drug_form"
             rules={[{ required: true, message: "Please enter Drug Form!" }]}
             required={false}
+            normalize={(val) => (val ? String(val).toUpperCase() : "")}
           >
             <Select
               placeholder="Select drug form...."
               showSearch
+              style={{ textTransform: 'uppercase' }}
               optionFilterProp="children"
               filterOption={(input, option) =>
-                (option?.children?.toLowerCase() ?? "").includes(input.toLowerCase())
+                (String(option?.children || "").toLowerCase()).includes(input.toLowerCase())
               }
+              onInputKeyDown={(e) => {
+                if (e.key === "Enter" && e.target.value) {
+                  const upper = e.target.value.trim().toUpperCase();
+                  if (upper) {
+                    addNewDrugForm.setFieldValue("drug_form", upper);
+                  }
+                }
+              }}
             >
               {medicineTypeOptions.map((form) => (
-                <Select.Option key={form} value={form}>
-                  {form}
+                <Select.Option key={form} value={String(form).toUpperCase()}>
+                  {String(form).toUpperCase()}
                 </Select.Option>
               ))}
             </Select>

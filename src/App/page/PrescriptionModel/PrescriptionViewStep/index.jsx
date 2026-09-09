@@ -129,10 +129,8 @@ function PrescriptionViewStep({
     typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
   );
 
-  // Canvas view state - auto-enable on mobile/tablet (< 1024px)
-  const [useCanvasView, setUseCanvasView] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth < 1024
-  );
+  // Canvas view state - default to false so inspect view and tablet view match desktop view
+  const [useCanvasView, setUseCanvasView] = useState(false);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
   );
@@ -140,7 +138,7 @@ function PrescriptionViewStep({
     typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
   );
 
-  // Handle window resize for responsive view switching
+  // Handle window resize for responsive state without overriding view mode
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -148,12 +146,6 @@ function PrescriptionViewStep({
       const tablet = width >= 768 && width < 1024;
       setIsMobile(mobile);
       setIsTablet(tablet);
-
-      // Auto-switch to canvas on mobile/tablet, keep HTML on desktop
-      // Only auto-switch if user hasn't manually toggled
-      if (!hasViewPreferenceRef.current) {
-        setUseCanvasView(mobile || tablet);
-      }
     };
 
     window.addEventListener('resize', handleResize);

@@ -1773,8 +1773,95 @@ const renderDeletableOption = (
     }
   };
 
+  const renderNotFoundContent = (
+    field,
+    searchInput,
+    choices,
+    setChoices,
+    propertyName,
+    stepIndex = null
+  ) => {
+    const trimmed = (searchInput || "").trim();
+    const fieldLabel =
+      field === "frequency" ? "dosage" :
+      field === "instruction" ? "instructions" :
+      field === "duration" ? "duration" :
+      field === "durationType" ? "duration type" :
+      field === "quantity" ? "quantity" :
+      field === "internal_notes" ? "notes" : "item";
+
+    if (!trimmed) {
+      return (
+        <div style={{ padding: "8px 12px", color: "#94A3B8", fontSize: "12px", textAlign: "center" }}>
+          No options found
+        </div>
+      );
+    }
+
+    const isDurationTypeNumber = field === "durationType" && /^\d+$/.test(trimmed);
+
+    return (
+      <div
+        style={{
+          padding: "10px 12px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "6px",
+          alignItems: "flex-start",
+        }}
+        onMouseDown={(e) => {
+          e.stopPropagation();
+        }}
+      >
+        <div style={{ fontSize: "12px", color: "#475569" }}>
+          No match for "<strong>{trimmed}</strong>"
+        </div>
+        {!isDurationTypeNumber ? (
+          <Button
+            size="small"
+            type="primary"
+            icon={<PlusOutlined />}
+            loading={addNewLoading}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              let val = trimmed;
+              if (field === "frequency") {
+                val = normalizeDosageFrequencyLabel(val);
+              }
+              handleAddNew(field, setChoices, propertyName, stepIndex, val);
+            }}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              fontWeight: 500,
+            }}
+          >
+            Add New "{trimmed}"
+          </Button>
+        ) : (
+          <div style={{ color: "#DC2626", fontSize: "11px", fontWeight: 500 }}>
+            Numbers are not valid duration types
+          </div>
+        )}
+        <div style={{ fontSize: "11px", color: "#64748B", marginTop: "2px" }}>
+          Press Enter to add {fieldLabel}
+        </div>
+      </div>
+    );
+  };
+
   const addNewFooter = (field, setChoices, propertyName, stepIndex = null) => {
     const isDurationTypeNumber = field === "durationType" && /^\d+$/.test(addNewInput?.trim() || "");
+    const fieldLabel =
+      field === "frequency" ? "dosage" :
+      field === "instruction" ? "instructions" :
+      field === "duration" ? "duration" :
+      field === "durationType" ? "duration type" :
+      field === "quantity" ? "quantity" :
+      field === "internal_notes" ? "notes" : "item";
+
     return (
       <div
         style={{
@@ -1793,7 +1880,7 @@ const renderDeletableOption = (
             Numbers are not valid duration types
           </div>
         )}
-        <div style={{ display: "flex", gap: 4 }}>
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
           <Input
             size="small"
             placeholder={
@@ -1803,10 +1890,11 @@ const renderDeletableOption = (
                 ? "Enter unit (e.g. Daily)"
                 : field === "internal_notes"
                 ? "Type new note"
-                : "Type new value"
+                : "Type new " + fieldLabel
             }
             value={addNewInput}
             status={isDurationTypeNumber ? "error" : ""}
+            style={{ flex: 1 }}
             onKeyDown={(e) => {
               if (field === "frequency" && (e.key === "-" || e.key === "–" || e.key === "—")) {
                 const input = e.target;
@@ -1849,13 +1937,36 @@ const renderDeletableOption = (
             disabled={isDurationTypeNumber}
             icon={<PlusOutlined />}
             onClick={() => handleAddNew(field, setChoices, propertyName, stepIndex)}
-          />
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              fontWeight: 500,
+              padding: "0 10px",
+              borderRadius: "4px",
+              flexShrink: 0,
+            }}
+          >
+            Add New
+          </Button>
+        </div>
+        <div
+          style={{
+            fontSize: "11px",
+            color: "#64748B",
+            marginTop: "2px",
+            display: "flex",
+            alignItems: "center",
+            gap: "4px",
+          }}
+        >
+          <span>Press Enter to add {fieldLabel}</span>
         </div>
       </div>
     );
   };
 
-  const ensureValueSavedToDropdownAndBackend = useCallback(
+    const ensureValueSavedToDropdownAndBackend = useCallback(
     (field, val, conf = null) => {
       if (val === undefined || val === null) return;
       const strVal = String(val).trim();
@@ -3404,6 +3515,7 @@ const renderDeletableOption = (
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder={shouldShowFieldError(step, step.frequency) ? "Dose (Required)" : "Dose"}
             optionLabelProp="label"
+            notFoundContent={renderNotFoundContent("frequency", dosageFreqSearchInput, dosageChoices, setDosageChoices, "frequency", stepIndex)}
             dropdownRender={(menu) => (
               <>
                 {closeDropdownHeader("dosage", stepIndex)}
@@ -3572,6 +3684,7 @@ const renderDeletableOption = (
             variant="borderless"
             optionLabelProp="label"
             placeholder={shouldShowFieldError(step, step.Intake) ? "Instruction (Required)" : "Instructions"}
+            notFoundContent={renderNotFoundContent("instruction", instructionSearchInput, instructionChoices, setInstructionChoices, "Intake", stepIndex)}
             dropdownRender={(menu) => (
               <>
                 {closeDropdownHeader("instruction", stepIndex)}
@@ -3700,6 +3813,7 @@ const renderDeletableOption = (
             defaultActiveFirstOption={true}
             variant="borderless"
             optionLabelProp="label"
+            notFoundContent={renderNotFoundContent("durationType", durationTypeSearchInput, durationTypeChoices, setDurationTypeChoices, "durationType", stepIndex)}
             dropdownRender={(menu) => {
               const isInvalid = /^\d+$/.test(durationTypeSearchInput?.trim() || "");
               return (
@@ -3847,6 +3961,7 @@ const renderDeletableOption = (
             suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
             placeholder={shouldShowFieldError(step, step.durationNumber) ? "Duration (Required)" : "Duration"}
             optionLabelProp="label"
+            notFoundContent={renderNotFoundContent("duration", durationSearchInput, durationChoices, setDurationChoices, "durationNumber", stepIndex)}
             dropdownRender={(menu) => (
               <>
                 {closeDropdownHeader("duration", stepIndex)}
@@ -3981,6 +4096,7 @@ const renderDeletableOption = (
               onOpenChange={(open) =>
                 setDropdownOpen("quantity", null, open)
               }
+              notFoundContent={renderNotFoundContent("quantity", quantitySearchInput, quantityChoices, setQuantityChoices, "quantity")}
               dropdownRender={(menu) => (
                 <>
                   {closeDropdownHeader("quantity", null)}
@@ -4272,6 +4388,7 @@ const renderDeletableOption = (
                   }).catch(() => {});
                 }
               }}
+              notFoundContent={renderNotFoundContent("internal_notes", internalNotesSearchInput, internalNotesChoices, setInternalNotesChoices, "internal_notes")}
               dropdownRender={(menu) => (
                 <>
                   {closeDropdownHeader("internal_notes", null)}

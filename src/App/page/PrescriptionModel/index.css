@@ -10940,3 +10940,18 @@ textarea.prescription-figma-drawer-input {
     grid-template-columns: repeat(2, 1fr) !important;
   }
 }
+
+/* Auto-uppercase styling for medicine search and add drug drawer fields */
+.search-row .ant-select-selection-search-input,
+.search-row input,
+.medicine-search-dropdown input,
+.ant-drawer .ant-input[name="product_name"],
+.ant-drawer .ant-input[name="drug_form"],
+.ant-drawer .ant-form-item[name="product_name"] input,
+.ant-drawer .ant-form-item[name="drug_form"] input,
+.ant-drawer .ant-form-item-name-product_name input,
+.ant-drawer .ant-form-item-name-drug_form input,
+.ant-drawer .ant-select-selection-search-input {
+  text-transform: uppercase !important;
+}
+

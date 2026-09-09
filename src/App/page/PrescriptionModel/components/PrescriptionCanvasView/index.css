@@ -195,36 +195,36 @@
   }
 }
 
-/* Dark mode support */
+/* Light theme maintained across all color schemes */
 @media (prefers-color-scheme: dark) {
   .prescription-canvas-view {
-    background-color: #1f1f1f;
+    background-color: #f5f5f5;
   }
 
   .canvas-toolbar {
-    background: #2d2d2d;
-    border-color: #3d3d3d;
+    background: #ffffff;
+    border-color: #e0e0e0;
   }
 
   .toolbar-center {
-    color: #aaa;
+    color: #666;
   }
 
   .zoom-level {
-    color: #ddd;
+    color: #333;
   }
 
   .canvas-container {
-    background: #141414;
+    background: #e8e8e8;
   }
 
   .mobile-instructions {
-    background: #2b2618;
-    border-color: #5c5015;
+    background: #fffbe6;
+    border-color: #ffe58f;
   }
 
   .mobile-instructions p {
-    color: #d4b106;
+    color: #d48806;
   }
 }
 
