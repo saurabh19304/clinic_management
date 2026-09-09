@@ -1846,132 +1846,132 @@ function PrescriptionModel() {
   const handleCopyVisitAll = (visitData) => {
     if (!visitData) return;
     const v = parsePrescriptionToVisit(visitData.raw || visitData) || visitData;
-    const lines = [];
 
-    const visitDate = v.date ? dayjs(v.date).format('DD MMM YYYY, h:mm A') : '';
-    lines.push('================ PATIENT VISIT SUMMARY ================');
-    if (visitDate) lines.push(`Date & Time: ${visitDate}`);
-    if (v.patient_name) lines.push(`Patient: ${v.patient_name}${v.patient_age ? ` | Age: ${v.patient_age}` : ''}${v.patient_gender ? ` | Gender: ${v.patient_gender}` : ''}`);
-    if (v.doctor_name) lines.push(`Consultant Doctor: Dr. ${v.doctor_name}`);
-    lines.push('-------------------------------------------------------');
+    // 1. Medical History - replace all existing
+    if (v.medical_history) {
+      const parsed = parseMedicalHistoryItems(v.medical_history);
+      if (parsed.length > 0) {
+        const items = parsed.map((m, idx) => ({ label: m, name: m, id: `med-${idx}-${Date.now()}`, category_id: null }));
+        setSelectedMedicalHistoryMostUsed(items);
+        setSavedMedicalHistoryMostUsed(items);
+      } else {
+        setSelectedMedicalHistoryMostUsed([]);
+        setSavedMedicalHistoryMostUsed([]);
+      }
+    }
 
-    // Vitals
+    // 2. Vitals - replace existing
     if (v.vitals && typeof v.vitals === 'object' && Object.keys(v.vitals).length > 0) {
-      const vItems = Object.entries(v.vitals)
-        .filter(([_, val]) => val && val !== 'null' && val !== 'undefined')
-        .map(([key, val]) => `${key.replace(/_/g, ' ').toUpperCase()}: ${val}`);
-      if (vItems.length > 0) {
-        lines.push('\n[VITALS]');
-        lines.push(vItems.join(' | '));
-      }
+      setVitalSign(prev => ({
+        ...prev,
+        weight: "",
+        high_bp: "",
+        low_bp: "",
+        temperature: "",
+        pulse: "",
+        respiratory_rate: "",
+        height: "",
+        menstrual: "",
+        glucose_level: "",
+        blood_group: "",
+        spo2: "",
+        head_circumference: "",
+        waist: "",
+        hip: "",
+        bmi: "",
+        bsa: "",
+        waist_hip: "",
+        quicki: "",
+        child: "",
+        meld: "",
+        egfr: "",
+        lmp: null,
+        edo: null,
+        notes: "",
+        ...v.vitals,
+      }));
     }
 
-    // Complaints / Symptoms
+    // 3. Complaints / Symptoms - replace existing
     if (v.complaints && v.complaints.length > 0) {
-      lines.push('\n[CHIEF COMPLAINTS / SYMPTOMS]');
-      v.complaints.forEach((c) => {
-        const text = typeof c === 'object' ? (c.symptomes || c.label || c.name || '') : c;
-        if (text) lines.push(`• ${text}`);
-      });
-    }
-
-    // Clinical Findings
-    if (v.findings && v.findings.length > 0) {
-      lines.push('\n[CLINICAL FINDINGS / OBSERVATIONS]');
-      v.findings.forEach((f) => {
-        const text = typeof f === 'object' ? (f.label || f.name || f.value || '') : f;
-        if (text) lines.push(`• ${text}`);
-      });
-    }
-
-    // Diagnosis
-    if (v.diagnosis && v.diagnosis.length > 0) {
-      lines.push('\n[DIAGNOSIS]');
-      v.diagnosis.forEach((d) => {
-        const text = typeof d === 'object' ? (d.symptomes || d.label || d.name || '') : d;
-        if (text) lines.push(`• ${text}`);
-      });
-    }
-
-    // Medicines
-    if (v.medicines && v.medicines.length > 0) {
-      lines.push('\n[MEDICINES]');
-      v.medicines.forEach((m, idx) => {
-        const name = m.drug_name || m.name || (typeof m === 'string' ? m : `Medicine ${idx + 1}`);
-        const parts = [];
-        if (m.type || m.drug_form) parts.push(m.type || m.drug_form);
-        const freq = m.frequency_obj?.title || m.frequency || m.dosage_frequency;
-        if (freq) parts.push(freq);
-        const dur = (m.durationNumber ? `${m.durationNumber} ` : '') + (m.durationType || m.duration || '');
-        if (dur) parts.push(dur);
-        const intake = m.Intake_obj?.title || m.Intake || m.instructions;
-        if (intake) parts.push(intake);
-        const detailStr = parts.length > 0 ? ` (${parts.join(', ')})` : '';
-        lines.push(`${idx + 1}. ${name}${detailStr}`);
-      });
-    }
-
-    // Investigations
-    if (v.investigations && v.investigations.length > 0) {
-      lines.push('\n[INVESTIGATIONS]');
-      v.investigations.forEach((inv) => {
-        const text = typeof inv === 'object' ? (inv.label || inv.name || inv.test_name || inv.parameter || '') : inv;
-        if (text) lines.push(`• ${text}`);
-      });
-    }
-
-    // Tests for next visit
-    if (v.tests_for_next_visit && v.tests_for_next_visit.length > 0) {
-      lines.push('\n[TESTS FOR NEXT VISIT]');
-      v.tests_for_next_visit.forEach((t) => {
-        const text = typeof t === 'object' ? (t.label || t.name || '') : t;
-        if (text) lines.push(`• ${text}`);
-      });
-    }
-
-    // Advice
-    if (v.advice && (Array.isArray(v.advice) ? v.advice.length > 0 : v.advice)) {
-      lines.push('\n[ADVICE]');
-      if (Array.isArray(v.advice)) {
-        v.advice.forEach(a => lines.push(`• ${a}`));
-      } else {
-        lines.push(`• ${v.advice}`);
-      }
-    }
-
-    // Instructions
-    if (v.instructions && (Array.isArray(v.instructions) ? v.instructions.length > 0 : v.instructions)) {
-      lines.push('\n[INSTRUCTIONS]');
-      if (Array.isArray(v.instructions)) {
-        v.instructions.forEach(ins => lines.push(`• ${ins}`));
-      } else {
-        lines.push(`• ${v.instructions}`);
-      }
-    }
-
-    // Follow-up & Notes
-    if (v.follow_up_date) {
-      lines.push(`\n[FOLLOW-UP DATE]: ${dayjs(v.follow_up_date).isValid() ? dayjs(v.follow_up_date).format('DD MMM YYYY') : v.follow_up_date}`);
-    }
-    if (v.followup_note) {
-      lines.push(`[FOLLOW-UP NOTE]: ${v.followup_note}`);
-    }
-    if (v.medicinal_note) {
-      lines.push(`[MEDICINAL NOTE]: ${v.medicinal_note}`);
-    }
-
-    lines.push('\n=======================================================');
-
-    const formattedText = lines.join('\n');
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(formattedText)
-        .then(() => message.success("All visit details copied to clipboard!"))
-        .catch(() => {
-          fallbackCopyToClipboard(formattedText);
-        });
+      setSelectedSymptoms(v.complaints.map((c, idx) => typeof c === 'object' ? c : { symptomes: c, label: c, name: c, id: `complaint-${idx}` }));
     } else {
-      fallbackCopyToClipboard(formattedText);
+      setSelectedSymptoms([]);
     }
+
+    // 4. Findings - replace existing
+    if (v.findings && v.findings.length > 0) {
+      const fItems = v.findings.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
+      setFindings(fItems);
+      setFindingsTagList(v.findings);
+    } else {
+      setFindings([]);
+      setFindingsTagList([]);
+    }
+
+    // 5. Diagnosis - replace existing
+    if (v.diagnosis && v.diagnosis.length > 0) {
+      setSelectedDiagnosis(v.diagnosis.map((d, idx) => typeof d === 'object' ? d : { symptomes: d, label: d, name: d, id: `diagnosis-${idx}` }));
+    } else {
+      setSelectedDiagnosis([]);
+    }
+
+    // 6. Medicines - replace existing
+    if (v.medicines && v.medicines.length > 0) {
+      setPrescription(mapVisitMedicinesToPrescription(v.medicines));
+    } else {
+      setPrescription([]);
+    }
+
+    // 7. Investigations - replace existing
+    if (v.investigations && v.investigations.length > 0) {
+      setInvestigations(v.investigations);
+    } else {
+      setInvestigations([]);
+    }
+
+    // 8. Advice - replace existing
+    if (v.advice && (Array.isArray(v.advice) ? v.advice.length > 0 : v.advice)) {
+      setAdvice(Array.isArray(v.advice) ? v.advice : [v.advice]);
+    } else {
+      setAdvice([]);
+    }
+
+    // 9. Instructions - replace existing
+    if (v.instructions && (Array.isArray(v.instructions) ? v.instructions.length > 0 : v.instructions)) {
+      setInstruction(Array.isArray(v.instructions) ? v.instructions : [v.instructions]);
+    } else {
+      setInstruction([]);
+    }
+
+    // 10. Tests for next visit - replace existing
+    if (v.tests_for_next_visit && v.tests_for_next_visit.length > 0) {
+      setLabTest(v.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));
+    } else {
+      setLabTest([]);
+    }
+
+    // 11. Follow-up & Revisit (replace)
+    if (v.followup_note !== undefined) {
+      setFollowupNote(v.followup_note || "");
+    }
+    if (v.revisit !== undefined) {
+      setRevisit(v.revisit || "");
+    }
+
+    // 12. Medicinal note (replace)
+    if (v.medicinal_note !== undefined) {
+      setMedicinalNote({ note: v.medicinal_note || "", show: Boolean(v.medicinal_note) });
+    }
+
+    // 13. Summary
+    const tSummary = extractSummaryString(v.summary || v.summary_text || v.ml_summary || v.raw?.summary || v.raw?.summary_text);
+    if (tSummary) {
+      setSummaryText(tSummary);
+    }
+
+    setVisitHistoryModalOpen(false);
+    message.success("All visit details copied to prescription successfully!");
   };
 
 
@@ -4362,6 +4362,9 @@ function PrescriptionModel() {
         patch.quicki = quicki;
         changed = true;
       }
+    } else if (vitalSign?.quicki) {
+      patch.quicki = "";
+      changed = true;
     }
 
     if (isVitalCalculatorEnabled(calculatorConfigs, 'child')) {
@@ -4370,6 +4373,9 @@ function PrescriptionModel() {
         patch.child = childResult.totalScore;
         changed = true;
       }
+    } else if (vitalSign?.child) {
+      patch.child = "";
+      changed = true;
     }
 
     const isPatientMale = String(patient?.gender || patient?.sex || '').trim().toLowerCase() === 'male';
@@ -4396,7 +4402,7 @@ function PrescriptionModel() {
       }
     }
 
-    if (vitalSign?.waist && vitalSign?.hip) {
+    if (isVitalCalculatorEnabled(calculatorConfigs, 'waist_hip') && vitalSign?.waist && vitalSign?.hip) {
       const whr = calculateWaistHipRatio(vitalSign.waist, vitalSign.hip, vitalSign?.waist_unit || 'cm', vitalSign?.hip_unit || 'cm');
       if (whr !== null && whr !== vitalSign?.waist_hip) {
         patch.waist_hip = whr;
@@ -12172,17 +12178,6 @@ function PrescriptionModel() {
                   status={hasConflict ? "error" : undefined}
                   onChange={(e) => {
                     const clean = e.target.value.replace(/[^0-9.]/g, "");
-                    if (clean && rangeEnd) {
-                      const minVal = parseFloat(clean);
-                      const maxVal = parseFloat(rangeEnd);
-                      if (!isNaN(minVal) && !isNaN(maxVal) && minVal >= maxVal && clean.length >= rangeEnd.length) {
-                        message.warning({
-                          content: `Min value (${clean}) must be smaller than Max value (${rangeEnd})`,
-                          key: `inv-min-err-${investigation.id}`,
-                        });
-                        return;
-                      }
-                    }
                     handleDualRangeChange(clean, rangeEnd);
                   }}
                   onBlur={() => {
@@ -12229,17 +12224,6 @@ function PrescriptionModel() {
                   status={hasConflict ? "error" : undefined}
                   onChange={(e) => {
                     const clean = e.target.value.replace(/[^0-9.]/g, "");
-                    if (clean && rangeStart) {
-                      const minVal = parseFloat(rangeStart);
-                      const maxVal = parseFloat(clean);
-                      if (!isNaN(minVal) && !isNaN(maxVal) && maxVal <= minVal && clean.length >= rangeStart.length) {
-                        message.warning({
-                          content: `Max value must be greater than Min value (${rangeStart})`,
-                          key: `inv-max-err-${investigation.id}`,
-                        });
-                        return;
-                      }
-                    }
                     handleDualRangeChange(rangeStart, clean);
                   }}
                   onBlur={() => {
@@ -12478,6 +12462,8 @@ function PrescriptionModel() {
             patient={patient}
             doctor={dataValue?.dataState?.selectedDoctorDetails}
             vitalSigns={prescription?.vital_sign}
+            calculatorConfigs={calculatorConfigs}
+            vitalSettingRows={vitalSettingRows}
             diagnosis={prescription?.diagnosis}
             summary={prescription?.summary}
             prescription={prescription?.prescription ?? []}
@@ -14168,6 +14154,8 @@ function PrescriptionModel() {
           patient={patient}
           doctor={dataValue?.dataState?.selectedDoctorDetails}
           vitalSigns={vitalSign}
+          calculatorConfigs={calculatorConfigs}
+          vitalSettingRows={vitalSettingRows}
           diagnosis={selectedDiagnosis?.map((e) => e?.symptomes || e?.name || e?.label || e?.value || '').filter(Boolean)}
           summary={summaryText}
           prescription={visiblePrescription}
@@ -14684,19 +14672,19 @@ function PrescriptionModel() {
                             if (isVitalCalculatorEnabled(calculatorConfigs, 'bsa') && parseFloat(vitalSign.bsa) > 0) {
                               chips.push({ label: 'BSA', value: `${vitalSign.bsa} m²` });
                             }
-                            if (isVitalCalculatorEnabled(calculatorConfigs, 'waist_hip') && isRowVisible('waist_hip') && parseFloat(vitalSign.waist_hip) > 0 && vitalSign.waist && vitalSign.hip) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'waist_hip') && isRowVisible('waist') && isRowVisible('hip') && parseFloat(vitalSign.waist_hip) > 0 && vitalSign.waist && vitalSign.hip) {
                               chips.push({ label: 'WHR', value: vitalSign.waist_hip });
                             }
-                            if (parseFloat(vitalSign.quicki) > 0) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'quicki') && parseFloat(vitalSign.quicki) > 0) {
                               chips.push({ label: 'QUICKI', value: vitalSign.quicki });
                             }
-                            if (vitalSign.child !== "" && vitalSign.child != null && vitalSign.child !== "0") {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'child') && vitalSign.child !== "" && vitalSign.child != null && vitalSign.child !== "0") {
                               chips.push({ label: 'Child-Pugh', value: vitalSign.child });
                             }
-                            if (vitalSign.meld !== "" && vitalSign.meld != null && vitalSign.meld !== "0") {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'meld') && vitalSign.meld !== "" && vitalSign.meld != null && vitalSign.meld !== "0") {
                               chips.push({ label: 'MELD', value: vitalSign.meld });
                             }
-                            if (parseFloat(vitalSign.egfr) > 0) {
+                            if (isVitalCalculatorEnabled(calculatorConfigs, 'egfr') && parseFloat(vitalSign.egfr) > 0) {
                               chips.push({ label: 'eGFR', value: `${vitalSign.egfr} mL/min` });
                             }
 
@@ -20031,6 +20019,8 @@ function PrescriptionModel() {
             {selectedVisitForPreview && (
               <PrescriptionPreview
                 {...settings}
+                calculatorConfigs={calculatorConfigs}
+                vitalSettingRows={vitalSettingRows}
                 doctor={selectedDoctorDetails}
                 patient={patient}
                 signature={selectedDoctorDetails?.signature}

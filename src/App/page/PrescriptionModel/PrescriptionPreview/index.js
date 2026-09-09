@@ -12,6 +12,7 @@ import {
   calculateBMI,
 } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
+import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import { pageSizeMarginPresets } from "../../Config/PrescriptionNew/constants";
 import {
   hasPatientBarcode,
@@ -453,22 +454,39 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
 
   processItem(rawInput);
 
-  const seen = new Set();
-  const cleanList = [];
+  const categoryMap = new Map();
   results.forEach((text) => {
     const raw = String(text).trim();
     if (!raw || raw.startsWith("{") || raw.startsWith("[")) return;
-    const colonMatch = raw.match(/^([^:]+):/);
-    const catPrefix = colonMatch ? colonMatch[1].trim().toLowerCase() : "medical problem";
-    const clean = cleanMedicalHistoryLabel(raw).toLowerCase().trim();
-    const dedupeKey = `${catPrefix}:::${clean}`;
-    if (!seen.has(dedupeKey)) {
-      seen.add(dedupeKey);
-      cleanList.push(raw);
+    const colonMatch = raw.match(/^([^:]+):\s*(.*)$/);
+    const categoryName = colonMatch ? colonMatch[1].trim() : "Medical Problem";
+    const categoryKey = categoryName.toLowerCase();
+    const issueName = colonMatch ? colonMatch[2].trim() : cleanMedicalHistoryLabel(raw).trim();
+    if (!issueName) return;
+
+    const issueKey = issueName.toLowerCase();
+    if (!categoryMap.has(categoryKey)) {
+      categoryMap.set(categoryKey, {
+        category: categoryName,
+        issues: [],
+        seenIssues: new Set(),
+      });
+    }
+    const catGroup = categoryMap.get(categoryKey);
+    if (!catGroup.seenIssues.has(issueKey)) {
+      catGroup.seenIssues.add(issueKey);
+      catGroup.issues.push(issueName);
     }
   });
 
-  const res = cleanList.join(", ");
+  const formattedGroups = [];
+  categoryMap.forEach((group) => {
+    if (group.issues.length > 0) {
+      formattedGroups.push(`${group.category}: ${group.issues.join(", ")}`);
+    }
+  });
+
+  const res = formattedGroups.join("; ");
   return res;
 };
 
@@ -669,6 +687,40 @@ function PrescriptionPreview({
   translated_prescription = null,
 }) {
   const isNonEn = Boolean(language && language !== "en");
+  const docId = doctor?._id || doctor?.id || "default";
+
+  const effectiveCalculatorConfigs = calculatorConfigs || (() => {
+    try {
+      const saved = localStorage.getItem(`calculator_configs_${docId}`) ||
+                    localStorage.getItem("calculator_configs_default") ||
+                    localStorage.getItem("calculator_configs");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [
+      { id: "bmi", visible: true },
+      { id: "bsa", visible: true },
+      { id: "edo", visible: true },
+      { id: "waist_hip", visible: false },
+      { id: "quicki", visible: false },
+      { id: "child", visible: false },
+      { id: "meld", visible: false },
+      { id: "egfr", visible: false },
+    ];
+  })();
+
+  const effectiveVitalSettingRows = vitalSettingRows || (() => {
+    try {
+      const saved = localStorage.getItem(`vital_settings_config_${docId}`) ||
+                    localStorage.getItem("vital_settings_config_default") ||
+                    localStorage.getItem("vital_settings_config");
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return null;
+  })();
+
+  const isCalcVisible = (calcId) => isVitalCalculatorEnabled(effectiveCalculatorConfigs, calcId);
+  const isVitalVisible = (fieldId) => isVitalFieldVisible(effectiveVitalSettingRows, fieldId);
+
   // activeRx is used only by medicine-cell renderers that need to pick
   // translated instructions for a specific medicine object.
   // Section content (symptoms, diagnosis, findings, etc.) is already
@@ -1745,89 +1797,182 @@ function PrescriptionPreview({
                           med.duration,
                           language
                         );
+                        const isTapering = Boolean(med.isTapering || med.is_tapering || med.taperingSteps?.length || med.taper_schedule?.length || med.steps?.length);
+                        const steps = med.taperingSteps || med.taper_schedule || med.steps || [];
+
                         return (
-                          <tr
-                            key={idx}
-                            style={{ borderBottom: "1px solid #e2e8f0" }}
-                          >
-                            <td
-                              style={{
-                                padding: "6px 10px",
-                                verticalAlign: "top",
-                              }}
+                          <React.Fragment key={idx}>
+                            <tr
+                              style={{ borderBottom: "1px solid #e2e8f0" }}
                             >
-                              <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
-                                <span
-                                  style={{
-                                    fontSize: clFs(11.5),
-                                    color: "#64748b",
-                                    fontWeight: 600,
-                                    minWidth: "16px",
-                                    lineHeight: 1.35,
-                                  }}
-                                >
-                                  {absoluteIndex}.
-                                </span>
-                                <div>
-                                  <div
+                              <td
+                                style={{
+                                  padding: "6px 10px",
+                                  verticalAlign: "top",
+                                }}
+                              >
+                                <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+                                  <span
                                     style={{
-                                      fontWeight: 700,
-                                      fontSize: clFs(12),
-                                      color: "#0F2547",
-                                      lineHeight: 1.3,
+                                      fontSize: clFs(11.5),
+                                      color: "#64748b",
+                                      fontWeight: 600,
+                                      minWidth: "16px",
+                                      lineHeight: 1.35,
                                     }}
                                   >
-                                    {med.type ? `${med.type.toUpperCase()}. ` : ""}
-                                    {med.drug_name?.toUpperCase()}
-                                  </div>
-                                  {med.composition_name && (
+                                    {absoluteIndex}.
+                                  </span>
+                                  <div>
                                     <div
                                       style={{
-                                        fontSize: clFs(9.5),
-                                        color: "#6b7280",
-                                        marginTop: 2,
-                                        lineHeight: 1.25,
+                                        fontWeight: 700,
+                                        fontSize: clFs(12),
+                                        color: "#0F2547",
+                                        lineHeight: 1.3,
                                       }}
                                     >
-                                      {med.composition_name}
+                                      {med.type ? `${med.type.toUpperCase()}. ` : ""}
+                                      {med.drug_name?.toUpperCase()}
+                                      {isTapering && steps.length > 0 && (
+                                        <span
+                                          style={{
+                                            fontSize: clFs(9.5),
+                                            background: "#FFFBEB",
+                                            color: "#B45309",
+                                            border: "1px solid #FDE68A",
+                                            padding: "1px 5px",
+                                            borderRadius: "3px",
+                                            marginLeft: "6px",
+                                            fontWeight: 600,
+                                          }}
+                                        >
+                                          Dose 1
+                                        </span>
+                                      )}
                                     </div>
-                                  )}
+                                    {med.composition_name && (
+                                      <div
+                                        style={{
+                                          fontSize: clFs(9.5),
+                                          color: "#6b7280",
+                                          marginTop: 2,
+                                          lineHeight: 1.25,
+                                        }}
+                                      >
+                                        {med.composition_name}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            </td>
-                            <td
-                              style={{
-                                padding: "6px 10px",
-                                verticalAlign: "top",
-                                fontSize: clFs(11.5),
-                                fontWeight: 600,
-                                color: "#1e293b",
-                              }}
-                            >
-                              {getMedicineDosage(med, language)}
-                            </td>
-                            <td
-                              style={{
-                                padding: "6px 10px",
-                                verticalAlign: "top",
-                                fontSize: clFs(11.5),
-                              }}
-                            >
-                              {renderInstructionColumnContent(med, language)}
-                            </td>
-                            <td
-                              style={{
-                                padding: "6px 10px",
-                                verticalAlign: "top",
-                                fontSize: clFs(12),
-                                fontWeight: 600,
-                                color: "#111827",
-                                textAlign: "right",
-                              }}
-                            >
-                              {dd}
-                            </td>
-                          </tr>
+                              </td>
+                              <td
+                                style={{
+                                  padding: "6px 10px",
+                                  verticalAlign: "top",
+                                  fontSize: clFs(11.5),
+                                  fontWeight: 600,
+                                  color: "#1e293b",
+                                }}
+                              >
+                                {getMedicineDosage(med, language)}
+                              </td>
+                              <td
+                                style={{
+                                  padding: "6px 10px",
+                                  verticalAlign: "top",
+                                  fontSize: clFs(11.5),
+                                }}
+                              >
+                                {renderInstructionColumnContent(med, language)}
+                              </td>
+                              <td
+                                style={{
+                                  padding: "6px 10px",
+                                  verticalAlign: "top",
+                                  fontSize: clFs(12),
+                                  fontWeight: 600,
+                                  color: "#111827",
+                                  textAlign: "right",
+                                }}
+                              >
+                                {dd}
+                              </td>
+                            </tr>
+                            {isTapering &&
+                              steps.map((step, stepIdx) => {
+                                const stepDd = formatDuration(
+                                  step.durationNumber || step.duration_number || step.duration,
+                                  step.duration || step.durationType || step.duration_type,
+                                  language
+                                );
+                                return (
+                                  <tr
+                                    key={`step-${idx}-${stepIdx}`}
+                                    style={{
+                                      borderBottom: "1px solid #e2e8f0",
+                                      backgroundColor: "#F8FAFC",
+                                    }}
+                                  >
+                                    <td
+                                      style={{
+                                        padding: "5px 10px 5px 32px",
+                                        verticalAlign: "top",
+                                      }}
+                                    >
+                                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                        <span style={{ color: "#0284C7", fontWeight: 700, fontSize: clFs(12) }}>↳</span>
+                                        <span
+                                          style={{
+                                            fontSize: clFs(10),
+                                            background: "#E0F2FE",
+                                            color: "#0369A1",
+                                            border: "1px solid #BAE6FD",
+                                            padding: "1px 6px",
+                                            borderRadius: "3px",
+                                            fontWeight: 600,
+                                          }}
+                                        >
+                                          Dose {stepIdx + 2}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td
+                                      style={{
+                                        padding: "5px 10px",
+                                        verticalAlign: "top",
+                                        fontSize: clFs(11.5),
+                                        fontWeight: 600,
+                                        color: "#1e293b",
+                                      }}
+                                    >
+                                      {getMedicineDosage(step, language)}
+                                    </td>
+                                    <td
+                                      style={{
+                                        padding: "5px 10px",
+                                        verticalAlign: "top",
+                                        fontSize: clFs(11.5),
+                                      }}
+                                    >
+                                      {renderInstructionColumnContent(step, language)}
+                                    </td>
+                                    <td
+                                      style={{
+                                        padding: "5px 10px",
+                                        verticalAlign: "top",
+                                        fontSize: clFs(12),
+                                        fontWeight: 600,
+                                        color: "#111827",
+                                        textAlign: "right",
+                                      }}
+                                    >
+                                      {stepDd}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                          </React.Fragment>
                         );
                       })}
                     </tbody>

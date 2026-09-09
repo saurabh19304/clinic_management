@@ -1,6 +1,7 @@
 import axios from "axios";
 import "./index.css";
 import {
+  Dropdown,
   Button,
   Input,
   Modal,
@@ -13,6 +14,7 @@ import {
   message,
 } from "antd";
 import {
+  MoreOutlined,
   DeleteOutlined,
   PlusOutlined,
   CloseOutlined,
@@ -352,6 +354,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     return map[initialCategory] || [];
   });
   const [surgicalAnswer, setSurgicalAnswer] = useState<string | null>(null);
+  const [procedureAnswer, setProcedureAnswer] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [backendSearchResults, setBackendSearchResults] = useState<{label: string; confidence: number | null}[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -524,7 +527,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
       setSelectedItemsByTab(tabMap);
       setSelectedItems(tabMap[initialCategory] || []);
-      setSurgicalAnswer(initialCategory === "surgicalHistory" ? initialSurgicalAns : initialCategory === "procedure" ? initialProcedureAns : null);
+      setSurgicalAnswer(initialSurgicalAns);
+      setProcedureAnswer(initialProcedureAns);
       if (initialHosp) setHospitalizationValue(initialHosp);
       if (initialMedHist) setMedicalHistoryValue(initialMedHist);
       if (Object.keys(existingAnswers).length > 0) {
@@ -569,6 +573,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSelectedItems([]);
       setSelectedItemsByTab({});
       setSurgicalAnswer(null);
+      setProcedureAnswer(null);
       setBackendSearchResults(null);
       setIsSearching(false);
       setShowDropdown(false);
@@ -886,12 +891,19 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     setOptions(["Yes", "No"]);
     setRequired(false);
     setTimeout(() => {
-      const inputEl = document.getElementById("gf-question-textarea");
-      if (inputEl) {
-        inputEl.focus();
-        inputEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      const panel = document.querySelector(".mh-panel");
+      const formEl = document.getElementById("gf-builder-form-card");
+      if (panel && formEl) {
+        panel.scrollTo({
+          top: formEl.offsetTop - 15,
+          behavior: "smooth",
+        });
+      } else if (formEl) {
+        formEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    }, 50);
+      const inputEl = document.getElementById("gf-question-textarea");
+      if (inputEl) inputEl.focus();
+    }, 60);
   };
 
   const handleEditSavedQuestion = (q: any) => {
@@ -907,11 +919,19 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setOptions(["Yes", "No"]);
     }
     setTimeout(() => {
+      const panel = document.querySelector(".mh-panel");
       const formEl = document.getElementById("gf-builder-form-card");
-      if (formEl) formEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (panel && formEl) {
+        panel.scrollTo({
+          top: formEl.offsetTop - 15,
+          behavior: "smooth",
+        });
+      } else if (formEl) {
+        formEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
       const inputEl = document.getElementById("gf-question-textarea");
       if (inputEl) inputEl.focus();
-    }, 100);
+    }, 80);
   };
 
   const handleDeleteSavedQuestion = async (id: string, e?: React.MouseEvent) => {
@@ -972,84 +992,152 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       return next;
     });
   };
-
   const getCategoryTitle = () => {
     const category = getCategoryConfig(selectedCategory);
     return category?.label || "Add new question";
   };
-
   const handleSubmit = async () => {
     if (isSubmitting) return;
-
     setIsSubmitting(true);
+
     const category = getCategoryConfig(selectedCategory);
-    
-    if (selectedCategory === "custom") {
-      // 1. Mandatory validation: check all required questions in savedCustomQuestions
-      for (const q of savedCustomQuestions) {
-        if (q.required) {
-          const ans = previewAnswers[q.id];
-          const hasAnswer = Array.isArray(ans)
-            ? ans.length > 0
-            : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
-          if (!hasAnswer) {
-            setIsSubmitting(false);
-            const qTitle = q.question || q.questionText || q.label || "Question";
-            message.error(`"${qTitle}" is mandatory. Please provide an answer in the live preview before submitting.`);
-            return;
-          }
-        }
+
+    // 1. Sync current tab items
+    const currentTabCleanItems = selectedItems.map((item) => cleanMedicalHistoryLabel(item)).filter(Boolean);
+    if (searchValue.trim()) {
+      const cleanSearch = cleanMedicalHistoryLabel(searchValue.trim());
+      if (cleanSearch && !currentTabCleanItems.some((i) => i.toLowerCase() === cleanSearch.toLowerCase())) {
+        currentTabCleanItems.push(cleanSearch);
       }
+    }
 
-      // Check active draft if required
-      if (questionText.trim() && required) {
-        const draftAns = previewAnswers["draft"];
-        const hasDraftAnswer = Array.isArray(draftAns)
-          ? draftAns.length > 0
-          : (draftAns !== undefined && draftAns !== null && String(draftAns).trim().length > 0);
-        if (!hasDraftAnswer) {
-          setIsSubmitting(false);
-          message.error(`"${questionText.trim()}" is mandatory. Please provide an answer in the live preview before submitting.`);
-          return;
-        }
-      }
+    const allTabsSelected: Record<string, string[]> = {
+      ...selectedItemsByTab,
+      [selectedCategory]: currentTabCleanItems,
+    };
 
-      // 2. Collect all answered, required, or selected questions
-      const questionsToSubmit = savedCustomQuestions
-        .filter((q) => {
-          const ans = previewAnswers[q.id];
-          const hasAnswer = Array.isArray(ans) ? ans.length > 0 : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
-          return hasAnswer || q.required || selectedCustomQuestionIds.includes(q.id);
-        })
-        .map((q) => {
-          const qText = q.question || q.questionText || q.label || "Untitled Question";
-          const rawAns = previewAnswers[q.id];
-          let formattedAns = "";
-          if (Array.isArray(rawAns)) {
-            formattedAns = rawAns.filter(Boolean).join(", ");
-          } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
-            formattedAns = String(rawAns).trim();
-          }
+    const bulkSubmissions: Array<{ categoryId: string; payload: any }> = [];
 
-          const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
+    // Category mapping: modal category key -> CategoryModal category ID
+    const modalKeyToCategoryId: Record<string, string> = {
+      medicalProblems: "medical_problems",
+      surgicalHistory: "surgical_history",
+      familyHistory: "family_history",
+      riskFactor: "risk_factors",
+      lifestyle: "lifestyle",
+      allergies: "allergies",
+      procedure: "procedures",
+      other: "other_history",
+      custom: "custom_questions",
+    };
 
-          return {
-            ...q,
-            label: finalLabel,
-            name: finalLabel,
-            question: qText,
-            questionText: qText,
-            answer: formattedAns,
-            selectedAnswer: formattedAns,
-            userAnswer: rawAns,
-            category: "custom",
-            categoryLabel: "Custom",
-          };
+    // 2. Chip selection tabs
+    const chipTabs = ["medicalProblems", "familyHistory", "riskFactor", "lifestyle", "allergies"];
+    chipTabs.forEach((tabKey) => {
+      const items = (allTabsSelected[tabKey] || []).map(cleanMedicalHistoryLabel).filter(Boolean);
+      const catConfig = getCategoryConfig(tabKey);
+      const catId = modalKeyToCategoryId[tabKey] || tabKey;
+      if (items.length > 0) {
+        bulkSubmissions.push({
+          categoryId: catId,
+          payload: {
+            category: tabKey,
+            categoryLabel: catConfig?.label,
+            selectedItems: items,
+          },
         });
+      }
+    });
+
+    // 3. Surgical History
+    if (surgicalAnswer) {
+      const config = getCategoryConfig("surgicalHistory");
+      const fallback = FALLBACK_QUESTIONS.surgicalHistory;
+      const displayLabel = `Surgical History (${String(surgicalAnswer).replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())})`;
+      bulkSubmissions.push({
+        categoryId: "surgical_history",
+        payload: {
+          category: "surgicalHistory",
+          categoryLabel: config?.label || "Surgical History",
+          label: displayLabel,
+          displayLabel,
+          question: config?.question || fallback?.question || "Have you undergone any Surgeries ?",
+          surgicalAnswer,
+        },
+      });
+    }
+
+    // 4. Procedure
+    if (procedureAnswer) {
+      const config = getCategoryConfig("procedure");
+      const fallback = FALLBACK_QUESTIONS.procedure;
+      const displayLabel = `Procedure (${String(procedureAnswer).replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())})`;
+      bulkSubmissions.push({
+        categoryId: "procedures",
+        payload: {
+          category: "procedure",
+          categoryLabel: config?.label || "Procedure",
+          label: displayLabel,
+          displayLabel,
+          question: config?.question || fallback?.question || "Have you undergone any procedures ?",
+          surgicalAnswer: procedureAnswer,
+          procedureAnswer,
+        },
+      });
+    }
+
+    // 5. Other
+    const otherItems = [...(allTabsSelected["other"] || [])].filter(Boolean);
+    if (hospitalizationValue.trim()) otherItems.push(`Hospitalization: ${hospitalizationValue.trim()}`);
+    if (medicalHistoryValue.trim()) otherItems.push(`Medical History: ${medicalHistoryValue.trim()}`);
+
+    if (otherItems.length > 0) {
+      bulkSubmissions.push({
+        categoryId: "other_history",
+        payload: {
+          category: "other",
+          categoryLabel: "Other Medical History",
+          selectedItems: otherItems,
+          hospitalizationValue,
+          medicalHistoryValue,
+        },
+      });
+    }
+
+    // 6. Custom questions
+    const answeredCustomQuestions = savedCustomQuestions.filter((q) => {
+      const ans = previewAnswers[q.id];
+      const hasAnswer = Array.isArray(ans) ? ans.length > 0 : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
+      return hasAnswer || q.required || selectedCustomQuestionIds.includes(q.id);
+    });
+
+    if (answeredCustomQuestions.length > 0 || (selectedCategory === "custom" && questionText.trim())) {
+      const questionsToSubmit = answeredCustomQuestions.map((q) => {
+        const qText = q.question || q.questionText || q.label || "Untitled Question";
+        const rawAns = previewAnswers[q.id];
+        let formattedAns = "";
+        if (Array.isArray(rawAns)) {
+          formattedAns = rawAns.filter(Boolean).join(", ");
+        } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
+          formattedAns = String(rawAns).trim();
+        }
+        const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
+        return {
+          ...q,
+          label: finalLabel,
+          name: finalLabel,
+          question: qText,
+          questionText: qText,
+          answer: formattedAns,
+          selectedAnswer: formattedAns,
+          userAnswer: rawAns,
+          category: "custom",
+          categoryLabel: "Custom",
+        };
+      });
 
       let currentDraftPayload: any = null;
       if (questionText.trim()) {
-        const apiAnswerType = answerType;
         const draftAns = previewAnswers["draft"];
         let formattedDraftAns = "";
         if (Array.isArray(draftAns)) {
@@ -1057,11 +1145,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         } else if (draftAns !== undefined && draftAns !== null && String(draftAns).trim()) {
           formattedDraftAns = String(draftAns).trim();
         }
-
-        const finalDraftLabel = formattedDraftAns
-          ? `${questionText.trim()}: ${formattedDraftAns}`
-          : questionText.trim();
-
+        const finalDraftLabel = formattedDraftAns ? `${questionText.trim()}: ${formattedDraftAns}` : questionText.trim();
         currentDraftPayload = {
           doctor: doctorId,
           branch: branchId,
@@ -1072,114 +1156,54 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           answer: formattedDraftAns,
           selectedAnswer: formattedDraftAns,
           userAnswer: draftAns,
-          answer_type: apiAnswerType,
+          answer_type: answerType,
           category: "custom",
           categoryLabel: "Custom",
-          required: required,
+          required,
         };
-        if (["multi_select", "single_select", "yes_no"].includes(apiAnswerType)) {
-          currentDraftPayload.options = options.filter(Boolean).map(opt => ({ option_text: typeof opt === "string" ? opt : opt.option_text || opt.label }));
-        }
       }
 
-      const itemsToSubmit = currentDraftPayload 
+      const allCustom = currentDraftPayload
         ? [currentDraftPayload, ...questionsToSubmit.filter(q => (q.question || q.label)?.toLowerCase() !== (currentDraftPayload.question || currentDraftPayload.label)?.toLowerCase())]
         : questionsToSubmit;
 
-      if (itemsToSubmit.length === 0) {
-        setIsSubmitting(false);
-        message.warning("Please answer at least one custom question before submitting.");
-        return;
-      }
-
-      try {
-        if (onSubmit) {
-          const mainItem = itemsToSubmit[0];
-          await onSubmit({
+      if (allCustom.length > 0) {
+        const mainItem = allCustom[0];
+        bulkSubmissions.push({
+          categoryId: "custom_questions",
+          payload: {
             ...mainItem,
             id: mainItem.id || `custom-${Date.now()}`,
             label: mainItem.label,
             name: mainItem.label,
             category: "custom",
             categoryLabel: "Custom",
-            allSelectedQuestions: itemsToSubmit,
-          });
-        }
-      } catch (submitErr) {
-        console.error("Error in custom question onSubmit:", submitErr);
-      }
-
-      setIsSubmitting(false);
-      onClose();
-      return;
-    }
-
-    const finalSelectedItems = selectedItems.map((item) => cleanMedicalHistoryLabel(item)).filter(Boolean);
-    if (searchValue.trim()) {
-      const cleanSearch = cleanMedicalHistoryLabel(searchValue.trim());
-      if (cleanSearch && !finalSelectedItems.some((i) => i.toLowerCase() === cleanSearch.toLowerCase())) {
-        finalSelectedItems.push(cleanSearch);
+            allSelectedQuestions: allCustom,
+          },
+        });
       }
     }
 
-    let payload: any = {
-      category: selectedCategory,
-      categoryLabel: category?.label,
-    };
-
-    if (selectedCategory === "surgicalHistory") {
-      const config = getCategoryConfig("surgicalHistory");
-      const fallback = FALLBACK_QUESTIONS.surgicalHistory;
-      const displayLabel = `${category?.label || "Surgical History"}${surgicalAnswer ? ` (${String(surgicalAnswer).replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())})` : ""}`;
-      payload = {
-        ...payload,
-        label: displayLabel,
-        displayLabel,
-        question: config?.question || fallback?.question || "Have you undergone any Surgeries ?",
-        surgicalAnswer,
-      };
-    } else if (selectedCategory === "procedure") {
-      const config = getCategoryConfig("procedure");
-      const fallback = FALLBACK_QUESTIONS.procedure;
-      const displayLabel = `${category?.label || "Procedure"}${surgicalAnswer ? ` (${String(surgicalAnswer).replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())})` : ""}`;
-      payload = {
-        ...payload,
-        label: displayLabel,
-        displayLabel,
-        question: config?.question || fallback?.question || "Have you undergone any procedures ?",
-        surgicalAnswer,
-      };
-    } else if (selectedCategory === "allergies") {
-      payload = { ...payload, selectedItems: finalSelectedItems, searchQuery: searchValue };
-    } else if (selectedCategory === "other") {
-      const otherItems = [];
-      if (hospitalizationValue.trim()) otherItems.push(hospitalizationValue.trim());
-      if (medicalHistoryValue.trim()) otherItems.push(medicalHistoryValue.trim());
-      payload = {
-        ...payload,
-        selectedItems: otherItems.length > 0 ? otherItems : finalSelectedItems,
-        searchQuery: searchValue,
-        hospitalizationValue,
-        medicalHistoryValue,
-      };
-    } else {
-      payload = { ...payload, selectedItems: finalSelectedItems, searchQuery: searchValue };
-    }
-
-    if (!onSubmit) {
-      console.warn("[Medical History] No onSubmit handler provided");
+    if (bulkSubmissions.length === 0) {
       setIsSubmitting(false);
+      message.warning("Please select or enter at least one medical history item before submitting.");
       return;
     }
 
     try {
-      await onSubmit(payload);
+      if (onSubmit) {
+        const primarySub = bulkSubmissions.find(s => s.payload.category === selectedCategory) || bulkSubmissions[0];
+        await onSubmit({
+          ...primarySub.payload,
+          bulkSubmissions,
+        });
+      }
       setIsSubmitting(false);
+      onClose();
     } catch (error) {
       console.error("Error submitting medical history:", error);
       setIsSubmitting(false);
     }
-    onClose();
   };
 
   const ANSWER_TYPE_OPTIONS = [
@@ -1233,133 +1257,226 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   };
 
   const isSubmitDisabled = () => {
-    if (selectedCategory !== "custom") {
-      if (selectedCategory === "surgicalHistory" || selectedCategory === "procedure") {
-        return !surgicalAnswer;
-      }
-      if (selectedCategory === "other") {
-        return !hospitalizationValue.trim() && !medicalHistoryValue.trim();
-      }
-      return selectedItems.length === 0 && !searchValue.trim();
+    if (selectedCategory === "surgicalHistory") {
+      if (surgicalAnswer) return false;
+    } else if (selectedCategory === "procedure") {
+      if (procedureAnswer) return false;
+    } else if (selectedCategory === "other") {
+      if (hospitalizationValue.trim() || medicalHistoryValue.trim()) return false;
+    } else if (selectedCategory !== "custom") {
+      if (selectedItems.length > 0 || Boolean(searchValue.trim())) return false;
     }
 
-    // Custom questions: enabled if there are saved questions, selected questions, or valid question text in form
-    if (savedCustomQuestions.length > 0) return false;
-    if (selectedCustomQuestionIds.length > 0) return false;
-    const trimmedQuestion = questionText.trim();
-    if (!trimmedQuestion) return true;
+    for (const items of Object.values(selectedItemsByTab)) {
+      if (Array.isArray(items) && items.length > 0) return false;
+    }
+    if (surgicalAnswer) return false;
+    if (procedureAnswer) return false;
+    if (hospitalizationValue.trim() || medicalHistoryValue.trim()) return false;
 
-    if (["yes_no", "single_select", "multi_select"].includes(answerType)) {
-      const validOptions = options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim()));
-      if (validOptions.length === 0) return true;
-      if (hasDuplicateOptions()) return true;
+    const hasAnyCustomAnswer = Object.values(previewAnswers).some((ans) =>
+      Array.isArray(ans) ? ans.length > 0 : Boolean(ans && String(ans).trim())
+    );
+    if (hasAnyCustomAnswer) return false;
+
+    if (selectedCategory === "custom") {
+      if (savedCustomQuestions.length > 0) return false;
+      if (questionText.trim()) return false;
     }
 
-    return false;
+    return true;
   };
 
   const renderGoogleFormCustomContent = () => (
     <div className="google-form-custom">
-      {/* ── 1. Previously Saved Questions (Top of tab) ── */}
-      <div className="gf-saved-questions-section">
-        <div className="gf-saved-questions-header">
-          <div className="gf-saved-questions-title">
-            <FileTextOutlined style={{ color: "#673ab7" }} />
-            <span>Saved Questions</span>
-            <span className="gf-saved-badge">{savedCustomQuestions.length}</span>
+      {/* ── 1. Live Preview of ALL Questions (Top of tab with Add New Question button) ── */}
+      <div className="gf-preview-section" style={{ marginTop: 0 }}>
+        <div
+          className="gf-preview-header"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 14,
+          }}
+        >
+          <div
+            className="gf-preview-label"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              fontSize: 14,
+              fontWeight: 600,
+              color: "#01549A",
+              margin: 0,
+            }}
+          >
+            <EyeOutlined style={{ color: "#01549A", fontSize: 16 }} />
+            <span>Custom Questions ({savedCustomQuestions.length})</span>
           </div>
           <Button
-            type="dashed"
+            type="primary"
             icon={<PlusOutlined />}
             onClick={handleAddNewQuestionClick}
             className="gf-top-add-btn"
+            style={{
+              background: "#01549A",
+              borderColor: "#01549A",
+              borderRadius: 6,
+              fontWeight: 500,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+            }}
           >
             Add New Question
           </Button>
         </div>
 
-        {savedCustomQuestions.length > 0 ? (
-          <div className="gf-saved-cards-list">
-            {savedCustomQuestions.map((q: any, idx: number) => {
-              const isSelected = selectedCustomQuestionIds.includes(q.id);
-              const isEditingThis = editingQuestionId === q.id;
+        {savedCustomQuestions.length === 0 ? (
+          <div className="gf-preview-empty">
+            <FormOutlined style={{ fontSize: 24, color: "#94a3b8", marginBottom: 6 }} />
+            <div>No custom questions yet. Click &quot;Add New Question&quot; below to create one.</div>
+          </div>
+        ) : (
+          <div className="gf-preview-cards-container">
+            {savedCustomQuestions.map((q: any, qIdx: number) => {
               const qText = q.question || q.questionText || q.label || "Untitled Question";
-              const qType = q.answer_type === "paragraph" || q.answer_type === "para" || q.answer_type === "textarea" ? "paragraph" : q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
-              const typeLabel = ANSWER_TYPE_OPTIONS.find((t) => t.value === qType)?.label || "Multiple choice";
+              const qType =
+                q.answer_type === "paragraph" || q.answer_type === "para" || q.answer_type === "textarea"
+                  ? "paragraph"
+                  : q.answer_type === "text"
+                  ? "short_answer"
+                  : q.answer_type || "multi_select";
               const opts = Array.isArray(q.options)
                 ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
                 : [];
+              const currentAnswer = previewAnswers[q.id];
 
               return (
-                <div
-                  key={q.id || `saved-${idx}`}
-                  className={`gf-saved-card${isSelected ? " selected" : ""}${isEditingThis ? " editing" : ""}`}
-                >
-                  <div className="gf-saved-card-header">
-                    <div
-                      className="gf-saved-card-left"
-                      onClick={() => handleToggleSelectCustomQuestion(q.id)}
-                    >
-                      <Checkbox checked={isSelected} className="gf-saved-card-checkbox" />
-                      <span className="gf-saved-card-question-text">
-                        {qText}
-                        {q.required && <span className="gf-required-star"> *</span>}
-                      </span>
-                      <span className="gf-type-tag">{typeLabel}</span>
-                      {isSelected && (
-                        <span className="gf-selected-tag">
-                          <CheckOutlined style={{ fontSize: 10 }} /> Selected
-                        </span>
-                      )}
+                <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card">
+                  <div
+                    className="gf-preview-card-header"
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: 12,
+                    }}
+                  >
+                    <div className="gf-preview-question">
+                      <span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}
+                      {q.required && <span className="gf-required-star"> *</span>}
                     </div>
-                    <div className="gf-saved-card-actions">
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<EditOutlined style={{ color: "#673ab7" }} />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleEditSavedQuestion(q);
+
+                    {/* Three-dots menu with Edit and Delete options */}
+                    <div className="gf-preview-card-actions" onClick={(e) => e.stopPropagation()}>
+                      <Dropdown
+                        menu={{
+                          items: [
+                            {
+                              key: "edit",
+                              icon: <EditOutlined style={{ color: "#01549A" }} />,
+                              label: <span style={{ fontWeight: 500, color: "#01549A" }}>Edit</span>,
+                              onClick: () => handleEditSavedQuestion(q),
+                            },
+                            {
+                              key: "delete",
+                              icon: <DeleteOutlined style={{ color: "#ef4444" }} />,
+                              label: <span style={{ color: "#ef4444" }}>Delete</span>,
+                              danger: true,
+                              onClick: () => handleDeleteSavedQuestion(q.id),
+                            },
+                          ],
                         }}
-                        title="Edit question"
-                        className="gf-action-btn"
+                        trigger={["click"]}
+                        placement="bottomRight"
                       >
-                        Edit
-                      </Button>
-                      <Button
-                        type="text"
-                        size="small"
-                        danger
-                        icon={<DeleteOutlined />}
-                        onClick={(e) => handleDeleteSavedQuestion(q.id, e)}
-                        title="Delete question"
-                        className="gf-action-btn"
-                      />
+                        <Button
+                          type="text"
+                          shape="circle"
+                          icon={<MoreOutlined style={{ fontSize: 20, color: "#475569" }} />}
+                          className="gf-action-more-btn"
+                          title="Actions"
+                        />
+                      </Dropdown>
                     </div>
                   </div>
-                  {opts.length > 0 && (
-                    <div className="gf-saved-card-options">
-                      {opts.filter(Boolean).map((opt: string, optIdx: number) => (
-                        <span key={optIdx} className="gf-saved-option-chip">
-                          {opt}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+
+                  <div className="gf-preview-answers">
+                    {(qType === "yes_no" || qType === "single_select") && (
+                      <Radio.Group
+                        value={currentAnswer || ""}
+                        onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, qType)}
+                        className="gf-preview-radio-group-live"
+                        style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                      >
+                        {opts.filter(Boolean).map((val: string, i: number) => (
+                          <Radio key={i} value={val} className="gf-preview-radio-live">
+                            {val}
+                          </Radio>
+                        ))}
+                      </Radio.Group>
+                    )}
+                    {qType === "multi_select" && (
+                      <div className="gf-preview-checkbox-group-live" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {opts.filter(Boolean).map((val: string, i: number) => {
+                          const isChecked = Array.isArray(currentAnswer) && currentAnswer.includes(val);
+                          return (
+                            <label
+                              key={i}
+                              className="gf-preview-checkbox-live"
+                              style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14 }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => handlePreviewAnswerChange(q.id, val, "multi_select")}
+                                style={{ width: 18, height: 18, accentColor: "#01549A", cursor: "pointer" }}
+                              />
+                              <span>{val}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {qType === "short_answer" && (
+                      <Input
+                        className="gf-preview-short-input"
+                        placeholder="Your answer"
+                        value={currentAnswer || ""}
+                        onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "short_answer")}
+                        style={{
+                          maxWidth: "60%",
+                          borderTop: "none",
+                          borderLeft: "none",
+                          borderRight: "none",
+                          borderRadius: 0,
+                          borderBottom: "1px solid #94a3b8",
+                        }}
+                      />
+                    )}
+                    {qType === "paragraph" && (
+                      <Input.TextArea
+                        className="gf-preview-paragraph-input"
+                        placeholder="Your detailed answer"
+                        value={currentAnswer || ""}
+                        onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "paragraph")}
+                        autoSize={{ minRows: 2, maxRows: 4 }}
+                        style={{ maxWidth: "80%" }}
+                      />
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
-        ) : (
-          <div className="gf-saved-empty-state">
-            <FormOutlined style={{ fontSize: 24, color: "#94a3b8", marginBottom: 6 }} />
-            <div>No saved custom questions yet. Use the form below to create one.</div>
-          </div>
         )}
       </div>
 
-      {/* ── 2. The Form for Creating / Editing Custom Questions (Google Form Card) ── */}
-      <div id="gf-builder-form-card" className="gf-builder-card">
+      {/* ── 2. The Form for Creating / Editing Custom Questions (Builder Card) ── */}
+      <div id="gf-builder-form-card" className="gf-builder-card" style={{ marginTop: 20 }}>
         <div className="gf-builder-stripe" />
         
         <div className="gf-builder-header">
@@ -1426,306 +1543,74 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                       className="gf-option-input"
                       value={optVal}
                       placeholder={`Option ${index + 1}`}
-                      onChange={(e) => handleOptionChange(index, validateOption(e.target.value))}
+                      onChange={(e) => handleOptionChange(index, e.target.value)}
                       maxLength={100}
+                      disabled={answerType === "yes_no"}
                     />
-                    {options.length > 1 && (
+                    {options.length > 1 && answerType !== "yes_no" && (
                       <Button
                         type="text"
-                        className="gf-option-delete"
-                        icon={<DeleteOutlined />}
+                        size="small"
+                        icon={<CloseOutlined />}
+                        className="gf-remove-option-btn"
                         onClick={() => handleRemoveOption(index)}
                       />
                     )}
                   </div>
                 );
               })}
-              {options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim())).length < 10 && (
-                <Button
-                  type="dashed"
-                  className="gf-add-option-btn"
-                  icon={<PlusOutlined />}
-                  onClick={handleAddOption}
-                >
-                  Add option
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {answerType === "short_answer" && (
-          <div className="gf-text-answer-preview">
-            <Input className="gf-short-answer-input" placeholder="Short answer text" disabled />
-          </div>
-        )}
-
-        {answerType === "paragraph" && (
-          <div className="gf-text-answer-preview">
-            <Input.TextArea
-              className="gf-paragraph-input"
-              placeholder="Long answer text"
-              autoSize={{ minRows: 3, maxRows: 6 }}
-              disabled
-            />
-          </div>
-        )}
-
-        <div className="gf-required-section">
-          <span className="gf-required-label">Required</span>
-          <Switch checked={required} onChange={setRequired} className="gf-required-switch" />
-        </div>
-
-        {hasDuplicateOptions() && (
-          <div className="gf-warning-message">
-            ⚠️ Duplicate options detected. Please make all options unique.
-          </div>
-        )}
-
-        {/* Action Button Row */}
-        <div className="gf-builder-btn-row">
-          <Button
-            type="primary"
-            icon={<SaveOutlined />}
-            loading={isSavingQuestion}
-            onClick={handleSaveCustomQuestion}
-            className="gf-save-btn"
-          >
-            {editingQuestionId ? "Update Question" : "Save Question"}
-          </Button>
-
-          <Button
-            icon={<PlusOutlined />}
-            onClick={handleAddNewQuestionClick}
-            className="gf-new-btn"
-          >
-            Add New Question
-          </Button>
-
-          {editingQuestionId && (
-            <Button onClick={handleAddNewQuestionClick} className="gf-cancel-btn">
-              Cancel
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* ── 3. Live Preview of ALL Saved Questions & Current Draft (Bottom of tab) ── */}
-      {(() => {
-        const allQuestionsToPreview = savedCustomQuestions;
-        const hasDraft = questionText.trim().length > 0;
-        const totalToPreview = allQuestionsToPreview.length + (hasDraft ? 1 : 0);
-
-        return (
-          <div className="gf-preview-section">
-            <div className="gf-preview-label">
-              <EyeOutlined style={{ color: "#01549A" }} />
-              <span>Live Preview ({totalToPreview} Question{totalToPreview !== 1 ? "s" : ""})</span>
             </div>
 
-            {totalToPreview === 0 ? (
-              <div className="gf-preview-empty">
-                <EyeOutlined style={{ fontSize: 22, color: "#94a3b8", marginBottom: 6 }} />
-                <div>No custom questions saved yet. Create a question using the form below to see preview here.</div>
-              </div>
-            ) : (
-              <div className="gf-preview-cards-container">
-                {/* 1. Preview of all saved custom questions */}
-                {allQuestionsToPreview.map((q: any, qIdx: number) => {
-                  const qText = q.question || q.questionText || q.label || "Untitled Question";
-                  const qType = q.answer_type === "paragraph" || q.answer_type === "para" || q.answer_type === "textarea" ? "paragraph" : q.answer_type === "text" ? "short_answer" : q.answer_type || "multi_select";
-                  const opts = Array.isArray(q.options)
-                    ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
-                    : [];
-                  const currentAnswer = previewAnswers[q.id];
-
-                  return (
-                    <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card">
-                      <div className="gf-preview-card-header">
-                        <div className="gf-preview-question">
-                          <span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}
-                          {q.required && <span className="gf-required-star"> *</span>}
-                        </div>
-                        <span className="gf-type-tag">
-                          {ANSWER_TYPE_OPTIONS.find((t) => t.value === qType)?.label || "Multiple choice"}
-                        </span>
-                      </div>
-
-                      <div className="gf-preview-answers">
-                        {(qType === "yes_no" || qType === "single_select") && (
-                          <Radio.Group
-                            value={currentAnswer || ""}
-                            onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, qType)}
-                            className="gf-preview-radio-group-live"
-                            style={{ display: "flex", flexDirection: "column", gap: 10 }}
-                          >
-                            {opts.filter(Boolean).map((val: string, i: number) => (
-                              <Radio key={i} value={val} className="gf-preview-radio-live">
-                                {val}
-                              </Radio>
-                            ))}
-                          </Radio.Group>
-                        )}
-                        {qType === "multi_select" && (
-                          <div className="gf-preview-checkbox-group-live" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {opts.filter(Boolean).map((val: string, i: number) => {
-                              const isChecked = Array.isArray(currentAnswer) && currentAnswer.includes(val);
-                              return (
-                                <label
-                                  key={i}
-                                  className="gf-preview-checkbox-live"
-                                  style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14 }}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={isChecked}
-                                    onChange={() => handlePreviewAnswerChange(q.id, val, "multi_select")}
-                                    style={{ width: 18, height: 18, accentColor: "#01549A", cursor: "pointer" }}
-                                  />
-                                  <span>{val}</span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {qType === "short_answer" && (
-                          <Input
-                            className="gf-preview-short-input"
-                            placeholder="Your answer"
-                            value={currentAnswer || ""}
-                            onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "short_answer")}
-                            style={{
-                              maxWidth: "60%",
-                              borderTop: "none",
-                              borderLeft: "none",
-                              borderRight: "none",
-                              borderBottom: "1px solid #01549A",
-                              borderRadius: 0,
-                              padding: "6px 0",
-                              fontSize: 14,
-                            }}
-                          />
-                        )}
-                        {qType === "paragraph" && (
-                          <Input.TextArea
-                            className="gf-preview-paragraph-input"
-                            placeholder="Your answer"
-                            value={currentAnswer || ""}
-                            onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "paragraph")}
-                            autoSize={{ minRows: 2, maxRows: 4 }}
-                            style={{
-                              border: "none",
-                              borderBottom: "1px solid #01549A",
-                              borderRadius: 0,
-                              padding: "6px 0",
-                              fontSize: 14,
-                              resize: "none",
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* 2. Preview of active form draft if non-empty */}
-                {hasDraft && (
-                  <div className="gf-preview-card gf-preview-draft-card">
-                    <div className="gf-preview-card-header">
-                      <div className="gf-preview-question">
-                        <span className="gf-preview-num">Q{allQuestionsToPreview.length + 1}.</span> {sanitizeInput(questionText)}
-                        {required && <span className="gf-required-star"> *</span>}
-                        <span className="gf-draft-tag">Active Draft</span>
-                      </div>
-                      <span className="gf-type-tag">
-                        {ANSWER_TYPE_OPTIONS.find((t) => t.value === answerType)?.label || "Multiple choice"}
-                      </span>
-                    </div>
-
-                    <div className="gf-preview-answers">
-                      {(answerType === "yes_no" || answerType === "single_select") && (
-                        <Radio.Group
-                          value={previewAnswers["draft"] || ""}
-                          onChange={(e) => handlePreviewAnswerChange("draft", e.target.value, answerType)}
-                          className="gf-preview-radio-group-live"
-                          style={{ display: "flex", flexDirection: "column", gap: 10 }}
-                        >
-                          {options.filter(Boolean).map((opt, i) => {
-                            const val = typeof opt === "string" ? opt : opt.option_text || "";
-                            return (
-                              <Radio key={i} value={val} className="gf-preview-radio-live">
-                                {val}
-                              </Radio>
-                            );
-                          })}
-                        </Radio.Group>
-                      )}
-                      {answerType === "multi_select" && (
-                        <div className="gf-preview-checkbox-group-live" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                          {options.filter(Boolean).map((opt, i) => {
-                            const val = typeof opt === "string" ? opt : opt.option_text || "";
-                            const isChecked = Array.isArray(previewAnswers["draft"]) && previewAnswers["draft"].includes(val);
-                            return (
-                              <label
-                                key={i}
-                                className="gf-preview-checkbox-live"
-                                style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontSize: 14 }}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={() => handlePreviewAnswerChange("draft", val, "multi_select")}
-                                  style={{ width: 18, height: 18, accentColor: "#01549A", cursor: "pointer" }}
-                                />
-                                <span>{val}</span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-                      {answerType === "short_answer" && (
-                        <Input
-                          className="gf-preview-short-input"
-                          placeholder="Your answer"
-                          value={previewAnswers["draft"] || ""}
-                          onChange={(e) => handlePreviewAnswerChange("draft", e.target.value, "short_answer")}
-                          style={{
-                            maxWidth: "60%",
-                            borderTop: "none",
-                            borderLeft: "none",
-                            borderRight: "none",
-                            borderBottom: "1px solid #01549A",
-                            borderRadius: 0,
-                            padding: "6px 0",
-                            fontSize: 14,
-                          }}
-                        />
-                      )}
-                      {answerType === "paragraph" && (
-                        <Input.TextArea
-                          className="gf-preview-paragraph-input"
-                          placeholder="Your answer"
-                          value={previewAnswers["draft"] || ""}
-                          onChange={(e) => handlePreviewAnswerChange("draft", e.target.value, "paragraph")}
-                          autoSize={{ minRows: 2, maxRows: 4 }}
-                          style={{
-                            border: "none",
-                            borderBottom: "1px solid #01549A",
-                            borderRadius: 0,
-                            padding: "6px 0",
-                            fontSize: 14,
-                            resize: "none",
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+            {options.length < 10 && answerType !== "yes_no" && (
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={handleAddOption}
+                className="gf-add-option-btn"
+              >
+                Add Option
+              </Button>
             )}
           </div>
-        );
-      })()}
+        )}
+
+        <div className="gf-builder-footer">
+          <div
+            className={`gf-required-toggle ${required ? "active" : ""}`}
+            onClick={() => setRequired(!required)}
+          >
+            <span className="gf-required-toggle-label">Required</span>
+            <Switch
+              size="small"
+              checked={required}
+              onChange={(checked) => setRequired(checked)}
+              className="gf-switch"
+            />
+          </div>
+
+          <div className="gf-builder-actions">
+            <Button
+              type="primary"
+              onClick={handleSaveCustomQuestion}
+              loading={isSavingQuestion}
+              className="gf-save-question-btn"
+              style={{
+                backgroundColor: "#01549A",
+                borderColor: "#01549A",
+                color: "#ffffff",
+                fontWeight: 600,
+              }}
+            >
+              {editingQuestionId ? "Update Question" : "Save Question"}
+            </Button>
+            {editingQuestionId && (
+              <Button onClick={handleAddNewQuestionClick} className="gf-cancel-btn">
+                Cancel
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 
@@ -1760,8 +1645,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         <Segmented
           className="surgical-segmented"
           options={answers.map((a: string) => ({ label: a, value: a.toLowerCase().replace(/\s+/g, "_") }))}
-          value={surgicalAnswer}
-          onChange={setSurgicalAnswer}
+          value={procedureAnswer}
+          onChange={setProcedureAnswer}
         />
       </div>
     );

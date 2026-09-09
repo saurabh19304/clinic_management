@@ -1139,15 +1139,27 @@
 }
 
 .gf-top-add-btn {
+  background: #01549A !important;
   border-color: #01549A !important;
-  color: #01549A !important;
-  font-weight: 500;
-  border-radius: 8px !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
   font-size: 13px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-shadow: 0 1px 3px rgba(1, 84, 154, 0.25) !important;
+  transition: all 0.2s ease !important;
 }
 
 .gf-top-add-btn:hover {
-  background: #F0F7FF !important;
+  background: #01427a !important;
+  border-color: #01427a !important;
+  color: #ffffff !important;
+}
+
+.gf-top-add-btn span {
+  color: #ffffff !important;
 }
 
 .gf-saved-cards-list {
@@ -1469,11 +1481,57 @@
   background-color: #01549A !important;
 }
 
-.gf-builder-btn-row {
+.gf-builder-footer {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 10px;
+  justify-content: space-between;
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.gf-required-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.gf-required-toggle:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.gf-required-toggle.active {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+}
+
+.gf-required-toggle-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  transition: color 0.2s ease;
+}
+
+.gf-required-toggle.active .gf-required-toggle-label {
+  color: #01549A;
+}
+
+.gf-switch.ant-switch-checked {
+  background-color: #01549A !important;
+}
+
+.gf-builder-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .gf-save-btn {
@@ -1557,6 +1615,29 @@
   justify-content: space-between;
   margin-bottom: 14px;
   gap: 10px;
+}
+
+.gf-preview-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.gf-action-more-btn {
+  width: 32px !important;
+  height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  color: #64748b !important;
+  transition: all 0.15s ease !important;
+}
+
+.gf-action-more-btn:hover {
+  background-color: #f1f5f9 !important;
+  color: #01549A !important;
 }
 
 .gf-preview-num {

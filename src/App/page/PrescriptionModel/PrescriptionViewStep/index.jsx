@@ -29,6 +29,8 @@ function PrescriptionViewStep({
   patient,
   doctor,
   vitalSigns,
+  calculatorConfigs = null,
+  vitalSettingRows = null,
   diagnosis,
   summary,
   prescription,
@@ -592,6 +594,8 @@ function PrescriptionViewStep({
                     patient={patient}
                     doctor={doctor}
                     vitalSigns={vitalSigns}
+                    calculatorConfigs={calculatorConfigs}
+                    vitalSettingRows={vitalSettingRows}
                     diagnosis={diagnosis}
                     summary={summary}
                     prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}

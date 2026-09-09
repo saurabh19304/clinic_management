@@ -820,9 +820,13 @@ function MedicineMetrics({
                 if (property === "frequency")
                   step["frequency_obj"] = actualObject;
                 if (property === "Intake") step["Intake_obj"] = actualObject;
+                if (property === "route_of_administration")
+                  step["route_obj"] = actualObject;
               } else if (!valueToStore) {
                 if (property === "frequency") step["frequency_obj"] = null;
                 if (property === "Intake") step["Intake_obj"] = null;
+                if (property === "route_of_administration")
+                  step["route_obj"] = null;
               }
               if (property === "durationType") {
                 if (!valueToStore) {
@@ -2092,6 +2096,12 @@ const renderDeletableOption = (
           durationNumber: med.durationNumber || "",
           duration: med.duration || "Days",
           durationType: med.durationType || "days",
+          quantity: med.quantity || "",
+          unit: med.unit || "",
+          route_of_administration: med.route_of_administration || med.route || "",
+          internal_notes: med.internal_notes || "",
+          date_range: med.date_range || "",
+          dose_unit_mapping: med.dose_unit_mapping || "",
         },
       ];
       message.success("Tapering dose enabled");
@@ -2118,6 +2128,12 @@ const renderDeletableOption = (
         durationNumber: sourceStep.durationNumber || "",
         duration: sourceStep.duration || "Days",
         durationType: sourceStep.durationType || "days",
+        quantity: sourceStep.quantity || "",
+        unit: sourceStep.unit || "",
+        route_of_administration: sourceStep.route_of_administration || sourceStep.route || "",
+        internal_notes: sourceStep.internal_notes || "",
+        date_range: sourceStep.date_range || "",
+        dose_unit_mapping: sourceStep.dose_unit_mapping || "",
       });
       setPrescription(updatedPrescription);
     }
@@ -4068,19 +4084,8 @@ const renderDeletableOption = (
     "56px",
   ].join(" ");
 
-  const renderOptionalCells = (record, isTaperStep = false) => {
+  const renderOptionalCells = (record, stepIndex = null) => {
     return visibleOptionalColumns.map((col) => {
-      if (isTaperStep) {
-        return (
-          <div
-            key={`${col.id}-placeholder-${record?.id || index}`}
-            className="cell"
-          >
-            <span style={{ padding: "0 10px", color: "#94A3B8" }}>-</span>
-          </div>
-        );
-      }
-
       if (col.id === "quantity") {
         return (
           <div key={col.id} className="cell">
@@ -4092,16 +4097,16 @@ const renderDeletableOption = (
               showSearch
               allowClear={true}
               defaultActiveFirstOption={true}
-              open={isDropdownOpen("quantity", null)}
+              open={isDropdownOpen("quantity", stepIndex)}
               onOpenChange={(open) =>
-                setDropdownOpen("quantity", null, open)
+                setDropdownOpen("quantity", stepIndex, open)
               }
-              notFoundContent={renderNotFoundContent("quantity", quantitySearchInput, quantityChoices, setQuantityChoices, "quantity")}
+              notFoundContent={renderNotFoundContent("quantity", quantitySearchInput, quantityChoices, setQuantityChoices, "quantity", stepIndex)}
               dropdownRender={(menu) => (
                 <>
-                  {closeDropdownHeader("quantity", null)}
+                  {closeDropdownHeader("quantity", stepIndex)}
                   {menu}
-                  {addNewFooter("quantity", setQuantityChoices, "quantity")}
+                  {addNewFooter("quantity", setQuantityChoices, "quantity", stepIndex)}
                 </>
               )}
               onInputKeyDown={(e) => {
@@ -4112,7 +4117,7 @@ const renderDeletableOption = (
                     "quantity",
                     setQuantityChoices,
                     "quantity",
-                    null,
+                    stepIndex,
                     e,
                   );
               }}
@@ -4125,12 +4130,12 @@ const renderDeletableOption = (
                   : undefined
               }
               onChange={(value) => {
-                handlePropertyChange(index, "quantity", value ?? "");
-                setDropdownOpen("quantity", null, false);
+                handlePropertyChange(index, "quantity", value ?? "", null, stepIndex);
+                setDropdownOpen("quantity", stepIndex, false);
               }}
               onClear={() => {
-                handlePropertyChange(index, "quantity", "");
-                setDropdownOpen("quantity", null, false);
+                handlePropertyChange(index, "quantity", "", null, stepIndex);
+                setDropdownOpen("quantity", stepIndex, false);
               }}
               style={{ width: "100%", height: "100%" }}
               listHeight={200}
@@ -4148,7 +4153,7 @@ const renderDeletableOption = (
                 );
                 return (
                   <Option
-                    key={`custom-qty-${item.id}`}
+                    key={`custom-qty-${item.id || itemVal}`}
                     value={optValue}
                     label={String(itemVal)}
                   >
@@ -4202,9 +4207,9 @@ const renderDeletableOption = (
               onChange={(dates) => {
                 if (dates && dates[0] && dates[1]) {
                   const dateRangeStr = `${dates[0].format("YYYY-MM-DD")} to ${dates[1].format("YYYY-MM-DD")}`;
-                  handlePropertyChange(index, "date_range", dateRangeStr);
+                  handlePropertyChange(index, "date_range", dateRangeStr, null, stepIndex);
                 } else {
-                  handlePropertyChange(index, "date_range", "");
+                  handlePropertyChange(index, "date_range", "", null, stepIndex);
                 }
               }}
               style={{ width: "100%", height: "100%" }}
@@ -4226,19 +4231,21 @@ const renderDeletableOption = (
               suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
               placeholder="Route"
               optionLabelProp="label"
-              open={isDropdownOpen("route", null)}
+              open={isDropdownOpen("route", stepIndex)}
               onOpenChange={(open) =>
-                setDropdownOpen("route", null, open)
+                setDropdownOpen("route", stepIndex, open)
               }
               onSearch={(val) => setRouteText(val)}
+              notFoundContent={renderNotFoundContent("route", routeText, routeChoices, setRouteChoices, "route_of_administration", stepIndex)}
               dropdownRender={(menu) => (
                 <>
-                  {closeDropdownHeader("route", null)}
+                  {closeDropdownHeader("route", stepIndex)}
                   {menu}
                   {addNewFooter(
                     "route",
                     setRouteChoices,
                     "route_of_administration",
+                    stepIndex,
                   )}
                 </>
               )}
@@ -4250,23 +4257,24 @@ const renderDeletableOption = (
                     "route",
                     setRouteChoices,
                     "route_of_administration",
-                    null,
+                    stepIndex,
                     e,
                   );
               }}
-              value={record?.route_of_administration || undefined}
+              value={record?.route_of_administration || record?.route || undefined}
               onChange={(value, obj) => {
                 handlePropertyChange(
                   index,
                   "route_of_administration",
                   value || "",
                   obj || null,
+                  stepIndex,
                 );
-                setDropdownOpen("route", null, false);
+                setDropdownOpen("route", stepIndex, false);
               }}
               onClear={() => {
-                handlePropertyChange(index, "route_of_administration", "", null);
-                setDropdownOpen("route", null, false);
+                handlePropertyChange(index, "route_of_administration", "", null, stepIndex);
+                setDropdownOpen("route", stepIndex, false);
               }}
               style={{ width: "100%", height: "100%" }}
               listHeight={200}
@@ -4276,8 +4284,8 @@ const renderDeletableOption = (
                 const score = getConfidenceForRoute(rt);
                 const rtText = rt?.label || rt?.title || "";
                 const isSelected = Boolean(
-                  record?.route_of_administration &&
-                  (record.route_of_administration === rtText || record.route_of_administration === rt?.value)
+                  (record?.route_of_administration || record?.route) &&
+                  ((record.route_of_administration || record.route) === rtText || (record.route_of_administration || record.route) === rt?.value)
                 );
                 return (
                   <Option
@@ -4323,42 +4331,20 @@ const renderDeletableOption = (
               showSearch
               allowClear={true}
               defaultActiveFirstOption={true}
-              filterOption={(input, option) => {
-                if (!input || !input.trim()) return true;
-                return String(option?.value || option?.label || "")
-                  .toLowerCase()
-                  .includes(input.trim().toLowerCase());
-              }}
               variant="borderless"
-              suffixIcon={<CaretDownOutlined className="med-select-chevron" />}
-              placeholder="Internal Notes"
+              placeholder={
+                record?.internal_notes?.length > 0
+                  ? "Add more notes..."
+                  : "Medicinal notes"
+              }
               optionLabelProp="label"
-              open={isDropdownOpen("internal_notes", null)}
-              onOpenChange={(open) => {
-                setDropdownOpen("internal_notes", null, open);
-                if (open && doctorId) {
-                  searchMedicineNotes(doctorId, "", 50).then((res) => {
-                    if (Array.isArray(res) && res.length > 0) {
-                      setInternalNotesChoices(
-                        res.map((r) => {
-                          const text = String(r.note || r.title || "").trim();
-                          return {
-                            id: r.id || `note-${text}`,
-                            title: text,
-                            note: text,
-                            label: text,
-                            confidence: r.confidence ?? 0,
-                            usage_count: r.usage_count,
-                          };
-                        }).filter((item) => item.title)
-                      );
-                    }
-                  }).catch(() => {});
-                }
-              }}
+              open={isDropdownOpen("internal_notes", stepIndex)}
+              onOpenChange={(open) =>
+                setDropdownOpen("internal_notes", stepIndex, open)
+              }
               onSearch={(val) => {
                 setInternalNotesSearchInput(val);
-                if (doctorId) {
+                if (doctorId && val && val.trim().length >= 1) {
                   searchMedicineNotes(doctorId, val ? val.trim() : "", 50).then((res) => {
                     if (Array.isArray(res) && res.length > 0) {
                       setInternalNotesChoices((prev) => {
@@ -4388,15 +4374,16 @@ const renderDeletableOption = (
                   }).catch(() => {});
                 }
               }}
-              notFoundContent={renderNotFoundContent("internal_notes", internalNotesSearchInput, internalNotesChoices, setInternalNotesChoices, "internal_notes")}
+              notFoundContent={renderNotFoundContent("internal_notes", internalNotesSearchInput, internalNotesChoices, setInternalNotesChoices, "internal_notes", stepIndex)}
               dropdownRender={(menu) => (
                 <>
-                  {closeDropdownHeader("internal_notes", null)}
+                  {closeDropdownHeader("internal_notes", stepIndex)}
                   {menu}
                   {addNewFooter(
                     "internal_notes",
                     setInternalNotesChoices,
                     "internal_notes",
+                    stepIndex,
                   )}
                 </>
               )}
@@ -4409,7 +4396,7 @@ const renderDeletableOption = (
                     "internal_notes",
                     setInternalNotesChoices,
                     "internal_notes",
-                    null,
+                    stepIndex,
                     e,
                   );
                 }
@@ -4421,6 +4408,7 @@ const renderDeletableOption = (
                   "internal_notes",
                   value || "",
                   obj || null,
+                  stepIndex,
                 );
                 if (value && doctorId) {
                   saveMedicineNote(doctorId, value).then((res) => {
@@ -4435,11 +4423,11 @@ const renderDeletableOption = (
                     }
                   }).catch(() => {});
                 }
-                setDropdownOpen("internal_notes", null, false);
+                setDropdownOpen("internal_notes", stepIndex, false);
               }}
               onClear={() => {
-                handlePropertyChange(index, "internal_notes", "", null);
-                setDropdownOpen("internal_notes", null, false);
+                handlePropertyChange(index, "internal_notes", "", null, stepIndex);
+                setDropdownOpen("internal_notes", stepIndex, false);
               }}
               style={{ width: "100%", height: "100%" }}
               listHeight={200}
@@ -4497,14 +4485,13 @@ const renderDeletableOption = (
             allowClear={true}
             style={{ width: "100%", padding: "0 10px" }}
             onChange={(e) =>
-              handlePropertyChange(index, col.id, e.target.value)
+              handlePropertyChange(index, col.id, e.target.value, null, stepIndex)
             }
           />
         </div>
       );
     });
   };
-
   return (
     <div
       className={`med-row${isDragOver ? " med-row--drag-over" : ""}`}
@@ -4816,7 +4803,7 @@ const renderDeletableOption = (
               </span>
             </span>
             {renderStepSelects(step, stepIndex)}
-            {renderOptionalCells(step, true)}
+            {renderOptionalCells(step, stepIndex)}
             <div
               className="cell cell-actions"
               onClick={(e) => {

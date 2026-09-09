@@ -121,7 +121,39 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
 
   const initialCategory = propInitialCategory || CATEGORY_KEY_MAP[category.id] || 'custom';
 
-  const handleSubmit = (payload: any) => {
+  const handleSubmit = async (payload: any) => {
+    if (payload?.bulkSubmissions && Array.isArray(payload.bulkSubmissions) && payload.bulkSubmissions.length > 0) {
+      for (const item of payload.bulkSubmissions) {
+        const subPayload = item.payload;
+        const subCatId = item.categoryId;
+        let label;
+
+        if (subPayload?.category === 'custom' || subCatId === 'custom_questions') {
+          label = subPayload.label || subPayload.name || subPayload.question || subPayload.questionText || 'Custom Medical History';
+        } else if (subCatId === 'other_history') {
+          const otherValues = [];
+          if (subPayload.hospitalizationValue?.trim()) {
+            otherValues.push(`Hospitalization: ${subPayload.hospitalizationValue.trim()}`);
+          }
+          if (subPayload.medicalHistoryValue?.trim()) {
+            otherValues.push(`Medical History: ${subPayload.medicalHistoryValue.trim()}`);
+          }
+          label = otherValues.length > 0 ? otherValues.join(', ') : 'Other Medical History';
+        } else if (subPayload.displayLabel) {
+          label = subPayload.displayLabel;
+        } else if (subPayload.label) {
+          label = subPayload.label;
+        } else if (subPayload.selectedItems && Array.isArray(subPayload.selectedItems) && subPayload.selectedItems.length > 0) {
+          label = subPayload.selectedItems.join(', ');
+        } else {
+          label = subPayload.questionText || subPayload.question || subCatId;
+        }
+
+        await onSave({ ...subPayload, label, displayLabel: label }, subCatId);
+      }
+      return;
+    }
+
     let label;
 
     if (payload?.category === 'custom' || payload?.category_id === 'custom_questions') {

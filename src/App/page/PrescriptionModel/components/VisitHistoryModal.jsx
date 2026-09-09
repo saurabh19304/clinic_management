@@ -534,15 +534,43 @@ const VisitHistoryModal = ({
     if (!unpacked || unpacked.length === 0)
       return <Text type="secondary">No medical history recorded</Text>;
 
+    const categoryMap = new Map();
+    unpacked.forEach((item) => {
+      const raw = String(item).trim();
+      if (!raw || raw.startsWith("{") || raw.startsWith("[")) return;
+      const colonMatch = raw.match(/^([^:]+):\s*(.*)$/);
+      const categoryName = colonMatch ? colonMatch[1].trim() : "Medical Problem";
+      const categoryKey = categoryName.toLowerCase();
+      const issueName = colonMatch ? colonMatch[2].trim() : raw;
+      if (!issueName) return;
+
+      const issueKey = issueName.toLowerCase();
+      if (!categoryMap.has(categoryKey)) {
+        categoryMap.set(categoryKey, {
+          category: categoryName,
+          issues: [],
+          seenIssues: new Set(),
+        });
+      }
+      const catGroup = categoryMap.get(categoryKey);
+      if (!catGroup.seenIssues.has(issueKey)) {
+        catGroup.seenIssues.add(issueKey);
+        catGroup.issues.push(issueName);
+      }
+    });
+
+    if (categoryMap.size === 0) {
+      return <Text type="secondary">No medical history recorded</Text>;
+    }
+
     return (
       <div className="complaints-list" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {unpacked.map((item, index) => (
+        {Array.from(categoryMap.values()).map((group, index) => (
           <span
             key={index}
             style={{
               fontSize: '13px',
               fontWeight: 500,
-              color: '#0369A1',
               background: '#EFF6FF',
               padding: '4px 12px',
               borderRadius: '16px',
@@ -552,8 +580,9 @@ const VisitHistoryModal = ({
               gap: '6px'
             }}
           >
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block' }}></span>
-            {item}
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0284C7', display: 'inline-block', flexShrink: 0 }}></span>
+            <strong style={{ color: '#0369A1' }}>{group.category}:</strong>
+            <span style={{ color: '#1E3A8A' }}>{group.issues.join(", ")}</span>
           </span>
         ))}
       </div>
@@ -773,61 +802,293 @@ const VisitHistoryModal = ({
     );
   };
 
-  // Medicine table columns
+  // Helper to deduplicate duration string
+  const cleanDuration = (record) => {
+    if (!record) return "-";
+    const num = record.durationNumber ?? record.duration_number;
+    const unit = record.durationType || record.duration_type || "";
+    let dur = record.duration || "";
+
+    if (num !== undefined && num !== null && String(num).trim() !== "") {
+      const n = String(num).trim();
+      let u = String(unit || dur || "Days").trim();
+      u = u.replace(new RegExp(`^${n}\\s*`, "i"), "").trim();
+      if (!u) u = "Days";
+      u = u.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, "$1");
+      return `${n} ${u}`.trim();
+    }
+
+    if (dur) {
+      let str = String(dur).trim();
+      if (unit && !str.toLowerCase().includes(unit.toLowerCase())) {
+        str = `${str} ${unit}`.trim();
+      }
+      str = str.replace(/(.+?)\s+\1/gi, "$1");
+      str = str.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, "$1");
+      return str || "-";
+    }
+
+    return "-";
+  };
+
+  // Helper to flatten medicines with tapering dose steps
+  const flattenMedicinesWithTapering = (meds) => {
+    if (!Array.isArray(meds)) return [];
+    const result = [];
+    meds.forEach((med, medIdx) => {
+      if (!med) return;
+      const steps =
+        med.taperingSteps ||
+        med.taper_schedule ||
+        med.taperSteps ||
+        med.tapering_steps ||
+        med.steps ||
+        [];
+      const hasSteps = Array.isArray(steps) && steps.length > 0;
+      const isTapering = Boolean(
+        med.isTapering || med.is_tapering || hasSteps
+      );
+
+      result.push({
+        ...med,
+        _id: med.id || `med-${medIdx}`,
+        _medNumber: medIdx + 1,
+        _isTaperStep: false,
+        _isParentTapering: isTapering && hasSteps,
+        _doseLabel: isTapering && hasSteps ? "Dose 1" : null,
+      });
+
+      if (isTapering && hasSteps) {
+        steps.forEach((step, stepIdx) => {
+          result.push({
+            ...step,
+            _id: `med-${medIdx}-step-${stepIdx}`,
+            _medNumber: medIdx + 1,
+            _isTaperStep: true,
+            _stepIndex: stepIdx,
+            _doseLabel: `Dose ${stepIdx + 2}`,
+            drug_name: med.drug_name || med.name || med.product_name,
+            type: med.type || med.drug_form || "Tab",
+            composition_name: med.composition_name || "",
+          });
+        });
+      }
+    });
+    return result;
+  };
+
+  // Medicine table columns - matching Prescription Preview layout
   const medicineColumns = [
     {
-      title: "Type",
-      dataIndex: "type",
-      key: "type",
-      width: 60,
-      render: (t, r) => t || r.drug_form || "Tab",
-    },
-    {
-      title: "Drug & Composition",
-      key: "drug",
+      title: "Drug name",
+      key: "drug_name",
+      width: "38%",
       render: (_, record) => {
+        if (record._isTaperStep) {
+          return (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                paddingLeft: "18px",
+              }}
+            >
+              <span
+                style={{
+                  color: "#0284C7",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                }}
+              >
+                ↳
+              </span>
+              <span
+                style={{
+                  fontSize: "10.5px",
+                  background: "#E0F2FE",
+                  color: "#0369A1",
+                  border: "1px solid #BAE6FD",
+                  padding: "1px 6px",
+                  borderRadius: "3px",
+                  fontWeight: 600,
+                }}
+              >
+                {record._doseLabel || "Dose"}
+              </span>
+            </div>
+          );
+        }
+
         const nameStr =
           record.drug_name ||
           record.name ||
+          record.product_name ||
           (typeof record === "string" ? record : "");
+        const typeStr = (record.type || record.drug_form || "").toUpperCase();
         const compStr = record.composition_name || "";
 
         return (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "4px" }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Text
-                style={{ fontWeight: 600, color: "#0F172A" }}
-                className="drug-name"
-              >
-                {nameStr}
-              </Text>
-              {record.isTapering && (
-                <Tag
-                  color="warning"
+          <div style={{ display: "flex", gap: "6px", alignItems: "flex-start" }}>
+            <span
+              style={{
+                fontSize: "11px",
+                color: "#64748b",
+                fontWeight: 600,
+                minWidth: "14px",
+                lineHeight: 1.35,
+              }}
+            >
+              {record._medNumber}.
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                <span
                   style={{
-                    fontSize: "10px",
-                    margin: 0,
-                    padding: "0 4px",
-                    lineHeight: "16px",
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    color: "#0F2547",
+                    lineHeight: 1.3,
                   }}
                 >
-                  Tapering
-                </Tag>
+                  {typeStr ? `${typeStr}. ` : ""}
+                  {String(nameStr).toUpperCase()}
+                </span>
+                {record._doseLabel && (
+                  <span
+                    style={{
+                      fontSize: "9.5px",
+                      background: "#FFFBEB",
+                      color: "#B45309",
+                      border: "1px solid #FDE68A",
+                      padding: "1px 5px",
+                      borderRadius: "3px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {record._doseLabel}
+                  </span>
+                )}
+              </div>
+              {compStr && (
+                <div style={{ fontSize: "10px", color: "#6b7280", lineHeight: 1.25 }}>
+                  {compStr}
+                </div>
               )}
             </div>
-            {compStr && (
-              <div style={{ fontSize: "11px", color: "#6B7280" }}>
-                {compStr}
+          </div>
+        );
+      },
+    },
+    {
+      title: "Dosage",
+      key: "dosage",
+      width: "18%",
+      render: (_, record) => {
+        const dosageStr =
+          record.dosage_frequency ||
+          record.frequency ||
+          record.dosage ||
+          "—";
+        return (
+          <span
+            style={{
+              fontSize: "12px",
+              fontWeight: 600,
+              color: "#1e293b",
+            }}
+          >
+            {dosageStr}
+          </span>
+        );
+      },
+    },
+    {
+      title: "Instructions",
+      key: "instructions",
+      width: "30%",
+      render: (_, record) => {
+        const instruction =
+          record.instructions ||
+          record.instruction ||
+          record.Intake ||
+          "";
+        const note = record.internal_notes || record.notes || "";
+        const route = record.route_of_administration || record.route || "";
+        const qty = record.quantity;
+        const unit = record.unit;
+        const dateRange = record.date_range;
+        const doseMapping = record.dose_unit_mapping;
+
+        const hasInstruction = instruction && instruction !== "—";
+        if (
+          !hasInstruction &&
+          !note &&
+          !route &&
+          !qty &&
+          !unit &&
+          !dateRange &&
+          !doseMapping
+        ) {
+          return <span style={{ color: "#9CA3AF" }}>—</span>;
+        }
+
+        return (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "3px",
+              textAlign: "left",
+            }}
+          >
+            {hasInstruction && (
+              <div
+                style={{
+                  fontWeight: 500,
+                  color: "#111827",
+                  fontSize: "12px",
+                  lineHeight: 1.35,
+                }}
+              >
+                {instruction}
               </div>
             )}
-            {(record.route_of_administration ||
-              record.quantity ||
-              record.unit ||
-              record.date_range ||
-              record.internal_notes ||
-              record.dose_unit_mapping) && (
+            {note && (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  lineHeight: 1.3,
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+                  Note:
+                </span>
+                <span>{note}</span>
+              </div>
+            )}
+            {route && (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "#475569",
+                  lineHeight: 1.3,
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
+                }}
+              >
+                <span style={{ fontWeight: 600, color: "#334155", flexShrink: 0 }}>
+                  Route:
+                </span>
+                <span>{route}</span>
+              </div>
+            )}
+            {(qty || unit || dateRange || doseMapping) && (
               <div
                 style={{
                   display: "flex",
@@ -836,7 +1097,7 @@ const VisitHistoryModal = ({
                   marginTop: "2px",
                 }}
               >
-                {record.route_of_administration && (
+                {qty && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -848,10 +1109,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Route: {record.route_of_administration}
+                    Qty: {qty}
                   </span>
                 )}
-                {record.quantity && (
+                {unit && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -863,10 +1124,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Qty: {record.quantity}
+                    Strength: {unit}
                   </span>
                 )}
-                {record.unit && (
+                {dateRange && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -878,10 +1139,10 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Strength: {record.unit}
+                    Dates: {dateRange}
                   </span>
                 )}
-                {record.date_range && (
+                {doseMapping && (
                   <span
                     style={{
                       fontSize: "10px",
@@ -893,37 +1154,7 @@ const VisitHistoryModal = ({
                       fontWeight: 500,
                     }}
                   >
-                    Dates: {record.date_range}
-                  </span>
-                )}
-                {record.dose_unit_mapping && (
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      background: "#F8FAFC",
-                      color: "#475569",
-                      border: "1px solid #E2E8F0",
-                      padding: "1px 5px",
-                      borderRadius: "3px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Dose Mapping: {record.dose_unit_mapping}
-                  </span>
-                )}
-                {record.internal_notes && (
-                  <span
-                    style={{
-                      fontSize: "10px",
-                      background: "#FFF1F2",
-                      color: "#E11D48",
-                      border: "1px solid #FECDD3",
-                      padding: "1px 5px",
-                      borderRadius: "3px",
-                      fontWeight: 500,
-                    }}
-                  >
-                    Note: {record.internal_notes}
+                    Mapping: {doseMapping}
                   </span>
                 )}
               </div>
@@ -933,26 +1164,23 @@ const VisitHistoryModal = ({
       },
     },
     {
-      title: "Dosage frequency",
-      dataIndex: "dosage_frequency",
-      key: "dosage_frequency",
-      width: 120,
-      render: (df, r) => df || r.frequency || "-",
-    },
-    {
-      title: "Instruction",
-      dataIndex: "instructions",
-      key: "instructions",
-      width: 100,
-      render: (ins, r) => ins || r.Intake || "-",
-    },
-    {
       title: "Duration",
-      dataIndex: "duration",
       key: "duration",
-      width: 100,
-      render: (d, r) =>
-        d ? `${d} ${r.duration_type || r.durationType || ""}`.trim() : "-",
+      width: "14%",
+      align: "right",
+      render: (_, record) => (
+        <span
+          style={{
+            fontSize: "12px",
+            fontWeight: 600,
+            color: "#111827",
+            textAlign: "right",
+            display: "block",
+          }}
+        >
+          {cleanDuration(record)}
+        </span>
+      ),
     },
   ];
 
@@ -1310,12 +1538,15 @@ const VisitHistoryModal = ({
               <div className="section-body full-width">
                 <div className="section-title">Medicines</div>
                 <Table
-                  dataSource={data?.medicines || []}
+                  dataSource={flattenMedicinesWithTapering(data?.medicines)}
                   columns={medicineColumns}
                   pagination={false}
                   size="small"
                   className="medicine-table"
-                  rowKey={(r, i) => r.id || `med-${i}`}
+                  rowKey={(r, i) => r._id || r.id || `med-${i}`}
+                  rowClassName={(record) =>
+                    record._isTaperStep ? "taper-step-row" : "parent-medicine-row"
+                  }
                 />
               </div>
             </div>

@@ -113,7 +113,8 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     return [item];
   });
 
-  const deduplicatedPreview = [];
+  // Group deduplicated items by category so they appear in a single box per tab
+  const groupedCategories = new Map();
   const seenTabItems = new Set();
 
   flattenedPreview.forEach((item) => {
@@ -124,40 +125,74 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     const displayLabel = formatMedicalHistoryItemLabel(rawLabel, cat);
     if (!displayLabel) return;
 
-    const colonMatch = displayLabel.match(/^([^:]+):/);
-    const catPrefix = colonMatch ? colonMatch[1].trim().toLowerCase() : (cat ? String(cat).toLowerCase() : "medical problem");
-    const clean = cleanMedicalHistoryLabel(displayLabel).toLowerCase().trim();
-    const dedupeKey = `${catPrefix}:::${clean}`;
+    const colonMatch = displayLabel.match(/^([^:]+):\s*(.*)$/);
+    const categoryTitle = colonMatch ? colonMatch[1].trim() : (cat ? String(cat).replace(/_/g, ' ') : "Medical Problem");
+    const categoryKey = categoryTitle.toLowerCase();
+    const issueText = colonMatch ? colonMatch[2].trim() : cleanMedicalHistoryLabel(displayLabel).trim();
+    if (!issueText) return;
 
-    if (!seenTabItems.has(dedupeKey)) {
-      seenTabItems.add(dedupeKey);
-      deduplicatedPreview.push({ item, displayLabel });
+    const dedupeKey = `${categoryKey}:::${issueText.toLowerCase()}`;
+    if (seenTabItems.has(dedupeKey)) return;
+    seenTabItems.add(dedupeKey);
+
+    if (!groupedCategories.has(categoryKey)) {
+      groupedCategories.set(categoryKey, {
+        title: categoryTitle,
+        items: [],
+      });
     }
+
+    groupedCategories.get(categoryKey).items.push({
+      item,
+      text: issueText,
+    });
   });
 
-  const collapsedSummary = deduplicatedPreview.length > 0 ? (
+  const collapsedSummary = groupedCategories.size > 0 ? (
     <div className="medical-history-collapsed-content">
       <div className="medical-history-collapsed-chips">
-        {deduplicatedPreview.map(({ item, displayLabel }, index) => {
+        {Array.from(groupedCategories.values()).map((group, groupIndex) => {
           return (
             <span
-              key={`${displayLabel}-${index}`}
+              key={`${group.title}-${groupIndex}`}
               className="medical-history-collapsed-chip"
-              onMouseEnter={() => setHoveredChip(index)}
-              onMouseLeave={() => setHoveredChip(null)}
               onClick={(e) => e.stopPropagation()}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+                flexWrap: "wrap",
+                lineHeight: "1.4",
+              }}
             >
-              {displayLabel}
-              {hoveredChip === index && (
-                <i
-                  className="fas fa-times chip-delete-icon"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRemoveChip?.(item, 'preview');
+              <strong style={{ color: "#0369A1" }}>{group.title}:</strong>
+              {group.items.map((iss, i) => (
+                <span
+                  key={i}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "2px",
                   }}
-                  title="Delete"
-                />
-              )}
+                >
+                  <span>{iss.text}{i < group.items.length - 1 ? "," : ""}</span>
+                  <i
+                    className="fas fa-times chip-delete-icon"
+                    style={{
+                      fontSize: "10px",
+                      marginLeft: "2px",
+                      marginRight: i < group.items.length - 1 ? "4px" : "0",
+                      cursor: "pointer",
+                      opacity: 0.7,
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRemoveChip?.(iss.item, 'preview');
+                    }}
+                    title={`Remove ${iss.text}`}
+                  />
+                </span>
+              ))}
             </span>
           );
         })}
