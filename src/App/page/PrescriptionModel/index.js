@@ -1955,8 +1955,12 @@ function PrescriptionModel() {
     if (v.followup_note !== undefined) {
       setFollowupNote(v.followup_note || "");
     }
-    if (v.revisit !== undefined) {
-      setRevisit(v.revisit || "");
+    if (v.follow_up_date || v.next_follow_up_date || v.revisit) {
+      const fDate = v.follow_up_date || v.next_follow_up_date || v.revisit;
+      if (fDate && dayjs(fDate).isValid()) {
+        setSelectedDate(dayjs(fDate));
+        setSelectedFollowUp(-1);
+      }
     }
 
     // 12. Medicinal note (replace)
@@ -17587,7 +17591,7 @@ function PrescriptionModel() {
                                                       {compStr && (
                                                         <div style={{ fontSize: '11px', color: '#64748B' }}>{compStr}</div>
                                                       )}
-                                                      {(med.route_of_administration || med.quantity || med.unit || med.date_range || med.internal_notes) && (
+                                                      {(med.route_of_administration || med.quantity || med.unit) && (
                                                         <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
                                                           {med.route_of_administration && (
                                                             <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
@@ -17604,17 +17608,32 @@ function PrescriptionModel() {
                                                               Strength: {med.unit}
                                                             </span>
                                                           )}
-                                                          {med.internal_notes && (
-                                                            <span style={{ fontSize: '10px', background: '#FFF1F2', color: '#E11D48', border: '1px solid #FECDD3', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
-                                                              Note: {med.internal_notes}
-                                                            </span>
-                                                          )}
                                                         </div>
                                                       )}
                                                     </div>
                                                   </td>
                                                   <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.instructions || med.Intake || '-'}</td>
+                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>
+                                                    {(() => {
+                                                      const inst = med.instructions || med.Intake || med.instruction || '';
+                                                      const rawNote = med.internal_notes || med.internalNotes || med.note || med.notes || '';
+                                                      const noteStr = typeof rawNote === 'object' && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || '') : String(rawNote || '').trim();
+                                                      const hasInst = Boolean(inst && String(inst).trim() !== '' && String(inst).trim() !== '-');
+                                                      const hasNote = Boolean(noteStr && noteStr.toLowerCase() !== String(inst).trim().toLowerCase());
+                                                      if (!hasInst && !hasNote) return '-';
+                                                      return (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
+                                                          {hasInst && <div style={{ fontWeight: 500, color: '#111827', lineHeight: 1.35 }}>{inst}</div>}
+                                                          {hasNote && (
+                                                            <div style={{ fontSize: '11px', color: '#475569', lineHeight: 1.3, display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                                              <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
+                                                              <span>{noteStr}</span>
+                                                            </div>
+                                                          )}
+                                                        </div>
+                                                      );
+                                                    })()}
+                                                  </td>
                                                   <td style={{ padding: '10px 8px', color: '#111827' }}>{displayDuration ? `${displayDuration} ${med.duration_type || med.durationType || ''}`.trim() : '-'}</td>
                                                 </tr>
                                               );

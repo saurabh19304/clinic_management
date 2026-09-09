@@ -646,6 +646,8 @@ function PrescriptionPreview({
   appointment_number,
   doctor,
   vitalSigns,
+  calculatorConfigs = null,
+  vitalSettingRows = null,
   diagnosis: propDiagnosis,
   summary: propSummary,
   prescription: propPrescription,
@@ -720,6 +722,12 @@ function PrescriptionPreview({
 
   const isCalcVisible = (calcId) => isVitalCalculatorEnabled(effectiveCalculatorConfigs, calcId);
   const isVitalVisible = (fieldId) => isVitalFieldVisible(effectiveVitalSettingRows, fieldId);
+  const isWaistHipEnabled = () => {
+    if (!isCalcVisible("waist_hip")) return false;
+    if (!isVitalVisible("waist_hip")) return false;
+    if (!isVitalVisible("waist") || !isVitalVisible("hip")) return false;
+    return true;
+  };
 
   // activeRx is used only by medicine-cell renderers that need to pick
   // translated instructions for a specific medicine object.
@@ -877,19 +885,23 @@ function PrescriptionPreview({
       return `BSA : ${vitalSigns[key]} m²`;
     }
     if (key === "quicki") {
+      if (!isCalcVisible("quicki")) return null;
       return `QUICKI : ${vitalSigns[key]}`;
     }
     if (key === "child" || key === "child_pugh") {
+      if (!isCalcVisible("child") && !isCalcVisible("child_pugh")) return null;
       return `Child-Pugh : ${vitalSigns[key]}`;
     }
     if (key === "meld") {
+      if (!isCalcVisible("meld")) return null;
       return `MELD : ${vitalSigns[key]}`;
     }
     if (key === "egfr") {
+      if (!isCalcVisible("egfr")) return null;
       return `eGFR : ${vitalSigns[key]} mL/min/1.73m²`;
     }
     if (key === "waist_hip") {
-      if (!vitalSigns?.waist || !vitalSigns?.hip || !vitalSigns?.waist_hip) return null;
+      if (!isWaistHipEnabled() || !vitalSigns?.waist || !vitalSigns?.hip || !vitalSigns?.waist_hip) return null;
       return `Waist-to-Hip Ratio : ${vitalSigns[key]}`;
     }
     if (key === "hip") {
@@ -1138,22 +1150,22 @@ function PrescriptionPreview({
         }
       }
     }
-    if (vitalSigns?.bsa) {
+    if (isCalcVisible("bsa") && vitalSigns?.bsa) {
       rows.push({ label: "BSA", value: `${vitalSigns.bsa} m²` });
     }
-    if (vitalSigns?.quicki) {
+    if (isCalcVisible("quicki") && vitalSigns?.quicki) {
       rows.push({ label: "QUICKI", value: String(vitalSigns.quicki) });
     }
-    if (vitalSigns?.child || vitalSigns?.child_pugh) {
+    if ((isCalcVisible("child") || isCalcVisible("child_pugh")) && (vitalSigns?.child || vitalSigns?.child_pugh)) {
       rows.push({ label: "Child-Pugh", value: String(vitalSigns.child || vitalSigns.child_pugh) });
     }
-    if (vitalSigns?.meld) {
+    if (isCalcVisible("meld") && vitalSigns?.meld) {
       rows.push({ label: "MELD", value: String(vitalSigns.meld) });
     }
-    if (vitalSigns?.egfr) {
+    if (isCalcVisible("egfr") && vitalSigns?.egfr) {
       rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
     }
-    if (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
+    if (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
       rows.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
     }
     return rows;
@@ -1408,23 +1420,23 @@ function PrescriptionPreview({
       },
       {
         label: "QUICKI",
-        value: vitalSigns?.quicki ? String(vitalSigns.quicki) : null,
+        value: (isCalcVisible("quicki") && vitalSigns?.quicki) ? String(vitalSigns.quicki) : null,
       },
       {
         label: "CHILD-PUGH",
-        value: (vitalSigns?.child || vitalSigns?.child_pugh) ? String(vitalSigns.child || vitalSigns.child_pugh) : null,
+        value: ((isCalcVisible("child") || isCalcVisible("child_pugh")) && (vitalSigns?.child || vitalSigns?.child_pugh)) ? String(vitalSigns.child || vitalSigns.child_pugh) : null,
       },
       {
         label: "MELD",
-        value: vitalSigns?.meld ? String(vitalSigns.meld) : null,
+        value: (isCalcVisible("meld") && vitalSigns?.meld) ? String(vitalSigns.meld) : null,
       },
       {
         label: "EGFR",
-        value: vitalSigns?.egfr ? `${vitalSigns.egfr} mL/min/1.73m²` : null,
+        value: (isCalcVisible("egfr") && vitalSigns?.egfr) ? `${vitalSigns.egfr} mL/min/1.73m²` : null,
       },
       {
         label: "WAIST-HIP",
-        value: (vitalSigns?.waist && vitalSigns?.hip && Number(vitalSigns?.waist) > 0 && Number(vitalSigns?.hip) > 0 && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
+        value: (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && Number(vitalSigns?.waist) > 0 && Number(vitalSigns?.hip) > 0 && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
@@ -2503,7 +2515,7 @@ function PrescriptionPreview({
       },
       {
         label: "WAIST-HIP",
-        value: (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
+        value: (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
@@ -3363,7 +3375,7 @@ function PrescriptionPreview({
     if (vitalSigns?.egfr) {
       pVitals.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
     }
-    if (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
+    if (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
       pVitals.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
     }
 
@@ -4447,7 +4459,7 @@ function PrescriptionPreview({
       },
       {
         label: "Waist-Hip",
-        value: (vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
+        value: (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) ? String(vitalSigns.waist_hip) : null,
       },
     ].filter((v) => v.value !== null);
 
