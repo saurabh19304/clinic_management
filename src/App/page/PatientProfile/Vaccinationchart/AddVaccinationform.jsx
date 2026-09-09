@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Button, Drawer, Form, message, AutoComplete } from 'antd';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { Button, Drawer, Form, message, AutoComplete, Spin } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import axios from 'axios';
+import { getMilestoneLabel, defaultMilestoneForSeq } from './vaccinationUtils';
 
 const DEFAULT_DOSE_NUMBERS = [
   { value: "0 dose", label: "0 dose" },
@@ -31,6 +32,7 @@ const DEFAULT_SCHEDULES = [
 const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [autofilling, setAutofilling] = useState(false);
   const [rawVaccines, setRawVaccines] = useState([]);
   const [rawManufacturers, setRawManufacturers] = useState([]);
   const [rawBrands, setRawBrands] = useState([]);
@@ -40,8 +42,17 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
   const [doseNumberOptions, setDoseNumberOptions] = useState(DEFAULT_DOSE_NUMBERS);
   const [scheduleOptions, setScheduleOptions] = useState(DEFAULT_SCHEDULES);
 
+  const autofillRecordsRef = useRef([]);
+  const autofillMetadataRef = useRef({ route: "IM", site: "left_arm" });
+  const debounceTimerRef = useRef(null);
+
   const onClose = () => {
     form.resetFields();
+    autofillRecordsRef.current = [];
+    autofillMetadataRef.current = { route: "IM", site: "left_arm" };
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
     setOpen(false);
   };
 
@@ -72,7 +83,8 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       const vaccineType = values.vaccine_type;
       const doseNumberStr = values.dose_number || "Dose 1";
       const scheduleStr = values.schedule || "At Birth";
-      const routeStr = values.route_of_administration || "Oral";
+      const routeStr = values.route_of_administration || autofillMetadataRef.current.route || "IM";
+      const siteStr = autofillMetadataRef.current.site || "left_arm";
       const prescriptionStr = values.prescription || vaccineName || "";
 
       const milestoneRule = parseMilestone(scheduleStr);
@@ -165,6 +177,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           manufacturer: manufacturerName,
           schedule: scheduleStr,
           route: routeStr,
+          site: siteStr,
           prescription: prescriptionStr,
           notes: prescriptionStr ? `Prescription: ${prescriptionStr}` : "",
           backendData: res.data
@@ -223,9 +236,9 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       const res = await axios.get(`/apiV1/vaccination/manufacturers/`);
       const apiData = res.data?.data || [];
       setRawManufacturers(apiData);
-      const apiItems = apiData.map((v) => ({
-        value: v.name,
-        label: `${v.name} ${v.country ? `(${v.country})` : ''}`,
+      const apiItems = apiData.map((m) => ({
+        value: m.name,
+        label: `${m.name} ${m.country ? `(${m.country})` : ''}`,
       }));
       setManufacturerOptions(apiItems);
     } catch (error) {
@@ -250,9 +263,9 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
     }
   };
 
-  const handleVaccineChange = async (val) => {
+  const fallbackDoseSequenceCheck = async (vaccineName) => {
     const matched = rawVaccines.find(
-      (v) => (v.name || '').toLowerCase() === (val || '').toLowerCase()
+      (v) => (v.name || '').toLowerCase() === (vaccineName || '').toLowerCase()
     );
     if (matched && matched.id) {
       try {
@@ -265,6 +278,174 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
       } catch (err) {
         console.warn("Could not check vaccine doses:", err);
       }
+    }
+  };
+
+  const fetchAutofill = useCallback(async (vaccineName) => {
+    if (!vaccineName || !vaccineName.trim()) return;
+    const cleanName = vaccineName.trim();
+    setAutofilling(true);
+    try {
+      const res = await axios.get(
+        `/apiV1/vaccination/vaccines/autofill/?search=${encodeURIComponent(cleanName)}`
+      );
+      const payloadData = res.data?.data !== undefined ? res.data.data : res.data;
+
+      let records = [];
+      if (Array.isArray(payloadData)) {
+        records = payloadData;
+      } else if (payloadData && typeof payloadData === 'object') {
+        records = [payloadData];
+      }
+
+      if (records.length > 0) {
+        autofillRecordsRef.current = records;
+
+        // Populate dose options dynamically if the response contains multiple doses
+        const dynamicDoseOptions = records
+          .map((r, i) => {
+            const val = r.dose || r.dose_name || (r.sequence ? `Dose ${r.sequence}` : null);
+            return val ? { value: val, label: val } : null;
+          })
+          .filter(Boolean);
+
+        if (dynamicDoseOptions.length > 0) {
+          const seen = new Set();
+          const mergedDoses = [...dynamicDoseOptions, ...DEFAULT_DOSE_NUMBERS].filter((item) => {
+            const k = item.value.toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          setDoseNumberOptions(mergedDoses);
+        }
+
+        const primary = records[0];
+        const doseStr =
+          primary.dose ||
+          primary.dose_name ||
+          (primary.sequence ? `Dose ${primary.sequence}` : "Dose 1");
+
+        let scheduleStr = primary.schedule || primary.age || primary.age_schedule;
+        if (!scheduleStr && primary.age_value !== undefined && primary.age_type) {
+          scheduleStr = getMilestoneLabel(primary.age_type, primary.age_value);
+        }
+        if (!scheduleStr && primary.sequence) {
+          scheduleStr = defaultMilestoneForSeq(primary.sequence);
+        }
+
+        const mfrStr =
+          (typeof primary.manufacturer === 'object'
+            ? (primary.manufacturer?.name || primary.manufacturer?.m_name)
+            : primary.manufacturer) || primary.manufacturer_name || "";
+
+        const brandStr =
+          (typeof primary.brand === 'object'
+            ? primary.brand?.name
+            : primary.brand) || primary.brand_name || primary.vaccine_brand || "";
+
+        const routeStr = primary.route || primary.route_of_administration || "IM";
+        const siteStr = primary.site || primary.injection_site || "left_arm";
+
+        autofillMetadataRef.current = {
+          route: routeStr,
+          site: siteStr,
+        };
+
+        const updateFields = {};
+        if (doseStr) updateFields.dose_number = doseStr;
+        if (scheduleStr) updateFields.schedule = scheduleStr;
+        if (mfrStr) updateFields.manufacturer = mfrStr;
+        if (brandStr) updateFields.vaccine_brand = brandStr;
+
+        form.setFieldsValue(updateFields);
+
+        // Include any newly returned strings into their respective options
+        if (mfrStr) {
+          setManufacturerOptions((prev) =>
+            prev.some((o) => (o.value || '').toLowerCase() === mfrStr.toLowerCase())
+              ? prev
+              : [{ value: mfrStr, label: mfrStr }, ...prev]
+          );
+        }
+        if (brandStr) {
+          setBrandOptions((prev) =>
+            prev.some((o) => (o.value || '').toLowerCase() === brandStr.toLowerCase())
+              ? prev
+              : [{ value: brandStr, label: brandStr }, ...prev]
+          );
+        }
+        if (scheduleStr) {
+          setScheduleOptions((prev) =>
+            prev.some((o) => (o.value || '').toLowerCase() === scheduleStr.toLowerCase())
+              ? prev
+              : [{ value: scheduleStr, label: scheduleStr }, ...prev]
+          );
+        }
+
+        message.success({
+          content: `Auto-filled details for ${cleanName}`,
+          key: "vaccine-autofill-msg",
+          duration: 2,
+        });
+      } else {
+        await fallbackDoseSequenceCheck(cleanName);
+      }
+    } catch (err) {
+      console.warn("Autofill API error, falling back to standard lookup:", err);
+      await fallbackDoseSequenceCheck(cleanName);
+    } finally {
+      setAutofilling(false);
+    }
+  }, [form, rawVaccines]);
+
+  const handleVaccineSelect = (val) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    fetchAutofill(val);
+  };
+
+  const handleVaccineInputChange = (val) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    if (val && val.trim().length >= 2) {
+      debounceTimerRef.current = setTimeout(() => {
+        fetchAutofill(val);
+      }, 400);
+    }
+  };
+
+  const handleDoseSelect = (selectedDose) => {
+    const records = autofillRecordsRef.current || [];
+    if (records.length === 0) return;
+    const matched = records.find((r) => {
+      const label = r.dose || r.dose_name || (r.sequence ? `Dose ${r.sequence}` : '');
+      return label.toLowerCase() === (selectedDose || '').toLowerCase();
+    });
+    if (matched) {
+      let scheduleStr = matched.schedule || matched.age || matched.age_schedule;
+      if (!scheduleStr && matched.age_value !== undefined && matched.age_type) {
+        scheduleStr = getMilestoneLabel(matched.age_type, matched.age_value);
+      }
+      const mfrStr =
+        (typeof matched.manufacturer === 'object'
+          ? (matched.manufacturer?.name || matched.manufacturer?.m_name)
+          : matched.manufacturer) || matched.manufacturer_name;
+      const brandStr =
+        (typeof matched.brand === 'object'
+          ? matched.brand?.name
+          : matched.brand) || matched.brand_name || matched.vaccine_brand;
+
+      const updateFields = {};
+      if (scheduleStr) updateFields.schedule = scheduleStr;
+      if (mfrStr) updateFields.manufacturer = mfrStr;
+      if (brandStr) updateFields.vaccine_brand = brandStr;
+      form.setFieldsValue(updateFields);
+
+      if (matched.route) autofillMetadataRef.current.route = matched.route;
+      if (matched.site) autofillMetadataRef.current.site = matched.site;
     }
   };
 
@@ -342,9 +523,16 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
           <Form.Item
             name="product_name"
             label={
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
-                Vaccine Name <span style={{ color: '#EF4444' }}>*</span>
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>
+                  Vaccine Name <span style={{ color: '#EF4444' }}>*</span>
+                </span>
+                {autofilling && (
+                  <span style={{ fontSize: 11, color: '#0052CC', display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 500 }}>
+                    <Spin size="small" /> Auto-filling...
+                  </span>
+                )}
+              </div>
             }
             rules={[{ required: true, message: 'Please enter vaccine name' }]}
             style={{ marginBottom: 16 }}
@@ -352,7 +540,8 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             <AutoComplete
               placeholder="Search or enter vaccine name..."
               options={vaccineOptions}
-              onSelect={handleVaccineChange}
+              onSelect={handleVaccineSelect}
+              onChange={handleVaccineInputChange}
               filterOption={(inputValue, option) =>
                 (option?.label || option?.value || '')
                   .toLowerCase()
@@ -401,6 +590,7 @@ const AddVaccinationform = ({ open, setOpen, patientId, onSaveSuccess }) => {
             <AutoComplete
               placeholder="Select or enter dose number (e.g. Dose 1)..."
               options={doseNumberOptions}
+              onSelect={handleDoseSelect}
               filterOption={(inputValue, option) =>
                 (option?.label || option?.value || '')
                   .toLowerCase()

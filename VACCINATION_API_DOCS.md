@@ -38,6 +38,7 @@ All endpoints are relative to the standard versioned prefix:
 | `/vaccines/<id>/` | `GET` | Get detailed vaccine information (includes list of its doses) |
 | `/vaccines/<id>/` | `PUT` | Update a vaccine's details |
 | `/vaccines/<id>/` | `DELETE` | Delete a vaccine (soft delete) |
+| `/vaccines/autofill/?search={vaccine_name}` | `GET` | Auto-fill vaccine details (dose, sequence, schedule, route, site, brand, manufacturer) |
 | `/doses/` | `GET` | List active vaccine doses (can filter by `vaccine` ID) |
 | `/doses/create/` | `POST` | Create a new vaccine dose |
 | `/manufacturers/` | `GET` | List active manufacturers |
@@ -204,6 +205,38 @@ All endpoints are relative to the standard versioned prefix:
 {
   "status": true,
   "message": "Vaccine deleted successfully."
+}
+```
+
+---
+
+### 1.6 Vaccine Auto-fill API
+Fetch pre-configured schedule and drug details (dose, sequence, age/schedule, route, site, brand, and manufacturer) for auto-filling the vaccination form.
+
+* **Endpoint:** `/vaccines/autofill/?search={vaccine_name}`
+* **Method:** `GET`
+* **Example:** `/apiV1/vaccination/vaccines/autofill/?search=BCG`
+* **Query Parameters:**
+  * `search` (string, required): The vaccine name or query (e.g. `BCG`, `Hepatitis B`).
+* **Response Example (200 OK):**
+```json
+{
+  "status": true,
+  "message": "Vaccine autofill details fetched successfully.",
+  "data": [
+    {
+      "vaccine_name": "BCG Vaccine",
+      "dose": "Dose 1",
+      "sequence": 1,
+      "schedule": "At Birth",
+      "age_value": 0,
+      "age_type": "birth",
+      "route": "ID",
+      "site": "left_arm",
+      "brand": "BCG Vaccine SSI",
+      "manufacturer": "Serum Institute of India"
+    }
+  ]
 }
 ```
 
