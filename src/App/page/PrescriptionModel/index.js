@@ -135,6 +135,7 @@ import {
 } from "../../components/EMR/Medicines/api";
 import VisitHistoryModal from "./components/VisitHistoryModal";
 import MedicineTableHeader from "./components/MedicineTableHeader";
+import FollowUpNoteSelect from "./components/FollowUpNoteSelect";
 import { fetchInvestigationsIntelligentSearch as fetchInvestigationsIntelligentSearchApi } from "../../components/EMR/Investigation/api";
 import { getPrescriptionDraft, createPrescriptionDraft, updatePrescriptionDraft } from "../../services/prescriptionDraft";
 import {
@@ -16538,15 +16539,12 @@ function PrescriptionModel() {
                               )}
                             </div>
                           </div>
-                          <div className="mt-2">
-                            <TextArea
-                              onChange={(e) => {
-                                setFollowupNote(e.target.value);
-                              }}
+                          <div className="mt-3" style={{ width: "100%", paddingBottom: "12px" }}>
+                            <FollowUpNoteSelect
                               value={followupNote}
-                              placeholder="Follow up notes"
-                              rows={3}
-                              size="large"
+                              onChange={(val) => setFollowupNote(val)}
+                              doctorId={doctorId}
+                              crossRecommended={crossRecommendations?.['followup']?.recommended || []}
                             />
                           </div>
                         </div>
