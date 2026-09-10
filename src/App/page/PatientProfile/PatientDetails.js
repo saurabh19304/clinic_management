@@ -314,8 +314,29 @@ console.log(showPrescriptionHistory);
   const draftStorageKey = doctorId && patientId
     ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`
     : null;
-  const hasLocalDraft = draftStorageKey ? !!localStorage.getItem(draftStorageKey) : false;
-  const hasDraft = (details?.has_prescription_draft) || (details?.has_draft) || hasLocalDraft;
+  const localDraftRaw = draftStorageKey ? localStorage.getItem(draftStorageKey) : null;
+  const hasLocalDraft = Boolean(localDraftRaw);
+
+  const submittedAt = Math.max(
+    Number(localStorage.getItem(`prescription_submitted_${patientId}`) || 0),
+    Number(localStorage.getItem(`prescription_submitted_${patientId}_${appointmentId}`) || 0)
+  );
+
+  let draftSavedAt = 0;
+  if (localDraftRaw) {
+    try {
+      const parsed = JSON.parse(localDraftRaw);
+      draftSavedAt = parsed?.savedAt || parsed?.timestamp || parsed?.updatedAt || 0;
+    } catch (e) {}
+  }
+
+  // A draft is considered active only if:
+  // 1. A local draft exists and was saved AFTER the last submission
+  // 2. OR no submission has occurred and backend indicates draft
+  const hasDraft = Boolean(
+    (hasLocalDraft && (!submittedAt || draftSavedAt > submittedAt)) ||
+    (!submittedAt && ((details?.has_prescription_draft) || (details?.has_draft)))
+  );
 
   const fetchVitals = useCallback(() => {
     setVitalLoading(true);

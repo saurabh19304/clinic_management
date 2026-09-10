@@ -233,10 +233,14 @@ export const RxBarcode = ({ barcodeDataUrl, uhidDisplay, fs }) => {
 };
 
 export const RxBottomSection = ({
+  investigationsText,
   revisitText,
-  testsText,
+  followupNote,
+  followupDisplay,
   adviceText,
   instructionText,
+  diagnosticTestsText,
+  testsText,
   signature,
   doctorNameUpper,
   doctorRegNo,
@@ -245,6 +249,16 @@ export const RxBottomSection = ({
   getRxHeader,
   language,
 }) => {
+  const resolvedFollowup =
+    followupDisplay ||
+    (revisitText && followupNote
+      ? `${revisitText} (Note: ${followupNote})`
+      : revisitText || (followupNote ? `Note: ${followupNote}` : ""));
+
+  const resolvedDiagTests =
+    diagnosticTestsText ||
+    (!investigationsText ? testsText : "");
+
   return (
     <div
       className="rx-bottom-section"
@@ -258,7 +272,7 @@ export const RxBottomSection = ({
         pageBreakInside: "avoid",
       }}
     >
-      {/* Left side: Followup / Lab Tests / Advice / Instructions */}
+      {/* Left side in sequence: 8. Investigations -> 9. Follow-up / Next Visit & Notes -> 10. Advice -> 11. Instructions -> 12. Diagnostic test */}
       <div
         style={{
           flex: 1,
@@ -269,39 +283,53 @@ export const RxBottomSection = ({
           color: "#1e293b",
         }}
       >
-        {revisitText && (
+        {/* 8. Investigations */}
+        {investigationsText && (
           <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "85px" }}>
-              {getRxHeader("NEXT VISIT", "NEXT VISIT", language)}:
+            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
+              {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}:
             </span>
-            <span style={{ fontWeight: 600 }}>{revisitText}</span>
+            <span>{investigationsText}</span>
           </div>
         )}
 
-        {testsText && (
+        {/* 9. Follow-up / Next Visit & Notes */}
+        {resolvedFollowup && (
           <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "85px" }}>
-              {getRxHeader("LAB TESTS", "LAB TESTS", language)}:
+            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
+              {getRxHeader("FOLLOW-UP / NEXT VISIT & NOTES", "FOLLOW-UP / NEXT VISIT & NOTES", language)}:
             </span>
-            <span>{testsText}</span>
+            <span style={{ fontWeight: 600 }}>{resolvedFollowup}</span>
           </div>
         )}
 
+        {/* 10. Advice */}
         {adviceText && (
           <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "85px" }}>
+            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
               {getRxHeader("ADVICE", "ADVICE", language)}:
             </span>
             <span>{adviceText}</span>
           </div>
         )}
 
+        {/* 11. Instructions */}
         {instructionText && (
           <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "85px" }}>
+            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
               {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
             </span>
             <span>{instructionText}</span>
+          </div>
+        )}
+
+        {/* 12. Diagnostic test */}
+        {resolvedDiagTests && (
+          <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
+            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
+              {getRxHeader("DIAGNOSTIC TEST", "DIAGNOSTIC TEST", language)}:
+            </span>
+            <span>{resolvedDiagTests}</span>
           </div>
         )}
       </div>

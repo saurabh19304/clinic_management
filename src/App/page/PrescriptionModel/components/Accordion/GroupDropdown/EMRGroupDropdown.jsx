@@ -72,7 +72,8 @@ const EMRGroupDropdown = ({
     });
   }, [onOpen]);
 
-  const handleSelect = useCallback((value) => {
+  const handleSelect = useCallback((e, value) => {
+    if (e && e.stopPropagation) e.stopPropagation();
     const isSelected = selectedGroups.some((g) => {
       const v = typeof g === "string" ? g : (g?.value || g?.name || g?.label || "");
       return v === value;
@@ -145,6 +146,8 @@ const EMRGroupDropdown = ({
           ref={menuRef}
           className="emr-group-dropdown-menu"
           role="listbox"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
           style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }}
         >
           <div className="emr-group-dropdown-header">
@@ -179,7 +182,7 @@ const EMRGroupDropdown = ({
                     <button
                       type="button"
                       className="emr-group-row-btn"
-                      onClick={() => handleSelect(option.value)}
+                      onClick={(e) => handleSelect(e, option.value)}
                     >
                       <span className={`emr-group-checkbox ${isSelected ? "is-checked" : ""}`}>
                         {isSelected && (

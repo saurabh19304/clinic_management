@@ -126,13 +126,6 @@ function PrescriptionViewStep({
   const currentLanguage = config?.language ?? 'en';
   const isEn = !previewLanguage || previewLanguage === 'en';
 
-  // Cache localStorage preference check to avoid reading on every resize
-  const hasViewPreferenceRef = useRef(
-    typeof window !== 'undefined' && !!localStorage.getItem('prescriptionViewPreference')
-  );
-
-  // Canvas view state - default to false so inspect view and tablet view match desktop view
-  const [useCanvasView, setUseCanvasView] = useState(false);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768
   );
@@ -232,11 +225,11 @@ function PrescriptionViewStep({
     return prescriptionData.map((med) => {
       const transformedMed = { ...med };
 
-      const isTapering = med.isTapering || med.is_tapering;
-      const steps = isTapering ? (med.taperingSteps || med.taper_schedule) : null;
-      const hasBaseData = medicineHasBaseData(med);
+      const isTapering = Boolean(med.isTapering || med.is_tapering);
+      const steps = isTapering ? (med.taperingSteps || med.taper_schedule || med.steps) : null;
 
-      if (isTapering && steps && steps.length > 0 && hasBaseData) {
+      if (isTapering && steps && steps.length > 0) {
+        transformedMed.isTapering = true;
         transformedMed.showBaseAndTapering = true;
         transformedMed.taperingSteps = steps;
       }
@@ -429,14 +422,6 @@ function PrescriptionViewStep({
     };
   }, [patient?.id, doctorId, doctor?.id]);
 
-  const toggleCanvasView = () => {
-    const newValue = !useCanvasView;
-    setUseCanvasView(newValue);
-    // Store preference so auto-switch doesn't override it
-    localStorage.setItem('prescriptionViewPreference', newValue ? 'canvas' : 'html');
-    // Update ref so resize handler respects the new preference
-    hasViewPreferenceRef.current = true;
-  };
 
   const memoizedAdvice = React.useMemo(() => translatedData.advice?.filter((each) => each?.length > 0), [translatedData.advice]);
   const memoizedInstruction = React.useMemo(() => translatedData.instruction?.filter(
@@ -506,26 +491,6 @@ function PrescriptionViewStep({
                   />
                 )}
               </Space>
-              {(isMobile || isTablet) && (
-                <Space align="center" size={10} wrap style={{ marginLeft: 10 }}>
-                  <Tooltip
-                    title={
-                      useCanvasView
-                        ? "Switch to HTML view"
-                        : "Switch to Canvas view (optimized for mobile)"
-                    }
-                  >
-                    <Button
-                      size="small"
-                      icon={useCanvasView ? <DesktopOutlined /> : <MobileOutlined />}
-                      onClick={toggleCanvasView}
-                      type={useCanvasView ? "primary" : "default"}
-                    >
-                      {useCanvasView ? "HTML" : "Canvas"}
-                    </Button>
-                  </Tooltip>
-                </Space>
-              )}
             </div>
 
             <Space size={10} wrap className="prescription-preview-page-toolbar__right">
@@ -553,76 +518,45 @@ function PrescriptionViewStep({
 
       <div className="prescription-preview-step__main">
         <div className="prescription-preview-step__pdf-column">
-          {useCanvasView ? (
-            <div className="prescription-preview-step__canvas-wrap">
-              <PrescriptionCanvasView
-                doctor={doctor}
-                patient={patient}
-                appointment_number={appointment_number}
-                date={date}
-                vitalSigns={vitalSigns}
-                symptoms={symptoms}
-                findings={findings}
-                observations={observations}
-                diagnosis={diagnosis}
-                summary={summary}
-                prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
-                medicalHistory={medicalHistory}
-                advice={memoizedAdvice}
-                instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
-                revisit={revisit}
-                tests={tests}
-                investigations={investigations}
-                followupNote={followupNote}
-                clinicDetails={clinicDetails}
-                medicinalNote={medicinalNote}
-                language={previewLanguage}
-                translatedRx={translatedData}
-                onClose={editAgain}
-              />
+          <div className="prescription-preview-step__pdf-shell">
+            <div className="prescription-preview-step__pdf-heading">
+              <span className="prescription-preview-step__pdf-title">Preview</span>
             </div>
-          ) : (
-            <div className="prescription-preview-step__pdf-shell">
-              <div className="prescription-preview-step__pdf-heading">
-                <span className="prescription-preview-step__pdf-title">Preview</span>
-              </div>
-              <div className="prescription-preview-step__pdf-scroll">
-                <div className="prescription-preview-step__pdf-inner">
-                  <PrescriptionPreview
-                    {...config}
-                    appointment_number={appointment_number}
-                    patient={patient}
-                    doctor={doctor}
-                    vitalSigns={vitalSigns}
-                    calculatorConfigs={calculatorConfigs}
-                    vitalSettingRows={vitalSettingRows}
-                    diagnosis={diagnosis}
-                    summary={summary}
-                    prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
-                    medicinalNote={medicinalNote}
-                    clinicDetails={clinicDetails}
-                    instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
-                    tests={tests}
-                    investigations={investigations}
-                    findings={findings}
-                    observations={observations}
-                    symptoms={symptoms}
-                    medicalHistory={medicalHistory}
-                    revisit={revisit}
-                    advice={memoizedAdvice}
-                    date={date}
-                    language={previewLanguage}
-                    followupNote={followupNote}
-                    translatedRx={translatedData}
-                  />
-                </div>
+            <div className="prescription-preview-step__pdf-scroll">
+              <div className="prescription-preview-step__pdf-inner">
+                <PrescriptionPreview
+                  {...config}
+                  appointment_number={appointment_number}
+                  patient={patient}
+                  doctor={doctor}
+                  vitalSigns={vitalSigns}
+                  calculatorConfigs={calculatorConfigs}
+                  vitalSettingRows={vitalSettingRows}
+                  diagnosis={diagnosis}
+                  summary={summary}
+                  prescription={isEn ? transformedPrescription : (translatedData?.prescription || transformedPrescription)}
+                  medicinalNote={medicinalNote}
+                  clinicDetails={clinicDetails}
+                  instruction={isEn ? memoizedInstruction : (translatedData?.instruction?.length ? translatedData.instruction : memoizedInstruction)}
+                  tests={tests}
+                  investigations={investigations}
+                  findings={findings}
+                  observations={observations}
+                  symptoms={symptoms}
+                  medicalHistory={medicalHistory}
+                  revisit={revisit}
+                  advice={memoizedAdvice}
+                  date={date}
+                  language={previewLanguage}
+                  followupNote={followupNote}
+                  translatedRx={translatedData}
+                />
               </div>
             </div>
-          )}
+          </div>
         </div>
 
-        {!(useCanvasView && isMobile) && (
-          <aside className="prescription-preview-step__referral-column">
+        <aside className="prescription-preview-step__referral-column">
             <DoctorReferral
               doctorName={`Dr. ${[
                 doctor?.first_name || "",

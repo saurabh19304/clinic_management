@@ -509,22 +509,25 @@ const formatInvestigation = (inv) => {
     .map((x) => String(x).trim());
   const currentStr = currentParts.join(" ");
 
-  // Past Result(s)
+  // Past Result(s) with date - format: Date : Result, Date : Result...
   let pastStr = "";
   if (Array.isArray(inv.past_results) && inv.past_results.length > 0) {
     const validPasts = inv.past_results.filter((pr) => pr && pr.value && String(pr.value).trim() !== "");
     if (validPasts.length > 0) {
       pastStr = validPasts
         .map((pr) => {
-          const d = pr.date ? ` (${pr.date})` : "";
+          const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
           const u = inv.unit && !String(pr.value).includes(inv.unit) ? ` ${inv.unit}` : "";
-          return `${pr.value}${u}${d}`;
+          const val = `${String(pr.value).trim()}${u}`;
+          return d ? `${d} : ${val}` : val;
         })
         .join(", ");
     }
   } else if (inv.past_result && String(inv.past_result).trim() !== "") {
     const u = inv.unit && !String(inv.past_result).includes(inv.unit) ? ` ${inv.unit}` : "";
-    pastStr = `${String(inv.past_result).trim()}${u}`;
+    const d = (inv.past_date || inv.date) && String(inv.past_date || inv.date).trim() ? String(inv.past_date || inv.date).trim() : "";
+    const val = `${String(inv.past_result).trim()}${u}`;
+    pastStr = d ? `${d} : ${val}` : val;
   } else {
     const pastKeys = Object.keys(inv).filter(
       (k) => k.startsWith("past_result_") && inv[k] && String(inv[k]).trim() !== ""
@@ -537,7 +540,7 @@ const formatInvestigation = (inv) => {
 
   let finalRes = currentStr;
   if (pastStr) {
-    finalRes = finalRes ? `${finalRes} (Past: ${pastStr})` : `(Past: ${pastStr})`;
+    finalRes = finalRes ? `${finalRes} (Past Results: ${pastStr})` : `(Past Results: ${pastStr})`;
   }
 
   return finalRes ? `${name} - ${finalRes}` : name;
@@ -1038,15 +1041,18 @@ function PrescriptionPreview({
         if (validPasts.length > 0) {
           pastStr = validPasts
             .map((pr) => {
-              const d = pr.date ? ` (${pr.date})` : "";
+              const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
               const u = inv.unit && !String(pr.value).includes(inv.unit) ? ` ${inv.unit}` : "";
-              return `${pr.value}${u}${d}`;
+              const val = `${String(pr.value).trim()}${u}`;
+              return d ? `${d} : ${val}` : val;
             })
             .join(", ");
         }
       } else if (inv.past_result && String(inv.past_result).trim() !== "") {
         const u = inv.unit && !String(inv.past_result).includes(inv.unit) ? ` ${inv.unit}` : "";
-        pastStr = `${String(inv.past_result).trim()}${u}`;
+        const d = (inv.past_date || inv.date) && String(inv.past_date || inv.date).trim() ? String(inv.past_date || inv.date).trim() : "";
+        const val = `${String(inv.past_result).trim()}${u}`;
+        pastStr = d ? `${d} : ${val}` : val;
       } else {
         const pastKeys = Object.keys(inv).filter(
           (k) => k.startsWith("past_result_") && inv[k] && String(inv[k]).trim() !== ""
@@ -1058,7 +1064,7 @@ function PrescriptionPreview({
       }
 
       if (pastStr) {
-        res = res ? `${res} (Past: ${pastStr})` : `(Past: ${pastStr})`;
+        res = res ? `${res} (Past Results: ${pastStr})` : `(Past Results: ${pastStr})`;
       }
 
       if (res) {
@@ -1555,7 +1561,69 @@ function PrescriptionPreview({
           med.taper_schedule?.length ||
           med.steps?.length
       ),
-      steps: med.taperingSteps || med.taper_schedule || med.steps || [],
+      steps: (Array.isArray(med.taperingSteps || med.taper_schedule || med.steps)
+        ? (med.taperingSteps || med.taper_schedule || med.steps)
+        : []
+      ).map((step, sIdx) => {
+        const rawStepFreq = (
+          step.dosage ||
+          step.dosage_frequency ||
+          step.frequency_obj?.title ||
+          step.frequency ||
+          step.dose ||
+          step.amount ||
+          ""
+        ).trim();
+
+        let stepDosagePart = "";
+        let stepSchedulePart = "";
+        const pMatch = rawStepFreq.match(/^\(([^)]+)\)\s*(.*)$/);
+        if (pMatch) {
+          stepDosagePart = pMatch[1].trim();
+          stepSchedulePart = pMatch[2].trim();
+        } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawStepFreq)) {
+          stepDosagePart = rawStepFreq.trim();
+        } else {
+          stepDosagePart = getMedicineDosage(step, language);
+        }
+
+        const rawStepTiming = (
+          step.Intake_obj?.title ||
+          step.intake ||
+          step.timing ||
+          step.Intake ||
+          step.instructions ||
+          ""
+        ).trim();
+        const stepTiming = rawStepTiming ? translateClinicalText(rawStepTiming, language) : "";
+
+        let stepInstruction = "";
+        if (stepSchedulePart) {
+          stepInstruction = translateClinicalText(stepSchedulePart, language);
+        } else {
+          stepInstruction = getMedicineInstruction(step, language);
+        }
+
+        const stepNotes = getMedicineNotes(step, language);
+        const stepRoute = getMedicineRoute(step, language);
+        const stepDuration = formatDuration(
+          step.durationNumber ?? step.duration_number,
+          step.duration ?? step.duration_display,
+          language
+        );
+
+        return {
+          ...step,
+          doseLabel: `Dose ${sIdx + 2}`,
+          dosagePart: stepDosagePart || "—",
+          schedulePart: stepSchedulePart,
+          instruction: stepInstruction && stepInstruction !== "—" ? stepInstruction : "",
+          timing: stepTiming || "",
+          notes: stepNotes,
+          route: stepRoute,
+          duration: stepDuration || "—",
+        };
+      }),
     };
   });
 
@@ -1563,12 +1631,22 @@ function PrescriptionPreview({
     revisit && revisit !== "No Follow Up" && revisit !== "—"
       ? formatDateWithDay(revisit, new Date(), language)
       : "";
-  const testsText =
-    (investigations?.length
-      ? investigations.map(formatInvestigation).join(", ")
-      : "") || formatText(tests);
+  const investigationsText = investigations?.length
+    ? investigations.map(formatInvestigation).join(", ")
+    : "";
+  const diagnosticTestsText = formatText(tests);
+  const testsText = investigationsText || diagnosticTestsText;
   const adviceText = formatText(advice, "en");
   const instructionText = formatText(instruction, language);
+
+  let followupDisplay = "";
+  if (revisitText && followupNote) {
+    followupDisplay = `${revisitText} (Note: ${followupNote})`;
+  } else if (revisitText) {
+    followupDisplay = revisitText;
+  } else if (followupNote) {
+    followupDisplay = `Note: ${followupNote}`;
+  }
 
   const watermarkSrc = backgroundGraphics
     ? typeof backgroundGraphics === "object"
@@ -1637,10 +1715,15 @@ function PrescriptionPreview({
     summaryText,
     findingsText,
     observationsText,
+    findingsAndObservationsText: [findingsText, observationsText].filter(Boolean).join(", "),
     medicalHistoryText,
     parsedMedicines,
+    investigationsText,
     revisitText,
+    followupNote,
+    followupDisplay,
     testsText,
+    diagnosticTestsText,
     adviceText,
     instructionText,
     clinicAddress,

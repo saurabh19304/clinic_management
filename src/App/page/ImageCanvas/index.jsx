@@ -780,20 +780,23 @@ const ImageCanvas = () => {
   };
 
   const handleNavigatePostCompletion = (next = true) => {
+    const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
     if (next) {
       navigate(`/patient-profile`, {
-        state: { filter_date: location?.state?.filter_date },
+        state: { filter_date: storedDate },
       });
     } else {
-      navigate(`/patient-profile`, {
+      navigate(`/prescription`, {
         state: {
-          filter_date: location?.state?.filter_date,
-          selectedTab: "Recent",
-          patientId: patient_id,
+          ...location?.state,
+          patient: location?.state?.patient,
+          patient_id: patient_id,
+          filter_date: storedDate,
         },
       });
     }
   };
+
 
   const strokeWidthMenu = (
     <div style={{ padding: "8px", minWidth: "200px" }}>

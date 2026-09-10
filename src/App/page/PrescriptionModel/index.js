@@ -7026,47 +7026,98 @@ function PrescriptionModel() {
       setFollowupNote("");
       setMedicinalNote({ note: "", show: false });
       setSummaryText("");
-      setVitalSign({
-        weight: "",
-        weight_unit: "",
-        high_bp: "",
-        low_bp: "",
-        temperature: "",
-        temperature_unit: "",
-        pulse: "",
-        respiratory_rate: "",
-        height: "",
-        height_unit: "",
-        menstrual: "",
-        glucose_level: "",
-        blood_group: "",
-        referred_by: "",
-        medical_history: "",
-        allergy: "",
-        spo2: "",
-        bp_unit: "",
-        bp_position: "",
-        head_circumference: "",
-        waist: "",
-        hip: "",
-        head_circumference_unit: "",
-        waist_unit: "",
-        hip_unit: "",
-        bmi: "",
-        bsa: "",
-        waist_hip: "",
-        quicki: "",
-        child: "",
-        meld: "",
-        egfr: "",
-        lmp: null,
-        edo: null,
-        medical_history_hindi: "",
-        clinical_examination: "",
-        diet_preferences: "",
-        activity_level: "",
-        notes: "",
-      });
+      const storedPatientObj = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
+      const keepTodayVitals = Boolean(
+        storedPatientObj?.isRecentPatient ||
+        (storedPatientObj?.vital_updated_date && dayjs(storedPatientObj.vital_updated_date).isSame(dayjs(), "day")) ||
+        (storedPatientObj?.weight || storedPatientObj?.height || storedPatientObj?.pulse || storedPatientObj?.high_bp || storedPatientObj?.temperature)
+      );
+
+      if (keepTodayVitals && storedPatientObj && (storedPatientObj.weight || storedPatientObj.height || storedPatientObj.temperature || storedPatientObj.pulse || storedPatientObj.high_bp)) {
+        setVitalSign({
+          weight: storedPatientObj.weight || "",
+          weight_unit: storedPatientObj.weight_unit || "kg",
+          high_bp: storedPatientObj.high_bp || "",
+          low_bp: storedPatientObj.low_bp || "",
+          temperature: storedPatientObj.temperature || "",
+          temperature_unit: storedPatientObj.temperature_unit || "°F",
+          pulse: storedPatientObj.pulse || "",
+          respiratory_rate: storedPatientObj.respiratory_rate || "",
+          height: storedPatientObj.height || "",
+          height_unit: storedPatientObj.height_unit || "cm",
+          menstrual: storedPatientObj.menstrual || "",
+          glucose_level: storedPatientObj.glucose_level || "",
+          blood_group: storedPatientObj.blood_group || "",
+          referred_by: storedPatientObj.referred_by || "",
+          medical_history: storedPatientObj.medical_history || "",
+          allergy: storedPatientObj.allergy || "",
+          spo2: storedPatientObj.spo2 || "",
+          bp_unit: storedPatientObj.bp_unit || "mmHg",
+          bp_position: storedPatientObj.bp_position || "",
+          head_circumference: storedPatientObj.head_circumference || "",
+          waist: storedPatientObj.waist || "",
+          hip: storedPatientObj.hip || "",
+          head_circumference_unit: storedPatientObj.head_circumference_unit || "cm",
+          waist_unit: storedPatientObj.waist_unit || "cm",
+          hip_unit: storedPatientObj.hip_unit || "cm",
+          bmi: storedPatientObj.bmi || "",
+          bsa: storedPatientObj.bsa || "",
+          waist_hip: storedPatientObj.waist_hip || "",
+          quicki: storedPatientObj.quicki || "",
+          child: storedPatientObj.child || "",
+          meld: storedPatientObj.meld || "",
+          egfr: storedPatientObj.egfr || "",
+          lmp: storedPatientObj.lmp || null,
+          edo: storedPatientObj.edo || null,
+          medical_history_hindi: "",
+          clinical_examination: "",
+          diet_preferences: "",
+          activity_level: "",
+          notes: "",
+        });
+      } else {
+        setVitalSign({
+          weight: "",
+          weight_unit: "",
+          high_bp: "",
+          low_bp: "",
+          temperature: "",
+          temperature_unit: "",
+          pulse: "",
+          respiratory_rate: "",
+          height: "",
+          height_unit: "",
+          menstrual: "",
+          glucose_level: "",
+          blood_group: "",
+          referred_by: "",
+          medical_history: "",
+          allergy: "",
+          spo2: "",
+          bp_unit: "",
+          bp_position: "",
+          head_circumference: "",
+          waist: "",
+          hip: "",
+          head_circumference_unit: "",
+          waist_unit: "",
+          hip_unit: "",
+          bmi: "",
+          bsa: "",
+          waist_hip: "",
+          quicki: "",
+          child: "",
+          meld: "",
+          egfr: "",
+          lmp: null,
+          edo: null,
+          medical_history_hindi: "",
+          clinical_examination: "",
+          diet_preferences: "",
+          activity_level: "",
+          notes: "",
+        });
+      }
 
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem("isNewCase");
@@ -8435,19 +8486,96 @@ function PrescriptionModel() {
         // When opening a section (including diagnostic-tests), close all other open sections
         next.clear();
         next.add(sectionName);
+        autoFocusSectionInput(sectionName);
       }
       return next;
     });
   }, [openSubSections, prescription, investigations]);
+
+  const autoFocusSectionInput = useCallback((section) => {
+    setTimeout(() => {
+      try {
+        switch (section) {
+          case "complaints": {
+            const el = document.querySelector("#complaints input, #complaints .ant-input, #complaints .ant-select-selection-search-input, .complaints-open-layout input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "diagnosis": {
+            const el = document.querySelector("#diagnosis input, #diagnosis .ant-input, #diagnosis .ant-select-selection-search-input, .diagnosis-open-layout input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "findings": {
+            const el = document.querySelector("#findings input, #findings .ant-input, #findings .ant-select-selection-search-input, .findings-open-layout input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "summary": {
+            if (summaryTextAreaRef.current?.focus) {
+              summaryTextAreaRef.current.focus();
+              return;
+            }
+            const el = document.querySelector("#summary textarea, .summary-accordion-textarea");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "medicine-list": {
+            if (medicineSearchRef.current?.focus) {
+              medicineSearchRef.current.focus();
+              return;
+            }
+            const el = document.querySelector("#medicine-list .ant-select-selection-search-input, #medicine-list input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "investigations": {
+            const el = document.querySelector("#investigations input, #investigations .ant-input, .investigation-search-row input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "followup-date": {
+            const el = document.querySelector("#follow-up input, #follow-up .ant-picker-input input, #follow-up .ant-select-selection-search-input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "advice": {
+            const el = document.querySelector("#advice input, #advice .ant-input, #advice .ant-select-selection-search-input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "instructions": {
+            const el = document.querySelector("#instructions input, #instructions .ant-input, #instructions .ant-select-selection-search-input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "diagnostic-tests": {
+            const el = document.querySelector("#diagnostic-tests input, #diagnostic-tests .ant-input, #diagnostic-tests .ant-select-selection-search-input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          case "medical-history": {
+            const el = document.querySelector("#medical-history input, #medical-history .ant-input, #medical-history .ant-select-selection-search-input");
+            if (el) { el.focus(); return; }
+            break;
+          }
+          default:
+            break;
+        }
+      } catch (e) {
+        console.warn("[Autofocus] Failed to focus section input:", e);
+      }
+    }, 120);
+  }, []);
 
   useEffect(() => {
     const storedPatient = safeJsonParse(sessionStorage.getItem("patientData")) || location?.state?.patient;
     if (storedPatient) {
       setPatient(storedPatient);
 
-
-      if (!isNewCaseSessionRef?.current && (storedPatient?.weight || storedPatient?.height || storedPatient?.temperature ||
-        storedPatient?.pulse || storedPatient?.spo2 || storedPatient?.bmi)) {
+      const shouldLoadVitals = !isNewCaseSessionRef?.current || storedPatient?.isRecentPatient;
+      if (shouldLoadVitals && (storedPatient?.weight || storedPatient?.height || storedPatient?.temperature ||
+        storedPatient?.pulse || storedPatient?.spo2 || storedPatient?.bmi || storedPatient?.high_bp)) {
         setVitalSign(prev => ({
           ...prev,
 
@@ -11337,6 +11465,23 @@ function PrescriptionModel() {
           fetchPatientVisitHistory(patient.id);
         }
 
+        // Record submission flag and clear draft storage for this patient
+        const currentDocId = dataValue?.dataState?.selectedDoctor || localStorage.getItem('selectedDoctor') || doctorId;
+        const currentPid = patient?.id || patientId;
+        const currentApptId = patient?.appointment_id || patient?.appointment;
+        if (currentPid) {
+          const submitTs = Date.now().toString();
+          localStorage.setItem(`prescription_submitted_${currentPid}`, submitTs);
+          if (currentApptId) {
+            localStorage.setItem(`prescription_submitted_${currentPid}_${currentApptId}`, submitTs);
+          }
+          if (currentDocId) {
+            localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-${currentApptId || 'no-appointment'}`);
+            localStorage.removeItem(`prescription-draft-${currentDocId}-${currentPid}-no-appointment`);
+          }
+          sessionStorage.removeItem("isNewCase");
+        }
+
         setPreviewModal(false);
         setPrescriptionGeneratedModal(true);
       } catch (err) {
@@ -13596,6 +13741,7 @@ function PrescriptionModel() {
   }, [selectedDate]);
   const handleNavigatePostCompletion = useCallback((next = true) => {
     const storedDate = sessionStorage.getItem("filterDate") || location?.state?.filter_date;
+    const pid = patient?.id || patientId;
     if (next) {
       setPrescriptionGeneratedModal(false);
       navigate(`/patient-profile`, {
@@ -13605,8 +13751,13 @@ function PrescriptionModel() {
       });
     } else {
       setPrescriptionGeneratedModal(false);
+      if (pid) {
+        navigate(`/patient-profile/details?patientId=${pid}&selectedTab=All`);
+      } else {
+        navigate(`/patient-profile`);
+      }
     }
-  }, [navigate, location?.state?.filter_date]);
+  }, [navigate, location?.state?.filter_date, patient?.id, patientId]);
 
   const getSeverityText = useCallback((data) => {
     if (!data || Object.keys(data).length === 0) return "";
@@ -17357,7 +17508,7 @@ function PrescriptionModel() {
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Vitals Signs</Typography.Text>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Vital Signs</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => {
                                           setVitalSign(prev => {
@@ -17398,7 +17549,7 @@ function PrescriptionModel() {
                                     </div>
                                   )}
 
-                                  {/* 3. Complaints Card */}
+                                  {/* 3. Complaints (Symptoms) Card */}
                                   {Array.isArray(visit.complaints) && visit.complaints.length > 0 && (
                                     <div style={{
                                       borderRadius: '10px',
@@ -17412,7 +17563,7 @@ function PrescriptionModel() {
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Complaints</Typography.Text>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Complaints (Symptoms)</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => {
                                           setSelectedSymptoms(visit.complaints.map((c, idx) => typeof c === 'object' ? c : { symptomes: c, label: c, name: c, id: `complaint-${idx}` }));
@@ -17429,38 +17580,44 @@ function PrescriptionModel() {
                                     </div>
                                   )}
 
-                                  {/* 4. Findings Card */}
-                                  {Array.isArray(visit.findings) && visit.findings.length > 0 && (
-                                    <div style={{
-                                      borderRadius: '10px',
-                                      border: '1px solid #BFDBFE',
-                                      padding: '10px',
-                                      background: '#FFFFFF',
-                                      marginBottom: '10px',
-                                      boxShadow: '0px 2px 2px 0px #BFDBFE40',
-                                      minHeight: '80px',
-                                    }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                          <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Findings</Typography.Text>
+                                  {/* 4. Findings & Observations Card */}
+                                  {(() => {
+                                    const findingsList = Array.isArray(visit.findings) ? visit.findings : (visit.findings ? [visit.findings] : []);
+                                    const observationsList = Array.isArray(visit.observations) ? visit.observations : (visit.observations ? [visit.observations] : []);
+                                    const combined = [...findingsList, ...observationsList];
+                                    if (combined.length === 0) return null;
+                                    return (
+                                      <div style={{
+                                        borderRadius: '10px',
+                                        border: '1px solid #BFDBFE',
+                                        padding: '10px',
+                                        background: '#FFFFFF',
+                                        marginBottom: '10px',
+                                        boxShadow: '0px 2px 2px 0px #BFDBFE40',
+                                        minHeight: '80px',
+                                      }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
+                                            <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Findings & Observations</Typography.Text>
+                                          </div>
+                                          <Button icon={<CopyOutlined />} onClick={() => {
+                                            const combinedItems = combined.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
+                                            setFindings(combinedItems);
+                                            setFindingsTagList(combined);
+                                            message.success('Findings & observations copied');
+                                          }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                         </div>
-                                        <Button icon={<CopyOutlined />} onClick={() => {
-                                          const fItems = visit.findings.map(f => typeof f === 'object' ? f : { label: f, name: f, value: f });
-                                          setFindings(fItems);
-                                          setFindingsTagList(visit.findings);
-                                          message.success('Findings copied');
-                                        }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
+                                        <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
+                                          {combined.map((f, i) => (
+                                            <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
+                                              {typeof f === 'object' ? (f?.label || f?.name || f?.findings || f?.observation || f?.value || JSON.stringify(f)) : f}
+                                            </Typography.Text>
+                                          ))}
+                                        </div>
                                       </div>
-                                      <div className="emr-visit-card-content" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingBottom: '4px' }}>
-                                        {visit.findings.map((f, i) => (
-                                          <Typography.Text key={i} style={{ fontSize: '14px', color: '#01549A', background: '#F8FAFC', padding: '4px 10px', borderRadius: '6px', border: '1px solid #F1F5F9' }}>
-                                            {typeof f === 'object' ? (f?.label || f?.name || f?.findings || f?.value || JSON.stringify(f)) : f}
-                                          </Typography.Text>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
+                                    );
+                                  })()}
 
                                   {/* 5. Diagnosis Card */}
                                   {Array.isArray(visit.diagnosis) && visit.diagnosis.length > 0 && (
@@ -17658,7 +17815,7 @@ function PrescriptionModel() {
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Investigation</Typography.Text>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Investigations</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => { setInvestigations(visit.investigations || []); message.success('Investigations copied'); }} style={{ borderRadius: '10px', border: '1px solid #BFDBFE', background: '#FFFFFF', color: '#0F172A', fontSize: '12px', height: '32px', display: 'flex', alignItems: 'center', gap: '6px' }}>Copy</Button>
                                       </div>
@@ -17740,7 +17897,7 @@ function PrescriptionModel() {
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Follow Up & Notes</Typography.Text>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Follow-up / Next Visit & Notes</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => {
                                           if (visit.followup_note) setFollowupNote(visit.followup_note);
@@ -17848,7 +18005,7 @@ function PrescriptionModel() {
                                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px', borderBottom: '1px solid #EFF6FF' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                           <span style={{ width: '3px', height: '16px', background: '#10B981', borderRadius: '2px' }}></span>
-                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Diagnostic Tests</Typography.Text>
+                                          <Typography.Text style={{ fontWeight: 600, fontSize: '16px', color: '#0F172A' }}>Diagnostic test</Typography.Text>
                                         </div>
                                         <Button icon={<CopyOutlined />} onClick={() => {
                                           setLabTest(visit.tests_for_next_visit.map((t, idx) => typeof t === 'object' ? t : { label: t, name: t, id: `test-${idx}` }));

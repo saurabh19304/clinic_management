@@ -34,6 +34,7 @@ import {
 import dayjs from "dayjs";
 import axios from "axios";
 import "./VisitHistoryModal.css";
+import { formatCleanDuration } from "../../../utils/stringFunctions";
 
 const { Title, Text } = Typography;
 
@@ -802,34 +803,11 @@ const VisitHistoryModal = ({
     );
   };
 
-  // Helper to deduplicate duration string
+  // Helper to deduplicate and cleanly format duration string
   const cleanDuration = (record) => {
-    if (!record) return "-";
-    const num = record.durationNumber ?? record.duration_number;
-    const unit = record.durationType || record.duration_type || "";
-    let dur = record.duration || "";
-
-    if (num !== undefined && num !== null && String(num).trim() !== "") {
-      const n = String(num).trim();
-      let u = String(unit || dur || "Days").trim();
-      u = u.replace(new RegExp(`^${n}\\s*`, "i"), "").trim();
-      if (!u) u = "Days";
-      u = u.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, "$1");
-      return `${n} ${u}`.trim();
-    }
-
-    if (dur) {
-      let str = String(dur).trim();
-      if (unit && !str.toLowerCase().includes(unit.toLowerCase())) {
-        str = `${str} ${unit}`.trim();
-      }
-      str = str.replace(/(.+?)\s+\1/gi, "$1");
-      str = str.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, "$1");
-      return str || "-";
-    }
-
-    return "-";
+    return formatCleanDuration(record);
   };
+
 
   // Helper to flatten medicines with tapering dose steps
   const flattenMedicinesWithTapering = (meds) => {
@@ -1222,6 +1200,45 @@ const VisitHistoryModal = ({
       render: (date) => (date ? dayjs(date).format("DD MMM YYYY") : "-"),
     },
     {
+      title: "Past Results",
+      key: "past_results",
+      width: 180,
+      render: (_, r) => {
+        let pastStr = "";
+        if (Array.isArray(r.past_results) && r.past_results.length > 0) {
+          const validPasts = r.past_results.filter((pr) => pr && pr.value && String(pr.value).trim() !== "");
+          if (validPasts.length > 0) {
+            pastStr = validPasts
+              .map((pr) => {
+                const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
+                const u = r.unit && !String(pr.value).includes(r.unit) ? ` ${r.unit}` : "";
+                const val = `${String(pr.value).trim()}${u}`;
+                return d ? `${d} : ${val}` : val;
+              })
+              .join(", ");
+          }
+        } else if (r.past_result && String(r.past_result).trim() !== "") {
+          const u = r.unit && !String(r.past_result).includes(r.unit) ? ` ${r.unit}` : "";
+          const d = (r.past_date || r.date) && String(r.past_date || r.date).trim() ? String(r.past_date || r.date).trim() : "";
+          const val = `${String(r.past_result).trim()}${u}`;
+          pastStr = d ? `${d} : ${val}` : val;
+        } else {
+          const pastKeys = Object.keys(r).filter(
+            (k) => k.startsWith("past_result_") && r[k] && String(r[k]).trim() !== ""
+          );
+          if (pastKeys.length > 0) {
+            const u = r.unit ? ` ${r.unit}` : "";
+            pastStr = pastKeys.map((k) => `${String(r[k]).trim()}${u}`).join(", ");
+          }
+        }
+        return pastStr ? (
+          <span style={{ fontSize: "11px", color: "#475569" }}>{pastStr}</span>
+        ) : (
+          "—"
+        );
+      },
+    },
+    {
       title: "",
       key: "calendar",
       width: 40,
@@ -1410,10 +1427,21 @@ const VisitHistoryModal = ({
                 type="default"
                 className="action-btn"
                 onClick={() => {
-                  if (onSaveAsTemplate) {
-                    onSaveAsTemplate(data);
+                  if (onUseAsTemplate) {
+                    onUseAsTemplate(data);
                   } else {
                     handleCopyToForm(data);
+                  }
+                }}
+              >
+                Use Template
+              </Button>
+              <Button
+                type="default"
+                className="action-btn"
+                onClick={() => {
+                  if (onSaveAsTemplate) {
+                    onSaveAsTemplate(data);
                   }
                 }}
               >
@@ -1432,6 +1460,7 @@ const VisitHistoryModal = ({
               >
                 Copy All
               </Button>
+
               <Button
                 type="text"
                 icon={<PrinterOutlined className="action-icon" />}
@@ -1457,29 +1486,35 @@ const VisitHistoryModal = ({
             children: renderMedicalHistory(data?.medical_history),
           })}
 
-          {/* 2. Vitals Signs */}
+          {/* 2. Vital Signs */}
           {renderSection({
-            title: "Vitals Signs",
+            title: "Vital Signs",
             icon: HeartOutlined,
             copyData: data?.vitals,
             children: renderVitals(data?.vitals),
           })}
 
-          {/* 3. Complaints */}
+          {/* 3. Complaints (Symptoms) */}
           {renderSection({
-            title: "Complaints",
+            title: "Complaints (Symptoms)",
             icon: FileTextOutlined,
             copyData: data?.complaints,
             children: renderComplaints(data?.complaints),
           })}
 
-          {/* 4. Findings */}
-          {renderSection({
-            title: "Findings",
-            icon: AuditOutlined,
-            copyData: data?.findings,
-            children: renderFindings(data?.findings),
-          })}
+          {/* 4. Findings & Observations */}
+          {(() => {
+            const fList = Array.isArray(data?.findings) ? data.findings : (data?.findings ? [data.findings] : []);
+            const oList = Array.isArray(data?.observations) ? data.observations : (data?.observations ? [data.observations] : []);
+            const combined = [...fList, ...oList];
+            if (combined.length === 0) return null;
+            return renderSection({
+              title: "Findings & Observations",
+              icon: AuditOutlined,
+              copyData: combined,
+              children: renderFindings(combined),
+            });
+          })()}
 
           {/* 5. Diagnosis */}
           {renderSection({
@@ -1552,7 +1587,7 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 8. Investigation */}
+          {/* 8. Investigations */}
           <Card
             className="visit-history-section investigation-section"
             loading={loading}
@@ -1575,7 +1610,7 @@ const VisitHistoryModal = ({
                 <ExperimentOutlined className="section-icon" />
               </div>
               <div className="section-body full-width">
-                <div className="section-title">Investigation</div>
+                <div className="section-title">Investigations</div>
                 <Table
                   dataSource={data?.investigations || []}
                   columns={investigationColumns}
@@ -1588,33 +1623,9 @@ const VisitHistoryModal = ({
             </div>
           </Card>
 
-          {/* 9. Advice */}
+          {/* 9. Follow-up / Next Visit & Notes */}
           {renderSection({
-            title: "Advice",
-            icon: BulbOutlined,
-            copyData: data?.advice,
-            children: renderAdviceList(data?.advice),
-          })}
-
-          {/* 10. Instructions */}
-          {renderSection({
-            title: "Instructions",
-            icon: FileDoneOutlined,
-            copyData: data?.instructions,
-            children: renderAdviceList(data?.instructions),
-          })}
-
-          {/* 11. Diagnostic Tests */}
-          {renderSection({
-            title: "Diagnostic Tests",
-            icon: ScheduleOutlined,
-            copyData: data?.tests_for_next_visit,
-            children: renderTests(data?.tests_for_next_visit),
-          })}
-
-          {/* 12. Follow Up & Notes */}
-          {renderSection({
-            title: "Follow Up & Notes",
+            title: "Follow-up / Next Visit & Notes",
             icon: NotificationOutlined,
             copyData: {
               follow_up_date: data?.follow_up_date,
@@ -1628,6 +1639,30 @@ const VisitHistoryModal = ({
               data?.medicinal_note,
               data?.notes
             ),
+          })}
+
+          {/* 10. Advice */}
+          {renderSection({
+            title: "Advice",
+            icon: BulbOutlined,
+            copyData: data?.advice,
+            children: renderAdviceList(data?.advice),
+          })}
+
+          {/* 11. Instructions */}
+          {renderSection({
+            title: "Instructions",
+            icon: FileDoneOutlined,
+            copyData: data?.instructions,
+            children: renderAdviceList(data?.instructions),
+          })}
+
+          {/* 12. Diagnostic test */}
+          {renderSection({
+            title: "Diagnostic test",
+            icon: ScheduleOutlined,
+            copyData: data?.tests_for_next_visit,
+            children: renderTests(data?.tests_for_next_visit),
           })}
         </div>
       </div>

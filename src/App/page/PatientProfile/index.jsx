@@ -496,6 +496,16 @@ function PatientProfile() {
   function handleNewCase(templateDetails, options = {}) {
     let data = selectedPatient;
     const isNewCaseStudy = Boolean(options?.isNewCase && options?.source !== 'last-case');
+    const currentTab = new URLSearchParams(location.search).get("selectedTab") || "";
+    const isRecentPatient = currentTab.toLowerCase() === "recent" || currentTab.toLowerCase() === "completed" || Boolean(options?.fromRecentTab);
+    const hasVitalsToday = Boolean(
+      (data?.patient__vital_updated_date && dayjs(data.patient__vital_updated_date).isSame(dayjs(), "day")) ||
+      (data?.vital_updated_date && dayjs(data.vital_updated_date).isSame(dayjs(), "day")) ||
+      (prescriptionHistory?.some(p => dayjs(p?.created_at).isSame(dayjs(), "day")))
+    );
+    const keepTodayVitals = Boolean(isRecentPatient || hasVitalsToday);
+    const clearVitals = Boolean(isNewCaseStudy && !keepTodayVitals);
+
     let obj = {
       appointment_id: data?.id,
       appointment_number: data?.appointment_number,
@@ -508,16 +518,17 @@ function PatientProfile() {
       age: data?.patient__age,
       dob: data?.patient__dob,
       blood_group: data?.patient__blood_group,
-      weight: isNewCaseStudy ? '' : data?.patient__weight,
-      high_bp: isNewCaseStudy ? '' : data?.patient__high_bp,
-      low_bp: isNewCaseStudy ? '' : data?.patient__low_bp,
-      temperature: isNewCaseStudy ? '' : data?.patient__temperature,
-      pulse: isNewCaseStudy ? '' : data?.patient__pulse,
-      respiratory_rate: isNewCaseStudy ? '' : data?.patient__respiratory_rate,
-      height: isNewCaseStudy ? '' : data?.patient__height,
-      height_unit: isNewCaseStudy ? '' : data?.patient__height_unit,
-      menstrual: isNewCaseStudy ? '' : data?.patient__menstrual,
-      glucose_level: isNewCaseStudy ? '' : data?.patient__glucose_level,
+      isRecentPatient: keepTodayVitals,
+      weight: clearVitals ? '' : (data?.patient__weight || ''),
+      high_bp: clearVitals ? '' : (data?.patient__high_bp || ''),
+      low_bp: clearVitals ? '' : (data?.patient__low_bp || ''),
+      temperature: clearVitals ? '' : (data?.patient__temperature || ''),
+      pulse: clearVitals ? '' : (data?.patient__pulse || ''),
+      respiratory_rate: clearVitals ? '' : (data?.patient__respiratory_rate || ''),
+      height: clearVitals ? '' : (data?.patient__height || ''),
+      height_unit: clearVitals ? '' : (data?.patient__height_unit || 'cm'),
+      menstrual: clearVitals ? '' : (data?.patient__menstrual || ''),
+      glucose_level: clearVitals ? '' : (data?.patient__glucose_level || ''),
       allergy: data?.patient__allergy,
       medical_history: data?.patient__medical_history,
       referred_by: data?.patient__referred_by,

@@ -22,38 +22,37 @@ import {
 const DEFAULT_MENSTRUAL_CYCLE_DAYS = 28;
 const VITAL_VALIDATION_RULES = {
   // Blood Pressure - systolic (high) and diastolic (low)
-  // 0 is clinically valid for arrest/shock; values outside 0-300 / 0-200 are out of domain
-  high_bp: { min: 0, max: 300, message: "Systolic: 0-300" },
-  low_bp: { min: 0, max: 200, message: "Diastolic: 0-200" },
+  high_bp: { min: 40, max: 300, message: "Systolic BP must be 40-300 mmHg" },
+  low_bp: { min: 20, max: 200, message: "Diastolic BP must be 20-200 mmHg" },
 
-  // Heart Rate & RR (0 is valid in clinical emergency/arrest/apnea)
-  pulse: { min: 0, max: 250, message: "Pulse: 0-250" },
-  respiratory_rate: { min: 0, max: 60, message: "RR: 0-60" },
+  // Heart Rate & RR (must match backend save constraints: pulse 30-250, RR 5-60)
+  pulse: { min: 30, max: 250, message: "Pulse must be 30-250 /min" },
+  respiratory_rate: { min: 5, max: 60, message: "RR must be 5-60 /min" },
 
-  // Oxygen (0-100)
-  spo2: { min: 0, max: 100, message: "SpO2: 0-100" },
+  // Oxygen (must be 50-100%)
+  spo2: { min: 50, max: 100, message: "SpO2 must be 50-100%" },
 
-  // Temperature - validated per unit (0 is invalid)
+  // Temperature - validated per unit
   temperature: {
-    fahrenheit: { min: 85, max: 110, message: "Temp: 85-110" },
-    celsius: { min: 30, max: 43, message: "Temp: 30-43" }
+    fahrenheit: { min: 85, max: 110, message: "Temp must be 85-110°F" },
+    celsius: { min: 30, max: 43, message: "Temp must be 30-43°C" }
   },
 
-  // Weight and Height (0 is invalid)
-  weight: { min: 0.5, max: 500, message: "Weight: 0.5-500" },
-  height: { min: 10, max: 300, message: "Height: 10-300" },
+  // Weight and Height
+  weight: { min: 0.5, max: 500, message: "Weight must be 0.5-500 kg" },
+  height: { min: 10, max: 300, message: "Height must be 10-300 cm" },
 
-  // Body measurements (0 is invalid)
-  head_circumference: { min: 10, max: 100, message: "Head circ.: 10-100" },
-  waist: { min: 20, max: 200, message: "Waist: 20-200" },
-  hip: { min: 20, max: 200, message: "Hip: 20-200" },
+  // Body measurements
+  head_circumference: { min: 10, max: 100, message: "Head circ. must be 10-100 cm" },
+  waist: { min: 20, max: 200, message: "Waist must be 20-200 cm" },
+  hip: { min: 20, max: 200, message: "Hip must be 20-200 cm" },
 
-  // Glucose (0 is invalid)
-  glucose_level: { min: 20, max: 600, message: "Glucose: 20-600" },
-  blood_glucose: { min: 20, max: 600, message: "Glucose: 20-600" },
+  // Glucose
+  glucose_level: { min: 20, max: 600, message: "Glucose must be 20-600 mg/dL" },
+  blood_glucose: { min: 20, max: 600, message: "Glucose must be 20-600 mg/dL" },
 
-  // Menstrual cycle (0 is valid for unmeasured; 15-45 per backend specification)
-  menstrual: { min: 15, max: 45, message: "Menstrual Cycle: 15-45 days" },
+  // Menstrual cycle (15-45 per backend specification)
+  menstrual: { min: 15, max: 45, message: "Menstrual Cycle must be 15-45 days" },
 };
 
 
@@ -77,11 +76,32 @@ function validateVital(fieldId, value, unit) {
     return null;
   }
 
+  // Weight unit handling
+  if (fieldId === 'weight') {
+    const isLbs = unit === 'lbs' || unit === 'lb';
+    const weightInKg = isLbs ? numValue / 2.20462 : numValue;
+    if (weightInKg < rule.min || weightInKg > rule.max) {
+      return isLbs ? `Weight must be ${(rule.min * 2.20462).toFixed(1)}-${(rule.max * 2.20462).toFixed(0)} lbs` : rule.message;
+    }
+    return null;
+  }
+
+  // Height unit handling
+  if (fieldId === 'height') {
+    const isFeet = unit === 'feet' || unit === 'ft';
+    const isMeter = unit === 'meter' || unit === 'm';
+    const heightInCm = isFeet ? numValue * 30.48 : (isMeter ? numValue * 100 : numValue);
+    if (heightInCm < rule.min || heightInCm > rule.max) {
+      return isFeet ? `Height must be 0.3-9.8 feet` : (isMeter ? `Height must be 0.1-3.0 m` : rule.message);
+    }
+    return null;
+  }
+
   // Menstrual cycle: 0 means not measured and is valid
   if (fieldId === 'menstrual') {
     if (numValue === 0) return null;
     if (numValue < 15 || numValue > 45) {
-      return "Menstrual Cycle: 15-45 days (or 0 for unmeasured)";
+      return "Menstrual Cycle: 15-45 days";
     }
     return null;
   }
@@ -243,72 +263,31 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   const minVal = rule?.min ?? (rule?.celsius ? (isCelsius ? rule.celsius.min : rule.fahrenheit.min) : undefined);
   const maxVal = rule?.max ?? (rule?.celsius ? (isCelsius ? rule.celsius.max : rule.fahrenheit.max) : undefined);
 
+  const [touched, setTouched] = useState(false);
+  const [bpTouched, setBpTouched] = useState(false);
+
   const handleChange = (v) => {
     if (!readOnly) {
       patch({ [row.id]: v });
       if (onManualEdit && v !== "" && v !== null && v !== undefined) {
         onManualEdit();
       }
-      if (isNumericField && v !== "" && v !== null && v !== undefined) {
-        const error = validateVital(row.id, v, d(unitKey) || row.unit);
-        if (error) {
-          message.warning({
-            content: `${row.label || row.id}: ${error}`,
-            key: `vital-val-${row.id}`,
-            duration: 3,
-          });
-        }
-      }
     }
   };
 
-
   const handleBlur = () => {
     if (readOnly || !isNumericField) return;
-    const currentVal = d(row.id);
-    if (currentVal !== "" && currentVal !== null && currentVal !== undefined) {
-      const error = validateVital(row.id, currentVal, d(unitKey) || row.unit);
-      if (error) {
-        patch({ [row.id]: '' });
-        message.warning({
-          content: `Invalid ${row.label || row.id}: ${error}. Please enter a valid value.`,
-          key: `vital-val-${row.id}`,
-          duration: 4,
-        });
-      }
-    }
+    setTouched(true);
   };
 
   const handleLowBpBlur = () => {
     if (readOnly) return;
-    const lowVal = d('low_bp');
-    if (lowVal !== "" && lowVal !== null && lowVal !== undefined) {
-      const err = validateVital('low_bp', lowVal);
-      if (err) {
-        patch({ low_bp: '' });
-        message.warning({
-          content: `Invalid Diastolic BP: ${err}. Please enter a valid value.`,
-          key: 'vital-val-low_bp',
-          duration: 4,
-        });
-      }
-    }
+    setBpTouched(true);
   };
 
   const handleHighBpBlur = () => {
     if (readOnly) return;
-    const highVal = d('high_bp');
-    if (highVal !== "" && highVal !== null && highVal !== undefined) {
-      const err = validateVital('high_bp', highVal);
-      if (err) {
-        patch({ high_bp: '' });
-        message.warning({
-          content: `Invalid Systolic BP: ${err}. Please enter a valid value.`,
-          key: 'vital-val-high_bp',
-          duration: 4,
-        });
-      }
-    }
+    setBpTouched(true);
   };
 
   if (row.id === "bp") {
@@ -323,7 +302,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       relationError = 'Systolic BP must be greater than Diastolic BP';
     }
 
-    const hasError = highBpError || lowBpError || relationError;
+    const rawError = highBpError || lowBpError || relationError;
+    const hasError = bpTouched && Boolean(rawError);
 
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
@@ -338,16 +318,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               placeholder="120"
               onChange={(v) => {
                 patch({ high_bp: v });
-                if (v !== "" && v !== null && v !== undefined) {
-                  const err = validateVital('high_bp', v);
-                  if (err) {
-                    message.warning({
-                      content: `Systolic BP: ${err}`,
-                      key: 'vital-val-high_bp',
-                      duration: 3,
-                    });
-                  }
-                }
               }}
               onBlur={handleHighBpBlur}
               controls={false}
@@ -363,16 +333,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
               placeholder="80"
               onChange={(v) => {
                 patch({ low_bp: v });
-                if (v !== "" && v !== null && v !== undefined) {
-                  const err = validateVital('low_bp', v);
-                  if (err) {
-                    message.warning({
-                      content: `Diastolic BP: ${err}`,
-                      key: 'vital-val-low_bp',
-                      duration: 3,
-                    });
-                  }
-                }
               }}
               onBlur={handleLowBpBlur}
               controls={false}
@@ -411,13 +371,12 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
         </div>
         {hasError && (
           <div className="vs-field-error">
-            {highBpError || lowBpError || relationError}
+            {rawError}
           </div>
         )}
       </SplitField>
     );
   }
-
 
   if (row.unitOptions && row.unitOptions.length > 0) {
     const isObjectOptions = typeof row.unitOptions[0] === "object";
@@ -425,20 +384,16 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       ? row.unitOptions
       : row.unitOptions.map(o => ({ value: o, label: o }));
 
-
     const isHeightField = row.id === 'height';
-
 
     const convertValue = (value, fromUnit, toUnit) => {
       if (value === "" || value === null || value === undefined || isNaN(value)) return value;
       const numValue = parseFloat(value);
 
-
       if (fromUnit === 'kg' && toUnit === 'lbs') return (numValue * 2.20462).toFixed(2);
       if (fromUnit === 'lbs' && toUnit === 'kg') return (numValue / 2.20462).toFixed(2);
       if (fromUnit === 'Kg' && toUnit === 'lbs') return (numValue * 2.20462).toFixed(2);
       if (fromUnit === 'lbs' && toUnit === 'Kg') return (numValue / 2.20462).toFixed(2);
-
 
       if (fromUnit === 'cm' && toUnit === 'feet') return (numValue / 30.48).toFixed(2);
       if (fromUnit === 'feet' && toUnit === 'cm') return (numValue * 30.48).toFixed(2);
@@ -447,24 +402,20 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       if (fromUnit === 'feet' && toUnit === 'meter') return (numValue * 0.3048).toFixed(2);
       if (fromUnit === 'meter' && toUnit === 'feet') return (numValue / 0.3048).toFixed(2);
 
-
       if (fromUnit === '°F' && toUnit === '°C') return ((numValue - 32) * 5 / 9).toFixed(1);
       if (fromUnit === '°C' && toUnit === '°F') return ((numValue * 9 / 5) + 32).toFixed(1);
-      if (fromUnit === '°F' && toUnit === 'f') return numValue; // same
-      if (fromUnit === 'f' && toUnit === '°F') return numValue; // same
-      if (fromUnit === '°C' && toUnit === 'c') return numValue; // same
-      if (fromUnit === 'c' && toUnit === '°C') return numValue; // same
-
+      if (fromUnit === '°F' && toUnit === 'f') return numValue;
+      if (fromUnit === 'f' && toUnit === '°F') return numValue;
+      if (fromUnit === '°C' && toUnit === 'c') return numValue;
+      if (fromUnit === 'c' && toUnit === '°C') return numValue;
 
       if (fromUnit === 'CM' && toUnit === 'inch') return (numValue / 2.54).toFixed(2);
       if (fromUnit === 'inch' && toUnit === 'CM') return (numValue * 2.54).toFixed(2);
       if (fromUnit === 'cm' && toUnit === 'inch') return (numValue / 2.54).toFixed(2);
       if (fromUnit === 'inch' && toUnit === 'cm') return (numValue * 2.54).toFixed(2);
 
-
       if (fromUnit === 'mg/dL' && toUnit === 'mmol/L') return (numValue / 18).toFixed(2);
       if (fromUnit === 'mmol/L' && toUnit === 'mg/dL') return (numValue * 18).toFixed(2);
-
 
       if (fromUnit === 'mmHg' && toUnit === 'kPa') return (numValue * 0.133322).toFixed(2);
       if (fromUnit === 'kPa' && toUnit === 'mmHg') return (numValue / 0.133322).toFixed(2);
@@ -478,19 +429,16 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
 
     const handleUnitChange = (newUnit) => {
       if (readOnly) return;
-
       const currentValue = d(row.id);
-
       const convertedValue = convertValue(currentValue, currentUnit, newUnit);
-
-
       patch({
         [unitKey]: newUnit,
         [row.id]: convertedValue
       });
     };
 
-    const validationError = validateVital(row.id, d(row.id), currentUnit);
+    const rawValidationError = validateVital(row.id, d(row.id), currentUnit);
+    const validationError = touched ? rawValidationError : null;
 
     return (
       <SplitField label={row.label} className={`vs-split-field--metric ${readOnly ? 'vs-split-field--readonly' : ''}`}>
@@ -514,7 +462,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       </SplitField>
     );
   }
-
 
   if (row.type === "Select" && row.selectOptions) {
     return (
@@ -541,7 +488,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     );
   }
 
-
   if (row.type === "Text") {
     return (
       <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
@@ -566,7 +512,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       </SplitField>
     );
   }
-
 
   if (row.type === "Tags") {
     const tags = d(row.id) ? (Array.isArray(d(row.id)) ? d(row.id) : d(row.id).split(',').filter(t => t.trim())) : [];
@@ -626,8 +571,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     );
   }
 
-
-  const validationError = validateVital(row.id, d(row.id), row.unit);
+  const rawValidationError = validateVital(row.id, d(row.id), row.unit);
+  const validationError = touched ? rawValidationError : null;
 
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>

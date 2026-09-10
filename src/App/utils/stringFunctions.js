@@ -63,4 +63,75 @@ export const fuzzyFilterOption = (input, option) => {
   });
 };
 
-export { normalize, formatUhidForDisplay };
+export const formatCleanDuration = (med) => {
+  if (!med) return '-';
+
+  const rawNum = med.durationNumber ?? med.duration_number;
+  const rawType = (med.durationType || med.duration_type || '').toString().trim();
+  let rawDur = (med.duration || '').toString().trim();
+
+  if (rawDur) {
+    const doubleNumMatch = rawDur.match(/^(\d+)\s+(\d+\s+.*)$/);
+    if (doubleNumMatch && doubleNumMatch[1] === doubleNumMatch[2].match(/^\d+/)?.[0]) {
+      rawDur = doubleNumMatch[2];
+    }
+  }
+
+  const frequencyRegex = /\b(daily|once daily|twice daily|twice a day|thrice daily|thrice a day|four times a day|od|bd|tds|qid|qds|sos|prn|hs|stat|bt)\b/gi;
+
+  let num = null;
+  if (rawNum !== undefined && rawNum !== null && String(rawNum).trim() !== '') {
+    const parsed = parseInt(String(rawNum).trim(), 10);
+    if (!isNaN(parsed)) num = parsed;
+  }
+  if (num === null && rawDur) {
+    const numMatch = rawDur.match(/^(\d+)/);
+    if (numMatch) num = parseInt(numMatch[1], 10);
+  }
+
+  let unit = '';
+  const timeUnitMatch = (str) => {
+    if (!str) return null;
+    const lower = str.toLowerCase();
+    if (/\b(day|days)\b/.test(lower)) return 'Days';
+    if (/\b(week|weeks)\b/.test(lower)) return 'Weeks';
+    if (/\b(month|months)\b/.test(lower)) return 'Months';
+    if (/\b(year|years)\b/.test(lower)) return 'Years';
+    if (/\b(hour|hours)\b/.test(lower)) return 'Hours';
+    return null;
+  };
+
+  unit = timeUnitMatch(rawType) || timeUnitMatch(rawDur);
+
+  if (!unit) {
+    if (rawType && !frequencyRegex.test(rawType)) {
+      unit = rawType;
+    } else if (rawDur) {
+      let cleaned = rawDur.replace(/^\d+\s*/, '').replace(frequencyRegex, '').trim();
+      cleaned = cleaned.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
+      if (cleaned) unit = cleaned;
+    }
+  }
+
+  if (!unit) unit = 'Days';
+
+  if (/^days?$/i.test(unit)) unit = num === 1 ? 'Day' : 'Days';
+  else if (/^weeks?$/i.test(unit)) unit = num === 1 ? 'Week' : 'Weeks';
+  else if (/^months?$/i.test(unit)) unit = num === 1 ? 'Month' : 'Months';
+  else if (/^years?$/i.test(unit)) unit = num === 1 ? 'Year' : 'Years';
+  else if (/^hours?$/i.test(unit)) unit = num === 1 ? 'Hour' : 'Hours';
+
+  if (num !== null) {
+    return `${num} ${unit}`;
+  }
+
+  if (rawDur) {
+    let cleaned = rawDur.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1');
+    cleaned = cleaned.replace(/(.+?)\s+\1/gi, '$1').trim();
+    return cleaned || '-';
+  }
+
+  return '-';
+};
+
+export { normalize, formatUhidForDisplay };

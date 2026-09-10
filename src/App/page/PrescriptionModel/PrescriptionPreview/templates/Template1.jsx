@@ -40,7 +40,11 @@ export const Template1 = ({
   observationsText,
   medicalHistoryText,
   parsedMedicines = [],
+  investigationsText,
   revisitText,
+  followupNote,
+  followupDisplay,
+  diagnosticTestsText,
   testsText,
   adviceText,
   instructionText,
@@ -160,7 +164,27 @@ export const Template1 = ({
           />
         </div>
 
-        {/* Vitals Line (Pipe separated) */}
+        {/* 1. Medical History */}
+        {medicalHistoryText && (
+          <div
+            style={{
+              padding: "5px 0",
+              fontSize: fs(10.5),
+              color: "#1E293B",
+              display: "flex",
+              gap: "8px",
+              alignItems: "baseline",
+              borderBottom: "1px solid #F1F5F9",
+            }}
+          >
+            <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
+              {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
+            </span>
+            <span>{medicalHistoryText}</span>
+          </div>
+        )}
+
+        {/* 2. Vital Signs Bar */}
         {vitalsLine && (
           <div
             style={{
@@ -176,8 +200,9 @@ export const Template1 = ({
           </div>
         )}
 
-        {/* Clinical details: Symptoms, Diagnosis, Summary */}
-        {(symptomsText || diagnosisText || summaryText || medicalHistoryText || findingsText || observationsText) && (
+        {/* 3. Clinical details: Complaints (Symptoms), Findings, Observations, Diagnosis, Summary */}
+        {/* 3. Complaints (Symptoms), 4. Findings & Observations, 5. Diagnosis, 6. Summary */}
+        {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
               padding: "6px 0",
@@ -191,50 +216,34 @@ export const Template1 = ({
           >
             {symptomsText && (
               <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("SYMPTOMS", "SYMPTOMS", language)}
+                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+                  {getRxHeader("COMPLAINTS (SYMPTOMS)", "COMPLAINTS (SYMPTOMS)", language)}:
                 </span>
                 <span>{symptomsText}</span>
               </div>
             )}
+            {(findingsText || observationsText) && (
+              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+                  {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}:
+                </span>
+                <span>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+              </div>
+            )}
             {diagnosisText && (
               <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
+                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+                  {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
                 <span style={{ fontWeight: 600 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
               <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("SUMMARY", "SUMMARY", language)}
+                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+                  {getRxHeader("SUMMARY", "SUMMARY", language)}:
                 </span>
                 <span>{summaryText}</span>
-              </div>
-            )}
-            {medicalHistoryText && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("MEDICAL HISTORY", "MEDICAL HISTORY", language)}
-                </span>
-                <span>{medicalHistoryText}</span>
-              </div>
-            )}
-            {findingsText && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("FINDINGS", "FINDINGS", language)}
-                </span>
-                <span>{findingsText}</span>
-              </div>
-            )}
-            {observationsText && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "85px", color: "#0F2547", textTransform: "uppercase" }}>
-                  {getRxHeader("OBSERVATIONS", "OBSERVATIONS", language)}
-                </span>
-                <span>{observationsText}</span>
               </div>
             )}
           </div>
@@ -436,19 +445,29 @@ export const Template1 = ({
                             fontSize: fs(9.5),
                           }}
                         >
-                          <td style={{ padding: "4px 8px 4px 24px" }}>
-                            ↳ Dose {sIdx + 2}
+                          <td style={{ padding: "6px 8px 6px 24px", color: "#0369A1", fontWeight: 600 }}>
+                            ↳ {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
-                          <td style={{ padding: "4px 8px", textAlign: "center" }}>
-                            {step.dosage || step.frequency || "—"}
+                          <td style={{ padding: "6px 8px", textAlign: "center", fontWeight: 600, color: "#1E293B" }}>
+                            {step.dosagePart || step.dosage || step.frequency || "—"}
                           </td>
-                          <td style={{ padding: "4px 8px" }}>
-                            {step.instruction || "—"}
+                          <td style={{ padding: "6px 8px", color: "#1E293B", lineHeight: 1.3 }}>
+                            <div style={{ fontWeight: 600 }}>{step.instruction || "—"}</div>
+                            {step.notes && (
+                              <div style={{ color: "#64748B", fontSize: fs(9) }}>
+                                Note: {step.notes}
+                              </div>
+                            )}
+                            {step.route && (
+                              <div style={{ color: "#64748B", fontSize: fs(9) }}>
+                                Route: {step.route}
+                              </div>
+                            )}
                           </td>
-                          <td style={{ padding: "4px 8px" }}>
+                          <td style={{ padding: "6px 8px", color: "#334155", fontWeight: 500 }}>
                             {step.timing || "—"}
                           </td>
-                          <td style={{ padding: "4px 8px", textAlign: "right" }}>
+                          <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600, color: "#0F2547" }}>
                             {step.duration || "—"}
                           </td>
                         </tr>
@@ -462,10 +481,14 @@ export const Template1 = ({
 
         {/* Bottom Section */}
         <RxBottomSection
+          investigationsText={investigationsText}
           revisitText={revisitText}
-          testsText={testsText}
+          followupNote={followupNote}
+          followupDisplay={followupDisplay}
           adviceText={adviceText}
           instructionText={instructionText}
+          diagnosticTestsText={diagnosticTestsText}
+          testsText={testsText}
           signature={signature}
           doctorNameUpper={doctorDisplayNameUpper}
           doctorRegNo={doctor?.registration_no || "ABC123"}
