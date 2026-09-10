@@ -188,7 +188,7 @@ export const Template1 = ({
         {vitalsLine && (
           <div
             style={{
-              padding: "6px 0",
+              padding: "3px 0",
               fontSize: fs(10),
               color: "#334155",
               fontWeight: 500,
@@ -235,7 +235,7 @@ export const Template1 = ({
                 <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
-                <span style={{ fontWeight: 600 }}>{diagnosisText}</span>
+                <span style={{ fontWeight: 400 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
@@ -445,13 +445,13 @@ export const Template1 = ({
                             fontSize: fs(9.5),
                           }}
                         >
-                          <td style={{ padding: "6px 8px 6px 24px", color: "#0369A1", fontWeight: 600 }}>
+                          <td style={{ padding: "3px 8px 3px 24px", color: "#0369A1", fontWeight: 600 }}>
                             ↳ {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
-                          <td style={{ padding: "6px 8px", textAlign: "center", fontWeight: 600, color: "#1E293B" }}>
+                          <td style={{ padding: "3px 8px", textAlign: "center", fontWeight: 600, color: "#1E293B" }}>
                             {step.dosagePart || step.dosage || step.frequency || "—"}
                           </td>
-                          <td style={{ padding: "6px 8px", color: "#1E293B", lineHeight: 1.3 }}>
+                          <td style={{ padding: "3px 8px", color: "#1E293B", lineHeight: 1.3 }}>
                             <div style={{ fontWeight: 600 }}>{step.instruction || "—"}</div>
                             {step.notes && (
                               <div style={{ color: "#64748B", fontSize: fs(9) }}>
@@ -464,10 +464,10 @@ export const Template1 = ({
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: "6px 8px", color: "#334155", fontWeight: 500 }}>
+                          <td style={{ padding: "3px 8px", color: "#334155", fontWeight: 500 }}>
                             {step.timing || "—"}
                           </td>
-                          <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600, color: "#0F2547" }}>
+                          <td style={{ padding: "3px 8px", textAlign: "right", fontWeight: 600, color: "#0F2547" }}>
                             {step.duration || "—"}
                           </td>
                         </tr>

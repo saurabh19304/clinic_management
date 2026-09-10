@@ -314,7 +314,9 @@ console.log(showPrescriptionHistory);
   const draftStorageKey = doctorId && patientId
     ? `prescription-draft-${doctorId}-${patientId}-${appointmentId || 'no-appointment'}`
     : null;
-  const localDraftRaw = draftStorageKey ? localStorage.getItem(draftStorageKey) : null;
+  const localDraftRaw = draftStorageKey
+    ? (localStorage.getItem(draftStorageKey) || (appointmentId ? localStorage.getItem(`prescription-draft-${doctorId}-${patientId}-no-appointment`) : null))
+    : null;
   const hasLocalDraft = Boolean(localDraftRaw);
 
   const submittedAt = Math.max(

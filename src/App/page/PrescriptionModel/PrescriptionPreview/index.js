@@ -404,6 +404,9 @@ const formatMedicalHistoryList = (rawInput, language = "en") => {
       "history",
       "items",
       "data",
+      "custom",
+      "custom_questions",
+      "allSelectedQuestions",
     ];
 
     let found = false;
@@ -509,35 +512,41 @@ const formatInvestigation = (inv) => {
     .map((x) => String(x).trim());
   const currentStr = currentParts.join(" ");
 
+  const isDatePattern = (v) => /^\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$/.test(String(v).trim()) || /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim());
+
   // Past Result(s) with date - format: Date : Result, Date : Result...
-  let pastStr = "";
+  let pastItems = [];
   if (Array.isArray(inv.past_results) && inv.past_results.length > 0) {
-    const validPasts = inv.past_results.filter((pr) => pr && pr.value && String(pr.value).trim() !== "");
-    if (validPasts.length > 0) {
-      pastStr = validPasts
-        .map((pr) => {
-          const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
-          const u = inv.unit && !String(pr.value).includes(inv.unit) ? ` ${inv.unit}` : "";
-          const val = `${String(pr.value).trim()}${u}`;
-          return d ? `${d} : ${val}` : val;
-        })
-        .join(", ");
-    }
-  } else if (inv.past_result && String(inv.past_result).trim() !== "") {
-    const u = inv.unit && !String(inv.past_result).includes(inv.unit) ? ` ${inv.unit}` : "";
-    const d = (inv.past_date || inv.date) && String(inv.past_date || inv.date).trim() ? String(inv.past_date || inv.date).trim() : "";
-    const val = `${String(inv.past_result).trim()}${u}`;
-    pastStr = d ? `${d} : ${val}` : val;
-  } else {
+    pastItems = inv.past_results
+      .filter((pr) => pr && pr.value && String(pr.value).trim() !== "" && !isDatePattern(pr.value))
+      .map((pr) => {
+        const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
+        const u = inv.unit && !String(pr.value).includes(inv.unit) ? ` ${inv.unit}` : "";
+        const val = `${String(pr.value).trim()}${u}`;
+        return d ? `${d} : ${val}` : val;
+      });
+  }
+
+  // If no past_results array or empty, check past_result_col_* keys
+  if (pastItems.length === 0) {
     const pastKeys = Object.keys(inv).filter(
-      (k) => k.startsWith("past_result_") && inv[k] && String(inv[k]).trim() !== ""
+      (k) => k.startsWith("past_result_") && inv[k] && String(inv[k]).trim() !== "" && !isDatePattern(inv[k])
     );
     if (pastKeys.length > 0) {
       const u = inv.unit ? ` ${inv.unit}` : "";
-      pastStr = pastKeys.map((k) => `${String(inv[k]).trim()}${u}`).join(", ");
+      pastItems = pastKeys.map((k) => `${String(inv[k]).trim()}${u}`);
     }
   }
 
+  // If still empty, check inv.past_result (if not a date string)
+  if (pastItems.length === 0 && inv.past_result && String(inv.past_result).trim() !== "" && !isDatePattern(inv.past_result)) {
+    const u = inv.unit && !String(inv.past_result).includes(inv.unit) ? ` ${inv.unit}` : "";
+    const d = (inv.past_date || inv.date) && String(inv.past_date || inv.date).trim() ? String(inv.past_date || inv.date).trim() : "";
+    const val = `${String(inv.past_result).trim()}${u}`;
+    pastItems.push(d ? `${d} : ${val}` : val);
+  }
+
+  const pastStr = pastItems.join(", ");
   let finalRes = currentStr;
   if (pastStr) {
     finalRes = finalRes ? `${finalRes} (Past Results: ${pastStr})` : `(Past Results: ${pastStr})`;
@@ -1035,33 +1044,37 @@ function PrescriptionPreview({
       let res = valParts.join(" ");
 
       // Past result
-      let pastStr = "";
+      const isDatePattern = (v) => /^\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$/.test(String(v).trim()) || /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim());
+      let pastItems = [];
       if (Array.isArray(inv.past_results) && inv.past_results.length > 0) {
-        const validPasts = inv.past_results.filter((pr) => pr && pr.value && String(pr.value).trim() !== "");
-        if (validPasts.length > 0) {
-          pastStr = validPasts
-            .map((pr) => {
-              const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
-              const u = inv.unit && !String(pr.value).includes(inv.unit) ? ` ${inv.unit}` : "";
-              const val = `${String(pr.value).trim()}${u}`;
-              return d ? `${d} : ${val}` : val;
-            })
-            .join(", ");
-        }
-      } else if (inv.past_result && String(inv.past_result).trim() !== "") {
-        const u = inv.unit && !String(inv.past_result).includes(inv.unit) ? ` ${inv.unit}` : "";
-        const d = (inv.past_date || inv.date) && String(inv.past_date || inv.date).trim() ? String(inv.past_date || inv.date).trim() : "";
-        const val = `${String(inv.past_result).trim()}${u}`;
-        pastStr = d ? `${d} : ${val}` : val;
-      } else {
+        pastItems = inv.past_results
+          .filter((pr) => pr && pr.value && String(pr.value).trim() !== "" && !isDatePattern(pr.value))
+          .map((pr) => {
+            const d = pr.date && String(pr.date).trim() ? String(pr.date).trim() : "";
+            const u = inv.unit && !String(pr.value).includes(inv.unit) ? ` ${inv.unit}` : "";
+            const val = `${String(pr.value).trim()}${u}`;
+            return d ? `${d} : ${val}` : val;
+          });
+      }
+
+      if (pastItems.length === 0) {
         const pastKeys = Object.keys(inv).filter(
-          (k) => k.startsWith("past_result_") && inv[k] && String(inv[k]).trim() !== ""
+          (k) => k.startsWith("past_result_") && inv[k] && String(inv[k]).trim() !== "" && !isDatePattern(inv[k])
         );
         if (pastKeys.length > 0) {
           const u = inv.unit ? ` ${inv.unit}` : "";
-          pastStr = pastKeys.map((k) => `${String(inv[k]).trim()}${u}`).join(", ");
+          pastItems = pastKeys.map((k) => `${String(inv[k]).trim()}${u}`);
         }
       }
+
+      if (pastItems.length === 0 && inv.past_result && String(inv.past_result).trim() !== "" && !isDatePattern(inv.past_result)) {
+        const u = inv.unit && !String(inv.past_result).includes(inv.unit) ? ` ${inv.unit}` : "";
+        const d = (inv.past_date || inv.date) && String(inv.past_date || inv.date).trim() ? String(inv.past_date || inv.date).trim() : "";
+        const val = `${String(inv.past_result).trim()}${u}`;
+        pastItems.push(d ? `${d} : ${val}` : val);
+      }
+
+      const pastStr = pastItems.join(", ");
 
       if (pastStr) {
         res = res ? `${res} (Past Results: ${pastStr})` : `(Past Results: ${pastStr})`;
@@ -2015,7 +2028,7 @@ const UnifiedPatientHeader = ({
               {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}
             </span>
             <span style={{ fontWeight: 700, color: "#475569" }}>:</span>
-            <span style={{ fontWeight: 600, color: "#111827", flex: 1 }}>{getDiagnosisStr()}</span>
+            <span style={{ fontWeight: 400, color: "#111827", flex: 1 }}>{getDiagnosisStr()}</span>
           </div>
         )}
 

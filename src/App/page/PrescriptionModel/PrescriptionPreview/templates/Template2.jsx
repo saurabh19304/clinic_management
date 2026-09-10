@@ -215,8 +215,8 @@ export const Template2 = ({
               backgroundColor: "#F8FAFC",
               border: "1px solid #E2E8F0",
               borderRadius: "4px",
-              margin: "8px 0",
-              padding: "6px 8px",
+              margin: "4px 0",
+              padding: "3px 6px",
               display: "grid",
               gridTemplateColumns: `repeat(${Math.min(vitalsGrid.length, 8)}, 1fr)`,
               gap: "6px",
@@ -228,7 +228,7 @@ export const Template2 = ({
                 <div style={{ fontSize: fs(8.5), fontWeight: 700, color: "#64748B", textTransform: "uppercase" }}>
                   {v.label}
                 </div>
-                <div style={{ fontSize: fs(10), fontWeight: 700, color: "#0F2547", marginTop: "2px" }}>
+                <div style={{ fontSize: fs(10), fontWeight: 700, color: "#0F2547", marginTop: "1px" }}>
                   {v.value}
                 </div>
               </div>
@@ -270,7 +270,7 @@ export const Template2 = ({
                 <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
-                <span style={{ fontWeight: 600 }}>{diagnosisText}</span>
+                <span style={{ fontWeight: 400 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
@@ -376,7 +376,7 @@ export const Template2 = ({
                       {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                     </div>
                     {med.timing && med.timing !== "—" && (
-                      <div style={{ fontSize: fs(9.5), color: "#64748B", marginTop: "2px" }}>
+                      <div style={{ fontSize: fs(9), color: "#64748B", marginTop: "1px", lineHeight: 1.2 }}>
                         Timing - {med.timing}
                       </div>
                     )}
@@ -410,9 +410,10 @@ export const Template2 = ({
                         display: "grid",
                         gridTemplateColumns: "32px 1.8fr 1.6fr 70px",
                         gap: "10px",
-                        padding: "6px 0",
+                        padding: "2px 0",
                         backgroundColor: "#F8FAFC",
                         fontSize: fs(9.5),
+                        lineHeight: 1.2,
                         borderBottom: "1px solid #F1F5F9",
                       }}
                     >

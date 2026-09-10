@@ -282,7 +282,7 @@ export const Template4 = ({
                 <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
-                <span style={{ fontWeight: 600 }}>{diagnosisText}</span>
+                <span style={{ fontWeight: 400 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
@@ -382,7 +382,7 @@ export const Template4 = ({
                       }}
                     >
                       {/* NO. */}
-                      <td style={{ padding: "6px 8px", fontSize: fs(10.5), fontWeight: 600, color: "#64748B" }}>
+                      <td style={{ padding: "3px 8px", fontSize: fs(10.5), fontWeight: 600, color: "#64748B" }}>
                         {idx + 1}
                       </td>
 
@@ -456,10 +456,10 @@ export const Template4 = ({
                             fontSize: fs(9.5),
                           }}
                         >
-                          <td style={{ padding: "6px 8px", textAlign: "center", color: "#006CC7", fontWeight: 700 }}>
+                          <td style={{ padding: "3px 8px", textAlign: "center", color: "#006CC7", fontWeight: 700 }}>
                             ↳
                           </td>
-                          <td style={{ padding: "6px 8px", fontWeight: 600, color: "#0369A1" }}>
+                          <td style={{ padding: "3px 8px", fontWeight: 600, color: "#0369A1" }}>
                             {step.doseLabel || `Dose ${sIdx + 2}`}
                           </td>
                           <td style={{ padding: "6px 8px" }}>
@@ -483,7 +483,7 @@ export const Template4 = ({
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
+                          <td style={{ padding: "3px 8px", textAlign: "right", fontWeight: 700, color: "#0F2547" }}>
                             {step.duration || "—"}
                           </td>
                         </tr>

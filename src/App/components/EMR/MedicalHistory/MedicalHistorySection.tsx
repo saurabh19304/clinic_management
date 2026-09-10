@@ -76,13 +76,9 @@ export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey
   if (!itemLabel || typeof itemLabel !== "string") return "";
   const trimmed = itemLabel.trim();
 
-  const prefix = getCategoryDisplayPrefix(categoryIdOrKey || "");
-  if (!prefix) return trimmed;
-
-  const lowerTrimmed = trimmed.toLowerCase();
-  const lowerPrefix = prefix.toLowerCase();
-
-  if (lowerTrimmed.startsWith(lowerPrefix + ":") || lowerTrimmed.startsWith(lowerPrefix + "s:")) {
+  // If category is custom, return trimmed as-is
+  const catKey = (categoryIdOrKey || "").toLowerCase().trim();
+  if (catKey === "custom" || catKey === "custom_questions") {
     return trimmed;
   }
 
@@ -97,6 +93,26 @@ export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey
     "other medical history", "other",
     "custom", "hospitalization"
   ];
+
+  // If string already contains a colon (like a custom question: "Question: Answer"),
+  // and the part before colon is not a known medical category, it's a custom Q:A item, so return as-is
+  if (trimmed.includes(":")) {
+    const colonPrefix = trimmed.split(":")[0].trim().toLowerCase();
+    if (!knownPrefixes.includes(colonPrefix)) {
+      return trimmed;
+    }
+  }
+
+  const prefix = getCategoryDisplayPrefix(categoryIdOrKey || "");
+  if (!prefix) return trimmed;
+
+  const lowerTrimmed = trimmed.toLowerCase();
+  const lowerPrefix = prefix.toLowerCase();
+
+  if (lowerTrimmed.startsWith(lowerPrefix + ":") || lowerTrimmed.startsWith(lowerPrefix + "s:")) {
+    return trimmed;
+  }
+
   const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":"));
   if (hasKnownPrefix) {
     return trimmed;

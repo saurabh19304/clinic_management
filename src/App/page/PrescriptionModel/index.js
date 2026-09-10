@@ -378,6 +378,19 @@ export const parseMedicalHistoryItems = (rawInput) => {
     }
   };
 
+  // Known medical category prefixes — strings whose colon-prefix is NOT in this list are treated as custom Q:A pairs
+  const KNOWN_MED_CAT_PREFIXES = [
+    'medical problem', 'medical problems',
+    'family history', 'surgical history',
+    'lifestyle', 'life style',
+    'risk factor', 'risk factors',
+    'allergies', 'allergy', 'allergic information',
+    'procedure', 'procedures',
+    'other medical history', 'other',
+    'custom', 'custom questions',
+    'hospitalization',
+  ];
+
   const processItem = (item, defaultCategory = '') => {
     if (!item) return;
     if (typeof item === 'string') {
@@ -397,13 +410,27 @@ export const parseMedicalHistoryItems = (rawInput) => {
       if (trimmed.includes(',') && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {
         trimmed.split(',').map(s => s.trim()).filter(Boolean).forEach(s => {
           if (!s.startsWith('{') && !s.startsWith('[')) {
-            results.push(formatMedicalHistoryItemLabel(s, defaultCategory));
+            const colonIdx = s.indexOf(':');
+            const prefixBefore = colonIdx > 0 ? s.slice(0, colonIdx).trim().toLowerCase() : '';
+            // If prefix is not a known medical category this is a custom Q:A pair — keep as-is
+            if (colonIdx > 0 && prefixBefore && !KNOWN_MED_CAT_PREFIXES.includes(prefixBefore)) {
+              results.push(s);
+            } else {
+              results.push(formatMedicalHistoryItemLabel(s, defaultCategory));
+            }
           }
         });
         return;
       }
       if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-        results.push(formatMedicalHistoryItemLabel(trimmed, defaultCategory));
+        const colonIdx = trimmed.indexOf(':');
+        const prefixBefore = colonIdx > 0 ? trimmed.slice(0, colonIdx).trim().toLowerCase() : '';
+        // If prefix is not a known medical category this is a custom Q:A pair — keep as-is
+        if (colonIdx > 0 && prefixBefore && !KNOWN_MED_CAT_PREFIXES.includes(prefixBefore)) {
+          results.push(trimmed);
+        } else {
+          results.push(formatMedicalHistoryItemLabel(trimmed, defaultCategory));
+        }
       }
     } else if (Array.isArray(item)) {
       item.forEach((p) => processItem(p, defaultCategory));
@@ -1759,8 +1786,8 @@ function PrescriptionModel() {
         new_instruction: med?.new_instruction ?? '',
         route_of_administration: med?.route_of_administration ?? '',
         route_obj: med?.route_obj ?? '',
-        isTapering: med?.isTapering ?? false,
-        taperingSteps: med?.taperingSteps ?? [],
+        isTapering: Boolean(med?.isTapering ?? med?.is_tapering ?? (med?.taperingSteps?.length || med?.taper_schedule?.length || med?.taperSteps?.length || med?.steps?.length)),
+        taperingSteps: med?.taperingSteps ?? med?.taper_schedule ?? med?.taperSteps ?? med?.steps ?? [],
         quantity: med?.quantity ?? null,
         unit: med?.unit ?? '',
         date_range: med?.date_range ?? '',
@@ -4877,155 +4904,91 @@ function PrescriptionModel() {
     }
   }, [openSubSections]);
 
-  const toggleComplaintGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedComplaintGroups([]);
-      setComplaintsGroupsMenuOpen(false);
+  const toggleComplaintGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedComplaintGroups(selectedGroupNames);
+
+    if (selectedGroupNames.length === 0) {
       return;
     }
 
-    console.log(
-      "[Complaints] Selected group:",
-      group
-    );
+    const getGroupName = (g) => typeof g === "string" ? g : (g?.name || g?.label || g?.value || "");
+    const allGroupComplaints = [];
 
-    const getGroupName = (g) => {
-      if (!g) return "";
+    selectedGroupNames.forEach((grp) => {
+      const groupData =
+        customComplaintGroups.find((g) => getGroupName(g) === grp) ||
+        complaintGroups.find((g) => getGroupName(g) === grp);
 
-      if (typeof g === "string") {
-        return g;
+      if (groupData) {
+        const rawItems = groupData.complaints || groupData.items || [];
+        const items = Array.isArray(rawItems)
+          ? rawItems
+            .map((c) => typeof c === "string" ? c : (c?.symptomes || c?.symptoms || c?.complaint || c?.label || c?.name || c?.value || ""))
+            .filter(Boolean)
+          : [];
+        allGroupComplaints.push(...items);
       }
+    });
 
-      return (
-        g.name ||
-        g.label ||
-        g.value ||
-        ""
-      );
-    };
-
-    const groupData =
-      customComplaintGroups.find(
-        (g) => getGroupName(g) === group
-      ) ||
-      complaintGroups.find(
-        (g) => getGroupName(g) === group
-      );
-
-    console.log(
-      "[Complaints] Selected group data:",
-      groupData
-    );
-
-    if (!groupData) {
-      console.warn(
-        "[Complaints] Group not found:",
-        group
-      );
-
-      console.warn(
-        "[Complaints] Available groups:",
-        complaintGroups
-      );
-
-      return;
-    }
-
-    const rawItems =
-      groupData.complaints ||
-      groupData.items ||
-      [];
-
-    const items = Array.isArray(rawItems)
-      ? rawItems
-        .map((c) => {
-          if (typeof c === "string") {
-            return c;
+    if (allGroupComplaints.length > 0) {
+      setSelectedSymptoms((prev) => {
+        const existingNames = new Set((prev || []).map((p) => (p?.symptomes || p?.label || p?.name || '').toLowerCase().trim()));
+        const toAdd = [];
+        allGroupComplaints.forEach((item) => {
+          const key = item.toLowerCase().trim();
+          if (!existingNames.has(key)) {
+            existingNames.add(key);
+            toAdd.push({ symptomes: item, label: item, name: item });
           }
-
-          return (
-            c?.symptomes ||
-            c?.symptoms ||
-            c?.complaint ||
-            c?.label ||
-            c?.name ||
-            c?.value ||
-            ""
-          );
-        })
-        .filter(Boolean)
-      : [];
-
-    console.log(
-      "[Complaints] Group complaints:",
-      items
-    );
-
-    if (items.length > 0) {
-      setSelectedSymptoms(
-        items.map((complaint) => ({
-          symptomes: complaint,
-          label: complaint,
-          name: complaint,
-        }))
-      );
-
-      message.success(
-        `Loaded ${items.length} complaints from ${group}`
-      );
-    } else {
-      message.warning(
-        `Group "${group}" has no complaints`
-      );
+        });
+        return [...(prev || []), ...toAdd];
+      });
+      message.success(`Loaded complaints from ${selectedGroupNames.join(', ')}`);
     }
+  }, [customComplaintGroups, complaintGroups]);
 
-    setSelectedComplaintGroups((prev) =>
-      prev[0] === group
-        ? []
-        : [group]
-    );
+  const toggleInvestigationGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedInvestigationGroups(selectedGroupNames);
 
-    setComplaintsGroupsMenuOpen(false);
-  }, [
-    customComplaintGroups,
-    complaintGroups,
-  ]);
-
-  const toggleInvestigationGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedInvestigationGroups([]);
+    if (selectedGroupNames.length === 0) {
       return;
     }
 
     const normalize = (v) => (v ?? '').toString().trim().toLowerCase();
+    const allNames = [];
 
-    const groupData =
-      investigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(group)) ||
-      customInvestigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(group));
+    selectedGroupNames.forEach((grp) => {
+      const groupData =
+        investigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(grp)) ||
+        customInvestigationGroups.find(g => normalize(g.name || g.label || g.value) === normalize(grp));
 
-    // FIX: read the correct key that group-creation actually writes ("investigations"),
-    // with "items" only as a legacy fallback.
-    const rawItems = groupData?.investigations || groupData?.items || [];
-
-    if (groupData && rawItems.length > 0) {
+      const rawItems = groupData?.investigations || groupData?.items || [];
       const names = rawItems
         .map(i => typeof i === 'string' ? i : (i?.parameter || i?.investigation || i?.label || i?.name || ''))
         .filter(Boolean);
+      allNames.push(...names);
+    });
 
+    if (allNames.length > 0) {
       setInvestigations(prev => {
         const currentNames = new Set(
           prev.map(p => (p?.parameter || '').toLowerCase().trim())
         );
-        const newNames = names.filter(n => !currentNames.has(n.toLowerCase().trim()));
+        const seen = new Set();
+        const newNames = allNames.filter(n => {
+          const key = n.toLowerCase().trim();
+          if (currentNames.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
 
         if (newNames.length === 0) {
-          message.info(`All investigations from ${group} are already added`);
+          message.info(`All investigations from selected groups are already added`);
           return prev;
         }
 
-        // FIX: build proper row objects, and hydrate unit/ref_range from the
-        // investigation catalog when we have a matching template (same lookup
-        // used everywhere else — handleHeaderInvestigationSelect, updateInvestigation, etc.)
         const newRows = newNames.map((rawName) => {
           const displayName = capitalizeFirstLetter(rawName);
           const template = allInvestigationTemplates.find(t => {
@@ -5042,10 +5005,10 @@ function PrescriptionModel() {
             isNewParameter: !template,
             templateId: template?.id || null,
             backendId: null,
+            past_result: '',
           };
         });
 
-        // drop any leftover fully-empty placeholder row before appending
         const nonEmptyRows = prev.filter(inv =>
           (inv.parameter && inv.parameter.trim()) ||
           (inv.result && inv.result.trim()) ||
@@ -5053,93 +5016,121 @@ function PrescriptionModel() {
           (inv.ref_range && inv.ref_range.trim())
         );
 
-        message.success(`Added ${newRows.length} investigations from ${group}`);
+        message.success(`Added ${newRows.length} investigations from ${selectedGroupNames.join(', ')}`);
         return [...nonEmptyRows, ...newRows];
       });
     } else {
-      console.warn('No matching group or empty investigations for:', group, groupData);
-      message.warning(`Group "${group}" has no investigations`);
+      message.warning(`Selected groups have no investigations`);
     }
-
-    setSelectedInvestigationGroups(prev => (prev[0] === group ? [] : [group]));
   }, [investigationGroups, customInvestigationGroups, allInvestigationTemplates]);
 
-  const toggleAdviceGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedAdviceGroups([]);
+  const toggleAdviceGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedAdviceGroups(selectedGroupNames);
+
+    if (selectedGroupNames.length === 0) {
       return;
     }
-    const groupData = adviceGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customAdviceGroups.find(g => g.name === group);
 
-    if (groupData && groupData.advice?.length > 0) {
-      const items = groupData.advice.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
+    const allAdvice = [];
+    selectedGroupNames.forEach((grp) => {
+      const groupData = adviceGroups.find(g => (g.name || g.label || g.value) === grp) ||
+        customAdviceGroups.find(g => g.name === grp);
+
+      if (groupData && groupData.advice?.length > 0) {
+        const items = groupData.advice.map(a => typeof a === 'string' ? a : (a?.advice || a?.label || a?.name || ''));
+        allAdvice.push(...items);
+      }
+    });
+
+    if (allAdvice.length > 0) {
       setAdvice(prev => {
-        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.advice || p?.label || p?.name || '')).toLowerCase()));
-        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.advice || p?.label || p?.name || '')).toLowerCase().trim()));
+        const seen = new Set();
+        const newItems = allAdvice.filter(i => {
+          const key = i.toLowerCase().trim();
+          if (currentNames.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
 
         if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} advice items from ${group}`);
+          message.success(`Added ${newItems.length} advice items from ${selectedGroupNames.join(', ')}`);
         } else {
-          message.info(`All advice items from ${group} are already added`);
+          message.info(`All advice items from selected groups are already added`);
         }
 
         return [...prev, ...newItems];
       });
-    } else {
-      message.warning(`Group "${group}" has no advice items`);
     }
-    setSelectedAdviceGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
   }, [adviceGroups, customAdviceGroups]);
 
-  const toggleInstructionGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedInstructionGroups([]);
+  const toggleInstructionGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedInstructionGroups(selectedGroupNames);
+
+    if (selectedGroupNames.length === 0) {
       return;
     }
-    const groupData = instructionGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customInstructionGroups.find(g => g.name === group);
 
-    if (groupData && groupData.instructions?.length > 0) {
-      const items = groupData.instructions.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
+    const allInstructions = [];
+    selectedGroupNames.forEach((grp) => {
+      const groupData = instructionGroups.find(g => (g.name || g.label || g.value) === grp) ||
+        customInstructionGroups.find(g => g.name === grp);
+
+      if (groupData && groupData.instructions?.length > 0) {
+        const items = groupData.instructions.map(i => typeof i === 'string' ? i : (i?.instruction || i?.label || i?.name || ''));
+        allInstructions.push(...items);
+      }
+    });
+
+    if (allInstructions.length > 0) {
       setInstruction(prev => {
-        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.instruction || p?.label || p?.name || '')).toLowerCase()));
-        const newItems = items.filter(i => !currentNames.has(i.toLowerCase()));
+        const currentNames = new Set(prev.map(p => (typeof p === 'string' ? p : (p?.instruction || p?.label || p?.name || '')).toLowerCase().trim()));
+        const seen = new Set();
+        const newItems = allInstructions.filter(i => {
+          const key = i.toLowerCase().trim();
+          if (currentNames.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
 
         if (newItems.length > 0) {
-          message.success(`${newItems.length} instruction items from ${group}`);
+          message.success(`Added ${newItems.length} instruction items from ${selectedGroupNames.join(', ')}`);
         } else {
-          message.info(`All instruction items from ${group} are already added`);
+          message.info(`All instruction items from selected groups are already added`);
         }
 
         return [...prev, ...newItems];
       });
-    } else {
-      message.warning(`Group "${group}" has no instruction items`);
     }
-    setSelectedInstructionGroups((prev) =>
-      prev[0] === group ? [] : [group]
-    );
   }, [instructionGroups, customInstructionGroups]);
 
-  const toggleMedicineGroupSelection = useCallback((group) => {
-    const groupData = medicineGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customMedicineGroups.find(g => g.name === group);
+  const toggleMedicineGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedMedicineGroup(selectedGroupNames);
 
-    const rawItems = groupData?.items || groupData?.medicines || [];
+    if (selectedGroupNames.length === 0) {
+      return;
+    }
 
-    if (groupData && rawItems.length > 0) {
-      // 1. Get a Set of all currently added drug names (normalized to lowercase & trimmed)
+    const allRawItems = [];
+    selectedGroupNames.forEach((grp) => {
+      const groupData = medicineGroups.find(g => (g.name || g.label || g.value) === grp) ||
+        customMedicineGroups.find(g => g.name === grp);
+      const rawItems = groupData?.items || groupData?.medicines || [];
+      allRawItems.push(...rawItems);
+    });
+
+    if (allRawItems.length > 0) {
       const existingDrugNames = new Set(
         (prescriptionStateRef.current || []).map(p =>
           (p?.drug_name || p?.product_name || '').toString().trim().toLowerCase()
         )
       );
 
-      // 2. Filter out any medicines that are already in the prescription table
-      const itemsToAdd = rawItems
+      const seen = new Set();
+      const itemsToAdd = allRawItems
         .map(m => {
           const drugName = typeof m === 'string' ? m : (m?.drug_name || m?.product_name || m?.name || m?.label || '');
           return {
@@ -5148,155 +5139,135 @@ function PrescriptionModel() {
             item: typeof m === 'object' ? m : {}
           };
         })
-        .filter(m => m.normalized && !existingDrugNames.has(m.normalized));
+        .filter(m => m.normalized && !existingDrugNames.has(m.normalized) && !seen.has(m.normalized) && seen.add(m.normalized));
 
-      // 3. If everything is already added, show info message and abort
       if (itemsToAdd.length === 0) {
-        message.info(`All medicines from group "${group}" are already added.`);
-      } else {
-        // 4. Map the unique items into the prescription row format
-        const newItems = itemsToAdd.map(m => ({
-          id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          drug_name: m.rawName,
-          // Attempt to retain properties from the group item if they exist, else fallback to defaults
-          type: m.item?.type || m.item?.drug_form || "TAB",
-          frequency: m.item?.frequency || "",
-          Intake: m.item?.Intake || m.item?.instructions || "",
-          durationNumber: m.item?.durationNumber || "",
-          duration: m.item?.duration || "Days",
-          durationType: m.item?.durationType || "days",
-          unit: m.item?.unit || "",
-          quantity: m.item?.quantity || 1,
-        }));
-
-        setPrescription(prev => [...(prev || []), ...newItems]);
-        message.success(`Added ${newItems.length} medicine(s) from ${group}`);
-      }
-    } else {
-      message.warning(`Group "${group}" has no medicines`);
-    }
-
-    setSelectedMedicineGroup((prev) =>
-      prev[0] === group ? [] : [group]
-    );
-  }, [medicineGroups, customMedicineGroups]);
-
-  const toggleDiagnosticGroupSelection = useCallback((group) => {
-    // ── FIX 1: normalize input — the accordion/dropdown emits an ARRAY of
-    // selected group names (multi-select). Stringifying it produced the
-    // bogus "213,shubham,1323133,1323133" group name.
-    let groupName = group;
-    if (Array.isArray(groupName)) {
-      if (groupName.length === 0) {
-        setSelectedDiagnosticGroups([]);
+        message.info(`All medicines from selected groups are already added`);
         return;
       }
-      // Prefer the newly added group vs. current selection, else the last one
-      const newlyAdded = groupName.find(
-        (g) => !selectedDiagnosticGroups.includes(g)
-      );
-      groupName = newlyAdded ?? groupName[groupName.length - 1];
+
+      const newItems = itemsToAdd.map(m => ({
+        id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        drug_name: m.rawName,
+        type: m.item?.type || m.item?.drug_form || "TAB",
+        frequency: m.item?.frequency || "",
+        Intake: m.item?.Intake || m.item?.instructions || "",
+        durationNumber: m.item?.durationNumber || "",
+        duration: m.item?.duration || "Days",
+        durationType: m.item?.durationType || "days",
+        unit: m.item?.unit || "",
+        quantity: m.item?.quantity || 1,
+      }));
+
+      setPrescription(prev => [...(prev || []), ...newItems]);
+      message.success(`Added ${newItems.length} medicine(s) from ${selectedGroupNames.join(', ')}`);
+    } else {
+      message.warning(`Selected groups have no medicines`);
     }
-    if (!groupName) {
-      setSelectedDiagnosticGroups([]);
+  }, [medicineGroups, customMedicineGroups]);
+
+  const toggleDiagnosticGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedDiagnosticGroups(selectedGroupNames);
+
+    if (selectedGroupNames.length === 0) {
       return;
     }
-    groupName = String(groupName).trim();
 
     const normalize = (v) => (v ?? "").toString().trim().toLowerCase();
+    const allItems = [];
 
-    const groupData =
-      diagnosticGroups.find(
-        (g) => normalize(g?.name || g?.label || g?.value) === normalize(groupName)
-      ) ||
-      (customDiagnosticGroups || []).find(
-        (g) => normalize(g?.name || g?.label || g?.value) === normalize(groupName)
-      );
+    selectedGroupNames.forEach((grpName) => {
+      const groupData =
+        diagnosticGroups.find(
+          (g) => normalize(g?.name || g?.label || g?.value) === normalize(grpName)
+        ) ||
+        (customDiagnosticGroups || []).find(
+          (g) => normalize(g?.name || g?.label || g?.value) === normalize(grpName)
+        );
 
-    // ── FIX 2: resolve tests from every key the backend / local create flow may use
-    let rawTests =
-      groupData?.tests ||
-      groupData?.items ||
-      groupData?.diagnostic_tests ||
-      groupData?.test_names ||
-      groupData?.group_tests ||
-      [];
+      let rawTests =
+        groupData?.tests ||
+        groupData?.items ||
+        groupData?.diagnostic_tests ||
+        groupData?.test_names ||
+        groupData?.group_tests ||
+        [];
 
-    // Last resort: scan the group object for an array of strings / named objects
-    if ((!rawTests || rawTests.length === 0) && groupData) {
-      const fallback = Object.entries(groupData).find(
-        ([, v]) =>
-          Array.isArray(v) &&
-          v.length > 0 &&
-          v.every(
-            (x) =>
-              typeof x === "string" ||
-              (x && typeof x === "object" && (x.name || x.label || x.value))
-          )
-      );
-      rawTests = fallback ? fallback[1] : [];
-    }
+      if ((!rawTests || rawTests.length === 0) && groupData) {
+        const fallback = Object.entries(groupData).find(
+          ([, v]) =>
+            Array.isArray(v) &&
+            v.length > 0 &&
+            v.every(
+              (x) =>
+                typeof x === "string" ||
+                (x && typeof x === "object" && (x.name || x.label || x.value))
+            )
+        );
+        rawTests = fallback ? fallback[1] : [];
+      }
 
-    if (groupData && rawTests.length > 0) {
-      const items = rawTests
-        .map((t) => {
-          const testName =
-            typeof t === "string" ? t : t?.name || t?.label || t?.value || "";
-          return {
-            id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-            name: testName.trim(),
-          };
-        })
-        .filter((i) => i.name);
+      if (rawTests && rawTests.length > 0) {
+        const items = rawTests
+          .map((t) => typeof t === "string" ? t : (t?.name || t?.label || t?.value || ""))
+          .filter(Boolean);
+        allItems.push(...items);
+      }
+    });
 
-      let addedCount = 0;
+    if (allItems.length > 0) {
       setLabTest((prev) => {
-        const existingNames = new Set(prev.map((p) => (p?.name || "").toLowerCase()));
+        const existingNames = new Set((prev || []).map((p) => (p?.name || "").toLowerCase().trim()));
         const seen = new Set();
-        const newTests = items.filter((i) => {
-          const key = i.name.toLowerCase();
+        const toAdd = allItems.filter(testName => {
+          const key = testName.toLowerCase().trim();
           if (existingNames.has(key) || seen.has(key)) return false;
           seen.add(key);
           return true;
-        });
-        addedCount = newTests.length;
-        return newTests.length > 0 ? [...prev, ...newTests] : prev;
+        }).map((testName, idx) => ({
+          id: `temp-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 5)}`,
+          name: testName.trim(),
+        }));
+
+        if (toAdd.length > 0) {
+          message.success(`Added ${toAdd.length} test(s) from ${selectedGroupNames.join(', ')}`);
+        } else {
+          message.info(`All tests from selected groups are already added`);
+        }
+
+        return [...(prev || []), ...toAdd];
       });
-
-      if (addedCount > 0) {
-        message.success(`Added ${addedCount} tests from ${groupName}`);
-      } else {
-        message.info(`All tests from ${groupName} are already added`);
-      }
-    } else {
-      console.warn("[DiagnosticTests] No tests resolved for group:", groupName, groupData);
-      message.warning(`Group "${groupName}" has no diagnostic tests`);
     }
+  }, [diagnosticGroups, customDiagnosticGroups]);
 
-    setSelectedDiagnosticGroups((prev) =>
-      prev[0] === groupName ? [] : [groupName]
-    );
-  }, [diagnosticGroups, customDiagnosticGroups, selectedDiagnosticGroups]);
+  const toggleFindingGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedFindingGroups(selectedGroupNames);
 
-  const toggleFindingGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedFindingGroups([]);
+    if (selectedGroupNames.length === 0) {
       return;
     }
 
     const normalize = (f) =>
       (typeof f === 'string' ? f : (f?.finding || f?.label || f?.name || '')).trim();
 
-    const groupData = findingGroups.find(g => (g.name || g.label || g.value) === group) ||
-      customFindingGroups.find(g => (g.name || g.label || g.value) === group);
+    const allFindings = [];
+    selectedGroupNames.forEach((grp) => {
+      const groupData = findingGroups.find(g => (g.name || g.label || g.value) === grp) ||
+        customFindingGroups.find(g => (g.name || g.label || g.value) === grp);
 
-    if (groupData && groupData.findings?.length > 0) {
-      const items = groupData.findings.map(normalize).filter(Boolean);
+      if (groupData && groupData.findings?.length > 0) {
+        const items = groupData.findings.map(normalize).filter(Boolean);
+        allFindings.push(...items);
+      }
+    });
 
+    if (allFindings.length > 0) {
       setFindings(prev => {
         const currentNames = new Set(prev.map(p => normalize(p).toLowerCase()));
         const seen = new Set();
-        const newItems = items.filter(i => {
+        const newItems = allFindings.filter(i => {
           const key = i.toLowerCase();
           if (currentNames.has(key) || seen.has(key)) return false;
           seen.add(key);
@@ -5304,82 +5275,74 @@ function PrescriptionModel() {
         });
 
         if (newItems.length > 0) {
-          message.success(`Added ${newItems.length} findings from ${group}`);
+          message.success(`Added ${newItems.length} findings from ${selectedGroupNames.join(', ')}`);
         } else {
-          message.info(`All findings from ${group} are already added`);
+          message.info(`All findings from selected groups are already added`);
         }
 
         return newItems.length > 0 ? [...prev, ...newItems] : prev;
       });
-    } else {
-      message.warning(`Group "${group}" has no findings`);
     }
-
-    setSelectedFindingGroups((prev) => prev[0] === group ? [] : [group]);
   }, [findingGroups, customFindingGroups]);
 
-  const toggleDiagnosisGroupSelection = useCallback((group) => {
-    if (!group) {
-      setSelectedDiagnosisGroups([]);
+  const toggleDiagnosisGroupSelection = useCallback((groups) => {
+    const selectedGroupNames = Array.isArray(groups) ? groups : (groups ? [groups] : []);
+    setSelectedDiagnosisGroups(selectedGroupNames);
+
+    if (selectedGroupNames.length === 0) {
       return;
     }
 
-    const getGroupName = (g) => {
-      if (!g) return "";
-      if (typeof g === "string") return g;
-      return g.name || g.label || g.value || "";
-    };
+    const getGroupName = (g) => typeof g === "string" ? g : (g?.name || g?.label || g?.value || "");
+    const allDiagnosisItems = [];
 
-    const groupData =
-      customDiagnosisGroups.find((g) => getGroupName(g) === group) ||
-      diagnosisGroups.find((g) => getGroupName(g) === group);
+    selectedGroupNames.forEach((grp) => {
+      const groupData =
+        customDiagnosisGroups.find((g) => getGroupName(g) === grp) ||
+        diagnosisGroups.find((g) => getGroupName(g) === grp);
 
-    console.log("[Diagnosis] Selected Group:", group);
-    console.log("[Diagnosis] Group Data:", groupData);
+      if (groupData) {
+        const rawItems =
+          groupData.diagnosis ||
+          groupData.diagnoses ||
+          groupData.items ||
+          groupData.data ||
+          [];
 
-    if (!groupData) {
-      console.warn("[Diagnosis] Group not found:", group);
-      return;
+        const diagnosisItems = Array.isArray(rawItems)
+          ? rawItems
+            .map(item =>
+              typeof item === "string"
+                ? item
+                : item?.diagnosis || item?.symptomes || item?.symptoms || item?.label || item?.name || item?.value || ""
+            )
+            .filter(Boolean)
+          : [];
+        allDiagnosisItems.push(...diagnosisItems);
+      }
+    });
+
+    if (allDiagnosisItems.length > 0) {
+      setSelectedDiagnosis(prev => {
+        const existingNames = new Set((prev || []).map(p => (p?.symptomes || p?.label || p?.name || '').toLowerCase().trim()));
+        const seen = new Set();
+        const toAdd = allDiagnosisItems.filter(item => {
+          const key = item.toLowerCase().trim();
+          if (existingNames.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }).map(item => ({ symptomes: item, label: item, name: item, diagnosis: item }));
+
+        if (toAdd.length > 0) {
+          message.success(`Added ${toAdd.length} diagnosis from ${selectedGroupNames.join(', ')}`);
+        } else {
+          message.info(`All diagnosis from selected groups are already added`);
+        }
+
+        return [...(prev || []), ...toAdd];
+      });
     }
-
-    const rawItems =
-      groupData.diagnosis ||
-      groupData.diagnoses ||
-      groupData.items ||
-      groupData.data ||
-      [];
-
-    const diagnosisItems = Array.isArray(rawItems)
-      ? rawItems
-        .map(item =>
-          typeof item === "string"
-            ? item
-            : item?.diagnosis || item?.symptomes || item?.symptoms || item?.label || item?.name || item?.value || ""
-        )
-        .filter(Boolean)
-      : [];
-
-    if (diagnosisItems.length > 0) {
-      setSelectedDiagnosis(
-        diagnosisItems.map(item => ({
-          symptomes: item,
-          label: item,
-          name: item,
-          diagnosis: item,
-        }))
-      );
-
-      message.success(
-        `Loaded ${diagnosisItems.length} diagnoses from ${group}`
-      );
-    } else {
-      message.warning(`Group "${group}" has no diagnosis items.`);
-    }
-
-    setSelectedDiagnosisGroups(prev =>
-      prev[0] === group ? [] : [group]
-    );
-  }, [diagnosisGroups, customDiagnosisGroups]);
+  }, [customDiagnosisGroups, diagnosisGroups]);
 
   const findGroupForDiagnosis = useCallback((diagnosisName) => {
     if (!diagnosisName) return null;
@@ -6371,7 +6334,11 @@ function PrescriptionModel() {
         summary: summaryText || '',
         medical_history: _deduplicateEntireMedicalHistory(selectedMedicalHistoryMostUsed || [])
           .map(item => typeof item === 'string' ? item : (item.label || item.name || ''))
-          .filter(item => item && item.trim && item.trim() !== '')
+          .filter(item => item && item.trim && item.trim() !== ''),
+        // savedAt/timestamp/updatedAt are used by PatientDetails.js hasDraft check
+        savedAt: Date.now(),
+        timestamp: Date.now(),
+        updatedAt: Date.now(),
       };
 
       return payload;
@@ -7179,6 +7146,12 @@ function PrescriptionModel() {
     const timer = setTimeout(() => {
       try {
         const payload = buildDraftPayload();
+        if (payload) {
+          // Stamp savedAt so PatientDetails.js hasDraft check detects the draft
+          payload.savedAt = Date.now();
+          payload.timestamp = Date.now();
+          payload.updatedAt = Date.now();
+        }
         localStorage.setItem(draftStorageKey, JSON.stringify(payload));
         // console.info('[Draft] Debounced auto-save saved draft to localStorage:', payload);
       } catch (e) {
@@ -7480,7 +7453,19 @@ function PrescriptionModel() {
     }
 
     if (draftStorageKey) {
-      try { localStorage.setItem(draftStorageKey, currentPayloadStr); } catch (e) { }
+      try {
+        // Stamp savedAt so PatientDetails.js hasDraft check detects the draft after explicit save
+        let payloadToSave;
+        try { payloadToSave = JSON.parse(currentPayloadStr); } catch (_e) { payloadToSave = null; }
+        if (payloadToSave) {
+          payloadToSave.savedAt = Date.now();
+          payloadToSave.timestamp = Date.now();
+          payloadToSave.updatedAt = Date.now();
+          localStorage.setItem(draftStorageKey, JSON.stringify(payloadToSave));
+        } else {
+          localStorage.setItem(draftStorageKey, currentPayloadStr);
+        }
+      } catch (e) { }
     }
 
     if (!navigator.onLine) {
@@ -8530,13 +8515,25 @@ function PrescriptionModel() {
             break;
           }
           case "investigations": {
-            const el = document.querySelector("#investigations input, #investigations .ant-input, .investigation-search-row input");
-            if (el) { el.focus(); return; }
+            const el = document.querySelector(".investigation-search-input, .investigation-search-row input, #investigations input, #investigations .ant-input");
+            if (el) {
+              el.focus();
+              if (el.setSelectionRange && typeof el.value === 'string') {
+                el.setSelectionRange(el.value.length, el.value.length);
+              }
+              return;
+            }
             break;
           }
           case "followup-date": {
-            const el = document.querySelector("#follow-up input, #follow-up .ant-picker-input input, #follow-up .ant-select-selection-search-input");
-            if (el) { el.focus(); return; }
+            const el = document.querySelector(".follow-up-notes-unified-box textarea, .follow-up-notes-unified-box input, .follow-up-notes-unified-box .ant-select-selection-search-input, #follow-up textarea, #followup-date textarea, #follow-up input");
+            if (el) {
+              el.focus();
+              if (el.setSelectionRange && typeof el.value === 'string') {
+                el.setSelectionRange(el.value.length, el.value.length);
+              }
+              return;
+            }
             break;
           }
           case "advice": {
@@ -12090,12 +12087,31 @@ function PrescriptionModel() {
 
   const handlePastDateChange = useCallback((colId, date) => {
     if (!date) return;
+    const formatted = date.format('YYYY-MM-DD');
+    const hasDuplicate = pastDateColumns.some(c => c.id !== colId && c.date?.isValid?.() && c.date.format('YYYY-MM-DD') === formatted);
+    if (hasDuplicate) {
+      message.error({
+        content: 'Past result dates cannot be the same',
+        key: 'past-date-dup',
+        duration: 3,
+      });
+      return;
+    }
     setPastDateColumns(prev => prev.map(c => c.id === colId ? { ...c, date } : c));
-  }, []);
+  }, [pastDateColumns]);
 
   const handleAddPastColumn = useCallback(() => {
-    const newId = `col_${Date.now()}`;
-    setPastDateColumns(prev => [...prev, { id: newId, date: dayjs().subtract(1, 'day') }]);
+    setPastDateColumns(prev => {
+      let subtractDays = 1;
+      let candidate = dayjs().subtract(subtractDays, 'day');
+      const usedDates = new Set(prev.map(c => c.date?.isValid?.() ? c.date.format('YYYY-MM-DD') : ''));
+      while (usedDates.has(candidate.format('YYYY-MM-DD')) && subtractDays < 365) {
+        subtractDays++;
+        candidate = dayjs().subtract(subtractDays, 'day');
+      }
+      const newId = `col_${Date.now()}`;
+      return [...prev, { id: newId, date: candidate }];
+    });
   }, []);
 
   const handleRemovePastColumn = useCallback((colId) => {
@@ -12156,7 +12172,7 @@ function PrescriptionModel() {
       isNewParameter: !templateData?.id,   // ✅ safe
       templateId: templateData?.id || null, // ✅ safe
       backendId: null,
-      past_result: pastDateFormatted,
+      past_result: '',
     };
 
     setInvestigations(prev => {
@@ -13625,7 +13641,8 @@ function PrescriptionModel() {
       lab_test: labTest,
       investigations: investigations?.filter(inv => inv.parameter && inv.parameter.trim()).map(inv => {
         // Collect all past result columns into an array: [{date, value}]
-        const past_results = pastDateColumns
+        const isDatePattern = (v) => /^\d{1,2}\s+[A-Za-z]{3}\s+\d{4}$/.test(String(v).trim()) || /^\d{4}-\d{2}-\d{2}$/.test(String(v).trim());
+        const past_results = (pastDateColumns || [])
           .map(col => ({
             date: col.date?.isValid?.() ? col.date.format('DD MMM YYYY') : '',
             value: inv[`past_result_${col.id}`] || '',
@@ -14289,8 +14306,23 @@ function PrescriptionModel() {
 
   const visiblePrescription = visiblePrescriptionEntries.map(({ medicine }) => medicine);
 
-  const previewInvestigations = (Array.isArray(investigations) ? investigations : [])
-    .filter((inv) => inv?.parameter && inv.parameter.trim() !== '');
+  const previewInvestigations = useMemo(() => {
+    return (Array.isArray(investigations) ? investigations : [])
+      .filter((inv) => inv?.parameter && inv.parameter.trim() !== '')
+      .map((inv) => {
+        const past_results = (pastDateColumns || [])
+          .map((col) => ({
+            date: col.date?.isValid?.() ? col.date.format('DD MMM YYYY') : '',
+            value: inv[`past_result_${col.id}`] || '',
+          }))
+          .filter((pr) => pr.value && String(pr.value).trim() !== '');
+
+        return {
+          ...inv,
+          past_results,
+        };
+      });
+  }, [investigations, pastDateColumns]);
 
   return (
     <div
@@ -15010,8 +15042,8 @@ function PrescriptionModel() {
                         synonymsLoading={synonymsLoading}
                         isSynonymMode={isSynonymMode}
                         onSearchSelect={onSymptomSelect}
-                        selectedGroup={selectedComplaintGroups[0] || null}
-                        onGroupChange={(group) => toggleComplaintGroupSelection(group)}
+                        selectedGroups={selectedComplaintGroups}
+                        onGroupChange={toggleComplaintGroupSelection}
                         groupOptions={(() => {
                           const allNames = [
                             ...complaintGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')),
@@ -15178,7 +15210,8 @@ function PrescriptionModel() {
                         synonymsLoading={findingsSynonymsLoading}
                         isSynonymMode={isFindingsSynonymMode}
                         selectedGroup={selectedFindingGroups[0] || null}
-                        onGroupChange={(group) => toggleFindingGroupSelection(group)}
+                        selectedGroups={selectedFindingGroups}
+                        onGroupChange={toggleFindingGroupSelection}
                         onGroupDropdownOpen={fetchFindingGroups}
                         groupOptions={[...FINDING_GROUP_OPTIONS, ...customFindingGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                         mlSuggestions={emrSuggestions['findings'] || []}
@@ -15424,8 +15457,8 @@ function PrescriptionModel() {
                         }}
                         onCreateGroup={(anchorEl) => openCreateGroupModal("Diagnosis", anchorEl)}
                         createGroupButtonRef={createGroupBtnRefs.Diagnosis}
-                        selectedGroup={selectedDiagnosisGroups[0] || null}
-                        onGroupChange={(group) => toggleDiagnosisGroupSelection(group)}
+                        selectedGroups={selectedDiagnosisGroups}
+                        onGroupChange={toggleDiagnosisGroupSelection}
                         groupOptions={(() => {
                           const allNames = [
                             ...diagnosisGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')),
@@ -16384,7 +16417,6 @@ function PrescriptionModel() {
                           }
                           const exists = investigations.some(inv => (inv?.parameter || inv?.name || inv?.label || '').toLowerCase() === trimmed.toLowerCase());
                           if (!exists) {
-                            const pastDateFormatted = pastDateColumns[0]?.date?.isValid?.() ? pastDateColumns[0].date.format('DD MMM YYYY') : '';
                             setInvestigations(prev => {
                               const nonEmptyRows = prev.filter(inv =>
                                 (inv.parameter && inv.parameter.trim() !== '') ||
@@ -16403,7 +16435,7 @@ function PrescriptionModel() {
                                   isNewParameter: true,
                                   templateId: null,
                                   backendId: null,
-                                  past_result: pastDateFormatted,
+                                  past_result: '',
                                 }
                               ];
                             });
@@ -16440,7 +16472,7 @@ function PrescriptionModel() {
                         onPastDateChange={handlePastDateChange}
                         onAddPastColumn={handleAddPastColumn}
                         onRemovePastColumn={handleRemovePastColumn}
-                        selectedGroup={selectedInvestigationGroups[0] || null}
+                        selectedGroups={selectedInvestigationGroups}
                         onGroupChange={toggleInvestigationGroupSelection}
                         groupOptions={[...INVESTIGATION_GROUP_OPTIONS, ...customInvestigationGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                         renderInvestigationRows={renderInvestigationRows}
@@ -16853,7 +16885,7 @@ function PrescriptionModel() {
                             }}
                             onCreateGroup={(anchorEl) => openCreateGroupModal("Advice", anchorEl)}
                             createGroupButtonRef={createGroupBtnRefs.Advice}
-                            selectedGroup={selectedAdviceGroups[0] || null}
+                            selectedGroups={selectedAdviceGroups}
                             onGroupChange={toggleAdviceGroupSelection}
                             groupOptions={[...ADVICE_GROUP_OPTIONS, ...customAdviceGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
                             adviceOptions={Array.from(new Set([
@@ -16929,7 +16961,7 @@ function PrescriptionModel() {
                             onCreateGroup={(anchorEl) => openCreateGroupModal("Instructions", anchorEl)}
                             createGroupButtonRef={createGroupBtnRefs.Instructions}
                             onGroupDropdownOpen={fetchInstructionGroups}
-                            selectedGroup={selectedInstructionGroups[0] || null}
+                            selectedGroups={selectedInstructionGroups}
                             onGroupChange={toggleInstructionGroupSelection}
                             onDeleteGroup={(groupName) => _deleteCustomGroup(groupName, 'Instructions')}
                             groupOptions={[...INSTRUCTION_GROUP_OPTIONS, ...customInstructionGroups].map((g) => { const v = g?.name || g?.label || g?.value || g; return { value: v, label: v }; })}
@@ -17233,6 +17265,11 @@ function PrescriptionModel() {
                                     <span style={{ fontSize: '11px' }}>
                                       {visit.date ? dayjs(visit.date).format('YYYY') : ''}
                                     </span>
+                                    {visit.date && visiblePatientVisitHistory.some((v, vi) => vi !== index && v.date && dayjs(v.date).isSame(dayjs(visit.date), 'day')) && (
+                                      <span style={{ fontSize: '10px', color: '#1E40AF', fontWeight: 600 }}>
+                                        {dayjs(visit.date).format('h:mm A')}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
 
@@ -17734,65 +17771,106 @@ function PrescriptionModel() {
                                               const drugName = med.drug_name || med.name || (typeof med === 'string' ? med : '-');
                                               const compStr = med.composition_name || '';
 
+                                              const taperSteps = (Array.isArray(med.taperingSteps) && med.taperingSteps.length > 0) ? med.taperingSteps : (Array.isArray(med.taper_schedule) && med.taper_schedule.length > 0) ? med.taper_schedule : (Array.isArray(med.taperSteps) && med.taperSteps.length > 0) ? med.taperSteps : (Array.isArray(med.steps) && med.steps.length > 0) ? med.steps : ((med.isTapering || med.is_tapering) && Array.isArray(med.taperingSteps || med.taper_schedule || med.taperSteps || med.steps) ? (med.taperingSteps || med.taper_schedule || med.taperSteps || med.steps) : []);
                                               return (
-                                                <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{med.type || med.drug_form || 'Tab'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                        <span style={{ fontWeight: 600, color: '#0F172A' }}>{drugName}</span>
-                                                        {med.isTapering && (
-                                                          <Tag color="warning" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>Tapering</Tag>
+                                                <React.Fragment key={i}>
+                                                  {/* Parent medicine row */}
+                                                  <tr style={{ borderBottom: taperSteps.length > 0 ? '1px solid #DBEAFE' : '1px solid #F1F5F9', background: '#FFFFFF' }}>
+                                                    <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>{med.type || med.drug_form || 'Tab'}</td>
+                                                    <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>
+                                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                          <span style={{ fontWeight: 600, color: '#0F172A' }}>{drugName}</span>
+                                                          {(med.isTapering || med.is_tapering) && (
+                                                            <Tag color="warning" style={{ fontSize: '10px', margin: 0, padding: '0 4px', lineHeight: '16px' }}>Tapering</Tag>
+                                                          )}
+                                                        </div>
+                                                        {compStr && (
+                                                          <div style={{ fontSize: '11px', color: '#64748B' }}>{compStr}</div>
+                                                        )}
+                                                        {(med.route_of_administration || med.quantity || med.unit) && (
+                                                          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
+                                                            {med.route_of_administration && (
+                                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                Route: {med.route_of_administration}
+                                                              </span>
+                                                            )}
+                                                            {med.quantity && (
+                                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                Qty: {med.quantity}
+                                                              </span>
+                                                            )}
+                                                            {med.unit && (
+                                                              <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
+                                                                Strength: {med.unit}
+                                                              </span>
+                                                            )}
+                                                          </div>
+                                                        )}
+                                                        {taperSteps.length > 0 && (
+                                                          <span style={{ fontSize: '10px', color: '#1D4ED8', fontStyle: 'italic' }}>Dose 1 (of {taperSteps.length + 1})</span>
                                                         )}
                                                       </div>
-                                                      {compStr && (
-                                                        <div style={{ fontSize: '11px', color: '#64748B' }}>{compStr}</div>
-                                                      )}
-                                                      {(med.route_of_administration || med.quantity || med.unit) && (
-                                                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '2px' }}>
-                                                          {med.route_of_administration && (
-                                                            <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
-                                                              Route: {med.route_of_administration}
-                                                            </span>
-                                                          )}
-                                                          {med.quantity && (
-                                                            <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
-                                                              Qty: {med.quantity}
-                                                            </span>
-                                                          )}
-                                                          {med.unit && (
-                                                            <span style={{ fontSize: '10px', background: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0', padding: '1px 5px', borderRadius: '3px', fontWeight: 500 }}>
-                                                              Strength: {med.unit}
-                                                            </span>
-                                                          )}
-                                                        </div>
-                                                      )}
-                                                    </div>
-                                                  </td>
-                                                  <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center' }}>{med.dosage_frequency || med.frequency || '-'}</td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>
-                                                    {(() => {
-                                                      const inst = med.instructions || med.Intake || med.instruction || '';
-                                                      const rawNote = med.internal_notes || med.internalNotes || med.note || med.notes || '';
-                                                      const noteStr = typeof rawNote === 'object' && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || '') : String(rawNote || '').trim();
-                                                      const hasInst = Boolean(inst && String(inst).trim() !== '' && String(inst).trim() !== '-');
-                                                      const hasNote = Boolean(noteStr && noteStr.toLowerCase() !== String(inst).trim().toLowerCase());
-                                                      if (!hasInst && !hasNote) return '-';
-                                                      return (
-                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
-                                                          {hasInst && <div style={{ fontWeight: 500, color: '#111827', lineHeight: 1.35 }}>{inst}</div>}
-                                                          {hasNote && (
-                                                            <div style={{ fontSize: '11px', color: '#475569', lineHeight: 1.3, display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-                                                              <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
-                                                              <span>{noteStr}</span>
-                                                            </div>
-                                                          )}
-                                                        </div>
-                                                      );
-                                                    })()}
-                                                  </td>
-                                                  <td style={{ padding: '10px 8px', color: '#111827' }}>{displayDuration ? `${displayDuration} ${med.duration_type || med.durationType || ''}`.trim() : '-'}</td>
-                                                </tr>
+                                                    </td>
+                                                    <td style={{ padding: '10px 8px', color: '#3B82F6', textAlign: 'center', verticalAlign: 'top' }}>{med.dosage_frequency || med.frequency || '-'}</td>
+                                                    <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>
+                                                      {(() => {
+                                                        const inst = med.instructions || med.Intake || med.instruction || '';
+                                                        const rawNote = med.internal_notes || med.internalNotes || med.note || med.notes || '';
+                                                        const noteStr = typeof rawNote === 'object' && rawNote !== null ? (rawNote.title || rawNote.note || rawNote.label || rawNote.value || '') : String(rawNote || '').trim();
+                                                        const hasInst = Boolean(inst && String(inst).trim() !== '' && String(inst).trim() !== '-');
+                                                        const hasNote = Boolean(noteStr && noteStr.toLowerCase() !== String(inst).trim().toLowerCase());
+                                                        if (!hasInst && !hasNote) return '-';
+                                                        return (
+                                                          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', textAlign: 'left' }}>
+                                                            {hasInst && <div style={{ fontWeight: 500, color: '#111827', lineHeight: 1.35 }}>{inst}</div>}
+                                                            {hasNote && (
+                                                              <div style={{ fontSize: '11px', color: '#475569', lineHeight: 1.3, display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                                                                <span style={{ fontWeight: 600, color: '#334155', flexShrink: 0 }}>Note:</span>
+                                                                <span>{noteStr}</span>
+                                                              </div>
+                                                            )}
+                                                          </div>
+                                                        );
+                                                      })()}
+                                                    </td>
+                                                    <td style={{ padding: '10px 8px', color: '#111827', verticalAlign: 'top' }}>{displayDuration ? `${displayDuration} ${med.duration_type || med.durationType || ''}`.trim() : '-'}</td>
+                                                  </tr>
+                                                  {/* Tapering step rows */}
+                                                  {taperSteps.map((step, sIdx) => {
+                                                    let stepDuration = step.duration || step.duration_display || '';
+                                                    if (stepDuration) {
+                                                      const match = String(stepDuration).trim().match(/^(\d+)\s+(\d+\s+.*)$/);
+                                                      if (match) stepDuration = match[2];
+                                                    }
+                                                    const stepInst = step.instructions || step.Intake || step.instruction || '';
+                                                    const stepFreq = step.dosage_frequency || step.frequency || step.dosagePart || '-';
+                                                    const stepDoseLabel = step.doseLabel || `Dose ${sIdx + 2}`;
+                                                    return (
+                                                      <tr key={`step-${i}-${sIdx}`} style={{ borderBottom: '1px solid #EFF6FF', background: '#F8FAFC' }}>
+                                                        <td style={{ padding: '8px 8px 8px 16px', color: '#94A3B8', fontSize: '18px', verticalAlign: 'top' }}>↳</td>
+                                                        <td style={{ padding: '8px 8px 8px 20px', color: '#374151', fontSize: '13px', verticalAlign: 'top' }}>
+                                                          <span style={{ fontWeight: 500, color: '#334155' }}>{stepDoseLabel}</span>
+                                                        </td>
+                                                        <td style={{ padding: '8px', color: '#3B82F6', textAlign: 'center', fontSize: '13px', verticalAlign: 'top' }}>{stepFreq}</td>
+                                                        <td style={{ padding: '8px', color: '#374151', fontSize: '13px', verticalAlign: 'top' }}>{stepInst || '-'}</td>
+                                                        <td style={{ padding: '8px', color: '#374151', fontSize: '13px', verticalAlign: 'top' }}>
+                                                          {(() => {
+                                                            const sDurNum = step.durationNumber ?? step.duration_number ?? '';
+                                                            if (sDurNum && stepDuration) {
+                                                              return /^\d+/.test(String(stepDuration).trim()) ? String(stepDuration).trim() : `${sDurNum} ${stepDuration}`.trim();
+                                                            } else if (sDurNum) {
+                                                              return `${sDurNum} ${step.duration_type || step.durationType || 'days'}`.trim();
+                                                            } else if (stepDuration) {
+                                                              return `${stepDuration} ${step.duration_type || step.durationType || ''}`.trim();
+                                                            }
+                                                            return '-';
+                                                          })()}
+                                                        </td>
+                                                      </tr>
+                                                    );
+                                                  })}
+                                                </React.Fragment>
                                               );
                                             })}
                                           </tbody>

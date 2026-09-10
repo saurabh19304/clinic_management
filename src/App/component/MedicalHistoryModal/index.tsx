@@ -523,6 +523,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             existingAnswers[id] = ans;
           }
         }
+        if (typeof item === "object" && item !== null && item.allSelectedQuestions && Array.isArray(item.allSelectedQuestions)) {
+          item.allSelectedQuestions.forEach((sq: any) => {
+            if (sq.id && (sq.userAnswer !== undefined || sq.answer !== undefined || sq.selectedAnswer !== undefined)) {
+              existingAnswers[sq.id] = sq.userAnswer ?? sq.answer ?? sq.selectedAnswer;
+            }
+          });
+        }
       });
 
       setSelectedItemsByTab(tabMap);
@@ -531,6 +538,23 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setProcedureAnswer(initialProcedureAns);
       if (initialHosp) setHospitalizationValue(initialHosp);
       if (initialMedHist) setMedicalHistoryValue(initialMedHist);
+      try {
+        const cachedAns = localStorage.getItem('emr_custom_answers');
+        if (cachedAns) {
+          const parsed = JSON.parse(cachedAns);
+          if (parsed && typeof parsed === 'object') {
+            Object.assign(existingAnswers, parsed);
+          }
+        }
+        const cachedIds = localStorage.getItem('emr_custom_selected_ids');
+        if (cachedIds) {
+          const parsedIds = JSON.parse(cachedIds);
+          if (Array.isArray(parsedIds)) {
+            setSelectedCustomQuestionIds(parsedIds);
+          }
+        }
+      } catch (e) {}
+
       if (Object.keys(existingAnswers).length > 0) {
         setPreviewAnswers((prev) => ({ ...existingAnswers, ...prev }));
       }
@@ -696,6 +720,15 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     if (newCategoryKey === "custom") {
       setOptions(["Yes", "No"]);
+      try {
+        const cachedAns = localStorage.getItem('emr_custom_answers');
+        if (cachedAns) {
+          const parsed = JSON.parse(cachedAns);
+          if (parsed && typeof parsed === 'object') {
+            setPreviewAnswers((prev) => ({ ...parsed, ...prev }));
+          }
+        }
+      } catch (e) {}
     }
 
     if (onCategorySelect) {
@@ -1191,6 +1224,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
 
     try {
+      try {
+        localStorage.setItem('emr_custom_answers', JSON.stringify(previewAnswers));
+        localStorage.setItem('emr_custom_selected_ids', JSON.stringify(selectedCustomQuestionIds));
+      } catch (e) {}
+
       if (onSubmit) {
         const primarySub = bulkSubmissions.find(s => s.payload.category === selectedCategory) || bulkSubmissions[0];
         await onSubmit({

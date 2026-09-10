@@ -74,13 +74,15 @@ const EMRGroupDropdown = ({
 
   const handleSelect = useCallback((e, value) => {
     if (e && e.stopPropagation) e.stopPropagation();
-    const isSelected = selectedGroups.some((g) => {
-      const v = typeof g === "string" ? g : (g?.value || g?.name || g?.label || "");
-      return v === value;
-    });
-    onGroupChange(isSelected ? [] : [value]);
+    const currentValues = (selectedGroups || []).map((g) =>
+      typeof g === "string" ? g : (g?.value || g?.name || g?.label || "")
+    );
+    const isSelected = currentValues.includes(value);
+    const nextValues = isSelected
+      ? currentValues.filter((v) => v !== value)
+      : [...currentValues, value];
+    onGroupChange?.(nextValues);
     setActiveDeleteId(null);
-    setIsOpen(false);
   }, [selectedGroups, onGroupChange]);
 
   const handleMoreClick = useCallback((e, value) => {
@@ -91,7 +93,6 @@ const EMRGroupDropdown = ({
   const handleDelete = useCallback((e, value) => {
     e.stopPropagation();
     setActiveDeleteId(null);
-    setIsOpen(false);
     onDeleteGroup?.(value);
   }, [onDeleteGroup]);
 
@@ -107,7 +108,13 @@ const EMRGroupDropdown = ({
         className={`emr-group-dropdown-trigger ${isOpen ? "is-active" : ""} ${selectedGroups.length > 0 ? "has-selection" : ""}`}
         onClick={toggleDropdown}
         aria-haspopup="listbox"
-        title={selectedGroups.length > 0 ? `Selected Group: ${typeof selectedGroups[0] === 'string' ? selectedGroups[0] : (selectedGroups[0]?.name || selectedGroups[0]?.label || selectedGroups[0]?.value || '')}` : placeholder}
+        title={
+          selectedGroups.length === 0
+            ? placeholder
+            : selectedGroups.length === 1
+            ? `Selected Group: ${typeof selectedGroups[0] === 'string' ? selectedGroups[0] : (selectedGroups[0]?.name || selectedGroups[0]?.label || selectedGroups[0]?.value || '')}`
+            : `Selected Groups: ${selectedGroups.map(g => typeof g === 'string' ? g : (g?.name || g?.label || g?.value || '')).join(', ')}`
+        }
       >
         <span className="emr-group-trigger-inner">
           <span className="emr-group-trigger-icon" aria-hidden="true">
@@ -120,9 +127,13 @@ const EMRGroupDropdown = ({
           </span>
           {selectedGroups.length === 0 ? (
             <span className="emr-group-dropdown-placeholder-text">{placeholder}</span>
-          ) : (
+          ) : selectedGroups.length === 1 ? (
             <span className="emr-group-dropdown-selected-text">
               {typeof selectedGroups[0] === 'string' ? selectedGroups[0] : (selectedGroups[0]?.name || selectedGroups[0]?.label || selectedGroups[0]?.value || '')}
+            </span>
+          ) : (
+            <span className="emr-group-dropdown-selected-text">
+              {`${selectedGroups.length} Groups Selected`}
             </span>
           )}
         </span>
@@ -150,9 +161,34 @@ const EMRGroupDropdown = ({
           onMouseDown={(e) => e.stopPropagation()}
           style={{ top: menuPosition.top, left: menuPosition.left, width: menuPosition.width }}
         >
-          <div className="emr-group-dropdown-header">
-            <span className="emr-group-dropdown-header-title">Groups</span>
-            <span className="emr-group-dropdown-header-badge">{options.length}</span>
+          <div className="emr-group-dropdown-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span className="emr-group-dropdown-header-title">Groups</span>
+              <span className="emr-group-dropdown-header-badge">{options.length}</span>
+            </div>
+            <button
+              type="button"
+              className="emr-group-dropdown-close-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                setActiveDeleteId(null);
+              }}
+              title="Close dropdown"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#64748B',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '4px',
+                borderRadius: '4px',
+              }}
+            >
+              <CloseOutlined style={{ fontSize: 12 }} />
+            </button>
           </div>
 
           <div className="emr-group-dropdown-list">

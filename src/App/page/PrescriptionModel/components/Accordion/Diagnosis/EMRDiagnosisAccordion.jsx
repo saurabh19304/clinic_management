@@ -36,6 +36,7 @@ const EMRDiagnosisAccordion = forwardRef(({
   onSearchFocus,
   createGroupButtonRef,
   selectedGroup,
+  selectedGroups,
   onGroupChange,
   groupOptions,
   onDeleteGroup,
@@ -146,8 +147,8 @@ const EMRDiagnosisAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
         onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="diagnosis-group-dropdown diagnosis-group-dropdown--header"
@@ -400,6 +401,7 @@ EMRDiagnosisAccordion.propTypes = {
   onSearchFocus: PropTypes.func,
   createGroupButtonRef: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onDeleteGroup: PropTypes.func,

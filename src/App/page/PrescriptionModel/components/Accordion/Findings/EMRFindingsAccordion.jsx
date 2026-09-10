@@ -34,6 +34,7 @@ const EMRFindingsAccordion = forwardRef(({
   synonymsLoading = false,
   isSynonymMode = false,
   selectedGroup,
+  selectedGroups,
   onSearchFocus,
   onGroupChange,
   onGroupDropdownOpen,
@@ -141,8 +142,8 @@ const EMRFindingsAccordion = forwardRef(({
       </Button>
       <EMRGroupDropdown
         options={groupOptions}
-        selectedGroups={selectedGroup ? [selectedGroup] : []}
-        onGroupChange={(groups) => onGroupChange(groups[0] || null)}
+        selectedGroups={selectedGroups || (selectedGroup ? [selectedGroup] : [])}
+        onGroupChange={(groups) => onGroupChange?.(groups)}
         onDeleteGroup={onDeleteGroup}
         placeholder="Select Group"
         className="findings-group-dropdown findings-group-dropdown--header"
@@ -417,6 +418,7 @@ EMRFindingsAccordion.propTypes = {
   synonymsLoading: PropTypes.bool,
   isSynonymMode: PropTypes.bool,
   selectedGroup: PropTypes.string,
+  selectedGroups: PropTypes.array,
   onGroupChange: PropTypes.func,
   groupOptions: PropTypes.array,
   onDeleteGroup: PropTypes.func,
