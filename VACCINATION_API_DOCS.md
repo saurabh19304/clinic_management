@@ -25,7 +25,7 @@ All APIs require JWT Token authentication. Please pass the token in the headers 
 All endpoints are relative to the standard versioned prefix:
 `http://<your-server-ip-or-domain>/apiV1/vaccination/`
 
-> Note: All `<id>` placeholders are primary keys for the named resource. Use the vaccine ID for `/vaccines/<id>/`, the appointment ID for `/chart/<appointment_id>/` and `/records/<appointment_id>/`, the patient ID for `/patient/<patient_id>/records/`, and the `PatientVaccine.id` for `/update/` and `/patient-vaccine/<id>/`.
+> Note: All `<id>` placeholders are primary keys for the named resource. Use the vaccine ID for `/vaccines/<id>/`, the appointment ID for `/chart/<appointment_id>/` and `/records/<appointment_id>/`, the patient ID for `/patient/<patient_id>/records/`, and the `PatientVaccine.id` for `/patient-vaccine/<id>/`. For `/update/`, the `PatientVaccine.id` is optional — you can instead pass `patient` + `dose` to auto-create it.
 
 ---
 
@@ -38,7 +38,6 @@ All endpoints are relative to the standard versioned prefix:
 | `/vaccines/<id>/` | `GET` | Get detailed vaccine information (includes list of its doses) |
 | `/vaccines/<id>/` | `PUT` | Update a vaccine's details |
 | `/vaccines/<id>/` | `DELETE` | Delete a vaccine (soft delete) |
-| `/vaccines/autofill/?search={vaccine_name}` | `GET` | Auto-fill vaccine details (dose, sequence, schedule, route, site, brand, manufacturer) |
 | `/doses/` | `GET` | List active vaccine doses (can filter by `vaccine` ID) |
 | `/doses/create/` | `POST` | Create a new vaccine dose |
 | `/manufacturers/` | `GET` | List active manufacturers |
@@ -49,7 +48,7 @@ All endpoints are relative to the standard versioned prefix:
 | `/chart/<appointment_id>/` | `GET` | Fetch or auto-generate the vaccination schedule/chart for an appointment using the appointment's ID |
 | `/records/<appointment_id>/` | `GET` | Fetch patient-wise vaccination records grouped by vaccine using the appointment's ID |
 | `/patient/<patient_id>/records/` | `GET` | Fetch patient-level vaccination history grouped by vaccine, keyed by patient ID (supports `?status=` filtering) |
-| `/update/` | `POST` | Record a vaccination (mark a vaccine as administered/vaccinated) |
+| `/update/` | `POST` | Record a vaccination / mark as vaccinated (upsert — accepts `patient_vaccine` **or** `patient` + `dose`) |
 | `/patient-vaccine/<id>/` | `PATCH` | Edit a patient vaccination's status, remarks, and administered-record fields |
 
 ---
@@ -205,38 +204,6 @@ All endpoints are relative to the standard versioned prefix:
 {
   "status": true,
   "message": "Vaccine deleted successfully."
-}
-```
-
----
-
-### 1.6 Vaccine Auto-fill API
-Fetch pre-configured schedule and drug details (dose, sequence, age/schedule, route, site, brand, and manufacturer) for auto-filling the vaccination form.
-
-* **Endpoint:** `/vaccines/autofill/?search={vaccine_name}`
-* **Method:** `GET`
-* **Example:** `/apiV1/vaccination/vaccines/autofill/?search=BCG`
-* **Query Parameters:**
-  * `search` (string, required): The vaccine name or query (e.g. `BCG`, `Hepatitis B`).
-* **Response Example (200 OK):**
-```json
-{
-  "status": true,
-  "message": "Vaccine autofill details fetched successfully.",
-  "data": [
-    {
-      "vaccine_name": "BCG Vaccine",
-      "dose": "Dose 1",
-      "sequence": 1,
-      "schedule": "At Birth",
-      "age_value": 0,
-      "age_type": "birth",
-      "route": "ID",
-      "site": "left_arm",
-      "brand": "BCG Vaccine SSI",
-      "manufacturer": "Serum Institute of India"
-    }
-  ]
 }
 ```
 
@@ -596,22 +563,44 @@ When the page loads, fetch this endpoint using the `appointment_id`. If it is th
 ### 5.2 Record a Vaccination (Mark as Vaccinated)
 Call this API when the doctor fills out the details and clicks **"Vaccinate"** to mark a dose as administered.
 
+This endpoint is an **upsert**: it works whether the `PatientVaccine` already exists or not.
+
 * **Endpoint:** `/update/`
 * **Method:** `POST`
-* **Request Body:**
+* **Request Body (Option 1 — existing PatientVaccine PK is known):**
 ```json
 {
   "patient_vaccine": 204, // The ID of the PatientVaccine record (from the chart)
-  "manufacturer": 3, // ID of the Manufacturer
-  "brand": 2, // ID of the VaccineBrand
-  "batch_number": "BAT-9901A", // Must be at least 4 characters long
-  "route": "IM", // Choices: "IM" (Intramuscular), "SC" (Subcutaneous), "ID" (Intradermal), "ORAL" (Oral), "NASAL" (Nasal)
-  "site": "left_arm", // Choices: "left_arm", "right_arm", "left_thigh", "right_thigh", "left_deltoid", "right_deltoid"
-  "administered_on": "2026-07-28", // Cannot be a future date, and cannot be before due_date
+  "brand": 2, // ID of the VaccineBrand (required)
+  "batch_number": "BAT-9901A", // Must be at least 4 characters long (required)
+  "route": "IM", // Choices: "IM" (Intramuscular), "SC" (Subcutaneous), "ID" (Intradermal), "ORAL" (Oral), "NASAL" (Nasal) (required)
+  "site": "left_arm", // Choices: "left_arm", "right_arm", "left_thigh", "right_thigh", "left_deltoid", "right_deltoid" (required)
+  "administered_on": "2026-07-28", // YYYY-MM-DD (required)
   "notes": "Administered successfully. No immediate reaction." // Optional
 }
 ```
-* **Response Example (200 OK):**
+* **Request Body (Option 2 — no PatientVaccine PK yet, e.g. a standard chart cell never assigned to this patient):**
+Pass `patient` + `dose` (master `VaccineDose` ID from `/doses/`). The backend atomically creates the `PatientVaccine` (due date computed from the patient's DOB and the dose age rule), then records the vaccination in the same call.
+```json
+{
+  "patient": 73,       // Patient PK (required when patient_vaccine is omitted)
+  "dose": 15,          // Master VaccineDose PK (required; or use vaccine + sequence below)
+  "vaccine": 2,        // Vaccine PK — fallback to locate the dose
+  "sequence": 1,       // Dose sequence — fallback to locate the dose
+  "brand": 2,
+  "batch_number": "BAT-9901A",
+  "route": "IM",
+  "site": "left_arm",
+  "administered_on": "2026-07-28",
+  "notes": "Administered standard dose from chart."
+}
+```
+> Notes on fields:
+> * `patient_vaccine` is **optional**. Omit it (or pass `null`) and instead send `patient` + `dose` (or `patient` + `vaccine` + `sequence`) to auto-create the `PatientVaccine`. It is attached to the patient's most recent appointment; the patient must have at least one appointment.
+> * `manufacturer` is **optional** — if omitted, it is inferred from the selected `brand`. If provided, it must match the brand's manufacturer.
+> * Required always: `brand`, `batch_number` (min 4 chars), `route`, `site`, `administered_on`. `notes` is optional.
+> * `administered_on` accepts **any date (past or future)**. It is no longer blocked for future dates or for dates before the scheduled due date.
+* **Response Example (200 OK — existing PatientVaccine updated):**
 ```json
 {
   "status": true,
@@ -640,8 +629,16 @@ Call this API when the doctor fills out the details and clicks **"Vaccinate"** t
   }
 }
 ```
+* **Response Example (201 Created — new PatientVaccine auto-created via `patient` + `dose`):**
+Same body as above; `status` is `201 Created` and `data.id` is the newly created `PatientVaccine` id.
 
 * **Error Response Examples (400 Bad Request):**
+  * If neither `patient_vaccine` nor `patient` is provided:
+    ```json
+    {
+      "patient": "This field is required when patient_vaccine is not provided."
+    }
+    ```
   * If the brand does not match the manufacturer:
     ```json
     {
@@ -654,16 +651,10 @@ Call this API when the doctor fills out the details and clicks **"Vaccinate"** t
       "patient_vaccine": "This vaccine has already been administered."
     }
     ```
-  * If the administration date is in the future:
+  * If the patient has no appointment to attach the auto-created dose to:
     ```json
     {
-      "administered_on": "Administration date cannot be in the future."
-    }
-    ```
-  * If the date is before the calculated schedule due date:
-    ```json
-    {
-      "administered_on": "Vaccination date cannot be before the scheduled due date."
+      "patient": "Patient has no appointment. An appointment is required to assign a dose."
     }
     ```
 
@@ -780,7 +771,8 @@ This endpoint serves the **patient profile** page. It shows every vaccine and it
   | `status` | No | Filter returned doses by status. One of: `vaccinated`, `due`, `overdue`, `not_started`, `missed`. |
 
 * **Behavior:**
-  * If the patient has appointments that do **not** yet have a vaccination schedule, one is generated automatically (based on the patient's date of birth and each dose's age rule).
+  * No active appointment ID is required — this endpoint works with **only the patient ID**.
+  * If the patient has **no `PatientVaccine` records at all**, a schedule is generated automatically: due dates are computed from the patient's date of birth and each master dose's age rule, attached to the patient's **most recent appointment**.
   * Records are **deduplicated by vaccine dose** across all of the patient's appointments: a dose appears only once.
 
 * **Response Shape (top-level):**
@@ -990,9 +982,9 @@ A patient can have multiple appointments, and every appointment auto-generates i
 
 ## 8. Patient Vaccination Edit API
 
-Use this API to **edit an existing patient vaccination record**. It lets you update the vaccine's **status**, **remarks**, and — if the dose has been administered — the **brand**, **batch number**, **manufacturer**, **route**, **site**, **administered date**, and **notes**.
+Use this API to **edit an existing patient vaccination record**. It lets you update the vaccine's **status**, **due date** (reschedule), **remarks**, and — if the dose has been administered — the **brand**, **batch number**, **manufacturer**, **route**, **site**, **administered date**, and **notes**.
 
-Unlike `/update/` (which only *marks* a dose as vaccinated for the first time), this endpoint is a full **edit**: you can correct mistakes (e.g. wrong batch number, wrong route/site, notes) or change the status of a vaccine.
+Unlike `/update/` (which only *marks* a dose as vaccinated for the first time), this endpoint is a full **edit**: you can reschedule a due date, correct mistakes (e.g. wrong batch number, wrong route/site, notes), or change the status of a vaccine.
 
 ### 8.1 Endpoint
 
@@ -1009,6 +1001,7 @@ Unlike `/update/` (which only *marks* a dose as vaccinated for the first time), 
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `status` | string | Vaccination status. Choices: `not_started`, `due`, `vaccinated`, `overdue`, `missed` |
+| `due_date` | date | `YYYY-MM-DD`. Reschedule the scheduled date of the dose |
 | `remarks` | string | Free-text remarks on the patient vaccine |
 | `manufacturer` | int (PK) | ID of the `Manufacturer` |
 | `brand` | int (PK) | ID of the `VaccineBrand` (must belong to the chosen manufacturer & vaccine) |
@@ -1029,7 +1022,14 @@ Unlike `/update/` (which only *marks* a dose as vaccinated for the first time), 
 }
 ```
 
-**Example 2 — Edit vaccination record fields (batch number, brand, etc.):**
+**Example 2 — Reschedule the due date (e.g. postpone a dose):**
+```json
+{
+  "due_date": "2026-10-15"
+}
+```
+
+**Example 3 — Edit vaccination record fields (batch number, brand, etc.):**
 ```json
 {
   "brand": 2,
