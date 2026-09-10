@@ -91,7 +91,12 @@ function printPrescription({
       .clinical-rx-container,
       .premium-rx-container,
       .minimal-rx-container,
-      .modern-rx-container {
+      .modern-rx-container,
+      .template1-rx-container,
+      .template2-rx-container,
+      .template3-rx-container,
+      .template4-rx-container,
+      .rx-container {
         width: ${paperWidth} !important;
         max-width: ${paperWidth} !important;
         min-height: 297mm !important;

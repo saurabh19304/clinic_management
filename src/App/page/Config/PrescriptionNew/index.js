@@ -4,7 +4,7 @@ import PrescriptionPreview from "../../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../../context/data-context";
 import logo from "../../../assest/images/welldone.png";
 import axios from "axios";
-import ConfigForm from "./configForm";
+import ConfigForm, { normalizeRxFormat } from "./configForm";
 import { dummyData } from "./dummyPrescriptionData";
 import { LoadingOutlined } from "@ant-design/icons";
 import printPrescription from "../../../utils/printPrescription";
@@ -134,7 +134,7 @@ function Prescription() {
       fd.append("bottom_margin", Number(bottomMargin) || 0);
       fd.append("left_margin", Number(leftMargin) || 0);
       fd.append("right_margin", Number(rightMargin) || 0);
-      fd.append("prescription_format", format || "classic");
+      fd.append("prescription_format", normalizeRxFormat(format) || "template1");
       fd.append("communication_language", communicationLanguage || "en");
       fd.append("show_background", showBackground ? "true" : "false");
       fd.append("prescription_type", prescription_type || "digital");
@@ -269,7 +269,7 @@ function Prescription() {
             bottomMargin: data?.bottom_margin,
             leftMargin: data?.left_margin,
             rightMargin: data?.right_margin,
-            format: data?.prescription_format || "classic",
+            format: normalizeRxFormat(data?.prescription_format || "template1"),
             language: data?.communication_language,
             showBackground: data?.show_background,
             headerImage: data?.header_image,

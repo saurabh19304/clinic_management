@@ -814,4 +814,32 @@
   font-size: calc(40px * var(--rx-font-scale)) !important;
 }
 
+/* Template containers shared styling */
+.rx-container,
+.template1-rx-container,
+.template2-rx-container,
+.template3-rx-container,
+.template4-rx-container {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: #ffffff;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+@media print {
+  .rx-container,
+  .template1-rx-container,
+  .template2-rx-container,
+  .template3-rx-container,
+  .template4-rx-container {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 auto !important;
+  }
+}
+
+
 
