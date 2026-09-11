@@ -1,6 +1,30 @@
 import React from "react";
 import { QRCodeSVG } from "qrcode.react";
 
+export const formatDosageWithParentheses = (dosagePart) => {
+  if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
+  let str = String(dosagePart).trim();
+  let open = (str.match(/\(/g) || []).length;
+  let close = (str.match(/\)/g) || []).length;
+  while (open > close) { str += ')'; close++; }
+  while (close > open) { str = '(' + str; open++; }
+
+  if (str.startsWith("(") && str.endsWith(")")) {
+    let depth = 0;
+    let isEnclosed = true;
+    for (let i = 0; i < str.length - 1; i++) {
+      if (str[i] === "(") depth++;
+      else if (str[i] === ")") depth--;
+      if (depth === 0) {
+        isEnclosed = false;
+        break;
+      }
+    }
+    if (isEnclosed) return `${str} `;
+  }
+  return `(${str}) `;
+};
+
 export const RxWatermark = ({ showBackground, watermarkSrc, watermarkOpacity, isA5 }) => {
   if (!showBackground || !watermarkSrc) return null;
   return (
@@ -264,83 +288,81 @@ export const RxBottomSection = ({
       className="rx-bottom-section"
       style={{
         marginTop: "auto",
-        paddingTop: "10px",
+        paddingTop: "6px",
         display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-end",
-        gap: "16px",
+        flexDirection: "column",
+        gap: "4px",
         pageBreakInside: "avoid",
       }}
     >
-      {/* Left side in sequence: 8. Investigations -> 9. Follow-up / Next Visit & Notes -> 10. Advice -> 11. Instructions -> 12. Diagnostic test */}
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          gap: "5px",
-          fontSize: fs(11),
-          color: "#1e293b",
-        }}
-      >
-        {/* 8. Investigations */}
-        {investigationsText && (
-          <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
-              {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}:
-            </span>
-            <span>{investigationsText}</span>
-          </div>
-        )}
+      {/* Clinical Notes (Investigations, Follow-up, Diagnostic Test, Advice, Instructions) - Aligned horizontally in lines, utilizing the full width across both sides */}
+      {(investigationsText || resolvedFollowup || adviceText || instructionText || resolvedDiagTests) && (
+        <div
+          style={{
+            width: "100%",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "2px 20px",
+            fontSize: fs(10.5),
+            color: "#1e293b",
+          }}
+        >
+          {investigationsText && (
+            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+                {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}:
+              </span>
+              <span style={{ color: "#1E293B", fontWeight: 400 }}>{investigationsText}</span>
+            </div>
+          )}
 
-        {/* 9. Follow-up / Next Visit & Notes */}
-        {resolvedFollowup && (
-          <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
-              {getRxHeader("FOLLOW-UP / NEXT VISIT & NOTES", "FOLLOW-UP / NEXT VISIT & NOTES", language)}:
-            </span>
-            <span style={{ fontWeight: 600 }}>{resolvedFollowup}</span>
-          </div>
-        )}
+          {resolvedFollowup && (
+            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+                {getRxHeader("FOLLOW-UP / NEXT VISIT & NOTES", "FOLLOW-UP / NEXT VISIT & NOTES", language)}:
+              </span>
+              <span style={{ fontWeight: 600, color: "#0F2547" }}>{resolvedFollowup}</span>
+            </div>
+          )}
 
-        {/* 10. Advice */}
-        {adviceText && (
-          <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
-              {getRxHeader("ADVICE", "ADVICE", language)}:
-            </span>
-            <span>{adviceText}</span>
-          </div>
-        )}
+          {resolvedDiagTests && (
+            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+                {getRxHeader("DIAGNOSTIC TEST", "DIAGNOSTIC TEST", language)}:
+              </span>
+              <span style={{ color: "#1E293B", fontWeight: 400 }}>{resolvedDiagTests}</span>
+            </div>
+          )}
 
-        {/* 11. Instructions */}
-        {instructionText && (
-          <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
-              {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
-            </span>
-            <span>{instructionText}</span>
-          </div>
-        )}
+          {adviceText && (
+            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+                {getRxHeader("ADVICE", "ADVICE", language)}:
+              </span>
+              <span style={{ color: "#1E293B", fontWeight: 400 }}>{adviceText}</span>
+            </div>
+          )}
 
-        {/* 12. Diagnostic test */}
-        {resolvedDiagTests && (
-          <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-            <span style={{ fontWeight: 700, color: "#0F2547", minWidth: "95px" }}>
-              {getRxHeader("DIAGNOSTIC TEST", "DIAGNOSTIC TEST", language)}:
-            </span>
-            <span>{resolvedDiagTests}</span>
-          </div>
-        )}
-      </div>
+          {instructionText && (
+            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+              <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
+                {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
+              </span>
+              <span style={{ color: "#1E293B", fontWeight: 400 }}>{instructionText}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Right side: Signature + Doctor Name + QR Code */}
       <div
         style={{
           display: "flex",
+          justifyContent: "flex-end",
           alignItems: "flex-end",
-          gap: "16px",
-          flexShrink: 0,
+          gap: "14px",
+          width: "100%",
+          marginTop: "2px",
         }}
       >
         <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
@@ -349,18 +371,18 @@ export const RxBottomSection = ({
               src={signature}
               alt="Signature"
               style={{
-                height: "36px",
+                height: "32px",
                 maxWidth: "90px",
                 objectFit: "contain",
-                marginBottom: "4px",
+                marginBottom: "2px",
               }}
             />
           )}
-          <div style={{ fontWeight: 700, fontSize: fs(12.5), color: "#0F2547" }}>
+          <div style={{ fontWeight: 700, fontSize: fs(12), color: "#0F2547", lineHeight: 1.2 }}>
             {doctorNameUpper || "DR. ABC NANDRE"}
           </div>
           {doctorRegNo && (
-            <div style={{ fontSize: fs(9.5), color: "#64748b", marginTop: "1px" }}>
+            <div style={{ fontSize: fs(9), color: "#64748b", marginTop: "1px", lineHeight: 1.2 }}>
               (Reg No : {doctorRegNo})
             </div>
           )}
@@ -369,7 +391,7 @@ export const RxBottomSection = ({
         {qrValue && (
           <div
             style={{
-              padding: "4px",
+              padding: "3px",
               background: "#fff",
               border: "1px solid #e2e8f0",
               borderRadius: "4px",
@@ -378,7 +400,7 @@ export const RxBottomSection = ({
               justifyContent: "center",
             }}
           >
-            <QRCodeSVG value={qrValue} size={56} level="M" />
+            <QRCodeSVG value={qrValue} size={50} level="M" />
           </div>
         )}
       </div>

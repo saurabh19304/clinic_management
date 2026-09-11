@@ -1,5 +1,5 @@
 import React from "react";
-import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection } from "./common";
+import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, formatDosageWithParentheses } from "./common";
 
 export const Template2 = ({
   fs,
@@ -208,29 +208,31 @@ export const Template2 = ({
           </div>
         )}
 
-        {/* 2. Template 2: Shaded 8-Column Vitals Bar */}
+        {/* 2. Template 2: Compact Inline Vitals Bar (Space-Optimized) */}
         {vitalsGrid.length > 0 && (
           <div
             style={{
-              backgroundColor: "#F8FAFC",
-              border: "1px solid #E2E8F0",
-              borderRadius: "4px",
-              margin: "4px 0",
-              padding: "3px 6px",
-              display: "grid",
-              gridTemplateColumns: `repeat(${Math.min(vitalsGrid.length, 8)}, 1fr)`,
-              gap: "6px",
-              textAlign: "center",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "4px 10px",
+              padding: "4px 0",
+              borderBottom: "1px solid #E2E8F0",
+              fontSize: fs(10),
+              lineHeight: 1.3,
             }}
           >
-            {vitalsGrid.slice(0, 8).map((v, i) => (
-              <div key={i}>
-                <div style={{ fontSize: fs(8.5), fontWeight: 700, color: "#64748B", textTransform: "uppercase" }}>
-                  {v.label}
-                </div>
-                <div style={{ fontSize: fs(10), fontWeight: 700, color: "#0F2547", marginTop: "1px" }}>
+            {vitalsGrid.map((v, i) => (
+              <div key={i} style={{ display: "inline-flex", alignItems: "baseline", gap: "4px" }}>
+                <span style={{ fontSize: fs(9), fontWeight: 700, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.2px" }}>
+                  {v.label}:
+                </span>
+                <span style={{ fontSize: fs(10), fontWeight: 600, color: "#0F2547" }}>
                   {v.value}
-                </div>
+                </span>
+                {i < vitalsGrid.length - 1 && (
+                  <span style={{ color: "#CBD5E1", marginLeft: "6px", fontWeight: 300 }}>|</span>
+                )}
               </div>
             ))}
           </div>
@@ -240,10 +242,10 @@ export const Template2 = ({
         {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
-              padding: "6px 0",
+              padding: "3px 0",
               display: "flex",
               flexWrap: "wrap",
-              gap: "18px",
+              gap: "4px 18px",
               fontSize: fs(10.5),
               color: "#1E293B",
               borderBottom: "1px solid #E2E8F0",
@@ -290,10 +292,10 @@ export const Template2 = ({
             display: "flex",
             alignItems: "center",
             gap: "8px",
-            margin: "10px 0 6px",
+            margin: "3px 0 2px",
           }}
         >
-          <span style={{ fontSize: fs(24), fontWeight: 700, color: "#0F2547", fontFamily: "serif", lineHeight: 1 }}>
+          <span style={{ fontSize: fs(22), fontWeight: 700, color: "#0F2547", fontFamily: "serif", lineHeight: 1 }}>
             ℞
           </span>
           <span style={{ fontSize: fs(12), fontWeight: 700, color: "#0F2547" }}>
@@ -372,7 +374,7 @@ export const Template2 = ({
                   {/* Dosage & Instructions */}
                   <div>
                     <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B" }}>
-                      {med.dosagePart && med.dosagePart !== "—" ? `(${med.dosagePart}) ` : ""}
+                      {formatDosageWithParentheses(med.dosagePart)}
                       {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                     </div>
                     {med.timing && med.timing !== "—" && (
@@ -430,7 +432,7 @@ export const Template2 = ({
                       {/* Dosage & Instructions */}
                       <div>
                         <div style={{ fontWeight: 600, color: "#1E293B", fontSize: fs(10.5) }}>
-                          {step.dosagePart && step.dosagePart !== "—" ? `(${step.dosagePart}) ` : ""}
+                          {formatDosageWithParentheses(step.dosagePart)}
                           {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                         </div>
                         {step.timing && step.timing !== "—" && (

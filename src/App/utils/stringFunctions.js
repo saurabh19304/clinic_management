@@ -71,9 +71,9 @@ export const formatCleanDuration = (med) => {
   let rawDur = (med.duration || '').toString().trim();
 
   if (rawDur) {
-    const doubleNumMatch = rawDur.match(/^(\d+)\s+(\d+\s+.*)$/);
-    if (doubleNumMatch && doubleNumMatch[1] === doubleNumMatch[2].match(/^\d+/)?.[0]) {
-      rawDur = doubleNumMatch[2];
+    const doubleNumMatch = rawDur.match(/^(\d+)\s+(\d+)(\s*.*)$/);
+    if (doubleNumMatch && doubleNumMatch[1] === doubleNumMatch[2]) {
+      rawDur = `${doubleNumMatch[1]}${doubleNumMatch[3]}`.trim();
     }
   }
 
@@ -104,16 +104,16 @@ export const formatCleanDuration = (med) => {
   unit = timeUnitMatch(rawType) || timeUnitMatch(rawDur);
 
   if (!unit) {
-    if (rawType && !frequencyRegex.test(rawType)) {
+    if (rawType && !/^\d+$/.test(rawType) && !frequencyRegex.test(rawType)) {
       unit = rawType;
     } else if (rawDur) {
-      let cleaned = rawDur.replace(/^\d+\s*/, '').replace(frequencyRegex, '').trim();
+      let cleaned = rawDur.replace(/\b\d+\b/g, '').replace(frequencyRegex, '').trim();
       cleaned = cleaned.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1').trim();
-      if (cleaned) unit = cleaned;
+      if (cleaned && !/^\d+$/.test(cleaned)) unit = cleaned;
     }
   }
 
-  if (!unit) unit = 'Days';
+  if (!unit || /^\d+$/.test(unit)) unit = 'Days';
 
   if (/^days?$/i.test(unit)) unit = num === 1 ? 'Day' : 'Days';
   else if (/^weeks?$/i.test(unit)) unit = num === 1 ? 'Week' : 'Weeks';
@@ -128,6 +128,9 @@ export const formatCleanDuration = (med) => {
   if (rawDur) {
     let cleaned = rawDur.replace(/\b(\w+)\b(?:\s+\1\b)+/gi, '$1');
     cleaned = cleaned.replace(/(.+?)\s+\1/gi, '$1').trim();
+    if (/^\d+$/.test(cleaned)) {
+      return `${cleaned} Days`;
+    }
     return cleaned || '-';
   }
 

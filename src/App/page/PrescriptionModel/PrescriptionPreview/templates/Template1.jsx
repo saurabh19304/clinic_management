@@ -205,42 +205,42 @@ export const Template1 = ({
         {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
-              padding: "6px 0",
+              padding: "3px 0",
               display: "flex",
-              flexDirection: "column",
-              gap: "3px",
+              flexWrap: "wrap",
+              gap: "4px 18px",
               fontSize: fs(10.5),
               color: "#1E293B",
               borderBottom: "1px solid #E2E8F0",
             }}
           >
             {symptomsText && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("COMPLAINTS (SYMPTOMS)", "COMPLAINTS (SYMPTOMS)", language)}:
                 </span>
                 <span>{symptomsText}</span>
               </div>
             )}
             {(findingsText || observationsText) && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}:
                 </span>
                 <span>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>
             )}
             {diagnosisText && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
                 <span style={{ fontWeight: 400 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "baseline" }}>
-                <span style={{ fontWeight: 700, minWidth: "95px", color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("SUMMARY", "SUMMARY", language)}:
                 </span>
                 <span>{summaryText}</span>
@@ -252,11 +252,11 @@ export const Template1 = ({
         {/* Rx symbol */}
         <div
           style={{
-            fontSize: fs(24),
+            fontSize: fs(22),
             fontWeight: 700,
             color: "#0F2547",
             fontFamily: "serif",
-            margin: "8px 0 4px",
+            margin: "3px 0 2px",
             lineHeight: 1,
           }}
         >

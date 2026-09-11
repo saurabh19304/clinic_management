@@ -37,6 +37,45 @@ import { Template2 } from "./templates/Template2";
 import { Template3 } from "./templates/Template3";
 import { Template4 } from "./templates/Template4";
 
+export const formatDosageWithParentheses = (dosagePart) => {
+  if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
+  let str = String(dosagePart).trim();
+  let open = (str.match(/\(/g) || []).length;
+  let close = (str.match(/\)/g) || []).length;
+  while (open > close) { str += ')'; close++; }
+  while (close > open) { str = '(' + str; open++; }
+
+  if (str.startsWith("(") && str.endsWith(")")) {
+    let depth = 0;
+    let isEnclosed = true;
+    for (let i = 0; i < str.length - 1; i++) {
+      if (str[i] === "(") depth++;
+      else if (str[i] === ")") depth--;
+      if (depth === 0) {
+        isEnclosed = false;
+        break;
+      }
+    }
+    if (isEnclosed) return `${str} `;
+  }
+  return `(${str}) `;
+};
+
+const parseLeadingParentheses = (str) => {
+  if (!str || !str.startsWith('(')) return null;
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '(') depth++;
+    else if (str[i] === ')') depth--;
+    if (depth === 0) {
+      const dosagePart = str.slice(1, i).trim();
+      const schedulePart = str.slice(i + 1).trim();
+      return { dosagePart, schedulePart };
+    }
+  }
+  return null;
+};
+
 const formatFrequency = (freq) => {
   if (!freq) return "";
   const str = String(freq).trim();
@@ -1527,10 +1566,10 @@ function PrescriptionPreview({
     let dosagePart = "";
     let schedulePart = "";
 
-    const parenMatch = rawFreq.match(/^\(([^)]+)\)\s*(.*)$/);
-    if (parenMatch) {
-      dosagePart = parenMatch[1].trim();
-      schedulePart = parenMatch[2].trim();
+    const leadingParen = parseLeadingParentheses(rawFreq);
+    if (leadingParen) {
+      dosagePart = leadingParen.dosagePart;
+      schedulePart = leadingParen.schedulePart;
     } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawFreq)) {
       dosagePart = rawFreq.trim();
     } else {
@@ -1590,10 +1629,10 @@ function PrescriptionPreview({
 
         let stepDosagePart = "";
         let stepSchedulePart = "";
-        const pMatch = rawStepFreq.match(/^\(([^)]+)\)\s*(.*)$/);
-        if (pMatch) {
-          stepDosagePart = pMatch[1].trim();
-          stepSchedulePart = pMatch[2].trim();
+        const stepLeadingParen = parseLeadingParentheses(rawStepFreq);
+        if (stepLeadingParen) {
+          stepDosagePart = stepLeadingParen.dosagePart;
+          stepSchedulePart = stepLeadingParen.schedulePart;
         } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawStepFreq)) {
           stepDosagePart = rawStepFreq.trim();
         } else {
