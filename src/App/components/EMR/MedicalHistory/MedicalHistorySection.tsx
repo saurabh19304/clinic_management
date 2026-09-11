@@ -22,7 +22,7 @@ import {
 
 // @ts-ignore
 import "./MedicalHistorySectionJSX.css";
-import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
+import { cleanMedicalHistoryLabel, isCustomItemOrQuestion } from "../../../utils/cleanMedicalHistory";
 
 import { useDebouncedValue } from "../shared/useDebounce";
 // import axios from "axios";
@@ -39,6 +39,28 @@ const mapFrontendToBackendTab = (catId: string): string => {
   };
 
   return map[catId] || catId;
+};
+
+// Canonical confidence registry across medical history items
+// Ensures each item has only one correct and consistent percentage/confidence score across all sections
+const canonicalConfidenceMap = new Map<string, number>();
+
+export const getConsistentConfidence = (label: string, rawConfidence?: any): number | null => {
+  if (!label || typeof label !== "string") return null;
+  const cleanKey = cleanMedicalHistoryLabel(label).toLowerCase().trim();
+  if (!cleanKey) return null;
+
+  if (rawConfidence != null && !isNaN(Number(rawConfidence))) {
+    const val = Number(rawConfidence);
+    const existing = canonicalConfidenceMap.get(cleanKey);
+    if (existing == null || val > existing) {
+      canonicalConfidenceMap.set(cleanKey, val);
+      return val;
+    }
+    return existing;
+  }
+
+  return canonicalConfidenceMap.get(cleanKey) ?? null;
 };
 
 export const getCategoryDisplayPrefix = (catIdOrKey: string): string => {
@@ -74,7 +96,16 @@ export const getCategoryDisplayPrefix = (catIdOrKey: string): string => {
 
 export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey?: string): string => {
   if (!itemLabel || typeof itemLabel !== "string") return "";
-  const trimmed = itemLabel.trim();
+  let trimmed = itemLabel.trim();
+
+  // Strip duplicate category occurrences like:
+  // "Surgical History: Surgical History (Yes)" -> "Surgical History (Yes)"
+  // "Procedure: Procedure (No)" -> "Procedure (No)"
+  // "Procedure: Procedure (Yes)" -> "Procedure (Yes)"
+  trimmed = trimmed.replace(/^surgical\s*history:\s*surgical\s*history\s*(\([^)]+\))/i, "Surgical History $1");
+  trimmed = trimmed.replace(/^procedure:\s*procedure\s*(\([^)]+\))/i, "Procedure $1");
+  trimmed = trimmed.replace(/^([^:]+):\s*\1\s*(\([^)]+\))/i, "$1 $2");
+  trimmed = trimmed.replace(/^([^:]+):\s*\1\s*:\s*(.+)$/i, "$1: $2");
 
   // If category is custom, return trimmed as-is
   const catKey = (categoryIdOrKey || "").toLowerCase().trim();
@@ -109,11 +140,18 @@ export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey
   const lowerTrimmed = trimmed.toLowerCase();
   const lowerPrefix = prefix.toLowerCase();
 
-  if (lowerTrimmed.startsWith(lowerPrefix + ":") || lowerTrimmed.startsWith(lowerPrefix + "s:")) {
+  // If trimmed already contains the category name at the start (e.g. "Surgical History (Yes)", "Procedure (No)", "Surgical History: ...")
+  if (
+    lowerTrimmed.startsWith(lowerPrefix + ":") ||
+    lowerTrimmed.startsWith(lowerPrefix + "s:") ||
+    lowerTrimmed.startsWith(lowerPrefix + " (") ||
+    lowerTrimmed.startsWith(lowerPrefix + "(") ||
+    lowerTrimmed === lowerPrefix
+  ) {
     return trimmed;
   }
 
-  const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":"));
+  const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":") || lowerTrimmed.startsWith(kp + " (") || lowerTrimmed.startsWith(kp + "("));
   if (hasKnownPrefix) {
     return trimmed;
   }
@@ -158,10 +196,11 @@ const transformToModalCategories = (data: any): any[] => {
 
       options: (cat.chips || cat.options || cat.items || [])
         .map((c: any) => {
-          if (typeof c === "string") return { label: c, confidence: null };
+          if (typeof c === "string") return { label: c, confidence: getConsistentConfidence(c, null) };
           const label = c.label || c.name || c.text || "";
-          const confidence =
+          const rawConf =
             c.confidence ?? c.relevance_score ?? c.ml_score ?? null;
+          const confidence = getConsistentConfidence(label, rawConf);
           return label ? { label, confidence } : null;
         })
         .filter(Boolean),
@@ -183,10 +222,11 @@ const transformToModalCategories = (data: any): any[] => {
 
       options: (catData?.results || catData?.chips || [])
         .map((c: any) => {
-          if (typeof c === "string") return { label: c, confidence: null };
+          if (typeof c === "string") return { label: c, confidence: getConsistentConfidence(c, null) };
           const label = c.label || c.name || c.text || "";
-          const confidence =
+          const rawConf =
             c.confidence ?? c.relevance_score ?? c.ml_score ?? null;
+          const confidence = getConsistentConfidence(label, rawConf);
           return label ? { label, confidence } : null;
         })
         .filter(Boolean),
@@ -313,7 +353,7 @@ const finalModalCategories = React.useMemo(() => {
           return label
             ? {
                 label,
-                confidence: s.confidence ?? null,
+                confidence: getConsistentConfidence(label, s.confidence ?? null),
               }
             : null;
         })
@@ -497,7 +537,10 @@ const finalModalCategories = React.useMemo(() => {
 
                   if (res?.suggestions?.length > 0) {
                     res.suggestions.forEach((s: any) => {
-                      const confidenceValue = s.confidence != null ? s.confidence : null;
+                      if ((tab === "medical_problems" || tab === "medicalProblems") && isCustomItemOrQuestion(s)) {
+                        return;
+                      }
+                      const confidenceValue = getConsistentConfidence(s.chip_label || s.label, s.confidence);
 
                       allSuggestions.push({
                         id: s.chip_id || `common-${s.chip_label}`,
@@ -631,7 +674,8 @@ const finalModalCategories = React.useMemo(() => {
                 const categoryDisplay = TAB_DISPLAY_MAP[cat.key] || cat.label || cat.key;
                 (cat.options || []).slice(0, 3).forEach((opt: string | any) => {
                   const label = typeof opt === "string" ? opt : opt.label;
-                  const confidence = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                  const rawConf = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                  const confidence = getConsistentConfidence(label, rawConf);
                   suggestionsList.push({
                     id: `default-${cat.key}-${label.replace(/\s+/g, "_").toLowerCase()}`,
                     label,
@@ -648,10 +692,14 @@ const finalModalCategories = React.useMemo(() => {
             suggestionsList.forEach((s) => {
               const label = (s.label || s.chip_label || "").trim();
               if (!label) return;
+              const cat = s.category_id || s.category || "";
+              if ((!cat || cat === "medical_problems" || cat === "medicalProblems") && isCustomItemOrQuestion(s)) {
+                return;
+              }
               const key = label.toLowerCase();
               if (selectedLabels.has(key)) return;
 
-              const rawConf = s.confidence != null ? Number(s.confidence) : null;
+              const rawConf = getConsistentConfidence(label, s.confidence);
               const existing = deduplicatedMap.get(key);
               if (!existing) {
                 deduplicatedMap.set(key, {
@@ -719,16 +767,20 @@ const finalModalCategories = React.useMemo(() => {
             const rawLbl = (item.chip_label || item.label || item.name || item.text || item.id || "").trim();
             const lbl = cleanMedicalHistoryLabel(rawLbl);
             if (!lbl) return;
+            if ((catId === "medical_problems" || catId === "medicalProblems") && (isCustomItemOrQuestion(item) || isCustomItemOrQuestion(rawLbl) || isCustomItemOrQuestion(lbl))) {
+              return;
+            }
             const key = lbl.toLowerCase();
             if (selectedLabels.has(key)) return;
 
-            const conf = item.confidence ??
+            const rawConf = item.confidence ??
               item.relevance_score ??
               item.ml_score ??
               item.relevance ??
               item.confidence_score ??
               item.score ??
               null;
+            const conf = getConsistentConfidence(lbl, rawConf);
 
             const catDisplay = TAB_DISPLAY_MAP[catId] ||
               item.tab_label ||
@@ -825,7 +877,7 @@ const finalModalCategories = React.useMemo(() => {
       (suggestion: any) => {
         setSearchValue("");
 
-        setShowSuggestions(true);
+        setShowSuggestions(false);
 
         setActiveIndex(-1);
 
@@ -938,22 +990,17 @@ const finalModalCategories = React.useMemo(() => {
 
     const handleChipRemove = useCallback(
       async (item: any) => {
-        const id = typeof item === "string" ? null : item?.id;
+        // Deselect the chip from current selected items in prescription
+        onRemoveChip?.(item);
 
-        if (
-          id &&
-          !String(id).startsWith("local-") &&
-          !String(id).startsWith("default-") &&
-          !String(id).startsWith("custom-")
-        ) {
+        // Only call deleteItem if this is an explicitly created custom catalog item
+        const id = typeof item === "string" ? null : item?.id;
+        const isCustomCreatedItem = item?.is_custom_created && id && !String(id).startsWith("local-") && !String(id).startsWith("default-");
+        if (isCustomCreatedItem) {
           try {
             await medicalHistoryService.deleteItem(id);
-          } catch (err) {
-            console.error("Failed to delete item:", err);
-          }
+          } catch (err) {}
         }
-
-        onRemoveChip?.(item);
       },
       [onRemoveChip],
     );
@@ -1021,15 +1068,21 @@ const finalModalCategories = React.useMemo(() => {
               });
 
               const chipPayload = {
-                id: res?.data?.id || item.id || `custom-${Date.now()}-${Math.random()}`,
                 ...(res?.data || {}),
+                id: res?.data?.id || item.id || `custom-${Date.now()}-${Math.random()}`,
+                questionId: item.id || item.questionId,
+                question_id: item.id || item.question_id,
+                customQuestionId: item.id || item.customQuestionId,
                 label: displayLabel,
                 name: displayLabel,
                 category_id: backendCategoryId,
                 category: "custom",
-                question: displayLabel,
-                questionText: displayLabel,
-                answer_type: item.answer_type,
+                question: qText,
+                questionText: qText,
+                answer: ansText,
+                userAnswer: ans,
+                selectedAnswer: ansText,
+                answer_type: item.answer_type || item.type,
                 options: item.options,
                 required: item.required,
               };
@@ -1413,11 +1466,11 @@ const finalModalCategories = React.useMemo(() => {
                 if (doctorIdStr) runSearch(searchValue);
               }}
               onFocus={() => {
-                setShowSuggestions(true);
-
-                // Re-run search on focus so dropdown gets fresh confidence-scored results
-
-                if (doctorIdStr) runSearch(searchValue);
+                // Re-run search on focus if search query exists
+                if (searchValue.trim().length > 0) {
+                  setShowSuggestions(true);
+                  if (doctorIdStr) runSearch(searchValue);
+                }
               }}
 
               placeholder="Type & add medical history"
@@ -1537,15 +1590,27 @@ const finalModalCategories = React.useMemo(() => {
 
                       if (res?.suggestions?.length > 0) {
                         mlOptions = res.suggestions
-                          .map((s: any) => ({
-                            label: s.chip_label || s.label,
-                            confidence:
+                          .map((s: any) => {
+                            const lbl = s.chip_label || s.label;
+                            const rawC =
                               s.confidence ??
                               s.relevance_score ??
                               s.ml_score ??
-                              null,
-                            id: s.chip_id,
-                          }))
+                              null;
+                            return {
+                              label: lbl,
+                              confidence: getConsistentConfidence(lbl, rawC),
+                              id: s.chip_id,
+                              raw: s,
+                            };
+                          })
+                          .filter((item: any) => {
+                            if (!item.label) return false;
+                            if (cat.id === "medical_problems" && isCustomItemOrQuestion(item.raw || item.label)) {
+                              return false;
+                            }
+                            return true;
+                          })
                           .slice(0, 10);
                       }
                     } catch (err) {
@@ -1629,6 +1694,7 @@ const finalModalCategories = React.useMemo(() => {
           selectedDiagnosis={selectedDiagnosis}
 
           previewItems={previewItems}
+          onRemoveChip={onRemoveChip || handleChipRemove}
 
           onSearch={async (query: string, modalKey?: string) => {
             const actualCatId = modalKey
@@ -1652,6 +1718,14 @@ const finalModalCategories = React.useMemo(() => {
 
               if (res && Array.isArray(res.results)) {
                 return res.results
+                  .filter((item: any) => {
+                    const lbl = item.chip_label || item.label;
+                    if (!lbl) return false;
+                    if (actualCatId === "medical_problems" && isCustomItemOrQuestion(item)) {
+                      return false;
+                    }
+                    return true;
+                  })
                   .map((item: any) => item.chip_label || item.label)
                   .filter(Boolean);
               }
@@ -1717,11 +1791,23 @@ const finalModalCategories = React.useMemo(() => {
 
               if (res?.suggestions?.length > 0) {
                 mlOptions = res.suggestions
-                  .map((s: any) => ({
-                    label: s.chip_label || s.label,
-                    confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null,
-                    id: s.chip_id,
-                  }))
+                  .map((s: any) => {
+                    const lbl = s.chip_label || s.label;
+                    const rawC = s.confidence ?? s.relevance_score ?? s.ml_score ?? null;
+                    return {
+                      label: lbl,
+                      confidence: getConsistentConfidence(lbl, rawC),
+                      id: s.chip_id,
+                      raw: s,
+                    };
+                  })
+                  .filter((item: any) => {
+                    if (!item.label) return false;
+                    if (actualCatId === "medical_problems" && isCustomItemOrQuestion(item.raw || item.label)) {
+                      return false;
+                    }
+                    return true;
+                  })
                   .slice(0, 10);
                 setModalOptionsLoading(false);
               }

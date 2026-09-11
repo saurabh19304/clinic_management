@@ -126,10 +126,43 @@ const EMRMedicalHistoryAccordionJSX = forwardRef(({
     if (!displayLabel) return;
 
     const colonMatch = displayLabel.match(/^([^:]+):\s*(.*)$/);
-    const categoryTitle = colonMatch ? colonMatch[1].trim() : (cat ? String(cat).replace(/_/g, ' ') : "Medical Problem");
+    let categoryTitle = colonMatch ? colonMatch[1].trim() : (cat ? String(cat).replace(/_/g, ' ') : "");
+
+    // Auto-detect Surgical History or Procedure if not already identified
+    if (!categoryTitle || categoryTitle.toLowerCase() === "medical problem") {
+      if (/^(?:surgical\s*history|have you undergone any surger)/i.test(rawLabel) || cat === "surgical_history") {
+        categoryTitle = "Surgical History";
+      } else if (/^(?:procedure|have you undergone any procedure)/i.test(rawLabel) || cat === "procedure" || cat === "procedures") {
+        categoryTitle = "Procedure";
+      } else if (!categoryTitle) {
+        categoryTitle = "Medical Problem";
+      }
+    }
+
+    categoryTitle = categoryTitle
+      .split(' ')
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
     const categoryKey = categoryTitle.toLowerCase();
-    const issueText = colonMatch ? colonMatch[2].trim() : cleanMedicalHistoryLabel(displayLabel).trim();
+    let issueText = colonMatch ? colonMatch[2].trim() : cleanMedicalHistoryLabel(displayLabel).trim();
     if (!issueText) return;
+
+    // Strip categoryTitle repetitions like "Surgical History: Surgical History (Yes)" or "Procedure: Procedure (No)"
+    const catRegex = new RegExp(`^${categoryTitle}\\s*`, 'i');
+    if (catRegex.test(issueText)) {
+      issueText = issueText.replace(catRegex, '').trim();
+    }
+    issueText = issueText.replace(/^(?:surgical\s*history|procedure)\s*/i, '').trim();
+
+    // Clean outer parentheses (e.g. "(Yes)" -> "Yes", "(No)" -> "No")
+    const parenMatch = issueText.match(/^\((.+)\)$/);
+    if (parenMatch) {
+      issueText = parenMatch[1].trim();
+    }
+
+    if (!issueText) {
+      issueText = displayLabel;
+    }
 
     const dedupeKey = `${categoryKey}:::${issueText.toLowerCase()}`;
     if (seenTabItems.has(dedupeKey)) return;

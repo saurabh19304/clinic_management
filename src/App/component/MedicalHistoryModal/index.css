@@ -435,17 +435,48 @@
 
 .surgical-segmented {
   width: 100%;
+  max-width: 100%;
   background: #f1f5f9 !important;
   padding: 4px;
   border-radius: 10px;
+  display: flex !important;
+}
+
+.surgical-segmented .ant-segmented-group {
+  display: flex !important;
+  width: 100% !important;
 }
 
 .surgical-segmented .ant-segmented-item {
   border-radius: 8px;
   font-weight: 500;
   color: #64748b !important;
-  padding: 8px 20px;
-  min-width: 100px;
+  padding: 8px 12px;
+  min-width: 0 !important;
+  flex: 1 1 0% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center;
+}
+
+.surgical-segmented .ant-segmented-item-label {
+  padding: 0 4px !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.3 !important;
+  font-size: 13px !important;
+}
+
+@media (max-width: 768px) {
+  .surgical-segmented .ant-segmented-item {
+    padding: 6px 4px !important;
+  }
+  .surgical-segmented .ant-segmented-item-label {
+    font-size: 12px !important;
+    padding: 0 2px !important;
+  }
 }
 
 .surgical-segmented .ant-segmented-item-selected {
