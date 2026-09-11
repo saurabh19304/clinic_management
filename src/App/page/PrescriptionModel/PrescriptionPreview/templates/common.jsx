@@ -301,54 +301,54 @@ export const RxBottomSection = ({
           style={{
             width: "100%",
             display: "flex",
-            flexWrap: "wrap",
-            gap: "2px 20px",
+            flexDirection: "column",
+            gap: "2px",
             fontSize: fs(10.5),
             color: "#1e293b",
           }}
         >
           {investigationsText && (
-            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
               <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
                 {getRxHeader("INVESTIGATIONS", "INVESTIGATIONS", language)}:
               </span>
-              <span style={{ color: "#1E293B", fontWeight: 400 }}>{investigationsText}</span>
+              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{investigationsText}</span>
             </div>
           )}
 
           {resolvedFollowup && (
-            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
               <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
                 {getRxHeader("FOLLOW-UP / NEXT VISIT & NOTES", "FOLLOW-UP / NEXT VISIT & NOTES", language)}:
               </span>
-              <span style={{ fontWeight: 600, color: "#0F2547" }}>{resolvedFollowup}</span>
+              <span style={{ fontWeight: 600, color: "#0F2547", flex: 1 }}>{resolvedFollowup}</span>
             </div>
           )}
 
           {resolvedDiagTests && (
-            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
               <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
                 {getRxHeader("DIAGNOSTIC TEST", "DIAGNOSTIC TEST", language)}:
               </span>
-              <span style={{ color: "#1E293B", fontWeight: 400 }}>{resolvedDiagTests}</span>
+              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{resolvedDiagTests}</span>
             </div>
           )}
 
           {adviceText && (
-            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
               <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
                 {getRxHeader("ADVICE", "ADVICE", language)}:
               </span>
-              <span style={{ color: "#1E293B", fontWeight: 400 }}>{adviceText}</span>
+              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{adviceText}</span>
             </div>
           )}
 
           {instructionText && (
-            <div style={{ display: "inline-flex", gap: "6px", alignItems: "baseline", lineHeight: 1.35, minWidth: "260px", flex: "1 1 calc(50% - 20px)" }}>
+            <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline", lineHeight: 1.35 }}>
               <span style={{ fontWeight: 700, color: "#0F2547", whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase" }}>
                 {getRxHeader("INSTRUCTIONS", "INSTRUCTIONS", language)}:
               </span>
-              <span style={{ color: "#1E293B", fontWeight: 400 }}>{instructionText}</span>
+              <span style={{ color: "#1E293B", fontWeight: 400, flex: 1 }}>{instructionText}</span>
             </div>
           )}
         </div>

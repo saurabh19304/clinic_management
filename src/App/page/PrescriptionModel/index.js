@@ -1700,7 +1700,8 @@ function PrescriptionModel() {
 
     return {
       id: raw.id,
-      date: raw.created_at || raw.date,
+      date: raw.submitted_at || raw.created_at || raw.date,
+      submitted_at: raw.submitted_at || raw.created_at || raw.date,
       doctor_name,
       doctor: raw.doctor,
       medical_history,
@@ -2199,12 +2200,18 @@ function PrescriptionModel() {
     return list
       .map(item => {
         if (item === null || item === undefined) return null;
-        if (typeof item === 'number' && Number.isInteger(item) && item > 0) return item;
-        if (typeof item === 'string' && /^\d+$/.test(item.trim())) return parseInt(item.trim(), 10);
+        if (typeof item === 'number' && Number.isInteger(item) && item > 0 && item < 1000000000) return item;
+        if (typeof item === 'string' && /^\d+$/.test(item.trim())) {
+          const n = parseInt(item.trim(), 10);
+          if (n > 0 && n < 1000000000) return n;
+        }
         if (typeof item === 'object') {
-          const candidate = item.id ?? item.pk ?? item.backendId;
-          if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate > 0) return candidate;
-          if (typeof candidate === 'string' && /^\d+$/.test(candidate.trim())) return parseInt(candidate.trim(), 10);
+          const candidate = item.id ?? item.pk ?? item.backendId ?? item.medicine_id;
+          if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate > 0 && candidate < 1000000000) return candidate;
+          if (typeof candidate === 'string' && /^\d+$/.test(candidate.trim())) {
+            const n = parseInt(candidate.trim(), 10);
+            if (n > 0 && n < 1000000000) return n;
+          }
         }
         return null;
       })
@@ -2272,7 +2279,10 @@ function PrescriptionModel() {
           if (!doctorId && selectedDoctor) {
             doctorId = typeof selectedDoctor === 'object' ? (selectedDoctor.id || selectedDoctor.pk) : selectedDoctor;
           }
-          const finalDoctorId = Number(doctorId) || selectedDoctor;
+          if (!doctorId) {
+            doctorId = localStorage.getItem('doctor_id') || localStorage.getItem('selectedDoctor');
+          }
+          const finalDoctorId = parseInt(doctorId, 10);
 
           const rawAdvice = pObj?.advice || raw?.advice || v.advice;
           const adviceStr = Array.isArray(rawAdvice) ? rawAdvice.join(', ') : (rawAdvice ? String(rawAdvice) : '');
@@ -2290,11 +2300,9 @@ function PrescriptionModel() {
             observationArr = [rawObs.trim()];
           }
 
-          const summaryStr = (pObj?.summary || pObj?.summary_text || raw?.summary || raw?.summary_text || v?.summary || '').toString();
-
           const formData = {
             template_name: title,
-            doctor: finalDoctorId,
+            doctor: !isNaN(finalDoctorId) && finalDoctorId > 0 ? finalDoctorId : doctorId,
             medicine: medIds,
             symptoms: symptomIds,
             diagnosis: diagnosisIds,
@@ -2302,7 +2310,6 @@ function PrescriptionModel() {
             advice: adviceStr,
             instruction: instructionStr,
             observation_str: observationArr,
-            summary: summaryStr,
           };
 
           await axios.post('/apiV1/prescription-template/', formData);
@@ -13027,7 +13034,7 @@ function PrescriptionModel() {
             observations={prescription?.observations || []}
             medicalHistory={prescription?.medical_history || []}
             medicinalNote={prescription?.medicinalNote || ''}
-            date={dayjs(history[i]?.created_at).format("D MMMM, YYYY")}
+            date={history[i]?.submitted_at || history[i]?.created_at || history[i]?.date}
             {...settings}
           />
         );
@@ -20680,7 +20687,7 @@ function PrescriptionModel() {
                 signature={selectedDoctorDetails?.signature}
                 clinicDetails={selectedBranchDetails}
                 appointment_number={patient?.appointment_number}
-                date={dayjs(selectedVisitForPreview.date).format('DD/MM/YYYY')}
+                date={selectedVisitForPreview?.submitted_at || selectedVisitForPreview?.created_at || selectedVisitForPreview?.date}
                 vitalSigns={selectedVisitForPreview.vitals}
                 symptoms={selectedVisitForPreview.complaints}
                 findings={selectedVisitForPreview.findings || []}

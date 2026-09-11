@@ -638,27 +638,93 @@ console.log(showPrescriptionHistory);
 
   const investigationsTrends = formatInvestigationsData(prescriptionHistory);
 
+  const extractCleanNumericIds = (items) => {
+    if (!items) return [];
+    const list = Array.isArray(items) ? items : [items];
+    const ids = [];
+    for (const item of list) {
+      if (item === null || item === undefined) continue;
+      let candidate = null;
+      if (typeof item === 'number') {
+        candidate = item;
+      } else if (typeof item === 'string' && /^\d+$/.test(item.trim())) {
+        candidate = parseInt(item.trim(), 10);
+      } else if (typeof item === 'object') {
+        const val = item.id ?? item.pk ?? item.medicine_id ?? item.drug_id ?? item.backendId;
+        if (typeof val === 'number') candidate = val;
+        else if (typeof val === 'string' && /^\d+$/.test(val.trim())) candidate = parseInt(val.trim(), 10);
+      }
+      if (candidate !== null && Number.isInteger(candidate) && candidate > 0 && candidate < 1000000000) {
+        ids.push(candidate);
+      }
+    }
+    return ids;
+  };
+
   function saveTemplate(value) {
     setTemplateLoading(true);
+
+    let rawDoctor = templateDetails?.doctor || doctorId || details?.doctor;
+    let resolvedDoctorId = null;
+    if (typeof rawDoctor === 'object' && rawDoctor !== null) {
+      resolvedDoctorId = rawDoctor.id ?? rawDoctor.pk ?? rawDoctor.doctor_id;
+    } else if (rawDoctor) {
+      resolvedDoctorId = rawDoctor;
+    }
+    if (!resolvedDoctorId) {
+      resolvedDoctorId = localStorage.getItem('doctor_id') || localStorage.getItem('selectedDoctor');
+    }
+    const finalDoctor = parseInt(resolvedDoctorId, 10);
+
+    let pObj = templateDetails?.prescription;
+    if (typeof pObj === 'string') {
+      try { pObj = JSON.parse(pObj); } catch (e) { pObj = {}; }
+    }
+    if (!pObj && templateDetails?.prescription_data) {
+      pObj = typeof templateDetails.prescription_data === 'string' ? JSON.parse(templateDetails.prescription_data) : templateDetails.prescription_data;
+    }
+
+    const medIds = extractCleanNumericIds(
+      pObj?.prescription || pObj?.medicines || templateDetails?.medicine || templateDetails?.medicines
+    );
+    const symptomIds = extractCleanNumericIds(
+      pObj?.symptom_ids || pObj?.symptoms || templateDetails?.symptoms
+    );
+    const diagnosisIds = extractCleanNumericIds(
+      pObj?.diagnosis_ids || pObj?.diagnosis || templateDetails?.diagnosis
+    );
+    const labTestIds = extractCleanNumericIds(
+      pObj?.lab_test || templateDetails?.lab_test
+    );
+
+    const rawAdvice = pObj?.advice || templateDetails?.advice;
+    const adviceStr = Array.isArray(rawAdvice) ? rawAdvice.join(', ') : (rawAdvice ? String(rawAdvice) : '');
+
+    const rawInstruction = pObj?.instruction || templateDetails?.instruction;
+    const instructionStr = Array.isArray(rawInstruction) ? rawInstruction.join(', ') : (rawInstruction ? String(rawInstruction) : '');
+
+    let observationArr = [];
+    const rawObs = pObj?.observation || pObj?.findings || pObj?.observations || templateDetails?.observation || templateDetails?.findings;
+    if (Array.isArray(rawObs)) {
+      observationArr = rawObs
+        .map((f) => (typeof f === 'object' && f !== null ? (f.label || f.name || f.value || '') : String(f || '')))
+        .filter(Boolean);
+    } else if (rawObs && typeof rawObs === 'string' && rawObs.trim()) {
+      observationArr = [rawObs.trim()];
+    }
+
     const formData = {
       template_name: value?.title,
-      doctor: templateDetails?.doctor,
-      medicine: templateDetails?.prescription?.prescription?.map(
-        (each) => each?.id
-      ),
-      symptoms: templateDetails?.prescription?.symptom_ids,
-      diagnosis: templateDetails?.prescription?.diagnosis_ids,
-      summary: templateDetails?.prescription?.summary?.toString(),
-      lab_test: templateDetails?.prescription?.lab_test?.map(
-        (each) => each?.id
-      ),
-      advice: templateDetails?.prescription?.advice?.toString(),
-      instruction: templateDetails?.prescription?.instruction?.toString(),
-      observation_str:
-        templateDetails?.prescription?.observation?.length > 0
-          ? [templateDetails?.prescription?.observation]
-          : [],
+      doctor: !isNaN(finalDoctor) && finalDoctor > 0 ? finalDoctor : resolvedDoctorId,
+      medicine: medIds,
+      symptoms: symptomIds,
+      diagnosis: diagnosisIds,
+      lab_test: labTestIds,
+      advice: adviceStr,
+      instruction: instructionStr,
+      observation_str: observationArr,
     };
+
     axios
       .post(`/apiV1/prescription-template/`, formData)
       .then(() => {
@@ -668,7 +734,21 @@ console.log(showPrescriptionHistory);
         form.resetFields();
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something went wrong!");
+        console.error("Error saving template from PatientDetails:", err);
+        const errData = err?.response?.data;
+        let errMsg = "Failed to save template";
+        if (typeof errData === 'string') {
+          errMsg = errData;
+        } else if (errData && typeof errData === 'object') {
+          if (errData.message) errMsg = errData.message;
+          else if (errData.detail) errMsg = errData.detail;
+          else {
+            const fieldErrors = Object.entries(errData)
+              .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(', ') : JSON.stringify(val)}`);
+            if (fieldErrors.length > 0) errMsg = fieldErrors.join(' | ');
+          }
+        }
+        message.error(errMsg);
       })
       .finally(() => {
         setTemplateLoading(false);

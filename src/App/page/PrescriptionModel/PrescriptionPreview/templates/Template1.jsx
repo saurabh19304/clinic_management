@@ -207,43 +207,43 @@ export const Template1 = ({
             style={{
               padding: "3px 0",
               display: "flex",
-              flexWrap: "wrap",
-              gap: "4px 18px",
+              flexDirection: "column",
+              gap: "3px",
               fontSize: fs(10.5),
               color: "#1E293B",
               borderBottom: "1px solid #E2E8F0",
             }}
           >
             {symptomsText && (
-              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("COMPLAINTS (SYMPTOMS)", "COMPLAINTS (SYMPTOMS)", language)}:
                 </span>
-                <span>{symptomsText}</span>
+                <span style={{ flex: 1 }}>{symptomsText}</span>
               </div>
             )}
             {(findingsText || observationsText) && (
-              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}:
                 </span>
-                <span>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+                <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>
             )}
             {diagnosisText && (
-              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
-                <span style={{ fontWeight: 400 }}>{diagnosisText}</span>
+                <span style={{ fontWeight: 400, flex: 1 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
-              <div style={{ display: "flex", gap: "6px", alignItems: "baseline" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
                 <span style={{ fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, color: "#0F2547", textTransform: "uppercase" }}>
                   {getRxHeader("SUMMARY", "SUMMARY", language)}:
                 </span>
-                <span>{summaryText}</span>
+                <span style={{ flex: 1 }}>{summaryText}</span>
               </div>
             )}
           </div>

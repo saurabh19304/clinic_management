@@ -360,7 +360,10 @@ function PrescriptionHistory({
                   style={{ borderRadius: "8px", fontWeight: "600", color: "#475569", border: "1px solid #cbd5e1" }}
                   onClick={() => {
                     setTemplateModal(true);
-                    setTemplateDetails(prescriptions[selectedIndex]);
+                    setTemplateDetails({
+                      ...prescriptions[selectedIndex],
+                      doctor: prescriptions[selectedIndex]?.doctor || selectedDoctorDetails?.id,
+                    });
                   }}
                 >
                   Use as template
@@ -405,7 +408,12 @@ function PrescriptionHistory({
                           symptoms: prescriptionDetails?.symptom_with_severity ?? prescriptionDetails?.symptoms,
                           medicinalNote: prescriptionDetails?.medicinalNote,
                         },
-                        date: dayjs(prescriptions[selectedIndex]?.created_at).format("D MMMM, YYYY"),
+                        date:
+                          prescriptions[selectedIndex]?.submitted_at ||
+                          prescriptions[selectedIndex]?.created_at ||
+                          prescriptions[selectedIndex]?.date ||
+                          prescriptions[selectedIndex]?.created ||
+                          prescriptions[selectedIndex]?.prescription?.created_at,
                         selectedDoctorDetails: selectedDoctorDetails,
                         selectedBranchDetails: selectedBranchDetails,
                         settings: settings,
@@ -483,9 +491,13 @@ function PrescriptionHistory({
                       prescriptionDetails?.symptom_with_severity ??
                       prescriptionDetails?.symptoms
                     }
-                    date={dayjs(prescriptions[selectedIndex]?.created_at).format(
-                      "D MMMM, YYYY"
-                    )}
+                    date={
+                      prescriptions[selectedIndex]?.submitted_at ||
+                      prescriptions[selectedIndex]?.created_at ||
+                      prescriptions[selectedIndex]?.date ||
+                      prescriptions[selectedIndex]?.created ||
+                      prescriptions[selectedIndex]?.prescription?.created_at
+                    }
                     followupNote={prescriptionDetails?.followup_note}
                     medicinalNote={prescriptionDetails?.medicinalNote}
                     medicalHistory={prescriptionDetails?.medical_history}

@@ -1422,6 +1422,15 @@ function PrescriptionPreview({
     "—";
 
   const prescriptionDateTime = (() => {
+    if (date && dayjs(date).isValid()) {
+      const d = dayjs(date);
+      const dStr = String(date);
+      const hasTime = dStr.includes(":") || dStr.includes("T");
+      if (hasTime) {
+        return `${d.format("DD-MMM-YYYY")} ${d.format("hh:mm A")}`;
+      }
+      return d.format("DD-MMM-YYYY");
+    }
     if (date) return String(date);
     const now = new Date();
     const d = now
@@ -1440,6 +1449,9 @@ function PrescriptionPreview({
   })();
 
   const prescriptionDateOnly = (() => {
+    if (date && dayjs(date).isValid()) {
+      return dayjs(date).format("DD/MM/YYYY");
+    }
     if (date) {
       const parts = String(date).split(" ");
       return parts[0];
@@ -1449,10 +1461,17 @@ function PrescriptionPreview({
   })();
 
   const prescriptionTimeOnly = (() => {
-    if (date && String(date).includes(":")) {
-      const parts = String(date).split(" ");
-      if (parts.length > 1) return parts.slice(1).join(" ");
+    if (date && dayjs(date).isValid()) {
+      const dStr = String(date);
+      if (dStr.includes(":") || dStr.includes("T")) {
+        return dayjs(date).format("hh:mm a");
+      }
     }
+    if (date && String(date).includes(":")) {
+      const match = String(date).match(/\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AaPp][Mm])?\b/);
+      if (match) return match[0].toLowerCase();
+    }
+    if (date) return "";
     const now = new Date();
     return now
       .toLocaleTimeString("en-US", {
