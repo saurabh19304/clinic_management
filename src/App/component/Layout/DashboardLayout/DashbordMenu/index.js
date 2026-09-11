@@ -2,6 +2,8 @@
 /** @format */
 
 import { Icon } from "@iconify/react";
+import abhaIcon from "../../../../assest/images/dashboard/Abha_icon.png";
+
 
 const SidebarIcon = ({ icon }) => (
   <Icon className="th-sidebar-icon" icon={icon} width={20} height={20} />
@@ -123,6 +125,28 @@ export const menu = [
     roles: [4, 6, 7, 8],
     key: 10.5,
   },
+//   {
+//   icon: <SidebarIcon icon="ph:heartbeat" />,
+//   label: "ABHA",
+//   route: "/abha/settings",
+//   roles: [4, 6, 7, 8],
+//   key: 10.6,
+// },
+{
+  icon:  (
+    <img
+      src={abhaIcon}
+      alt="ABHA"
+      width={90}
+      height={60}
+      style={{ objectFit: "contain" }}
+    />
+  ),
+  label: "ABHA",
+  route: "/abha/settings",
+  roles: [4, 6, 7, 8],
+  key: 10.6,
+},
   {
     icon: <SidebarIcon icon="ph:wallet" />,
     label: "Wallet ",

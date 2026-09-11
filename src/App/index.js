@@ -1,7 +1,6 @@
 
 /** @format */
 
-// eslint-disable-next-line
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import "./assest/css/general.css";
 import "./assest/css/style.scss";
@@ -101,6 +100,36 @@ const routes = [
     roles: [1, 4, 6, 7, 8],
   },
 
+  {
+  path: "/abha/hpr-registration",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/HprRegistration")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+
+{
+  path: "/abha/metrics",
+  exact: true,
+  Component: lazy(() => import("./page/ABHA/AbhaMetrics")),
+  roles: [1, 4, 6, 7, 8],
+},
+
+{
+  path: "/abha-patient-records",
+  exact: true,
+  Component: lazy(() =>
+    import("./page/ABHA/AbhaPatientRecords")
+  ),
+  roles: [1, 4, 6, 7, 8],
+},
+{
+    path: "/abha/settings",
+    exact: true,
+    Component: lazy(() => import("./page/ABHA/AbdmSettings")),
+    roles: [1, 4, 6, 7, 8],
+  },
+
 {
   path: "/abha/consent-management",
   exact: true,
@@ -109,12 +138,12 @@ const routes = [
 },
 
 
-  {
-  path: "/abha/consent-management",
-  exact: true,
-  Component: lazy(() => import("./page/ABHA/ConsentManagement")),
-  roles: [1, 4, 6, 7, 8],
-},
+//   {
+//   path: "/abha/consent-management",
+//   exact: true,
+//   Component: lazy(() => import("./page/ABHA/ConsentManagement")),
+//   roles: [1, 4, 6, 7, 8],
+// },
 
   {
     path: "/equeue",
