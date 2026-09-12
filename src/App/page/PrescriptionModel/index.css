@@ -3633,14 +3633,16 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
   align-items: center !important;
 }
 
-.vs-split-field .vs-value-unit__unit--text {
+.vs-split-field .vs-value-unit__unit--text,
+.vs-split-field .vs-value-unit__unit--static {
   min-width: 45px;
   width: auto;
   height: 24px;
   padding: 0 8px;
   background: #F1F5F9;
   border-radius: 2px;
-  font-size: 16px;
+  border-left: 2px solid #BFDBFE;
+  font-size: 14px;
   font-weight: 400;
   color: #64748B;
   display: inline-flex;
@@ -3648,7 +3650,7 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
   justify-content: center;
   align-self: center;
   line-height: 1;
-  align-self: center;
+  box-sizing: border-box;
 }
 
 .vs-split-field--bp .vs-value-unit {
@@ -3758,21 +3760,22 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
   padding-inline-end: 18px !important;
 }
 
-.vs-value-unit__unit--text {
+.vs-value-unit__unit--text,
+.vs-value-unit__unit--static {
   box-sizing: border-box;
   display: inline-flex;
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  padding: 4px 10px;
+  padding: 2px 8px;
   gap: 10px;
   width: auto;
-  min-width: 50px;
-  height: 28px;
+  min-width: 45px;
+  height: 24px;
   flex: none;
   flex-grow: 0;
   font-family: "Roboto", sans-serif;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 400;
   color: #64748b;
   background: #f2f4f9;
@@ -3970,6 +3973,7 @@ body .ant-select-dropdown.medicine-search-dropdown.ant-select-dropdown-placement
 
 .vs-date-picker-inline.ant-picker .ant-picker-suffix .vs-date-icon {
   color: #64748b;
+  font-size: 14px;
 }
 
 
