@@ -22,7 +22,7 @@ import {
 
 // @ts-ignore
 import "./MedicalHistorySectionJSX.css";
-import { cleanMedicalHistoryLabel, isCustomItemOrQuestion } from "../../../utils/cleanMedicalHistory";
+import { cleanMedicalHistoryLabel, isCustomItemOrQuestion, isSurgicalOrProcedureItem } from "../../../utils/cleanMedicalHistory";
 
 import { useDebouncedValue } from "../shared/useDebounce";
 // import axios from "axios";

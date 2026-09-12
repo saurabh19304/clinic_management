@@ -850,7 +850,10 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         [selectedCategory]: selectedItems,
       };
       // 2. Set new tab selections
-      const nextItems = updated[newCategoryKey] || [];
+      const rawNext = updated[newCategoryKey] || [];
+      const nextItems = newCategoryKey === "medicalProblems"
+        ? rawNext.filter((i: string) => !isSurgicalOrProcedureItem(i))
+        : rawNext;
       setSelectedItems(nextItems);
       return updated;
     });
@@ -1372,7 +1375,10 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     chipTabs.forEach((tabKey) => {
       // Only include tabs that were actually active/touched in this modal session
       if (selectedCategory !== tabKey && !touchedTabsRef.current.has(tabKey)) return;
-      const items = (allTabsSelected[tabKey] || []).map(cleanMedicalHistoryLabel).filter(Boolean);
+      let items = (allTabsSelected[tabKey] || []).map(cleanMedicalHistoryLabel).filter(Boolean);
+      if (tabKey === "medicalProblems") {
+        items = items.filter((item: string) => !isSurgicalOrProcedureItem(item));
+      }
       const catConfig = getCategoryConfig(tabKey);
       const catId = modalKeyToCategoryId[tabKey] || tabKey;
       if (items.length > 0) {
@@ -2188,18 +2194,22 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setHighlightedIndex(-1);
     };
 
+    const visibleSelectedItems = selectedCategory === "medicalProblems"
+      ? selectedItems.filter((item: string) => !isSurgicalOrProcedureItem(item))
+      : selectedItems;
+
     return (
       <div className="chip-selection-content">
         <div className="chip-section-title">{title}</div>
         
-        {selectedItems.length > 0 && (
+        {visibleSelectedItems.length > 0 && (
           <div className="mh-selected-section" style={{ marginBottom: 14 }}>
             <div className="mh-selected-header" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 13, fontWeight: 600, color: '#01549A' }}>
               <CheckCircleFilled style={{ color: '#01549A' }} />
-              <span>Selected ({selectedItems.length})</span>
+              <span>Selected ({visibleSelectedItems.length})</span>
             </div>
             <div className="mh-chip-container mh-selected-chip-list">
-              {selectedItems.map((item: string, idx: number) => (
+              {visibleSelectedItems.map((item: string, idx: number) => (
                 <div
                   key={`selected-${item}-${idx}`}
                   className="mh-chip mh-selected-chip"
@@ -2355,12 +2365,11 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         {/* Suggestion Chips Below Search Box (Max 10 with Confidence Scores) */}
         <div className="mh-chip-container" style={{ marginTop: 14 }}>
           {filtered.map((opt: any, i: number) => {
-            const selected = selectedItems.some((s) => s.toLowerCase().trim() === opt.label.toLowerCase().trim());
             const conf = getConsistentConfidence(opt.label, opt.confidence);
             return (
               <div
                 key={`${opt.label}-${i}`}
-                className={`mh-chip${selected ? " mh-selected" : ""}`}
+                className="mh-chip"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   handleChipToggle(opt.label);
