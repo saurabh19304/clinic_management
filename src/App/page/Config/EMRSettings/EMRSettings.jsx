@@ -731,6 +731,12 @@ const EMRSettings = () => {
             description: 'Enable EDO calculator in Vital Signs section',
             type: 'switch',
             defaultValue: true
+          },
+          menstrual: {
+            label: 'Menstrual Cycle',
+            description: 'Display Menstrual Cycle in Vital Signs section',
+            type: 'switch',
+            defaultValue: true
           }
         }
       }
@@ -849,6 +855,19 @@ const EMRSettings = () => {
                 if (rawCalcs) {
                   const edoItem = JSON.parse(rawCalcs).find(c => c.id === 'edo');
                   if (edoItem) finalVal = edoItem.visible !== false;
+                }
+              } catch (e) {}
+            } else if (item.key === 'vitals' && propKey === 'menstrual') {
+              try {
+                const docId = selectedDoctor || 'default';
+                const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+                if (savedRows) {
+                  const mItem = JSON.parse(savedRows).find(r => r.id === 'menstrual');
+                  if (mItem) finalVal = mItem.visible !== false;
+                }
+                if (finalVal === undefined || finalVal === null) {
+                  const savedM = localStorage.getItem('vital_settings_menstrual');
+                  if (savedM !== null) finalVal = savedM === 'true';
                 }
               } catch (e) {}
             }
@@ -1011,16 +1030,42 @@ const EMRSettings = () => {
             if (savedRows) {
               const parsed = JSON.parse(savedRows);
               if (Array.isArray(parsed)) {
-                const edoIndex = parsed.findIndex(r => r.id === 'edo');
-                if (edoIndex >= 0) {
-                  parsed[edoIndex].visible = !!newValue;
-                  localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(parsed));
-                  localStorage.setItem('vital_settings_config', JSON.stringify(parsed));
-                }
+                const cleaned = parsed.filter(r => r.id !== 'edo');
+                localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(cleaned));
+                localStorage.setItem('vital_settings_config', JSON.stringify(cleaned));
               }
             }
           } catch (e) {
             console.warn('Failed to sync EDO config:', e);
+          }
+        } else if (propertyKey === 'menstrual') {
+          try {
+            localStorage.setItem('vital_settings_menstrual', String(!!newValue));
+            const savedRows = localStorage.getItem(`vital_settings_config_${docId}`) || localStorage.getItem('vital_settings_config');
+            let parsed = savedRows ? JSON.parse(savedRows) : [];
+            if (Array.isArray(parsed)) {
+              const mIndex = parsed.findIndex(r => r.id === 'menstrual');
+              if (mIndex >= 0) {
+                parsed[mIndex].visible = !!newValue;
+              } else {
+                parsed.push({
+                  id: "menstrual",
+                  label: "Menstrual Cycle",
+                  type: "Number",
+                  unit: "days",
+                  unitOptions: ["days"],
+                  mode: "MC",
+                  modeOptions: ["MC"],
+                  visible: !!newValue,
+                  sequence: 15,
+                });
+              }
+              localStorage.setItem(`vital_settings_config_${docId}`, JSON.stringify(parsed));
+              localStorage.setItem('vital_settings_config_default', JSON.stringify(parsed));
+              localStorage.setItem('vital_settings_config', JSON.stringify(parsed));
+            }
+          } catch (e) {
+            console.warn('Failed to sync Menstrual config:', e);
           }
         }
       }

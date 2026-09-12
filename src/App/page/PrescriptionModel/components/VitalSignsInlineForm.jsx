@@ -86,7 +86,7 @@ function validateVital(fieldId, value, unit) {
     };
     const label = fieldLabels[fieldId] || (fieldId || "").replace(/_/g, ' ');
     const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
-    return `${capitalized} cannot be 0`;
+    return `${capitalized} cannot be 0. Please enter a valid number.`;
   }
 
   // Temperature has unit-specific validation
@@ -323,7 +323,9 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     }
 
     const rawError = highBpError || lowBpError || relationError;
-    const hasError = bpTouched && Boolean(rawError);
+    const hasBpValue = (d('high_bp') !== null && d('high_bp') !== "" && d('high_bp') !== undefined) ||
+                       (d('low_bp') !== null && d('low_bp') !== "" && d('low_bp') !== undefined);
+    const hasError = (bpTouched || hasBpValue) && Boolean(rawError);
 
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
@@ -458,7 +460,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     };
 
     const rawValidationError = validateVital(row.id, d(row.id), currentUnit);
-    const validationError = touched ? rawValidationError : null;
+    const hasValue = d(row.id) !== null && d(row.id) !== "" && d(row.id) !== undefined;
+    const validationError = (touched || hasValue) ? rawValidationError : null;
 
     const effectiveStaticUnit = isTempField || row.staticUnit || (options && options.length <= 1);
     const effectiveUnitOptions = isTempField ? [configuredTempUnit] : options;
@@ -595,7 +598,8 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   }
 
   const rawValidationError = validateVital(row.id, d(row.id), row.unit);
-  const validationError = touched ? rawValidationError : null;
+  const hasValue = d(row.id) !== null && d(row.id) !== "" && d(row.id) !== undefined;
+  const validationError = (touched || hasValue) ? rawValidationError : null;
 
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
@@ -662,16 +666,17 @@ export default function VitalSignsInlineForm({
       { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
       { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
       { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
-      ...(!isPatientMale ? [
+      { vital_sign_id: 'menstrual', label: 'Menstrual Cycle', value: vitalSign?.menstrual, unit: 'days' },
+      ...(isVitalFieldVisible(vitalSettingRows, 'lmp') ? [
         { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
       ] : []),
-      ...((isVitalCalculatorEnabled(calculatorConfigs, 'edo') && isVitalFieldVisible(vitalSettingRows, 'edo')) ? [
+      ...(isVitalCalculatorEnabled(calculatorConfigs, 'edo') ? [
         { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
       ] : []),
     ];
 
     return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
-  }, [vitalSign, isPatientMale, calculatorConfigs, vitalSettingRows]);
+  }, [vitalSign, calculatorConfigs, vitalSettingRows]);
 
   useEffect(() => {
     let cancelled = false;
@@ -911,17 +916,18 @@ export default function VitalSignsInlineForm({
     .filter(row => row.visible !== false)
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
 
-  const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo') && isVitalFieldVisible(vitalSettingRows, 'edo');
+  const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
+  const isLmpConfigured = isVitalFieldVisible(vitalSettingRows, 'lmp');
 
   const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
 
   const manualRows = visibleRows
     .filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa")
-    .filter(row => row.id !== 'edo');
+    .filter(row => row.id !== 'edo' && row.id !== 'lmp');
 
   const autoRows = visibleRows
     .filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa")
-    .filter(row => row.id !== 'edo');
+    .filter(row => row.id !== 'edo' && row.id !== 'lmp');
 
   const allAutoFields = [
     ...autoRows,
@@ -1017,7 +1023,7 @@ export default function VitalSignsInlineForm({
                 onManualEdit={() => manualEditsRef.current.add(row.id)}
               />
             ))}
-          {!isPatientMale && (
+          {isLmpConfigured && (
             <div className="vs-split-field">
               <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
               <div

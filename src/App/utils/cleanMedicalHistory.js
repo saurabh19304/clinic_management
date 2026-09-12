@@ -125,4 +125,38 @@ export const isCustomItemOrQuestion = (itemOrLabel, customQuestionsList = []) =>
   return false;
 };
 
+/**
+ * Checks if an item or label belongs to Surgical History or Procedure categories.
+ * Used to ensure Surgical History and Procedure questions/responses/items do not appear
+ * in Medical Problems (or other standard medical illness tabs).
+ *
+ * @param {any} itemOrLabel - The item object or string label to check
+ * @returns {boolean} True if the item is surgical history or procedure
+ */
+export const isSurgicalOrProcedureItem = (itemOrLabel) => {
+  if (!itemOrLabel) return false;
+
+  if (typeof itemOrLabel === 'object' && itemOrLabel !== null) {
+    const cat = String(itemOrLabel.category || itemOrLabel.category_id || itemOrLabel.section || itemOrLabel.tab || itemOrLabel.type || '').toLowerCase().trim();
+    if (cat === 'surgical_history' || cat === 'surgicalhistory' || cat === 'procedure' || cat === 'procedures' || cat === 'surgery' || cat === 'surgeries') return true;
+    if (itemOrLabel.raw && typeof itemOrLabel.raw === 'object') {
+      const rawCat = String(itemOrLabel.raw.category || itemOrLabel.raw.category_id || itemOrLabel.raw.section || itemOrLabel.raw.tab || itemOrLabel.raw.type || '').toLowerCase().trim();
+      if (rawCat === 'surgical_history' || rawCat === 'surgicalhistory' || rawCat === 'procedure' || rawCat === 'procedures' || rawCat === 'surgery' || rawCat === 'surgeries') return true;
+    }
+  }
+
+  const raw = typeof itemOrLabel === 'string'
+    ? itemOrLabel.trim()
+    : String(itemOrLabel?.label || itemOrLabel?.name || itemOrLabel?.chip_label || itemOrLabel?.text || itemOrLabel?.value || itemOrLabel?.question || '').trim();
+  if (!raw) return false;
+
+  const lower = raw.toLowerCase().trim();
+  if (/^(?:surgical\s*(?:history)?|surger(?:y|ies)|procedures?)(?:\s*\(|\s*:|\s*$)/i.test(lower)) return true;
+  if (/^have\s+you\s+undergone\s+any\s+(?:surger|procedure)/i.test(lower)) return true;
+  if (/(?:surgical\s*history|procedure|surger(?:y|ies))\s*\((?:yes|no|don't\s*know)\)/i.test(lower)) return true;
+
+  return false;
+};
+
 export default cleanMedicalHistoryLabel;
+

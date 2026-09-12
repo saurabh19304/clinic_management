@@ -33,7 +33,7 @@ import { addEmrTrainingData } from "../../services/emrTrainingDataService";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
 import "../../page/PrescriptionModel/components/Accordion/EMRSuggestionChips.css";
-import { cleanMedicalHistoryLabel, isCustomItemOrQuestion } from "../../utils/cleanMedicalHistory";
+import { cleanMedicalHistoryLabel, isCustomItemOrQuestion, isSurgicalOrProcedureItem } from "../../utils/cleanMedicalHistory";
 
 // ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
 interface AddNewQuestionModalProps {
@@ -354,10 +354,30 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 }, [categoryList]);
 
   const validatedCategories = categoryList;
+  const selectedCategoryRef = useRef(initialCategory);
+  const categoryOptionsCacheRef = useRef<Record<string, any[]>>({});
+
+  const getCategoryImmediateOptions = useCallback((catKey: string) => {
+    if (catKey === "custom") return ["Yes", "No"];
+    if (categoryOptionsCacheRef.current[catKey]?.length > 0) {
+      return categoryOptionsCacheRef.current[catKey];
+    }
+    const cfg = getCategoryConfig(catKey);
+    const mapped = (cfg?.options || []).map((o: any) => {
+      if (typeof o === 'string') {
+        const cleanLbl = cleanMedicalHistoryLabel(o);
+        return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, null) };
+      }
+      const cleanLbl = cleanMedicalHistoryLabel(o?.label || o?.name || '');
+      return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, o?.confidence ?? null) };
+    });
+    return mapped;
+  }, [getCategoryConfig]);
+
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
-  const [options, setOptions] = useState<any[]>(["Yes", "No"]);
+  const [options, setOptions] = useState<any[]>(() => getCategoryImmediateOptions(initialCategory));
  
   const [required, setRequired] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -759,8 +779,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           };
         }).filter((item: any) => {
           if (!item.label) return false;
-          if (selectedCategory === "medicalProblems" && (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions))) {
-            return false;
+          if (selectedCategory === "medicalProblems") {
+            if (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions)) {
+              return false;
+            }
+            if (isSurgicalOrProcedureItem(item.raw) || isSurgicalOrProcedureItem(item.label)) {
+              return false;
+            }
           }
           return true;
         });
@@ -831,14 +856,22 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     });
 
     touchedTabsRef.current.add(newCategoryKey);
+    selectedCategoryRef.current = newCategoryKey;
     setSelectedCategory(newCategoryKey);
     setSearchValue("");
     setBackendSearchResults(null);
     setShowDropdown(false);
     setHighlightedIndex(-1);
 
+    // INSTANTLY update options to the target tab synchronously — eliminating delay, lag, and cross-tab bleeding
     if (newCategoryKey === "custom") {
       setOptions(["Yes", "No"]);
+    } else {
+      const immediate = getCategoryImmediateOptions(newCategoryKey);
+      setOptions(immediate);
+    }
+
+    if (newCategoryKey === "custom") {
       try {
         const cachedQuestions = localStorage.getItem('emr_custom_questions');
         if (cachedQuestions) {
@@ -869,8 +902,74 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
   };
 
+  // Prefetch suggestions for all tabs on mount so switching between tabs is 100% instant
   useEffect(() => {
+    if (!doctorId || !patientId) return;
+    const dynamicTabs = [
+      { key: "medicalProblems", tab: "medical_problems" },
+      { key: "surgicalHistory", tab: "surgical_history" },
+      { key: "familyHistory", tab: "family_history" },
+      { key: "riskFactor", tab: "risk_factors" },
+      { key: "lifestyle", tab: "lifestyle" },
+      { key: "allergies", tab: "allergies" },
+      { key: "procedure", tab: "procedure" },
+      { key: "other", tab: "other_history" },
+    ];
+
+    dynamicTabs.forEach(({ key, tab }) => {
+      if (categoryOptionsCacheRef.current[key]?.length > 0) return;
+      fetchCommonSuggestions(String(doctorId), {
+        tab,
+        patient_id: Number(patientId),
+        patient_context: {
+          complaints: selectedSymptoms?.map((s: any) => s.name || s.label || s) || [],
+          diagnosis: selectedDiagnosis?.map((d: any) => d.name || d.label || d) || [],
+          [tab]: [],
+          selected_items: [],
+        },
+        limit: 10,
+      }).then((response) => {
+        const suggestions = Array.isArray(response) ? response : (response as any)?.suggestions;
+        if (suggestions && suggestions.length > 0) {
+          const optsWithConf = suggestions.map((s: any) => {
+            const rawLabel = typeof s === "object" ? (s.chip_label || s.label || s.name || s.id) : s;
+            const cleanLbl = cleanMedicalHistoryLabel(rawLabel);
+            const rawC = typeof s === "object" ? (s.confidence ?? s.relevance_score ?? s.ml_score ?? null) : null;
+            return {
+              label: cleanLbl,
+              confidence: getConsistentConfidence(cleanLbl, rawC),
+              raw: s,
+            };
+          }).filter((item: any) => {
+            if (!item.label) return false;
+            if (key === "medicalProblems") {
+              if (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions)) {
+                return false;
+              }
+              if (isSurgicalOrProcedureItem(item.raw) || isSurgicalOrProcedureItem(item.label)) {
+                return false;
+              }
+            }
+            return true;
+          });
+          categoryOptionsCacheRef.current[key] = optsWithConf;
+          if (selectedCategoryRef.current === key) {
+            setOptions(optsWithConf);
+          }
+        }
+      }).catch(() => {});
+    });
+  }, [doctorId, patientId, selectedSymptoms, selectedDiagnosis, savedCustomQuestions]);
+
+  useEffect(() => {
+    selectedCategoryRef.current = selectedCategory;
     if (selectedCategory && selectedCategory !== "custom") {
+      // If options are already in cache for this category, load immediately without network wait
+      if (categoryOptionsCacheRef.current[selectedCategory]?.length > 0) {
+        setOptions(categoryOptionsCacheRef.current[selectedCategory]);
+        return;
+      }
+
       const fetchDynamicOptions = async () => {
         if (!doctorId || !patientId) return false;
 
@@ -917,12 +1016,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, null), raw: s };
             }).filter((item: any) => {
               if (!item.label) return false;
-              if (selectedCategory === "medicalProblems" && (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions))) {
-                return false;
+              if (selectedCategory === "medicalProblems") {
+                if (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions)) {
+                  return false;
+                }
+                if (isSurgicalOrProcedureItem(item.raw) || isSurgicalOrProcedureItem(item.label)) {
+                  return false;
+                }
               }
               return true;
             });
-            setOptions(optionsWithConfidence);
+            categoryOptionsCacheRef.current[selectedCategory] = optionsWithConfidence;
+            // Only update options if user is still on this category!
+            if (selectedCategoryRef.current === selectedCategory) {
+              setOptions(optionsWithConfidence);
+            }
             return true;
           }
         } catch (e) {
@@ -930,18 +1038,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
         return false;
       };
+
       fetchDynamicOptions().then(fetched => {
-        if (!fetched) {
+        if (!fetched && selectedCategoryRef.current === selectedCategory) {
           const config = getCategoryConfig(selectedCategory);
           if (config?.options && config.options.length > 0) {
-            setOptions(config.options.map((o: any) => {
+            const fallbackOpts = config.options.map((o: any) => {
               if (typeof o === 'string') {
                 const cleanLbl = cleanMedicalHistoryLabel(o);
                 return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, null) };
               }
               const cleanLbl = cleanMedicalHistoryLabel(o.label || o.name);
               return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, o.confidence ?? null) };
-            }));
+            });
+            categoryOptionsCacheRef.current[selectedCategory] = fallbackOpts;
+            setOptions(fallbackOpts);
           } else {
             setOptions([]);
           }
@@ -1987,6 +2098,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
           const raw = typeof opt === "string" ? opt : opt?.label || opt?.name;
           const label = cleanMedicalHistoryLabel(raw);
+          if (selectedCategory === "medicalProblems") {
+            if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(raw, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
+              return false;
+            }
+            if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(raw) || isSurgicalOrProcedureItem(label)) {
+              return false;
+            }
+          }
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
       : defaultOptions;
@@ -1997,8 +2116,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       const rawLabel = (typeof opt === "string" ? opt : opt?.label || opt?.name || "").trim();
       const label = cleanMedicalHistoryLabel(rawLabel);
       if (!label) return;
-      if (selectedCategory === "medicalProblems" && (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(rawLabel, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions))) {
-        return;
+      if (selectedCategory === "medicalProblems") {
+        if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(rawLabel, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
+          return;
+        }
+        if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(rawLabel) || isSurgicalOrProcedureItem(label)) {
+          return;
+        }
       }
       const key = label.toLowerCase();
       const rawConfidence = typeof opt === "object" && opt !== null ? (opt.confidence ?? null) : null;
@@ -2294,7 +2418,10 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       riskFactor: "Any high risk factors",
       allergies: "Allergic details",
     };
-    const backendOptions = options && options.length > 0 ? options : (config?.options || []);
+    const cached = categoryOptionsCacheRef.current[selectedCategory];
+    const backendOptions = (cached && cached.length > 0)
+      ? cached
+      : (options && options.length > 0 ? options : (config?.options || []));
     const resolveOptions = (backendOpts: any[] | null) => (backendOpts && backendOpts.length > 0 ? backendOpts : (config?.options || []));
 
     switch (selectedCategory) {

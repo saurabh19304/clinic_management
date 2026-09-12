@@ -1464,9 +1464,16 @@ function MedicineMetrics({
       return;
     }
     const exists = choices.some(
-      (c) => String(c.title).toLowerCase() === val.toLowerCase(),
+      (c) => String(c.title || c.label || c.value || c.note || '').trim().toLowerCase() === val.toLowerCase(),
     );
-    if (exists) return; // let antd select it normally
+    if (exists) {
+      e?.preventDefault?.();
+      handlePropertyChange(index, propertyName, val, null, stepIndex);
+      message.warning(`${val} already exists`);
+      setAddNewInput("");
+      setDropdownOpen(field, stepIndex, false);
+      return;
+    }
     e.preventDefault();
     handleAddNew(field, setChoices, propertyName, stepIndex, val);
   };
@@ -1637,6 +1644,40 @@ const renderDeletableOption = (
       }
     }
 
+    // Check if the value is already present in dropdown choices across all medicine tabs/fields
+    const normValue = String(value).trim().toLowerCase();
+    let currentFieldChoices = [];
+    if (field === "frequency" || field === "dosage") {
+      currentFieldChoices = (typeof effectiveDosageChoices !== 'undefined' && effectiveDosageChoices) || dosageChoices || [];
+    } else if (field === "instruction") {
+      currentFieldChoices = (typeof effectiveInstructionChoices !== 'undefined' && effectiveInstructionChoices) || instructionChoices || [];
+    } else if (field === "durationType") {
+      currentFieldChoices = (typeof effectiveDurationTypeChoices !== 'undefined' && effectiveDurationTypeChoices) || durationTypeChoices || [];
+    } else if (field === "duration") {
+      currentFieldChoices = (typeof effectiveDurationChoices !== 'undefined' && effectiveDurationChoices) || durationChoices || [];
+    } else if (field === "quantity") {
+      currentFieldChoices = (typeof effectiveQuantityChoices !== 'undefined' && effectiveQuantityChoices) || quantityChoices || [];
+    } else if (field === "route") {
+      currentFieldChoices = (typeof effectiveRouteChoices !== 'undefined' && effectiveRouteChoices) || routeChoices || [];
+    } else if (field === "type") {
+      currentFieldChoices = (typeof effectiveTypeChoices !== 'undefined' && effectiveTypeChoices) || [];
+    } else if (field === "internal_notes") {
+      currentFieldChoices = (typeof effectiveInternalNotesChoices !== 'undefined' && effectiveInternalNotesChoices) || internalNotesChoices || [];
+    }
+
+    const alreadyPresent = currentFieldChoices.some((item) => {
+      const itemTitle = String(item?.title || item?.label || item?.value || item?.note || item || '').trim().toLowerCase();
+      return itemTitle === normValue;
+    });
+
+    if (alreadyPresent) {
+      handlePropertyChange(index, propertyName, value, null, stepIndex);
+      message.warning(`${value} already exists`);
+      setAddNewInput("");
+      setDropdownOpen(field, stepIndex, false);
+      return;
+    }
+
     if (field === "internal_notes") {
       setAddNewLoading(true);
       try {
@@ -1758,11 +1799,11 @@ const renderDeletableOption = (
        */
       handlePropertyChange(index, propertyName, res.value, null, stepIndex);
 
-      message.success(
-        res.created
-          ? `${res.value} added successfully`
-          : `${res.value} already exists - using it`,
-      );
+      if (res.created === false || res.already_exists || res.is_existing || res.exists) {
+        message.warning(`${res.value || value} already exists`);
+      } else {
+        message.success(`${res.value || value} added successfully`);
+      }
 
       // Clear input and close dropdown
       setAddNewInput("");

@@ -81,11 +81,42 @@ export const fetchFindingsIntelligentSearch = async (
 export const fetchFindingGroups = async (doctorId: string): Promise<any[]> => {
   try {
     const response = await api.get(`/finding-groups/`, { params: { doctor: doctorId } });
-    return response.data.data || [];
+    const data = response?.data;
+    if (Array.isArray(data)) return data;
+    return data?.groups || data?.data || data?.results || [];
   } catch (error: any) {
     if (error?.response?.status !== 403 && error?.response?.status !== 404 && error?.response?.status !== 500) {
       console.error('Error fetching finding groups:', error);
     }
+    return [];
+  }
+};
+
+export const createFindingGroup = async (
+  doctorId: string,
+  groupData: { name: string; label?: string; findings?: any[]; items?: any[] }
+): Promise<any> => {
+  try {
+    const payload = {
+      ...groupData,
+      doctor: !isNaN(Number(doctorId)) ? Number(doctorId) : doctorId,
+      name: groupData.name,
+      label: groupData.label || groupData.name,
+      findings: groupData.findings || groupData.items || [],
+      items: groupData.findings || groupData.items || []
+    };
+    try {
+      const response = await api.post(`/finding-groups/create/`, payload);
+      return response.data;
+    } catch (createErr: any) {
+      if (createErr.response?.status === 404 || createErr.response?.status === 405) {
+        const response = await api.post(`/finding-groups/`, payload);
+        return response.data;
+      }
+      throw createErr;
+    }
+  } catch (error) {
+    console.error('Error creating finding group in Findings api:', error);
     throw error;
   }
 };
