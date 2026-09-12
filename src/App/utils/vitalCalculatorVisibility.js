@@ -29,7 +29,24 @@ export function isVitalCalculatorEnabled(calculatorConfigs = [], calculatorId) {
   if (!calculatorId) return true;
 
   const targetCanonical = getCanonicalId(calculatorId);
-  const config = (calculatorConfigs || []).find((item) => {
+
+  // If calculatorConfigs is a plain object mapping calculatorId -> boolean
+  if (calculatorConfigs && typeof calculatorConfigs === 'object' && !Array.isArray(calculatorConfigs)) {
+    if (calculatorConfigs[calculatorId] !== undefined) {
+      return Boolean(calculatorConfigs[calculatorId]);
+    }
+    if (calculatorConfigs[targetCanonical] !== undefined) {
+      return Boolean(calculatorConfigs[targetCanonical]);
+    }
+  }
+
+  const configsList = Array.isArray(calculatorConfigs)
+    ? calculatorConfigs
+    : (calculatorConfigs && typeof calculatorConfigs === 'object'
+        ? Object.values(calculatorConfigs).filter(item => item && typeof item === 'object')
+        : []);
+
+  const config = configsList.find((item) => {
     return getCanonicalId(item?.id) === targetCanonical;
   });
 
@@ -46,10 +63,17 @@ export function isVitalCalculatorEnabled(calculatorConfigs = [], calculatorId) {
 
 export function isVitalFieldVisible(vitalSettingRows = [], fieldId) {
   if (!fieldId) return true;
-  if (!Array.isArray(vitalSettingRows) || vitalSettingRows.length === 0) return true;
+
+  const rowsList = Array.isArray(vitalSettingRows)
+    ? vitalSettingRows
+    : (vitalSettingRows && typeof vitalSettingRows === 'object'
+        ? Object.values(vitalSettingRows).filter(item => item && typeof item === 'object')
+        : []);
+
+  if (rowsList.length === 0) return true;
 
   const targetCanonical = getCanonicalId(fieldId);
-  const row = vitalSettingRows.find((item) => {
+  const row = rowsList.find((item) => {
     return getCanonicalId(item?.id) === targetCanonical;
   });
 

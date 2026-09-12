@@ -22,7 +22,7 @@ import {
 
 // @ts-ignore
 import "./MedicalHistorySectionJSX.css";
-import { cleanMedicalHistoryLabel } from "../../../utils/cleanMedicalHistory";
+import { cleanMedicalHistoryLabel, isCustomItemOrQuestion, isSurgicalOrProcedureItem } from "../../../utils/cleanMedicalHistory";
 
 import { useDebouncedValue } from "../shared/useDebounce";
 // import axios from "axios";
@@ -39,6 +39,28 @@ const mapFrontendToBackendTab = (catId: string): string => {
   };
 
   return map[catId] || catId;
+};
+
+// Canonical confidence registry across medical history items
+// Ensures each item has only one correct and consistent percentage/confidence score across all sections
+const canonicalConfidenceMap = new Map<string, number>();
+
+export const getConsistentConfidence = (label: string, rawConfidence?: any): number | null => {
+  if (!label || typeof label !== "string") return null;
+  const cleanKey = cleanMedicalHistoryLabel(label).toLowerCase().trim();
+  if (!cleanKey) return null;
+
+  if (rawConfidence != null && !isNaN(Number(rawConfidence))) {
+    const val = Number(rawConfidence);
+    const existing = canonicalConfidenceMap.get(cleanKey);
+    if (existing == null || val > existing) {
+      canonicalConfidenceMap.set(cleanKey, val);
+      return val;
+    }
+    return existing;
+  }
+
+  return canonicalConfidenceMap.get(cleanKey) ?? null;
 };
 
 export const getCategoryDisplayPrefix = (catIdOrKey: string): string => {
@@ -74,7 +96,16 @@ export const getCategoryDisplayPrefix = (catIdOrKey: string): string => {
 
 export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey?: string): string => {
   if (!itemLabel || typeof itemLabel !== "string") return "";
-  const trimmed = itemLabel.trim();
+  let trimmed = itemLabel.trim();
+
+  // Strip duplicate category occurrences like:
+  // "Surgical History: Surgical History (Yes)" -> "Surgical History (Yes)"
+  // "Procedure: Procedure (No)" -> "Procedure (No)"
+  // "Procedure: Procedure (Yes)" -> "Procedure (Yes)"
+  trimmed = trimmed.replace(/^surgical\s*history:\s*surgical\s*history\s*(\([^)]+\))/i, "Surgical History $1");
+  trimmed = trimmed.replace(/^procedure:\s*procedure\s*(\([^)]+\))/i, "Procedure $1");
+  trimmed = trimmed.replace(/^([^:]+):\s*\1\s*(\([^)]+\))/i, "$1 $2");
+  trimmed = trimmed.replace(/^([^:]+):\s*\1\s*:\s*(.+)$/i, "$1: $2");
 
   // If category is custom, return trimmed as-is
   const catKey = (categoryIdOrKey || "").toLowerCase().trim();
@@ -109,11 +140,18 @@ export const formatMedicalHistoryItemLabel = (itemLabel: string, categoryIdOrKey
   const lowerTrimmed = trimmed.toLowerCase();
   const lowerPrefix = prefix.toLowerCase();
 
-  if (lowerTrimmed.startsWith(lowerPrefix + ":") || lowerTrimmed.startsWith(lowerPrefix + "s:")) {
+  // If trimmed already contains the category name at the start (e.g. "Surgical History (Yes)", "Procedure (No)", "Surgical History: ...")
+  if (
+    lowerTrimmed.startsWith(lowerPrefix + ":") ||
+    lowerTrimmed.startsWith(lowerPrefix + "s:") ||
+    lowerTrimmed.startsWith(lowerPrefix + " (") ||
+    lowerTrimmed.startsWith(lowerPrefix + "(") ||
+    lowerTrimmed === lowerPrefix
+  ) {
     return trimmed;
   }
 
-  const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":"));
+  const hasKnownPrefix = knownPrefixes.some(kp => lowerTrimmed.startsWith(kp + ":") || lowerTrimmed.startsWith(kp + " (") || lowerTrimmed.startsWith(kp + "("));
   if (hasKnownPrefix) {
     return trimmed;
   }
@@ -158,10 +196,11 @@ const transformToModalCategories = (data: any): any[] => {
 
       options: (cat.chips || cat.options || cat.items || [])
         .map((c: any) => {
-          if (typeof c === "string") return { label: c, confidence: null };
+          if (typeof c === "string") return { label: c, confidence: getConsistentConfidence(c, null) };
           const label = c.label || c.name || c.text || "";
-          const confidence =
+          const rawConf =
             c.confidence ?? c.relevance_score ?? c.ml_score ?? null;
+          const confidence = getConsistentConfidence(label, rawConf);
           return label ? { label, confidence } : null;
         })
         .filter(Boolean),
@@ -183,10 +222,11 @@ const transformToModalCategories = (data: any): any[] => {
 
       options: (catData?.results || catData?.chips || [])
         .map((c: any) => {
-          if (typeof c === "string") return { label: c, confidence: null };
+          if (typeof c === "string") return { label: c, confidence: getConsistentConfidence(c, null) };
           const label = c.label || c.name || c.text || "";
-          const confidence =
+          const rawConf =
             c.confidence ?? c.relevance_score ?? c.ml_score ?? null;
+          const confidence = getConsistentConfidence(label, rawConf);
           return label ? { label, confidence } : null;
         })
         .filter(Boolean),
@@ -260,6 +300,7 @@ export const MedicalHistorySection = React.forwardRef<any, any>(
     // Modal category options (from ML API or catalog API fallback)
 
     const [modalCategories, setModalCategories] = useState<any[]>([]);
+    const sectionSuggestionsCacheRef = useRef<Record<string, any[]>>({});
     // const token = localStorage.getItem("authToken");
 
     // Merge EMR ML suggestions into modalCategories options
@@ -313,7 +354,7 @@ const finalModalCategories = React.useMemo(() => {
           return label
             ? {
                 label,
-                confidence: s.confidence ?? null,
+                confidence: getConsistentConfidence(label, s.confidence ?? null),
               }
             : null;
         })
@@ -497,7 +538,10 @@ const finalModalCategories = React.useMemo(() => {
 
                   if (res?.suggestions?.length > 0) {
                     res.suggestions.forEach((s: any) => {
-                      const confidenceValue = s.confidence != null ? s.confidence : null;
+                      if ((tab === "medical_problems" || tab === "medicalProblems") && (isCustomItemOrQuestion(s) || isSurgicalOrProcedureItem(s))) {
+                        return;
+                      }
+                      const confidenceValue = getConsistentConfidence(s.chip_label || s.label, s.confidence);
 
                       allSuggestions.push({
                         id: s.chip_id || `common-${s.chip_label}`,
@@ -631,7 +675,8 @@ const finalModalCategories = React.useMemo(() => {
                 const categoryDisplay = TAB_DISPLAY_MAP[cat.key] || cat.label || cat.key;
                 (cat.options || []).slice(0, 3).forEach((opt: string | any) => {
                   const label = typeof opt === "string" ? opt : opt.label;
-                  const confidence = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                  const rawConf = typeof opt === "object" && opt !== null ? opt.confidence : null;
+                  const confidence = getConsistentConfidence(label, rawConf);
                   suggestionsList.push({
                     id: `default-${cat.key}-${label.replace(/\s+/g, "_").toLowerCase()}`,
                     label,
@@ -648,10 +693,14 @@ const finalModalCategories = React.useMemo(() => {
             suggestionsList.forEach((s) => {
               const label = (s.label || s.chip_label || "").trim();
               if (!label) return;
+              const cat = s.category_id || s.category || "";
+              if ((!cat || cat === "medical_problems" || cat === "medicalProblems") && (isCustomItemOrQuestion(s) || isSurgicalOrProcedureItem(s))) {
+                return;
+              }
               const key = label.toLowerCase();
               if (selectedLabels.has(key)) return;
 
-              const rawConf = s.confidence != null ? Number(s.confidence) : null;
+              const rawConf = getConsistentConfidence(label, s.confidence);
               const existing = deduplicatedMap.get(key);
               if (!existing) {
                 deduplicatedMap.set(key, {
@@ -719,16 +768,20 @@ const finalModalCategories = React.useMemo(() => {
             const rawLbl = (item.chip_label || item.label || item.name || item.text || item.id || "").trim();
             const lbl = cleanMedicalHistoryLabel(rawLbl);
             if (!lbl) return;
+            if ((catId === "medical_problems" || catId === "medicalProblems") && (isCustomItemOrQuestion(item) || isCustomItemOrQuestion(rawLbl) || isCustomItemOrQuestion(lbl) || isSurgicalOrProcedureItem(item) || isSurgicalOrProcedureItem(rawLbl) || isSurgicalOrProcedureItem(lbl))) {
+              return;
+            }
             const key = lbl.toLowerCase();
             if (selectedLabels.has(key)) return;
 
-            const conf = item.confidence ??
+            const rawConf = item.confidence ??
               item.relevance_score ??
               item.ml_score ??
               item.relevance ??
               item.confidence_score ??
               item.score ??
               null;
+            const conf = getConsistentConfidence(lbl, rawConf);
 
             const catDisplay = TAB_DISPLAY_MAP[catId] ||
               item.tab_label ||
@@ -825,7 +878,7 @@ const finalModalCategories = React.useMemo(() => {
       (suggestion: any) => {
         setSearchValue("");
 
-        setShowSuggestions(true);
+        setShowSuggestions(false);
 
         setActiveIndex(-1);
 
@@ -938,22 +991,17 @@ const finalModalCategories = React.useMemo(() => {
 
     const handleChipRemove = useCallback(
       async (item: any) => {
-        const id = typeof item === "string" ? null : item?.id;
+        // Deselect the chip from current selected items in prescription
+        onRemoveChip?.(item);
 
-        if (
-          id &&
-          !String(id).startsWith("local-") &&
-          !String(id).startsWith("default-") &&
-          !String(id).startsWith("custom-")
-        ) {
+        // Only call deleteItem if this is an explicitly created custom catalog item
+        const id = typeof item === "string" ? null : item?.id;
+        const isCustomCreatedItem = item?.is_custom_created && id && !String(id).startsWith("local-") && !String(id).startsWith("default-");
+        if (isCustomCreatedItem) {
           try {
             await medicalHistoryService.deleteItem(id);
-          } catch (err) {
-            console.error("Failed to delete item:", err);
-          }
+          } catch (err) {}
         }
-
-        onRemoveChip?.(item);
       },
       [onRemoveChip],
     );
@@ -1021,15 +1069,21 @@ const finalModalCategories = React.useMemo(() => {
               });
 
               const chipPayload = {
-                id: res?.data?.id || item.id || `custom-${Date.now()}-${Math.random()}`,
                 ...(res?.data || {}),
+                id: res?.data?.id || item.id || `custom-${Date.now()}-${Math.random()}`,
+                questionId: item.id || item.questionId,
+                question_id: item.id || item.question_id,
+                customQuestionId: item.id || item.customQuestionId,
                 label: displayLabel,
                 name: displayLabel,
                 category_id: backendCategoryId,
                 category: "custom",
-                question: displayLabel,
-                questionText: displayLabel,
-                answer_type: item.answer_type,
+                question: qText,
+                questionText: qText,
+                answer: ansText,
+                userAnswer: ans,
+                selectedAnswer: ansText,
+                answer_type: item.answer_type || item.type,
                 options: item.options,
                 required: item.required,
               };
@@ -1413,11 +1467,11 @@ const finalModalCategories = React.useMemo(() => {
                 if (doctorIdStr) runSearch(searchValue);
               }}
               onFocus={() => {
-                setShowSuggestions(true);
-
-                // Re-run search on focus so dropdown gets fresh confidence-scored results
-
-                if (doctorIdStr) runSearch(searchValue);
+                // Re-run search on focus if search query exists
+                if (searchValue.trim().length > 0) {
+                  setShowSuggestions(true);
+                  if (doctorIdStr) runSearch(searchValue);
+                }
               }}
 
               placeholder="Type & add medical history"
@@ -1509,85 +1563,78 @@ const finalModalCategories = React.useMemo(() => {
 
                 className="medical-history-category-chip"
 
-                onClick={async () => {
+                onClick={() => {
                   const modalKey = MODAL_KEY_MAP[cat.id] || cat.id;
 
-                  let mlOptions: any[] | null = null;
-
-                  if (patientIdStr) {
-                    console.log("[family_history click]", {
-                      doctorIdStr,
-                      patientIdStr,
-                      isOpen,
-                    });
-                    try {
-                      const backendTab = mapFrontendToBackendTab(cat.id);
-                      const res = await fetchCommonSuggestions(doctorIdStr, {
-                        tab: backendTab,
-                        patient_id: patientIdStr
-                          ? Number(patientIdStr)
-                          : undefined,
-                        patient_context: {
-                          complaints: (selectedSymptoms || []).map((c: any) => c.name || c.label || c),
-                          diagnosis: (selectedDiagnosis || []).map((d: any) => d.name || d.label || d),
-                          selected_items: (previewItems || []).map((p: any) => typeof p === 'string' ? p : (p.label || p.name || '')),
-                        },
-                        limit: 10,
-                      });
-
-                      if (res?.suggestions?.length > 0) {
-                        mlOptions = res.suggestions
-                          .map((s: any) => ({
-                            label: s.chip_label || s.label,
-                            confidence:
-                              s.confidence ??
-                              s.relevance_score ??
-                              s.ml_score ??
-                              null,
-                            id: s.chip_id,
-                          }))
-                          .slice(0, 10);
-                      }
-                    } catch (err) {
-                      console.warn(
-                        "Common suggestions failed, falling back to static catalog",
-                        err,
-                      );
-                    }
-                  }
-
-                  setModalOptionsLoading(true);
+                  // Instantly open modal without waiting for network request
                   onCategoryClick?.({ id: cat.id, name: cat.label });
                   setModalCategory(cat);
-                  const finalOptions = mlOptions || [];
 
-                  // Always update state + open the modal, whether or not ML returned data.
-                  // Previously setModalCategory(cat) was nested inside `if (finalOptions.length > 0)`,
-                  // so a slow/empty/cold first request meant the card never opened at all.
-                  setModalCategories((prev) => {
-                    const next = [...prev];
-                    const idx = next.findIndex((c) => c.key === modalKey);
-                    if (idx >= 0) {
-                      next[idx] = {
-                        ...next[idx],
-                        options:
-                          finalOptions.length > 0
-                            ? finalOptions
-                            : next[idx].options,
-                      };
-                    } else {
-                      next.push({
-                        key: modalKey,
-                        label: cat.label,
-                        type: "chip_selection",
-                        options: finalOptions,
-                      });
-                    }
-                    return next;
-                  });
+                  // Check if suggestions already cached
+                  if (sectionSuggestionsCacheRef.current[cat.id]?.length > 0) {
+                    const cached = sectionSuggestionsCacheRef.current[cat.id];
+                    setModalCategories((prev) => {
+                      const next = [...prev];
+                      const idx = next.findIndex((c) => c.key === modalKey);
+                      if (idx >= 0) {
+                        next[idx] = { ...next[idx], options: cached };
+                      } else {
+                        next.push({ key: modalKey, label: cat.label, type: "chip_selection", options: cached });
+                      }
+                      return next;
+                    });
+                    return;
+                  }
 
-                  // now runs unconditionally — modal always opens
-                  setModalOptionsLoading(false);
+                  // Non-blocking fetch in background
+                  if (patientIdStr) {
+                    const backendTab = mapFrontendToBackendTab(cat.id);
+                    fetchCommonSuggestions(doctorIdStr, {
+                      tab: backendTab,
+                      patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+                      patient_context: {
+                        complaints: (selectedSymptoms || []).map((c: any) => c.name || c.label || c),
+                        diagnosis: (selectedDiagnosis || []).map((d: any) => d.name || d.label || d),
+                        selected_items: (previewItems || []).map((p: any) => typeof p === 'string' ? p : (p.label || p.name || '')),
+                      },
+                      limit: 10,
+                    }).then((res) => {
+                      if (res?.suggestions?.length > 0) {
+                        const mlOptions = res.suggestions
+                          .map((s: any) => {
+                            const lbl = s.chip_label || s.label;
+                            const rawC = s.confidence ?? s.relevance_score ?? s.ml_score ?? null;
+                            return {
+                              label: lbl,
+                              confidence: getConsistentConfidence(lbl, rawC),
+                              id: s.chip_id,
+                              raw: s,
+                            };
+                          })
+                          .filter((item: any) => {
+                            if (!item.label) return false;
+                            if (cat.id === "medical_problems" && (isCustomItemOrQuestion(item.raw || item.label) || isSurgicalOrProcedureItem(item.raw || item.label))) {
+                              return false;
+                            }
+                            return true;
+                          })
+                          .slice(0, 10);
+                        sectionSuggestionsCacheRef.current[cat.id] = mlOptions;
+                        setModalCategories((prev) => {
+                          const next = [...prev];
+                          const idx = next.findIndex((c) => c.key === modalKey);
+                          if (idx >= 0) {
+                            next[idx] = { ...next[idx], options: mlOptions };
+                          } else {
+                            next.push({ key: modalKey, label: cat.label, type: "chip_selection", options: mlOptions });
+                          }
+                          return next;
+                        });
+                      }
+                    }).catch((err) => {
+                      console.warn("Common suggestions failed, falling back to static catalog", err);
+                    });
+                  }
                 }}
               >
                 <span>{cat.label}</span>
@@ -1629,6 +1676,7 @@ const finalModalCategories = React.useMemo(() => {
           selectedDiagnosis={selectedDiagnosis}
 
           previewItems={previewItems}
+          onRemoveChip={onRemoveChip || handleChipRemove}
 
           onSearch={async (query: string, modalKey?: string) => {
             const actualCatId = modalKey
@@ -1652,6 +1700,14 @@ const finalModalCategories = React.useMemo(() => {
 
               if (res && Array.isArray(res.results)) {
                 return res.results
+                  .filter((item: any) => {
+                    const lbl = item.chip_label || item.label;
+                    if (!lbl) return false;
+                    if (actualCatId === "medical_problems" && (isCustomItemOrQuestion(item) || isSurgicalOrProcedureItem(item))) {
+                      return false;
+                    }
+                    return true;
+                  })
                   .map((item: any) => item.chip_label || item.label)
                   .filter(Boolean);
               }
@@ -1690,78 +1746,85 @@ const finalModalCategories = React.useMemo(() => {
             }
           }}
 
-          onCategorySelect={async (modalKey: string) => {
+          onCategorySelect={(modalKey: string) => {
             const actualCatId =
               Object.keys(MODAL_KEY_MAP).find(
                 (k) => MODAL_KEY_MAP[k] === modalKey,
               ) || modalKey;
 
-            // 1. Try Common Suggestions API
-
-            let mlOptions: string[] | null = null;
-
-            try {
-              const backendTab = mapFrontendToBackendTab(actualCatId);
-              setModalOptionsLoading(true);
-
-              const res = await fetchCommonSuggestions(doctorIdStr, {
-                tab: backendTab,
-                patient_id: patientIdStr ? Number(patientIdStr) : undefined,
-                patient_context: {
-                  complaints: (selectedSymptoms || []).map((c: any) => c.name || c.label || c),
-                  diagnosis: (selectedDiagnosis || []).map((d: any) => d.name || d.label || d),
-                  selected_items: (previewItems || []).map((p: any) => typeof p === 'string' ? p : (p.label || p.name || '')),
-                },
-                limit: 10,
-              });
-
-              if (res?.suggestions?.length > 0) {
-                mlOptions = res.suggestions
-                  .map((s: any) => ({
-                    label: s.chip_label || s.label,
-                    confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null,
-                    id: s.chip_id,
-                  }))
-                  .slice(0, 10);
-                setModalOptionsLoading(false);
-              }
-            } catch (err) {
-              console.warn(
-                "Common suggestions failed for sidebar selection, falling back to static catalog",
-                err,
-              );
-            }
-
-            let finalOptions = mlOptions || [];
-
-            if (finalOptions && finalOptions.length > 0) {
+            // If already cached, apply immediately without network call
+            if (sectionSuggestionsCacheRef.current[actualCatId]?.length > 0) {
+              const cached = sectionSuggestionsCacheRef.current[actualCatId];
               setModalCategories((prev) => {
                 const next = [...prev];
-
                 const idx = next.findIndex((c) => c.key === modalKey);
-
                 if (idx >= 0) {
-                  next[idx] = { ...next[idx], options: finalOptions };
+                  next[idx] = { ...next[idx], options: cached };
                 } else {
                   next.push({
                     key: modalKey,
-
-                    label:
-                      CATEGORIES.find(
-                        (c) =>
-                          c.id === actualCatId ||
-                          MODAL_KEY_MAP[c.id] === modalKey,
-                      )?.label || actualCatId,
-
+                    label: CATEGORIES.find((c) => c.id === actualCatId || MODAL_KEY_MAP[c.id] === modalKey)?.label || actualCatId,
                     type: "chip_selection",
-
-                    options: finalOptions,
+                    options: cached,
                   });
                 }
-
                 return next;
               });
+              return;
             }
+
+            // Background fetch
+            const backendTab = mapFrontendToBackendTab(actualCatId);
+            fetchCommonSuggestions(doctorIdStr, {
+              tab: backendTab,
+              patient_id: patientIdStr ? Number(patientIdStr) : undefined,
+              patient_context: {
+                complaints: (selectedSymptoms || []).map((c: any) => c.name || c.label || c),
+                diagnosis: (selectedDiagnosis || []).map((d: any) => d.name || d.label || d),
+                selected_items: (previewItems || []).map((p: any) => typeof p === 'string' ? p : (p.label || p.name || '')),
+              },
+              limit: 10,
+            }).then((res) => {
+              if (res?.suggestions?.length > 0) {
+                const mlOptions = res.suggestions
+                  .map((s: any) => {
+                    const lbl = s.chip_label || s.label;
+                    const rawC = s.confidence ?? s.relevance_score ?? s.ml_score ?? null;
+                    return {
+                      label: lbl,
+                      confidence: getConsistentConfidence(lbl, rawC),
+                      id: s.chip_id,
+                      raw: s,
+                    };
+                  })
+                  .filter((item: any) => {
+                    if (!item.label) return false;
+                    if (actualCatId === "medical_problems" && (isCustomItemOrQuestion(item.raw || item.label) || isSurgicalOrProcedureItem(item.raw || item.label))) {
+                      return false;
+                    }
+                    return true;
+                  })
+                  .slice(0, 10);
+                sectionSuggestionsCacheRef.current[actualCatId] = mlOptions;
+                setModalCategories((prev) => {
+                  const next = [...prev];
+                  const idx = next.findIndex((c) => c.key === modalKey);
+                  if (idx >= 0) {
+                    next[idx] = { ...next[idx], options: mlOptions };
+                  } else {
+                    next.push({
+                      key: modalKey,
+                      label: CATEGORIES.find((c) => c.id === actualCatId || MODAL_KEY_MAP[c.id] === modalKey)?.label || actualCatId,
+                      type: "chip_selection",
+                      options: mlOptions,
+                    });
+                  }
+                  return next;
+                });
+              }
+            }).catch((err) => {
+              console.warn("Common suggestions failed for sidebar selection, falling back to static catalog", err);
+            });
           }}
         />
       </div>

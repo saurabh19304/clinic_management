@@ -28,11 +28,12 @@ import {
 } from "@ant-design/icons";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { fetchCommonSuggestions, searchMedicalHistory } from "../../components/EMR/MedicalHistory/api";
+import { getConsistentConfidence } from "../../components/EMR/MedicalHistory";
 import { addEmrTrainingData } from "../../services/emrTrainingDataService";
 import medicalHistoryService from "../../services/medicalHistoryService";
 import { useDebouncedValue } from "../../components/EMR/shared/useDebounce";
 import "../../page/PrescriptionModel/components/Accordion/EMRSuggestionChips.css";
-import { cleanMedicalHistoryLabel } from "../../utils/cleanMedicalHistory";
+import { cleanMedicalHistoryLabel, isCustomItemOrQuestion, isSurgicalOrProcedureItem } from "../../utils/cleanMedicalHistory";
 
 // ✅ FIX 3: Updated onCategorySelect to accept two arguments to match CategoryModal
 interface AddNewQuestionModalProps {
@@ -52,6 +53,7 @@ interface AddNewQuestionModalProps {
   selectedSymptoms?: any[];
   selectedDiagnosis?: any[];
   previewItems?: any[];
+  onRemoveChip?: (chip: any) => void;
 }
 
 const FALLBACK_CATEGORIES = [
@@ -275,6 +277,12 @@ export const parsePreviewItemForModal = (item: any): { tabKey: string; cleanName
   let clean = cleanMedicalHistoryLabel(raw);
 
   if (!tabKey) {
+    if (isCustomItemOrQuestion(item)) {
+      tabKey = "custom";
+    }
+  }
+
+  if (!tabKey) {
     const colonMatch = raw.match(/^([^:]+):/);
     if (colonMatch) {
       const prefix = colonMatch[1].trim();
@@ -283,7 +291,11 @@ export const parsePreviewItemForModal = (item: any): { tabKey: string; cleanName
   }
 
   if (!tabKey) {
-    tabKey = "medicalProblems";
+    if (isCustomItemOrQuestion(raw)) {
+      tabKey = "custom";
+    } else {
+      tabKey = "medicalProblems";
+    }
   }
 
   return { tabKey, cleanName: clean, rawLabel: raw };
@@ -304,6 +316,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   selectedSymptoms,
   selectedDiagnosis,
   previewItems,
+  onRemoveChip,
 }) => {
   const validBackendCategories = useMemo(
     () => validateBackendData(categories),
@@ -341,10 +354,30 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 }, [categoryList]);
 
   const validatedCategories = categoryList;
+  const selectedCategoryRef = useRef(initialCategory);
+  const categoryOptionsCacheRef = useRef<Record<string, any[]>>({});
+
+  const getCategoryImmediateOptions = useCallback((catKey: string) => {
+    if (catKey === "custom") return ["Yes", "No"];
+    if (categoryOptionsCacheRef.current[catKey]?.length > 0) {
+      return categoryOptionsCacheRef.current[catKey];
+    }
+    const cfg = getCategoryConfig(catKey);
+    const mapped = (cfg?.options || []).map((o: any) => {
+      if (typeof o === 'string') {
+        const cleanLbl = cleanMedicalHistoryLabel(o);
+        return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, null) };
+      }
+      const cleanLbl = cleanMedicalHistoryLabel(o?.label || o?.name || '');
+      return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, o?.confidence ?? null) };
+    });
+    return mapped;
+  }, [getCategoryConfig]);
+
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [questionText, setQuestionText] = useState("");
   const [answerType, setAnswerType] = useState("multi_select");
-  const [options, setOptions] = useState<any[]>(["Yes", "No"]);
+  const [options, setOptions] = useState<any[]>(() => getCategoryImmediateOptions(initialCategory));
  
   const [required, setRequired] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -361,6 +394,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [showDropdown, setShowDropdown] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
+  // Track tabs that the user explicitly activated or interacted with in this modal session
+  const touchedTabsRef = useRef<Set<string>>(new Set([initialCategory]));
+
   // Saved Custom Questions state
   const [savedCustomQuestions, setSavedCustomQuestions] = useState<any[]>([]);
   const [selectedCustomQuestionIds, setSelectedCustomQuestionIds] = useState<any[]>([]);
@@ -369,15 +405,47 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
   const [previewAnswers, setPreviewAnswers] = useState<Record<string | number, any>>({});
 
   const handlePreviewAnswerChange = (questionKey: string | number, value: any, type: string) => {
+    touchedTabsRef.current.add("custom");
+    if (value !== undefined && value !== null && (Array.isArray(value) ? value.length > 0 : String(value).trim().length > 0)) {
+      setSelectedCustomQuestionIds((prev) => {
+        const sId = String(questionKey);
+        if (!prev.some((id) => String(id) === sId)) {
+          return [...prev, questionKey];
+        }
+        return prev;
+      });
+    }
     setPreviewAnswers((prev) => {
+      let updated: Record<string | number, any>;
       if (type === "multi_select") {
         const currentList: string[] = Array.isArray(prev[questionKey]) ? prev[questionKey] : [];
         const updatedList = currentList.includes(value)
           ? currentList.filter((item) => item !== value)
           : [...currentList, value];
-        return { ...prev, [questionKey]: updatedList };
+        updated = { ...prev, [questionKey]: updatedList, [String(questionKey)]: updatedList };
+      } else {
+        updated = { ...prev, [questionKey]: value, [String(questionKey)]: value };
       }
-      return { ...prev, [questionKey]: value };
+      const matchQ = savedCustomQuestions.find(q => String(q.id) === String(questionKey));
+      if (matchQ) {
+        const qText = (matchQ.question || matchQ.questionText || matchQ.label || "").trim();
+        const qType = (matchQ.answer_type || matchQ.type || type || "").toLowerCase().trim();
+        if (qText) {
+          updated[`${qText.toLowerCase()}___${qType}`] = updated[questionKey];
+          const hasConflict = savedCustomQuestions.some(
+            (other) => String(other.id) !== String(questionKey) && 
+              (other.question || other.questionText || other.label || '').trim().toLowerCase() === qText.toLowerCase()
+          );
+          if (!hasConflict) {
+            updated[qText] = updated[questionKey];
+            updated[qText.toLowerCase()] = updated[questionKey];
+          }
+        }
+      }
+      try {
+        localStorage.setItem('emr_custom_answers', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
     });
   };
 
@@ -431,24 +499,47 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       });
       const data = response.data;
       const questionsList = Array.isArray(data) ? data : data?.results || data?.data || [];
-      if (questionsList.length > 0) {
-        const normalized = questionsList.map((q: any) => {
-          const rawType = (q.answer_type || q.type || "MULTI_SELECT").toLowerCase();
-          const uiType = rawType === "paragraph" || rawType === "para" || rawType === "textarea" ? "paragraph" : rawType === "text" ? "short_answer" : rawType;
-          return {
-            ...q,
-            answer_type: uiType,
-            options: Array.isArray(q.options)
-              ? q.options.map((opt: any) => typeof opt === "string" ? { option_text: opt } : opt)
-              : [],
-          };
-        });
-        setSavedCustomQuestions(normalized);
-        try {
-          localStorage.setItem('emr_custom_questions', JSON.stringify(normalized));
-        } catch (e) {}
-        return;
-      }
+      const normalized = questionsList.map((q: any) => {
+        const rawType = (q.answer_type || q.type || "MULTI_SELECT").toLowerCase();
+        const uiType = rawType === "paragraph" || rawType === "para" || rawType === "textarea" ? "paragraph" : rawType === "text" ? "short_answer" : rawType;
+        return {
+          ...q,
+          answer_type: uiType,
+          options: Array.isArray(q.options)
+            ? q.options.map((opt: any) => typeof opt === "string" ? { option_text: opt } : opt)
+            : [],
+        };
+      });
+
+      // Merge with locally cached questions so created questions are never lost
+      let localQuestions: any[] = [];
+      try {
+        const cached = localStorage.getItem('emr_custom_questions');
+        if (cached) localQuestions = JSON.parse(cached) || [];
+      } catch (e) {}
+
+      const questionMap = new Map<string, any>();
+      normalized.forEach((q: any) => questionMap.set(String(q.id), q));
+      localQuestions.forEach((lq: any) => {
+        const idKey = String(lq.id);
+        const textKey = (lq.question || lq.questionText || lq.label || '').toLowerCase().trim();
+        const typeKey = (lq.answer_type || lq.type || '').toLowerCase().trim();
+        const alreadyExists = Array.from(questionMap.values()).some(
+          (item: any) => String(item.id) === idKey || 
+            ((item.question || item.questionText || item.label || '').toLowerCase().trim() === textKey && 
+             (item.answer_type || item.type || '').toLowerCase().trim() === typeKey)
+        );
+        if (!alreadyExists) {
+          questionMap.set(idKey, lq);
+        }
+      });
+
+      const mergedQuestions = Array.from(questionMap.values());
+      setSavedCustomQuestions(mergedQuestions);
+      try {
+        localStorage.setItem('emr_custom_questions', JSON.stringify(mergedQuestions));
+      } catch (e) {}
+      return;
     } catch (err) {
       console.warn("Could not fetch custom questions from API, loading local storage fallback:", err);
     }
@@ -464,6 +555,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
   useEffect(() => {
     if (open) {
+      touchedTabsRef.current = new Set([initialCategory]);
       setSelectedCategory(initialCategory);
       setBackendSearchResults(null);
       setIsSearching(false);
@@ -516,17 +608,52 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             initialMedHist = rawLabel.replace(/.*medical history:\s*/i, "").trim();
           }
         }
-        if (tabKey === "custom") {
-          const id = typeof item === "object" && item !== null ? item.id : null;
+        if (tabKey === "custom" || isCustomItemOrQuestion(item) || isCustomItemOrQuestion(rawLabel)) {
+          const id = typeof item === "object" && item !== null ? (item.questionId || item.question_id || item.customQuestionId || item.id) : null;
           const ans = typeof item === "object" && item !== null ? (item.userAnswer ?? item.answer ?? item.selectedAnswer) : null;
+          const itemType = typeof item === "object" && item !== null ? (item.answer_type || item.type || "") : "";
+
           if (id && ans) {
             existingAnswers[id] = ans;
+            existingAnswers[String(id)] = ans;
+          }
+
+          // Extract question title and answer from label like "Question: Answer"
+          const colonIdx = rawLabel.indexOf(":");
+          if (colonIdx > 0) {
+            const qTitle = cleanMedicalHistoryLabel(rawLabel.substring(0, colonIdx)).trim();
+            const qVal = rawLabel.substring(colonIdx + 1).trim();
+            const effectiveAns = (ans !== null && ans !== undefined && String(ans).trim()) ? ans : qVal;
+
+            if (itemType) {
+              existingAnswers[`${qTitle.toLowerCase()}___${itemType.toLowerCase()}`] = effectiveAns;
+            }
+            if (id) {
+              existingAnswers[id] = effectiveAns;
+              existingAnswers[String(id)] = effectiveAns;
+            }
+            existingAnswers[qTitle] = effectiveAns;
+            existingAnswers[qTitle.toLowerCase()] = effectiveAns;
           }
         }
         if (typeof item === "object" && item !== null && item.allSelectedQuestions && Array.isArray(item.allSelectedQuestions)) {
           item.allSelectedQuestions.forEach((sq: any) => {
-            if (sq.id && (sq.userAnswer !== undefined || sq.answer !== undefined || sq.selectedAnswer !== undefined)) {
-              existingAnswers[sq.id] = sq.userAnswer ?? sq.answer ?? sq.selectedAnswer;
+            if (sq && (sq.userAnswer !== undefined || sq.answer !== undefined || sq.selectedAnswer !== undefined)) {
+              const sqAns = sq.userAnswer ?? sq.answer ?? sq.selectedAnswer;
+              const sqId = sq.questionId || sq.question_id || sq.customQuestionId || sq.id;
+              const sqType = (sq.answer_type || sq.type || "").toLowerCase().trim();
+              const sqTitle = (sq.question || sq.questionText || sq.label || "").trim();
+              if (sqId) {
+                existingAnswers[sqId] = sqAns;
+                existingAnswers[String(sqId)] = sqAns;
+              }
+              if (sqTitle) {
+                if (sqType) {
+                  existingAnswers[`${sqTitle.toLowerCase()}___${sqType}`] = sqAns;
+                }
+                existingAnswers[sqTitle] = sqAns;
+                existingAnswers[sqTitle.toLowerCase()] = sqAns;
+              }
             }
           });
         }
@@ -556,7 +683,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       } catch (e) {}
 
       if (Object.keys(existingAnswers).length > 0) {
-        setPreviewAnswers((prev) => ({ ...existingAnswers, ...prev }));
+        setPreviewAnswers((prev) => ({ ...prev, ...existingAnswers }));
       }
 
       if (initialCategory === "custom" && questionId) {
@@ -642,10 +769,26 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       .then((res) => {
         if (cancelled) return;
         const results = res?.results || [];
-        const mapped = results.map((r: any) => ({
-          label: cleanMedicalHistoryLabel(r.chip_label || r.label || r.name),
-          confidence: r.ml_score ?? r.relevance ?? r.confidence ?? null,
-        })).filter((item: any) => Boolean(item.label));
+        const mapped = results.map((r: any) => {
+          const cleanLbl = cleanMedicalHistoryLabel(r.chip_label || r.label || r.name);
+          const rawC = r.ml_score ?? r.relevance ?? r.confidence ?? null;
+          return {
+            label: cleanLbl,
+            confidence: getConsistentConfidence(cleanLbl, rawC),
+            raw: r,
+          };
+        }).filter((item: any) => {
+          if (!item.label) return false;
+          if (selectedCategory === "medicalProblems") {
+            if (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions)) {
+              return false;
+            }
+            if (isSurgicalOrProcedureItem(item.raw) || isSurgicalOrProcedureItem(item.label)) {
+              return false;
+            }
+          }
+          return true;
+        });
         // Sort descending by confidence score
         mapped.sort((a: any, b: any) => (b.confidence ?? 0) - (a.confidence ?? 0));
         setBackendSearchResults(mapped.slice(0, 10));
@@ -707,25 +850,51 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         [selectedCategory]: selectedItems,
       };
       // 2. Set new tab selections
-      const nextItems = updated[newCategoryKey] || [];
+      const rawNext = updated[newCategoryKey] || [];
+      const nextItems = newCategoryKey === "medicalProblems"
+        ? rawNext.filter((i: string) => !isSurgicalOrProcedureItem(i))
+        : rawNext;
       setSelectedItems(nextItems);
       return updated;
     });
 
+    touchedTabsRef.current.add(newCategoryKey);
+    selectedCategoryRef.current = newCategoryKey;
     setSelectedCategory(newCategoryKey);
     setSearchValue("");
     setBackendSearchResults(null);
     setShowDropdown(false);
     setHighlightedIndex(-1);
 
+    // INSTANTLY update options to the target tab synchronously — eliminating delay, lag, and cross-tab bleeding
     if (newCategoryKey === "custom") {
       setOptions(["Yes", "No"]);
+    } else {
+      const immediate = getCategoryImmediateOptions(newCategoryKey);
+      setOptions(immediate);
+    }
+
+    if (newCategoryKey === "custom") {
       try {
+        const cachedQuestions = localStorage.getItem('emr_custom_questions');
+        if (cachedQuestions) {
+          const parsed = JSON.parse(cachedQuestions);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setSavedCustomQuestions((prev) => {
+              const map = new Map<string, any>();
+              parsed.forEach((q: any) => map.set(String(q.id), q));
+              prev.forEach((q: any) => {
+                if (!map.has(String(q.id))) map.set(String(q.id), q);
+              });
+              return Array.from(map.values());
+            });
+          }
+        }
         const cachedAns = localStorage.getItem('emr_custom_answers');
         if (cachedAns) {
           const parsed = JSON.parse(cachedAns);
           if (parsed && typeof parsed === 'object') {
-            setPreviewAnswers((prev) => ({ ...parsed, ...prev }));
+            setPreviewAnswers((prev) => ({ ...prev, ...parsed }));
           }
         }
       } catch (e) {}
@@ -736,8 +905,74 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
   };
 
+  // Prefetch suggestions for all tabs on mount so switching between tabs is 100% instant
   useEffect(() => {
+    if (!doctorId || !patientId) return;
+    const dynamicTabs = [
+      { key: "medicalProblems", tab: "medical_problems" },
+      { key: "surgicalHistory", tab: "surgical_history" },
+      { key: "familyHistory", tab: "family_history" },
+      { key: "riskFactor", tab: "risk_factors" },
+      { key: "lifestyle", tab: "lifestyle" },
+      { key: "allergies", tab: "allergies" },
+      { key: "procedure", tab: "procedure" },
+      { key: "other", tab: "other_history" },
+    ];
+
+    dynamicTabs.forEach(({ key, tab }) => {
+      if (categoryOptionsCacheRef.current[key]?.length > 0) return;
+      fetchCommonSuggestions(String(doctorId), {
+        tab,
+        patient_id: Number(patientId),
+        patient_context: {
+          complaints: selectedSymptoms?.map((s: any) => s.name || s.label || s) || [],
+          diagnosis: selectedDiagnosis?.map((d: any) => d.name || d.label || d) || [],
+          [tab]: [],
+          selected_items: [],
+        },
+        limit: 10,
+      }).then((response) => {
+        const suggestions = Array.isArray(response) ? response : (response as any)?.suggestions;
+        if (suggestions && suggestions.length > 0) {
+          const optsWithConf = suggestions.map((s: any) => {
+            const rawLabel = typeof s === "object" ? (s.chip_label || s.label || s.name || s.id) : s;
+            const cleanLbl = cleanMedicalHistoryLabel(rawLabel);
+            const rawC = typeof s === "object" ? (s.confidence ?? s.relevance_score ?? s.ml_score ?? null) : null;
+            return {
+              label: cleanLbl,
+              confidence: getConsistentConfidence(cleanLbl, rawC),
+              raw: s,
+            };
+          }).filter((item: any) => {
+            if (!item.label) return false;
+            if (key === "medicalProblems") {
+              if (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions)) {
+                return false;
+              }
+              if (isSurgicalOrProcedureItem(item.raw) || isSurgicalOrProcedureItem(item.label)) {
+                return false;
+              }
+            }
+            return true;
+          });
+          categoryOptionsCacheRef.current[key] = optsWithConf;
+          if (selectedCategoryRef.current === key) {
+            setOptions(optsWithConf);
+          }
+        }
+      }).catch(() => {});
+    });
+  }, [doctorId, patientId, selectedSymptoms, selectedDiagnosis, savedCustomQuestions]);
+
+  useEffect(() => {
+    selectedCategoryRef.current = selectedCategory;
     if (selectedCategory && selectedCategory !== "custom") {
+      // If options are already in cache for this category, load immediately without network wait
+      if (categoryOptionsCacheRef.current[selectedCategory]?.length > 0) {
+        setOptions(categoryOptionsCacheRef.current[selectedCategory]);
+        return;
+      }
+
       const fetchDynamicOptions = async () => {
         if (!doctorId || !patientId) return false;
 
@@ -772,14 +1007,33 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
           if (suggestions && suggestions.length > 0) {
             const optionsWithConfidence = suggestions.map((s: any) => {
               if (typeof s === "object") {
+                const cleanLbl = cleanMedicalHistoryLabel(s.chip_label || s.label || s.name || s.id);
+                const rawC = s.confidence ?? s.relevance_score ?? s.ml_score ?? null;
                 return {
-                  label: cleanMedicalHistoryLabel(s.chip_label || s.label || s.name || s.id),
-                  confidence: s.confidence ?? s.relevance_score ?? s.ml_score ?? null,
+                  label: cleanLbl,
+                  confidence: getConsistentConfidence(cleanLbl, rawC),
+                  raw: s,
                 };
               }
-              return { label: cleanMedicalHistoryLabel(s), confidence: null };
-            }).filter((item: any) => Boolean(item.label));
-            setOptions(optionsWithConfidence);
+              const cleanLbl = cleanMedicalHistoryLabel(s);
+              return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, null), raw: s };
+            }).filter((item: any) => {
+              if (!item.label) return false;
+              if (selectedCategory === "medicalProblems") {
+                if (isCustomItemOrQuestion(item.raw, savedCustomQuestions) || isCustomItemOrQuestion(item.label, savedCustomQuestions)) {
+                  return false;
+                }
+                if (isSurgicalOrProcedureItem(item.raw) || isSurgicalOrProcedureItem(item.label)) {
+                  return false;
+                }
+              }
+              return true;
+            });
+            categoryOptionsCacheRef.current[selectedCategory] = optionsWithConfidence;
+            // Only update options if user is still on this category!
+            if (selectedCategoryRef.current === selectedCategory) {
+              setOptions(optionsWithConfidence);
+            }
             return true;
           }
         } catch (e) {
@@ -787,14 +1041,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         }
         return false;
       };
+
       fetchDynamicOptions().then(fetched => {
-        if (!fetched) {
+        if (!fetched && selectedCategoryRef.current === selectedCategory) {
           const config = getCategoryConfig(selectedCategory);
           if (config?.options && config.options.length > 0) {
-            setOptions(config.options.map((o: any) => {
-              if (typeof o === 'string') return { label: o, confidence: null };
-              return { label: o.label || o.name, confidence: o.confidence ?? null };
-            }));
+            const fallbackOpts = config.options.map((o: any) => {
+              if (typeof o === 'string') {
+                const cleanLbl = cleanMedicalHistoryLabel(o);
+                return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, null) };
+              }
+              const cleanLbl = cleanMedicalHistoryLabel(o.label || o.name);
+              return { label: cleanLbl, confidence: getConsistentConfidence(cleanLbl, o.confidence ?? null) };
+            });
+            categoryOptionsCacheRef.current[selectedCategory] = fallbackOpts;
+            setOptions(fallbackOpts);
           } else {
             setOptions([]);
           }
@@ -816,6 +1077,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
 
   const handleSaveCustomQuestion = async () => {
+    touchedTabsRef.current.add("custom");
     const trimmedQuestion = questionText.trim();
     if (!trimmedQuestion) {
       message.warning("Please enter question text before saving");
@@ -881,7 +1143,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     const finalQuestion = {
       ...(savedItem || {}),
       ...payload,
-      id: savedItem?.id || editingQuestionId || `custom-${Date.now()}`,
+      id: savedItem?.id || editingQuestionId || `custom-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       options: (["multi_select", "single_select", "yes_no"].includes(apiAnswerType))
         ? options.filter(Boolean).map((opt) => typeof opt === "string" ? { option_text: opt } : opt)
         : [],
@@ -892,9 +1154,16 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       if (editingQuestionId) {
         updated = prev.map((q) => (String(q.id) === String(editingQuestionId) ? finalQuestion : q));
       } else {
-        const exists = prev.some((q) => String(q.id) === String(finalQuestion.id) || (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase()));
+        const normFinalType = (finalQuestion.answer_type || finalQuestion.type || '').toLowerCase().trim();
+        const normFinalText = (finalQuestion.question || finalQuestion.questionText || finalQuestion.label || '').toLowerCase().trim();
+        const exists = prev.some((q) => 
+          String(q.id) === String(finalQuestion.id) || 
+          ((q.question || q.questionText || q.label || '').toLowerCase().trim() === normFinalText && 
+           (q.answer_type || q.type || '').toLowerCase().trim() === normFinalType)
+        );
         updated = exists 
-          ? prev.map((q) => (q.question && q.question.toLowerCase() === finalQuestion.question.toLowerCase() ? finalQuestion : q))
+          ? prev.map((q) => ((q.question || q.questionText || q.label || '').toLowerCase().trim() === normFinalText && 
+                             (q.answer_type || q.type || '').toLowerCase().trim() === normFinalType ? finalQuestion : q))
           : [finalQuestion, ...prev];
       }
       try {
@@ -967,7 +1236,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }, 80);
   };
 
-  const handleDeleteSavedQuestion = async (id: string, e?: React.MouseEvent) => {
+  const handleDeleteSavedQuestion = async (id: any, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     try {
       const token = localStorage.getItem('authToken') || '';
@@ -982,23 +1251,60 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
 
     setSavedCustomQuestions((prev) => {
-      const updated = prev.filter((q) => q.id !== id);
+      const updated = prev.filter((q) => String(q.id) !== String(id));
       try {
         localStorage.setItem('emr_custom_questions', JSON.stringify(updated));
       } catch (e) {}
       return updated;
     });
-    setSelectedCustomQuestionIds((prev) => prev.filter((item) => item !== id));
-    if (editingQuestionId === id) {
+    setSelectedCustomQuestionIds((prev) => prev.filter((item) => String(item) !== String(id)));
+    setPreviewAnswers((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      delete next[String(id)];
+      const targetQ = savedCustomQuestions.find(q => String(q.id) === String(id));
+      if (targetQ) {
+        const qText = targetQ.question || targetQ.questionText || targetQ.label;
+        if (qText) {
+          delete next[qText];
+          delete next[qText.toLowerCase()];
+        }
+      }
+      try {
+        localStorage.setItem('emr_custom_answers', JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+    if (editingQuestionId && String(editingQuestionId) === String(id)) {
       handleAddNewQuestionClick();
     }
+
+    // Immediately remove corresponding chips from the medical history preview
+    if (previewItems && previewItems.length > 0 && onRemoveChip) {
+      const targetQ = savedCustomQuestions.find((q) => String(q.id) === String(id));
+      const qText = (targetQ?.question || targetQ?.questionText || targetQ?.label || "").trim().toLowerCase();
+      previewItems.forEach((item: any) => {
+        const itemId = typeof item === "object" && item !== null ? (item.questionId || item.question_id || item.customQuestionId || item.id) : null;
+        const itemRaw = typeof item === "string" ? item : (item?.label || item?.name || "");
+        const itemColon = itemRaw.indexOf(":");
+        const itemTitle = (itemColon > 0 ? itemRaw.substring(0, itemColon) : itemRaw).trim().toLowerCase();
+        if ((itemId && String(itemId) === String(id)) || (qText && itemTitle === qText)) {
+          onRemoveChip(item);
+        }
+      });
+    }
+
     message.info("Question deleted");
   };
 
-  const handleToggleSelectCustomQuestion = (id: string) => {
-    setSelectedCustomQuestionIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const handleToggleSelectCustomQuestion = (id: string | number) => {
+    touchedTabsRef.current.add("custom");
+    setSelectedCustomQuestionIds((prev) => {
+      const sId = String(id);
+      return prev.some((item) => String(item) === sId)
+        ? prev.filter((item) => String(item) !== sId)
+        : [...prev, id];
+    });
   };
 
   const handleOptionChange = (index: number, value: string) => {
@@ -1067,7 +1373,12 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     // 2. Chip selection tabs
     const chipTabs = ["medicalProblems", "familyHistory", "riskFactor", "lifestyle", "allergies"];
     chipTabs.forEach((tabKey) => {
-      const items = (allTabsSelected[tabKey] || []).map(cleanMedicalHistoryLabel).filter(Boolean);
+      // Only include tabs that were actually active/touched in this modal session
+      if (selectedCategory !== tabKey && !touchedTabsRef.current.has(tabKey)) return;
+      let items = (allTabsSelected[tabKey] || []).map(cleanMedicalHistoryLabel).filter(Boolean);
+      if (tabKey === "medicalProblems") {
+        items = items.filter((item: string) => !isSurgicalOrProcedureItem(item));
+      }
       const catConfig = getCategoryConfig(tabKey);
       const catId = modalKeyToCategoryId[tabKey] || tabKey;
       if (items.length > 0) {
@@ -1083,7 +1394,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     });
 
     // 3. Surgical History
-    if (surgicalAnswer) {
+    if (surgicalAnswer && (selectedCategory === "surgicalHistory" || touchedTabsRef.current.has("surgicalHistory"))) {
       const config = getCategoryConfig("surgicalHistory");
       const fallback = FALLBACK_QUESTIONS.surgicalHistory;
       const displayLabel = `Surgical History (${String(surgicalAnswer).replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())})`;
@@ -1101,7 +1412,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
 
     // 4. Procedure
-    if (procedureAnswer) {
+    if (procedureAnswer && (selectedCategory === "procedure" || touchedTabsRef.current.has("procedure"))) {
       const config = getCategoryConfig("procedure");
       const fallback = FALLBACK_QUESTIONS.procedure;
       const displayLabel = `Procedure (${String(procedureAnswer).replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())})`;
@@ -1120,100 +1431,161 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
     }
 
     // 5. Other
-    const otherItems = [...(allTabsSelected["other"] || [])].filter(Boolean);
-    if (hospitalizationValue.trim()) otherItems.push(`Hospitalization: ${hospitalizationValue.trim()}`);
-    if (medicalHistoryValue.trim()) otherItems.push(`Medical History: ${medicalHistoryValue.trim()}`);
+    if (selectedCategory === "other" || touchedTabsRef.current.has("other")) {
+      const otherItems = [...(allTabsSelected["other"] || [])].filter(Boolean);
+      if (hospitalizationValue.trim()) otherItems.push(`Hospitalization: ${hospitalizationValue.trim()}`);
+      if (medicalHistoryValue.trim()) otherItems.push(`Medical History: ${medicalHistoryValue.trim()}`);
 
-    if (otherItems.length > 0) {
-      bulkSubmissions.push({
-        categoryId: "other_history",
-        payload: {
-          category: "other",
-          categoryLabel: "Other Medical History",
-          selectedItems: otherItems,
-          hospitalizationValue,
-          medicalHistoryValue,
-        },
-      });
-    }
-
-    // 6. Custom questions
-    const answeredCustomQuestions = savedCustomQuestions.filter((q) => {
-      const ans = previewAnswers[q.id];
-      const hasAnswer = Array.isArray(ans) ? ans.length > 0 : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
-      return hasAnswer || q.required || selectedCustomQuestionIds.includes(q.id);
-    });
-
-    if (answeredCustomQuestions.length > 0 || (selectedCategory === "custom" && questionText.trim())) {
-      const questionsToSubmit = answeredCustomQuestions.map((q) => {
-        const qText = q.question || q.questionText || q.label || "Untitled Question";
-        const rawAns = previewAnswers[q.id];
-        let formattedAns = "";
-        if (Array.isArray(rawAns)) {
-          formattedAns = rawAns.filter(Boolean).join(", ");
-        } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
-          formattedAns = String(rawAns).trim();
-        }
-        const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
-        return {
-          ...q,
-          label: finalLabel,
-          name: finalLabel,
-          question: qText,
-          questionText: qText,
-          answer: formattedAns,
-          selectedAnswer: formattedAns,
-          userAnswer: rawAns,
-          category: "custom",
-          categoryLabel: "Custom",
-        };
-      });
-
-      let currentDraftPayload: any = null;
-      if (questionText.trim()) {
-        const draftAns = previewAnswers["draft"];
-        let formattedDraftAns = "";
-        if (Array.isArray(draftAns)) {
-          formattedDraftAns = draftAns.filter(Boolean).join(", ");
-        } else if (draftAns !== undefined && draftAns !== null && String(draftAns).trim()) {
-          formattedDraftAns = String(draftAns).trim();
-        }
-        const finalDraftLabel = formattedDraftAns ? `${questionText.trim()}: ${formattedDraftAns}` : questionText.trim();
-        currentDraftPayload = {
-          doctor: doctorId,
-          branch: branchId,
-          question: questionText.trim(),
-          questionText: questionText.trim(),
-          label: finalDraftLabel,
-          name: finalDraftLabel,
-          answer: formattedDraftAns,
-          selectedAnswer: formattedDraftAns,
-          userAnswer: draftAns,
-          answer_type: answerType,
-          category: "custom",
-          categoryLabel: "Custom",
-          required,
-        };
-      }
-
-      const allCustom = currentDraftPayload
-        ? [currentDraftPayload, ...questionsToSubmit.filter(q => (q.question || q.label)?.toLowerCase() !== (currentDraftPayload.question || currentDraftPayload.label)?.toLowerCase())]
-        : questionsToSubmit;
-
-      if (allCustom.length > 0) {
-        const mainItem = allCustom[0];
+      if (otherItems.length > 0) {
         bulkSubmissions.push({
-          categoryId: "custom_questions",
+          categoryId: "other_history",
           payload: {
-            ...mainItem,
-            id: mainItem.id || `custom-${Date.now()}`,
-            label: mainItem.label,
-            name: mainItem.label,
-            category: "custom",
-            categoryLabel: "Custom",
-            allSelectedQuestions: allCustom,
+            category: "other",
+            categoryLabel: "Other Medical History",
+            selectedItems: otherItems,
+            hospitalizationValue,
+            medicalHistoryValue,
           },
         });
+      }
+    }
+
+    // 6. Custom questions validation and collection
+    // ONLY validate and submit custom questions if the custom tab was actually opened or touched!
+    const isCustomTabTouched = selectedCategory === "custom" || touchedTabsRef.current.has("custom");
+
+    if (isCustomTabTouched) {
+      // Check if any required question is missing an answer
+      const missingRequired = savedCustomQuestions.filter((q) => {
+        if (!q.required && !q.is_required) return false;
+        const isSelected = selectedCustomQuestionIds.some((id) => String(id) === String(q.id));
+        if (selectedCategory !== "custom" && !isSelected) return false;
+        const qText = (q.question || q.questionText || q.label || "").trim();
+        const qType = (q.answer_type || q.type || "").toLowerCase().trim();
+        const qCompoundKey = `${qText.toLowerCase()}___${qType}`;
+        const ans = previewAnswers[q.id] ?? previewAnswers[String(q.id)] ?? previewAnswers[qCompoundKey] ?? previewAnswers[qText] ?? previewAnswers[qText.toLowerCase()];
+        const hasAnswer = Array.isArray(ans) ? ans.length > 0 : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
+        return !hasAnswer;
+      });
+
+      if (missingRequired.length > 0) {
+        const missingNames = missingRequired.map((q) => `"${q.question || q.questionText || q.label || 'Required question'}"`).join(", ");
+        message.error(`Please answer the required question(s) before submitting: ${missingNames}`);
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Only collect questions that are SELECTED (or active in custom tab) and have NON-BLANK answers
+      const answeredCustomQuestions = savedCustomQuestions.filter((q) => {
+        const isSelected = selectedCustomQuestionIds.some((id) => String(id) === String(q.id));
+        if (selectedCustomQuestionIds.length > 0 && !isSelected) return false;
+        if (!isSelected && selectedCategory !== "custom") return false;
+
+        const qText = (q.question || q.questionText || q.label || "").trim();
+        const qType = (q.answer_type || q.type || "").toLowerCase().trim();
+        const qCompoundKey = `${qText.toLowerCase()}___${qType}`;
+        const ans = previewAnswers[q.id] ?? previewAnswers[String(q.id)] ?? previewAnswers[qCompoundKey] ?? previewAnswers[qText] ?? previewAnswers[qText.toLowerCase()];
+        const hasAnswer = Array.isArray(ans) ? ans.length > 0 : (ans !== undefined && ans !== null && String(ans).trim().length > 0);
+        return hasAnswer;
+      });
+
+      const draftAns = previewAnswers["draft"];
+      const hasDraftAnswer = Array.isArray(draftAns) ? draftAns.length > 0 : (draftAns !== undefined && draftAns !== null && String(draftAns).trim().length > 0);
+
+      // If on custom tab, prevent submitting if no question has an answer
+      if (selectedCategory === "custom") {
+        if (answeredCustomQuestions.length === 0 && (!questionText.trim() || !hasDraftAnswer)) {
+          setIsSubmitting(false);
+          message.warning("No question can be submitted without filling it. Please provide an answer.");
+          return;
+        }
+      }
+
+      if (answeredCustomQuestions.length > 0 || (selectedCategory === "custom" && questionText.trim() && hasDraftAnswer)) {
+        const questionsToSubmit = answeredCustomQuestions.map((q) => {
+          const qText = q.question || q.questionText || q.label || "Untitled Question";
+          const qType = (q.answer_type || q.type || "").toLowerCase().trim();
+          const qCompoundKey = `${qText.toLowerCase()}___${qType}`;
+          const rawAns = previewAnswers[q.id] ?? previewAnswers[String(q.id)] ?? previewAnswers[qCompoundKey] ?? previewAnswers[qText] ?? previewAnswers[qText.toLowerCase()];
+          let formattedAns = "";
+          if (Array.isArray(rawAns)) {
+            formattedAns = rawAns.filter(Boolean).join(", ");
+          } else if (rawAns !== undefined && rawAns !== null && String(rawAns).trim()) {
+            formattedAns = String(rawAns).trim();
+          }
+          const finalLabel = formattedAns ? `${qText}: ${formattedAns}` : qText;
+          return {
+            ...q,
+            id: q.id,
+            questionId: q.id,
+            label: finalLabel,
+            name: finalLabel,
+            displayLabel: finalLabel,
+            questionText: qText,
+            question: qText,
+            userAnswer: formattedAns,
+            answer: formattedAns,
+            selectedAnswer: formattedAns,
+            answer_type: q.answer_type || q.type,
+            category: "custom",
+            categoryLabel: "Custom",
+            required: !!(q.required || q.is_required),
+          };
+        });
+
+        let currentDraftPayload: any = null;
+        if (selectedCategory === "custom" && questionText.trim() && hasDraftAnswer) {
+          let formattedDraftAns = "";
+          if (Array.isArray(draftAns)) {
+            formattedDraftAns = draftAns.filter(Boolean).join(", ");
+          } else if (draftAns !== undefined && draftAns !== null && String(draftAns).trim()) {
+            formattedDraftAns = String(draftAns).trim();
+          }
+          const draftLabel = formattedDraftAns ? `${questionText.trim()}: ${formattedDraftAns}` : questionText.trim();
+          currentDraftPayload = {
+            id: editingQuestionId || `custom-${Date.now()}`,
+            questionId: editingQuestionId || `custom-${Date.now()}`,
+            label: draftLabel,
+            name: draftLabel,
+            displayLabel: draftLabel,
+            questionText: questionText.trim(),
+            question: questionText.trim(),
+            userAnswer: formattedDraftAns,
+            answer: formattedDraftAns,
+            selectedAnswer: formattedDraftAns,
+            answer_type: answerType,
+            category: "custom",
+            categoryLabel: "Custom",
+            required,
+          };
+        }
+
+        const allCustom = currentDraftPayload
+          ? [
+              currentDraftPayload,
+              ...questionsToSubmit.filter((q) => {
+                const sameText = (q.question || q.label)?.toLowerCase().trim() === (currentDraftPayload.question || currentDraftPayload.label)?.toLowerCase().trim();
+                const sameType = (q.answer_type || q.type || '').toLowerCase().trim() === (currentDraftPayload.answer_type || '').toLowerCase().trim();
+                return !(sameText && sameType);
+              })
+            ]
+          : questionsToSubmit;
+
+        if (allCustom.length > 0) {
+          const mainItem = allCustom[0];
+          bulkSubmissions.push({
+            categoryId: "custom_questions",
+            payload: {
+              ...mainItem,
+              id: mainItem.id || `custom-${Date.now()}`,
+              label: mainItem.label,
+              name: mainItem.label,
+              category: "custom",
+              categoryLabel: "Custom",
+              allSelectedQuestions: allCustom,
+            },
+          });
+        }
       }
     }
 
@@ -1257,7 +1629,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
 
     if (newType === "yes_no") {
       setOptions(["Yes", "No"]);
-    } else if (newType === "single_select" || newType === "multi_select") {
+    } else if (newType === "single_select") {
+      setOptions(["Option 1"]);
+    } else if (newType === "multi_select") {
       const filteredOptions = options.filter((opt) => opt && (typeof opt === "string" ? opt.trim() : opt.option_text?.trim()));
       if (filteredOptions.length === 0) {
         setOptions(["Option 1", "Option 2"]);
@@ -1390,7 +1764,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               const opts = Array.isArray(q.options)
                 ? q.options.map((o: any) => (typeof o === "string" ? o : o.option_text || o.label || ""))
                 : [];
-              const currentAnswer = previewAnswers[q.id];
+              const qCompoundKey = `${qText.toLowerCase().trim()}___${qType.toLowerCase().trim()}`;
+              const currentAnswer =
+                previewAnswers[q.id] ??
+                previewAnswers[String(q.id)] ??
+                previewAnswers[qCompoundKey] ??
+                previewAnswers[qText] ??
+                previewAnswers[qText.toLowerCase()] ??
+                "";
 
               return (
                 <div key={`preview-sel-${q.id}-${qIdx}`} className="gf-preview-card">
@@ -1401,42 +1782,55 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                       justifyContent: "space-between",
                       alignItems: "center",
                       marginBottom: 12,
+                      gap: 12,
                     }}
                   >
-                    <div className="gf-preview-question">
-                      <span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}
-                      {q.required && <span className="gf-required-star"> *</span>}
+                    <div className="gf-preview-question" style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Checkbox
+                        checked={selectedCustomQuestionIds.some((id) => String(id) === String(q.id))}
+                        onChange={() => handleToggleSelectCustomQuestion(q.id)}
+                        style={{ marginRight: 2 }}
+                      />
+                      <span><span className="gf-preview-num">Q{qIdx + 1}.</span> {qText}</span>
+                      {q.required && <span className="gf-required-star">*</span>}
+                      <span style={{ fontSize: 11, background: "#f1f5f9", color: "#475569", padding: "2px 8px", borderRadius: 10, fontWeight: 500 }}>
+                        {qType === "paragraph" ? "Paragraph" : qType === "short_answer" ? "Short Answer" : qType === "yes_no" ? "Yes / No" : qType === "single_select" ? "Single Choice" : "Multiple Choice"}
+                      </span>
                     </div>
 
-                    {/* Three-dots menu with Edit and Delete options */}
-                    <div className="gf-preview-card-actions" onClick={(e) => e.stopPropagation()}>
+                    {/* Three dots action dropdown containing Edit and Delete */}
+                    <div className="gf-preview-card-actions" style={{ display: "flex", alignItems: "center", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
                       <Dropdown
+                        trigger={["click"]}
+                        placement="bottomRight"
                         menu={{
                           items: [
                             {
                               key: "edit",
                               icon: <EditOutlined style={{ color: "#01549A" }} />,
-                              label: <span style={{ fontWeight: 500, color: "#01549A" }}>Edit</span>,
+                              label: <span style={{ color: "#01549A", fontWeight: 500 }}>Edit</span>,
                               onClick: () => handleEditSavedQuestion(q),
                             },
                             {
                               key: "delete",
                               icon: <DeleteOutlined style={{ color: "#ef4444" }} />,
-                              label: <span style={{ color: "#ef4444" }}>Delete</span>,
+                              label: <span style={{ color: "#ef4444", fontWeight: 500 }}>Delete</span>,
                               danger: true,
-                              onClick: () => handleDeleteSavedQuestion(q.id),
+                              onClick: (info) => {
+                                if (info?.domEvent) info.domEvent.stopPropagation();
+                                handleDeleteSavedQuestion(q.id);
+                              },
                             },
                           ],
                         }}
-                        trigger={["click"]}
-                        placement="bottomRight"
                       >
                         <Button
                           type="text"
                           shape="circle"
-                          icon={<MoreOutlined style={{ fontSize: 20, color: "#475569" }} />}
-                          className="gf-action-more-btn"
-                          title="Actions"
+                          size="small"
+                          icon={<MoreOutlined style={{ fontSize: 18, color: "#64748b" }} />}
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 32, height: 32 }}
                         />
                       </Dropdown>
                     </div>
@@ -1486,12 +1880,13 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                         value={currentAnswer || ""}
                         onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "short_answer")}
                         style={{
-                          maxWidth: "60%",
+                          maxWidth: "100%",
                           borderTop: "none",
                           borderLeft: "none",
                           borderRight: "none",
                           borderRadius: 0,
                           borderBottom: "1px solid #94a3b8",
+                          fontSize: 14,
                         }}
                       />
                     )}
@@ -1501,8 +1896,8 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                         placeholder="Your detailed answer"
                         value={currentAnswer || ""}
                         onChange={(e) => handlePreviewAnswerChange(q.id, e.target.value, "paragraph")}
-                        autoSize={{ minRows: 2, maxRows: 4 }}
-                        style={{ maxWidth: "80%" }}
+                        autoSize={{ minRows: 2, maxRows: 5 }}
+                        style={{ maxWidth: "100%", fontSize: 14 }}
                       />
                     )}
                   </div>
@@ -1709,6 +2104,14 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       ? (backendSearchResults ?? defaultOptions.filter((opt: any) => {
           const raw = typeof opt === "string" ? opt : opt?.label || opt?.name;
           const label = cleanMedicalHistoryLabel(raw);
+          if (selectedCategory === "medicalProblems") {
+            if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(raw, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
+              return false;
+            }
+            if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(raw) || isSurgicalOrProcedureItem(label)) {
+              return false;
+            }
+          }
           return label?.toLowerCase().includes(searchValue.trim().toLowerCase());
         }))
       : defaultOptions;
@@ -1719,8 +2122,17 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       const rawLabel = (typeof opt === "string" ? opt : opt?.label || opt?.name || "").trim();
       const label = cleanMedicalHistoryLabel(rawLabel);
       if (!label) return;
+      if (selectedCategory === "medicalProblems") {
+        if (isCustomItemOrQuestion(opt, savedCustomQuestions) || isCustomItemOrQuestion(rawLabel, savedCustomQuestions) || isCustomItemOrQuestion(label, savedCustomQuestions)) {
+          return;
+        }
+        if (isSurgicalOrProcedureItem(opt) || isSurgicalOrProcedureItem(rawLabel) || isSurgicalOrProcedureItem(label)) {
+          return;
+        }
+      }
       const key = label.toLowerCase();
-      const confidence = typeof opt === "object" && opt !== null ? (opt.confidence ?? null) : null;
+      const rawConfidence = typeof opt === "object" && opt !== null ? (opt.confidence ?? null) : null;
+      const confidence = getConsistentConfidence(label, rawConfidence);
 
       const existing = deduplicatedOptionsMap.get(key);
       if (!existing) {
@@ -1753,9 +2165,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSearchValue("");
       setShowDropdown(false);
       setHighlightedIndex(-1);
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 0);
     };
 
     const handleAddNew = async (val: string) => {
@@ -1783,23 +2192,24 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       setSearchValue("");
       setShowDropdown(false);
       setHighlightedIndex(-1);
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 0);
     };
+
+    const visibleSelectedItems = selectedCategory === "medicalProblems"
+      ? selectedItems.filter((item: string) => !isSurgicalOrProcedureItem(item))
+      : selectedItems;
 
     return (
       <div className="chip-selection-content">
         <div className="chip-section-title">{title}</div>
         
-        {selectedItems.length > 0 && (
+        {visibleSelectedItems.length > 0 && (
           <div className="mh-selected-section" style={{ marginBottom: 14 }}>
             <div className="mh-selected-header" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 13, fontWeight: 600, color: '#01549A' }}>
               <CheckCircleFilled style={{ color: '#01549A' }} />
-              <span>Selected ({selectedItems.length})</span>
+              <span>Selected ({visibleSelectedItems.length})</span>
             </div>
             <div className="mh-chip-container mh-selected-chip-list">
-              {selectedItems.map((item: string, idx: number) => (
+              {visibleSelectedItems.map((item: string, idx: number) => (
                 <div
                   key={`selected-${item}-${idx}`}
                   className="mh-chip mh-selected-chip"
@@ -1820,7 +2230,6 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                     onClick={(e) => {
                       e.stopPropagation();
                       handleChipToggle(item);
-                      searchInputRef.current?.focus();
                     }}
                   />
                 </div>
@@ -1838,13 +2247,20 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
               placeholder="Type & Search Press enter to add"
               value={searchValue}
               onChange={(e) => {
-                setSearchValue(e.target.value);
+                const val = e.target.value;
+                setSearchValue(val);
+                setShowDropdown(Boolean(val.trim()));
+                setHighlightedIndex(-1);
+              }}
+              onClick={() => {
                 setShowDropdown(true);
                 setHighlightedIndex(-1);
               }}
               onFocus={() => {
-                setShowDropdown(true);
-                setHighlightedIndex(-1);
+                if (searchValue.trim().length > 0) {
+                  setShowDropdown(true);
+                  setHighlightedIndex(-1);
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown") {
@@ -1906,6 +2322,7 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
             <div ref={dropdownListRef} className="mh-search-suggestions">
               {filtered.map((opt: any, idx: number) => {
                 const isSelected = selectedItems.some((s) => s.toLowerCase().trim() === opt.label.toLowerCase().trim());
+                const conf = getConsistentConfidence(opt.label, opt.confidence);
                 return (
                   <div
                     key={`dropdown-sugg-${opt.label}-${idx}`}
@@ -1915,9 +2332,9 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
                     onMouseEnter={() => setHighlightedIndex(idx)}
                   >
                     <span className="mh-suggestion-label">{opt.label}</span>
-                    {opt.confidence != null && (
+                    {conf != null && (
                       <span className="emr-suggestion-confidence">
-                        {Math.round(opt.confidence > 1 ? opt.confidence : opt.confidence * 100)}%
+                        {Math.round(conf > 1 ? conf : conf * 100)}%
                       </span>
                     )}
                   </div>
@@ -1948,21 +2365,21 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
         {/* Suggestion Chips Below Search Box (Max 10 with Confidence Scores) */}
         <div className="mh-chip-container" style={{ marginTop: 14 }}>
           {filtered.map((opt: any, i: number) => {
-            const selected = selectedItems.some((s) => s.toLowerCase().trim() === opt.label.toLowerCase().trim());
+            const conf = getConsistentConfidence(opt.label, opt.confidence);
             return (
               <div
                 key={`${opt.label}-${i}`}
-                className={`mh-chip${selected ? " mh-selected" : ""}`}
+                className="mh-chip"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   handleChipToggle(opt.label);
-                  searchInputRef.current?.focus();
+                  setShowDropdown(false);
                 }}
               >
                 <span>{opt.label}</span>
-                {opt.confidence != null && (
+                {conf != null && (
                   <span className="emr-suggestion-confidence" style={{ marginLeft: 6 }}>
-                    {Math.round(opt.confidence > 1 ? opt.confidence : opt.confidence * 100)}%
+                    {Math.round(conf > 1 ? conf : conf * 100)}%
                   </span>
                 )}
               </div>
@@ -2010,7 +2427,10 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       riskFactor: "Any high risk factors",
       allergies: "Allergic details",
     };
-    const backendOptions = options && options.length > 0 ? options : (config?.options || []);
+    const cached = categoryOptionsCacheRef.current[selectedCategory];
+    const backendOptions = (cached && cached.length > 0)
+      ? cached
+      : (options && options.length > 0 ? options : (config?.options || []));
     const resolveOptions = (backendOpts: any[] | null) => (backendOpts && backendOpts.length > 0 ? backendOpts : (config?.options || []));
 
     switch (selectedCategory) {

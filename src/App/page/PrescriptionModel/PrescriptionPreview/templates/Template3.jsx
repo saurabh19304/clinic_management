@@ -1,5 +1,5 @@
 import React from "react";
-import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection } from "./common";
+import { RxHeader, RxFooter, RxWatermark, RxBarcode, RxBottomSection, formatDosageWithParentheses } from "./common";
 
 export const Template3 = ({
   fs,
@@ -192,45 +192,45 @@ export const Template3 = ({
         {(symptomsText || findingsText || observationsText || diagnosisText || summaryText) && (
           <div
             style={{
-              padding: "6px 0",
+              padding: "3px 0",
               display: "flex",
-              flexWrap: "wrap",
-              gap: "20px",
+              flexDirection: "column",
+              gap: "3px",
               fontSize: fs(10.5),
               color: "#1E293B",
               borderBottom: "1px solid #E2E8F0",
             }}
           >
             {symptomsText && (
-              <div style={{ display: "flex", gap: "6px" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {getRxHeader("COMPLAINTS (SYMPTOMS)", "COMPLAINTS (SYMPTOMS)", language)}:
                 </span>
-                <span>{symptomsText}</span>
+                <span style={{ flex: 1 }}>{symptomsText}</span>
               </div>
             )}
             {(findingsText || observationsText) && (
-              <div style={{ display: "flex", gap: "6px" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {getRxHeader("FINDINGS & OBSERVATIONS", "FINDINGS & OBSERVATIONS", language)}:
                 </span>
-                <span>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
+                <span style={{ flex: 1 }}>{[findingsText, observationsText].filter(Boolean).join(", ")}</span>
               </div>
             )}
             {diagnosisText && (
-              <div style={{ display: "flex", gap: "6px" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {getRxHeader("DIAGNOSIS", "DIAGNOSIS", language)}:
                 </span>
-                <span style={{ fontWeight: 400 }}>{diagnosisText}</span>
+                <span style={{ fontWeight: 400, flex: 1 }}>{diagnosisText}</span>
               </div>
             )}
             {summaryText && (
-              <div style={{ display: "flex", gap: "6px" }}>
-                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase" }}>
+              <div style={{ display: "flex", width: "100%", gap: "6px", alignItems: "baseline" }}>
+                <span style={{ fontWeight: 700, color: "#0F2547", textTransform: "uppercase", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {getRxHeader("SUMMARY", "SUMMARY", language)}:
                 </span>
-                <span>{summaryText}</span>
+                <span style={{ flex: 1 }}>{summaryText}</span>
               </div>
             )}
           </div>
@@ -239,11 +239,11 @@ export const Template3 = ({
         {/* Rx Symbol */}
         <div
           style={{
-            fontSize: fs(24),
+            fontSize: fs(22),
             fontWeight: 700,
             color: "#0F2547",
             fontFamily: "serif",
-            margin: "8px 0 4px",
+            margin: "3px 0 2px",
             lineHeight: 1,
           }}
         >
@@ -355,7 +355,7 @@ export const Template3 = ({
                       {/* Dosage & Timing */}
                       <td style={{ padding: "6px 8px" }}>
                         <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B" }}>
-                          {med.dosagePart && med.dosagePart !== "—" ? `(${med.dosagePart}) ` : ""}
+                          {formatDosageWithParentheses(med.dosagePart)}
                           {med.instruction && med.instruction !== "—" ? med.instruction : ""}
                         </div>
                         {med.timing && med.timing !== "—" && (
@@ -403,7 +403,7 @@ export const Template3 = ({
                           </td>
                           <td style={{ padding: "6px 8px" }}>
                             <div style={{ fontSize: fs(10.5), fontWeight: 600, color: "#1E293B" }}>
-                              {step.dosagePart && step.dosagePart !== "—" ? `(${step.dosagePart}) ` : ""}
+                              {formatDosageWithParentheses(step.dosagePart)}
                               {step.instruction && step.instruction !== "—" ? step.instruction : ""}
                             </div>
                             {step.timing && step.timing !== "—" && (

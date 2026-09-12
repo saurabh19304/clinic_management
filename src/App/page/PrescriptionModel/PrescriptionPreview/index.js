@@ -37,6 +37,45 @@ import { Template2 } from "./templates/Template2";
 import { Template3 } from "./templates/Template3";
 import { Template4 } from "./templates/Template4";
 
+export const formatDosageWithParentheses = (dosagePart) => {
+  if (!dosagePart || dosagePart === "—" || dosagePart === "-") return "";
+  let str = String(dosagePart).trim();
+  let open = (str.match(/\(/g) || []).length;
+  let close = (str.match(/\)/g) || []).length;
+  while (open > close) { str += ')'; close++; }
+  while (close > open) { str = '(' + str; open++; }
+
+  if (str.startsWith("(") && str.endsWith(")")) {
+    let depth = 0;
+    let isEnclosed = true;
+    for (let i = 0; i < str.length - 1; i++) {
+      if (str[i] === "(") depth++;
+      else if (str[i] === ")") depth--;
+      if (depth === 0) {
+        isEnclosed = false;
+        break;
+      }
+    }
+    if (isEnclosed) return `${str} `;
+  }
+  return `(${str}) `;
+};
+
+const parseLeadingParentheses = (str) => {
+  if (!str || !str.startsWith('(')) return null;
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '(') depth++;
+    else if (str[i] === ')') depth--;
+    if (depth === 0) {
+      const dosagePart = str.slice(1, i).trim();
+      const schedulePart = str.slice(i + 1).trim();
+      return { dosagePart, schedulePart };
+    }
+  }
+  return null;
+};
+
 const formatFrequency = (freq) => {
   if (!freq) return "";
   const str = String(freq).trim();
@@ -881,27 +920,35 @@ function PrescriptionPreview({
     }
 
     if (key === "spo2") {
+      if (!isVitalVisible("spo2")) return null;
       return `SpO2 : ${vitalSigns[key]}%`;
     }
     if (key === "temperature") {
+      if (!isVitalVisible("temperature")) return null;
       return `Temperature : ${vitalSigns[key]}°F`;
     }
     if (key === "pulse") {
+      if (!isVitalVisible("pulse")) return null;
       return `Pulse : ${vitalSigns[key]} bpm`;
     }
     if (key === "respiratory_rate") {
+      if (!isVitalVisible("respiratory_rate") && !isVitalVisible("rr")) return null;
       return `Respiratory Rate : ${vitalSigns[key]} breaths/min`;
     }
     if (key === "glucose_level") {
+      if (!isVitalVisible("glucose_level")) return null;
       return `Blood Glucose : ${vitalSigns[key]} mg/dL`;
     }
     if (key === "menstrual") {
-      return `Menstrual Cycle : ${vitalSigns[key]}`;
+      if (!isVitalVisible("menstrual")) return null;
+      return `Menstrual Cycle : ${vitalSigns[key]} days`;
     }
     if (key === "blood_group") {
+      if (!isVitalVisible("blood_group")) return null;
       return `Blood Group : ${vitalSigns[key]?.toUpperCase()}`;
     }
     if (key === "bsa") {
+      if (!isCalcVisible("bsa")) return null;
       return `BSA : ${vitalSigns[key]} m²`;
     }
     if (key === "quicki") {
@@ -925,23 +972,26 @@ function PrescriptionPreview({
       return `Waist-to-Hip Ratio : ${vitalSigns[key]}`;
     }
     if (key === "hip") {
+      if (!isVitalVisible("hip")) return null;
       return `Hip : ${vitalSigns[key]} cm`;
     }
     if (key === "waist") {
+      if (!isVitalVisible("waist")) return null;
       return `Waist : ${vitalSigns[key]} cm`;
     }
 
+    if (!isVitalVisible(key)) return null;
     return `${key?.split("_")?.join(" ")} : ${vitalSigns[key]}`;
   });
 
-  if (vitalSigns?.weight || patient?.weight) {
+  if (isVitalVisible("weight") && (vitalSigns?.weight || patient?.weight)) {
     const w = vitalSigns?.weight || patient?.weight;
     const wUnit = vitalSigns?.weight_unit || "kg";
     vitals.unshift(`Weight : ${w} ${wUnit}`);
   }
   const hasLowBp = vitalSigns?.low_bp !== undefined && vitalSigns?.low_bp !== null && vitalSigns?.low_bp !== "";
   const hasHighBp = vitalSigns?.high_bp !== undefined && vitalSigns?.high_bp !== null && vitalSigns?.high_bp !== "";
-  if (hasLowBp && hasHighBp) {
+  if (isVitalVisible("bp") && hasLowBp && hasHighBp) {
     const bpPos = vitalSigns?.bp_position
       ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
       : "";
@@ -949,7 +999,7 @@ function PrescriptionPreview({
       `Blood Pressure : ${vitalSigns?.high_bp}/${vitalSigns?.low_bp} mm/Hg${bpPos}`,
     );
   }
-  if (vitalSigns?.height) {
+  if (isVitalVisible("height") && vitalSigns?.height) {
     vitals.push(`Height : ${vitalSigns?.height} ${vitalSigns?.height_unit || "cm"}`);
   }
 
@@ -958,12 +1008,14 @@ function PrescriptionPreview({
   const heightUnit = vitalSigns?.height_unit || "cm";
 
   if (currentWeight && currentHeight) {
-    const bmiValue = calculateBMI(currentWeight, currentHeight, heightUnit);
-    if (bmiValue && !vitalSigns?.bmi) {
-      const classification = getBMIClassification(bmiValue);
-      vitals.push(`BMI : ${bmiValue} kg/m² (${classification})`);
+    if (isCalcVisible("bmi")) {
+      const bmiValue = calculateBMI(currentWeight, currentHeight, heightUnit);
+      if (bmiValue && !vitalSigns?.bmi) {
+        const classification = getBMIClassification(bmiValue);
+        vitals.push(`BMI : ${bmiValue} kg/m² (${classification})`);
+      }
     }
-    if (!vitalSigns?.bsa) {
+    if (isCalcVisible("bsa") && !vitalSigns?.bsa) {
       const bsaValue = calculateBSA(currentWeight, currentHeight, heightUnit);
       if (bsaValue) {
         vitals.push(`BSA : ${bsaValue} m²`);
@@ -1102,40 +1154,42 @@ function PrescriptionPreview({
 
   const vitalsBar = (() => {
     const rows = [];
+    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "" && String(v).trim() !== "0";
+
     const w = vitalSigns?.weight ?? patient?.weight;
-    if (w != null && String(w).trim() !== "") {
+    if (isVitalVisible("weight") && w != null && String(w).trim() !== "" && String(w).trim() !== "0") {
       rows.push({
         label: "Weight",
         value: `${w} ${vitalSigns?.weight_unit || "kg"}`,
       });
     }
     const h = vitalSigns?.height;
-    if (h != null && String(h).trim() !== "") {
+    if (isVitalVisible("height") && h != null && String(h).trim() !== "" && String(h).trim() !== "0") {
       rows.push({
         label: "Height",
         value: `${h} ${vitalSigns?.height_unit || "cm"}`,
       });
     }
-    if (vitalSigns?.temperature) {
-      rows.push({ label: "Temp", value: `${vitalSigns.temperature}°F` });
+    if (isVitalVisible("temperature") && hasVal(vitalSigns?.temperature)) {
+      const tUnit = vitalSigns?.temperature_unit || "°F";
+      rows.push({ label: "Temp", value: `${vitalSigns.temperature}${tUnit}` });
     }
-    if (vitalSigns?.blood_group) {
+    if (isVitalVisible("blood_group") && vitalSigns?.blood_group) {
       rows.push({
         label: "Blood Group",
         value: String(vitalSigns.blood_group).toUpperCase(),
       });
     }
-    const hasVal = (v) => v !== undefined && v !== null && String(v).trim() !== "";
-    if (hasVal(vitalSigns?.respiratory_rate)) {
+    if ((isVitalVisible("respiratory_rate") || isVitalVisible("rr")) && hasVal(vitalSigns?.respiratory_rate)) {
       rows.push({ label: "RR", value: `${vitalSigns.respiratory_rate} bpm` });
     }
-    if (hasVal(vitalSigns?.pulse)) {
+    if (isVitalVisible("pulse") && hasVal(vitalSigns?.pulse)) {
       rows.push({ label: "Pulse", value: `${vitalSigns.pulse} bpm` });
     }
-    if (hasVal(vitalSigns?.spo2)) {
+    if (isVitalVisible("spo2") && hasVal(vitalSigns?.spo2)) {
       rows.push({ label: "SpO2", value: `${vitalSigns.spo2}%` });
     }
-    if (hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
+    if (isVitalVisible("bp") && hasVal(vitalSigns?.high_bp) && hasVal(vitalSigns?.low_bp)) {
       const bpPos = vitalSigns?.bp_position
         ? ` (${vitalSigns.bp_position.charAt(0).toUpperCase() + vitalSigns.bp_position.slice(1)})`
         : "";
@@ -1144,57 +1198,91 @@ function PrescriptionPreview({
         value: `${vitalSigns.high_bp}/${vitalSigns.low_bp} mmHg${bpPos}`,
       });
     }
-    if (vitalSigns?.glucose_level) {
+    if (isVitalVisible("glucose_level") && hasVal(vitalSigns?.glucose_level)) {
       rows.push({
         label: "Blood Glucose",
         value: `${vitalSigns.glucose_level} mg/dL`,
       });
     }
-    if (vitalSigns?.head_circumference) {
+    if (isVitalVisible("head_circumference") && hasVal(vitalSigns?.head_circumference)) {
+      const unit = vitalSigns?.head_circumference_unit ? ` ${vitalSigns.head_circumference_unit}` : "";
       rows.push({
         label: "Head Circ",
-        value: `${vitalSigns.head_circumference}`,
+        value: `${vitalSigns.head_circumference}${unit}`,
       });
     }
-    if (vitalSigns?.lmp) {
-      rows.push({ label: "LMP", value: `${vitalSigns.lmp}` });
+    if (isVitalVisible("waist") && hasVal(vitalSigns?.waist)) {
+      const unit = vitalSigns?.waist_unit ? ` ${vitalSigns.waist_unit}` : " cm";
+      rows.push({ label: "Waist", value: `${vitalSigns.waist}${unit}` });
     }
-    if (vitalSigns?.edo) {
-      rows.push({ label: "EDO", value: `${vitalSigns.edo}` });
+    if (isVitalVisible("hip") && hasVal(vitalSigns?.hip)) {
+      const unit = vitalSigns?.hip_unit ? ` ${vitalSigns.hip_unit}` : " cm";
+      rows.push({ label: "Hip", value: `${vitalSigns.hip}${unit}` });
+    }
+    if (isVitalVisible("menstrual") && hasVal(vitalSigns?.menstrual)) {
+      rows.push({ label: "Menstrual Cycle", value: `${vitalSigns.menstrual} days` });
+    }
+    if (isVitalVisible("lmp") && vitalSigns?.lmp) {
+      const lmpVal = typeof vitalSigns.lmp === 'object' && vitalSigns.lmp?.value ? vitalSigns.lmp.value : vitalSigns.lmp;
+      if (lmpVal && lmpVal !== 'Invalid Date' && dayjs(lmpVal).isValid()) {
+        rows.push({ label: "LMP", value: dayjs(lmpVal).format('DD/MM/YYYY') });
+      } else if (lmpVal) {
+        rows.push({ label: "LMP", value: String(lmpVal) });
+      }
+    }
+    // EDO is strictly controlled as a Calculator
+    if (isCalcVisible("edo") && vitalSigns?.edo) {
+      const edoVal = typeof vitalSigns.edo === 'object' && vitalSigns.edo?.value ? vitalSigns.edo.value : vitalSigns.edo;
+      if (edoVal && edoVal !== 'Invalid Date' && dayjs(edoVal).isValid()) {
+        rows.push({ label: "EDO", value: dayjs(edoVal).format('DD/MM/YYYY') });
+      } else if (edoVal) {
+        rows.push({ label: "EDO", value: String(edoVal) });
+      }
     }
     const cw = vitalSigns?.weight || patient?.weight;
     const ch = vitalSigns?.height;
     const hu = vitalSigns?.height_unit || "cm";
-    if (cw && ch) {
+    if (isCalcVisible("bmi") && cw && ch) {
       const bmiValue = calculateBMI(cw, ch, hu);
       if (bmiValue) {
         rows.push({ label: "BMI", value: bmiValue });
       }
-      if (!vitalSigns?.bsa) {
+    }
+    if (isCalcVisible("bsa")) {
+      if (vitalSigns?.bsa) {
+        rows.push({ label: "BSA", value: `${vitalSigns.bsa} m²` });
+      } else if (cw && ch) {
         const bsaValue = calculateBSA(cw, ch, hu);
         if (bsaValue) {
           rows.push({ label: "BSA", value: `${bsaValue} m²` });
         }
       }
     }
-    if (isCalcVisible("bsa") && vitalSigns?.bsa) {
-      rows.push({ label: "BSA", value: `${vitalSigns.bsa} m²` });
-    }
-    if (isCalcVisible("quicki") && vitalSigns?.quicki) {
+    if (isCalcVisible("quicki") && hasVal(vitalSigns?.quicki)) {
       rows.push({ label: "QUICKI", value: String(vitalSigns.quicki) });
     }
     if ((isCalcVisible("child") || isCalcVisible("child_pugh")) && (vitalSigns?.child || vitalSigns?.child_pugh)) {
       rows.push({ label: "Child-Pugh", value: String(vitalSigns.child || vitalSigns.child_pugh) });
     }
-    if (isCalcVisible("meld") && vitalSigns?.meld) {
+    if (isCalcVisible("meld") && hasVal(vitalSigns?.meld)) {
       rows.push({ label: "MELD", value: String(vitalSigns.meld) });
     }
-    if (isCalcVisible("egfr") && vitalSigns?.egfr) {
+    if (isCalcVisible("egfr") && hasVal(vitalSigns?.egfr)) {
       rows.push({ label: "eGFR", value: `${vitalSigns.egfr} mL/min/1.73m²` });
     }
     if (isWaistHipEnabled() && vitalSigns?.waist && vitalSigns?.hip && vitalSigns?.waist_hip) {
       rows.push({ label: "Waist-Hip", value: String(vitalSigns.waist_hip) });
     }
+    // Custom added vitals from settings
+    (effectiveVitalSettingRows || [])
+      .filter(r => (r.isCustom || r.id?.startsWith('custom')) && r.visible !== false)
+      .forEach(customRow => {
+        const customVal = vitalSigns?.[customRow.id];
+        if (hasVal(customVal)) {
+          const customUnit = customRow.unit && customRow.unit !== 'Unit' ? ` ${customRow.unit}` : '';
+          rows.push({ label: customRow.label, value: `${customVal}${customUnit}` });
+        }
+      });
     return rows;
   })();
 
@@ -1383,6 +1471,15 @@ function PrescriptionPreview({
     "—";
 
   const prescriptionDateTime = (() => {
+    if (date && dayjs(date).isValid()) {
+      const d = dayjs(date);
+      const dStr = String(date);
+      const hasTime = dStr.includes(":") || dStr.includes("T");
+      if (hasTime) {
+        return `${d.format("DD-MMM-YYYY")} ${d.format("hh:mm A")}`;
+      }
+      return d.format("DD-MMM-YYYY");
+    }
     if (date) return String(date);
     const now = new Date();
     const d = now
@@ -1401,6 +1498,9 @@ function PrescriptionPreview({
   })();
 
   const prescriptionDateOnly = (() => {
+    if (date && dayjs(date).isValid()) {
+      return dayjs(date).format("DD/MM/YYYY");
+    }
     if (date) {
       const parts = String(date).split(" ");
       return parts[0];
@@ -1410,10 +1510,17 @@ function PrescriptionPreview({
   })();
 
   const prescriptionTimeOnly = (() => {
-    if (date && String(date).includes(":")) {
-      const parts = String(date).split(" ");
-      if (parts.length > 1) return parts.slice(1).join(" ");
+    if (date && dayjs(date).isValid()) {
+      const dStr = String(date);
+      if (dStr.includes(":") || dStr.includes("T")) {
+        return dayjs(date).format("hh:mm a");
+      }
     }
+    if (date && String(date).includes(":")) {
+      const match = String(date).match(/\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AaPp][Mm])?\b/);
+      if (match) return match[0].toLowerCase();
+    }
+    if (date) return "";
     const now = new Date();
     return now
       .toLocaleTimeString("en-US", {
@@ -1527,10 +1634,10 @@ function PrescriptionPreview({
     let dosagePart = "";
     let schedulePart = "";
 
-    const parenMatch = rawFreq.match(/^\(([^)]+)\)\s*(.*)$/);
-    if (parenMatch) {
-      dosagePart = parenMatch[1].trim();
-      schedulePart = parenMatch[2].trim();
+    const leadingParen = parseLeadingParentheses(rawFreq);
+    if (leadingParen) {
+      dosagePart = leadingParen.dosagePart;
+      schedulePart = leadingParen.schedulePart;
     } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawFreq)) {
       dosagePart = rawFreq.trim();
     } else {
@@ -1590,10 +1697,10 @@ function PrescriptionPreview({
 
         let stepDosagePart = "";
         let stepSchedulePart = "";
-        const pMatch = rawStepFreq.match(/^\(([^)]+)\)\s*(.*)$/);
-        if (pMatch) {
-          stepDosagePart = pMatch[1].trim();
-          stepSchedulePart = pMatch[2].trim();
+        const stepLeadingParen = parseLeadingParentheses(rawStepFreq);
+        if (stepLeadingParen) {
+          stepDosagePart = stepLeadingParen.dosagePart;
+          stepSchedulePart = stepLeadingParen.schedulePart;
         } else if (/^\d+[\s-]+\d+[\s-]+\d+/.test(rawStepFreq)) {
           stepDosagePart = rawStepFreq.trim();
         } else {

@@ -284,8 +284,24 @@ export async function saveCustomComplaintGroups(doctor, groups) {
 export async function createFindingGroup(doctor, group) {
   if (!doctor || !group?.name) throw new Error('Doctor ID and group name are required');
   try {
-    const { data } = await axios.post(`${FINDING_GROUPS_BASE}create/`, { ...group, doctor });
-    return data;
+    const payload = {
+      ...group,
+      doctor: !isNaN(Number(doctor)) ? Number(doctor) : doctor,
+      name: group.name,
+      label: group.label || group.name,
+      findings: group.findings || group.items || [],
+      items: group.findings || group.items || []
+    };
+    try {
+      const { data } = await axios.post(`${FINDING_GROUPS_BASE}create/`, payload);
+      return data;
+    } catch (createErr) {
+      if (createErr.response?.status === 404 || createErr.response?.status === 405) {
+        const { data } = await axios.post(FINDING_GROUPS_BASE, payload);
+        return data;
+      }
+      throw createErr;
+    }
   } catch (err) {
     console.error('Error creating finding group:', err);
     throw err;

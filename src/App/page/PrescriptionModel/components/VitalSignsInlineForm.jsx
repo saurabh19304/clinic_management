@@ -4,7 +4,7 @@ import { CalendarOutlined, CaretDownOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { calculateBMI } from "../../../utils/calculateBMI";
 import { calculateBSA } from "../../../utils/calculateBSA";
-import { isVitalCalculatorEnabled } from "../../../utils/vitalCalculatorVisibility";
+import { isVitalCalculatorEnabled, isVitalFieldVisible } from "../../../utils/vitalCalculatorVisibility";
 import { calculateWaistHipRatio } from "../../../utils/calculateWaistHipRatio";
 import { calculateEDO } from "../../../utils/calculateEDO";
 import { calculateChildPugh } from "../../../utils/calculateChildPugh";
@@ -66,6 +66,29 @@ function validateVital(fieldId, value, unit) {
   const numValue = parseFloat(value);
   if (isNaN(numValue)) return "Invalid number";
 
+  // TC-18: 0 is not accepted in Vital Signs. Reject immediately without auto-converting.
+  if (numValue <= 0) {
+    const fieldLabels = {
+      high_bp: "Systolic BP",
+      low_bp: "Diastolic BP",
+      pulse: "Pulse",
+      respiratory_rate: "Respiratory Rate",
+      spo2: "SpO2",
+      weight: "Weight",
+      height: "Height",
+      head_circumference: "Head Circumference",
+      waist: "Waist",
+      hip: "Hip",
+      glucose_level: "Glucose Level",
+      blood_glucose: "Blood Glucose",
+      menstrual: "Menstrual Cycle",
+      temperature: "Temperature",
+    };
+    const label = fieldLabels[fieldId] || (fieldId || "").replace(/_/g, ' ');
+    const capitalized = label.charAt(0).toUpperCase() + label.slice(1);
+    return `${capitalized} cannot be 0. Please enter a valid number.`;
+  }
+
   // Temperature has unit-specific validation
   if (fieldId === 'temperature') {
     const isCelsius = unit === '°C' || unit === 'c';
@@ -97,9 +120,8 @@ function validateVital(fieldId, value, unit) {
     return null;
   }
 
-  // Menstrual cycle: 0 means not measured and is valid
+  // Menstrual cycle
   if (fieldId === 'menstrual') {
-    if (numValue === 0) return null;
     if (numValue < 15 || numValue > 45) {
       return "Menstrual Cycle: 15-45 days";
     }
@@ -144,7 +166,6 @@ function ValueUnitSplit({
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
-        min={min}
         max={max}
         step={step}
         value={value}
@@ -175,7 +196,7 @@ function ValueUnitSplit({
       />
       <span className="vs-value-unit__divider" aria-hidden />
       {staticUnit ? (
-        <div className="vs-value-unit__unit vs-value-unit__unit--static">{unitValue}</div>
+        <div className="vs-value-unit__unit vs-value-unit__unit--text vs-value-unit__unit--static">{unitValue}</div>
       ) : (
         <Select
           className={`vs-value-unit__unit ${unitDropdownClassName}`}
@@ -210,7 +231,6 @@ function ValueUnitText({ value, onChange, onBlur, unitLabel, placeholder, disabl
       <InputNumber
         className="vs-value-unit__value"
         variant="borderless"
-        min={min}
         max={max}
         step={step}
         value={value}
@@ -303,7 +323,9 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     }
 
     const rawError = highBpError || lowBpError || relationError;
-    const hasError = bpTouched && Boolean(rawError);
+    const hasBpValue = (d('high_bp') !== null && d('high_bp') !== "" && d('high_bp') !== undefined) ||
+                       (d('low_bp') !== null && d('low_bp') !== "" && d('low_bp') !== undefined);
+    const hasError = (bpTouched || hasBpValue) && Boolean(rawError);
 
     return (
       <SplitField label={row.label || "Blood Pressure"} className="vs-split-field--bp">
@@ -312,7 +334,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
-              min={0}
               max={300}
               value={d("high_bp")}
               placeholder="120"
@@ -327,7 +348,6 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
             <InputNumber
               className="vs-value-unit__value"
               variant="borderless"
-              min={0}
               max={200}
               value={d("low_bp")}
               placeholder="80"
@@ -425,10 +445,12 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
       return numValue;
     };
 
-    const currentUnit = d(unitKey) || row.unit;
+    const isTempField = row.id === 'temperature';
+    const configuredTempUnit = row.unit || vitalSign?.temperature_unit || (typeof window !== 'undefined' ? localStorage.getItem('vital_settings_temperature_unit') : null) || '°F';
+    const currentUnit = isTempField ? configuredTempUnit : (d(unitKey) || row.unit);
 
     const handleUnitChange = (newUnit) => {
-      if (readOnly) return;
+      if (readOnly || isTempField) return;
       const currentValue = d(row.id);
       const convertedValue = convertValue(currentValue, currentUnit, newUnit);
       patch({
@@ -438,20 +460,24 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
     };
 
     const rawValidationError = validateVital(row.id, d(row.id), currentUnit);
-    const validationError = touched ? rawValidationError : null;
+    const hasValue = d(row.id) !== null && d(row.id) !== "" && d(row.id) !== undefined;
+    const validationError = (touched || hasValue) ? rawValidationError : null;
+
+    const effectiveStaticUnit = isTempField || row.staticUnit || (options && options.length <= 1);
+    const effectiveUnitOptions = isTempField ? [configuredTempUnit] : options;
 
     return (
       <SplitField label={row.label} className={`vs-split-field--metric ${readOnly ? 'vs-split-field--readonly' : ''}`}>
         <ValueUnitSplit
           value={d(row.id)}
           placeholder={readOnly ? '0' : p(row.id)}
-          min={minVal}
           max={maxVal}
           onChange={handleChange}
           onBlur={handleBlur}
           unitValue={currentUnit}
           onUnitChange={handleUnitChange}
-          unitOptions={options}
+          unitOptions={effectiveUnitOptions}
+          staticUnit={effectiveStaticUnit}
           unitDropdownClassName={isHeightField ? 'vs-unit-dropdown' : ''}
           disabled={readOnly}
           error={validationError}
@@ -572,14 +598,14 @@ function VitalField({ row, vitalSign, patch, readOnly = false, onManualEdit }) {
   }
 
   const rawValidationError = validateVital(row.id, d(row.id), row.unit);
-  const validationError = touched ? rawValidationError : null;
+  const hasValue = d(row.id) !== null && d(row.id) !== "" && d(row.id) !== undefined;
+  const validationError = (touched || hasValue) ? rawValidationError : null;
 
   return (
     <SplitField label={row.label} className={readOnly ? 'vs-split-field--readonly' : ''}>
       <ValueUnitText
         value={d(row.id)}
         placeholder={readOnly ? '0' : p(row.id)}
-        min={minVal}
         max={maxVal}
         onChange={handleChange}
         onBlur={handleBlur}
@@ -640,14 +666,17 @@ export default function VitalSignsInlineForm({
       { vital_sign_id: 'head_circumference', label: 'Head Circumference', value: vitalSign?.head_circumference, unit: vitalSign?.head_circumference_unit || 'cm' },
       { vital_sign_id: 'waist', label: 'Waist', value: vitalSign?.waist, unit: vitalSign?.waist_unit || 'cm' },
       { vital_sign_id: 'hip', label: 'Hip', value: vitalSign?.hip, unit: vitalSign?.hip_unit || 'cm' },
-      ...(!isPatientMale ? [
+      { vital_sign_id: 'menstrual', label: 'Menstrual Cycle', value: vitalSign?.menstrual, unit: 'days' },
+      ...(isVitalFieldVisible(vitalSettingRows, 'lmp') ? [
         { vital_sign_id: 'lmp', label: 'LMP', value: vitalSign?.lmp, unit: '' },
+      ] : []),
+      ...(isVitalCalculatorEnabled(calculatorConfigs, 'edo') ? [
         { vital_sign_id: 'edo', label: 'EDO', value: vitalSign?.edo, unit: '' },
       ] : []),
     ];
 
     return vitalEntries.filter((entry) => entry.value !== '' && entry.value !== null && entry.value !== undefined);
-  }, [vitalSign, isPatientMale]);
+  }, [vitalSign, calculatorConfigs, vitalSettingRows]);
 
   useEffect(() => {
     let cancelled = false;
@@ -878,24 +907,32 @@ export default function VitalSignsInlineForm({
   }, [vitalSign?.creatinine, vitalSign?.age, vitalSign?.gender, isCalculatorVisible]);
 
 
+  const MEDICAL_HISTORY_IDS = new Set([
+    'allergy', 'allergies', 'medical_history', 'medical_problems', 'medical_history_items'
+  ]);
+
   const visibleRows = (vitalSettingRows || [])
+    .filter(row => !MEDICAL_HISTORY_IDS.has((row.id || '').toLowerCase()))
     .filter(row => row.visible !== false)
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+
+  const isEdoConfigured = isVitalCalculatorEnabled(calculatorConfigs, 'edo');
+  const isLmpConfigured = isVitalFieldVisible(vitalSettingRows, 'lmp');
 
   const visibleCalculators = (calculatorConfigs || []).filter(calc => isVitalCalculatorEnabled(calculatorConfigs, calc.id));
 
   const manualRows = visibleRows
     .filter(row => row.mode !== "Auto" && row.id !== "bmi" && row.id !== "bsa")
-    .filter(row => !isPatientMale || (row.id !== 'menstrual' && row.id !== 'lmp' && row.id !== 'edo'));
+    .filter(row => row.id !== 'edo' && row.id !== 'lmp');
 
   const autoRows = visibleRows
     .filter(row => row.mode === "Auto" && row.id !== "bmi" && row.id !== "bsa")
-    .filter(row => !isPatientMale || (row.id !== 'edo' && row.id !== 'lmp'));
+    .filter(row => row.id !== 'edo' && row.id !== 'lmp');
 
   const allAutoFields = [
     ...autoRows,
     ...visibleCalculators
-      .filter(calc => !isPatientMale || (calc.id !== 'edo' && calc.id !== 'lmp'))
+      .filter(calc => calc.id !== 'edo')
       .map(calc => ({
       ...calc,
       type: "Number",
@@ -986,7 +1023,7 @@ export default function VitalSignsInlineForm({
                 onManualEdit={() => manualEditsRef.current.add(row.id)}
               />
             ))}
-          {!isPatientMale && (
+          {isLmpConfigured && (
             <div className="vs-split-field">
               <div className="vs-split-field__label">LMP {lmpError && <span className="vs-field-error">({lmpError})</span>}</div>
               <div
@@ -1034,7 +1071,7 @@ export default function VitalSignsInlineForm({
               )}
             </div>
           )}
-          {!isPatientMale && isCalculatorVisible('edo') && (
+          {isEdoConfigured && (
             <SplitField label="EDO (Auto)">
               <div
                 onKeyDownCapture={(e) => handleDateKeyDown(e, setEdoAlphaError)}

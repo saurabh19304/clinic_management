@@ -12,7 +12,8 @@ import React, { useEffect, useState } from "react";
 import PrescriptionPreview from "../PrescriptionModel/PrescriptionPreview";
 import { useData } from "../../../context/data-context";
 import printPrescription from "../../utils/printPrescription";
-import { getAllTranslated } from "../../utils/getTranslations";
+import { getAllTranslated, translatePrescriptionForPreview } from "../../utils/getTranslations";
+import axios from "axios";
 
 const styles = {
   container: {
@@ -167,42 +168,114 @@ function PrescriptionHistory({
   const storedData = dataValue?.dataState;
   const { selectedDoctorDetails, selectedBranchDetails, settings } = storedData;
 
+  const DEFAULT_LANGUAGE_OPTIONS = [
+    { value: 'en', label: '🇬🇧 English' },
+    { value: 'hi', label: '🇮🇳 Hindi' },
+    { value: 'mr', label: '🇮🇳 Marathi' },
+    { value: 'gu', label: '🇮🇳 Gujarati' },
+    { value: 'ta', label: '🇮🇳 Tamil' },
+    { value: 'te', label: '🇮🇳 Telugu' },
+    { value: 'kn', label: '🇮🇳 Kannada' },
+    { value: 'ml', label: '🇮🇳 Malayalam' },
+    { value: 'bn', label: '🇮🇳 Bengali' },
+    { value: 'pa', label: '🇮🇳 Punjabi' },
+    { value: 'ur', label: '🇮🇳 Urdu' },
+  ];
+
+  const [languageOptions, setLanguageOptions] = useState(DEFAULT_LANGUAGE_OPTIONS);
+  const [selectedLanguage, setSelectedLanguage] = useState(settings?.language || "en");
+
+  // Fetch supported languages dynamically
   useEffect(() => {
-    // prescriptions[selectedIndex].prescription is the full prescription object:
-    // { prescription: [...medicines], diagnosis: [...], advice: [...], ... }
-    // Do NOT use .prescription.prescription — that resolves to the medicines array
-    // and breaks all the downstream field accesses.
+    let isMounted = true;
+    axios
+      .get('/apiV1/prescription/supported-languages/')
+      .then((res) => {
+        const langs = res.data?.languages;
+        if (isMounted && Array.isArray(langs) && langs.length > 0) {
+          const flagMap = {
+            en: '🇬🇧', hi: '🇮🇳', mr: '🇮🇳', gu: '🇮🇳', te: '🇮🇳',
+            ta: '🇮🇳', kn: '🇮🇳', ml: '🇮🇳', bn: '🇮🇳', pa: '🇮🇳', ur: '🇮🇳'
+          };
+          const formatted = [
+            { value: 'en', label: '🇬🇧 English' },
+            ...langs.map((l) => ({
+              value: l.code,
+              label: l.native_name && l.native_name !== l.name
+                ? `${flagMap[l.code] || '🇮🇳'} ${l.name} (${l.native_name})`
+                : `${flagMap[l.code] || '🇮🇳'} ${l.name}`,
+              name: l.name,
+              native_name: l.native_name,
+            })),
+          ];
+          setLanguageOptions(formatted);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not load supported languages from backend, using fallback:', err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
     let prescriptionInitial = prescriptions[selectedIndex]?.prescription;
     if (prescriptionInitial && !prescriptions[selectedIndex]?.analog_prescription) {
-      getPrescriptionDetails(prescriptionInitial);
+      getPrescriptionDetails(prescriptionInitial, selectedLanguage);
     } else {
       setTranslating(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIndex, prescriptions]);
+  }, [selectedIndex, prescriptions, selectedLanguage]);
 
-  const getPrescriptionDetails = async (prescriptionInitial) => {
+  const getPrescriptionDetails = async (prescriptionInitial, lang = selectedLanguage) => {
+    if (!prescriptionInitial) {
+      setTranslating(false);
+      return;
+    }
+    if (!lang || lang === 'en') {
+      setPrescriptionDetails(prescriptionInitial);
+      setTranslating(false);
+      return;
+    }
     setTranslating(true);
     try {
-      const {
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
-      } = await getAllTranslated(
-        prescriptionInitial.prescription,
-        prescriptionInitial?.instruction,
-        prescriptionInitial?.advice,
-        settings?.language ?? "en"
+      const translated = await translatePrescriptionForPreview(
+        {
+          prescription: prescriptionInitial.prescription || [],
+          instruction: prescriptionInitial.instruction || [],
+          advice: prescriptionInitial.advice || [],
+          symptoms: prescriptionInitial.symptom_with_severity || prescriptionInitial.symptoms || [],
+          diagnosis: prescriptionInitial.diagnosis || [],
+          findings: prescriptionInitial.findings || prescriptionInitial.observations || [],
+          observations: prescriptionInitial.observations || [],
+          summary: prescriptionInitial.summary || prescriptionInitial.summary_text || '',
+          medicalHistory: prescriptionInitial.medical_history || [],
+        },
+        lang,
+        prescriptions[selectedIndex]?.id,
+        {
+          doctorId: prescriptions[selectedIndex]?.doctor || selectedDoctorDetails?.id,
+          patientId: patient?.id,
+          appointmentId: prescriptions[selectedIndex]?.appointment__appointment_number,
+        }
       );
       setPrescriptionDetails({
         ...prescriptionInitial,
-        prescription: translatedPrescription,
-        advice: translatedAdvice,
-        instruction: translatedInstruction,
+        prescription: translated?.prescription || prescriptionInitial.prescription,
+        advice: translated?.advice || prescriptionInitial.advice,
+        instruction: translated?.instruction || prescriptionInitial.instruction,
+        symptoms: translated?.symptoms || prescriptionInitial.symptom_with_severity || prescriptionInitial.symptoms,
+        diagnosis: translated?.diagnosis || prescriptionInitial.diagnosis,
+        findings: translated?.findings || prescriptionInitial.findings,
+        observations: translated?.observations || prescriptionInitial.observations,
+        summary: translated?.summary || prescriptionInitial.summary,
+        medical_history: translated?.medicalHistory || prescriptionInitial.medical_history,
       });
     } catch (e) {
-      console.log(e);
-      // Even if translation fails, still show the original data
+      console.warn('Translation failed, showing original prescription:', e);
       setPrescriptionDetails(prescriptionInitial);
     } finally {
       setTranslating(false);
@@ -253,25 +326,44 @@ function PrescriptionHistory({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "16px 24px", borderBottom: "1px solid #e2e8f0", backgroundColor: "#fff" }}>
           {history?.length > 0 ? (
             <>
-              <div style={{ fontWeight: "700", fontSize: "16px", color: "#1e293b" }}>
-                {dayjs(prescriptions[selectedIndex]?.created_at).format("DD/M/YYYY")}
-              </div>
+              {(() => {
+                const currItem = prescriptions[selectedIndex];
+                const currDateRaw =
+                  currItem?.submitted_at ||
+                  currItem?.created_at ||
+                  currItem?.date ||
+                  currItem?.created ||
+                  currItem?.prescription?.created_at;
+                const hasValidDate = Boolean(currDateRaw && dayjs(currDateRaw).isValid());
+                const hasTime = typeof currDateRaw === 'string' && (currDateRaw.includes(':') || currDateRaw.includes('T'));
+
+                return (
+                  <div style={{ fontWeight: "700", fontSize: "15px", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span>{hasValidDate ? dayjs(currDateRaw).format("DD/MM/YYYY") : "--"}</span>
+                    {hasValidDate && hasTime && (
+                      <span style={{ fontSize: "13px", fontWeight: "600", color: "#2563EB" }}>
+                        {dayjs(currDateRaw).format("h:mm A")}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                 <Select
-                  defaultValue="en"
-                  style={{ width: 160 }}
-                  options={[
-                    { value: 'en', label: <div style={{display:'flex', alignItems:'center', gap:'8px'}}><TranslationOutlined /><span>Select language</span></div> },
-                    { value: 'hi', label: 'Hindi' },
-                    { value: 'mr', label: 'Marathi' },
-                  ]}
+                  value={selectedLanguage}
+                  onChange={(val) => setSelectedLanguage(val)}
+                  style={{ minWidth: 160 }}
+                  options={languageOptions}
                 />
                 
                 <Button 
                   style={{ borderRadius: "8px", fontWeight: "600", color: "#475569", border: "1px solid #cbd5e1" }}
                   onClick={() => {
                     setTemplateModal(true);
-                    setTemplateDetails(prescriptions[selectedIndex]);
+                    setTemplateDetails({
+                      ...prescriptions[selectedIndex],
+                      doctor: prescriptions[selectedIndex]?.doctor || selectedDoctorDetails?.id,
+                    });
                   }}
                 >
                   Use as template
@@ -316,10 +408,16 @@ function PrescriptionHistory({
                           symptoms: prescriptionDetails?.symptom_with_severity ?? prescriptionDetails?.symptoms,
                           medicinalNote: prescriptionDetails?.medicinalNote,
                         },
-                        date: dayjs(prescriptions[selectedIndex]?.created_at).format("D MMMM, YYYY"),
+                        date:
+                          prescriptions[selectedIndex]?.submitted_at ||
+                          prescriptions[selectedIndex]?.created_at ||
+                          prescriptions[selectedIndex]?.date ||
+                          prescriptions[selectedIndex]?.created ||
+                          prescriptions[selectedIndex]?.prescription?.created_at,
                         selectedDoctorDetails: selectedDoctorDetails,
                         selectedBranchDetails: selectedBranchDetails,
                         settings: settings,
+                        language: selectedLanguage,
                       });
                     }
                   }}
@@ -393,13 +491,18 @@ function PrescriptionHistory({
                       prescriptionDetails?.symptom_with_severity ??
                       prescriptionDetails?.symptoms
                     }
-                    date={dayjs(prescriptions[selectedIndex]?.created_at).format(
-                      "D MMMM, YYYY"
-                    )}
+                    date={
+                      prescriptions[selectedIndex]?.submitted_at ||
+                      prescriptions[selectedIndex]?.created_at ||
+                      prescriptions[selectedIndex]?.date ||
+                      prescriptions[selectedIndex]?.created ||
+                      prescriptions[selectedIndex]?.prescription?.created_at
+                    }
                     followupNote={prescriptionDetails?.followup_note}
                     medicinalNote={prescriptionDetails?.medicinalNote}
                     medicalHistory={prescriptionDetails?.medical_history}
                     {...settings}
+                    language={selectedLanguage}
                     pageSize="A4"
                   />
                 </div>

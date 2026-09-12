@@ -368,7 +368,7 @@ function PatientProfile() {
 
         if (found) {
           setSelectedPatient(found);
-          fetchPrescriptionHistory({ patient: found.patient, doctor: selectedDoctor });
+          fetchPrescriptionHistory({ patient: found.patient });
           fetchPatientTrends({ patient_id: found.patient });
           fetchExtraFiles({ patient: found.patient });
         } else {
@@ -379,7 +379,7 @@ function PatientProfile() {
               const storedAppt = JSON.parse(stored);
               if (storedAppt && String(storedAppt.patient) === String(patientId)) {
                 setSelectedPatient(storedAppt);
-                fetchPrescriptionHistory({ patient: storedAppt.patient, doctor: selectedDoctor });
+                fetchPrescriptionHistory({ patient: storedAppt.patient });
                 fetchPatientTrends({ patient_id: storedAppt.patient });
                 fetchExtraFiles({ patient: storedAppt.patient });
                 return;
@@ -388,7 +388,28 @@ function PatientProfile() {
           } catch (err) {
             console.error("Failed to load patient from sessionStorage:", err);
           }
-          setLoading(false);
+
+          // Fallback: fetch patient details directly from API so direct URLs always work
+          axios.get(`/apiV1/patient/${patientId}/`)
+            .then((pRes) => {
+              if (pRes.data) {
+                const patientObj = {
+                  ...pRes.data,
+                  patient: pRes.data.id,
+                  id: pRes.data.id,
+                };
+                setSelectedPatient(patientObj);
+                fetchPrescriptionHistory({ patient: pRes.data.id });
+                fetchPatientTrends({ patient_id: pRes.data.id });
+                fetchExtraFiles({ patient: pRes.data.id });
+              } else {
+                setLoading(false);
+              }
+            })
+            .catch(() => {
+              fetchPrescriptionHistory({ patient: patientId });
+              setLoading(false);
+            });
         }
       })
       .catch((err) => {
@@ -399,16 +420,102 @@ function PatientProfile() {
 
 
   function fetchPrescriptionHistory(params = {}) {
+    const pid = params.patient || selectedPatient?.patient || selectedPatient?.id;
+    let localSubmitted = [];
+    if (pid) {
+      try {
+        const stored = localStorage.getItem(`patient_submitted_prescriptions_${pid}`);
+        if (stored) localSubmitted = JSON.parse(stored) || [];
+      } catch (_e) { }
+    }
+
     axios
-      .get(`apiV1/prescription/`, { params: { ...params } })
+      .get(`apiV1/prescription/`, { params: { ordering: '-created_at', limit: 100, ...params } })
       .then((res) => {
         const items = Array.isArray(res?.data)
           ? res.data
           : (res?.data?.results ?? []);
-        setPrescriptionHistory(items);
+
+        const combined = new Map();
+        items.forEach(p => {
+          if (p && p.id) combined.set(String(p.id), p);
+        });
+
+        let localCacheModified = false;
+        localSubmitted.forEach(loc => {
+          if (!loc || !loc.id) return;
+          const locId = String(loc.id);
+
+          let matchingApiP = null;
+          if (combined.has(locId)) {
+            matchingApiP = combined.get(locId);
+          } else {
+            const locTime = dayjs(loc.submitted_at || loc.created_at || loc.date).valueOf();
+            for (const apiP of items) {
+              const apiTime = dayjs(apiP.created_at || apiP.date).valueOf();
+              if (locTime && apiTime && Math.abs(locTime - apiTime) < 120 * 1000) {
+                matchingApiP = apiP;
+                break;
+              }
+            }
+          }
+
+          if (matchingApiP) {
+            if (!matchingApiP.prescription && loc.prescription) {
+              matchingApiP.prescription = loc.prescription;
+            }
+            if (loc.submitted_at) {
+              matchingApiP.submitted_at = loc.submitted_at;
+            }
+            if (!matchingApiP.created_at && (loc.created_at || loc.date)) {
+              matchingApiP.created_at = loc.created_at || loc.date;
+            }
+            if (locId.startsWith('visit_') && matchingApiP.id) {
+              loc.id = matchingApiP.id;
+              localCacheModified = true;
+            }
+          } else {
+            combined.set(locId, loc);
+          }
+        });
+
+        if (localCacheModified && pid) {
+          try {
+            const uniqueMap = new Map();
+            localSubmitted.forEach(c => { if (c && c.id) uniqueMap.set(String(c.id), c); });
+            localStorage.setItem(`patient_submitted_prescriptions_${pid}`, JSON.stringify(Array.from(uniqueMap.values())));
+          } catch (_e) { }
+        }
+
+        const allItems = Array.from(combined.values());
+        const dedupedItems = [];
+        allItems.forEach(item => {
+          const itemTime = dayjs(item.submitted_at || item.created_at || item.date).valueOf();
+          const existingIdx = dedupedItems.findIndex(d => {
+            if (String(d.id) === String(item.id)) return true;
+            const dTime = dayjs(d.submitted_at || d.created_at || d.date).valueOf();
+            return itemTime && dTime && Math.abs(itemTime - dTime) < 60 * 1000;
+          });
+          if (existingIdx === -1) {
+            dedupedItems.push(item);
+          } else {
+            if (!String(item.id).startsWith('visit_') && String(dedupedItems[existingIdx].id).startsWith('visit_')) {
+              dedupedItems[existingIdx] = { ...dedupedItems[existingIdx], ...item, id: item.id };
+            }
+          }
+        });
+
+        const sorted = dedupedItems.sort(
+          (a, b) => dayjs(b.submitted_at || b.created_at || b.date).valueOf() - dayjs(a.submitted_at || a.created_at || a.date).valueOf()
+        );
+        setPrescriptionHistory(sorted);
       })
       .catch((err) => {
-        message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+        if (localSubmitted.length > 0) {
+          setPrescriptionHistory(localSubmitted);
+        } else {
+          message.error(err?.response?.data?.message ?? "Something Went Wrong!");
+        }
       })
       .finally(() => setLoading(false));
   }
@@ -507,8 +614,8 @@ function PatientProfile() {
     const clearVitals = Boolean(isNewCaseStudy && !keepTodayVitals);
 
     let obj = {
-      appointment_id: data?.id,
-      appointment_number: data?.appointment_number,
+      appointment_id: isNewCaseStudy ? null : data?.id,
+      appointment_number: isNewCaseStudy ? null : data?.appointment_number,
       id: data?.patient,
       contact: data?.patient__contact,
       first_name: data?.patient__first_name,
@@ -550,6 +657,7 @@ function PatientProfile() {
     sessionStorage.setItem("patientData", JSON.stringify(obj));
     sessionStorage.setItem("appointmentDetails", JSON.stringify(selectedPatient));
     sessionStorage.setItem("filterDate", dayjs(selectedDate).format("YYYY-MM-DD"));
+    sessionStorage.setItem("selectedTab", currentTab || "Recent");
     if (isNewCaseStudy) {
       sessionStorage.setItem("isNewCase", "true");
     } else {
@@ -572,6 +680,7 @@ function PatientProfile() {
         appointmentDetails: selectedPatient,
         isNewCase: options?.isNewCase || false,
         source: options?.source || 'auto',
+        selectedTab: currentTab,
       },
     });
   }
