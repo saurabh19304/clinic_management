@@ -1184,6 +1184,12 @@ const finalModalCategories = React.useMemo(() => {
               const pCat = typeof p === "object" && p !== null ? (p.category_id || p.category) : null;
               const pRaw = typeof p === "string" ? p : (p.label || p.name || "");
               const pPrefix = (pRaw.match(/^([^:]+):/) || [])[1]?.trim().toLowerCase();
+              if (backendCategoryId === "procedure") {
+                return /procedure/i.test(pRaw) || (pCat && (pCat === "procedure" || pCat === "procedures"));
+              }
+              if (backendCategoryId === "surgical_history") {
+                return /surgical\s*history/i.test(pRaw) || (pCat && (pCat === "surgical_history" || pCat === "surgicalhistory"));
+              }
               return (pCat && mapFrontendToBackendTab(pCat) === backendCategoryId) || (pPrefix && pPrefix === categoryPrefix);
             });
             existingItemsForCategory.forEach((ex) => onRemoveChip?.(ex));
@@ -1282,11 +1288,11 @@ const finalModalCategories = React.useMemo(() => {
               if (Array.isArray(parsed[k])) {
                 parsed[k].forEach((val: any) => {
                   if (typeof val === "string" && val.trim() && !val.startsWith("{")) {
-                    list.push({ id: `unwrapped_${val}_${Date.now()}`, label: val.trim(), name: val.trim() });
+                    list.push({ id: `unwrapped_${val}_${Date.now()}`, label: val.trim(), name: val.trim(), category_id: k, category: k });
                   }
                 });
               } else if (typeof parsed[k] === "string" && parsed[k].trim() && !parsed[k].startsWith("{")) {
-                list.push({ id: `unwrapped_${parsed[k]}_${Date.now()}`, label: parsed[k].trim(), name: parsed[k].trim() });
+                list.push({ id: `unwrapped_${parsed[k]}_${Date.now()}`, label: parsed[k].trim(), name: parsed[k].trim(), category_id: k, category: k });
               }
             });
             if (list.length > 0) return list;

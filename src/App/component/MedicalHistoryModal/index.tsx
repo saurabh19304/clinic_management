@@ -257,8 +257,12 @@ export const buildInitialTabMap = (items: any[]): Record<string, string[]> => {
   };
 
   (items || []).forEach((item: any) => {
-    const { tabKey, cleanName } = parsePreviewItemForModal(item);
+    let { tabKey, cleanName, rawLabel } = parsePreviewItemForModal(item);
     if (cleanName) {
+      if (tabKey === "medicalProblems" && (isSurgicalOrProcedureItem(cleanName) || isSurgicalOrProcedureItem(rawLabel) || isSurgicalOrProcedureItem(item))) {
+        const isProc = /procedure/i.test(rawLabel) || /procedure/i.test(cleanName);
+        tabKey = isProc ? "procedure" : "surgicalHistory";
+      }
       if (!tabMap[tabKey]) tabMap[tabKey] = [];
       if (!tabMap[tabKey].some((s) => s.toLowerCase() === cleanName.toLowerCase())) {
         tabMap[tabKey].push(cleanName);
@@ -266,22 +270,39 @@ export const buildInitialTabMap = (items: any[]): Record<string, string[]> => {
     }
   });
 
+  // Ensure medicalProblems NEVER contains any surgical or procedure item
+  if (tabMap.medicalProblems) {
+    tabMap.medicalProblems = tabMap.medicalProblems.filter((name) => !isSurgicalOrProcedureItem(name));
+  }
+
   return tabMap;
 };
 
 export const parsePreviewItemForModal = (item: any): { tabKey: string; cleanName: string; rawLabel: string } => {
   const raw = typeof item === "string" ? item.trim() : (item?.label || item?.name || item?.medicalHistory || item?.text || "");
-  const categoryRaw = typeof item === "object" && item !== null ? (item.category_id || item.category || "") : "";
+  const categoryRaw = typeof item === "object" && item !== null
+    ? (item.category_id || item.category || item.category_name || item.tab || item.section || item.type || item.raw?.category_id || item.raw?.category || "")
+    : "";
 
   let tabKey = categoryRaw ? normalizeModalCategoryKey(categoryRaw) : "";
   let clean = cleanMedicalHistoryLabel(raw);
 
+  // 1. Surgical history and Procedure detection (takes priority over fallback)
   if (!tabKey) {
-    if (isCustomItemOrQuestion(item)) {
+    if (isSurgicalOrProcedureItem(item) || isSurgicalOrProcedureItem(raw) || isSurgicalOrProcedureItem(clean)) {
+      const isProc = /procedure/i.test(raw) || /procedure/i.test(clean) || (typeof item === "object" && (item?.category_id === "procedure" || item?.category_id === "procedures"));
+      tabKey = isProc ? "procedure" : "surgicalHistory";
+    }
+  }
+
+  // 2. Custom questions detection
+  if (!tabKey) {
+    if (isCustomItemOrQuestion(item) || isCustomItemOrQuestion(raw)) {
       tabKey = "custom";
     }
   }
 
+  // 3. Category colon prefix matching (e.g. "Family History: Diabetes")
   if (!tabKey) {
     const colonMatch = raw.match(/^([^:]+):/);
     if (colonMatch) {
@@ -290,12 +311,27 @@ export const parsePreviewItemForModal = (item: any): { tabKey: string; cleanName
     }
   }
 
+  // 4. Prefix without colon, with dash, or parens (e.g. "Family History - Diabetes", "Family History (Asthma)")
   if (!tabKey) {
-    if (isCustomItemOrQuestion(raw)) {
-      tabKey = "custom";
-    } else {
-      tabKey = "medicalProblems";
+    if (/^family\s*history/i.test(raw) || /^family/i.test(raw)) {
+      tabKey = "familyHistory";
+      clean = clean.replace(/^family\s*history\s*[-:(]?\s*/i, "").replace(/\)$/, "").trim();
+    } else if (/^lifestyle/i.test(raw) || /^life\s*style/i.test(raw)) {
+      tabKey = "lifestyle";
+      clean = clean.replace(/^life\s*style\s*[-:(]?\s*/i, "").replace(/\)$/, "").trim();
+    } else if (/^risk\s*factor/i.test(raw)) {
+      tabKey = "riskFactor";
+      clean = clean.replace(/^risk\s*factors?\s*[-:(]?\s*/i, "").replace(/\)$/, "").trim();
+    } else if (/^allerg/i.test(raw)) {
+      tabKey = "allergies";
+      clean = clean.replace(/^allerg(?:ies|y|ic(?:\s*information)?)\s*[-:(]?\s*/i, "").replace(/\)$/, "").trim();
+    } else if (/^other/i.test(raw)) {
+      tabKey = "other";
     }
+  }
+
+  if (!tabKey) {
+    tabKey = "medicalProblems";
   }
 
   return { tabKey, cleanName: clean, rawLabel: raw };
@@ -580,25 +616,52 @@ const AddNewQuestionModal: React.FC<AddNewQuestionModalProps> = ({
       const existingAnswers: Record<string | number, any> = {};
 
       (previewItems || []).forEach((item: any) => {
-        const { tabKey, cleanName, rawLabel } = parsePreviewItemForModal(item);
+        let { tabKey, cleanName, rawLabel } = parsePreviewItemForModal(item);
         if (cleanName) {
-          if (!tabMap[tabKey]) tabMap[tabKey] = [];
-          if (!tabMap[tabKey].some((s) => s.toLowerCase() === cleanName.toLowerCase())) {
-            tabMap[tabKey].push(cleanName);
+          if (tabKey === "medicalProblems" && (isSurgicalOrProcedureItem(cleanName) || isSurgicalOrProcedureItem(rawLabel) || isSurgicalOrProcedureItem(item))) {
+            const isProc = /procedure/i.test(rawLabel) || /procedure/i.test(cleanName);
+            tabKey = isProc ? "procedure" : "surgicalHistory";
+          }
+          if (tabKey !== "medicalProblems" || !isSurgicalOrProcedureItem(cleanName)) {
+            if (!tabMap[tabKey]) tabMap[tabKey] = [];
+            if (!tabMap[tabKey].some((s) => s.toLowerCase() === cleanName.toLowerCase())) {
+              tabMap[tabKey].push(cleanName);
+            }
           }
         }
 
-        if (tabKey === "surgicalHistory") {
-          const lower = rawLabel.toLowerCase();
-          if (lower.includes("yes")) initialSurgicalAns = "yes";
-          else if (lower.includes("no")) initialSurgicalAns = "no";
-          else if (lower.includes("don't know") || lower.includes("dont know")) initialSurgicalAns = "don't_know";
+        const lowerRaw = (rawLabel || "").toLowerCase();
+
+        // 1. Surgical History answer detection (check "don't know" before "no")
+        const isSurg = tabKey === "surgicalHistory" || /surgical\s*history/i.test(rawLabel) || /surger(?:y|ies)/i.test(rawLabel) || (typeof item === "object" && (item?.category_id === "surgical_history" || item?.category === "surgicalHistory"));
+        if (isSurg) {
+          const sObjAns = typeof item === "object" && item !== null ? (item?.surgicalAnswer || item?.answer || item?.userAnswer || item?.selectedAnswer) : null;
+          if (sObjAns) {
+            const sVal = String(sObjAns).toLowerCase().replace(/\s+/g, "_");
+            if (sVal.includes("don't_know") || sVal.includes("dont_know")) initialSurgicalAns = "don't_know";
+            else if (sVal.includes("yes")) initialSurgicalAns = "yes";
+            else if (sVal.includes("no")) initialSurgicalAns = "no";
+          } else {
+            if (lowerRaw.includes("don't know") || lowerRaw.includes("dont know")) initialSurgicalAns = "don't_know";
+            else if (lowerRaw.includes("yes")) initialSurgicalAns = "yes";
+            else if (lowerRaw.includes("no")) initialSurgicalAns = "no";
+          }
         }
-        if (tabKey === "procedure") {
-          const lower = rawLabel.toLowerCase();
-          if (lower.includes("yes")) initialProcedureAns = "yes";
-          else if (lower.includes("no")) initialProcedureAns = "no";
-          else if (lower.includes("don't know") || lower.includes("dont know")) initialProcedureAns = "don't_know";
+
+        // 2. Procedure answer detection (check "don't know" before "no")
+        const isProc = tabKey === "procedure" || /procedure/i.test(rawLabel) || (typeof item === "object" && (item?.category_id === "procedures" || item?.category_id === "procedure" || item?.category === "procedure"));
+        if (isProc) {
+          const pObjAns = typeof item === "object" && item !== null ? (item?.procedureAnswer || item?.surgicalAnswer || item?.answer || item?.userAnswer || item?.selectedAnswer) : null;
+          if (pObjAns) {
+            const pVal = String(pObjAns).toLowerCase().replace(/\s+/g, "_");
+            if (pVal.includes("don't_know") || pVal.includes("dont_know")) initialProcedureAns = "don't_know";
+            else if (pVal.includes("yes")) initialProcedureAns = "yes";
+            else if (pVal.includes("no")) initialProcedureAns = "no";
+          } else {
+            if (lowerRaw.includes("don't know") || lowerRaw.includes("dont know")) initialProcedureAns = "don't_know";
+            else if (lowerRaw.includes("yes")) initialProcedureAns = "yes";
+            else if (lowerRaw.includes("no")) initialProcedureAns = "no";
+          }
         }
         if (tabKey === "other") {
           if (/hospitalization:/i.test(rawLabel)) {

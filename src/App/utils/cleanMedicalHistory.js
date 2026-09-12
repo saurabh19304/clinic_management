@@ -15,11 +15,18 @@ export const cleanMedicalHistoryLabel = (rawLabel) => {
   if (!rawLabel || typeof rawLabel !== 'string') return '';
   let cleaned = rawLabel.trim();
 
-  // Strip category prefixes like "Medical Problem: ", "Medical History: ", "Family History: ", etc.
-  const categoryPrefixRegex = /^(?:medical\s*(?:problems?|history)?|surgical\s*(?:history)?|surger(?:y|ies)|family\s*(?:history)?|risk\s*(?:factors?)?|life\s*style|lifestyle|allerg(?:y|ies|ic(?:\s*information)?)|procedures?|other\s*(?:history)?|custom|illnesses?|diseases?|past\s*(?:medical\s*)?history)\s*:\s*/i;
+  // Strip category prefixes like "Medical Problem: ", "Medical History: ", "Family History: ", "Family History - ", etc.
+  const categoryPrefixRegex = /^(?:medical\s*(?:problems?|history)?|surgical\s*(?:history)?|surger(?:y|ies)|family\s*(?:history)?|risk\s*(?:factors?)?|life\s*style|lifestyle|allerg(?:y|ies|ic(?:\s*information)?)|procedures?|other\s*(?:history)?|custom|illnesses?|diseases?|past\s*(?:medical\s*)?history)\s*[:\-]\s*/i;
 
   while (categoryPrefixRegex.test(cleaned)) {
     cleaned = cleaned.replace(categoryPrefixRegex, '').trim();
+  }
+
+  // Also strip prefixes like "Family History (Asthma)" -> "Asthma"
+  const categoryParenPrefixRegex = /^(?:medical\s*(?:problems?|history)?|family\s*(?:history)?|risk\s*(?:factors?)?|life\s*style|lifestyle|allerg(?:y|ies|ic(?:\s*information)?)|other\s*(?:history)?)\s*\(([^)]+)\)$/i;
+  const parenMatch = cleaned.match(categoryParenPrefixRegex);
+  if (parenMatch && parenMatch[1]) {
+    cleaned = parenMatch[1].trim();
   }
 
   // Handle any remaining prefix followed by a colon if it matches a known category
