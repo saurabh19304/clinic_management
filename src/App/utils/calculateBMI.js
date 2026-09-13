@@ -11,6 +11,10 @@ export const calculateBMI = (weight, height, heightUnit) => {
       case 'ft':
         heightInMeters = height * 0.3048; // 1 foot = 0.3048 meters
         break;
+      case 'inch':
+      case 'in':
+        heightInMeters = height * 0.0254; // 1 inch = 0.0254 meters
+        break;
       case 'cm':
         heightInMeters = height / 100; // 1 cm = 0.01 meters
         break;

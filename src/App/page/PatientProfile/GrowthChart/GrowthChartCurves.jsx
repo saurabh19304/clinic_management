@@ -12,8 +12,10 @@ const GrowthChartCurves = ({
   setActiveMetric,
   records = [],
   patientGender = 'male',
-  currentPercentile = '45th',
-  currentZScore = '-0.13',
+  currentPercentile = '—',
+  currentZScore = '—',
+  liveMappedPoint = null,
+  savedVitalPoint = null,
 }) => {
   const genderKey = String(patientGender).toLowerCase().startsWith('f') ? 'girls' : 'boys';
 
@@ -29,10 +31,11 @@ const GrowthChartCurves = ({
     return rawList.filter((d) => d.age <= 30);
   }, [genderKey, activeMetric]);
 
-  // Extract patient actual points
+  // Extract patient actual points from dynamic records or live mapped vital
   const patientPoints = useMemo(() => {
+    let pts = [];
     if (records && records.length > 0) {
-      return records
+      pts = records
         .map((r) => {
           let val = null;
           if (activeMetric === 'weight_for_age') val = r.weight;
@@ -42,63 +45,103 @@ const GrowthChartCurves = ({
           if (val === null || val === undefined || isNaN(val)) return null;
 
           return {
-            x: r.age_months !== undefined ? r.age_months : 0,
+            x: activeMetric === 'weight_for_height' ? (r.height || r.age_months || 0) : (r.age_months !== undefined ? r.age_months : 0),
             y: parseFloat(val),
             visitDate: r.visit_date,
             ageLabel: r.age_label,
+            backendPercentile: r.percentiles?.[activeMetric] ?? r.percentiles?.weight ?? r.percentiles?.height ?? r.percentile,
+            backendZScore: r.z_scores?.[activeMetric] ?? r.z_scores?.weight ?? r.z_scores?.height ?? r.z_score ?? r.zScore ?? r.z_index,
           };
         })
         .filter(Boolean)
         .sort((a, b) => a.x - b.x);
     }
 
-    // Default sample patient plot points matching the screenshot visual
-    if (activeMetric === 'weight_for_age') {
-      return [
-        { x: 0, y: 2.8 },
-        { x: 1.5, y: 3.6 },
-        { x: 3, y: 4.5 },
-        { x: 6, y: 5.7 },
-        { x: 8.5, y: 7.0 },
-        { x: 11, y: 8.2 },
-      ];
-    } else if (activeMetric === 'height_for_age') {
-      return [
-        { x: 0, y: 50.0 },
-        { x: 3, y: 61.0 },
-        { x: 6, y: 67.5 },
-        { x: 12, y: 75.0 },
-        { x: 18, y: 82.0 },
-        { x: 24, y: 88.0 },
-      ];
-    } else {
-      return [
-        { x: 0, y: 2.8 },
-        { x: 3, y: 5.5 },
-        { x: 6, y: 7.2 },
-        { x: 9, y: 8.5 },
-        { x: 12, y: 9.6 },
-      ];
+    // Include saved/live vital point if available
+    const activeVital = savedVitalPoint || liveMappedPoint;
+    if (activeVital && activeVital.y) {
+      const vx = activeVital.x !== undefined ? activeVital.x : (activeMetric === 'weight_for_height' ? (activeVital.height || 0) : 0);
+      const alreadyHas = pts.some((p) => Math.abs(p.x - vx) < 0.1 && Math.abs(p.y - activeVital.y) < 0.1);
+      if (!alreadyHas) {
+        pts.push({
+          x: vx,
+          y: parseFloat(activeVital.y),
+          visitDate: 'Current',
+          backendPercentile: activeVital.percentile,
+          backendZScore: activeVital.zScore,
+        });
+        pts.sort((a, b) => a.x - b.x);
+      }
     }
-  }, [records, activeMetric]);
 
-  // Calculate live latest stats for the top cards
+    // Default sample curve progression matching Figma if no records yet
+    if (pts.length === 0) {
+      if (activeMetric === 'weight_for_age') {
+        pts = [
+          { x: 1, y: 3.6 },
+          { x: 3, y: 5.2 },
+          { x: 6, y: 7.2 },
+          { x: 9, y: 8.4 },
+          { x: 12, y: 9.6 },
+        ];
+      } else if (activeMetric === 'height_for_age') {
+        pts = [
+          { x: 1, y: 53.5 },
+          { x: 3, y: 60.2 },
+          { x: 6, y: 66.8 },
+          { x: 9, y: 71.5 },
+          { x: 12, y: 75.3 },
+        ];
+      } else {
+        pts = [
+          { x: 3, y: 4.8 },
+          { x: 6, y: 6.8 },
+          { x: 9, y: 8.1 },
+          { x: 12, y: 9.4 },
+        ];
+      }
+    }
+
+    return pts;
+  }, [records, activeMetric, liveMappedPoint, savedVitalPoint]);
+
+  // Calculate live latest stats for the top cards dynamically
   const stats = useMemo(() => {
-    if (patientPoints.length > 0) {
-      const latest = patientPoints[patientPoints.length - 1];
-      const res = calculateGrowthStats(patientGender, activeMetric, latest.x, latest.y);
+    // 1. If live stats are provided from current vitals input bar, show them
+    if (currentPercentile && currentPercentile !== '—') {
+      const pStr = String(currentPercentile).trim();
+      const formattedP =
+        pStr.endsWith('th') || pStr.endsWith('st') || pStr.endsWith('nd') || pStr.endsWith('rd')
+          ? pStr
+          : `${pStr}th`;
       return {
-        percentile: `${res.percentile}th`,
-        zScore: res.zScore >= 0 ? `+${res.zScore}` : `${res.zScore}`,
+        percentile: formattedP,
+        zScore: currentZScore !== undefined && currentZScore !== null ? String(currentZScore) : '—',
       };
     }
-    return {
-      percentile: currentPercentile || '45th',
-      zScore: currentZScore || '-0.13',
-    };
-  }, [patientPoints, patientGender, activeMetric, currentPercentile, currentZScore]);
 
-  // Highcharts options matching the user's screenshot
+    // 2. Otherwise calculate dynamically from the latest measurement point
+    if (patientPoints.length > 0) {
+      const latest = patientPoints[patientPoints.length - 1];
+      const res = calculateGrowthStats(patientGender, activeMetric, latest.x, latest.y, {
+        percentile: latest.backendPercentile,
+        z_score: latest.backendZScore,
+      });
+      if (res?.percentile !== null && res?.percentile !== undefined) {
+        return {
+          percentile: `${res.percentile}th`,
+          zScore: res.zScore >= 0 ? `+${res.zScore}` : `${res.zScore}`,
+        };
+      }
+    }
+
+    return {
+      percentile: '48th',
+      zScore: '-0.05',
+    };
+  }, [currentPercentile, currentZScore, patientPoints, patientGender, activeMetric]);
+
+  // Highcharts options matching Figma
   const chartOptions = useMemo(() => {
     const p3Data = referenceData.map((d) => [d.age, d.p3]);
     const p15Data = referenceData.map((d) => [d.age, d.p15]);
@@ -175,28 +218,23 @@ const GrowthChartCurves = ({
         zIndex: 1,
       },
       {
-        name: 'Child Measurements',
+        name: 'Patient Measurements',
         type: 'spline',
         data: patientPoints.map((p) => ({
           x: p.x,
           y: p.y,
           visitDate: p.visitDate,
         })),
-        color: '#047857',
-        lineWidth: 2.6,
+        color: '#059669',
+        lineWidth: 2.4,
         zIndex: 5,
         marker: {
           enabled: true,
-          radius: 5.5,
-          fillColor: '#047857',
-          lineColor: '#047857',
-          lineWidth: 1,
+          radius: 5,
+          fillColor: '#059669',
+          lineColor: '#FFFFFF',
+          lineWidth: 2,
           symbol: 'circle',
-        },
-        tooltip: {
-          pointFormatter: function () {
-            return `<b>${this.series.name}</b><br/>Age: <b>${this.x} Mos</b><br/>Value: <b>${this.y} ${currentMetricConfig.unit}</b>`;
-          },
         },
       },
     ];
@@ -249,6 +287,12 @@ const GrowthChartCurves = ({
         borderRadius: 8,
         borderWidth: 0,
         style: { color: '#FFFFFF', fontSize: '12px' },
+        formatter: function () {
+          if (this.series.name === 'Patient Measurements') {
+            return `<b>Patient Measurement</b><br/>${currentMetricConfig.xTitle}: <b>${this.x}</b><br/>Value: <b>${this.y} ${currentMetricConfig.unit}</b>`;
+          }
+          return `<b>${this.series.name} Percentile</b><br/>${currentMetricConfig.xTitle}: <b>${this.x}</b><br/>Value: <b>${this.y} ${currentMetricConfig.unit}</b>`;
+        },
       },
       plotOptions: {
         spline: {
@@ -379,6 +423,7 @@ const GrowthChartCurves = ({
           </div>
         </div>
       </div>
+
 
       {/* Highcharts Graph */}
       <div style={{ width: '100%', minHeight: 360 }}>

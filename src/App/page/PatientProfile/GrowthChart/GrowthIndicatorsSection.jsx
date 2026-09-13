@@ -1,38 +1,7 @@
 import React from 'react';
 
 const GrowthIndicatorsSection = ({
-  indicators = [
-    {
-      name: 'Weight for age',
-      latestValue: '12.8 Kg',
-      percentile: '45th',
-      zScore: '-0.13',
-      status: 'Normal',
-      statusColor: '#059669',
-      statusBg: '#E6F9F0',
-      statusBorder: '#A7F3D0',
-    },
-    {
-      name: 'Height for Age',
-      latestValue: '89 cm',
-      percentile: '48th',
-      zScore: '-0.05',
-      status: 'Normal',
-      statusColor: '#059669',
-      statusBg: '#E6F9F0',
-      statusBorder: '#A7F3D0',
-    },
-    {
-      name: 'Weight for height',
-      latestValue: '12.8 Kg (at 89 cm)',
-      percentile: '60th',
-      zScore: '-0.25',
-      status: 'Normal',
-      statusColor: '#059669',
-      statusBg: '#E6F9F0',
-      statusBorder: '#A7F3D0',
-    },
-  ],
+  indicators = [],
 }) => {
   const zScoreLegends = [
     { range: '> +2 SD', label: 'Very high', color: '#DC2626' },

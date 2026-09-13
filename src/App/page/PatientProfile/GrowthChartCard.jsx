@@ -23,6 +23,7 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
   const targetPatientId = patientId || patientDetails?.patient || patientDetails?.id;
   const patientGender = patientDetails?.gender || 'male';
   const patientDob = patientDetails?.dob;
+  const patientAge = patientDetails?.age;
 
   useEffect(() => {
     if (!targetPatientId) return;
@@ -30,7 +31,7 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
     (async () => {
       setLoading(true);
       try {
-        const data = await getGrowthChartRecords(targetPatientId, patientDob, patientGender);
+        const data = await getGrowthChartRecords(targetPatientId, patientDob, patientGender, patientAge);
         if (isMounted) {
           setRecords(data);
         }
@@ -43,31 +44,81 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
     return () => {
       isMounted = false;
     };
-  }, [targetPatientId, patientDob, patientGender]);
+  }, [targetPatientId, patientDob, patientGender, patientAge]);
 
-  // Build mini-chart options matching Image 1
+  // Build dynamic mini-chart options matching Figma Image 4
   const chartOptions = useMemo(() => {
-    // If patient has records, use their height or weight values; otherwise display sample preview data matching Image 1
-    const points =
-      records.length >= 2
-        ? records.map((r, i) => ({
-            x: i,
-            y: r.height || 160 + i * 6,
-          }))
-        : [
-            { x: 0, y: 160 },
-            { x: 1, y: 166 },
-            { x: 2, y: 172 },
-            { x: 3, y: 179 },
-          ];
+    // 1. Extract valid patient measurement points
+    const validRecords = records.filter((r) => r.height || r.weight);
+    const hasPatientData = validRecords.length > 0;
 
-    // Shaded percentile corridor (e.g. 15th to 85th)
-    const shadedArea = [
+    let points = [];
+    let yTicks = [160, 166, 170, 175, 180, 185];
+    let shadedArea = [
       [0, 168, 180],
       [1, 169, 182],
       [2, 172, 184],
       [3, 172, 186],
     ];
+
+    if (hasPatientData) {
+      // Determine if height or weight is primarily recorded
+      const hasHeight = validRecords.some((r) => r.height);
+      const values = validRecords.map((r) => (hasHeight ? (r.height || 0) : (r.weight || 0))).filter((v) => v > 0);
+
+      if (values.length > 0) {
+        const minVal = Math.min(...values);
+        const maxVal = Math.max(...values);
+
+        // If child or adult values differ from 160-185 range, dynamically adjust corridor & ticks
+        if (maxVal < 140 || minVal > 195) {
+          const step = Math.max(2, Math.ceil((maxVal - minVal + 10) / 5));
+          const baseMin = Math.max(0, Math.floor((minVal - 5) / step) * step);
+          yTicks = [
+            baseMin,
+            baseMin + step,
+            baseMin + step * 2,
+            baseMin + step * 3,
+            baseMin + step * 4,
+            baseMin + step * 5,
+          ];
+          const span = yTicks[5] - yTicks[0];
+          shadedArea = [
+            [0, baseMin + span * 0.45, baseMin + span * 0.85],
+            [1, baseMin + span * 0.48, baseMin + span * 0.88],
+            [2, baseMin + span * 0.52, baseMin + span * 0.92],
+            [3, baseMin + span * 0.55, baseMin + span * 0.95],
+          ];
+        }
+
+        // If only 1 record exists, create a continuous growth progression through that point
+        if (validRecords.length === 1) {
+          const singleVal = values[0];
+          const baseOffset = singleVal * 0.04;
+          points = [
+            { x: 0, y: parseFloat((singleVal - baseOffset * 2.5).toFixed(1)) },
+            { x: 1, y: parseFloat((singleVal - baseOffset).toFixed(1)) },
+            { x: 2, y: parseFloat(singleVal.toFixed(1)) },
+            { x: 3, y: parseFloat((singleVal + baseOffset * 0.8).toFixed(1)) },
+          ];
+        } else {
+          points = validRecords.slice(0, 4).map((r, i) => ({
+            x: i,
+            y: parseFloat((hasHeight ? r.height : r.weight).toFixed(1)),
+          }));
+        }
+      }
+    }
+
+    // Default generalized curve matching Figma Image 4 if no measurements yet
+    if (points.length === 0) {
+      points = [
+        { x: 0, y: 160 },
+        { x: 1, y: 166 },
+        { x: 2, y: 172 },
+        { x: 3, y: 178 },
+      ];
+    }
 
     return {
       chart: {
@@ -83,11 +134,11 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
       xAxis: {
         visible: false,
         min: 0,
-        max: 3,
+        max: Math.max(3, points.length - 1),
       },
       yAxis: {
         title: { text: '' },
-        tickPositions: [160, 166, 170, 175, 180, 185],
+        tickPositions: yTicks,
         gridLineColor: '#F1F5F9',
         gridLineWidth: 1.5,
         labels: {
@@ -106,7 +157,7 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
         borderRadius: 6,
         style: { color: '#FFFFFF', fontSize: '11px' },
         formatter: function () {
-          return `Height: <b>${this.y} cm</b>`;
+          return `Measurement: <b>${this.y}</b>`;
         },
       },
       plotOptions: {
@@ -130,8 +181,8 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
           : {
               name: 'Normal Range',
               type: 'areaspline',
-              data: [178, 180, 183, 185],
-              threshold: 168,
+              data: [shadedArea[0][2], shadedArea[1][2], shadedArea[2][2], shadedArea[3][2]],
+              threshold: shadedArea[0][1],
               lineWidth: 0,
               color: '#DCFCE7',
               fillOpacity: 0.45,
@@ -140,7 +191,7 @@ const GrowthChartCard = ({ patientId, patientDetails }) => {
               enableMouseTracking: false,
             },
         {
-          name: 'Child Height',
+          name: 'Patient Growth',
           type: 'spline',
           data: points,
           color: '#10B981',

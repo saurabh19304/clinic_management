@@ -2,7 +2,6 @@ import React from 'react';
 import { Button } from 'antd';
 import {
   PrinterOutlined,
-  SaveOutlined,
   UserOutlined,
   ArrowLeftOutlined,
 } from '@ant-design/icons';
@@ -11,14 +10,13 @@ import { useNavigate } from 'react-router-dom';
 const GrowthChartHeader = ({
   patient,
   doctorName = 'Dr. Yash Chopra',
-  onSaveDraft,
   onPrintPreview,
 }) => {
   const navigate = useNavigate();
 
-  const patientName = patient?.name || 'Navinkumar waghmare';
-  const ageDisplay = patient?.age || '22 yrs';
-  const gender = patient?.gender || 'Male';
+  const patientName = patient?.name || 'Patient';
+  const ageDisplay = patient?.age || '';
+  const gender = patient?.gender || '';
 
   // Get Initials for avatar
   const initials = patientName
@@ -26,7 +24,17 @@ const GrowthChartHeader = ({
     .filter(Boolean)
     .slice(0, 2)
     .map((n) => n[0].toUpperCase())
-    .join('') || 'NW';
+    .join('') || 'PT';
+
+  const handleExit = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else if (patient?.id) {
+      navigate(`/patient-profile/details?patientId=${patient.id}`);
+    } else {
+      navigate('/patient-profile/patients');
+    }
+  };
 
   return (
     <div
@@ -46,26 +54,50 @@ const GrowthChartHeader = ({
     >
       {/* Left: Avatar + Details */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          style={{
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
-            padding: 4,
-            display: 'flex',
-            alignItems: 'center',
-            color: '#64748B',
-            fontSize: 18,
-            marginRight: -4,
+        {/* Exit Button: Exactly matching Patient Profile exit button */}
+        <div
+          onClick={handleExit}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = '#eff6ff';
+            e.currentTarget.style.borderColor = '#93c5fd';
           }}
-          title="Go back"
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = '#fff';
+            e.currentTarget.style.borderColor = '#bfdbfe';
+          }}
+          style={{
+            marginRight: '8px',
+            border: '1px solid #bfdbfe',
+            backgroundColor: '#fff',
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderRadius: '50%',
+            width: '40px',
+            height: '40px',
+            cursor: 'pointer',
+            transition: 'all 0.2s',
+            flexShrink: 0,
+          }}
+          title="Exit to Patient Profile"
         >
-          <ArrowLeftOutlined />
-        </button>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#003893"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M14 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <polyline points="9 16 5 12 9 8" />
+            <line x1="5" y1="12" x2="13" y2="12" />
+          </svg>
+        </div>
 
-        {/* Initials Avatar (Matching NW in Image) */}
+        {/* Initials Avatar */}
         <div
           style={{
             width: 44,
@@ -101,52 +133,53 @@ const GrowthChartHeader = ({
           </div>
 
           {/* Subtitle 1: Gender | Age */}
-          <div style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>
-            {gender} | {ageDisplay}
-          </div>
+          {(gender || ageDisplay) && (
+            <div style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>
+              {[gender, ageDisplay].filter(Boolean).join(' | ')}
+            </div>
+          )}
 
           {/* Subtitle 2: Consultation with Doctor */}
-          <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 1 }}>
-            Consultation with {doctorName}
-          </div>
+          {doctorName && (
+            <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 1 }}>
+              Consultation with {doctorName}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Right: Action Buttons */}
+      {/* Right: Print & Preview Action Button (Matching Add Appointment gradient & font) */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Button
-          icon={<SaveOutlined />}
-          onClick={onSaveDraft}
-          style={{
-            height: 38,
-            borderRadius: 8,
-            fontWeight: 600,
-            fontSize: 14,
-            borderColor: '#CBD5E1',
-            color: '#1E293B',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          Save Draft
-        </Button>
-
-        <Button
           type="primary"
-          icon={<PrinterOutlined />}
+          icon={<PrinterOutlined style={{ color: '#FFFFFF', fontSize: '15px' }} />}
           onClick={onPrintPreview}
           style={{
-            height: 38,
-            borderRadius: 8,
-            fontWeight: 600,
-            fontSize: 14,
-            backgroundColor: '#0052CC',
-            borderColor: '#0052CC',
+            height: '40px',
+            padding: '8px 20px',
+            borderRadius: '10px',
+            fontWeight: 500,
+            fontSize: '15px',
+            lineHeight: '100%',
+            letterSpacing: '-0.02em',
+            fontFamily: 'Roboto, sans-serif',
+            background: 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)',
+            border: 'none',
             color: '#FFFFFF',
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: 6,
+            justifyContent: 'center',
+            gap: '8px',
+            boxShadow: '0 2px 6px rgba(0, 78, 144, 0.25)',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'linear-gradient(202.72deg, #005bb0 14.76%, #003d73 103.57%, #005bb0 192.39%)';
+            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 108, 199, 0.4)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'linear-gradient(202.72deg, #006CC7 14.76%, #004E90 103.57%, #006CC7 192.39%)';
+            e.currentTarget.style.boxShadow = '0 2px 6px rgba(0, 78, 144, 0.25)';
           }}
         >
           Print &amp; Preview

@@ -2137,7 +2137,7 @@ if (viewLayout === 'sidebar') {
             alignSelf: "stretch",
           }}
         >
-          <GrowthChartCard patientId={patientId || details?.patient} patientDetails={details} />
+          <GrowthChartCard patientId={patientId || details?.patient} patientDetails={{ ...details, ...vitals }} />
         </div>
 
       </div>

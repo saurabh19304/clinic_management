@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+
 /**
  * WHO Child Growth Standards (0-5 Years) & Reference (5-19 Years)
  * Official percentile datasets and LMS/percentile calculation utilities.
@@ -158,7 +160,7 @@ export const GROWTH_METRICS = [
   {
     key: "weight_for_age",
     label: "Weight for Age",
-    tabLabel: "Weight for Age",
+    tabLabel: "Weight for age",
     unit: "Kg",
     yTitle: "Weight (Kg)",
     xTitle: "Age (in months)",
@@ -170,102 +172,205 @@ export const GROWTH_METRICS = [
   },
   {
     key: "height_for_age",
-    label: "Height for age",
-    tabLabel: "Height for age",
+    label: "Height for Age",
+    tabLabel: "Height for Age",
     unit: "cm",
     yTitle: "Height (cm)",
     xTitle: "Age (in months)",
     maxAge: 30,
     yMax: 110,
-    yMin: 40,
+    yMin: 0,
     tickInterval: 10,
-    tickPositions: [40, 50, 60, 70, 80, 90, 100, 110],
+    tickPositions: [0, 2, 4, 6, 8, 10, 12, 14, 16],
   },
   {
     key: "weight_for_height",
-    label: "Weight for height",
+    label: "Weight for Height",
     tabLabel: "Weight for height",
     unit: "Kg",
     yTitle: "Weight (Kg)",
-    xTitle: "Age (in months)",
+    xTitle: "Height (in cm)",
     maxAge: 30,
-    yMax: 18,
+    yMax: 16,
     yMin: 0,
     tickInterval: 2,
-    tickPositions: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18],
+    tickPositions: [0, 2, 4, 6, 8, 10, 12, 14, 16],
   },
 ];
 
 /**
- * Interpolates reference points to calculate approximate percentile & z-score
+ * Accurately parses birth date or age string into months
  */
-export const calculateGrowthStats = (gender = "male", metric = "weight_for_age", ageMonths = 12, value = 10) => {
+export const calculateAgeInMonths = (dob, age) => {
+  if (dob) {
+    const b = dayjs ? dayjs(dob) : null;
+    if (b && b.isValid && b.isValid()) {
+      const diffDays = Math.max(0, dayjs().diff(b, 'day'));
+      return parseFloat((diffDays / 30.4375).toFixed(1));
+    }
+  }
+  if (age !== undefined && age !== null && age !== '') {
+    const ageStr = String(age).toLowerCase().trim();
+    const numMatch = ageStr.match(/(\d+(\.\d+)?)/);
+    if (numMatch) {
+      const num = parseFloat(numMatch[1]);
+      if (ageStr.includes('mo') || ageStr.includes('month')) {
+        return num;
+      } else if (ageStr.includes('wk') || ageStr.includes('week')) {
+        return parseFloat((num / 4.33).toFixed(1));
+      } else if (ageStr.includes('day')) {
+        return parseFloat((num / 30.4375).toFixed(1));
+      } else {
+        return Math.min(240, parseFloat((num * 12).toFixed(1)));
+      }
+    }
+  }
+  return null;
+};
+
+/**
+ * Mathematically continuous interpolation of WHO reference standards
+ * Returns precise dynamic percentile and z-score for each patient measurement
+ */
+export const calculateGrowthStats = (gender = "male", metric = "weight_for_age", ageMonths = 12, value = 10, backendOverride = null) => {
+  // If backend provided pre-computed percentile and z-score / z-index, prioritize them
+  if (backendOverride && (backendOverride.percentile !== undefined || backendOverride.percentiles) && 
+      (backendOverride.z_score !== undefined || backendOverride.zScore !== undefined || backendOverride.z_index !== undefined || backendOverride.z_scores)) {
+    const rawP = backendOverride.percentile ?? backendOverride.percentiles?.[metric] ?? backendOverride.percentiles?.weight ?? backendOverride.percentiles?.height;
+    const rawZ = backendOverride.z_score ?? backendOverride.zScore ?? backendOverride.z_index ?? backendOverride.z_scores?.[metric] ?? backendOverride.z_scores?.weight ?? backendOverride.z_scores?.height;
+    
+    if (rawP !== undefined && rawZ !== undefined) {
+      const p = Math.round(parseFloat(rawP));
+      const z = parseFloat(parseFloat(rawZ).toFixed(2));
+      let status = "Normal";
+      let badgeColor = "#059669";
+      if (z < -2.0) {
+        status = metric === "height_for_age" ? "Stunted" : "Underweight";
+        badgeColor = "#DC2626";
+      } else if (z < -1.0) {
+        status = metric === "height_for_age" ? "Mildly Short" : "At risk";
+        badgeColor = "#EA580C";
+      } else if (z <= 1.0) {
+        status = "Normal";
+        badgeColor = "#059669";
+      } else if (z <= 2.0) {
+        status = metric === "height_for_age" ? "Tall" : "Overweight";
+        badgeColor = "#EA580C";
+      } else {
+        status = metric === "height_for_age" ? "Very Tall" : "Very High";
+        badgeColor = "#DC2626";
+      }
+      return { percentile: p, zScore: z, status, badgeColor };
+    }
+  }
+
   const genderKey = String(gender).toLowerCase().startsWith("f") ? "girls" : "boys";
   const refList = WHO_STANDARDS[genderKey]?.[metric] || WHO_STANDARDS.boys.weight_for_age;
 
-  if (!value || isNaN(value)) {
-    return { percentile: 50, zScore: 0, status: "Normal", badgeColor: "#10B981" };
+  if (value === null || value === undefined || isNaN(value) || value <= 0) {
+    return { percentile: null, zScore: null, status: "Pending", badgeColor: "#64748B" };
   }
 
-  // Find nearest age slice or interpolate
+  const numVal = parseFloat(value);
+  const minAge = refList[0].age;
+  const maxAge = refList[refList.length - 1].age;
+  const targetAge = Math.max(minAge, Math.min(maxAge, parseFloat(ageMonths !== undefined && ageMonths !== null ? ageMonths : 12)));
+
+  // Find nearest age slice or interpolate between adjacent slices
   let lower = refList[0];
   let upper = refList[refList.length - 1];
 
   for (let i = 0; i < refList.length - 1; i++) {
-    if (ageMonths >= refList[i].age && ageMonths <= refList[i + 1].age) {
+    if (targetAge >= refList[i].age && targetAge <= refList[i + 1].age) {
       lower = refList[i];
       upper = refList[i + 1];
       break;
     }
   }
 
-  const factor = upper.age === lower.age ? 0 : (ageMonths - lower.age) / (upper.age - lower.age);
+  const factor = upper.age === lower.age ? 0 : (targetAge - lower.age) / (upper.age - lower.age);
   const p3 = lower.p3 + (upper.p3 - lower.p3) * factor;
   const p15 = lower.p15 + (upper.p15 - lower.p15) * factor;
   const p50 = lower.p50 + (upper.p50 - lower.p50) * factor;
   const p85 = lower.p85 + (upper.p85 - lower.p85) * factor;
   const p97 = lower.p97 + (upper.p97 - lower.p97) * factor;
 
-  // Approximate percentile estimation
-  let percentile = 50;
-  let zScore = 0;
-  let status = "Normal";
-  let badgeColor = "#10B981";
+  // Standard normal distribution z-score anchors for WHO percentiles:
+  // P3 = -1.8808 SD, P15 = -1.0364 SD, P50 = 0.0000 SD, P85 = +1.0364 SD, P97 = +1.8808 SD
+  const Z_P3 = -1.8808;
+  const Z_P15 = -1.0364;
+  const Z_P50 = 0.0;
+  const Z_P85 = 1.0364;
+  const Z_P97 = 1.8808;
 
-  if (value <= p3) {
-    percentile = Math.max(1, Math.round((value / p3) * 3));
-    zScore = -2.2;
-    status = metric === "height_for_age" ? "Stunted" : "Underweight";
-    badgeColor = "#EF4444";
-  } else if (value <= p15) {
-    percentile = Math.round(3 + ((value - p3) / (p15 - p3)) * 12);
-    zScore = -1.3;
-    status = "Mildly Low";
-    badgeColor = "#F59E0B";
-  } else if (value <= p50) {
-    percentile = Math.round(15 + ((value - p15) / (p50 - p15)) * 35);
-    zScore = -0.3;
-    status = "Normal";
-    badgeColor = "#10B981";
-  } else if (value <= p85) {
-    percentile = Math.round(50 + ((value - p50) / (p85 - p50)) * 35);
-    zScore = 0.5;
-    status = "Normal";
-    badgeColor = "#10B981";
-  } else if (value <= p97) {
-    percentile = Math.round(85 + ((value - p85) / (p97 - p85)) * 12);
-    zScore = 1.4;
-    status = metric === "height_for_age" ? "Tall" : "Overweight";
-    badgeColor = "#F59E0B";
+  let zScore = 0;
+  let percentile = 50;
+
+  if (numVal < p50) {
+    if (numVal >= p15) {
+      // Between P15 and P50
+      const range = p50 - p15;
+      const ratio = range > 0 ? (numVal - p15) / range : 0.5;
+      zScore = Z_P15 + ratio * (Z_P50 - Z_P15);
+      percentile = 15 + ratio * 35;
+    } else if (numVal >= p3) {
+      // Between P3 and P15
+      const range = p15 - p3;
+      const ratio = range > 0 ? (numVal - p3) / range : 0.5;
+      zScore = Z_P3 + ratio * (Z_P15 - Z_P3);
+      percentile = 3 + ratio * 12;
+    } else {
+      // Below P3
+      const step = Math.max(0.1, p15 - p3);
+      const diff = p3 - numVal;
+      zScore = Z_P3 - (diff / step) * 0.8444;
+      percentile = Math.max(0.1, 3 - (diff / step) * 1.5);
+    }
   } else {
-    percentile = 99;
-    zScore = 2.4;
-    status = metric === "height_for_age" ? "Very Tall" : "High";
-    badgeColor = "#EF4444";
+    if (numVal <= p85) {
+      // Between P50 and P85
+      const range = p85 - p50;
+      const ratio = range > 0 ? (numVal - p50) / range : 0.5;
+      zScore = Z_P50 + ratio * (Z_P85 - Z_P50);
+      percentile = 50 + ratio * 35;
+    } else if (numVal <= p97) {
+      // Between P85 and P97
+      const range = p97 - p85;
+      const ratio = range > 0 ? (numVal - p85) / range : 0.5;
+      zScore = Z_P85 + ratio * (Z_P97 - Z_P85);
+      percentile = 85 + ratio * 12;
+    } else {
+      // Above P97
+      const step = Math.max(0.1, p97 - p85);
+      const diff = numVal - p97;
+      zScore = Z_P97 + (diff / step) * 0.8444;
+      percentile = Math.min(99.9, 97 + (diff / step) * 1.5);
+    }
+  }
+
+  // Clinical Status & Color according to WHO standard deviation cutoffs
+  let status = "Normal";
+  let badgeColor = "#059669";
+
+  if (zScore < -2.0) {
+    status = metric === "height_for_age" ? "Stunted" : "Underweight";
+    badgeColor = "#DC2626";
+  } else if (zScore < -1.0) {
+    status = metric === "height_for_age" ? "Mildly Short" : "At risk";
+    badgeColor = "#EA580C";
+  } else if (zScore <= 1.0) {
+    status = "Normal";
+    badgeColor = "#059669";
+  } else if (zScore <= 2.0) {
+    status = metric === "height_for_age" ? "Tall" : "Overweight";
+    badgeColor = "#EA580C";
+  } else {
+    status = metric === "height_for_age" ? "Very Tall" : "Very High";
+    badgeColor = "#DC2626";
   }
 
   return {
-    percentile,
+    percentile: Math.round(percentile),
     zScore: parseFloat(zScore.toFixed(2)),
     status,
     badgeColor,
